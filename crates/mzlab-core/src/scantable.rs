@@ -484,7 +484,6 @@ pub(crate) use inert::extra_inerte;
 mod json;
 mod listed_check;
 mod rows;
-mod surveys;
 #[cfg(test)]
 mod tests_activations;
 mod undeclared;
@@ -762,8 +761,6 @@ mod tests_header;
 mod tests_listed;
 #[cfg(test)]
 pub(crate) mod tests_undeclared;
-#[cfg(test)]
-mod tests_surveys;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]

@@ -1,5 +1,5 @@
 //! The parent of an MS2 of a Waters file: the survey, never the lock mass (invented scans, no peaks).
-use super::*;
+use super::super::*;
 
 /// One scan: function, level, minutes, polarity, and the scan its precursor names.
 type S<'a> = (u8, u8, f64, i8, Option<&'a str>);

@@ -1,7 +1,7 @@
 //! Which MS1 scans of a Waters file can be the parent of an MS2: neither the folder nor msconvert writes the reference, so an MS2 follows the last survey scan
 //! before it. A second MS1 function over the same stretch of the run (the lock mass above all) is no survey: the ion was not chosen there.
 
-use super::Row;
+use super::super::Row;
 
 /// One MS1 function in one polarity: its scans and the time they cover.
 struct Survey<'a> {
