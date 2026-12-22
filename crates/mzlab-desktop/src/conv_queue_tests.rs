@@ -423,6 +423,8 @@ fn failed_reconversion_keeps_the_previous_file_without_a_success_marker() {
     std::fs::create_dir(&out).unwrap();
     let convert = || crate::conv_run::convert_fresh(&input, &out, crate::conv_stamp::stamp(&input));
     mzxml_file(&input, 4);
+    // A previous app build may have cached an mzML without a CLI ownership table.
+    std::fs::write(out.join("sample.mzML"), b"legacy").unwrap();
     let path = convert().unwrap().files.remove(0);
     let original = std::fs::read(&path).unwrap();
     let queued = crate::conv_stamp::stamp(&input);

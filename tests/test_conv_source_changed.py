@@ -27,8 +27,8 @@ def dataset(path):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="needs SIGSTOP and SIGCONT")
-@pytest.mark.parametrize("replace", [False, True])
-def test_changed_source_never_publishes(tmp_path, replace):
+@pytest.mark.parametrize("change", ["overwrite", "replace", "grow", "disconnect"])
+def test_changed_source_never_publishes(tmp_path, change):
     path = tmp_path / "sample.mzXML"
     peaks = dataset(path)
     other = base64.b64encode(b"".join(struct.pack(">dd", 100 + i, 2000) for i in range(100)))
@@ -37,7 +37,7 @@ def test_changed_source_never_publishes(tmp_path, replace):
     out = tmp_path / "out"
     out.mkdir()
     target = out / "sample.mzML"
-    if replace:
+    if change != "overwrite":
         target.write_bytes(b"previous result")
     args = [cli_bin(), "file", "convert", path, "--out", out, "--json", "--fresh"]
     with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
@@ -49,7 +49,12 @@ def test_changed_source_never_publishes(tmp_path, replace):
             process.send_signal(signal.SIGSTOP)
             try:
                 assert os.WIFSTOPPED(os.waitpid(process.pid, os.WUNTRACED)[1])
-                if replace:
+                if change == "disconnect":
+                    path.rename(tmp_path / "offline")
+                elif change == "grow":
+                    with path.open("ab") as stream:
+                        stream.write(b"\n")
+                elif change == "replace":
                     new = tmp_path / "replacement"
                     new.write_bytes(changed)
                     os.utime(new, ns=(original.st_atime_ns, original.st_mtime_ns))
@@ -57,18 +62,20 @@ def test_changed_source_never_publishes(tmp_path, replace):
                 else:
                     with path.open("r+b") as stream:
                         stream.write(changed)
-                assert path.stat().st_size == original.st_size
+                if change in ("overwrite", "replace"):
+                    assert path.stat().st_size == original.st_size
             finally:
                 process.send_signal(signal.SIGCONT)
             stdout, stderr = process.communicate(timeout=60)
         finally:
             if process.poll() is None:
                 process.kill()
-    assert process.returncode != 0, stdout
+    assert process.returncode == 8, (stdout, stderr)
+    assert b"acquisition or copy" in stderr, stderr
     assert b"err.file.gone" in stderr, stderr
     assert not list(out.rglob("*.part"))
     assert not list((out / ".convert").rglob("*.mzML"))
-    if replace:
+    if change != "overwrite":
         assert target.read_bytes() == b"previous result"
     else:
         assert not target.exists()

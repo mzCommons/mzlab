@@ -199,6 +199,16 @@ pub(crate) fn build_index_of(path: &Path, label: &str, idx: &Path, budget: usize
     crate::idx_cache::through(path, label, idx, budget)
 }
 
+fn index_source_name(path: &Path) -> Result<String> {
+    let name = path
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    std::fs::metadata(path).map_err(|e| {
+        Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
+    })?;
+    Ok(name)
+}
+
 /// `build_index_of` telling `step(done, total)` how far pass 1 has got (scans of the sample, bytes of an mzML), at most once per 1 %; same bytes with any
 /// `step`. With the flag `stop` up the build ends at the next piece it reads (the file at `idx` is then partial: the caller removes it).
 pub(crate) fn build_index_with(
@@ -210,12 +220,7 @@ pub(crate) fn build_index_with(
     stop: &Stop,
 ) -> Result<Losses> {
     let mut pace = mzlab_core::pace::Pace::new(step);
-    let name = path
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    std::fs::metadata(path).map_err(|e| {
-        Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
-    })?;
+    let name = index_source_name(path)?;
     let source = crate::flow_base::Source::open(path)?;
     let mut out = File::create(idx).map_err(io)?;
     let lost = if reads_as_mzml(path) {
