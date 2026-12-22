@@ -16,6 +16,8 @@ r = Run(port=8830 + 160, wd="/tmp/wd_taccuino_flush")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        if not pg.evaluate("typeof navigator.storage?.getDirectory === 'function'"):
+            raise AssertionError("Notebook recovery requires navigator.storage.getDirectory (OPFS), unavailable in this browser context")
         pg.wait_for_selector("#start:not([hidden])", timeout=60000)
         pg.wait_for_function("typeof nbEnsure === 'function'", timeout=60000)
         def quick_reload(mark):
