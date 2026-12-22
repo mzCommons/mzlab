@@ -76,14 +76,20 @@ fn sign(up: usize, down: usize) -> Option<f64> {
     Some((2. * libm::exp(log) * sum).min(1.))
 }
 
-fn value(cell: &Value, q: Option<&Value>, settings: &Value) -> Option<f64> {
+fn value(
+    row: &Value,
+    file: Option<&Value>,
+    cell: &Value,
+    q: Option<&Value>,
+    settings: &Value,
+) -> Option<f64> {
     if tag(cell, "signal") != "detected" {
         return None;
     }
     if q.is_some_and(|q| tag(q, "validity") != "valid" || tag(q, "censor") != "none") {
         return None;
     }
-    let x = if tag(settings, "measure") == "quantity" {
+    if tag(settings, "measure") == "quantity" {
         let q = q?;
         if ["unit", "method_version"]
             .iter()
@@ -91,15 +97,18 @@ fn value(cell: &Value, q: Option<&Value>, settings: &Value) -> Option<f64> {
         {
             return None;
         }
-        q.get("value")?
-    } else {
-        cell.get("area")?
-    };
-    x.f64().filter(|x| x.is_finite() && *x >= 0.)
+        return super::coverage::eligibility(row, file?, cell, q, tag(settings, "unit"))
+            .ok()?
+            .value;
+    }
+    cell.get("area")?
+        .f64()
+        .filter(|x| x.is_finite() && *x >= 0.)
 }
 fn row(
     r: &Value,
     pairs: &Pairs<'_>,
+    files: &BTreeMap<&str, &Value>,
     quant: Option<&Value>,
     s: &Value,
 ) -> Result<(Obj, Option<f64>)> {
@@ -108,7 +117,16 @@ fn row(
         let id = tag(c, "file_uid");
         if id.is_empty()
             || cells
-                .insert(id, value(c, quant.and_then(|q| q.get(id)), s))
+                .insert(
+                    id,
+                    value(
+                        r,
+                        files.get(id).copied(),
+                        c,
+                        quant.and_then(|q| q.get(id)),
+                        s,
+                    ),
+                )
                 .is_some()
         {
             return Err(bad());
@@ -190,7 +208,9 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         }
         _ => return Err(bad()),
     };
-    let (pairs, skipped) = layout(list(inputs, "files")?, groups)?;
+    let files = list(inputs, "files")?;
+    let (pairs, skipped) = layout(files, groups)?;
+    let by_id = files.iter().map(|f| (tag(f, "file_uid"), f)).collect();
     let mut rows = vec![];
     let mut tests = vec![];
     let mut family = BTreeSet::new();
@@ -202,6 +222,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         let (item, p) = row(
             r,
             &pairs,
+            &by_id,
             inputs.get("quantities").and_then(|q| q.get(id)),
             settings,
         )?;
@@ -309,15 +330,42 @@ fn censored_and_tiny() {
     assert!((sign(5, 1).unwrap() - 14. / 64.).abs() < 1e-12);
 }
 #[test]
-fn require_comparable_calibration() {
-    let parse = |s: &str| super::parse(s.as_bytes()).unwrap();
-    let s = parse(r#"{"measure":"quantity","unit":"ng/L","method_version":"v1"}"#);
-    let c = parse(r#"{"signal":"detected","area":55}"#);
-    let q = parse(
-        r#"{"validity":"valid","censor":"none","unit":"ng/L","method_version":"v1","value":3}"#,
-    );
-    assert_eq!(value(&c, Some(&q), &s), Some(3.));
-    assert_eq!(value(&c, None, &s), None);
-    let other = parse(r#"{"measure":"quantity","unit":"mg/L","method_version":"v1"}"#);
-    assert_eq!(value(&c, Some(&q), &other), None);
+fn paired_quantities_are_on_the_sample_scale() {
+    let settings=super::parse(br#"{"reference":"before","treatment":"after","measure":"quantity","unit":"ng/L","method_version":"v1"}"#).unwrap();
+    let input = r#"{"files":[
+      {"file_uid":"a","pair":"1","sample":"A","group":"before","role":"sample","matrix":"water"},
+      {"file_uid":"b","pair":"1","sample":"B","group":"after","role":"sample","matrix":"water"}],
+      "rows":[{"row_uid":"r","level":"L1","cells":[
+      {"file_uid":"a","acquisition":"acquired","signal":"detected","area":40},
+      {"file_uid":"b","acquisition":"acquired","signal":"detected","area":20}]}],
+      "quantities":{"r":{"a":{"value":10,"dilution":1,Q},"b":{"value":5,"dilution":3,Q}}}}"#
+      .replace("Q",r#""kind":"calibrated","validity":"valid","approved":true,"limit_source":"lab","censor":"none","unit":"ng/L","method_version":"v1","lod":0.1,"loq":1,"cal_min":1,"cal_max":100"#);
+    let run = |src: &str| {
+        let report = evaluate(&super::parse(src.as_bytes()).unwrap(), &settings).unwrap();
+        list(&report, "rows").unwrap()[0].clone()
+    };
+    let r = run(&input);
+    let p = &list(&r, "pairs").unwrap()[0];
+    for (key, x) in [
+        ("reference", 10.),
+        ("treatment", 15.),
+        ("ratio", 1.5),
+        ("difference", 5.),
+    ] {
+        assert_eq!(p.get(key), Some(&num(x)));
+    }
+    assert_eq!(r.get("increased"), Some(&num(1.)));
+    for invalid in [
+        input.replace("\"dilution\":3,", ""),
+        input.replace("\"dilution\":3", "\"dilution\":0"),
+        input.replace("true", "false"),
+        input.replace("\"value\":5,", ""),
+        input.replace("L1", "L2"),
+        input.replace("calibrated", "estimated"),
+        input.replace("\"value\":5", "\"value\":101"),
+        input.replace("v1", "v2"),
+        input.replace("ng/L", "mg/L"),
+    ] {
+        assert_eq!(run(&invalid).get("n"), Some(&num(0.)));
+    }
 }
