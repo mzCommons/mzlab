@@ -64,7 +64,7 @@ impl AgilentD {
         let level = r.level.clamp(1, 255) as u8;
         let filter = self.filter_of(r.scan_type, &mz);
         let exact = it.iter().all(|&v| v as f32 as f64 == v);
-        let profile = self.is_profile(r);
+        let profile = Self::is_profile(r);
         Spectrum {
             index: n,
             id: format!("scan={}", r.id),
@@ -152,7 +152,7 @@ impl AgilentD {
         })
     }
 
-    pub(crate) fn header(&self, peak_sha1: &str) -> Header {
+    pub(crate) fn header(&self, peak_sha1: &str, profile_sha1: &str) -> Header {
         let base = self
             .name
             .strip_suffix(".D")
@@ -181,7 +181,12 @@ impl AgilentD {
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
         if self.inline.is_none() {
             let member = self.data_file;
-            sources.insert(1.min(sources.len()), (member.into(), peak_sha1.into()));
+            let at = 1.min(sources.len());
+            if self.two_files {
+                let profile = super::reader::PROFILE;
+                sources.insert(at, (profile.into(), profile_sha1.into()));
+            }
+            sources.insert(at, (member.into(), peak_sha1.into()));
         }
         let document = self.document(&sources);
         let mut content = vec![
@@ -189,7 +194,7 @@ impl AgilentD {
             ("MS:1000235".into(), "total ion current chromatogram".into()),
             ("MS:1000628".into(), "basepeak chromatogram".into()),
         ];
-        if self.records.iter().any(|r| self.is_profile(r)) {
+        if self.records.iter().any(Self::is_profile) {
             content[0] = ("MS:1000128".into(), "profile spectrum".into());
         }
         Header {

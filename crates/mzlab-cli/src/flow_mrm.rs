@@ -29,7 +29,8 @@ fn mrm_job(r: &FileRunner, job: &Job) -> Result<Made> {
             continue;
         }
         let name = r.source_name(a);
-        let (bytes, losses) = chromatograms(&path, a).map_err(|e| e.with("file", &name))?;
+        let (bytes, losses) = chromatograms(&path, a)
+            .map_err(|e| e.with("file", a.label.as_deref().unwrap_or(&name)))?;
         shells.push(Some(Shell {
             sha256: a.sha256.clone(),
             cut: losses.partial(),
@@ -74,4 +75,4 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "flow_mrm_vendor_tests.rs"]
-mod vendor_tests;
+pub(crate) mod vendor_tests;

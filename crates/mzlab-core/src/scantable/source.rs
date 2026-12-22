@@ -32,11 +32,14 @@ impl<R: ReadAt> Source<'_, R> {
         Ok(self.close_span(from, b"</mzML")?.is_some())
     }
 
-    /// XML-aware end tag, including whitespace and delimiters across blocks.
+    /// XML-aware end tag, including whitespace and delimiters across blocks. For `SPECTRUM_END` also the next opener, an empty span where it starts.
     /// No matter how long the binary arrays are, only a block is searched at a time.
     pub(super) fn close_span(&mut self, from: u64, tag: &[u8]) -> Result<Option<(u64, u64)>> {
         let (mut buf, mut off, mut pos) = (Vec::new(), from, from);
         while let Some(at) = self.next_markup(&mut buf, &mut off, pos, Some(tag))? {
+            if buf.get((at - off) as usize + 1) == Some(&b's') {
+                return Ok(Some((at, at)));
+            }
             let mut start = (at - off) as usize + tag.len();
             loop {
                 if let Some(i) = buf[start..].iter().position(|b| !b.is_ascii_whitespace()) {
@@ -114,14 +117,21 @@ pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
     found.then_some(at)
 }
 
-/// Byte range of the first real spectrum end tag, including optional XML
-/// whitespace before the closing bracket. A split tag needs a larger read.
+/// The end tag of a spectrum. A search for it also stops at the next `<spectrum`: a spectrum that lost its end tag ends there, it never takes the
+/// peaks of the one after it.
+pub(super) const SPECTRUM_END: &[u8] = b"</spectrum";
+
+/// Byte range of the end tag of the spectrum at the start of `h`, including optional XML whitespace before the closing bracket, or the empty range
+/// where the next spectrum starts. A split tag needs a larger read.
 pub(super) fn spectrum_end(h: &[u8]) -> Option<(usize, usize)> {
-    const NAME: &[u8] = b"</spectrum";
-    let mut at = 0;
+    // past its own opener
+    let mut at = usize::from(h.get(..10).is_some_and(is_spectrum_tag));
     loop {
-        let start = at + closing(&h[at..], NAME)?;
-        at = start + NAME.len();
+        let start = at + closing(h.get(at..)?, SPECTRUM_END)?;
+        if h.get(start + 1) == Some(&b's') {
+            return Some((start, start));
+        }
+        at = start + SPECTRUM_END.len();
         while matches!(h.get(at), Some(b' ' | b'\t' | b'\r' | b'\n')) {
             at += 1;
         }
@@ -201,10 +211,12 @@ fn scan(h: &[u8], state: &mut XmlState, close: Option<&[u8]>) -> (usize, bool) {
             state.doctype = true;
             at += 9;
         } else if let Some(tag) = close {
-            if start.starts_with(tag) {
+            let item = tag == SPECTRUM_END;
+            if start.starts_with(tag) || (item && start.get(..10).is_some_and(is_spectrum_tag)) {
                 return (at, true);
             }
             if tag.starts_with(start)
+                || (item && start.len() < 10 && b"<spectrum".starts_with(start))
                 || b"<!--".starts_with(start)
                 || b"<![CDATA[".starts_with(start)
                 || b"<!DOCTYPE".starts_with(start)

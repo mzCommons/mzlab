@@ -59,6 +59,7 @@ pub(super) fn align() -> Step {
             .min(0.0)
             .default_num(5.0)
             .unit("ppm")
+            .estimate()
             .doc("At unit resolution the engine reads a negative value as Da"),
         tol_da(),
         Param::number("rt_gap", "RT gap")
@@ -70,6 +71,7 @@ pub(super) fn align() -> Step {
             .min(0.0)
             .default_num(10.0)
             .unit("ppm")
+            .estimate()
             .advanced(),
         Param::boolean("drop_artefacts", "Drop artefacts")
             .default_bool(true)
@@ -86,7 +88,7 @@ pub(super) fn align() -> Step {
             .doc("A row with two features of one file (close isomers) is cut at the RT gaps above this")
             .advanced(),
     ];
-    params.extend(warp_params());
+    params.extend(super::table_algo::warp_params());
     params.push(
         Param::integer("weak_files", "Weak tier files")
             .min(0.0)
@@ -122,38 +124,6 @@ pub(super) fn align() -> Step {
     }
 }
 
-/// The RT correction parameters of `features.align` (`rtwarp`).
-fn warp_params() -> Vec<Param> {
-    vec![
-        Param::choice("rt_warp", "RT correction", &["off", "piecewise", "loess", "ransac"])
-            .default_str("off")
-            .doc("Brings the RT of every file to a common one before the features are grouped, from anchors (peaks every file shows) found by a coarse alignment: piecewise (medians by blocks), loess (local regression), ransac (a line robust to wrong anchors); off: the RT as the files give it"),
-        Param::number("rt_coarse_gap", "Coarse RT gap")
-            .min(0.0)
-            .default_num(0.5)
-            .unit("min")
-            .doc("RT gap of the coarse alignment that finds the anchors, and the widest spread of an anchor over the files: the drift between files the correction can follow")
-            .advanced(),
-        Param::number("rt_span", "LOESS span")
-            .min(0.05)
-            .max(1.0)
-            .default_num(0.5)
-            .doc("Fraction of the anchors each local fit takes (loess)")
-            .advanced(),
-        Param::number("rt_inlier", "RANSAC distance")
-            .min(0.0)
-            .default_num(0.05)
-            .unit("min")
-            .doc("Largest distance of an anchor from the line to agree with it (ransac)")
-            .advanced(),
-        Param::integer("rt_seed", "RANSAC seed")
-            .min(0.0)
-            .default_num(0.0)
-            .doc("Seed of the random samples of the line (ransac); the same seed gives the same correction")
-            .advanced(),
-    ]
-}
-
 /// `features.gapfill`: integrates the raw traces where a file has no feature (`gapfill`).
 pub(super) fn gapfill() -> Step {
     let mut params = vec![
@@ -166,6 +136,7 @@ pub(super) fn gapfill() -> Step {
             .min(0.0)
             .default_num(5.0)
             .unit("ppm")
+            .estimate()
             .doc("At unit resolution the engine reads a negative value as Da"),
         tol_da(),
         Param::number("rt_tol", "RT tolerance")

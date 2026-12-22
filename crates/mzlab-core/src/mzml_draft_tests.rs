@@ -61,6 +61,18 @@ fn draft_arrays_read_big_endian() {
     }
 }
 
+/// Some files of the drafts hold little-endian values: read the other way round they are absurd numbers.
+#[test]
+fn a_draft_with_little_endian_values_is_read_as_such() {
+    let (mz, it) = ([100.25, 200.5, 300.75], [10.0, 0.0, 30.0]);
+    for zlib in [false, true] {
+        let text = file("0.99.1", zlib, &bytes(&mz, false), &bytes(&it, false));
+        let run = read(text.as_bytes()).unwrap();
+        assert_eq!(run.spectra[0].mz, mz);
+        assert_eq!(run.spectra[0].intensity, [10.0f32, 0.0, 30.0]);
+    }
+}
+
 #[test]
 fn later_versions_stay_little_endian() {
     let (mz, it) = ([100.25, 200.5, 300.75], [10.0, 20.0, 30.0]);

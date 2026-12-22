@@ -217,7 +217,7 @@ fn zstd_block<'a>(
         n => (n as u64).min(limits.byte),
     };
     let packed = base64::Engine::decode(
-        &base64::engine::general_purpose::STANDARD,
+        &mzlab_core::numarray::BASE64,
         text.split_ascii_whitespace().collect::<String>(),
     )
     .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
