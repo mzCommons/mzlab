@@ -83,38 +83,6 @@
     ],
     "seen": 1797973773
   },
-  "FLOW-ONE-PLAN": {
-    "branch": "claude/flow-one-plan",
-    "checkout": "a1512ede8502409788aca319badd1f8d",
-    "created": 1797973957,
-    "expires": 1798002757,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_batch_plan.rs",
-      "crates/mzlab-cli/src/flow_batch_plan_tests.rs",
-      "crates/mzlab-cli/src/flow_batch_tests.rs",
-      "crates/mzlab-core/src/flow/auto_plan.rs",
-      "crates/mzlab-core/src/flow/batch.rs",
-      "crates/mzlab-core/src/flow/batch_json.rs",
-      "crates/mzlab-core/src/flow/batch_own.rs",
-      "crates/mzlab-core/src/flow/batch_own_tests.rs",
-      "crates/mzlab-core/src/flow/mod.rs",
-      "crates/mzlab-flowplan-wasm/src/batch.rs",
-      "docs/agenti/cli-flow.md",
-      "docs/agenti/flow-button.md",
-      "docs/schemi/flowbatch-1.json",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-plan.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests/flowplan_node.js",
-      "tests/test_flowplan_wasm.py",
-      "tests_e2e/e2e_flow_one_plan.py"
-    ],
-    "seen": 1797973957
-  },
   "FLOW-RETURN": {
     "branch": "claude/flow-return",
     "created": 1797974311,
