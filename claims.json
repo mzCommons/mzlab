@@ -249,34 +249,6 @@
     ],
     "seen": 1797967196
   },
-  "LIB-CHARGE-TIE": {
-    "branch": "codex/lib-charge-tie",
-    "checkout": "8b3120cde0a046b3b4b1b847e73e52ed",
-    "created": 1797966950,
-    "expires": 1797981350,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-feat/src/card/decide.rs",
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/charge.rs",
-      "crates/mzlab-lib/src/matchres/flags.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/matchres_flags.rs",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/lang/contesto/library-candidate.json",
-      "mzlab/web/lang/en/library-candidate.js",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_library_charge.py"
-    ],
-    "seen": 1797966950
-  },
   "MANUAL-STEPS-CHECK-2": {
     "branch": "claude/manual-steps-2",
     "created": 1797959782,
