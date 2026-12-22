@@ -282,7 +282,7 @@ pub fn parent(parent_json: &str) -> Res<ParentLr> {
             neutral_mass: mass(&p.neutral),
             mz: p.mz,
             adduct: p.adduct.clone(),
-            ion_formula: (p.adduct == "[M+H]+").then(|| fmt(&p.ion)),
+            ion_formula: matches!(p.adduct.as_str(), "[M+H]+" | "[M]+").then(|| fmt(&p.ion)),
             smiles: p.smiles,
         });
     }
