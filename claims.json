@@ -432,22 +432,5 @@
       "tests_e2e/e2e_tabui_rapporto.py"
     ],
     "seen": 1797935950
-  },
-  "WATERS-DOUBLE-CAL": {
-    "branch": "claude/waters-calibrated-bit",
-    "checkout": "f571c55d066b47f38b03c8e8f03ea1d6",
-    "created": 1797935419,
-    "expires": 1797957019,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/dat.rs",
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/src/waters/idx.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/tests/waters_flags.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1797935419
   }
 }
