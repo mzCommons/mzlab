@@ -1,1 +1,25 @@
-{}
+{
+  "FILE-ERROR-WRONG-CAUSE": {
+    "branch": "claude/file-error-cause",
+    "created": 1797911830,
+    "expires": 1797919030,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/llm_facts.rs",
+      "crates/mzlab-cli/src/mzml_variants_tests.rs",
+      "crates/mzlab-core/src/upload/not_mzml.rs",
+      "crates/mzlab-core/tests/upload_not_mzml.rs",
+      "crates/mzlab-feat/src/mrm/step.rs",
+      "docs/agenti/mzml-matrix.md",
+      "docs/mzml-corpus.md",
+      "mzlab/reader/mzml.py",
+      "mzlab/web/diagnosi.js",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/libreria-scarica.js",
+      "tests/test_diagnosi.py",
+      "tools/mzml_corpus_expected.json"
+    ],
+    "seen": 1797911830
+  }
+}
