@@ -44,6 +44,22 @@
     ],
     "seen": 1797970013
   },
+  "FLOW-AUTO-VALUE-SHOWN": {
+    "branch": "claude/project-thread-sb8ydx",
+    "created": 1797970834,
+    "expires": 1797999634,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-graphics.md",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-form.js",
+      "tests_e2e/e2e_flow_avvio.py",
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1797970834
+  },
   "FLOW-INDEX-LOCK-PAGE": {
     "branch": "codex/flow-partial-files",
     "checkout": "45bf9199ef2e46d6b17fe853dae32823",
