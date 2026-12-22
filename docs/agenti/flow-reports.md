@@ -51,3 +51,11 @@ The check uses a temporary folder and a synthetic measured zero. No instrument f
 5. Restore the original selection. Compare the entire answer byte for byte.
 
 This checks readiness and failure isolation. It does not validate statistical estimates, the desktop interface, the picker or saved run packages. Test each engine with its own reference data before marking it complete.
+
+For builds with analytical engines, also pass `--flowreports PATH` with the
+directory containing the optional WebAssembly bridge. Each worker sends the
+readiness JSON from `ReportSession.run` to `flow_report_payloads`. Read each
+result under `nodes[].payload`. The sixth request uses synthetic blanks,
+quality controls and a calibrated sample. It requires actual blank rows,
+a quality series and a coverage decision. Use matching CLI and browser
+builds with these three engines enabled.

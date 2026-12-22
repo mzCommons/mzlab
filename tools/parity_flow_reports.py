@@ -32,6 +32,34 @@ def cases():
     yield full
 
 
+def analytical_case():
+    request = list(cases())[1]
+    table = request["attrib"]
+    table["rows"][0]["level"] = "L1"
+    samples = request["samples"]["samples"]
+    samples[0].update(batch="b", matrix="water", extra=dict(method="m", instrument="i"))
+    for order, kind in enumerate(("blank", "qc", "qc"), 2):
+        name = f"file-{order}"
+        uid = hashlib.sha256(f"file_uid/1\0{name}\0{kind}".encode()).hexdigest()[:20]
+        samples.append(dict(samples[0], kind=kind, sample_id=kind, file=name, injection_order=order))
+        table["files"].append(dict(file=name, file_uid=uid))
+        table["measures"][0]["cells"].append(dict(state="detected", area=order))
+    sample = table["files"][0]["file_uid"]
+    table["measures"][0]["cells"][0]["area"] = 20
+    q = dict(method_version="v", unit="ng/L", limit_source="lab", approved=True, kind="calibrated",
+             validity="valid", censor="none", value=5, lod=1, loq=2, cal_min=2, cal_max=20, dilution=1)
+    threshold = dict(version="r1", unit="ng/L", value=10, rule=dict(kind="absolute", uncertainty=1))
+    coverage = dict(sources=dict(threshold="ref"), thresholds=dict(r=dict(v=dict(water=threshold))))
+    request.update(quantities={"r": {sample: q}}, reports=dict(blank={}, quality={}, coverage=coverage))
+    return request
+
+
+def verify_payloads(result):
+    nodes = {n["id"]: n["payload"] for n in json.loads(result)["nodes"]}
+    assert nodes["blank"]["rows"] and nodes["quality"]["series"]
+    assert any(row["decision"] == "below" for row in nodes["coverage"]["grid"])
+
+
 def native(cli, folder, data):
     (folder / "input.json").write_bytes(data.encode())
     outputs = []
@@ -75,10 +103,10 @@ def verify(results):
 WORKER = """
 import init, {ReportSession} from 'https://flow.invalid/mzlab_feat_wasm.js';
 self.onmessage = async ({data}) => {
-    try { await init(); } catch (error) { postMessage({error:String(error)}); return; }
+    try { await init(); await load(); } catch (error) { postMessage({error:String(error)}); return; }
     const session = new ReportSession();
     try {
-        postMessage(data.map(request => session.run(new TextEncoder().encode(request))));
+        postMessage(data.map(request => enrich(session.run(new TextEncoder().encode(request)))));
     } catch (error) { postMessage({error:String(error)}); } finally { session.free(); }
 };
 """
@@ -101,8 +129,15 @@ async ([source, requests, count]) => {
 """
 
 
-def browser(wasm, chromium, requests, expected):
+def browser(wasm, chromium, requests, expected, engines):
     assets = {f"https://flow.invalid/{name}": wasm / name for name in ("mzlab_feat_wasm.js", "mzlab_feat_wasm_bg.wasm")}
+
+    bridge = "const load = () => {}, enrich = doc => doc;"
+    if engines:
+        for asset in ("mzlab_feat_wasm.js", "mzlab_feat_wasm_bg.wasm"):
+            assets[f"https://flow.invalid/engines/{asset}"] = engines / asset
+        bridge = "import load, {flow_report_payloads as enrich} from 'https://flow.invalid/engines/mzlab_feat_wasm.js';"
+    worker = bridge + WORKER
 
     def serve(route):
         url = route.request.url
@@ -119,7 +154,7 @@ def browser(wasm, chromium, requests, expected):
         page.route("**/*", serve)
         page.goto("https://flow.invalid/")
         for count in (1, 4):
-            results = page.evaluate(RUN, [WORKER, requests, count])
+            results = page.evaluate(RUN, [worker, requests, count])
             assert results == [expected] * count, f"browser differs from CLI with {count} workers"
         app.close()
 
@@ -129,15 +164,20 @@ def main():
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--flowtab", type=Path, required=True)
     parser.add_argument("--chromium", help="optional browser executable")
+    parser.add_argument("--flowreports", type=Path, help="also verify the optional engine module")
     args = parser.parse_args()
     if not __debug__:
         parser.error("run without Python optimization to enable assertions")
     requests = [json.dumps(case) for case in cases()]
+    if args.flowreports:
+        requests.append(json.dumps(analytical_case()))
     with TemporaryDirectory() as tmp:
         expected = [native(args.cli.resolve(), Path(tmp), data) for data in requests]
-    verify(expected)
-    browser(args.flowtab.resolve(), args.chromium, requests, expected)
-    print("Flow report readiness: 12 nodes, 5 requests, CLI = MCP = Chromium (1 and 4 workers)")
+    verify(expected[:5])
+    if args.flowreports:
+        verify_payloads(expected[-1])
+    browser(args.flowtab.resolve(), args.chromium, requests, expected, args.flowreports)
+    print(f"Flow reports: 12 nodes, {len(requests)} requests, CLI = MCP = Chromium (1 and 4 workers)")
 
 
 if __name__ == "__main__":
