@@ -191,3 +191,26 @@ fn the_csv_has_one_row_per_field_then_one_per_feature() {
     assert_eq!(lines.len(), 1 + FIELDS.len() + 2 + 3);
     assert!(lines[FIELDS.len() + 3].starts_with("feature,1,412.5,7.25,C8HF15O2,4,4,"));
 }
+
+/// A sample table without polarity does not leave the field empty when the plan read it from the files.
+#[test]
+fn the_polarity_comes_from_the_plan_when_the_sample_table_has_none() {
+    let mut rec: String = std::str::from_utf8(RECORD).unwrap().to_string();
+    let sheet = |rec: &str| {
+        let mut i = inp(None, None);
+        i.record = rec.as_bytes();
+        let d = v(&sheet_text(&i).unwrap());
+        let value = field(&d, "polarity").get("value").unwrap().clone();
+        value.str().map(str::to_string)
+    };
+    assert_eq!(sheet(&rec).as_deref(), Some("positive 2"));
+    rec = rec.replace("\"polarity\":\"+\",", "");
+    assert_eq!(sheet(&rec), None);
+    let (one, two) = ("\"bytes\":1000,\"name\"", "\"bytes\":900,\"name\"");
+    rec = rec.replace(one, &format!("\"facets\":{{\"polarity\":[-1]}},{one}"));
+    rec = rec.replace(two, &format!("\"facets\":{{\"polarity\":[1,-1]}},{two}"));
+    assert_eq!(
+        sheet(&rec).as_deref(),
+        Some("negative 1, positive and negative 1")
+    );
+}

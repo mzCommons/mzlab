@@ -284,6 +284,7 @@ jobs:
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
+          python crates/mzlab-desktop/tests/e2e_window_reopen.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_trial.py --app target/desktop/mzlab
       # the real window on every system (WebView2, WKWebView, WebKitGTK): the engine starts, the file given on the command line opens and its TIC is drawn
       - name: App start check (real window, every system)

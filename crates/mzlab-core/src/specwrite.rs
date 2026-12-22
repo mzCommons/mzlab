@@ -68,8 +68,8 @@ pub fn intensity_decimals(it: impl Iterator<Item = f64> + Clone) -> usize {
 
 const MAX_DECIMALS: usize = 15;
 
-/// The (de)protonated ion a polarity and a charge give when nobody named the adduct: `[M+H]+`, `[M-H]-`, `[M+2H]2+`, `[M-3H]3-`. SIRIUS skips a multiply
-/// charged ion, which is right: read as `[M+H]+` its formula would be wrong.
+/// The (de)protonated ion a polarity and a charge give when nobody named the adduct: `[M+H]+`, `[M-H]-`, `[M+2H]2+`, `[M-3H]3-`. A multiply charged ion keeps
+/// its own name also in a `.ms` file (`sirius_block`): read as `[M+H]+` its formula would be wrong.
 pub fn proton_ion(negative: bool, charge: u64) -> String {
     let sign = if negative { '-' } else { '+' };
     match charge {
@@ -81,6 +81,31 @@ pub fn proton_ion(negative: bool, charge: u64) -> String {
 /// The first line of a SIRIUS `.ms` file.
 pub const SIRIUS_HEADER: &str =
     "# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.";
+
+/// The line above a compound SIRIUS cannot read.
+const SIRIUS_CHARGE_NOTE: &str =
+    "# multiply charged: SIRIUS cannot read this ion and would give its name to the next compound, so it is left as a comment";
+
+/// The charge an ion name ends with is 2 or more: `[M+2H]2+`, `[M-3H]3-`.
+pub fn is_multiply_charged(ion: &str) -> bool {
+    ion.rsplit_once(']')
+        .and_then(|(_, z)| z.trim().trim_end_matches(['+', '-']).parse::<u32>().ok())
+        .is_some_and(|z| z > 1)
+}
+
+/// Adds the block of a compound that `write` makes. SIRIUS 6 skips a multiply charged ion but keeps its name, and the NEXT compound of the file takes that name:
+/// the lines of such an ion are written as comments, so they stay in the file and every other compound keeps its own.
+fn sirius_block(o: &mut String, ion: &str, write: impl FnOnce(&mut String)) {
+    if !is_multiply_charged(ion) {
+        return write(o);
+    }
+    let mut block = String::new();
+    write(&mut block);
+    let _ = writeln!(o, "\n{SIRIUS_CHARGE_NOTE}");
+    for l in block.lines().filter(|l| !l.is_empty()) {
+        let _ = writeln!(o, "# {l}");
+    }
+}
 
 /// One MS2 spectrum of a compound: its collision energy (text as the caller writes it) and its peaks.
 pub struct Ms2Block<'a> {
@@ -108,6 +133,10 @@ fn peaks(o: &mut String, p: &[(f64, f64)]) {
 
 /// The block of one compound, led by an empty line: name, parent mass, ionisation, formula and time when known, the MS1 and each MS2.
 pub fn sirius_compound(o: &mut String, c: &SiriusCompound) {
+    sirius_block(o, c.ion, |o| compound_lines(o, c));
+}
+
+fn compound_lines(o: &mut String, c: &SiriusCompound) {
     let _ = writeln!(o, "\n>compound {}", c.name);
     let _ = writeln!(o, ">parentmass {}", trimmed(c.mass, 5));
     let _ = writeln!(o, ">ionization {}", c.ion);
@@ -161,6 +190,10 @@ fn rounded_peaks(o: &mut String, p: &[(f64, f64)]) {
 
 /// The block of one feature, led by an empty line: the one writer of the Flow feature-table export and of the mzFinder table export.
 pub fn sirius_feature(o: &mut String, f: &SiriusFeature) {
+    sirius_block(o, f.ion, |o| feature_lines(o, f));
+}
+
+fn feature_lines(o: &mut String, f: &SiriusFeature) {
     let _ = writeln!(o, "\n>compound {}", f.name);
     let _ = writeln!(o, ">parentmass {}", rounded(f.mass, 5));
     let _ = writeln!(o, ">ionization {}", f.ion);

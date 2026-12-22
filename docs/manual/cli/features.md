@@ -20,7 +20,7 @@ The input can be mzML or any other single file mzLab reads (`.raw`, `.wiff`, `.m
 
 ## Outputs
 
-- `--out` with a `.csv` path writes there; with a folder it writes `features.csv`; without it the table goes to stdout.
+- `--out` with a `.csv` path writes there; with a folder it writes `features.csv` in it (`--out results/` makes the folder); without it the table goes to stdout.
 - `--notes PATH` writes the notes of the run (`features-notes/1`): every automatic choice the engine made, with its reason. Without the flag the notes go beside `--out`.
 - The samples are proposed from the file names (role, time, group), as in the site.
 

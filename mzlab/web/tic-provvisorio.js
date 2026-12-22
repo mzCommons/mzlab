@@ -258,14 +258,16 @@ async function stepChild(/** @type {number} */ direction) {
 }
 // the cursor of the panel (click, drag of its dot, arrows) picks the scan: read once the gesture has drawn
 function follow() {
-  if (!pre || pre.cur === lastCur) return;
-  if (pre.cur == null) { handed = chosen = null; dropScan(); return; }
-  // The index can finish before the next frame. Save the gesture now.
-  const panel = pre, rt = pre.cur;
-  chosen = rt;
+  if (!pre) return;
+  const panel = pre;
+  // Save an immediate pick before indexing can finish. For mouse clicks the
+  // window mouseup handler commits the cursor after the panel's pointerup.
+  if (panel.cur !== lastCur) chosen = panel.cur;
   FRAME.next(() => {
-    if (panel !== pre || chosen !== rt || lastCur === rt) return;
-    lastCur = rt; askScan(rt);
+    if (panel !== pre || panel.cur === lastCur) return;
+    if (panel.cur == null) { handed = chosen = null; dropScan(); return; }
+    lastCur = chosen = panel.cur;
+    askScan(lastCur);
   });
 }
 function apex() {
