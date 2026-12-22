@@ -11,13 +11,18 @@ use mzlab_parquet::{Column, ParquetFile};
 use super::bad;
 use super::container::Part;
 use super::frames::{merge_equal_mz, mobility, sort_by_mz};
+use super::grid::GridRow;
 use super::nulls;
+
+/// The coordinate grid encoding, as a chunk encoding and as a transform.
+pub(super) const GRID: &str = "MS:1003826";
 
 /// One entry of the array index.
 #[derive(Debug, Clone)]
 pub struct ArrayDef {
     pub path: String,
     pub array_type: String,
+    pub name: String,
     pub data_type: String,
     pub unit: Option<String>,
     pub transform: Option<String>,
@@ -44,6 +49,7 @@ struct ChunkRows {
     encoding: Vec<Option<String>>,
     main: Vec<Vec<f64>>,
     numpress: Vec<Vec<u8>>,
+    grid: Vec<GridRow>,
     second: Vec<Vec<Vec<f64>>>,
 }
 
@@ -77,6 +83,7 @@ impl Signal {
             .map(|e| ArrayDef {
                 path: text(e, "path").unwrap_or_default(),
                 array_type: text(e, "array_type").unwrap_or_default(),
+                name: text(e, "array_name").unwrap_or_default(),
                 data_type: text(e, "data_type").unwrap_or_default(),
                 unit: text(e, "unit"),
                 transform: text(e, "transform"),
@@ -85,9 +92,12 @@ impl Signal {
             .collect();
         if let Some(d) = defs
             .iter()
-            .find(|d| d.transform.as_deref() == Some("MS:1003826"))
+            .find(|d| d.transform.as_deref() == Some(GRID) && d.format != "chunk_transform")
         {
-            return Err(bad(format!("the array {} uses the coordinate grid encoding (MS:1003826), which is not read yet", d.path)));
+            return Err(bad(format!(
+                "the array {} has a grid encoding (MS:1003826) outside a chunk",
+                d.path
+            )));
         }
         let chunked = defs.iter().any(|d| d.format == "chunk_values");
         Ok(Signal {
@@ -102,7 +112,7 @@ impl Signal {
     }
 
     /// The arrays that a reader returns for an entity: the point arrays, or the chunk values and then the other arrays of the chunk.
-    fn outputs(&self) -> Vec<&ArrayDef> {
+    pub(super) fn outputs(&self) -> Vec<&ArrayDef> {
         if !self.chunked {
             return self
                 .defs
@@ -114,7 +124,9 @@ impl Signal {
         let main_type = main.map(|d| d.array_type.as_str());
         let extra = |d: &&ArrayDef| {
             d.format == "chunk_secondary"
-                || (d.format == "chunk_transform" && Some(d.array_type.as_str()) != main_type)
+                || (d.format == "chunk_transform"
+                    && Some(d.array_type.as_str()) != main_type
+                    && !self.has_plain(d))
         };
         main.into_iter()
             .chain(
@@ -123,23 +135,6 @@ impl Signal {
                     .filter(extra)
                     .filter(|d| !mobility(&d.array_type)),
             )
-            .collect()
-    }
-
-    /// The arrays of a chunk row besides the main axis: the column and, when the bytes of a numpress transform are in it, the codec.
-    fn extras(&self) -> Vec<(String, Option<numpress::Np>)> {
-        self.outputs()
-            .into_iter()
-            .skip(1)
-            .map(|d| {
-                (
-                    d.path.clone(),
-                    d.transform
-                        .as_deref()
-                        .and_then(numpress::of_accession)
-                        .map(|c| c.0),
-                )
-            })
             .collect()
     }
 
@@ -159,7 +154,7 @@ impl Signal {
         })
     }
 
-    fn column(&mut self, g: usize, path: &str) -> Result<Option<Column>> {
+    pub(super) fn column(&mut self, g: usize, path: &str) -> Result<Option<Column>> {
         let Some(l) = self.leaf(path) else {
             return Ok(None);
         };
@@ -317,7 +312,9 @@ impl Signal {
         for r in a..b {
             let delta = c.encoding[r].as_deref() == Some("MS:1003089");
             let linear = c.encoding[r].as_deref() == Some("MS:1002312");
-            if linear && !c.numpress[r].is_empty() {
+            if c.encoding[r].as_deref() == Some(GRID) {
+                main.extend(c.grid[r].decode(true)?);
+            } else if linear && !c.numpress[r].is_empty() {
                 main.extend(numpress::decode(numpress::Np::Linear, &c.numpress[r], 0)?);
             } else {
                 main.extend(nulls::decode_chunk(&c.main[r], c.start[r], delta));
@@ -367,6 +364,10 @@ impl Signal {
         };
         let main = self.lists(g, &main_p)?;
         let numpress = self.numpress_rows(g, n_rows)?;
+        let grid = match self.axis_transform(GRID) {
+            Some(p) => self.grid_rows(g, &p, n_rows)?,
+            None => vec![GridRow::default(); n_rows],
+        };
         let second = self.secondary_rows(g, n_rows)?;
         // a damaged file may give a column fewer rows than the index: every per-row vector is as long as the index
         let n = idx.len();
@@ -382,6 +383,7 @@ impl Signal {
             encoding,
             main,
             numpress,
+            grid,
             second,
         })
     }
@@ -393,50 +395,27 @@ impl Signal {
             .map(|d| d.path.clone())
     }
 
-    /// The numpress bytes of the main axis of each chunk (empty when the axis is not numpress).
-    fn numpress_rows(&mut self, g: usize, n: usize) -> Result<Vec<Vec<u8>>> {
-        let main_type = self
-            .defs
-            .iter()
-            .find(|d| d.format == "chunk_values")
-            .map(|d| d.array_type.clone());
-        let is_np = |d: &&ArrayDef| {
+    /// The column that holds the main axis under the transform `accession`.
+    fn axis_transform(&self, accession: &str) -> Option<String> {
+        let main = self.defs.iter().find(|d| d.format == "chunk_values")?;
+        let of_axis = |d: &&ArrayDef| {
             d.format == "chunk_transform"
-                && Some(&d.array_type) == main_type.as_ref()
-                && d.transform.as_deref() == Some("MS:1002312")
+                && d.array_type == main.array_type
+                && d.transform.as_deref() == Some(accession)
         };
-        let Some(p) = self.defs.iter().find(is_np).map(|d| d.path.clone()) else {
-            return Ok(vec![Vec::new(); n]);
-        };
-        Ok(self
-            .lists(g, &p)?
-            .into_iter()
-            .map(|v| v.into_iter().map(|x| x as u8).collect())
-            .collect())
+        self.defs.iter().find(of_axis).map(|d| d.path.clone())
     }
 
-    /// The secondary arrays of each chunk (the intensities), decoded when they are numpress.
-    fn secondary_rows(&mut self, g: usize, n: usize) -> Result<Vec<Vec<Vec<f64>>>> {
-        let mut second: Vec<Vec<Vec<f64>>> = vec![Vec::new(); n];
-        for (p, np) in self.extras() {
-            for (row, v) in self.lists(g, &p)?.into_iter().enumerate() {
-                let v = match np {
-                    Some(c) if !v.is_empty() => {
-                        numpress::decode(c, &v.iter().map(|x| *x as u8).collect::<Vec<u8>>(), 0)?
-                    }
-                    Some(_) => Vec::new(),
-                    None => v,
-                };
-                if let Some(r) = second.get_mut(row) {
-                    r.push(v);
-                }
-            }
-        }
-        Ok(second)
+    /// The numpress bytes of the main axis of each chunk (empty when the axis is not numpress).
+    fn numpress_rows(&mut self, g: usize, n: usize) -> Result<Vec<Vec<u8>>> {
+        let Some(p) = self.axis_transform("MS:1002312") else {
+            return Ok(vec![Vec::new(); n]);
+        };
+        Ok(self.lists(g, &p)?.into_iter().map(to_bytes).collect())
     }
 
     /// The list column `path` of a row group: one vector of numbers per row (`NaN` for a null element).
-    fn lists(&mut self, g: usize, path: &str) -> Result<Vec<Vec<f64>>> {
+    pub(super) fn lists(&mut self, g: usize, path: &str) -> Result<Vec<Vec<f64>>> {
         let Some(c) = self.column(g, path)? else {
             return Ok(Vec::new());
         };
@@ -449,11 +428,15 @@ impl Signal {
     }
 }
 
+pub(super) fn to_bytes(v: Vec<f64>) -> Vec<u8> {
+    v.into_iter().map(|x| x as u8).collect()
+}
+
 fn le64(b: &[u8]) -> i64 {
     i64::from_le_bytes(b.try_into().unwrap_or([0; 8]))
 }
 
-fn texts(c: &Column) -> Vec<Option<String>> {
+pub(super) fn texts(c: &Column) -> Vec<Option<String>> {
     match &c.values {
         mzlab_parquet::Values::Bytes(b) => {
             let v: Vec<String> = (0..b.len())

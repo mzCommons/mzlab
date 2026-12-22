@@ -421,3 +421,60 @@ fn a_doublet_is_counted_as_merged_and_named_by_a_notice() {
     assert_eq!(std::fs::read(d.join("w/c-p.mzML")).unwrap(), want);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The features of `name` through centroid, index and detect, the chain `flow auto` plans, and the names in the work folder.
+fn features_of(d: &Path, name: &str, work: &str) -> (Vec<u8>, Vec<String>) {
+    let plan = format!(
+        r#"{{"format":"mzflow/2","inputs":[{{"name":"{name}","type":"raw"}}],"steps":[
+        {{"id":"cen","step":"spectra.centroid@1","in":{{"source":["file:{name}"]}}}},
+        {{"id":"idx","step":"index.mzidx@1","in":{{"source":["cen.mzml"]}}}},
+        {{"id":"det","step":"features.detect@2","in":{{"index":["idx.index"]}},"params":{{"polarity":1}}}}]}}"#
+    );
+    let (done, prov) = run(d, &plan, work);
+    assert!(done.skipped.is_empty(), "{name}: {prov}");
+    let files: Vec<String> = std::fs::read_dir(d.join(work))
+        .unwrap()
+        .map(|f| f.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(
+        files.iter().all(|f| !f.contains("source.mzML")),
+        "the temporary copy is gone: {files:?}"
+    );
+    let made = files.iter().find(|f| f.ends_with(".mzfeatf")).unwrap();
+    (std::fs::read(d.join(work).join(made)).unwrap(), files)
+}
+
+#[test]
+fn a_vendor_file_goes_through_the_chain_of_flow_auto() {
+    let set = mzlab_rawsynth::set::files();
+    let raw = set
+        .iter()
+        .find(|f| f.name == "exploris_dda_v66.raw")
+        .unwrap();
+    let d = dir("vendor", &[(raw.name, raw.bytes.clone())]);
+    let (_, files) = features_of(&d, raw.name, "out");
+    assert!(
+        files.contains(&"cen-exploris_dda_v66.mzML".to_string()),
+        "{files:?}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_gzip_mzml_gives_the_centroids_of_the_plain_file() {
+    use std::io::Write;
+    let text = profile(12, &[(300.0, 4000.0), (310.0, 9000.0)]);
+    let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    z.write_all(&text).unwrap();
+    let d = dir(
+        "gz",
+        &[("p.mzML", text), ("z.mzML.gz", z.finish().unwrap())],
+    );
+    let of = |name: &str, work: &str| {
+        let (_, files) = features_of(&d, name, work);
+        let cen = files.iter().find(|f| f.starts_with("cen-")).unwrap();
+        centres(&std::fs::read(d.join(work).join(cen)).unwrap())
+    };
+    assert_eq!(of("p.mzML", "plain"), of("z.mzML.gz", "gz"));
+    let _ = std::fs::remove_dir_all(&d);
+}
