@@ -72,8 +72,11 @@ fn content(mut m: Member, limits: &Limits) -> Result<(String, Vec<u8>)> {
     Ok((m.name, b))
 }
 
+/// A file of the folder: its name and its bytes.
+type Named = (String, Vec<u8>);
+
 /// Whether the folder has a `Calibrator.ami`, and the file when it is whole: of a copy cut short nothing is applied, as the calibrations at its end are missing.
-fn recalibration(fs: &mut FileSet, limits: &Limits) -> Result<(bool, Option<(String, Vec<u8>)>)> {
+fn recalibration(fs: &mut FileSet, limits: &Limits) -> Result<(bool, Option<Named>)> {
     let ami = take(fs, "Calibrator.ami");
     let given = ami.is_some();
     let ami = ami.filter(|m| m.dim <= MAX_AMI);
