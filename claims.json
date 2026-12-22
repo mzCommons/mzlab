@@ -1,6 +1,7 @@
 {
   "FLOW-LIVE-TOOLTIP": {
     "branch": "claude/flow-live-tooltip",
+    "checkout": "b42e46f8a2e846298e593b14c7b2c320",
     "created": 1797912856,
     "expires": 1797941656,
     "lease": 28800,
