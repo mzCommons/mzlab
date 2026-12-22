@@ -9,6 +9,8 @@ pub const MAX_RAW_PEAKS: usize = 200_000;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Meta {
+    /// Signed precursor charge, zero if unknown. Stored in the spectrum flags, outside the string table.
+    pub charge: i8,
     pub name: String,
     pub adduct: String,
     pub ce: String,
@@ -19,6 +21,25 @@ pub struct Meta {
     pub accession: String,
     pub authors: String,
     pub license: String,
+}
+
+/// Charge suffix of a bracketed ion, including multiply charged ions outside the adduct table.
+pub(crate) fn adduct_charge(name: &str) -> Option<i8> {
+    let (_, tail) = name
+        .trim()
+        .trim_end_matches(['*', '.', '•'])
+        .rsplit_once(']')?;
+    let (z, sign) = if let Some(n) = tail.strip_suffix('+') {
+        (n, 1)
+    } else {
+        (tail.strip_suffix('-')?, -1)
+    };
+    let n = if z.is_empty() {
+        1
+    } else {
+        z.parse::<i8>().ok()?
+    };
+    (n > 0).then(|| n * sign)
 }
 
 impl Meta {
@@ -41,6 +62,7 @@ impl Meta {
         let [name, adduct, ce, instrument, formula, inchikey, smiles, accession, authors, license] =
             f;
         Meta {
+            charge: 0,
             name,
             adduct,
             ce,

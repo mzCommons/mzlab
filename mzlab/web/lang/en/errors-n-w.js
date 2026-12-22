@@ -5,6 +5,7 @@ I18N.add("en", {
   "warn.feat.rtwarp.oneRt": "The RT correction is off: the anchors found (peaks that most of the files share) all have the same RT, so no curve can be fitted. The files are aligned without it.",
   "warn.export.precMismatch": "Note: formula and precursor differ by {ppm} ppm.",
   "warn.export.noCe": "The spectrum does not state the collision energy: the record will leave it out.",
+  "warn.export.chargeMismatch": "The selected adduct {adduct} disagrees with the scan charge {charge}. The file keeps the selected adduct.",
   "warn.export.adductAssumed": "The adduct was not given: the {polarity} polarity of the spectrum gives {adduct}.",
   "warn.export.siriusCharge": "{n} ions with charge 2 or more are only comments in the file: SIRIUS cannot read them.",
   "warn.export.skipped": "{n} spectra without peaks or precursor were left out of the file.",

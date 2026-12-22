@@ -46,6 +46,7 @@ pub fn synth(r: &mut Rng, i: usize, n: usize) -> Spectrum {
         mz,
         it,
         meta: Meta {
+            charge: 0,
             name: format!("Synthetic {i}"),
             adduct: if pol >= 0 {
                 "[M+H]+".into()
