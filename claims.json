@@ -180,6 +180,7 @@
   },
   "MANUAL-STEPS-CHECK-3": {
     "branch": "claude/manual-steps-3",
+    "checkout": "c38bb64cb3f3490aa9f295d6fd9f1602",
     "created": 1797976165,
     "expires": 1797990565,
     "lease": 14400,
