@@ -20,7 +20,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         def offered():
             assert pg.evaluate("E.files[0].pda") is True
-            pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
+            pg.click(".hg button:has-text('map')"); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
             wait_for_js(pg, f"!!{M}.el.querySelector('select[data-o=mapKind]')")
         step("the map offers MS / PDA for a .raw with the optical detector", offered)
         def drawn():
@@ -35,6 +35,11 @@ try:
             assert any(abs(float(r[1]) - 260) <= 2 for r in d["rows"][:5]), d["rows"][:5]       # the strongest cells sit at the peak (200 + 60 nm)
             assert "nm" in t and "m/z" not in t, t
         step("the table of the data has RT, nm and mAU; the description speaks of wavelengths", table)
+        def spectrum():
+            v = pg.evaluate("fetch('api/uvspec?k=0&rt0=1&rt1=1').then(r => r.json())")
+            top = max(range(len(v["nm"])), key=lambda i: v["mau"][i])
+            assert v["nm"][top] == 260, v
+        step("the UV spectrum at the top of the peak has its maximum at 260 nm", spectrum)
         def axe():
             if not AXE: steps.append(("axe-core not available (SKIP)", "ok")); return
             pg.add_script_tag(path=AXE)
