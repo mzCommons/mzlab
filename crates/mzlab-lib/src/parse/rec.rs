@@ -30,6 +30,7 @@ keys! {
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
     KovatsRetentionIndex = "kovatsretentionindex",
     Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype",
+    Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#",
 }
 
 const _: () = assert!(N_KEYS <= 64);
@@ -118,8 +119,14 @@ impl Rec {
     }
 
     /// Peak text: segments split by «;», the first two numbers of each (JS `LibParser.peak`).
+    /// A line that starts with «(» is the AMDIS `.msl` layout, `(41 120) (42 30)`: there each pair is a segment.
     pub(super) fn peaks_text(&mut self, line: &str) {
-        for seg in line.split(';') {
+        let sep = if line.trim_start().starts_with('(') {
+            '('
+        } else {
+            ';'
+        };
+        for seg in line.split(sep) {
             let b = seg.as_bytes();
             let mut pos = 0;
             // «100,5 10,2»: decimals with a comma, when the two values are told apart by a space
@@ -169,14 +176,23 @@ pub(super) fn rt_minutes(c: &Rec) -> Option<f64> {
 }
 
 /// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RI`; a plausible positive number only.
+/// A value given per column type (`SemiStdNP=1200/3/15 StdNP=1190/…`, NIST exports) counts for the non-polar columns only, semi-standard first:
+/// an index of a polar column is on another scale and would give a false difference.
 pub(super) fn ri_of(c: &Rec) -> Option<f64> {
-    let v = parse_float(c.get(&[
+    let raw = c.get(&[
         K::Ri,
         K::RetentionIndex,
         K::Kovats,
         K::KovatsRi,
         K::KovatsRetentionIndex,
-    ])?);
+    ])?;
+    let of = |col: &str| {
+        raw.split_whitespace().find_map(|t| {
+            let (k, v) = t.split_once('=')?;
+            k.eq_ignore_ascii_case(col).then_some(v)
+        })
+    };
+    let v = parse_float(of("SemiStdNP").or_else(|| of("StdNP")).unwrap_or(raw));
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
 }
 
@@ -192,6 +208,45 @@ pub(super) fn is_ei(c: &Rec) -> bool {
         let v = v.trim().to_ascii_lowercase();
         v == "ei" || v.starts_with("ei-") || v.starts_with("ei ") || v.contains("electron")
     })
+}
+
+/// An EI record that does not name its ionisation, as the GC-MS programs export it (NIST MSP, AMDIS `.msl`): a catalogue field of those layouts (`MW`,
+/// `CAS#`, `CASNO`, `NIST#`, `FORM`) and nothing that speaks of another ionisation or of MS/MS, so an MS/MS record that lost its precursor stays out.
+fn is_plain_ei(c: &Rec) -> bool {
+    let said = |keys: &[K]| {
+        keys.iter()
+            .any(|k| c.get(&[*k]).is_some_and(|v| !v.trim().is_empty()))
+    };
+    let instrument = c
+        .get(&[K::InstrumentType, K::Instrument, K::SourceInstrument])
+        .unwrap_or("")
+        .to_ascii_uppercase();
+    let level = c.get(&[K::SpectrumType]).unwrap_or("").trim();
+    let mode = c.get(&[K::IonMode, K::Polarity, K::IonizationMode]);
+    said(&[K::Mw, K::Cas, K::CasNo, K::NistNo, K::Form])
+        && !said(&[
+            K::PrecursorMz,
+            K::Precursor,
+            K::PrecursorSlash,
+            K::PepMass,
+            K::PrecursorType,
+            K::Adduct,
+            K::IonAdduct,
+            K::Charge,
+            K::CollisionEnergy,
+            K::Ce,
+            K::Ionization,
+            K::IonizationType,
+            K::Ionisation,
+        ])
+        && (level.is_empty()
+            || level.eq_ignore_ascii_case("ms")
+            || level.eq_ignore_ascii_case("ms1"))
+        && !["LC", "ESI", "APCI", "APPI", "MALDI"]
+            .iter()
+            .any(|w| instrument.contains(w))
+        && mode.is_none_or(|m| !m.trim_start().starts_with(['n', 'N']))
+        && adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
@@ -233,13 +288,13 @@ pub(super) fn adduct_in_name(name: &str) -> &str {
     }
 }
 
-/// Turns a record into a spectrum or counts why not.
-pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
+/// Turns a record into a spectrum or counts why not; `msp` = the record comes from the MSP family, where an EI record may not name its ionisation.
+pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectrum> {
     let prec = parse_float(
         c.get(&[K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass])
             .unwrap_or(""),
     );
-    let (ri, ei) = (ri_of(c), is_ei(c));
+    let (ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
     let prec = if prec.is_finite() && prec > 0.0 {
@@ -285,7 +340,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         adduct: limit(&adduct),
         ce: g(&[K::CollisionEnergy, K::Ce]),
         instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
-        formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula]),
+        formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
         inchikey: inchikey_of(c),
         smiles: g(&[K::Smiles, K::IsomericSmiles]),
         accession: g(&[K::Accession, K::SpectrumId, K::LibId, K::Usi, K::Db, K::Id]),
