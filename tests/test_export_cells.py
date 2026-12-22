@@ -45,3 +45,25 @@ require({str(WEB / 'workflow.js')!r});
 const s = WORKFLOW.extractSpecData({{ k: 0, sid: 9, _a: {{ data: [{{ f: {{ file: "a.mzML", polarity: "positive" }}, d: {{ mz: [100], y: [5], scan: {{ rt: 1, prec: 400.2 }} }} }}] }} }});
 console.log(JSON.stringify(s.spec.charge));"""
     assert node(code) == charge
+
+
+@pytest.mark.parametrize("scan,table,want", [
+    ("{ sid: 9, no: 812, rt: 1, prec: 400.2 }", "null", 812),                          # the scan record of the panel
+    ("{ rt: 1, prec: 400.2 }", "{ no: [5, 812], idx: new Map([[4, 0], [9, 1]]) }", 812),   # the DDA table of the file
+    ("{ rt: 1, prec: 400.2 }", "null", 10),                                             # no number known: the row, from 1
+])
+def test_an_exported_spectrum_carries_the_scan_number_of_the_file(scan, table, want):
+    code = f"""globalThis.window = globalThis; globalThis.DDA = {{ ready: () => ({table}) }};
+require({str(WEB / 'workflow.js')!r});
+const s = WORKFLOW.extractSpecData({{ k: 0, sid: 9, _a: {{ data: [{{ f: {{ file: "a.mzML", polarity: "positive" }}, d: {{ mz: [100], y: [5], scan: {scan} }} }}] }} }});
+console.log(JSON.stringify([s.sid, s.spec.sid]));"""
+    assert node(code) == [want, want]
+
+
+def test_the_export_of_all_ms2_carries_the_scan_numbers_of_the_file():
+    code = f"""globalThis.window = globalThis; const seen = [];
+globalThis.LIB = {{ call: async (_c, m) => {{ seen.push(...JSON.parse(m.spectra).spectra.map(s => s.sid)); return {{ text: '{{"text":"","warnings":[]}}' }}; }} }};
+globalThis.dl = async (_n, pieces) => {{ for await (const _ of pieces); console.log(JSON.stringify(seen)); }};
+require({str(WEB / 'workflow.js')!r});
+WORKFLOW.exportQueriesMgf([{{ key: 9, no: 812, rt: 1, prec: 400.2, peaks: [[100, 5]] }}, {{ key: 10, rt: 1, prec: 400.2, peaks: [[100, 5]] }}], {{ file: "a.mzML" }});"""
+    assert node(code) == [812, 11]

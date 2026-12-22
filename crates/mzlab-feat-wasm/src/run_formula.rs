@@ -81,6 +81,7 @@ pub fn flow_pfas_ms2(
 #[wasm_bindgen]
 pub fn flow_pfas_join(
     params_json: &str,
+    table: &[u8],
     features: &str,
     ms2: &str,
     n_files: u32,
@@ -90,10 +91,6 @@ pub fn flow_pfas_join(
         features.lines().map(String::from).collect(),
         ms2.lines().map(String::from).collect(),
     );
-    Ok(mzlab_feat::flow_pfas::pfas_join(
-        &params,
-        &f,
-        &m,
-        n_files as usize,
-    ))
+    mzlab_feat::flow_pfas::pfas_join(&params, table, &f, &m, n_files as usize)
+        .map_err(crate::js_err)
 }
