@@ -20,7 +20,8 @@
   // such a page uses the reset's nonce as its own guard, so the stale "1" does not stop the one reload that isolates it.
   function isolateOnce() {
     try {
-      if (window.crossOriginIsolated || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
+      // the desktop app has a native engine and gains nothing: there the reload lost the files of a double click that the page had just taken
+      if (window.MZLAB_DESKTOP || window.crossOriginIsolated || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
       // no open file and nothing being copied, indexed or converted (those are not in E.files until «Load data»)
       const idle = () => (typeof E === "undefined" || !Array.isArray(E.files) || !E.files.some((/** @type {any} */ f) => f && !f.gone))
         && !(typeof UPBUSY !== "undefined" && UPBUSY > 0)

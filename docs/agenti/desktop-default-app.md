@@ -15,7 +15,7 @@ Issue #6127. The app asks once, with a clear choice, whether mzLab should open `
 - Windows: no program may set itself as default. `ms-settings:defaultapps` is opened and the user confirms. Nothing is written to the registry; the installer already registers the types.
 
 ## What the installers do
-- `.deb`: `linux/mzlab-mime.xml` (installed in `/usr/share/mime/packages`) defines the types that the `.desktop` file claims; without it an mzML is plain XML and another program opens it. `linux/main.desktop` is the Tauri template plus `%F`: files selected together start one process.
+- `.deb`: `linux/mzlab-mime.xml` (installed in `/usr/share/mime/packages`) defines the types that the `.desktop` file claims; without it an mzML is plain XML and another program opens it. The package depends on `desktop-file-utils`: without its trigger no program is registered for a type (seen on a bare Ubuntu 22.04). `linux/main.desktop` is the Tauri template plus `%F`: files selected together start one process.
 - Windows: `windows/associations.nsh` (NSIS hooks). A type that another program owns, for the user or for the machine, stays with it and mzLab is in "Open with"; a free type opens with mzLab; the uninstall leaves no empty value.
 - Check with the real packages: `crates/mzlab-desktop/tests/installer_check.py` (step of `desktop.yml`, not in the publishing calls): last release, new build over it, a file opened by its type, uninstall.
 - `.raw` folders (Waters), Agilent `.D` and Bruker `.d` cannot be associated by any system: the text says so.

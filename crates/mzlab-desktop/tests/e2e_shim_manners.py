@@ -39,10 +39,15 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch()
         for system, ua in UA.items():
-            ctx = b.new_context(user_agent=ua); ctx.add_init_script(FAKE); ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")      # the one reload of a first visit would cut a step short
+            ctx = b.new_context(user_agent=ua); ctx.add_init_script(FAKE);
             ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
             pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
             pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html")
+            pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
+            def stays():
+                pg.evaluate("() => navigator.serviceWorker.ready.then(() => new Promise(r => setTimeout(r, 1500)))")
+                assert pg.evaluate("performance.getEntriesByType('navigation')[0].type") != "reload", "the page reloaded by itself: files it had just taken are lost"
+            step(f"{system}: the first start never reloads the page (the site does it once, for its service worker)", stays)
             pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
             pg.evaluate(MAKE)
             ev = lambda kind, init=None, sel=None: pg.evaluate(CANCELLED, [kind, init or {}, sel])
