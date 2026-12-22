@@ -158,13 +158,17 @@ def _r_mrm(app, q):
         return _json(app.mrm(_ks(q)))
     o = _diff_opts(q)
     ref_all = app._item(o["ref"]).mrm()
-    ref = {f"{t['q1']}>{t['q3']}": t for t in ref_all}
+    ref = {}                      # the n-th channel of a pair of masses (one per time window) goes with the n-th of the reference
+    for t in ref_all:
+        ref.setdefault((t["q1"], t["q3"]), []).append(t)
     trs_all = {k: app._item(k).mrm() for k in _ks(q)}
     files = []
     for k in _ks(q):
-        trs = []
+        trs, seen = [], {}
         for t in trs_all[k]:
-            r = ref.get(f"{t['q1']}>{t['q3']}")
+            pair = (t["q1"], t["q3"])
+            seen[pair] = seen.get(pair, 0) + 1
+            r = next(iter(ref.get(pair, [])[seen[pair] - 1:]), None)
             if r is None:         # the reference lacks this transition: nothing to take away
                 trs.append({**t, "nodiff": True})
                 continue

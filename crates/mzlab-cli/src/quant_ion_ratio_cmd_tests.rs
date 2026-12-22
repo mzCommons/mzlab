@@ -166,3 +166,36 @@ fn an_empty_list_or_an_endless_window_is_refused_and_a_name_may_hold_commas() {
     let t = String::from_utf8(o.stdout).unwrap();
     assert_eq!(t.matches(",standard,").count(), 2, "{t}");
 }
+
+#[path = "../../mzlab-lettori/tests/common/ole.rs"]
+mod ole;
+#[path = "../../mzlab-lettori/tests/common/shimadzu.rs"]
+mod shimadzu;
+
+/// The file of a maker is read as it is, with the compounds of its method; before, only an mzML was.
+#[test]
+fn the_file_of_a_maker_is_read_without_a_conversion() {
+    let d = tempfile::tempdir().unwrap();
+    let two: &[(u32, i32)] = &[(1_502_000, -18_000), (1_502_000, -27_000)];
+    let run_ = shimadzu::lcd_tlm_method(
+        9,
+        &[("Alfa", two), ("Beta", &two[..1]), ("Gamma", &two[..1])],
+    );
+    let f: Vec<String> = ["s1.lcd", "s2.lcd"]
+        .iter()
+        .map(|n| {
+            let p = d.path().join(n);
+            std::fs::write(&p, &run_).unwrap();
+            p.display().to_string()
+        })
+        .collect();
+    let mut a = f.clone();
+    a.extend(["--standards", "s1.lcd", "--json"].map(String::from));
+    let o = run(a);
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(o.code, 0, "{text} {}", o.stderr);
+    assert!(
+        text.contains("s2.lcd") && text.contains("300.1>150.2 #4"),
+        "{text}"
+    );
+}

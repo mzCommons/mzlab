@@ -126,6 +126,7 @@ impl Layout {
             };
             f.header_polarity = x.header_polarity;
             f.srm_rt = x.srm_rt;
+            f.srm_windows = x.srm_windows;
         }
         Ok(f)
     }

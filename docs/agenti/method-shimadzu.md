@@ -21,4 +21,7 @@ OLE2 container, read with `ole.rs`. Stream `GUMM_Information/ShimadzuLCMS3030.1/
 ## How it was verified
 The part inside four public `.lcd` runs of three models (8030, 8040, 8060) was read with this reader and compared with the records of the same run: number of events, Q1 and Q3, polarity, type, and start and end of the events agree in all of them. One public `.lcm` has the same layout.
 
+The reader of the runs uses the same part (`labmethods::shimadzu_method`): each MRM channel of a `.lcd` takes `ce=`, `dwell=` (ms) and `name=` from the transition at the same event and the same place, when
+the masses agree to 0.01. A run whose method cannot be read keeps its channels without them. Test: `crates/mzlab-lettori/tests/shimadzu_synthetic.rs`.
+
 Tests: `lcm_tests.rs`, `method_check_tests.rs`, `e2e_load_exp.py`; files from `tools/lcm_sintetico.py` (invented values).

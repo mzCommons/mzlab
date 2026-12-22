@@ -182,6 +182,41 @@ fn channels_of_one_transition_in_several_events_stay_apart() {
 }
 
 #[test]
+fn the_method_of_the_run_names_its_channels() {
+    let ids = |events: &[(&str, &[(u32, i32)])]| -> Vec<String> {
+        let mut l = open("e.lcd", lcd_tlm_method(3, events)).unwrap();
+        let c = l.chromatograms(0).unwrap();
+        c.into_iter()
+            .filter(|v| v.tipo == ChromKind::Srm)
+            .map(|v| v.id)
+            .collect()
+    };
+    let q3 = 1_502_000;
+    let at = "sample=1 period=1";
+    assert_eq!(
+        ids(&[
+            ("Alfa beta", &[(q3, -18_000), (q3, -27_000)]),
+            ("Gamma", &[(q3, -20_000)]),
+            ("Delta", &[(q3, 21_500)]),
+        ]),
+        [
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=18 dwell=12.5 {at} experiment=1 transition=0 polarity=positive name=Alfa beta"),
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=27 dwell=12.5 {at} experiment=1 transition=1 polarity=positive name=Alfa beta"),
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=20 dwell=12.5 {at} experiment=2 transition=2 polarity=positive name=Gamma"),
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=21.5 dwell=12.5 {at} experiment=3 transition=3 polarity=negative name=Delta"),
+        ]
+    );
+    // a transition of other masses, or a method without the event, gives no name
+    let other = ids(&[("Alfa", &[(1_602_000, -18_000)])]);
+    assert!(
+        other
+            .iter()
+            .all(|i| !i.contains("name=") && !i.contains("ce=")),
+        "{other:?}"
+    );
+}
+
+#[test]
 fn a_single_quadrupole_says_polarity_reads_wide_scans_and_counts_profiles() {
     let mut l = open("k.lcd", lcd2020_kinds()).unwrap();
     let ix = l.index(0).unwrap().to_vec();

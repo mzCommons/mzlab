@@ -56,7 +56,7 @@ pub(crate) fn list(names: &[String]) -> String {
     o.0
 }
 
-/// The body of `table`: the names, in the order given, as the files of `propose` (no file kind). The SHA-256 is empty for a name and the real one for a FILE path (hashed here, in the order given), which is what `flow record` matches a role by.
+/// The body of `table`: the names, in the order given, as the files of `propose` (no file kind). The SHA-256 is empty for a name or the folder of a maker and the real one for a FILE path (hashed here, in the order given), which is what `flow record` matches a role by.
 pub(crate) fn table(args: Vec<String>) -> Result<String, String> {
     let mut src = None;
     let mut paths = Vec::new();
@@ -74,8 +74,8 @@ pub(crate) fn table(args: Vec<String>) -> Result<String, String> {
     let mut named: Vec<(String, String)> = Vec::new();
     let given: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
     for (p, name, sample) in crate::sample_label::wiff_names::listed(&given) {
-        // the SHA-256 of the container is not the one of a sample of it
-        let sha = if sample {
+        // the SHA-256 of the container is not the one of a sample of it, and the folder of a maker (`.d`, `.raw`) has none
+        let sha = if sample || crate::flow_set::is_set_folder(&p) {
             String::new()
         } else {
             let sha = crate::flow_hash::file_sha256(&p);

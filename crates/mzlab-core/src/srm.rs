@@ -3,7 +3,7 @@
 
 use crate::error::{Error, Result};
 use crate::mzml::ChromKind;
-use crate::mzmlhead::srm_id;
+use crate::mzmlhead::{chromid::id_polarity, srm_id};
 use crate::source::Traces;
 
 /// The chromatogram of one transition: times in minutes.
@@ -13,6 +13,8 @@ pub struct Trace {
     pub q3: f64,
     pub ce: Option<f64>,
     pub name: String,
+    /// +1 or -1 as the id says it, 0 when it says nothing.
+    pub pol: i8,
     pub t: Vec<f64>,
     pub y: Vec<f64>,
 }
@@ -39,6 +41,7 @@ pub(crate) fn from_entries<T: Traces + ?Sized>(t: &mut T) -> Result<Vec<Trace>> 
             q3,
             ce,
             name,
+            pol: id_polarity(&c.id).unwrap_or(0),
             t: c.time,
             y: c.intensity,
         });
@@ -46,11 +49,11 @@ pub(crate) fn from_entries<T: Traces + ?Sized>(t: &mut T) -> Result<Vec<Trace>> 
     Ok(out)
 }
 
-/// `u32 n`, then per trace `q1 q3 ce(NaN: none)` as `f64`, `u32` name length and bytes, `u32` points, the times and the intensities as `f64` (little endian).
+/// `u32 n`, then per trace `q1 q3 ce(NaN: none) polarity` as `f64`, `u32` name length and bytes, `u32` points, the times and the intensities as `f64` (little endian).
 pub fn impacchetta(v: &[Trace]) -> Vec<u8> {
     let mut b = (v.len() as u32).to_le_bytes().to_vec();
     for s in v {
-        for x in [s.q1, s.q3, s.ce.unwrap_or(f64::NAN)] {
+        for x in [s.q1, s.q3, s.ce.unwrap_or(f64::NAN), f64::from(s.pol)] {
             b.extend(x.to_le_bytes());
         }
         b.extend((s.name.len() as u32).to_le_bytes());
@@ -94,7 +97,7 @@ pub fn spacchetta(b: &[u8]) -> Result<Vec<Trace>> {
     let n = c.u32()?;
     let mut out = Vec::new();
     for _ in 0..n {
-        let (q1, q3, ce) = (c.f64()?, c.f64()?, c.f64()?);
+        let (q1, q3, ce, pol) = (c.f64()?, c.f64()?, c.f64()?, c.f64()?);
         let len = c.u32()?;
         let name = String::from_utf8_lossy(c.prendi(len)?).into_owned();
         let p = c.u32()?;
@@ -104,6 +107,7 @@ pub fn spacchetta(b: &[u8]) -> Result<Vec<Trace>> {
             q3,
             ce: (!ce.is_nan()).then_some(ce),
             name,
+            pol: pol as i8,
             t,
             y,
         });
@@ -123,6 +127,7 @@ mod tests {
                 q3: 150.0,
                 ce: Some(25.0),
                 name: "quant".into(),
+                pol: -1,
                 t: vec![0.0, 0.1],
                 y: vec![1.0, 2.0],
             },

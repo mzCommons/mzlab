@@ -98,3 +98,55 @@ fn an_unknown_column_group_name_is_still_refused_and_the_default_bytes_hold() {
     .unwrap();
     assert!(!plain.contains("ion_ratio"));
 }
+
+/// The rows of one file with the traces `t` (all with a peak at 3 min): transition and `ion_ratio`.
+fn ratios(t: &[(f64, &str, &str)]) -> Vec<(String, String)> {
+    let traces: Vec<String> = (t.iter().enumerate())
+        .map(|(i, &(q3, name, pol))| {
+            let one = trace(Some(300.1), Some(q3), name, &[(3.0, 1e4 * (i + 1) as f64)]);
+            format!("{{\"polarity\":\"{pol}\",{}", &one[1..])
+        })
+        .collect();
+    let windows: Vec<String> = (0..t.len())
+        .map(|i| format!("{{\"file\":0,\"tr\":{i},\"a\":2.5,\"b\":3.5,\"baseline\":\"zero\"}}"))
+        .collect();
+    let text = table_text(
+        &format!(
+            "[{{\"name\":\"s.mzML\",\"transitions\":[{}]}}]",
+            traces.join(",")
+        ),
+        &format!(
+            "{{\"windows\":[{}],\"columns\":[\"ionratio\"]}}",
+            windows.join(",")
+        ),
+        false,
+    )
+    .unwrap();
+    text.lines()
+        .skip(1)
+        .map(|l| l.split(',').collect::<Vec<_>>())
+        .map(|c| (c[0].to_string(), c[c.len() - 5].to_string()))
+        .collect()
+}
+
+#[test]
+fn two_compounds_of_one_precursor_are_not_a_quantifier_and_its_qualifier() {
+    let r = ratios(&[
+        (100.1, "Alpha 1", ""),
+        (200.1, "Alpha 2", ""),
+        (150.1, "Beta 1", ""),
+        (250.1, "Beta 2", ""),
+    ]);
+    let with: Vec<&str> = (r.iter())
+        .filter(|(_, ratio)| !ratio.is_empty())
+        .map(|(k, _)| k.as_str())
+        .collect();
+    assert_eq!(with, ["300.1>200.1", "300.1>250.1"], "{r:?}");
+}
+
+#[test]
+fn a_positive_and_a_negative_transition_of_one_mass_have_no_ratio() {
+    let of = |pol| ratios(&[(100.1, "", "positive"), (200.1, "", pol)]);
+    assert!(of("negative").iter().all(|(_, ratio)| ratio.is_empty()));
+    assert!(of("positive").iter().any(|(_, ratio)| !ratio.is_empty()));
+}

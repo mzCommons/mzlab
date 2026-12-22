@@ -133,7 +133,11 @@ fn add(kind: &mut Kind, block: &[u8], name: &str) {
 
 /// The method of an `.lcm` file (`data`) named `name`. A cut file, a method of another spectrometer or an event of a type never seen is an error, not a shorter method.
 pub fn read(name: &str, data: Vec<u8>) -> Result<Method> {
-    let ole = Ole::open(data, name, &Limits::default())?;
+    inside(name, &Ole::open(data, name, &Limits::default())?)
+}
+
+/// The method in the container `ole`: an `.lcm`, or the `.lcd` of a run, which keeps the method it was acquired with.
+pub fn inside(name: &str, ole: &Ole) -> Result<Method> {
     let mut other = None;
     for path in ole.paths_list() {
         let Some(model) = path.strip_prefix(ANY) else {

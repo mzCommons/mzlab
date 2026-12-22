@@ -7,15 +7,17 @@ use std::path::Path;
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::readers::Limits;
 use mzlab_feat::legacy::lr::{mrm, plan::FileLr};
 
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli quant ion-ratio: the ion-ratio check of MRM files (qualifier area over quantifier area, against the standards).
 
-usage: mzlab-cli quant ion-ratio FILE.mzML... --standards NAME[,NAME...] [--rt-tol MIN] [--json] [--out PATH]
+usage: mzlab-cli quant ion-ratio FILE... --standards NAME[,NAME...] [--rt-tol MIN] [--json] [--out PATH]
 
-  FILE.mzML...     MRM files (plain mzML with SRM chromatograms); the quantifier is the transition named quant..., else the first by Q1 and Q3
+  FILE...          MRM files: mzML, or the file or folder of a maker with one sample (convert a .wiff of several first). The quantifier of a compound
+                   is the transition named quant..., else the first by Q1 and Q3; two compounds of one precursor, told by name or polarity, stay apart
   --standards      the files that are standards, by file name (comma-separated), or by path when two files share a name; the reference ratio is the median of their ratios
   --rt-tol MIN     half-window around the quantifier's time, minutes (default 0.25)
   --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu, ratio_tol_40), with the citation
@@ -140,16 +142,28 @@ fn standards(all: &[String], list: &str) -> Result<Vec<bool>, Outcome> {
     }
 }
 
+/// The transitions of one file: an mzML, or the file (or folder) of a maker with one sample.
+fn read_one(path: &Path, meta: &FileLr) -> Result<mrm::MrmFile, Error> {
+    if crate::flow_pace::reads_as_mzml(path) {
+        let f = File::open(path).map_err(|e| Error::new("err.file.index").with("detail", e))?;
+        let size = f.metadata().map_or(0, |m| m.len());
+        return mrm::file_from_mzml(meta, &mut Mzml::new(f, size), 0);
+    }
+    let mut l = mzlab_lettori::open(crate::flow_set::file_set(path)?, &Limits::desktop())?;
+    let n = l.samples().len();
+    if n > 1 {
+        let why = format!("{} holds {n} samples: --standards cannot name one of them. Convert it first with file convert, one mzML per sample", meta.name);
+        return Err(Error::new("err.cli.usage").with("message", why));
+    }
+    let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), 0)?;
+    let size = shell.len() as u64;
+    mrm::file_from_mzml(meta, &mut Mzml::new(shell, size), 0)
+}
+
 /// Every file read as a standard or a sample, or the answer to give when one cannot be read.
 fn read_files(paths: &[String], is_std: &[bool]) -> Result<Vec<mrm::MrmFile>, Outcome> {
     let mut files = Vec::new();
     for (path, &standard) in paths.iter().zip(is_std) {
-        let Ok(f) = File::open(path) else {
-            return Err(Outcome::fail_error(
-                &Error::new("err.session.fileNotFound").with("name", path),
-            ));
-        };
-        let size = f.metadata().map_or(0, |m| m.len());
         let name = shown(paths, path);
         let meta = FileLr {
             name: name.clone(),
@@ -158,7 +172,12 @@ fn read_files(paths: &[String], is_std: &[bool]) -> Result<Vec<mrm::MrmFile>, Ou
             kind: "mrm".into(),
             ..FileLr::default()
         };
-        match mrm::file_from_mzml(&meta, &mut Mzml::new(f, size), 0) {
+        if !Path::new(path).exists() {
+            return Err(Outcome::fail_error(
+                &Error::new("err.session.fileNotFound").with("name", path),
+            ));
+        }
+        match read_one(Path::new(path), &meta) {
             Ok(m) => files.push(m),
             Err(e) => {
                 let mut o = Outcome::fail_error(&e);

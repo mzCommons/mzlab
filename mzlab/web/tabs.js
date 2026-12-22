@@ -87,8 +87,9 @@ function calPick() {
   const t = CAL.trs;
   if (!t.some(x => x.key === CAL.quant)) CAL.quant = (t.find(x => /quant/i.test(x.name)) || t[0] || {}).key || null;
   // without Quant/Qual names the second transition must share the Q1 of the first (same compound), otherwise there is only one
-  const q1 = (/** @type {string | null} */ k) => String(k || "").split(">")[0];
-  if (!t.some(x => x.key === CAL.qual) || CAL.qual === CAL.quant) CAL.qual = (t.find(x => /qual/i.test(x.name) && x.key !== CAL.quant) || t.find(x => x.key !== CAL.quant && q1(x.key) === q1(CAL.quant)) || {}).key || null;
+  const q1 = (/** @type {string | null} */ k) => String(k || "").split(">")[0], ions = (/** @type {string | null} */ k) => String(k || "").replace(/ #\d+$/, "");
+  const other = (/** @type {Bag} */ x) => ions(x.key) !== ions(CAL.quant);      // the same masses in another time window are not a second ion
+  if (!t.some(x => x.key === CAL.qual) || CAL.qual === CAL.quant) CAL.qual = (t.find(x => /qual/i.test(x.name) && other(x) && q1(x.key) === q1(CAL.quant)) || t.find(x => /qual/i.test(x.name) && other(x)) || t.find(x => other(x) && q1(x.key) === q1(CAL.quant)) || {}).key || null;
 }
 async function calLoad() {
   const mf = E.files.filter((/** @type {MzFile} */ f) => f.kind === "mrm"), seen = new Map();

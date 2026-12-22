@@ -196,7 +196,9 @@ fn link_parents(v: &mut [Channel], base: usize, rank: &[u32], finali: &[Group], 
 
 /// The MRM transitions of the file, one channel each.
 fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Option<u32>) {
-    for c in chroms.iter().filter(|c| c.kind == "srm") {
+    for (i, c) in chroms.iter().filter(|c| c.kind == "srm").enumerate() {
+        let window = facts.srm_windows.get(i).copied().flatten();
+        let rt = window.or(facts.srm_rt).unwrap_or((0.0, 0.0));
         if c.q3.is_none() && chromid::is_sim(&c.id) {
             // the same ion in every sample: m/z and polarity, not the sample of the id
             let pol = match chromid::id_polarity(&c.id) {
@@ -210,7 +212,7 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
                 |q| format!("{q:.1}"),
             );
             let group = format!("sim|1|{ion}|{pol}");
-            v.push(sim_channel(c, facts, root, group));
+            v.push(sim_channel(c, rt, root, group));
             continue;
         }
         let ce = c.ce.filter(|x| x.is_finite());
@@ -224,23 +226,32 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
         }
         // a trace that says neither ion is told by its id, never by a made up 0→0
         let unsaid = c.q1.is_none() && c.q3.is_none();
+        // the n-th channel of a pair of masses (another window, energy or polarity) is a transition of its own; the page finds its trace by this number
+        let before = chroms.iter().take_while(|o| o.index != c.index);
+        let same = before.filter(|o| o.kind == "srm" && !unsaid && (o.q1, o.q3) == (c.q1, c.q3));
+        let place = match same.count() {
+            0 => String::new(),
+            n => format!("#{}", n + 1),
+        };
         let mut etichetta = match unsaid {
             true => format!("MRM {}", c.id),
             false => format!("MRM {}→{}", fmt_g(q1), fmt_g(q3)),
         };
+        if !place.is_empty() {
+            etichetta += &format!(" {place}");
+        }
         if let Some(x) = ce {
             etichetta += &format!(" @{}", fmt_g(x));
         }
         if !c.name.is_empty() {
             etichetta += &format!(" «{}»", c.name);
         }
-        let rt = facts.srm_rt.unwrap_or((0.0, 0.0));
         let ions = match unsaid {
             true => c.id.clone(),
             false => format!("{q1:.1}>{q3:.1}"),
         };
         let group = format!(
-            "srm|2|{ions}||{}||",
+            "srm|2|{ions}||{}||{place}",
             ce.map(|x| (x.round() as i64).to_string())
                 .unwrap_or_default()
         );
@@ -302,18 +313,19 @@ fn sim_label(id: &str, q1: Option<f64>) -> String {
 
 /// The SIM / SIC chromatograms of the file, one channel each.
 fn sim_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Option<u32>) {
+    let rt = facts.srm_rt.unwrap_or((0.0, 0.0));
     for c in chroms.iter().filter(|c| {
         c.kind != "srm"
             && c.id
                 .get(..3)
                 .is_some_and(|p| p.eq_ignore_ascii_case("sic") || p.eq_ignore_ascii_case("sim"))
     }) {
-        v.push(sim_channel(c, facts, root, format!("sim|1|{}", c.id)));
+        v.push(sim_channel(c, rt, root, format!("sim|1|{}", c.id)));
     }
 }
 
 /// The channel of one SIM / SIC chromatogram.
-fn sim_channel(c: &Chrom, facts: &Facts, root: Option<u32>, group: String) -> Channel {
+fn sim_channel(c: &Chrom, rt: (f64, f64), root: Option<u32>, group: String) -> Channel {
     Channel {
         id: format!("sim:{}", c.id),
         famiglia: Famiglia::Sim,
@@ -324,7 +336,7 @@ fn sim_channel(c: &Chrom, facts: &Facts, root: Option<u32>, group: String) -> Ch
         label: sim_label(&c.id, c.q1),
         group,
         n: c.n.unwrap_or(0).max(0) as u32,
-        rt: facts.srm_rt.unwrap_or((0.0, 0.0)),
+        rt,
         spettri: false,
         source: Source::Cromatogramma(c.index as i64),
     }
@@ -441,3 +453,5 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
 mod tests;
 #[cfg(test)]
 mod tests_routes;
+#[cfg(test)]
+mod window_tests;
