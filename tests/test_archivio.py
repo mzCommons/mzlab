@@ -270,3 +270,19 @@ def test_promote_waits_for_the_writer_of_the_same_file():
   const keys = []; navigator.locks = { request: (key, o, fn) => { keys.push(key); return Promise.resolve(fn()); } };
   await out(async () => { files.set("s.part", new Uint8Array(3)); await A.promote("files", "s.part", "t"); return keys; });""")
     assert got == ["mzlab-file:files/t"]
+
+
+def test_a_folder_is_looked_up_once_and_a_filtered_list_asks_only_the_files_it_wants():
+    got = run("""
+  let looked = 0, asked = [], fail = true;
+  const h = name => ({ kind: "file", getFile: async () => { asked.push(name); return { size: 3, lastModified: 1 }; } });
+  const files = { entries: async function* () { for (const n of ["a.mzML", "m.dam", "b.mzML"]) yield [n, h(n)]; } };
+  const top = { getDirectoryHandle: async () => { looked++; if (fail) { fail = false; throw new Error("busy"); } return files; } };
+  nav({ storage: { getDirectory: async () => ({ getDirectoryHandle: async () => top }) } });
+  await out(async () => {
+    let first = null; try { await A.list("files"); } catch (e) { first = e.message; }      // a failed lookup is not kept
+    const some = (await A.list("files", n => n.endsWith(".dam"))).map(e => e.name), one = asked.splice(0);
+    const all = (await A.list("files")).map(e => e.name);
+    return [first, some, one, all, looked];
+  });""")
+    assert got == ["busy", ["m.dam"], ["m.dam"], ["a.mzML", "m.dam", "b.mzML"], 2]
