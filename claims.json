@@ -312,5 +312,20 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "WASM-WEIGHT-TRIM": {
+    "branch": "claude/project-thread-vlmsp9",
+    "created": 1797900661,
+    "expires": 1797929461,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/sito-rust.yml",
+      "docs/agenti/wasm-potential.md",
+      "tools/prepara_sito.py"
+    ],
+    "seen": 1797900661
   }
 }
