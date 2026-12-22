@@ -272,3 +272,37 @@ fn the_same_bytes_on_every_run_and_refusals_with_a_key() {
         kinetic_class_text(&[], "t.mzfeat", &table, Some(to_json(&none).as_bytes())).unwrap_err();
     assert_eq!(e.key, "err.kinclass.noTreated");
 }
+
+#[test]
+fn before_and_after_alone_is_a_decrease_only_when_it_falls() {
+    let names = ["T0", "S_60min"];
+    let rows = [[1e6, 1.02e6], [1e5, 2.5e5], [1e6, 9e5], [1e6, 3e5]];
+    let mut t = Aligned::with_capacity(names.len(), rows.len());
+    for (i, areas) in rows.iter().enumerate() {
+        t.mz.push(300.0 + i as f64);
+        t.rt.push(5.0 + i as f64);
+        for &a in areas {
+            t.area.push(a);
+            t.height.push((a / 10.0) as f32);
+            t.apex_rt.push(5.0);
+            t.width.push(0.1);
+            t.state.push(CELL_DETECTED);
+        }
+    }
+    let origin = Origin {
+        inputs: names
+            .iter()
+            .map(|n| (n.to_string(), String::new()))
+            .collect(),
+        ..Origin::default()
+    };
+    let table = write_table(&t, &Recipe::default(), &origin);
+    let params = [("pseudocount".to_string(), Value::Num(1e3))];
+    let text = kinetic_class_text(&params, "table.mzfeat", &table, None).unwrap();
+    let d = parse(text.as_bytes()).unwrap();
+    let got: Vec<&str> = (0..rows.len()).map(|i| class(&d, i)).collect();
+    assert_eq!(
+        got,
+        ["background", "background", "background", "decreasing"]
+    );
+}
