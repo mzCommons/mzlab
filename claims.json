@@ -55,20 +55,5 @@
       "crates/mzlab-cli/src/raw_profile_cmd.rs"
     ],
     "seen": 1797955989
-  },
-  "PARQUET-HDF5-CHECKS": {
-    "branch": "claude/parquet-hdf5-checks",
-    "checkout": "bde93a6e98ea4df8a1936c4cfb15e678",
-    "created": 1797955770,
-    "expires": 1797962970,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/hdf5/filter.rs",
-      "crates/mzlab-lettori/src/hdf5/tests.rs",
-      "crates/mzlab-parquet/src/snappy.rs",
-      "docs/agenti/readers-hdf5.md"
-    ],
-    "seen": 1797955770
   }
 }
