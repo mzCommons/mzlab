@@ -356,18 +356,21 @@ async function openAll(paths) {
     if (hs[k].h.read(out, { at: off }) !== len) throw new Error("error.io");
     return out;
   };
-  return { read, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of hs) { try { x.h.close(); } catch (_) { /* closed */ } } } };
+  return { read, h: hs[0]?.h, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of hs) { try { x.h.close(); } catch (_) { /* closed */ } } } };
 }
-// one file of a step that goes over it several times (detection: strong and weak traces, about seven passes): the first read takes the whole index, so the other passes do not
-// go back to OPFS (each read is a round trip); an index over HOLD bytes is read as asked. Freed on close.
+// one file of a step that goes over it several times (detection and preview: up to seven passes): the first read takes the whole index, so the other passes do not
+// go back to OPFS (each read is a round trip); an index over HOLD bytes is read as asked, and so
+// is one the memory cannot hold. Freed on close.
 const HOLD = 64 << 20;
 async function openHeld(path) {
   const f = await openAll([path]), size = f.sizes[0];
-  if (size > HOLD) return f;
-  let held = /** @type {Uint8Array | null} */ (null);
+  let held = /** @type {Uint8Array | null} */ (null), plain = size > HOLD;
   const read = (k, off, len) => {
-    if (off + len > size) return f.read(k, off, len);         // out of the file: the same error as without the copy
-    if (!held) { held = f.read(0, 0, size); scratch = new Uint8Array(1 << 16); }
+    if (!held && !plain) {
+      try { const b = new Uint8Array(size); if (f.h.read(b, { at: 0 }) === size) held = b; } catch { /* no memory for the copy */ }
+      plain = !held;
+    }
+    if (!held || off + len > size) return f.read(k, off, len);         // out of the file: the same error as without the copy
     return held.subarray(off, off + len);
   };
   return { ...f, read, close: () => { held = null; f.close(); } };
@@ -421,7 +424,7 @@ const OPS = {
     return { summary, bytes: out.bytes() };
   },
   async preview(m) {
-    const f = await openAll([m.path]);
+    const f = await openHeld(m.path);
     try { return { json: mods.feat.preview_file(f.read, f.sizes[0], m.recipe || "") }; } finally { f.close(); }
   },
   async family(m) { const f = await openAll([m.path]); try { return { json: mods.feat.family_record(f.read, f.sizes[0], m.name, m.recipe || "") }; } finally { f.close(); } },
