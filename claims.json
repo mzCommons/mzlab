@@ -225,6 +225,7 @@
   },
   "LIB-CHARGE-TIE": {
     "branch": "codex/lib-charge-tie",
+    "checkout": "8b3120cde0a046b3b4b1b847e73e52ed",
     "created": 1797966950,
     "expires": 1797981350,
     "lease": 14400,
