@@ -1,4 +1,18 @@
 {
+  "DRAW-PALETTE-BUTTONS": {
+    "branch": "codex/draw-palette-buttons",
+    "created": 1797946890,
+    "expires": 1797961290,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-tavolozza.js",
+      "mzlab/web/lang/en.js",
+      "tests_e2e/e2e_draw_palette_live.py"
+    ],
+    "seen": 1797946890
+  },
   "DRAW-REACTIVITY-TAB": {
     "branch": "claude/fukui-tab",
     "checkout": "7ab8ebf34476443aa64f3e8908fb965d",
@@ -77,7 +91,6 @@
       "mzlab/web/disegno-verifica.js",
       "mzlab/web/draw.js",
       "mzlab/web/lang/contesto/draw-properties.json",
-      "mzlab/web/lang/en.js",
       "mzlab/web/lang/en/draw-properties.js",
       "tests_e2e/e2e_draw_properties.py",
       "tests_e2e/e2e_draw_sidebar.py",
