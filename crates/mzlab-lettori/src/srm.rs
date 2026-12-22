@@ -204,10 +204,7 @@ fn complete_from_method(m: &str, tr: &mut [Transition]) {
             .map(|(a, b, r)| (a + b, r))
             .collect();
         let best = rows.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
-        let mut near = rows
-            .iter()
-            .filter(|r| r.0 <= best + SAME_ROW)
-            .map(|r| r.1);
+        let mut near = rows.iter().filter(|r| r.0 <= best + SAME_ROW).map(|r| r.1);
         let Some(&(_, _, mut ce, mut pol)) = near.next() else {
             continue;
         };
