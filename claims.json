@@ -86,6 +86,7 @@
   },
   "DOCS-TRUTH-CHECK": {
     "branch": "claude/project-thread-m5jru2",
+    "checkout": "4a7c31f8f35b44c58dc5654cfb87af84",
     "created": 1797898894,
     "expires": 1797927694,
     "lease": 28800,
