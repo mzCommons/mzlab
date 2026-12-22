@@ -152,7 +152,7 @@ def create(fam: str, d: Path) -> Path:
     raise AssertionError(fam)
 
 
-SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "andi": "andi/synt.cdf"}
+SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "bruker_baf": "bruker_baf/invented.d", "andi": "andi/synt.cdf"}
 
 
 def synthetic(base: Path):
@@ -316,6 +316,16 @@ def test_bruker_with_one_frame_without_calibration_equals_cli(tools):
     wasm = da_wasm(tools, "bruker", ds)
     assert cli.count(b"<spectrum ") == 2
     assert b"warn.bruker.noCalibration" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_a_bruker_baf_equals_cli(tools):
+    """An `analysis.baf` with a spectrum of each kind (every profile coding, lines, MS2, broad-band CID) and its `Calibrator.ami`: the same bytes from both faces."""
+    ds = create("bruker_baf", tools["tmp"] / "in_bruker_baf")
+    cli = da_cli(tools, "bruker_baf", ds)
+    wasm = da_wasm(tools, "brukerbaf", ds)
+    assert cli.count(b"<spectrum ") == 8
+    assert b"Bruker BAF nativeID format" in cli and b"Calibrator.ami" in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 

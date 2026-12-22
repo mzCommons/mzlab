@@ -33,7 +33,8 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Waters `.raw` (folder) | folder with `_FUNC001.DAT` | `waters` module (conversion to mzML) | native reader | `_FUNCTNS.INF` and indices; `.DAT` by position |
 | SCIEX `.wiff` + `.wiff.scan` | pair | engine (3200 QTRAP) as native sample; variants → `sciex` module | `build_nat` | WHOLE `.wiff` in a `Vec` (cap `Limiti`), `.wiff.scan` never whole (in blocks); `open_solo`: one sample |
 | Agilent `.D` | folder | base engine; variants (QqQ MRM, Q-TOF, compressed) → `agilent` module | native | whole `MSScan.bin` (with cap), `MSPeak.bin` by offset. `.D` folders on the desktop: no opening path found (`folder.rs`, `opening.rs` exclude them) |
-| Bruker `.d` TDF/TSF | folder | `bruker` module | native | SQLite tables, frames by offset; `.baf` rejected (`err.file.brukerBaf`) |
+| Bruker `.d` TDF/TSF | folder | `bruker` module | native | SQLite tables, frames by offset |
+| Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `brukerbaf` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
 | Shimadzu | `.qgd`, `.lcd` | `shimadzu` module (conversion) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |
 | ANDI/netCDF | `.cdf`, `.nc` | `andi` module | native (`moduliToNat`) | whole columns of the scan variables |
 | UV/DAD | inside mzML or manufacturer files | `mzml_dad.rs` (`dad_matrix` read from the tail, or `MS:1000804` spectra by steps); vendors: `dad_map` of the `Lettore` trait; `channels_uv.rs` serves `uv:twc`, `uv:<nm>` | same code | `.uv` as a file: not found |

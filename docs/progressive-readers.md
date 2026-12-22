@@ -37,7 +37,7 @@ Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIE
 | mz5 | hdf5 | N | R | .mz5 HDF5 tables. |
 | mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. |
 
-Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .baf, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Routing evidence
 

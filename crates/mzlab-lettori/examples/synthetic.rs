@@ -5,6 +5,8 @@ use std::path::Path;
 
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_baf/mod.rs"]
+mod common_baf;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 
@@ -55,6 +57,17 @@ fn main() {
     w(
         "bruker_damaged/damaged.d/analysis.tdf_bin",
         b.iter().copied().cycle().take(3 * b.len()).collect(),
+    );
+    // an `analysis.baf` with a spectrum of each kind and coding, and its recalibration
+    w(
+        "bruker_baf/invented.d/analysis.baf",
+        common_baf::every_kind().bytes(),
+    );
+    let mut c = common_baf::EASY;
+    c[3] *= 1.0 + 20e-6;
+    w(
+        "bruker_baf/invented.d/Calibrator.ami",
+        common_baf::tof10(c, 0.0, None),
     );
     // a numpress mzML with its terms in param groups, and the mzML the native reader writes from it (the module must write the same bytes)
     let grouped = common::np_groups::twins(mzlab_core::numpress::Np::Slof, true).1;
