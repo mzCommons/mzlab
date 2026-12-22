@@ -302,7 +302,7 @@ mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--parts` | path | parts folder |
+| `--parts` | path | folder |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace |
 
@@ -324,7 +324,7 @@ mzlab-cli file check-pack MANIFEST [--parts DIR]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--parts` | path | parts folder |
+| `--parts` | path | folder |
 
 Output: Text, schema `verify-pack/1`.
 

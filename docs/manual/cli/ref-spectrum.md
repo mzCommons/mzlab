@@ -267,7 +267,7 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 | `--unlink` | bool | remove links |
 | `--ce` | string | CE, eV |
 | `--rt` | string | min: A,B or A |
-| `--note` | string | note text |
+| `--note` | string | text |
 | `--out` | path | output file |
 
 Output: JSON, schema `ms2links/1`.

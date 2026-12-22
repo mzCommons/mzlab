@@ -26,13 +26,13 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
-| `--log` | path | log file |
+| `--log` | path | file |
 | `--format` | csv\|json | format |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--workers` | string | files at once |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 | `--cache` | path | sources folder |
 
 Output: Text, schema `quant-targets/1`.
@@ -56,9 +56,9 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | Flag | Type | Meaning |
 |---|---|---|
 | `--da` | string | Da |
-| `--rt-tol` | string | RT window, min |
+| `--rt-tol` | string | window, min |
 | `--rt-warp` | off\|piecewise | RT map |
-| `--rt-gap` | string | RT gap, min |
+| `--rt-gap` | string | min |
 | `--min-series` | string | in >=N series |
 | `--pad` | string | widen, min |
 | `--polarity` | string | + or - |
@@ -90,7 +90,7 @@ mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--standards` | string | CSV id,conc or file names |
-| `--rt-tol` | string | RT window, min |
+| `--rt-tol` | string | window, min |
 | `--out` | path | output file |
 
 Output: Text. With `--json`: JSON.

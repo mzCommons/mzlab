@@ -75,9 +75,11 @@ try:
         assert seen[2] == 4 and abs(seen[3] / seen[4] - 1) < 1e-4, seen
         pg.fill(".im-pop [data-f=mz]", "300.1"); pg.press(".im-pop [data-f=mz]", "Enter")
         pg.wait_for_function(f"{SP}._ims.ion && {SP}._ims.ion.mz === 300.1", timeout=60000)
-        assert "0.9" in pg.inner_text(".im-st"), pg.inner_text(".im-st")          # at 0.3-0.36 min the early ion is the tall one
+        top = pg.evaluate(f"{SP}._ims.ion.apex.mob"); assert abs(top - 0.9) < 0.01 and f"{top:.4f}" in pg.inner_text(".im-st"), (top, pg.inner_text(".im-st"))          # at 0.3-0.36 min the early ion is the tall one
         if SHOT:
-            pg.locator(".pnl.spec").first.screenshot(path=os.path.join(SHOT, "ims-map.png"))
+            for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
+                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(700); pg.screenshot(path=os.path.join(SHOT, f"ims-map-{w}.png"))
+            pg.set_viewport_size({"width": 1440, "height": 900}); pg.wait_for_timeout(300)
         pg.evaluate(f"async () => {{ const s = {SP}; s.r0 = 0.63; s.r1 = 0.7; await draw(s); }}")
         pg.wait_for_function(f"{SP}._ims.ion && {SP}._ims.ion.apex && Math.abs({SP}._ims.ion.apex.mob - 1.1) < 0.01", timeout=60000)
         print("OK  the box shows the window of the spectrum, the mobilogram of the m/z typed, and follows another window")
