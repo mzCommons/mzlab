@@ -146,6 +146,23 @@
     ],
     "seen": 1797932435
   },
+  "FLOW-RPT-PAYLOAD": {
+    "branch": "codex/flow-rpt-payload",
+    "created": 1797933950,
+    "expires": 1797948350,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_report.rs",
+      "crates/mzlab-feat-wasm/Cargo.toml",
+      "crates/mzlab-feat-wasm/src/lib.rs",
+      "crates/mzlab-feat/src/flow_reports/mod.rs",
+      "crates/mzlab-feat/src/flow_reports/payload.rs",
+      "tools/moduli/flowreports.toml",
+      "tools/parity_flow_reports.py"
+    ],
+    "seen": 1797933950
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
