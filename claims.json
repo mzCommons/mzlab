@@ -326,6 +326,7 @@
   },
   "NIGHT-1957-REDS": {
     "branch": "claude/night-1957-reds",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1797980627,
     "expires": 1797995027,
     "lease": 14400,
