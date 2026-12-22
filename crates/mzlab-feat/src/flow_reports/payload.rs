@@ -1,7 +1,9 @@
 //! Enrich the same readiness document on native and in the on-demand module.
 mod evidence;
 mod messages;
-use super::{array, bad, field, key, parse, report_payload, Result, Value, VERSION};
+#[cfg(test)]
+use super::array;
+use super::{bad, field, key, parse, report_payload, Result, Value, VERSION};
 use mzlab_core::jsonb::{text, write};
 
 /// Consume the exact JSON from ReportSession.run. Keep the registry and
@@ -36,9 +38,6 @@ fn controlled(
     if key(&doc, "schema")? != VERSION {
         return Err(bad());
     }
-    if array(&doc, "nodes")?.is_empty() {
-        return Ok(readiness.to_owned());
-    }
     let Value::Obj(entries) = &mut doc else {
         return Err(bad());
     };
@@ -49,6 +48,9 @@ fn controlled(
     let Value::Arr(mut nodes) = std::mem::replace(&mut entries[index].1, Value::Null) else {
         return Err(bad());
     };
+    if nodes.is_empty() {
+        return Ok(readiness.to_owned());
+    }
     let inputs = field(&doc, "inputs")?;
     let changed = fill(&mut nodes, inputs, evaluate, progress)?;
     if !changed {
@@ -83,7 +85,7 @@ fn fill(
         }
         if cancelled || status == "cancelled" {
             cancelled = true;
-            mark_cancelled(node)?;
+            mark(node, "cancelled", "err.flow.cancelled")?;
             changed = true;
             continue;
         }
@@ -95,7 +97,7 @@ fn fill(
         }
         let payload = evaluate(&id, inputs, settings);
         if !progress(done, total) {
-            mark_cancelled(node)?;
+            mark(node, "cancelled", "err.flow.cancelled")?;
             cancelled = true;
             changed = true;
             continue;
@@ -112,15 +114,10 @@ fn fill(
             }
             Err(error) if error.key == "err.flow.cancelled" => {
                 cancelled = true;
-                mark_cancelled(node)?;
+                mark(node, "cancelled", "err.flow.cancelled")?;
             }
             Err(_) => {
-                let status = fields
-                    .iter_mut()
-                    .find(|(k, _)| k == "status")
-                    .ok_or_else(bad)?;
-                status.1 = text("failed");
-                fields.push(("reason".into(), text("engine_error")));
+                mark(node, "failed", "engine_error")?;
             }
         }
         changed = true;
@@ -131,8 +128,8 @@ fn fill(
     Ok(changed)
 }
 
-// A stop ends the batch. Preserve completed reports and readiness failures.
-fn mark_cancelled(node: &mut Value) -> Result<()> {
+// Replace the readiness reason so a node always has one unambiguous reason.
+fn mark(node: &mut Value, state: &str, reason: &str) -> Result<()> {
     let Value::Obj(fields) = node else {
         return Err(bad());
     };
@@ -140,9 +137,9 @@ fn mark_cancelled(node: &mut Value) -> Result<()> {
         .iter_mut()
         .find(|(k, _)| k == "status")
         .ok_or_else(bad)?;
-    status.1 = text("cancelled");
+    status.1 = text(state);
     fields.retain(|(k, _)| k != "reason");
-    fields.push(("reason".into(), text("err.flow.cancelled")));
+    fields.push(("reason".into(), text(reason)));
     Ok(())
 }
 
