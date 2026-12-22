@@ -109,6 +109,7 @@ I18N.add("en", {
   "spec.pickRange": "Click or drag on the chromatogram to choose the time interval, or use ← → after placing the cursor.",
   "spec.noPrec": "None of the files shown has the precursor m/z {v}: choose another precursor or file.",
   "spec.noScan": "No scan in this interval (for MS2: choose the precursor and the right level).",
+  "spec.noScan.leg": "(no scan at this time)",
   "pk.loss": "{d} from precursor {prec} (loss {nl})",
   "pk.keys": "Arrow keys: peak by m/z. Shift: by intensity. Enter: label",
   "tip.peak": "<b>m/z {mz}</b><div><b>{y}</b>{abs}</div>",
