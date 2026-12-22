@@ -26,3 +26,25 @@ fn an_array_length_of_its_own_overrides_the_default_one() {
         assert!((g - v).abs() < 1e-6, "{g} {v}");
     }
 }
+
+/// Terms closed by a tag of their own (`<cvParam ...></cvParam>`) go away whole: a closing tag left behind breaks the XML of the spectrum.
+#[test]
+fn a_term_with_a_closing_tag_goes_with_it() {
+    let array = |term: &str, kind: &str| {
+        format!(
+            "<binaryDataArray encodedLength=\"0\"><cvParam accession=\"MS:1000521\" value=\"\"></cvParam><cvParam accession=\"{term}\" value=\"\"> </cvParam>\
+             <cvParam accession=\"{kind}\" value=\"\"></cvParam><binary></binary></binaryDataArray>"
+        )
+    };
+    for term in ["MS:1002746", "MS:1003780"] {
+        let xml = format!(
+            "<spectrum defaultArrayLength=\"0\">{}</spectrum>",
+            array(term, "MS:1000514")
+        );
+        let out = rewrite(xml.as_bytes(), &Limits::sito()).unwrap();
+        let out = std::str::from_utf8(&out).unwrap();
+        assert!(!out.contains(term));
+        let closed_apart = out.matches("<cvParam").count() - out.matches("/>").count();
+        assert_eq!(out.matches("</cvParam>").count(), closed_apart, "{out}");
+    }
+}

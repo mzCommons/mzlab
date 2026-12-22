@@ -50,14 +50,14 @@ fn column(o: &mut Vec<u8>, v: impl Iterator<Item = f64>) {
 /// The index of a sample as a block of bytes.
 pub fn encode_index(v: &[ScanEntry]) -> Vec<u8> {
     let mut filters: Vec<&str> = Vec::new();
-    let mut of_filter: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
+    let mut of_filter: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     let mut which: Vec<u32> = Vec::with_capacity(v.len());
     for r in v {
         let k = *of_filter.entry(r.filtro.as_str()).or_insert_with(|| {
             filters.push(r.filtro.as_str());
-            u32_di(filters.len() - 1)
+            filters.len() - 1
         });
-        which.push(k);
+        which.push(u32_di(k));
     }
     let filter_bytes: usize = filters.iter().map(|f| f.len()).sum();
     let id_bytes: usize = v.iter().map(|r| r.id.len()).sum();

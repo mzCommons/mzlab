@@ -397,6 +397,9 @@ impl<R: ReadAt> Mzml<R> {
                         &tail[..tail.find("</software>").unwrap_or(tail.len())],
                         &mut name,
                     );
+                    if let Some(n) = params::unregistered(t, &cv[..head_end]) {
+                        name.insert(0, n);
+                    }
                     soft.push((v[..e2].to_string(), name.swap_remove(0)));
                 }
             }
