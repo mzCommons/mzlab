@@ -72,6 +72,15 @@ fn plan() -> String {
 
 /// `flow run` over twelve files made by `ions`: (stderr, prov, run folder).
 fn run(tag: &str, shared: usize, own: usize) -> (String, Value, std::path::PathBuf) {
+    run_plan(tag, shared, own, plan())
+}
+
+fn run_plan(
+    tag: &str,
+    shared: usize,
+    own: usize,
+    text: String,
+) -> (String, Value, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_warp_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("data")).unwrap();
@@ -82,7 +91,7 @@ fn run(tag: &str, shared: usize, own: usize) -> (String, Value, std::path::PathB
         )
         .unwrap();
     }
-    std::fs::write(dir.join("plan.json"), plan()).unwrap();
+    std::fs::write(dir.join("plan.json"), text).unwrap();
     let out = dir.join("out");
     let o = flow_run(&[
         p(&dir.join("plan.json")),
@@ -122,6 +131,19 @@ fn said(prov: &Value) -> (Value, Vec<String>) {
 
 /// What the page reads: the meta `job_meta` gives for the alignment on the stored peaks of the run, its `file` note and its warnings.
 fn page_note(out: &std::path::Path) -> (Option<Value>, Vec<String>) {
+    let meta = page_file(out);
+    let note = meta.get("file").and_then(|f| f.get("rt_warp")).cloned();
+    let warnings = meta.get("warnings").map_or(vec![], |w| {
+        w.arr()
+            .iter()
+            .filter_map(Value::str)
+            .map(str::to_string)
+            .collect()
+    });
+    (note, warnings)
+}
+
+fn page_file(out: &std::path::Path) -> Value {
     let peaks = (0..FILES)
         .map(|k| std::fs::read(out.join(format!("det-f{k:02}.mzfeatf"))).unwrap())
         .collect();
@@ -133,16 +155,7 @@ fn page_note(out: &std::path::Path) -> (Option<Value>, Vec<String>) {
         ("ali", "idx-f00.mzidx", "idx-f00.mzidx"),
         Some(&mut held),
     );
-    let meta = mzlab_core::json::parse(text.as_bytes()).unwrap();
-    let note = meta.get("file").and_then(|f| f.get("rt_warp")).cloned();
-    let warnings = meta.get("warnings").map_or(vec![], |w| {
-        w.arr()
-            .iter()
-            .filter_map(Value::str)
-            .map(str::to_string)
-            .collect()
-    });
-    (note, warnings)
+    mzlab_core::json::parse(text.as_bytes()).unwrap()
 }
 
 #[test]
@@ -195,4 +208,28 @@ fn two_shared_ions_are_too_few_and_the_correction_says_it_is_off() {
 #[test]
 fn a_run_without_rt_warp_says_nothing_of_it() {
     assert_eq!(crate::flow_run::rt_warp_line(None), "");
+}
+
+#[test]
+fn drift_is_measured_without_changing_the_alignment() {
+    let plain = plan().replace(r#","params":{"rt_warp":"loess"}"#, "");
+    assert!(!plain.contains("rt_warp"));
+    let (_, prov, out) = run_plan("diagnose", 12, 0, plain.clone());
+    let file = file_of(&prov).unwrap();
+    assert!(file.get("rt_warp").is_none());
+    let drift = file.get("rt_drift").unwrap();
+    let span = drift.get("span_min").and_then(Value::f64).unwrap();
+    // Files 0 through 10 carry the anchors. File 11 is a blank.
+    assert!((span - 0.40).abs() < 0.02, "{span}");
+    let line = crate::flow_run::rt_warp_line(Some(&file));
+    assert!(line.contains("RT drift across files: 0.400 min"), "{line}");
+    let page = page_file(&out);
+    assert_eq!(
+        page.get("file").and_then(|f| f.get("rt_drift")),
+        Some(drift)
+    );
+    let (_, weak, _) = run_plan("weak", 2, 8, plain);
+    assert!(file_of(&weak)
+        .and_then(|f| f.get("rt_drift").cloned())
+        .is_none());
 }
