@@ -75,20 +75,24 @@ export async function mount(box, o) {
   if (b) b.onclick = () => { b.disabled = true; try { localStorage.setItem(KEY(), "1"); } catch (_) { /* no storage */ } o.download(todo.map((/** @type {any} */ p) => p.id)); };
 }
 
+const transfer = (/** @type {any} */ p) => p.transport?.format === "mzlt/1" ? p.transport.size : p.size;
+const indexed = (/** @type {any} */ p) => p.full?.size || p.size;
+
 /** Explicit selection only. MoNA contains both polarities. Keep the compact library if it is already installed. */
 export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol) {
   const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
   const libs = /** @type {any[]} */ (avail.cat.libraries);
   const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental").map(p => p.polarity));
-  const todo = libs.filter(p => {
-    if (state.get(p.id) === "installed" || state.get(p.id) === "local" || (pol && p.polarity !== pol)) return false;
+  const packages = libs.filter(p => {
+    if (pol && p.polarity !== pol) return false;
     if (p.id === "mzlab-mona") return !pol;
     if (/^mzlab-(pos|neg)$/.test(p.id)) return !expanded.has(p.polarity);
     return p.kind === "experimental" && ["expanded", "single", "same", "best"].includes(p.profile);
   });
-  return { todo, slots: todo.filter(p => !state.has(p.id) || state.get(p.id) === "new").length,
-    bytes: todo.reduce((n, p) => n + (p.transport?.format === "mzlt/1" ? p.transport.size : p.size), 0),
-    disk: todo.reduce((n, p) => n + (p.full?.size || p.size), 0), spectra: todo.reduce((n, p) => n + (p.spectra || 0), 0) };
+  const todo = packages.filter(p => !["installed", "local"].includes(state.get(p.id)));
+  return { packages, state, todo, slots: todo.filter(p => !state.has(p.id) || state.get(p.id) === "new").length,
+    bytes: todo.reduce((n, p) => n + transfer(p), 0),
+    disk: todo.reduce((n, p) => n + indexed(p), 0), spectra: todo.reduce((n, p) => n + (p.spectra || 0), 0) };
 }
 
 /** @param {HTMLElement} box
@@ -101,15 +105,32 @@ export function coverage(box, o) {
   const title = document.createElement("b"); title.textContent = I18N.t("lib.cover.title");
   select.setAttribute("aria-label", title.textContent);
   select.add(new Option("ESI+ / ESI−", "0")); select.add(new Option("ESI+", "1")); select.add(new Option("ESI−", "-1"));
+  const review = document.createElement("details"), summary = document.createElement("summary"), list = document.createElement("ul");
+  review.className = "sm";
+  review.style.overflowWrap = "anywhere";
+  review.append(summary, list);
   const update = () => {
-    const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, Number(select.value));
+    const {packages, state, todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, Number(select.value));
     const limit = o.count + slots > 16;
-    info.textContent = !todo.length ? I18N.t("lib.pick.ready") : limit ? I18N.t("lib.cover.limit") : I18N.t("lib.cover.disk", {n: spectra.toLocaleString(), mb: o.mb(disk)});
+    info.textContent = !todo.length ? I18N.t(packages.length ? "lib.cover.kept" : "lib.cover.empty") : limit ? I18N.t("lib.cover.limit") : I18N.t("lib.cover.disk", {n: spectra.toLocaleString(), mb: o.mb(disk)});
     go.textContent = I18N.t("lib.pick.go", {mb: o.mb(bytes)});
-    go.title = todo.map(p => p.name).join("\n");
+    review.hidden = !packages.length;
+    summary.textContent = I18N.t("lib.cover.review", {n: packages.length, used: o.count, add: slots});
+    list.replaceChildren(...packages.map(p => {
+      const item = document.createElement("li"), status = state.get(p.id) || "new";
+      const pol = p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−";
+      const label = [p.name, p.source !== p.name && p.source, pol];
+      if (todo.includes(p)) {
+        if (status !== "new") label.push(I18N.t("lib.avail.st." + status));
+        label.push(I18N.t("lib.cover.transfer", {mb: o.mb(transfer(p))}),
+          I18N.t("lib.cover.disk", {n: (p.spectra || 0).toLocaleString(), mb: o.mb(indexed(p))}));
+      } else label.push(I18N.t(status === "local" ? "lib.cover.local" : "lib.avail.st.installed"));
+      item.textContent = label.filter(Boolean).join(" · ");
+      return item;
+    }));
     go.disabled = !todo.length || limit || o.busy();
-    go.onclick = () => { go.disabled = true; o.download(todo.map(p => p.id)); };
+    go.onclick = () => { if (go.disabled || o.busy()) return; go.disabled = true; o.download(todo.map(p => p.id)); };
   };
   select.onchange = update; update();
-  row.append(title, select, info, go); box.append(row);
+  row.append(title, select, info, go); box.append(row, review);
 }

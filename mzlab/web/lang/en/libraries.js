@@ -1,5 +1,10 @@
 I18N.add("en", {
   "lib.cover.title": "All experimental MS2",
+  "lib.cover.review": "Review packages ({n}) · {used} of 16 active · {add} new",
+  "lib.cover.transfer": "{mb} MB download",
+  "lib.cover.local": "Local file kept",
+  "lib.cover.kept": "No downloads needed",
+  "lib.cover.empty": "No matching packages",
   "lib.cover.disk": "{n} spectra · {mb} MB on disk",
   "lib.cover.limit": "Selection exceeds 16 active libraries. Choose individual packages below.",
   "lib.err.archive": "invalid archive",
