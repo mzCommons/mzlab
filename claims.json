@@ -368,22 +368,6 @@
     ],
     "seen": 1797881904
   },
-  "QGD-SCAN-SIM": {
-    "branch": "claude/project-thread-hrbb30",
-    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
-    "created": 1797905405,
-    "expires": 1797919805,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/src/shimadzu/rec.rs",
-      "crates/mzlab-lettori/tests/common/shimadzu.rs",
-      "crates/mzlab-lettori/tests/shimadzu_scan_sim.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1797905405
-  },
   "RING-EZ": {
     "branch": "claude/ring-ez-6352",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
