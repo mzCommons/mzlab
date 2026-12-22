@@ -106,6 +106,7 @@
   },
   "LIB-WORKER-START-RACE": {
     "branch": "codex/lib-worker-start-race",
+    "checkout": "bb1b58cb9021439e86a1adf7f39da891",
     "created": 1797946011,
     "expires": 1797960411,
     "lease": 14400,
