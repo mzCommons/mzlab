@@ -35,9 +35,9 @@ export async function ionsOf(p, thr) {
 
 /** The header and the cells to add to the rows of the peaks `ix`. @param {{ n: number, at: any[] }} q @param {number[]} ix */
 export function columns(q, ix) {
-  const T = (/** @type {string} */ k, /** @type {any} */ v) => I18N.t("tabp.c." + k, v), num = (/** @type {number | null} */ v, /** @type {number} */ nd) => (v == null ? "" : I18N.num(v, nd));
+  const num = (/** @type {number | null} */ v, /** @type {number} */ nd) => (v == null ? "" : I18N.num(v, nd));
   return {
-    head: [T("scans", { n: q.n }), T("rsd"), T("z"), T("iso")],
+    head: [I18N.t("tabp.c.scans", { n: q.n }), I18N.t("tabp.c.rsd"), I18N.t("tabp.c.z"), I18N.t("tabp.c.iso")],
     body: ix.map(j => { const r = q.at[j]; return r ? [String(r.scans), num(r.rsd, 1), num(r.charge, 0), r.isotope == null ? "" : r.isotope ? "M+" + r.isotope : "M"] : ["", "", "", ""]; }),
   };
 }

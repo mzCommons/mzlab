@@ -119,7 +119,7 @@ I18N.add("en", {
   "load.exp.why.method_without_lc": "method without chromatography, key count {n}/{max}",
   "load.exp.why.name": "from the file name, key count {n}/{max}",
   "load.exp.why.survey.method": "method without chromatography, short run",
-  "load.exp.why.survey.name": "from the file name",
+  "load.exp.why.survey.name": "named as infusion",
   "load.exp.unread": "not read",
   "load.row.hr": "HR",
   "load.method.unreadable": "unreadable",

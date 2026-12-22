@@ -40,7 +40,7 @@ try:
     with sync_playwright() as p:
         pg = opened(r, p, "syringe_07.mzML")
         f = pg.evaluate("(() => { const f = E.files[0]; return [f.kind, INF.hasTree(f), I18N.t('inf.name'), TIPOF.why(f)]; })()")
-        assert f == ["infusion", False, "Direct infusion", "from the file name"], f
+        assert f == ["infusion", False, "Direct infusion", "named as infusion"], f
         wait_for_js(pg, f"{SPEC}._a.data[0].d.scans === 60")
         print("ok a file of MS1 scans named as an infusion opens on the mean of its 60 scans")
 

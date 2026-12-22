@@ -136,6 +136,20 @@ fn comp_steps() -> Vec<Value> {
     .to_vec()
 }
 
+/// `spectrum ions` (`/api/specions`): the whole file, a window with a floor, a list of scans, a product-ion level, a bad value and a window with no scan
+fn ions_steps() -> Vec<Value> {
+    [
+        "?level=1",
+        "?rt0=1&rt1=5&level=1&min_rel=5",
+        "?level=1&scans=0-3",
+        "?level=2&min_rel=1",
+        "?level=1&min_rel=200",
+        "?rt0=900&rt1=901&level=1",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specions", "query": q}))
+    .to_vec()
+}
+
 /// `raw info`, `raw xic`, `raw scan`, `raw ms2`, `raw isotopes` and `raw companions` on the index of slot 0 (`/api/rawinfo`, `/api/rawxic`, `/api/rawscan`, `/api/rawms2`, `/api/rawiso`, `docs/agenti/raw-access.md`): a short probe, a measured offset, a probe
 /// out of range; two masses (a peak and an empty one), changed thresholds, an m/z offset, a question with no time and a width out of range; then the
 /// slot reopened on the negative section and back on every section. The shared example holds positive scans only, so that negative section is the empty one; a
@@ -194,16 +208,6 @@ pub fn raw_steps() -> Vec<Value> {
         "?level=1",
     ]
     .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specpeak", "query": q}));
-    // `spectrum ions` (`/api/specions`): the whole file, a window with a floor, a list of scans, a product-ion level, a bad value and a window with no scan
-    let ions = [
-        "?level=1",
-        "?rt0=1&rt1=5&level=1&min_rel=5",
-        "?level=1&scans=0-3",
-        "?level=2&min_rel=1",
-        "?level=1&min_rel=200",
-        "?rt0=900&rt1=901&level=1",
-    ]
-    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specions", "query": q}));
     let pol = |p: i32| json!({"op": "idxopen", "slot": 0, "name": super::NAME, "pol": p});
     let negative = [
         ("/api/rawinfo", "?probe=8"),
@@ -225,7 +229,7 @@ pub fn raw_steps() -> Vec<Value> {
         .chain(comp_steps())
         .chain(sum)
         .chain(peak)
-        .chain(ions)
+        .chain(ions_steps())
         .chain([pol(-1)])
         .chain(negative)
         .chain([pol(0)])
