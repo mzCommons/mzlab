@@ -90,6 +90,19 @@
     ],
     "seen": 1797960023
   },
+  "FLOW-RPT-TEXT": {
+    "branch": "codex/flow-rpt-text",
+    "created": 1797963451,
+    "expires": 1797992251,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/payload.rs",
+      "crates/mzlab-feat/src/flow_reports/payload/evidence.rs",
+      "crates/mzlab-feat/src/flow_reports/payload/messages.rs"
+    ],
+    "seen": 1797963451
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
