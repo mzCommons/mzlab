@@ -44,6 +44,14 @@ try:
             redraw("chrom", "p.zoom=[4.95,5.03];p.zoomY=[1.00e7,1.05e7]"); true_ticks("chrom", "x"); true_ticks("chrom", "y")
             redraw("chrom", "p.zoom=null;p.zoomY=null")
         step("chromatogram: every tick is its own value, zoomed in too", chrom_axes)
+        def between():
+            redraw("chrom", "const x=p._a.sr[0].x,i=x.findIndex(t=>t>5);p.zoom=[x[i-1]+.008,x[i]-.008]")
+            a = pg.evaluate(f"(p=>{{const s=p._a.sr[0],i=s.x.findIndex(t=>t>p._a.x0);return [s.x[i]>p._a.x1,Math.min(s.y[i-1],s.y[i]),Math.max(s.y[i-1],s.y[i]),p._a.ymax]}})({P('chrom')})")
+            assert a[0] and a[1] < a[3] < a[2] * 1.5, a
+            cols = pg.evaluate(f"(p=>{{const c=p.cv,s=c.width/c.clientWidth,a=p._a,g=c.getContext('2d'),y=Math.round(a.H-M.b-4);return [.02,.5,.98].map(f=>g.getImageData(Math.round((M.l+f*(a.W-M.l-M.r))*s),M.t*s,1,(y-M.t)*s).data.filter((v,i)=>i%4===3&&v>60).length)}})({P('chrom')})")
+            assert all(cols), ("the line crosses the whole plot", cols)
+            redraw("chrom", "p.zoom=null")
+        step("chromatogram: a zoom between two scans keeps the line in the plot", between)
         def spec_axis():
             redraw("spec", "p.zoom=[300.12,300.16]"); true_ticks("spec", "x"); redraw("spec", "p.zoom=null")
         step("spectrum: m/z ticks of a narrow zoom", spec_axis)
@@ -81,4 +89,4 @@ finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 for s_ in steps: print(s_)
 errs = [e for e in r.errs if e[0] != "console.warning"]; print("ERRORS", errs[:5])
-sys.exit(1 if len(steps) != 6 or [s_ for s_ in steps if s_[1] != "ok"] or errs else 0)
+sys.exit(1 if len(steps) != 7 or [s_ for s_ in steps if s_[1] != "ok"] or errs else 0)

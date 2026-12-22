@@ -289,9 +289,9 @@ function legend(p, all, note = "") {
 function traceMax(DC, s, x0, x1) {
   let m = 1e-9, neg = 0;
   for (const za of [s.ze ?? -Infinity, -Infinity]) {
-    [m, neg] = DC.extent(s.x, s.ys, Math.max(x0, za), x1, m, neg);
-    if (m > 1e-9 || neg < 0) break;
+    [m, neg] = DC.extent(s.x, s.ys, Math.max(x0, za), x1, m, neg); if (m > 1e-9 || neg < 0) break;
   }
+  for (const t of [x0, x1]) { const v = t >= (s.ze ?? -Infinity) ? DC.crossing(s.x, s.ys, t) : NaN; if (v > m) m = v; if (v < neg) neg = v; }   // the line that enters or leaves the window counts too: a zoom between two scans has no sample
   return { m, neg };
 }
 // the smoothed and the clipped copies of a trace depend on the data only: a zoom or a pan draws again with the same arrays

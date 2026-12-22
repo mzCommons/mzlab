@@ -37,3 +37,21 @@ def test_a_run_that_is_over_has_no_sample_under_the_pointer():
     assert.equal(sampleAt(xs, 0.8), -1);
     assert.equal(sampleAt([2], 9), 0);          // a single point has no step
     """)
+
+
+def test_a_zoomed_line_reaches_both_edges():
+    subprocess.run(["node", "--input-type=module"], cwd=WEB, text=True, check=True, input="""
+    import assert from "node:assert/strict";
+    import { readFileSync } from "node:fs";
+    const { rawLine, smoothLine, crossing } = await import("data:text/javascript," + encodeURIComponent(readFileSync("decima.js", "utf8")));
+    const x = [0, 1, 2, 3], y = [0, 10, 30, 10], id = v => 100 * v, V = v => -v;
+    for (const line of [rawLine, smoothLine]) {
+        assert.deepEqual(line(x, y, 1.2, 1.6, id, V).v, [120, -14, 160, -22]);          // no scan inside
+        const v = line(x, y, 0.5, 2.5, id, V).v;
+        assert.deepEqual([...v.slice(0, 2), ...v.slice(-2)], [50, -5, 250, -20]);
+        const all = line(x, y, -1, 4, id, V).v;                                           // nothing is drawn outside the run
+        assert.deepEqual([all[0], all.at(-2)], [0, 300]);
+    }
+    assert.equal(crossing(x, y, 1.5), 20);
+    assert.ok([crossing(x, y, 2), crossing(x, y, -1), crossing(x, y, 9)].every(Number.isNaN));
+    """)
