@@ -241,6 +241,7 @@
   },
   "KINETICS-WIDE-TABLE": {
     "branch": "claude/kinetics-wide-table",
+    "checkout": "927594dd63a040168f8b6c7b90f91529",
     "created": 1797966602,
     "expires": 1797977402,
     "lease": 10800,
