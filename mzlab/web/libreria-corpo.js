@@ -178,7 +178,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       });
     });
   }
-  const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}">&times;</button></div>
+  const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
     <div class="lib-tabs" role="tablist" aria-label="${I18N.t("lib.title")}">${tabs()}</div>
     <section id="lib-spectra-more" role="tabpanel" aria-labelledby="lib-tab-spectra"><div id="lib-list" class="lib-now"></div><div class="lib-row"><button id="lib-fall" hidden>${I18N.t("lib.indexAll")}</button></div>
     <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button>
@@ -437,7 +437,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     let d = /** @type {any} */ (document.getElementById("libres"));
     if (!d) { d = document.createElement("dialog"); d.id = "libres"; document.body.appendChild(d); }
     const prof = profOf(q.f), st = /** @type {any} */ ({ prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, unit: prof.unit, frag: 0.5, res: null, sel: 0 });
-    d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${I18N.t("lib.search.title")}</h3><button class="x" id="lr-x" title="${I18N.t("common.close")}">&times;</button></div>
+    d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${I18N.t("lib.search.title")}</h3><button class="x" id="lr-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
       <div class="sm muted" id="lr-q" style="margin-top:4px">${EHt(q.title)}</div>
       <div class="qbar"><label>${I18N.t("lib.search.prec")} <input id="lr-prec" data-num=">0" value="${st.prec ?? ""}"></label><label>${I18N.t("lib.search.tol")} <input id="lr-tol" data-num=">0" value="${st.v}"> <select id="lr-unit"><option value="ppm">ppm</option><option value="Da">Da</option></select></label>
         <label>${I18N.t("lib.search.peaksWithin")} <input id="lr-frag" data-num=">0" value="${st.frag}"> Da</label><button id="lr-go">${I18N.t("lib.search.go")}</button><button id="lr-copy" title="${I18N.t("lib.copy.title")}">${I18N.t("lib.copy")}</button><button id="lr-xlsx">Excel</button><button id="lr-libs">${I18N.t("lib.libs")}</button><span class="sm muted" id="lr-msg"></span></div>

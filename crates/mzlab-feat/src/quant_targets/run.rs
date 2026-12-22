@@ -234,10 +234,11 @@ fn one_file<R: ReadAt>(
             let centres: Vec<f64> = chunk.iter().map(|&i| targets[i].mz).collect();
             // the memo of the previous chunk is dropped first, so one matrix at a time is held
             routes.forget_sweep();
-            let m = routes.sweep_matrix(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
-            let rt: Vec<f64> = m.rt.iter().map(|&x| round(x, 4)).collect();
+            let m = routes.sweep_by_type(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
             for (c, &i) in chunk.iter().enumerate() {
-                let col = (!rt.is_empty()).then(|| &m.y[c][..]);
+                let (rt, y) = m.column(c);
+                let rt: Vec<f64> = rt.iter().map(|&x| round(x, 4)).collect();
+                let col = (!m.is_empty()).then_some(&y[..]);
                 let row = row_of(
                     k,
                     i,

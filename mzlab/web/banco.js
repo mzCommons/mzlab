@@ -38,8 +38,9 @@ const BANCO = (() => {
   const groupsOf = k => memo(`flt|${k}|${window.INF && INF.isInf(E.files[k]) ? INF.O.tol + INF.O.ce : ""}`, () => (window.INF && INF.isInf(E.files[k]) ? INF.groups(k) : channelsOf(k).catch(() => J(`api/filters?k=${k}`).then(j => j.filters))));
   const nfmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const IC_PIN = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.8l4.7 4.7-2 .6-2.4 2.6.1 3-1 1-2.6-3.1-3.6 3.6-.4-.4 3.6-3.6-3.1-2.6 1-1 3 .1 2.6-2.4z"/></svg>';
-  // which cells have a scan filter: not the product-ion spectrum of the DDA trio (its scan is the one the survey scan started) nor the MRM ones
-  const eligible = p => (p.type === "chrom" || p.type === "spec") && p.dda == null && p.dock == null && p.tab !== "mrm";
+  // which cells have a scan filter: not the product-ion spectrum of the DDA trio (its scan is the one the survey scan started), the MRM ones or anything of the UV detector
+  const free = p => p.dda == null && p.dock == null && p.tab !== "mrm", dadTrace = p => p.type === "chrom" && p.kind === "pda";
+  const eligible = p => (p.type === "chrom" || p.type === "spec") && !p.uv && !dadTrace(p) && free(p);
   // the file whose scan types the menu of a cell lists: the one of the cell, or the first visible one of its tab
   function fileOf(p) {
     if (p.type === "spec" && E.files[p.k] && !E.files[p.k].gone) return E.files[p.k];
@@ -249,7 +250,7 @@ const BANCO = (() => {
     h.textContent = nl == null ? "" : `${p.filt ? p.filt + " · " : ""}NL: ${nl.toExponential(2).replace("e+", "E")}`;
   }
   function decorate(p, c) {
-    if (!sync() || !c || !(eligible(p) || p.type === "xic")) return;
+    if (!sync() || !c || !(eligible(p) || p.type === "xic" || dadTrace(p) && free(p))) return;
     const wrap = document.createElement("span"); wrap.className = "bfw";
     if (p.type === "spec" && eligible(p) && !(window.INF && fileOf(p) && INF.isInf(fileOf(p)))) {
       const sb = document.createElement("button"); sb.type = "button"; sb.className = "bt"; sb.dataset.bf = "scan"; sb.textContent = I18N.t("bn.scan.btn");

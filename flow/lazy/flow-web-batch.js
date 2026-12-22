@@ -102,38 +102,64 @@
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
-  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch @param {any} x @param {string} id */
-  const save = async (x, id) => {
+  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch. `kept`: the names the record has written already
+   * @param {any} x @param {string} id @param {Set<string>} kept */
+  const save = async (x, id, kept) => {
     const p = await kit().getPool(), dir = id + "/run/", out = [];
     const files = [...x.files.values()].filter(f => typeof f.text === "string");
     for (const inst of x.plan.steps) {
       const link = base(inst) === "tp.link" && x.keys.get(x.jk({ instance: inst.id, item: null }));      // the same rows with what the TP search says of each
       const key = link || x.tableKey(inst), from = key ? F.liveJobs.DIR + key + (link ? ".tp.mzfeat" : ".mzfeat") : "";
       if (!key || !await F.liveJobs.has(p, from)) continue;
-      await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
+      if (!kept.has(inst.id + ".mzfeat")) await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
       out.push(dir + inst.id + ".mzfeat");
     }
-    for (const f of files) { await p.fs.write(OUT + dir + f.name, enc(f.text)); out.push(dir + f.name); }
+    for (const [at, f] of x.files) {
+      if (typeof f.text !== "string") continue;
+      const name = x.inst(at) ? at + "." + f.name.split(".").pop() : f.name;      // the first output of a step has the name of the step, whatever the page calls the file
+      if (!kept.has(name)) await p.fs.write(OUT + dir + name, enc(f.text));
+      out.push(dir + name);
+    }
     return { paths: out, files };
+  };
+
+  /** what makes the folder of the group a saved run, where `flow batch` writes it: the record beside the files of the steps, the samples and the molecule one folder up. Without a record (a stopped run, a step it does not
+   * cover) the one of an earlier batch goes away: it would tell of files that are no longer there @param {string} id @param {any} g @param {any} record */
+  const saveRecord = async (id, g, record) => {
+    const { fs } = await kit().getPool(), run = OUT + id + "/run/";
+    const put = (/** @type {string} */ path, /** @type {string | null} */ text) => text ? fs.write(path, enc(text)) : fs.remove(path).catch(() => {});
+    await put(OUT + id + "/samples.json", g.samples);
+    await put(OUT + id + "/parent.json", g.parent || null);
+    await put(run + "plan.json", record && record.plan);
+    await put(run + "report.json", record && record.run_report);
+    await put(run + "prov.json", record && record.prov);
   };
 
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
     const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
-    if (!b.begin(k)) return { ...done, record: null };
+    if (!b.begin(k)) return { ...done, record: null, samples: null };
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
       const parents = g.parent ? { "parent.json": g.parent } : {};      // the TP steps read the molecule from `parents`, as the parent card writes it
-      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {} };
+      const kept = /** @type {Set<string>} */ (new Set()), fs = (await kit().getPool()).fs;
+      // every output the record names is written as it is hashed: the folder holds the bytes the record tells of
+      const keep = async (/** @type {string} */ name, /** @type {{ text?: string, path?: string }} */ from) => {
+        await fs.write(OUT + g.id + "/run/" + name, from.path ? (await fs.read(from.path)).slice() : enc(from.text || ""));
+        kept.add(name);
+      };
+      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
       me.S = S;
-      /** @type {any} */ let err = null, record = null;
-      if (!me.cancelled) try { record = (await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }))?.record; } catch (e) { err = e; }
+      /** @type {any} */ let err = null;
+      if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
       const s = F.live.state(), x = s && s.S === S ? s : null;
       try {
         const again = b.report(k, JSON.stringify(await passOf(x, err)));
         if (again) continue;
-        return { ...(x && !me.cancelled ? await save(x, g.id) : done), record };
+        const over = x && !me.cancelled, record = over && x.record || null, saved = over ? await save(x, g.id, kept) : done;
+        await saveRecord(g.id, g, record);
+        return { ...saved, record, samples: g.samples };
       } finally { F.live.close(S); }
     }
   };
@@ -153,7 +179,7 @@
           if (me.cancelled) { b.unreached(k); continue; }
           const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
           written.push(...made.paths);
-          groups.push({ group: id, files: made.files, record: made.record });
+          groups.push({ group: id, files: made.files, samples: made.samples, record: made.record });
         }
         const a = await answer(b, written);
         await p.fs.write(OUT + "batch.json", enc(a.json));

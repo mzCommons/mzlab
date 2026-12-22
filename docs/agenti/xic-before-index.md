@@ -35,3 +35,8 @@ While the `.mzidx` of a vendor file (`.raw`, `.wiff`, `.d`, ...) is still being 
 
 ## Not done
 On the site the reader of a `.raw` opens in about a second per 10 000 scans before the first point (the `thermo` module reads the trailer of every scan through the page's file reads); natively the open is a few hundredths of a second. The spectrum before the index and the earlier TIC are other rows (`RAW-SCAN-BEFORE-INDEX`, `RAW-OPEN-PREVIEW`). The «Extract ions» window still waits for the index. The MS level stays the survey level: an XIC panel takes its level from the file (`f.lv`), so a provisional MS2 trace would change when the file opens. Cold-disk times are measured on Linux only.
+
+## Runs with full and SIM scans in turn (`scanturn.rs`)
+GC-MS Scan/SIM, Orbitrap full MS with targeted SIM. The XIC, TIC and base peak of level 1 hold one type of scan: the full scans, or the SIM scans where only they have signal. A stretch with SIM scans alone stays in every trace; a run in time segments is untouched. The reader (`Trace::one`) and the index (`Routes::xic_raw`) apply the same rule, so an XIC has fewer points than `xic_len`.
+- `evidence.scan_type` of `trace xic` says which type (`full`, `sim`). `--id CHANNEL` (`api/xic?channel=`) picks the scans by hand.
+- `raw xic|iso|comp`, the map, mean spectra and the feature finder still read every scan of the level.

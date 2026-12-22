@@ -11,7 +11,7 @@ use crate::source::Scansioni;
 /// A table shorter than this is walked: it takes a fraction of a second.
 const LONG_TABLE: u64 = 4_000_000;
 /// The most peaks taken from the scans, as the mean scan of the section counts them (24 bytes each while they are held).
-const MOST_PEAKS: u64 = 1_000_000;
+const MOST_PEAKS: u64 = 4_000_000;
 /// The window is read from its scans when it holds at most this share of the table (a scan costs more per peak: text to decode).
 const SHARE: u64 = 32;
 
