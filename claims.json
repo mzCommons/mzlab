@@ -351,6 +351,7 @@
   },
   "WATERS-MSE-CE": {
     "branch": "claude/waters-mse-energy",
+    "checkout": "ca4372ce0076476287b2e6d9b9a59a18",
     "created": 1797960912,
     "expires": 1797982512,
     "lease": 21600,
