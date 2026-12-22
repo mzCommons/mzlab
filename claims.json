@@ -1,1 +1,22 @@
-{}
+{
+  "FLOW-RUN-BLOCKED-TEXT": {
+    "branch": "claude/flow-live-words-17979091335639",
+    "created": 1797926975,
+    "expires": 1797970175,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-map-feature-table.md",
+      "flow/lazy/flow-live.js",
+      "flow/lazy/flow-ui.js",
+      "mzlab/web/mappa-tabella-plan.js",
+      "mzlab/web/mappa-tabella-run.js",
+      "tests/test_map_plan_names.py",
+      "tests_e2e/e2e_barra_fit.py",
+      "tests_e2e/e2e_flow_live.py",
+      "tests_e2e/e2e_mappa_tabella.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797926975
+  }
+}
