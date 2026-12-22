@@ -16,38 +16,6 @@
     ],
     "seen": 1797910925
   },
-  "EI-DETECT": {
-    "branch": "claude/gc-source-type",
-    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
-    "created": 1797911082,
-    "expires": 1797925482,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/lib_default_cmd.rs",
-      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
-      "crates/mzlab-core/src/agilent/info.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent_ext/mod.rs",
-      "crates/mzlab-core/src/ei.rs",
-      "crates/mzlab-core/src/fileroutes.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/tests/agilent_datams.rs",
-      "crates/mzlab-lettori/src/andi/chromato.rs",
-      "crates/mzlab-lettori/src/andi/ms.rs",
-      "crates/mzlab-lettori/tests/andi_ms.rs",
-      "crates/mzlab-lettori/tests/common/andi.rs",
-      "docs/agenti/agilent.md",
-      "docs/agenti/ei-search-tab.md",
-      "docs/agenti/readers-andi.md",
-      "mzlab/app.py",
-      "mzlab/web/amdis-azione.js",
-      "mzlab/web/ident-ei.js",
-      "mzlab/web/libreria-pick.js",
-      "tests_e2e/e2e_ident_ei.py"
-    ],
-    "seen": 1797911082
-  },
   "FLOW-ATTRIB-IDENT": {
     "branch": "claude/flow-attrib-ident",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
