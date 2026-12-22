@@ -11,7 +11,7 @@
     qc: ["schema", "file", "groups", "standard_cv", "blanks", "m1_over_m", "discarded"], blank: ["file", "rows", "rows_with_peak"], m1: ["rows", "min", "median", "max"], rejected: ["rule", "rows"], qcFile: ["file", "detected", "targeted", "filled", "absent", "total_area"], qcGroup: ["kind", "group", "time_min", "file", "rows", "median_cv"],
     view: ["digest", "rows", "factors", "counts"],
     row: ["schema", "id", "mz", "rt", "rt_lo", "rt_hi", "charge", "quality", "iso_m1", "ms2", "ident", "cells"], rowQuality: ["shape", "snr", "fwhm", "flags"], rowMs2: ["file", "purity"], rowIdent: ["neutral", "adduct", "sources"], rowCell: ["file", "type", "time", "area", "height", "apex_rt", "width", "state"],
-    traces: ["schema", "id", "mz", "ppm", "xic", "ms1", "ms2"], traceXic: ["file", "rt", "y"], traceMs1: ["file", "rt", "mz", "y"], traceMs2: ["file", "prec", "mz", "y"], counts: ["rows", "kept", "discarded"],
+    traces: ["schema", "id", "mz", "ppm", "xic", "ms1", "ms2"], traceXic: ["file", "rt", "y"], traceMs1: ["file", "rt", "mz", "y"], traceMs2: ["file", "prec", "own", "mz", "y"], counts: ["rows", "kept", "discarded"],
     plausible: ["schema", "rows", "summary", "checks"], plausibleCheck: ["id", "flag", "count", "limit", "rows", "missing"],
     report: ["crate", "table_sha256", "samples_sha256", "rows", "file", "cells", "view", "qc"], cells: ["detected", "targeted", "filled", "absent"], reportView: ["params", "counts"], rows: ["hojas"], sheet: ["nombre", "filas"],
   };
@@ -266,12 +266,15 @@
     return Math.abs(s.mz[a] - mz) < 0.02 && Math.abs(s.mz[b] - (mz + 1.00336)) < 0.02 && a !== b ? { obs: { mz: [s.mz[a], s.mz[b]], y: [s.y[a], s.y[b]] } } : undefined;
   }
 
+  /** the title of an MS2 whose scan isolated a neighbour of the row, not the row: it is shown, and never searched in a library @param {number} prec */
+  const coIsolated = prec => ({ other: true, label: `MS2 of a co-isolated ion, m/z ${prec.toFixed(4)}`, tip: "No scan isolated the ion of this row. These fragments belong to the ion named in the title." });
+
   /** the charts of a row from its `row_traces/2` (read from the .mzidx, or from the `.mztraces` file a phone holds): the XIC of each file with its group and time from `samples`, the MS1 at the apex with the observed M+1 peak, the MS2; the drawing is TPRIGA's */
   function traceModel(/** @type {any} */ t, /** @type {{ type?: string, time?: number | null }[]} */ samples, /** @type {number} */ mz) {
     return {
       xic: t.xic.map((/** @type {any} */ x, /** @type {number} */ j) => ({ file: x.file, group: samples[j].type, time: samples[j].time, rt: x.rt, y: x.y })),
       spectrum: t.ms1 && t.ms1.mz.length ? { kind: "ms1", mz: t.ms1.mz, y: t.ms1.y, iso: isoOf(t.ms1, mz) } : null,
-      spectrum2: t.ms2 && t.ms2.mz.length ? { kind: "ms2", mz: t.ms2.mz, y: t.ms2.y } : null,
+      spectrum2: t.ms2 && t.ms2.mz.length ? { kind: "ms2", mz: t.ms2.mz, y: t.ms2.y, ...(t.ms2.own === false ? coIsolated(t.ms2.prec) : {}) } : null,
     };
   }
 

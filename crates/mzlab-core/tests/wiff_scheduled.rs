@@ -126,3 +126,21 @@ fn each_transition_can_have_a_window_of_its_own() {
         [(2.0, 50.0), (3.0, 60.0)]
     );
 }
+
+#[test]
+fn the_times_the_instrument_kept_replace_the_window_of_the_method() {
+    let Some(c) = chromatograms("programmati_prolungati", 40) else {
+        return;
+    };
+    // the window of the method is 0.45-2.61 min, which takes all the cycles: the sample says 0.97-1.97 min
+    assert_eq!(
+        points(&c, "experiment=2 transition=1"),
+        [(1.0, 30.0), (2.0, 40.0)]
+    );
+    // acquired until 2.92 min: the cycle at 3 min is in, the counts at 0 min stay
+    assert_eq!(points(&c, "experiment=2 transition=0").len(), 4);
+    assert_eq!(
+        points(&c, "experiment=2 transition=2"),
+        [(2.0, 50.0), (3.0, 60.0)]
+    );
+}

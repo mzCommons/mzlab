@@ -438,6 +438,7 @@ fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: t
 }
 
 fn main() {
+    mzlab_desktop::panic_exit::install();
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
@@ -445,6 +446,7 @@ fn main() {
     // portable on Windows: a `webview2` folder beside the program is the web view (for a PC without one); set before any thread starts
     #[cfg(windows)]
     if let Some(d) = mzlab_desktop::portable::runtime() {
+        mzlab_desktop::portable::grant_runtime(&d);
         // SAFETY: the program is still single-threaded here, nothing else reads the environment yet
         unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", d) };
     }
