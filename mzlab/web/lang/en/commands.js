@@ -117,6 +117,7 @@ I18N.add("en", {
   "cmd.panel.hide": "Hide panels",
   "cmd.panel.show": "Show panels",
   "cmd.panel.files": "Files ({n})",
+  "cmd.panel.filesBusy": "Files {pc}%",
   "cmd.panel.files0": "Files (0)",
   "cmd.panel.tip": "Shows or hides the side panel (Ctrl/⌘+B)",
   "cmd.panel.kw": "side panel show hide toggle",

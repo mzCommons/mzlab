@@ -10,6 +10,33 @@ fn a_name_never_overwrites() {
     assert_eq!(free_name(".hid", taken), ".hid (2)");
 }
 
+/// A sample name can be longer than a file name may be: the export still gets a name the disk takes, with its extension.
+#[test]
+fn a_name_too_long_for_the_disk_is_cut_before_its_extension() {
+    let long = format!("{}.png", "è".repeat(200));
+    let n = free_name(&long, |_| false);
+    assert!(n.len() <= NAME_MAX && n.ends_with("è.png"), "{n}");
+    let second = free_name(&long, |x| x == n);
+    assert!(
+        second.len() < 255 && second.ends_with("è (2).png"),
+        "{second}"
+    );
+}
+
+/// Two exports in a row with one name: the first has not written its file yet.
+#[test]
+fn a_name_promised_to_a_running_download_is_taken() {
+    let d = tempfile::tempdir().unwrap();
+    let first = destination(d.path(), "two.png");
+    begin("blob:two-1", &first);
+    assert_eq!(
+        destination(d.path(), "two.png"),
+        d.path().join("two (2).png")
+    );
+    take("blob:two-1", None);
+    assert_eq!(destination(d.path(), "two.png"), first);
+}
+
 #[test]
 fn suggested_names_are_made_safe() {
     assert_eq!(clean_name("../../etc/passwd"), "passwd");
