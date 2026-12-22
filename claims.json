@@ -187,23 +187,6 @@
     ],
     "seen": 1797927011
   },
-  "FIRST-WINDOW-GATE": {
-    "branch": "claude/first-window-gate",
-    "checkout": "7adbf1817891455aa1fe63ea68375468",
-    "created": 1797928515,
-    "expires": 1797942915,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/examples/serve.rs",
-      "crates/mzlab-desktop/src/early.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/tests/shim_first_window.py",
-      "docs/agenti/tic-provisional.md"
-    ],
-    "seen": 1797928515
-  },
   "FLOW-ATTRIB-RIVALS": {
     "branch": "claude/flow-attrib-rivals-3",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
