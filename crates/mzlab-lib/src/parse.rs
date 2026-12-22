@@ -720,6 +720,12 @@ fn flatten(v: &Value, rec: &mut Rec, depth: u32) {
             if rec.mz.is_empty() {
                 peaks_from(val, rec);
             }
+        } else if let (true, Value::Array(a)) =
+            (matches!(key.as_str(), "collisionenergy" | "ce"), val)
+        {
+            // stepped energies: all of them, not the first one
+            let all: Vec<String> = a.iter().filter_map(scalar).collect();
+            rec.field_str(&key, &all.join(", "));
         } else if let Some(s) = scalar(val) {
             rec.field_str(&key, &s);
         }

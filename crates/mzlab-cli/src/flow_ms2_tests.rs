@@ -124,7 +124,7 @@ fn ms2_scans_become_spectra_that_the_matcher_reads() {
     std::fs::write(dir.join("dda.mzML"), dda_mzml()).unwrap();
     let mgf = run(&dir, "{}");
     assert_eq!(mgf.matches("BEGIN IONS").count(), 2, "{mgf}");
-    assert!(mgf.contains("TITLE=dda.2\nSPECTRUMID=dda.2\nPEPMASS=300.12350 1000000.0\nRTINSECONDS=66.000\nSCANS=2\nMSLEVEL=2\nCHARGE=1+\nIONMODE=Positive\n"), "{mgf}");
+    assert!(mgf.contains("TITLE=dda.2\nSPECTRUMID=dda.2\nPEPMASS=300.12350\nRTINSECONDS=66.000\nSCANS=2\nMSLEVEL=2\nPRECURSOR_INTENSITY=1000000.0\nCHARGE=1+\nIONMODE=Positive\n"), "{mgf}");
     assert!(
         mgf.contains("CHARGE=2+") && mgf.contains("130.00000 5.0"),
         "{mgf}"

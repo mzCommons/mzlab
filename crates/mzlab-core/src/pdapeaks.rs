@@ -149,6 +149,7 @@ impl<R: ReadAt> Routes<R> {
         let (peaks, spikes) =
             uv_peaks_counted(dad, po).ok_or_else(|| Error::new("err.pda.none"))?;
         let off = self.dad_offset(m, chroms, mo.offset)?;
+        self.prime_steps(&mut m.r)?; // else a single-precision profile level gives no ions until its spectrum was asked for
         let times = self.ms_times(mo.level)?;
         let mut notes: Vec<&str> = Vec::new();
         if off.source == "none" {
@@ -292,3 +293,7 @@ impl MsOpts {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "profile_unasked_tests.rs"]
+mod unasked_tests;

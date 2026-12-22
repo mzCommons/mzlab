@@ -4,7 +4,7 @@
 
 use crate::peakq::{detect_prominence, ProminenceParams};
 use crate::peaks::{noise_level, savgol};
-use crate::signal::asls_baseline;
+use crate::signal::asls_baseline_tall;
 use crate::sortc;
 
 /// One integrated peak: limits (indices into the trace) and the baseline value at each limit; the area is the trapezoid of the raw trace
@@ -60,9 +60,10 @@ impl AutoParams {
     }
 }
 
-/// The background (AsLS, lambda 1e7, raised to the median of the points within 3 noise of it) and the trace above it.
-pub(crate) fn background(y: &[f64], noise: f64) -> (Vec<f64>, Vec<f64>) {
-    let mut b = asls_baseline(y, 1e7, 0.01, 10, 160);
+/// The background (AsLS, lambda 1e7, raised to the median of the points within 3 noise of it) and the trace above it. A point more than `tall` above
+/// the fit pulls it no harder than one at `tall` (infinite here: the edge rules of `auto_integrate` are tuned on the plain fit).
+pub(crate) fn background(y: &[f64], noise: f64, tall: f64) -> (Vec<f64>, Vec<f64>) {
+    let mut b = asls_baseline_tall(y, 1e7, 0.01, 10, 160, tall);
     // the upper median in `total_cmp` order, by selection on order keys: the bits of a full sort at a fraction of its time
     let mut bg: Vec<i64> = y
         .iter()
@@ -220,7 +221,7 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
     }
     crate::sortc::by(&mut apex, |u, v| u.cmp(v));
     let noise = noise_level(y).max(1e-9);
-    let (b, yc) = background(y, noise);
+    let (b, yc) = background(y, noise, f64::INFINITY);
     let m = if p.half_window > 0 {
         p.half_window.min(n / 2 - 1).max(1)
     } else {

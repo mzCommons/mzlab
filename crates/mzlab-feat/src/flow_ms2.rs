@@ -172,14 +172,15 @@ fn record(
         "BEGIN IONS\nTITLE={title}\nSPECTRUMID={id}\nPEPMASS={:.5}",
         ion.unwrap_or(0.0)
     ));
-    if let Some(i) = e.prec_int {
-        out.push_str(&format!(" {i:.1}"));
-    }
     out.push_str(&format!(
         "\nRTINSECONDS={:.3}\nSCANS={}\nMSLEVEL=2\n",
         s.rt * 60.0,
         s.index + 1
     ));
+    // a field of its own: mzmine and MS-DIAL read no precursor at all from a `PEPMASS` with two numbers
+    if let Some(i) = e.prec_int {
+        out.push_str(&format!("PRECURSOR_INTENSITY={i:.1}\n"));
+    }
     if id != title {
         out.push_str(&format!("FEATURE_ID={id}\n"));
     }

@@ -122,6 +122,9 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
         o.raw(",\"charge\":").int(z);
     }
     o.raw(",\"ce\":").opt(sc.collision_energy);
+    if s.routes.nce() {
+        o.raw(",\"nce\":true"); // a normalized energy (%), not eV
+    }
     o.raw(",\"act\":").str(sc.act.as_deref().unwrap_or(""));
     Ok(o.raw("}").0.clone())
 }

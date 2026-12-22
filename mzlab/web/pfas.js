@@ -10,7 +10,7 @@ const MAX_ROWS = 200;
 const t = (/** @type {string} */ k, /** @type {any} */ p = undefined) => I18N.t(k, p);
 const eh = (/** @type {any} */ s) => EH(s == null ? "" : s);
 const fmt = (/** @type {any} */ v, d = 3) => I18N.dash(v, d);
-const st = Object.assign({ ion: "[M-H]-", tol: 3, ms2tol: 5, minRel: 1, maxFeatures: 300 }, lsObj(KEY));
+const st = Object.assign({ ion: "[M-H]-", tol: 3, ms2tol: 5, minRel: 1 }, lsObj(KEY));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) { /* no storage */ } };
 
 /** @typedef {{i: number, id: string, mz: number, rt: number|null, formula: string|null, ppm: number|null, nCand: number, c: number, mc: number|null, mdc: number|null, series: number|null, ms2: any}} Row */
@@ -22,9 +22,9 @@ let selRow = /** @type {number|null} */ (null), curBox = /** @type {HTMLElement|
 const ms2Files = () => E.files.filter((/** @type {any} */ f) => f.kind === ESP.ids[1] && !f.gone && HR.isHr(f, 2));
 const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
 
-/** the engine's object of one feature as the row the tables and the plot read */
-function rowOf(/** @type {any} */ f, /** @type {number} */ i, /** @type {any} */ kmd) {
-  const k = kmd && kmd.rows.find((/** @type {any} */ x) => x.i === i), m = f.ms2;
+/** the engine's object of one feature as the row the tables and the plot read; `i` = its place in the feature table, `k` = its row of the Kendrick view */
+function rowOf(/** @type {any} */ f, /** @type {number} */ i, /** @type {any} */ k) {
+  const m = f.ms2;
   const ms2 = m ? { k: Number(String(m.file)), sid: m.scan - 1, rt: m.rt, prec: m.precursor,
     ev: { n: m.evidence, cf2: m.cf2_pairs, frags: m.fragments.map((/** @type {any} */ h) => ({ label: h.label, obs: h.observed, ppm: h.ppm })), losses: m.losses.map((/** @type {any} */ h) => ({ label: h.label, dm: h.dm, ppm: h.ppm })) } } : null;
   return { i, id: f.id, mz: f.mz, rt: Number.isFinite(f.rt) ? f.rt : null, formula: f.formula, ppm: f.formula_ppm ?? null, nCand: f.candidates, c: f.carbons || 0, mc: f.mc ?? null, mdc: f.mdc ?? null, series: k ? k.series : null, ms2 };
@@ -32,18 +32,21 @@ function rowOf(/** @type {any} */ f, /** @type {number} */ i, /** @type {any} */
 async function compute(/** @type {HTMLElement} */ box) {
   const tb = TABELLA.table, my = ++seq, msg = /** @type {HTMLElement|null} */ (box.querySelector("#pfas-msg"));
   if (!tb || !w.MZLAB_RUST || !w.MZLAB_RUST.rpc) { if (msg) msg.textContent = t("pfas.noengine"); return; }
-  const files = ms2Files(), kmd = w.KMD && w.KMD.result, feats = tb.features.slice(0, st.maxFeatures);
-  const csv = "id,mz,rt\n" + feats.map((/** @type {any} */ f) => `${String(f.id).replace(/[,\n]/g, " ")},${+f.mz},${f.rt == null ? "" : +f.rt}`).join("\n");
+  const files = ms2Files(), kmd = w.KMD && w.KMD.result, feats = tb.features, ids = feats.map((/** @type {any} */ f) => String(f.id).replace(/[,\n]/g, " "));
+  // the largest area goes with the ion: a table longer than the engine's limit keeps its largest ions
+  const csv = "id,mz,rt,datafile:largest:area\n" + feats.map((/** @type {any} */ f, /** @type {number} */ i) => `${ids[i]},${+f.mz},${f.rt == null ? "" : +f.rt},${maxOf([0, .../** @type {number[]} */ (Object.values(f.areas || {}))])}`).join("\n");
   if (msg) msg.textContent = t("pfas.progress", { n: 0, m: feats.length });
   let doc;
   try {
-    const params = JSON.stringify({ ion: st.ion, tol_ppm: st.tol, ms2_tol_ppm: st.ms2tol, min_rel: st.minRel, max_features: st.maxFeatures });
+    const params = JSON.stringify({ ion: st.ion, tol_ppm: st.tol, ms2_tol_ppm: st.ms2tol, min_rel: st.minRel });
     const r = await w.MZLAB_RUST.rpc({ op: "pfas", params, table: enc(csv), slots: files.map((/** @type {any} */ f) => f.k) });
     doc = JSON.parse(r.info);
   } catch (e) { if (msg) msg.textContent = String(e && /** @type {any} */ (e).message || e); return; }
   if (my !== seq) return;
   if (msg) msg.textContent = "";
-  const rows = doc.features.map((/** @type {any} */ f, /** @type {number} */ i) => rowOf(f, i, kmd));
+  const series = new Map(kmd ? kmd.rows.map((/** @type {any} */ x) => [x.i, x]) : []);
+  let at = -1;       // the engine keeps the order of the table, so one walk finds the place of every ion it looked at
+  const rows = doc.features.map((/** @type {any} */ f) => { do at++; while (at < ids.length - 1 && (ids[at] !== f.id || +feats[at].mz !== f.mz)); return rowOf(f, at, series.get(at)); });
   res = { rows, pol: /-$/.test(st.ion) ? -1 : 1, nMs2: files.length, total: tb.features.length, elements: doc.params.elements };
   selRow = null;
   if (w.WORKFLOW && WORKFLOW.logOp) WORKFLOW.logOp("stat_pfas", { ion: st.ion, tol: st.tol, ms2tol: st.ms2tol, n: rows.length, withMs2: rows.filter((/** @type {any} */ r) => r.ms2).length });
