@@ -38,31 +38,6 @@
     ],
     "seen": 1797907454
   },
-  "FILE-ERROR-WRONG-CAUSE": {
-    "branch": "claude/file-error-cause",
-    "checkout": "407aeaa537094dc8a147bf9a6a8d752e",
-    "created": 1797908266,
-    "expires": 1797922666,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/llm_facts.rs",
-      "crates/mzlab-cli/src/mzml_variants_tests.rs",
-      "crates/mzlab-core/src/upload/not_mzml.rs",
-      "crates/mzlab-core/tests/upload_not_mzml.rs",
-      "crates/mzlab-feat/src/mrm/step.rs",
-      "docs/agenti/mzml-matrix.md",
-      "docs/mzml-corpus.md",
-      "mzlab/reader/mzml.py",
-      "mzlab/web/diagnosi.js",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/libreria-scarica.js",
-      "mzlab/web/shell.js",
-      "tests/test_diagnosi.py",
-      "tools/mzml_corpus_expected.json"
-    ],
-    "seen": 1797908266
-  },
   "FLOW-ATTRIB-IDENT": {
     "branch": "claude/flow-attrib-ident",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
