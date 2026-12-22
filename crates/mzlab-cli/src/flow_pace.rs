@@ -216,6 +216,7 @@ pub(crate) fn build_index_with(
     std::fs::metadata(path).map_err(|e| {
         Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
     })?;
+    let source = crate::flow_base::Source::open(path)?;
     let mut out = File::create(idx).map_err(io)?;
     let lost = if reads_as_mzml(path) {
         let size = std::fs::metadata(path).map_err(io)?.len();
@@ -273,6 +274,7 @@ pub(crate) fn build_index_with(
         index_reader(path, label, idx, &mut out, budget, &mut pace, stop)?
     };
     pace.at(1, 1);
+    source.check()?;
     // said by the reading commands (exit 3); an mzML has already printed its own line above
     crate::partial_read::record(&name, &lost, reads_as_mzml(path));
     Ok(lost)
