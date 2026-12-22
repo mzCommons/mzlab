@@ -102,6 +102,17 @@ try:
             want = pg.evaluate("I18N.t('pfas.capped', { n: 9, m: 400, go: I18N.t('kmd.go') })")
             assert pg.inner_text("#pfas-capped") == want and pg.locator("#pfas-res .err").count() == 0, pg.inner_text("#pfas-capped")
         step("PFAS: a table longer than the cap of the view gets one calm note with the next step", pfas_capped)
+        def pfas_long():
+            light = "".join(f"\n{100 + i},{100 + i * 0.01:.4f},1.0,1,1" for i in range(4998))      # 4998 light, tiny ions before the nine: seven rows over the limit of the engine
+            head, rest = CSV.split("\n", 1)
+            pg.evaluate("t => TABELLA.fromText(t)", head + light + "\n" + rest); pg.wait_for_function("TABELLA.table && TABELLA.table.features.length === 5007", timeout=15000)
+            pg.evaluate("document.querySelector('#sb-panel-stat details.stat-sec[data-s=pfas]').open = true")
+            pg.click("#pfas-go"); pg.wait_for_function("PFAS.result && PFAS.result.total === 5007", timeout=120000)
+            got = pg.evaluate("PFAS.result.rows.filter(r => TABELLA.table.features[r.i].mz !== r.mz).length"); assert got == 0, f"{got} rows point at another ion of the table"
+            last = pg.evaluate("PFAS.result.rows.slice(-9).map(r => r.formula)"); assert last[:7].count(None) == 0 and "C8F15O2" in last, last
+            assert pg.evaluate("PFAS.result.rows.length") == 5000 and pg.locator("#pfas-capped").count() == 1, "the largest ions, with the note"
+            pg.evaluate("t => TABELLA.fromText(t)", CSV); pg.wait_for_function("TABELLA.table.features.length === 9", timeout=15000)
+        step("PFAS: a table over the limit keeps its largest ions, each at its own place in the table", pfas_long)
         def unit():
             pg.select_option("#kmd-unit", "CH2"); pg.click("#kmd-go"); pg.wait_for_function("KMD.params.unit==='CH2' && KMD.result && KMD.result.unit.id==='CH2'", timeout=10000)      # the result follows the parameter
             assert pg.evaluate("KMD.result.series.length") == 0 or pg.evaluate("KMD.result.series[0].members.length") < 7, "another unit does not regroup the CF2 series"

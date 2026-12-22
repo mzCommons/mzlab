@@ -115,6 +115,37 @@ fn the_area_follows_the_counts() {
     );
 }
 
+/// A wide peak of few counts has a flat, noisy top: its limits are at its feet, not at the first wiggle beside the apex.
+#[test]
+fn a_wide_peak_of_few_counts_keeps_its_area() {
+    for (seed, dt) in [(1, 0.1), (2, 0.5), (3, 1.0), (4, 0.1), (5, 0.5)] {
+        for sd in [8.0, 15.0] {
+            let mut rng = Lcg(seed);
+            let t: Vec<f64> = (0..(900.0 / dt) as usize)
+                .map(|i| i as f64 * dt / 60.0)
+                .collect();
+            let y = t
+                .iter()
+                .map(|x| {
+                    rng.poisson(5.0 + 200.0 * (-0.5 * ((x * 60.0 - 400.0) / sd).powi(2)).exp())
+                })
+                .collect();
+            let s = Srm {
+                q1: 250.1,
+                q3: 160.0,
+                name: String::new(),
+                t,
+                y,
+            };
+            let f = detect(&[s], &MrmParams::default());
+            assert_eq!(f.len(), 1);
+            let want = 200.0 * sd * std::f64::consts::TAU.sqrt();
+            let part = f.area[0] / want;
+            assert!((part - 1.0).abs() < 0.08, "sd {sd}, {dt} s: {part}");
+        }
+    }
+}
+
 #[test]
 fn noise_alone_gives_no_peak() {
     let mut rng = Lcg(99);

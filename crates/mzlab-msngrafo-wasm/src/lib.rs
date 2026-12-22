@@ -52,6 +52,12 @@ pub fn version() -> String {
     format!("mzlab-msngrafo/1 {}", env!("CARGO_PKG_VERSION"))
 }
 
+/// `frag_atoms`: the `frag-atoms/1` of a request, which atoms of a structure explain each peak (the bytes of `mzlab-cli mol frag-atoms`).
+#[wasm_bindgen]
+pub fn frag_atoms(request: &str) -> Result<String, JsValue> {
+    mzlab_feat::chem::peak_atoms::frag_atoms_json(request).map_err(js_err)
+}
+
 /// `complete`: the text of an `msn-graph/1` with the key `view` (the bytes `mzlab-cli msn complete` writes); a keyed error for what is not one.
 #[wasm_bindgen]
 pub fn complete(json: &str) -> Result<String, JsValue> {

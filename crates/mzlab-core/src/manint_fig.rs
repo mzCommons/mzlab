@@ -135,11 +135,8 @@ impl Cols {
                 .map_or(String::new(), |x| format!("{x:.d$}"))
         };
         if self.sn {
-            let sd = r
-                .zone
-                .and_then(|z| noise_sd(&t.t, &t.y, z[0], z[1]))
-                .filter(|&v| v > 0.0);
-            s += &format!(",{}", num(sd.map(|v| r.height / v), 1));
+            let sn = r.zone.and_then(|z| zone_sn(t, r, z)).filter(|&v| v > 0.0);
+            s += &format!(",{}", num(sn, 1));
         }
         if self.fig {
             let f = chrom_peak(&t.t, &t.y, r.a, r.b, r.bl);
@@ -196,6 +193,21 @@ impl Cols {
         }
         s
     }
+}
+
+/// The S/N of a row against the noise stretch `z`: its height over the SD of the stretch. The height of a window measured from zero holds the
+/// background too, which is no signal: it counts from the mean level of the stretch. `None` where the SD is undefined or 0.
+fn zone_sn(t: &Trace, r: &Row, z: [f64; 2]) -> Option<f64> {
+    let sd = noise_sd(&t.t, &t.y, z[0], z[1]).filter(|&v| v > 0.0)?;
+    let level = if r.base == Baseline::Zero.name() {
+        let (lo, hi) = (z[0].min(z[1]), z[0].max(z[1]));
+        let inside = (t.t.iter().zip(&t.y)).filter(|(x, _)| **x >= lo && **x <= hi);
+        let (n, sum) = inside.fold((0.0, 0.0), |(n, s), (_, y)| (n + 1.0, s + y));
+        sum / f64::max(n, 1.0)
+    } else {
+        0.0
+    };
+    Some((r.height - level) / sd)
 }
 
 /// What an `--auto` window says of the engine: its `sn`, and whether a shape gate forced it (`"state": "forced"` on an `auto`/`unmatched` window).
@@ -291,7 +303,8 @@ pub(super) fn chrom_peak(
     };
     let span = if t[i1] == t[i0] { 1.0 } else { t[i1] - t[i0] };
     let c: Vec<f64> = (i0..=i1)
-        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span))
+        // held at zero as the area is (`Baseline::at`)
+        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(0.0))
         .collect();
     let ap = (i0..=i1).fold(i0, |m, j| if c[j - i0] > c[m - i0] { j } else { m });
     let h = c[ap - i0];
