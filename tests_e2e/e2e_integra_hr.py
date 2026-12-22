@@ -49,6 +49,8 @@ for kind in ("hr", "lr"):
                     assert w[0][0] < 9.0 < w[0][1] and w[1][0] < 11.5 < w[1][1] and w[0][1] <= w[1][0], w
                 step("one click on an empty stretch integrates both peaks of the HR trace", all_peaks)
                 def parity():
+                    # a new window has no area (the label shows «…») until the engine answers and the panel is drawn again
+                    wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.every(i=>Number.isFinite(i.area))")
                     v = pg.evaluate("""(async()=>{const p=E.panels.find(q=>q.type==='xic'),s=p._a.sr[0],a=p._a;
                       const r=await QUALITA.autoIntegrate(s.x,s.y,a.x0,a.x1,{smooth:PK.hrSmooth,snr:PK.hrSn});
                       const it=[...p.ints].sort((u,w)=>u.a-w.a);const z=await Promise.all(it.map(i=>QUALITA.peakArea(s.x,s.y,i.a,i.b,1,[])));

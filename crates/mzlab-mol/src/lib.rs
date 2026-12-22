@@ -4,6 +4,7 @@
 
 mod aromatic;
 mod canon;
+mod canon_auto;
 mod canon_kekule;
 mod codec;
 mod crippen;

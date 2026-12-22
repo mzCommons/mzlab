@@ -9,9 +9,9 @@
 // The main navigation button is ready before the package. sito.js reads the opt-out before first paint.
 (() => {
   "use strict";
-  /** @type {any} */ (window).MZLAB_FLOW = !document.documentElement.classList.contains("sito-noflow");
+  const canvasEnabled = !document.documentElement.classList.contains("sito-noflow");
+  /** @type {any} */ (window).MZLAB_FLOW = canvasEnabled;
   const dropTabs = () => document.querySelectorAll("#nav [data-late]").forEach(b => b.remove());      // the tabs written in index.html have nothing behind them when Flow is off
-  if (!(/** @type {any} */ (window).MZLAB_FLOW)) dropTabs();
   const BASE = new URL(".", document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
   const DIR = BASE + "mzfinder/";
 
@@ -108,6 +108,7 @@
   /** the text of the tab button: icon and name */
   const label = t => (t.icon ? t.icon + " " : "") + esc(t.name);
   function addTab(t) {
+    if (t.id === "flow" && !canvasEnabled) return;
     const nav = document.getElementById("nav"), anchor = document.getElementById("v-draw");
     const old = tabs.get(t.id);
     if (!nav || !anchor || old || document.getElementById("v-" + t.id)) return;
@@ -180,8 +181,69 @@
     const go = () => { if (tabs.has(id)) openView(id); };
     Promise.race([earlyDone, all]).then(() => tabs.has(id) ? go() : all.then(go));
   }
+  // Keep the canvas route separate. The guided action does not switch views.
+  function guidedFlow() {
+    const canvas = document.querySelector('#nav [data-v="flow"]');
+    if (!canvas) return;
+    const button = /** @type {HTMLButtonElement} */ (canvas.cloneNode(true));
+    button.id = "flow-start";
+    for (const key of ["v", "tname", "late"]) delete button.dataset[key];
+    button.setAttribute("aria-haspopup", "dialog");
+    const count = document.createElement("span");
+    button.append(count);
+    canvas.before(button);
+    const caption = document.createElement("span");
+    caption.textContent = I18N.t("flow.start.canvas");
+    canvas.setAttribute("aria-label", caption.textContent);
+    const icon = canvas.querySelector("svg");
+    icon?.querySelector("path")?.setAttribute("d", "M2 3h7v6H2zM15 15h7v6h-7zM9 6h9v9M2 15h7v6H2zM9 18h6");
+    if (icon) canvas.replaceChildren(icon, caption);
+    else canvas.replaceChildren(caption);
+    const names = () => {
+      const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+      const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
+      // Data opens only the first trace by default. A checked file still belongs to the batch.
+      const selected = new Map(rows.map(r => [r.name, r.use]));
+      const names = new Set();
+      for (const f of files) {
+        if (!f || f.gone || !f.file) continue;
+        const name = String(f.file).split("#")[0];
+        if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
+      }
+      return [...names];
+    };
+    let busy = false;
+    const refresh = () => {
+      const n = names().length;
+      count.textContent = " " + n;
+      button.disabled = busy || !n;
+      button.title = n ? I18N.t("flow.start.review.files.and.run.flow") : I18N.t("flow.start.open.and.select.files.in.data");
+    };
+    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
+    refresh();
+    button.addEventListener("click", async ev => {
+      ev.stopImmediatePropagation();
+      const selected = names();
+      if (busy || !selected.length) return;
+      busy = true;
+      refresh();
+      button.setAttribute("aria-busy", "true");
+      try {
+        await lazyLoad("flow-button.js", "flow-button-dialog.js", "flow-button-result.js");
+        await /** @type {any} */ (reg).guidedFlow(button, selected, ensureLoaded);
+      } catch (error) {
+        window.alert(String(error));
+      } finally {
+        busy = false;
+        button.removeAttribute("aria-busy");
+        refresh();
+        button.focus();
+      }
+    }, true);
+  }
   function turnOn() {
-    on = true; ensureUi();
+    on = true; ensureUi(); guidedFlow();
+    if (!canvasEnabled) { dropTabs(); return; }
     // tabs written in index.html that have no section yet (Flow): a click loads the package, then opens the view
     document.querySelectorAll("#nav [data-late]").forEach(b => { const el = /** @type {HTMLElement} */ (b); if (!el.dataset.v || tabs.has(el.dataset.v)) return; el.onclick = () => openLate(/** @type {string} */ (el.dataset.v)); });
     // a click that came before this script ran (first-paint.js keeps it): replayed now, so it is not lost while the page's own scripts load
@@ -194,7 +256,7 @@
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);
   }
   const start = () => {
-    if ((window.MZLAB_BROWSER || window.MZLAB_DESKTOP) && /** @type {any} */ (window).MZLAB_FLOW) { if (!on) turnOn(); }
+    if (window.MZLAB_BROWSER || window.MZLAB_DESKTOP) { if (!on) turnOn(); }
     else dropTabs();
   };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), unless explicitly disabled
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

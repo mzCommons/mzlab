@@ -136,12 +136,12 @@ const DDA = (() => {
     try {
       if (p.duo != null) {
         // Batch removal can close the child synchronously. A second close would mask the file undo.
-        const closeLater = (/** @type {Bag} */ child) => {
-          const button = child.el.querySelector(".x");
-          if (button) setTimeout(() => {
-            if (button.isConnected && E.panels.includes(child)) button.click();
-          }, 0);
-        };
+        // An undo or a redo records nothing: the redo finds the close of the child as its own next step, the undo of an opening takes the child along.
+        const doing = HISTORY ? HISTORY.doing() : "";
+        const closeLater = (/** @type {Bag} */ child) => setTimeout(() => {
+          if (doing === "redo" || !E.panels.includes(child)) return;
+          if (doing) { closePanel(/** @type {Pannello} */ (child)); relayout(); } else child.el?.querySelector(".x")?.click();
+        }, 0);
         extras(p).forEach(closeLater);
         const s2 = byId(p.duo);
         p.duo = null;
