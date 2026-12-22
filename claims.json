@@ -329,6 +329,7 @@
   },
   "QC-DRIFT-EXTRAPOLATION": {
     "branch": "claude/qc-drift-ratio",
+    "checkout": "7f1c4355667344e59ace19f6437fd891",
     "created": 1797906856,
     "expires": 1797935656,
     "lease": 28800,
