@@ -10,8 +10,8 @@ use crate::libset::LibSet;
 use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Query, Tol};
 use crate::spec::Meta;
 mod specific;
-use analog::{analog_match, analog_opts};
-use group::{group_by_compound, missing};
+use analog::analog_match;
+use group::{analog_hits, group_by_compound, identity_hits};
 use mzlab_picchi::sortc::SortC;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -286,9 +286,6 @@ fn lib_kind<S: Source>(set: &LibSet<S>, k: u16) -> Kind {
         .unwrap_or(Kind::Experimental)
 }
 
-/// How much further a search looks when the spectra of a few compounds fill the shortlist (`group::missing`).
-const WIDER: usize = 8;
-
 /// Searches the libraries of `p.mask` (identity in the exact window, then analogues) and groups the spectra by compound: exact first, then analogues,
 /// then in silico, each by best score; at most `p.top_compounds` compounds.
 pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Result<MatchResult> {
@@ -328,21 +325,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         Ok(())
     };
     let mut damaged: Vec<u16> = Vec::new();
-    let hits = if p.identity {
-        let hits = set.identity_lenient(q, &io, p.frag, p.mask, &mut damaged)?;
-        if hits.len() < per {
-            hits
-        } else {
-            let wide = IdentityOpts {
-                top: per * WIDER,
-                ..io
-            };
-            let all = set.identity_lenient(q, &wide, p.frag, p.mask, &mut damaged)?;
-            missing(set, all, per, p.top_compounds)?
-        }
-    } else {
-        Vec::new()
-    };
+    let hits = identity_hits(set, q, &io, p, &mut damaged)?;
     for h in hits {
         if h.hit.pairs.len() < p.min_shared {
             continue;
@@ -352,14 +335,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         })?;
     }
     if p.analogs {
-        let ao = analog_opts(p, q, pol, per);
-        let mut hits = set.analogs_lenient(q, &ao, p.mask, &mut damaged)?;
-        if hits.len() >= per {
-            let ao = analog_opts(p, q, pol, per * WIDER);
-            let all = set.analogs_lenient(q, &ao, p.mask, &mut damaged)?;
-            hits = missing(set, all, per, p.top_compounds)?;
-        }
-        for h in hits {
+        for h in analog_hits(set, q, p, (pol, per), &mut damaged)? {
             add(set, h.lib, h.index, h.libs, true, &|m| {
                 analog_match(q, &h.hit, m)
             })?;

@@ -1,9 +1,12 @@
 //! The spectra of a match as compounds: which hits are kept so that a compound with many spectra does not hide the others, and how they are grouped and ordered.
 
+use super::analog::analog_opts;
 use super::*;
 use crate::compound::{id_of, same, Id};
 use crate::libset::SetHit;
 
+/// How much further a search looks when the spectra of a few compounds fill the shortlist.
+const WIDER: usize = 8;
 /// Spectra listed of a compound that only the wider search found.
 const PER_MISSING: usize = 3;
 
@@ -14,7 +17,7 @@ fn is_analog(m: &SpectrumMatch) -> bool {
 
 /// The first `per` of `hits` (best first) and, when they are fewer than `top` compounds, the best spectra of the next compounds: the collision energies of
 /// one compound can fill the shortlist and leave out the rival that says the match is not distinct.
-pub(super) fn missing<S: Source, T>(
+fn missing<S: Source, T>(
     set: &LibSet<S>,
     mut hits: Vec<SetHit<T>>,
     per: usize,
@@ -49,6 +52,46 @@ pub(super) fn missing<S: Source, T>(
         hits.push(h);
     }
     Ok(hits)
+}
+
+/// The spectra of the exact window (none in the analogue mode), `io.top` of them and those of the missing compounds.
+pub(super) fn identity_hits<S: Source>(
+    set: &LibSet<S>,
+    q: &Query,
+    io: &IdentityOpts,
+    p: &MatchParams,
+    damaged: &mut Vec<u16>,
+) -> Result<Vec<SetHit<Hit>>> {
+    if !p.identity {
+        return Ok(Vec::new());
+    }
+    let hits = set.identity_lenient(q, io, p.frag, p.mask, damaged)?;
+    if hits.len() < io.top {
+        return Ok(hits);
+    }
+    let wide = IdentityOpts {
+        top: io.top * WIDER,
+        ..io.clone()
+    };
+    let all = set.identity_lenient(q, &wide, p.frag, p.mask, damaged)?;
+    missing(set, all, io.top, p.top_compounds)
+}
+
+/// The analogues of polarity `pol`, `per` of them and those of the missing compounds.
+pub(super) fn analog_hits<S: Source>(
+    set: &LibSet<S>,
+    q: &Query,
+    p: &MatchParams,
+    (pol, per): (i8, usize),
+    damaged: &mut Vec<u16>,
+) -> Result<Vec<SetHit<AnalogHit>>> {
+    let hits = set.analogs_lenient(q, &analog_opts(p, q, pol, per), p.mask, damaged)?;
+    if hits.len() < per {
+        return Ok(hits);
+    }
+    let wide = analog_opts(p, q, pol, per * WIDER);
+    let all = set.analogs_lenient(q, &wide, p.mask, damaged)?;
+    missing(set, all, per, p.top_compounds)
 }
 
 /// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them
