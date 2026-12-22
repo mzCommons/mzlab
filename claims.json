@@ -513,6 +513,18 @@
     ],
     "seen": 1797948567
   },
+  "READ-BRUKER-BAF": {
+    "branch": "claude/project-thread-h5c9zk",
+    "created": 1797949913,
+    "expires": 1797971513,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
+      "crates/mzlab-lettori/src/brukerbaf/blocks_tests.rs"
+    ],
+    "seen": 1797949913
+  },
   "SESSION-RECOVERY-MATRIX": {
     "branch": "codex/session-reader-recovery",
     "created": 1797949868,
