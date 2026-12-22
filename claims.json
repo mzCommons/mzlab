@@ -529,19 +529,6 @@
     ],
     "seen": 1797950445
   },
-  "READ-BRUKER-BAF": {
-    "branch": "claude/project-thread-h5c9zk",
-    "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
-    "created": 1797949913,
-    "expires": 1797971513,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
-      "crates/mzlab-lettori/src/brukerbaf/blocks_tests.rs"
-    ],
-    "seen": 1797949913
-  },
   "READ-SHIMADZU-QTOF": {
     "branch": "claude/shimadzu-qtof",
     "checkout": "e8da2dd064c44b39a2b091344fd8991a",
