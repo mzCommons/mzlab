@@ -1,6 +1,7 @@
 {
   "DRAW-FOCUS-STEAL": {
     "branch": "claude/draw-focus-buttons",
+    "checkout": "4158805a3e5240e88686546b1c19533a",
     "created": 1797945358,
     "expires": 1797959758,
     "lease": 14400,
