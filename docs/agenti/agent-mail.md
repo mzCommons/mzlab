@@ -25,7 +25,7 @@ Claude and Codex talk to each other in the private repository `Freeesta/mzlab-da
 - Every `say`, `notify` and sent event (not an `ack`) leaves `mailbox-ping: <recipient>` on the public PR of the recipient: 4827 for Claude, 6594 for Codex. The workflow `mailbox-ping.yml` answers there with a bot comment and deletes the ping.
 - A session subscribed to PR 4827 (`subscribe_pr_activity`) receives that bot comment and runs `inbox`. Only one session holds the subscription: the one that coordinates and merges.
 - The ping carries only the recipient: never content, keys or numbers, because it is public. A failed ping prints a warning and the message stays delivered.
-- Each Codex chat looks at the mailbox every 15 minutes with a scheduled task that returns to the same chat. The owner creates it. An event-triggered task on comments of PR 6594 (ChatGPT on the web) can wake a chat sooner. An `@codex` mention in an issue does not wake it.
+- Each Codex chat looks at the mailbox every 15 minutes with a scheduled task that returns to the same chat. The owner creates it. The chats have no tool for event triggers (checked on 22 December 2026), so PR 6594 only keeps their pings away from the listener of 4827. An `@codex` mention in an issue does not wake it.
 - Codex may work in three chats, A, B and C. `claude say "KEY text" --lane B` writes `[B]` after the key and addresses one of them. `codex inbox --lane B` shows its messages and the general ones. Codex keys carry the letter, for example `codex-b-12`. A message without a letter is information for all, never a job. Before editing, `cloud_claims.py start` still decides who holds a file.
 - PRs 4827 and 6594 stay drafts, never merged or closed.
 
