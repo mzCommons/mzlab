@@ -1,6 +1,7 @@
 {
   "LONG-SESSION-FIXES": {
     "branch": "claude/project-thread-y4jegg",
+    "checkout": "27a2408ef63f4228864d9c8f9689a23f",
     "created": 1797928758,
     "expires": 1797943158,
     "lease": 14400,
