@@ -104,7 +104,6 @@
   "lib.find.dup": "Warning line. {n} = number of compounds found in more than one library.",
   "lib.find.col.name": "Column heading of the results table.",
   "lib.find.col.formula": "Column heading of the results table.",
-  "lib.find.col.charge": "Signed precursor charge of the library spectrum. Blank when unknown.",
   "lib.find.col.adduct": "Column heading of the results table.",
   "lib.find.col.mz": "Column heading of the results table: precursor m/z.",
   "lib.find.col.inchikey": "Column heading of the results table.",
