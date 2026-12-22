@@ -35,6 +35,19 @@ export function table_attrib(){
 """
 
 
+def check_results(modal):
+    expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_text("TP (1)", exact=True).click()
+    expect(modal.locator("tbody tr")).to_have_count(1)
+    expect(modal.locator("tbody tr")).to_contain_text("Signal 100")
+    modal.get_by_text("All (101)", exact=True).click()
+    modal.get_by_text("Show more").click()
+    expect(modal.locator("tbody tr")).to_have_count(101)
+    modal.get_by_text("Signal 0", exact=True).click()
+    expect(modal).to_contain_text("uid0")
+    modal.get_by_text("Close", exact=True).click()
+
+
 def check(browser, desktop, flag, width, height):
     pg = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
     errors = []
@@ -100,16 +113,7 @@ def check(browser, desktop, flag, width, height):
     start.click()
     expect(pg.locator("#flow-running")).to_contain_text("det")
     pg.evaluate("window.finish()")
-    expect(modal.locator("tbody tr")).to_have_count(100)
-    modal.get_by_text("TP (1)", exact=True).click()
-    expect(modal.locator("tbody tr")).to_have_count(1)
-    expect(modal.locator("tbody tr")).to_contain_text("Signal 100")
-    modal.get_by_text("All (101)", exact=True).click()
-    modal.get_by_text("Show more").click()
-    expect(modal.locator("tbody tr")).to_have_count(101)
-    modal.get_by_text("Signal 0", exact=True).click()
-    expect(modal).to_contain_text("uid0")
-    modal.get_by_text("Close", exact=True).click()
+    check_results(modal)
     expect(trigger).to_be_focused()
     pg.evaluate("window.cached = true")
     trigger.click()
