@@ -79,6 +79,7 @@
   },
   "DIA-LIB-PRECURSOR": {
     "branch": "codex/dia-lib-precursor",
+    "checkout": "6c7dfabcdd8742f981659e4bea08fafb",
     "created": 1797968410,
     "expires": 1797982810,
     "lease": 14400,
