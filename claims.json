@@ -135,6 +135,7 @@
   },
   "WEBKIT-PAIR-HIGHLIGHT": {
     "branch": "claude/webkit-pair-highlight",
+    "checkout": "5ebe0431542e4c4aa5b6375654521573",
     "created": 1797923149,
     "expires": 1797937549,
     "lease": 14400,
