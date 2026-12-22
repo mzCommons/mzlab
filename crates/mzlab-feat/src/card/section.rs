@@ -85,14 +85,12 @@ fn ms2(o: &mut H, e: &Value) {
             .n(num(k, "apex_rt"), 2)
             .t(" min · ")
             .n(num(k, "n_scans"), 0);
-        o.t(" scans · precursor ")
-            .n(num(k, "precursor"), 4)
-            .t(" · ");
+        o.t(" scans · precursor ").n(num(k, "precursor"), 4).t(", ");
         o.e(text(k, "ion").unwrap_or(""))
             .t(if text(k, "by") == Some("user") {
-                " · linked by the user</p>"
+                ", linked by the user</p>"
             } else {
-                " · automatic</p>"
+                ", automatic</p>"
             });
         if let Some(s) = text(k, "sha256") {
             o.p(true).t("Index <code>").e(s).t("</code></p>");
@@ -106,11 +104,11 @@ fn facts(o: &mut H, slot: &str, e: &Value, row: &Value) {
         "structure" => {
             o.p(false).t("Neutral mass ").n(num(e, "neutral"), 4);
             if let Some(a) = text(e, "adduct") {
-                o.t(" · ").e(a);
+                o.t(", ").e(a);
             }
             let src = e.get("sources").map_or(&[][..], Value::arr);
             for (k, w) in src.iter().filter_map(Value::str).enumerate() {
-                o.t(if k == 0 { " · from " } else { ", " }).e(w);
+                o.t(if k == 0 { ", from " } else { ", " }).e(w);
             }
             o.t("</p>");
         }
@@ -131,10 +129,10 @@ fn facts(o: &mut H, slot: &str, e: &Value, row: &Value) {
         "isotopes" => {
             o.p(false).t("M+1/M ").n(num(e, "iso_m1"), 3);
             if let Some(a) = text(e, "adduct") {
-                o.t(" · ").e(a);
+                o.t(", ").e(a);
             }
             if let Some(n) = num(e, "family_size") {
-                o.t(" · ").n(Some(n), 0).t(" ions in the family");
+                o.t(", ").n(Some(n), 0).t(" ions in the family");
             }
             o.t("</p>");
         }
@@ -204,11 +202,17 @@ fn chart(o: &mut H, slot: &str, c: &Ctx) {
                         None => "polarity not recorded",
                     });
                     if ms2 {
-                        o.t(" · precursor ").n(num(s, "prec"), 4);
+                        let other = s.get("own").and_then(|x| x.bool()) == Some(false);
+                        o.t(if other {
+                            ", MS2 of a co-isolated ion, m/z "
+                        } else {
+                            ", precursor "
+                        });
+                        o.n(num(s, "prec"), 4);
                     } else {
-                        o.t(" · MS1 at ").n(num(s, "rt"), 2).t(" min");
+                        o.t(", MS1 at ").n(num(s, "rt"), 2).t(" min");
                     }
-                    o.t(" · ").e(text(s, "file").unwrap_or("")).t("</p>");
+                    o.t(", ").e(text(s, "file").unwrap_or("")).t("</p>");
                 }
                 None => {
                     o.p(true).t(if ms2 {

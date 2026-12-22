@@ -36,6 +36,7 @@ pub(super) fn cuts(
                 .and_then(|l| r.offset.checked_add(l));
             if fine.is_none_or(|f| f > dat_len) {
                 r.count = 0;
+                r.lost = true;
                 cut += 1;
             }
         }

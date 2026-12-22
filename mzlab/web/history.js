@@ -52,7 +52,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   /** @param {any} p @param {string} kind @param {any} [snap] */
   const capture = (p, kind, snap) => kind === "int" ? (snap ?? intSnap(p))
     : kind === "fields" ? JSON.stringify(Object.fromEntries(KEYS.filter(k => p[k] !== undefined).map(k => [k, p[k]])))
-    : JSON.stringify({ zoom: p.zoom || null, zoomY: p.zoomY || null, meas: p.meas || null, rul: !!p.rul });
+    : JSON.stringify({ zoom: p.zoom || null, zoomY: p.zoomY || null, meas: p.meas || null, rul: !!p.rul, lock: p.type === "spec" && p.lock ? 1 : undefined });
   /** Puts a snapshot back and returns the one it replaced. @param {any} e @param {string} st */
   const restore = (e, st) => {
     // before = "U" + data (its weight), after = "R"
@@ -66,7 +66,8 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     else if (e.kind === "fields") { KEYS.forEach(k => { if (k in o) p[k] = o[k]; else delete p[k]; }); if (typeof ctl === "function") ctl(p); AZIONI.refresh({ view: p.type, p }); }
     else if (e.kind === "cmd") { const g = COMMANDS.handlerOf(e.cmd); const prev = g.read(p); COMMANDS.restore(e.cmd, p, st); if (!p.global) draw(p); uiSave(); return prev; }
     else { p.zoom = o.zoom; p.zoomY = o.zoomY; p._wz = 0;      // the next wheel step is a new one, not the rest of the undone burst
-      if (p.type === "spec") { p.lock = null; if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }
+      if (p.type === "spec") { p.lock = (o.lock || p.lock) && !o.zoomY ? { pending: true } : null;      // only its button frees the y scale: measured again on the view put back
+        if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }
     draw(p); uiSave(); return cur;
   };
   const label = (/** @type {any} */ e) => e.kind === "removed" ? e.what : e.kind === "cmd" ? T(e.w) : T(e.w || (e.kind === "int" ? "history.int" : e.kind === "fields" ? "history.fields" : "history.zoom"));
@@ -112,11 +113,12 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     if (e.g) during("undo", () => { while (stack.undo(x => x.g === e.g, restore)); });
     taken(e); say(T("history.undone", { what: label(e) })); sync(); return true;
   }
-  /** The undo of a removal is done: its timer stops and the copy in the store is not freed. @param {any} e */
-  function taken(e) { if (e.kind !== "removed") return; e.expires = null; if (e.close) e.close(); }
+  /** The undo of a removal is done: its timer stops and the copy in the store is not freed (`expires` stays: a redo removes the file again). @param {any} e */
+  function taken(e) { if (e.kind === "removed" && e.close) e.close(); }
   /** A removal has no visible notice (the undo/redo buttons and Ctrl+Z are enough): it is announced to screen readers, and when it keeps something to free (`expires`) the removal becomes final after 6 s: the entry leaves the stack and `expires` frees what it kept. @param {any} e */
-  function notice(e) {
-    say(T("history.removed", { what: e.what }));
+  function notice(e) { say(T("history.removed", { what: e.what })); arm(e); }
+  /** Starts the 6 s after which a removal is final. @param {any} e */
+  function arm(e) {
     if (!e.expires) return;
     const t = setTimeout(() => { e.close = null; const f = e.expires; e.expires = null; if (f) { stack.drop(e); sync(); f(); } }, 6000);
     e.close = () => { clearTimeout(t); e.close = null; };
@@ -140,7 +142,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     const e = during("redo", () => stack.redo(visible, restore));
     if (!e) { say(T("history.nothingToRedo")); return false; }
     if (e.g) during("redo", () => { while (stack.redo(x => x.g === e.g, restore)); });
-    say(T("history.redone", { what: label(e) })); sync(); return true;
+    arm(e); say(T("history.redone", { what: label(e) })); sync(); return true;
   }
   // a closed panel stays in its steps as its id only: the panel itself (DOM, map image, traces) would live as long as the stack
   document.addEventListener("stato:cambiato", ev => { const d = /** @type {CustomEvent} */ (ev).detail; if (d.motivo === "close") stack.v.concat(stack.r).forEach(e => { if (e.p && !e.p.global && e.p.id === d.pannello) e.p = { id: d.pannello }; }); });

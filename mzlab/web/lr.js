@@ -6,7 +6,7 @@
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
 const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
-const METHOD = /\.(dam|exp)$/i, ACCEPT = /\.(mzml|dam|exp)$/i;
+const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
 // the developer text that Python's UserError carries for the errors of /api/formula (the page translates the key)
 const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => ({
@@ -19,7 +19,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
   "err.iso.adductTooMany": "the adduct removes more atoms than there are",
 }[k] || k);
 
-import { originRoute } from "./lr-origin.js";
+import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
 import { inOrder, mixesResolutions, sessionFiles } from "./lr-sessione.js";
@@ -153,7 +153,7 @@ export function createLr({ rb, notify = () => {} }) {
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)
-      if (key === "err.load.cancelled") { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel»: no half file stays to be indexed at the next start
+      if (key === "err.load.cancelled" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», or no room: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
     return json({ files: sorted(), methods: mr.list() });
@@ -246,7 +246,7 @@ export function createLr({ rb, notify = () => {} }) {
         if (path === "/api/origin") return await originRoute(u.searchParams, { rb, rpc, json, items });
         { const r = await engineRoute(path, u.searchParams, { rb, rpc, items }); if (r !== undefined) return r; }          // maps, composition, sub-formulas: the Rust engine from the indexes (null = unavailable)
         if (path === "/api/notebook") { const v = JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value; return { status: 200, text: v || "{}" }; }
-        if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space" })).info };
+        if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space" })).info };  if (path === "/api/functions") return await functionsGet(rpc, safeName(u.searchParams.get("name") || ""));
         if (path === "/api/mzml_valida") {          // «Validate mzML»: the report of `mzlab-cli file validate --json` (the `valida` module in the browser, the native engine in the app)
           const n = safeName(u.searchParams.get("name") || ""), r = n ? await validaMzml(n, rpc) : null;
           return r === null ? fail("err.file.unknown", { detail: u.searchParams.get("name") || "" }) : { status: 200, text: r };
@@ -264,7 +264,7 @@ export function createLr({ rb, notify = () => {} }) {
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
-      if (path === "/api/meta") return meta(body);
+      if (path === "/api/meta") return meta(body);  if (path === "/api/functions") return await functionsSet(safeName(body.name), String(body.set || ""), { rpc, files, items: () => items, take: next => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } });
       if (path === "/api/remove") return (await mr.removeMeth(body.name, () => json({ files: sorted(), methods: mr.list() }))) || await remove(body);
       if (path === "/api/new") return await fresh(body);
       return null;

@@ -36,8 +36,20 @@ async function cartWalkEntries(entries, onFile, HIDDEN, setDir, base = "") {
 const cartEntry = h => h.kind === "directory"
   ? { isFile: false, isDirectory: true, name: h.name, createReader: () => { let done = false; return { readEntries: async (ok, ko) => { if (done) return ok([]); done = true; try { const l = []; for await (const [, e] of h.entries()) l.push(cartEntry(e)); ok(l); } catch (x) { ko(x); } } }; } }
   : { isFile: true, isDirectory: false, name: h.name, file: (ok, ko) => h.getFile().then(ok, ko) };
+// the same file under another name: a file of the disk in the desktop app is a stub with no bytes, its number is in `type` and its real size is set apart (desktop-shim.js)
+function cartRenamed(/** @type {File} */ f, /** @type {string} */ name) {
+  const g = new File([f], name, { type: f.type, lastModified: f.lastModified });
+  if (g.size !== f.size) Object.defineProperty(g, "size", { value: f.size });
+  return CartCarica.setDir(g, CartCarica.dir(f));
+}
+
+// the stand-in of a run or file that cannot be read: it goes on with the batch and is a line of its notice (zip-open.js), which shows wherever the user is
+function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
+  return /** @type {File} */ (Object.defineProperty(new File([], name), "mzlabZipError", { value: JSON.stringify({ message }) }));
+}
+
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|exp|raw|wiff|wiff\.scan)$/i;
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;
@@ -71,7 +83,7 @@ const CartCarica = (() => {
         for (let i = 1; seen.has(name.toLowerCase()); i++) name = `${m[1]} (${last || i}${last && i > 1 ? " " + i : ""})${m[2]}`;
         seen.add(name.toLowerCase());
       }
-      out.push(name === f.name ? f : setDir(new File([f], name, { lastModified: f.lastModified }), dir(f)));
+      out.push(name === f.name ? f : cartRenamed(f, name));
     }
     return out;
   }
@@ -106,6 +118,12 @@ const CartCarica = (() => {
   // a folder of the pointed list (a .D / .raw folder dataset): `base` is the folder it lies in, relative to the pointed root (the notice and the names read it)
   async function fromHandle(h, base) { note(I18N.t("cart.reading", { n: 0 })); const files = await readEntries([cartEntry(h)], null, base); await load(files, h.name); }
   async function fromInput(list) { const files = [...list]; await load(files, rootName(null, files)); }
-  return { dir, setDir, pairKey, split, flexMaldi, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
+  // files that come with their folders in ONE list (the desktop app gives a dropped, reopened or unzipped folder so): the ones of a folder go as a chosen folder does, so a .D or a Waters .raw is one sample; the loose ones go on as they are
+  async function give(/** @type {File[]} */ list, into) {
+    const inFolder = list.filter(f => dir(f)), loose = list.filter(f => !dir(f));
+    if (loose.length) await upload(loose, into);
+    if (inFolder.length) await load(inFolder, [...new Set(inFolder.map(f => dir(f).split("/")[0]))].join(", "));
+  }
+  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, flexMaldi, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
 })();
 if (typeof module !== "undefined") module.exports = CartCarica;

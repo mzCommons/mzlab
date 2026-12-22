@@ -25,8 +25,8 @@ def full() -> dict:
 
 
 def named(names: str) -> dict:
-    """The e2e `names` on Chromium with the complete site and on the three other browsers, whose jobs build a site with no optional .wasm module:
-    a test that needs one would only skip there, and a skip counts as red."""
+    """The e2e `names` on Chromium with the complete site and on the three other browsers, whose jobs may have to build their own site, with no optional .wasm module
+    (job `sito` red): a test that needs one would only skip there, and a skip counts as red."""
     names = ",".join(sorted({n.strip().removesuffix(".py") for n in names.split(",") if n.strip()}))
     if not re.fullmatch(r"e2e\w*(,e2e\w*)*", names):
         raise SystemExit(f"solo wants e2e names, comma separated, not {names!r}")

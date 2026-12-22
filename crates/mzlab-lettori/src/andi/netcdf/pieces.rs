@@ -110,3 +110,59 @@ impl Cdf {
         Ok(())
     }
 }
+
+impl Cdf {
+    /// A pair of adjacent float columns fills one eight-byte record. Reading
+    /// either column alone already spans almost all the bytes of the other.
+    /// Keep all other layouts on the general strided reader.
+    pub(in crate::andi) fn point_columns(
+        &self,
+        data: &mut dyn ReadAt,
+        limits: &Limits,
+        vars: (&Var, &Var),
+        da: u64,
+        n: u64,
+    ) -> Result<(Vec<f64>, Vec<f64>)> {
+        let (m, y) = vars;
+        let scalar = |v: &Var| v.record && v.dims.len() == 1 && v.tipo == Kind::Float;
+        if self.recsize != 8
+            || !scalar(m)
+            || !scalar(y)
+            || m.begin.checked_add(4) != Some(y.begin)
+            || n == 0
+        {
+            return Ok((
+                self.read(data, limits, m, da, n)?,
+                self.read(data, limits, y, da, n)?,
+            ));
+        }
+        let count = limits.ok_entries(n)?;
+        self.check(limits, m, da, n)?;
+        self.check(limits, y, da, n)?;
+        let mut pos = da
+            .checked_mul(8)
+            .and_then(|offset| m.begin.checked_add(offset))
+            .ok_or_else(Error::memory_budget)?;
+        if pos > self.size || n > (self.size - pos) / 8 {
+            return Err(broken("variable data past the end of the file"));
+        }
+        let mut mz = Vec::new();
+        let mut it = Vec::new();
+        for values in [&mut mz, &mut it] {
+            values
+                .try_reserve_exact(count)
+                .map_err(|_| Error::memory_budget())?;
+        }
+        let mut buf = vec![0; count.min(PIECE / 8) * 8];
+        while mz.len() < count {
+            let len = (count - mz.len()).min(PIECE / 8) * 8;
+            data.read_at(pos, &mut buf[..len])?;
+            for b in buf[..len].chunks_exact(8) {
+                mz.push(f64::from(f32::from_be_bytes([b[0], b[1], b[2], b[3]])));
+                it.push(f64::from(f32::from_be_bytes([b[4], b[5], b[6], b[7]])));
+            }
+            pos += len as u64;
+        }
+        Ok((mz, it))
+    }
+}

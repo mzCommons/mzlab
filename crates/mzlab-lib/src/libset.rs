@@ -6,7 +6,7 @@ use crate::flash::{flash_top, FlashAcc, FlashMode, FlashScore};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
 use crate::read::Library;
-use crate::search::{analogs_with, identity_with, AnalogHit, AnalogOpts, Hit, IdentityOpts, Query};
+use crate::search::{analogs_kept, identity_with, AnalogHit, AnalogOpts, Hit, IdentityOpts, Query};
 use crate::util::{crc32c, le_u16, le_u32};
 use mzlab_picchi::sortc;
 use std::cell::RefCell;
@@ -112,13 +112,21 @@ pub struct LibSet<S: Source> {
     sidecar: Option<Sidecar>,
 }
 
+/// Refuses more than `MAX_LIBS` libraries, with both numbers.
+pub fn at_most(n: usize) -> Result<()> {
+    if n > MAX_LIBS {
+        return Err(Error::new("err.lib.tooMany")
+            .with("n", n)
+            .with("max", MAX_LIBS));
+    }
+    Ok(())
+}
+
 /// Key of a duplicate: InChIKey hash, polarity, precursor to 0.001, the `KEY_PEAKS` highest peaks (by rank, m/z to 0.01 Da).
 type DupKey = (u64, i8, i64, u64);
 impl<S: Source> LibSet<S> {
     pub fn new(libs: Vec<Library<S>>) -> Result<Self> {
-        if libs.len() > MAX_LIBS {
-            return Err(Error::too_large("libraries"));
-        }
+        at_most(libs.len())?;
         let mut base = vec![0u32];
         for l in &libs {
             let next = base[base.len() - 1]

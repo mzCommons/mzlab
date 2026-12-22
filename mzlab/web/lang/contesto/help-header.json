@@ -1,4 +1,6 @@
 {
+  "help.header.mrmGuide": "Link from About to the MRM tutorial on GitHub.",
+  "help.header.fullTab": "Open the current manual page in a separate browser tab.",
   "help.header.build": "Build line in the (i) box of the header: program version and commit date; {version}, {date} are filled in at build time.",
   "help.header.build.tip": "Tooltip of the build line in the (i) box: the short commit the build was made from, for bug reports; {commit} is filled in at build time.",
   "help.header.download": "About panel, download text.",

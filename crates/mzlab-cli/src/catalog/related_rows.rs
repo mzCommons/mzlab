@@ -39,6 +39,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli file method run.wiff --sample 1"),
     r("file sequence", "thermo xcalibur sequence sld run list vials injection volume sample id comment instrument method processing method raw file names data folder which files an injection list holds order of a batch", &["file info", "file method", "file list"])
         .ex("mzlab-cli file sequence run.sld --json"),
+    r("file functions", "waters function lock mass lockspray reference scans read as ms2 mse high energy wrong reading correct change set by user", &["file items", "file channels", "flow auto"])
+        .ex("mzlab-cli file functions run.mzML --function 2=ms2"),
     r("file channels", "sim srm mrm channel list transitions", &["trace chrom", "peak table"]),
     r("file convert", "convert mzml vendor wiff raw sample names apply dad uv pda detector delay at conversion move uv onto ms clock", &["sample list", "sample select", "file validate", "convert.mzml", "dad delay"])
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),

@@ -56,11 +56,12 @@ async function seriesOf(p) { return p._pre ? [].concat(p._pre()) : corrected(p, 
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
+const shifted = (/** @type {any} */ p, /** @type {number[]} */ x) => { const sh = window.DISP ? DISP.pdaShift(p) : 0; return sh ? Array.from(x, v => v + sh) : x; };   // «Align DAD and mass»: an optical trace is shown later by the delay of the detectors in series
 async function analogSeries(p) {
   if (p.kind === "reg") return window.REGISTRO ? REGISTRO.series(p, shownFor(p)) : [];
   const r = await Promise.all(shownFor(p).filter(f => analogOf(f, p.kind)).map(f => {
     const a = analogOf(f, p.kind);
-    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
+    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: a.kind === "pda" ? shifted(p, d.t) : d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
   }));
   return r.filter(s => s.x.length);
 }
@@ -91,8 +92,7 @@ async function rawSeries(p) {
     if (p.kind === "tic" || p.kind === "bpc") { const TB = (/** @type {any} */ (window).TICBG ||= await import("./tic-fondo-ui.js")); TB.mount(p); if (TB.on(p)) return TB.series(p, fl); }
     const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
     if (p.xw && p.mz0 != null) r.push(...await (await xwc()).series(p, fl));      // extra XWC bands
-    const sh = p.kind === "pda" && window.DISP ? DISP.pdaShift(p) : 0;       // «Allinea DAD e massa»: the PDA trace is shown later by the delay of the detector in series (display only)
-    if (sh) r.forEach(s => { s.x = Array.from(s.x, v => v + sh); });
+    if (p.kind === "pda") r.forEach(s => { s.x = shifted(p, s.x); });
     return r.filter(s => s.x.length);
   }
   const files = shownFor(p);
@@ -155,12 +155,12 @@ function drawAnn(p, g, a, px, py, W, gap) {   // Place the label beside its poin
   g.save(); g.font = fpx(12); const tw = g.measureText(a.text).width, w = tw + 12, h = Math.round(20 * fz());
   let bx = px - w / 2, by = py - gap - h;
   if (by < M.t + 1) { by = Math.max(M.t + 1, Math.min(py - h / 2, p._a.H - M.b - h - 1)); bx = px + 14; if (bx + w > W - M.r) bx = px - 14 - w; }       // no room above: to the side
-  bx = Math.max(M.l + 2, Math.min(W - M.r - w - 2, bx));
+  bx = Math.max(M.l + 2, Math.min(W - M.r - w - 2, bx)); const y0 = by, hit = () => by < M.t + 1 || by + h > p._a.H - M.b || (p._a.lbls || []).some(o => o.ann && bx < o.x + o.w && o.x < bx + w && by < o.y + o.h && o.y < by + h);
+  for (let k = 1; k < 24 && hit(); k++) by = y0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (h + 2); if (hit()) by = y0;       // a note never covers another one: the nearest free row
   const ex = Math.max(bx, Math.min(bx + w, px)), ey = by + h < py ? by + h : (by > py ? by : by + h / 2);                       // where the thin line meets the box
   g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(px, py - 4); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);       // thin, grey, solid, 4 px above the tip: never the colour of the trace (it would look like a taller peak)
   const r = 4; g.beginPath(); g.moveTo(bx + r, by); g.lineTo(bx + w - r, by); g.quadraticCurveTo(bx + w, by, bx + w, by + r); g.lineTo(bx + w, by + h - r); g.quadraticCurveTo(bx + w, by + h, bx + w - r, by + h); g.lineTo(bx + r, by + h); g.quadraticCurveTo(bx, by + h, bx, by + h - r); g.lineTo(bx, by + r); g.quadraticCurveTo(bx, by, bx + r, by); g.closePath();
-  g.fillStyle = ecss("--panel"); g.fill(); g.strokeStyle = ecss("--muted"); g.stroke();
-  g.fillStyle = ecss("--ink"); g.textAlign = "left"; g.fillText(a.text, bx + 6, by + 14);
+  g.fillStyle = ecss("--panel"); g.fill(); g.strokeStyle = ecss("--muted"); g.stroke(); g.fillStyle = ecss("--ink"); g.textAlign = "left"; g.fillText(a.text, bx + 6, by + 14);
   g.restore();
   (p._a.lbls = p._a.lbls || []).push({ x: bx, y: by, w, h, ann: a, tip: `<b>${EH(a.text)}</b><div class="sm">${I18N.t("draw.ann.tip")}</div>` });
 }
@@ -512,9 +512,8 @@ const lutSeq = name => LUTS_SEQ[name] || (LUTS_SEQ[name] = lut(MAP_PAL[name].map
 const mapPal = () => window.MAPPA && MAPPA.prefs.pal === "cividis" ? "cividis" : "viridis";
 const mapBg = p => window.MAPPA ? MAPPA.corrQ(p) : "";                    // the request suffix of the background correction of the panel ("", "&bg=1" or a stretch)
 const palCss = (name, diff) => diff ? "linear-gradient(90deg,#D55E00,#fafaf6,#0072B2)" : `linear-gradient(90deg,${MAP_PAL[name].map(c => `rgb(${c})`).join(",")})`;
-const getMap = (k, lv, bg) => memo(`g${k}|${lv}|${bg}`, () => J(lv === "pda" ? `api/map?k=${k}&kind=pda${bg}` : `api/map?k=${k}&level=${lv}${bg}`).then(j => {
-  return { ...j, m: b64F32(j.data, Number.isInteger(j.nrt) && Number.isInteger(j.nmz) ? j.nrt * j.nmz : null) };
-}));
+const mapOf = j => ({ ...j, m: b64F32(j.data, Number.isInteger(j.nrt) && Number.isInteger(j.nmz) ? j.nrt * j.nmz : null) });
+const getMap = (k, lv, bg) => memo(`g${k}|${lv}|${bg}`, () => (lv === "pda" ? J(`api/map?k=${k}&kind=pda${bg}`) : MAPPA_PARTI.read(`${k}|${lv}|${bg}`, `api/map?k=${k}&level=${lv}${bg}`, J)).then(mapOf));
 // Where another open file has data, for the whole view: the extent only (no map built or sent), or its map when it is already at hand or a DAD one.
 const getExtent = (k, lv, bg) => lv === "pda" || CACHE.has(`g${k}|${lv}|${bg}`) ? getMap(k, lv, bg) : memo(`e${k}|${lv}|${bg}`, () => J(`api/map?k=${k}&level=${lv}${bg}&extent=1`));
 // Whether a file has a DAD matrix (not a trace alone), probed once and kept in `_pdaMap`; true re-renders the map controls (the PDA choice).
@@ -564,8 +563,8 @@ function mapView(A, B, rt0, rt1, mz0, mz1, others = []) {
 }
 // A map or a spectrum that takes more than half a second says so in its panel until it is drawn: the engine may still be indexing, or read a very large index. A newer drawing takes the note over.
 async function withWait(p, key, run) {
-  let w = /** @type {HTMLElement | null} */ (null); const t = setTimeout(() => { p.el.querySelector(".mapwait")?.remove(); w = Object.assign(document.createElement("div"), { className: "mapwait", role: "status", textContent: I18N.t(key) }); w.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:6px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);pointer-events:none"; p.el.appendChild(w); }, 500);
-  try { return await run(p); } finally { clearTimeout(t); w?.remove(); }
+  let w = /** @type {HTMLElement | null} */ (null); const t = setTimeout(() => { if (p._still) return; p.el.querySelector(".mapwait")?.remove(); w = Object.assign(document.createElement("div"), { className: "mapwait", role: "status", textContent: I18N.t(key) }); w.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:6px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);pointer-events:none"; p.el.appendChild(w); }, 500);
+  try { return await run(p); } finally { clearTimeout(t); w?.remove(); if (!p._keep) p._still = false; }
 }
 async function drawMap(p) {
   if (window.MAPPA) { MAPPA.corrInit(p); MAPPA.corrPick(p); }                // an old panel gets its «Correzione»; a stretch chosen with Alt + drag becomes the background
@@ -580,7 +579,8 @@ async function drawMap(p) {
   const lv = isPda ? "pda" : f.lv, se = window.SUBREF ? SUBREF.eff(p) : null;
   let rf = isPda ? (se && se.k !== f.k ? E.files[se.k] : null) : se && E.files[se.k].kind !== "mrm" && E.files[se.k].lv === lv && se.k !== f.k ? E.files[se.k] : null;      // the reference: the one of the panel or the one of the session
   let sub = null, subErr = ""; if (isPda) { if (!window.MAPDAD) { window.MAPDAD = await import("./mappa-dad.js"); ctl(p); disableCascade(true); } if (rf) ({ sub, err: subErr, rf } = await window.MAPDAD.sub(p, f, rf)); }      // DAD minus DAD: the engine resamples the reference onto the grid of A (mappa-dad.js)
-  const A = sub ? { ...sub, k: f.k } : { ...(await getMap(f.k, lv, mapBg(p))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
+  p._part = null;
+  const A = sub ? { ...sub, k: f.k } : { ...(await (isPda || rf ? getMap(f.k, lv, mapBg(p)) : MAPPA_PARTI.show(p, `${f.k}|${lv}|${mapBg(p)}`, getMap(f.k, lv, mapBg(p)), mapOf))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
   if (B && !sub && window.MAPPA) B.d = await MAPPA.diffMap(f.k, rf.k, lv, p.norm || "abs");       // mappa.js: A - B in numpy, with the tolerance in RT
   const fix = fixed && !B ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"))))) : 0;      // fixed colour scale: the top is the same on every file
   const im = mapImage(p, A, B, p.scale, p.norm || "abs", fix);

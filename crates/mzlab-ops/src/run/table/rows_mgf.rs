@@ -1,7 +1,7 @@
 //! The query of `table.match`: the MGF of the rows of the aligned table that have an MS2 spectrum (`core::ms2_file`, so the page export and the plan pick the same scan),
-//! with the id of the row as the accession the matcher names its query by. One function for `flow run` (`mzlab-cli`) and for the browser (`table_match_rows` of the bridge).
+//! with the id of the row as the accession the matcher names its query by, then those of the other ions of its family (`rows_ions`). One function for `flow run` (`mzlab-cli`) and for the browser (`table_match_rows` of the bridge).
 
-use super::{core, pol};
+use super::{core, pol, rows_ions};
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{Out, Value};
@@ -54,7 +54,12 @@ pub fn rows_mgf<R: ReadAt, I: ReadAt>(
         table_sha256,
         polarity,
         kind,
-        open,
+        &mut open,
     )?;
-    Ok(mgf.replace("\nFEATURE_ID=", "\nACCESSION="))
+    let mut mgf = mgf.replace("\nFEATURE_ID=", "\nACCESSION=");
+    let (table, samples) = core::load(r, size, &samples)?;
+    let (opts, blanks) = core::ms2_options(&spec_text(params), kind, &samples);
+    let c = core::ctx(&table, &samples, None, table_sha256, polarity);
+    mgf.push_str(&rows_ions::mgf(&c, &opts, &blanks, &mut open)?);
+    Ok(mgf)
 }

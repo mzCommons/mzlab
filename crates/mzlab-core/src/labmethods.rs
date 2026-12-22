@@ -1,4 +1,4 @@
-//! The methods (`.dam`, Waters `.EXP`) a student uploaded, as `App.methods`, `App.lab_methods`, `App.method` and `App.method_warnings` of `mzlab/app.py` use them.
+//! The methods (`.dam`, Waters `.EXP`, Shimadzu `.lcm`) a student uploaded, as `App.methods`, `App.lab_methods`, `App.method` and `App.method_warnings` of `mzlab/app.py` use them.
 //! Nothing is assumed when none is loaded.
 
 use crate::error::{Error, Result};
@@ -10,10 +10,11 @@ use crate::methodinfo::{read_methods, Kind, Method};
 // a Thermo `.meth`: the bytes are read on the `thermo` feature (app, CLI); the engine (mzlab-wasm) leaves it off and takes the `method/1` document
 // the readers module made of the file (`Lab::read_doc`)
 mod exp;
+mod lcm;
 mod meth;
 
 /// The extensions of the methods that are read from their bytes alone, so the page and the app keep the file and read it again (lower case).
-pub const KEPT: [&str; 2] = [".dam", ".exp"];
+pub const KEPT: [&str; 3] = [".dam", ".exp", ".lcm"];
 
 /// True for the name of a method the program keeps with the data files.
 pub fn is_kept(name: &str) -> bool {
@@ -22,7 +23,7 @@ pub fn is_kept(name: &str) -> bool {
 }
 
 impl Lab {
-    /// Reads a `.dam`, a Waters `.EXP` (or a Thermo `.meth`); a broken file never breaks the page (the reason is kept).
+    /// Reads a `.dam`, a Waters `.EXP`, a Shimadzu `.lcm` (or a Thermo `.meth`); a broken file never breaks the page (the reason is kept).
     pub fn read(name: &str, data: Vec<u8>) -> Lab {
         #[cfg(feature = "thermo")]
         if name.to_lowercase().ends_with(".meth") {
@@ -31,6 +32,9 @@ impl Lab {
         }
         if name.to_lowercase().ends_with(".exp") {
             return Lab { name: name.to_string(), res: exp::read(name, &data).map_err(|e| why(&e)) };
+        }
+        if name.to_lowercase().ends_with(".lcm") {
+            return Lab { name: name.to_string(), res: lcm::read(name, data).map_err(|e| why(&e)) };
         }
         let res = match read_methods(data, name) {
             Ok(mut v) if !v.is_empty() => {
@@ -196,6 +200,7 @@ pub fn document(data: &str, labs: &[Lab], file: &str) -> Result<String> {
     let format = match m.maker {
         "Waters" => "waters-exp",
         "Thermo" => "thermo-meth",
+        "Shimadzu" => "shimadzu-lcm",
         _ => "sciex-dam",
     };
     let src = Source { format, files: vec![SrcFile { name: lab.name.clone(), ..Default::default() }], ..Default::default() };

@@ -38,7 +38,7 @@ try:
                 pg.evaluate("(async t => { await LIB.call('add', {file: new File([t[0]], t[1])}) })(%s)" % __import__("json").dumps([msp("Entry " + n, m), n.lower() + ".msp"]))
             pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % __import__("json").dumps(PEAKS))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
-            assert "MS² · RT 5.25 min · m/z 300.1000 · +" in " ".join(body().split()), body()
+            assert "MS², RT 5.25 min, m/z 300.1000, +" in " ".join(body().split()), body()
             ck = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].map(c => [c.getAttribute('aria-label'), c.checked, c.closest('tr').title])")
             d = {n: (c, t) for n, c, t in ck}; assert d["pos"][0] and not d["neg"][0], ck
             assert d["neg"][1].startswith("neg: 1 spectra · off, other polarity than the spectrum · msp") and d["pos"][1].startswith("pos: 1 spectra · searched for this spectrum · msp"), ck

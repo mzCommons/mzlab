@@ -10,7 +10,7 @@ mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
 #[path = "../table_attrib_cmd.rs"]
 mod table_attrib_cmd;
-pub(crate) use table_attrib_cmd::decisions_of;
+pub(crate) use table_attrib_cmd::{decisions_of, set_aside};
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
@@ -286,7 +286,7 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table",
     run,
 ), Entry::new(
     "table compare",
