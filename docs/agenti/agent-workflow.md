@@ -17,6 +17,12 @@ For a dependency chain run `python3 tools/agent_merge.py NUMBER:SHA NUMBER:SHA` 
 
 When GitHub refuses a green head because it needs an update, wait for the preceding merge. Refresh only that PR with `gh api -X PUT repos/mzCommons/mzlab/pulls/NUMBER/update-branch -f expected_head_sha=SHA`. Read the new head and review again. Record the reason. For an admitted PR, first confirm GitHub requires a refresh to progress. Do not refresh every open branch. Coordinate against retargeting as well. GitHub allows a head condition but provides no atomic base name condition on this request.
 
+## Red checks
+
+The chat that opened a PR owns its reds and starts at the first one. It subscribes to the PR when it opens it (`subscribe_pr_activity`), so a red check wakes it within seconds. An agent without that tool runs `python3 tools/pr_reds.py --branch codex/` on every round.
+
+`tools/pr_reds.py` lists each red job, the failed test and the other open PRs with the same red (`--json` for agents; exit 0 none, 1 some, 2 GitHub not readable). A red only on this PR is fixed there: collect the reds of the whole run, then push once. A red shared with other PRs or with main is fixed once, by one chat, under the issue that names the test. The other PRs wait and take main once after that merge, because a rerun keeps the old base.
+
 ## Daily triage and handoff
 
 Open Actions → PR digest → latest successful run → Summary, or run `python3 tools/pr_digest.py --idle-hours 24` locally with authenticated gh. The scheduled report runs at 06:17 UTC and can also be started manually. It reads GitHub metadata only. It never starts an agent, changes a PR or grants merge permission.

@@ -130,7 +130,7 @@ pub struct SpecInfo {
 /// The MS2 scans of an index in time order.
 fn ms2_by_rt<R: ReadAt>(index: &Index<R>) -> Vec<u32> {
     let mut by_rt: Vec<u32> = (0..index.scans.len() as u32)
-        .filter(|&g| index.scans[g as usize].level == 2)
+        .filter(|&g| index.scans[g as usize].level == 2 && !index.scans[g as usize].is_lock())
         .collect();
     by_rt.sortc_by(|&a, &b| {
         index.scans[a as usize]
