@@ -27,7 +27,7 @@ def test_notes_name_the_commit_the_dates_and_the_mac_steps():
     assert "right-click" in t and "xattr -dr com.apple.quarantine" in t and "Open Anyway" in t
     for _, _, name in n.FILES:
         assert f"releases/download/app-prebuilt/{name}" in t
-    assert "cli-prebuilt" in t and "For maintainers" not in t
+    assert "cli-prebuilt" in t and "Source and license" not in t and "Preview builds" not in t
 
 
 def test_notes_refuse_a_short_commit():
@@ -81,7 +81,7 @@ def test_plan_builds_only_when_the_app_changed():
     assert n.plan("schedule", a, "none")[0] and n.plan("schedule", a, "garbage")[0]
     assert n.plan("schedule", a, a) == (False, "the published build is this commit")
     assert not n.plan("schedule", a, b, diff=lambda *_: ["docs/agenti/issue-workflow.md", "tests/test_x.py"])[0]
-    for f in ("crates/mzlab-core/src/lib.rs", "mzlab/web/app.js", "Cargo.lock", ".github/workflows/desktop.yml", "docs/download-app.md"):
+    for f in ("crates/mzlab-core/src/lib.rs", "mzlab/web/app.js", "Cargo.lock", ".github/workflows/desktop.yml", "DOWNLOAD.md"):
         assert n.plan("push", a, b, diff=lambda *_, f=f: ["README.md", f])[0], f
     # git cannot compare (a commit gone after a force push, a shallow clone): build
     assert n.plan("schedule", a, b, diff=lambda *_: None)[0]

@@ -74,6 +74,8 @@ fn ion_cases() -> Vec<(&'static str, Value, bool)> {
         ("phthalate M+Q", json!(true), false),
         ("M+H", json!(true), false),
         ("dbp [M+Na]", json!(true), true),
+        ("caffeine", json!(true), true),
+        ("trimethylxanthine M+Na", json!(false), false),
     ]
 }
 

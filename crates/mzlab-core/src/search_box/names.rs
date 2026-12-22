@@ -1,5 +1,5 @@
-//! Names of the contaminant lists in the search box: one entry per name and formula (the preferred adduct kept), found by every word of the
-//! text with accents and punctuation ignored; each offers its XIC and its features in the table at the m/z of its ion.
+//! Names of the contaminant lists and of the compound catalogue in the search box: one entry per name and formula (the preferred adduct kept), found
+//! by every word of the text (in the name or in one synonym) with accents and punctuation ignored; each offers its XIC and its features in the table at the m/z of its ion.
 
 use super::formula::open_calc;
 use super::{f, fixed, quote, s, short, table_rows, Answer, Ask, Req, Row};
@@ -12,7 +12,8 @@ const MAX_NAMES: usize = 3;
 /// Most adducts of one name in its XIC row.
 const MAX_ADDUCTS: usize = 4;
 
-/// A name of the lists: lower case, accents and punctuation off.
+/// A name of the lists or of the catalogue; `key` is the text that matched (the name, or a synonym): lower case, accents and punctuation off.
+#[derive(Default)]
 struct Name {
     name: String,
     formula: String,
@@ -57,8 +58,8 @@ pub(super) fn plain_formula(fm: &str) -> String {
     out
 }
 
-/// One entry per name and formula of the lists, the preferred adduct kept ([M+H]+, [M-H]-, [M]+, [M]- first).
-fn name_rows(list: &[Value]) -> Vec<Name> {
+/// One entry per name and formula of the lists whose name holds every word, the preferred adduct kept ([M+H]+, [M-H]-, [M]+, [M]- first).
+fn name_rows(list: &[Value], holds: &dyn Fn(&str) -> bool) -> Vec<Name> {
     let rank = |a: &str| {
         ["[M+H]+", "[M-H]-", "[M]+", "[M]-"]
             .iter()
@@ -71,6 +72,10 @@ fn name_rows(list: &[Value]) -> Vec<Name> {
         if name.is_empty() || fm.is_empty() {
             continue;
         }
+        let key = crate::molecules::fold(name);
+        if !holds(&key) {
+            continue;
+        }
         let (fm, ad) = (plain_formula(fm), s(x, "adduct"));
         match out.iter_mut().find(|r| r.name == name && r.formula == fm) {
             Some(r) if rank(ad) < rank(&r.adduct) => r.adduct = ad.to_string(),
@@ -79,11 +84,37 @@ fn name_rows(list: &[Value]) -> Vec<Name> {
                 name: name.to_string(),
                 formula: fm,
                 adduct: ad.to_string(),
-                key: crate::molecules::fold(name),
+                key,
             }),
         }
     }
     out
+}
+
+/// Adds the compounds of the catalogue whose name or synonym holds every word. A compound the lists already gave (same formula, same name with or
+/// without its bracket: `dibutyl phthalate (DBP)`) stays one entry.
+/// The few ions by themselves (`[M]+`) are left out: the XIC row can only extract the adducts of a neutral molecule.
+fn add_catalogue(csv: &str, holds: &dyn Fn(&str) -> bool, out: &mut Vec<Name>) {
+    let bare = |n: &str| crate::molecules::fold(n.split(" (").next().unwrap_or(n));
+    let listed = out.len();
+    super::convert::catalogue_rows(csv, &mut |[name, synonyms, formula, adducts]| {
+        let key = std::iter::once(name)
+            .chain(synonyms.split('|'))
+            .map(crate::molecules::fold)
+            .find(|k| holds(k));
+        if let Some(key) = key.filter(|_| !formula.is_empty() && !adducts.starts_with("[M]")) {
+            let same = |r: &Name| r.formula == formula && bare(&r.name) == bare(name);
+            if !out[..listed].iter().any(same) {
+                out.push(Name {
+                    name: name.to_string(),
+                    formula: formula.to_string(),
+                    adduct: adducts.split('|').next().unwrap_or("").to_string(),
+                    key,
+                });
+            }
+        }
+        false
+    });
 }
 
 /// The adducts of the polarity of the files that a name offers for its XIC: the common ones of the calculator the XIC can extract.
@@ -159,18 +190,17 @@ fn ion_rows(ions: &[Ion], out: &mut Answer) {
     }
 }
 
-/// The names of the lists that hold every word of the text (names that start with it first), at most `MAX_NAMES`.
-fn pick(list: &[Value], text: &str) -> Vec<Name> {
+/// The names of the lists and of the catalogue that hold every word of the text (names that start with it first), at most `MAX_NAMES`.
+fn pick(list: &[Value], catalogue: &str, text: &str) -> Vec<Name> {
     let w = crate::molecules::fold(text);
     let words: Vec<&str> = w.split_whitespace().collect();
     if words.is_empty() {
         return Vec::new();
     }
     let q1 = words.join(" ");
-    let mut rows: Vec<Name> = name_rows(list)
-        .into_iter()
-        .filter(|r| words.iter().all(|t| r.key.contains(t)))
-        .collect();
+    let holds = |key: &str| words.iter().all(|t| key.contains(t));
+    let mut rows = name_rows(list, &holds);
+    add_catalogue(catalogue, &holds, &mut rows);
     let rank = |r: &Name| {
         if r.key.starts_with(&q1) {
             0
@@ -187,22 +217,12 @@ fn pick(list: &[Value], text: &str) -> Vec<Name> {
         .collect();
     sortc::by(&mut order, |a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
     let pos: Vec<usize> = order.iter().take(MAX_NAMES).map(|o| o.2).collect();
-    let mut out = Vec::new();
-    for i in pos {
-        out.push(std::mem::replace(
-            &mut rows[i],
-            Name {
-                name: String::new(),
-                formula: String::new(),
-                adduct: String::new(),
-                key: String::new(),
-            },
-        ));
-    }
-    out
+    pos.into_iter()
+        .map(|i| std::mem::take(&mut rows[i]))
+        .collect()
 }
 
-/// A name of three letters or more, with or without an adduct before or after it (`caffeine M+Na`, `[M+H]+ caffeine`): the names of the lists
+/// A name of three letters or more, with or without an adduct before or after it (`caffeine M+Na`, `[M+H]+ caffeine`): the names of the lists and the catalogue
 /// that hold every word of it (names that start with it first), the ion of each (the adduct typed, else the preferred one), its XIC (the
 /// adduct typed, else the common ones of the polarity of the files) and its features in the table at that m/z. Two names that tie give two rows.
 #[inline(never)]
@@ -216,10 +236,10 @@ pub(super) fn for_word(q: &Req, out: &mut Answer) -> Result<()> {
         return Ok(());
     }
     let Some(list) = q.names else {
-        out.needs.push("names");
+        out.needs.extend(["names", "catalogue"]);
         return Ok(());
     };
-    let names = pick(list, &text);
+    let names = pick(list, q.catalogue.unwrap_or(""), &text);
     if names.is_empty() {
         return Ok(());
     }

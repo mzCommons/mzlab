@@ -318,7 +318,7 @@ function uiSave(now = false) {
     NB.ui = {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
-      tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, rowOrder: ST.order,
+      tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
       panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true))
     };
     nbSave(now);
@@ -545,7 +545,7 @@ function reopenPanel(sp) {
   });
 }
 function restoreUi(resolved = new Map()) {
-  const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; if (u.rowOrder) { ST.order = u.rowOrder; sortFiles(); renderFiles(); } }
+  const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; FOLDERS.load(u.folders); if (u.rowOrder) { ST.order = u.rowOrder; sortFiles(); renderFiles(); } }
   // the contaminant exclusions travel with the session
   if (u && u.contEx && window.LISTE) LISTE.exclImport(u.contEx);
   // the grouping of the MSn tree travels with the session
@@ -760,8 +760,7 @@ function renderFileList() {
   // both worlds list the files of every experiment, all of them live
   const side = window.BANCO && BANCO.on() ? E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind !== "mrm") : E.files.filter((/** @type {FileAperto} */ f) => !f.gone);
   const byG = /** @type {Map<string, { g: string, fs: FileAperto[] }>} */ (new Map()); side.forEach((/** @type {FileAperto} */ f) => { const g = grpOf(f); let G = byG.get(g); if (!G) { G = { g, fs: [] }; byG.set(g, G); groups.push(G); } G.fs.push(f); });
-  // a DDA file is ONE row (its Full Scan and MS2 parts open together): the first file of each base stays
-  groups.forEach(G => { const seen = new Set(); G.fs = G.fs.filter((/** @type {FileAperto} */ f) => { if (!f.dda) return true; const b = fileBase(f.file); if (seen.has(b)) return false; seen.add(b); return true; }); });
+  groups.forEach(G => { G.fs = rowsOf(G.fs); });
   if (E.ugBy && E.ugBy.by !== "custom" && E.ugBy.by !== "flat") loadScript("groups.js").then(() => GROUPS.follow());
   if (window.GROUPS) GROUPS.order(groups); ugArrange(groups);
   if (window.BANCO && BANCO.on() && E.tab === "mrm") groups.sort((a, b) => ["standard", "sample", "blank"].indexOf(a.g) - ["standard", "sample", "blank"].indexOf(b.g));
