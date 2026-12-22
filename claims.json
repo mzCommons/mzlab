@@ -214,6 +214,7 @@
   },
   "FLOWREPORTS-WASM-CAP": {
     "branch": "claude/flowreports-size",
+    "checkout": "0b86201cba9c479a91ade45332a101a7",
     "created": 1797946954,
     "expires": 1797968554,
     "lease": 21600,
