@@ -163,8 +163,9 @@ impl AndiReader {
         let (Some(m), Some(y)) = (m, y) else {
             return Err(broken("no intensity_values"));
         };
-        let mut mz = self.cdf.read(&mut self.data, &self.limits, m, da, n)?;
-        let mut it = self.cdf.read(&mut self.data, &self.limits, y, da, n)?;
+        let (mut mz, mut it) =
+            self.cdf
+                .point_columns(&mut self.data, &self.limits, (m, y), da, n)?;
         if mz
             .iter()
             .chain(&it)

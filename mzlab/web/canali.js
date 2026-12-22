@@ -14,6 +14,7 @@
 
   /** the channels of file k, asked once @param {number} k @returns {Promise<Canali>} */
   function canali(k) {
+    if (E.files[k]?._pre) return Promise.reject(new Error("pre"));      // a file still being indexed: asked again once it is open, never kept
     const key = keyOf(k);
     let w = WAIT.get(key);
     if (!w) {
@@ -90,7 +91,7 @@
   const filesOf = p => { const t = p.tab || E.tab, s = shownFor(p); return (s.length ? s : tabFiles(t)).filter((/** @type {any} */ f) => !f.gone); };
   /** loads the channels of the files of the panel; the controls are drawn again once when they arrive @param {any} p */
   function ensure(p) {
-    const fl = filesOf(p).filter((/** @type {any} */ f) => !cached(f.k));
+    const fl = filesOf(p).filter((/** @type {any} */ f) => !f._pre && !cached(f.k));
     if (!fl.length || p._canLoading) return;
     p._canLoading = true;
     Promise.all(fl.map((/** @type {any} */ f) => canali(f.k).catch(() => null))).then(() => { p._canLoading = false; if (p.el && p.el.isConnected) { ctl(p); } });

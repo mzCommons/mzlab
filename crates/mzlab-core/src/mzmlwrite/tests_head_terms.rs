@@ -123,6 +123,7 @@ fn scan(r: &mut Case, plain: bool) -> (Spectrum, SpectrumExtra) {
     e.beam = r.one_in(2);
     e.tic = r.maybe();
     e.declustering = r.maybe();
+    e.fill_ms = r.maybe();
     for _ in 0..r.next() % 4 {
         let name = match r.next() % 4 {
             0 => "opentfraw.resolution".to_string(),
