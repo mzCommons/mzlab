@@ -68,23 +68,6 @@
     ],
     "seen": 1797927011
   },
-  "DRAW-SIDE-SLIDE": {
-    "branch": "claude/draw-side-smooth",
-    "checkout": "7beda87f5b2941b5b25c7d6b31446fb2",
-    "created": 1797937900,
-    "expires": 1797948700,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/disegno-pannelli.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/transizioni.css",
-      "mzlab/web/transizioni.js",
-      "tests_e2e/e2e_draw_side_slide.py"
-    ],
-    "seen": 1797937900
-  },
   "DRAW-SIDEBAR-INFO": {
     "branch": "codex/draw-sidebar-info",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
