@@ -140,22 +140,6 @@
     ],
     "seen": 1797936718
   },
-  "FLOW-ATTRIB-RIVALS": {
-    "branch": "claude/flow-attrib-rivals-3",
-    "checkout": "98cf91a7ca684051922c7d694edf6090",
-    "created": 1797922624,
-    "expires": 1797944224,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/attrib/from_annot.rs",
-      "crates/mzlab-feat/src/attrib/mod.rs",
-      "crates/mzlab-feat/src/attrib/route.rs",
-      "crates/mzlab-feat/tests/attrib.rs",
-      "docs/agenti/attrib.md"
-    ],
-    "seen": 1797922624
-  },
   "FLOW-BATCH-TP-JS": {
     "branch": "claude/flow-batch-tp-js",
     "checkout": "89bfcc53c5d34100860cd79511bbcf02",
@@ -424,24 +408,6 @@
       "docs/agenti/readers-open.md"
     ],
     "seen": 1797936924
-  },
-  "PFAS-EVIDENCE-FORMULA": {
-    "branch": "claude/pfas-formula-179793194719948",
-    "checkout": "90cf7d20ff114120b892a0534713981e",
-    "created": 1797932286,
-    "expires": 1797946686,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_pfas.rs",
-      "crates/mzlab-feat/src/pfas.rs",
-      "crates/mzlab-feat/src/pfas_tests.rs",
-      "docs/agenti/high-resolution-statistics.md",
-      "docs/manual/hr/series.md",
-      "docs/schemi/pfas-1.json",
-      "mzlab/web/lang/en/more-lv-defaults.js"
-    ],
-    "seen": 1797932286
   },
   "PORTABLE-WEBVIEW2": {
     "branch": "claude/portable-webview2-5852",
