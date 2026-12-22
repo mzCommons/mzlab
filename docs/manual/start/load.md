@@ -9,7 +9,7 @@ Drag the files onto any part of the window, or click "browse" in the drop area. 
 - `.mzML` files, one or many at once: one file per treatment time, the blank, the standards.
 - Instrument files directly: Thermo `.raw`, SCIEX `.wiff` with its `.wiff.scan` (drop both, with the same name), Agilent `.D` folders, Waters, Shimadzu and Bruker files, and the other formats listed in [File formats](../files/formats.md).
 - A `.zip` that holds any of these files.
-- The SCIEX `.dam` or Waters `.EXP` method, next to the data, to compare the method settings with what the file holds.
+- The SCIEX `.dam`, Waters `.EXP` or Shimadzu `.lcm` method, next to the data, to compare the method settings with what the file holds.
 
 ## The file table
 

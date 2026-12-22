@@ -50,4 +50,10 @@ for (const action of ["send", "raw", "abort", "revoke", "timeout", "replace", "c
   assert.deepEqual(c.worker.ops, sent ? ["port","send"] : ["replace","close"].includes(action) ? [] : ["port"], action);
   assert.equal(timers.size + c.calls.size + c.sinks.size, 0);
 }
+// the Flow panel moves the frame, which loads it again: the new document gets its own init and port
+const moved = new SiteClient(), inits = [];
+moved.attach({appendChild() {}}, {id: "p"}, {}, "");
+moved.frame.contentWindow.postMessage = m => inits.push(m.op);
+for (let i = 0; i < 2; i++) moved.frame.dispatchEvent(new Event("load"));
+assert.deepEqual([inits, moved.worker.ops], [["init", "init"], ["port", "port"]]);
 """], cwd=Path(__file__).resolve().parents[1] / "mzlab/web/llm", check=True)

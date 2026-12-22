@@ -56,7 +56,11 @@ The production Rust encoder still uses base Helvetica. This experiment verifies 
 
 `?figuretiff=1` adds TIFF to the format menu of the figure dialog, beside PNG and SVG. It is off by default until peak memory is measured on a physical tablet. SVG and PDF stay vector-only and TIFF is raster-only, so a vector-only dialog never offers it.
 
-The TIFF takes the pixels of the PNG in the preview, read back from the same canvas as straight RGBA8. Alpha, caption and legend are the same. Scale 2 doubles the pixels. The resolution tag is `96 × screen ratio × scale` dpi, so the printed size stays that of the panel on screen. The preview image stays the PNG. Save writes `figure.tiff` and the status line gives size and dpi.
+The TIFF takes the pixels of the PNG in the preview, read back from the same canvas as straight RGBA8. Caption and legend are the same.
+
+When every pixel is opaque (solid background) the writer leaves the alpha channel out and the file is plain RGB, three bytes a pixel: [PLOS](https://journals.plos.org/plosmedicine/s/figures) and [PubMed Central](https://pmc.ncbi.nlm.nih.gov/pub/filespec-images/) refuse a TIFF with alpha. A transparent figure keeps straight alpha.
+
+Not met: the 300 dpi both ask for (scale 2 gives 192 dpi on a screen of ratio 1) and the LZW compression of PLOS. Scale 2 doubles the pixels. The resolution tag is `96 × screen ratio × scale` dpi, so the printed size stays that of the panel on screen. The preview image stays the PNG. Save writes `figure.tiff` and the status line gives size and dpi.
 
 The website sends the raster to its own short-lived worker, which calls the shared `figure_tiff` of the lazy `rotte` module and ends after each encode, so the WASM memory returns to the browser. The desktop app posts the same bytes to `figure/tiff?width&height&dpi`. Both refuse anything but a TIFF reply. In the app the TIFF entry stays only if a 1 × 1 probe passes, like SVG and PDF.
 

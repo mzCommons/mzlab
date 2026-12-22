@@ -198,10 +198,15 @@ pub(crate) fn workers_for(auto_mb: f64, given: Option<usize>) -> (usize, Option<
     )
 }
 
-/// `to` made from `from` without a second copy of the bytes when the folder allows it.
+/// `to` made from `from` without a second copy of the bytes when the folder allows it. A `to` already there is replaced only once the new file is whole.
 fn place(from: &Path, to: &Path) -> std::io::Result<()> {
-    let _ = std::fs::remove_file(to);
-    std::fs::hard_link(from, to).or_else(|_| std::fs::copy(from, to).map(|_| ()))
+    let part = crate::flow_out::lock::part_of(to);
+    let _ = std::fs::remove_file(&part);
+    std::fs::hard_link(from, &part).or_else(|_| std::fs::copy(from, &part).map(|_| ()))?;
+    // a rename of one link of a file over another link of it does nothing and keeps both names (POSIX)
+    let done = std::fs::rename(&part, to);
+    let _ = std::fs::remove_file(&part);
+    done
 }
 
 /// The `--report` item of an entry (its file-name root in the work folder is `root`) after its job `ended` in `run`, with the mzML placed in `out`.
@@ -333,7 +338,7 @@ fn prepared(
     }
 }
 
-/// The usage failure of an output that would be written over its own input, or (`--name sample`, no `--fresh`) over the mzML of another input; a dry run
+/// The usage failure of an output that would be written over its own input, or (no `--fresh`) over an mzML that is not the one of this input; a dry run
 /// reports the same refusal as the real run.
 fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Option<Outcome> {
     let over_input = entries.iter().find_map(|e| {
@@ -353,7 +358,7 @@ fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Optio
         ));
     }
     let other = crate::convert_names::taken_by_other(entries, out, work);
-    other.filter(|_| a.name_by_sample && !a.fresh).map(|to| {
+    other.filter(|_| !a.fresh).map(|to| {
         fail(
             2,
             &format!("{to} already exists and is not the mzML of this input"),

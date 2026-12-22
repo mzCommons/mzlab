@@ -30,7 +30,7 @@ pub fn drift_text(
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
-    let cols = columns(&inputs, &samples_of(samples)?);
+    let cols = columns(&inputs, &samples_of(samples)?)?;
     let batch = batches_of(&cols, &design::from_json(design)?);
     let d = correct(&t, &cols, &batch, method_of(params))?;
     let mut text = d.summary_json(&cols);

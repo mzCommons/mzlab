@@ -25,6 +25,7 @@ function scGet(k, lv, pr, i) {
   return v;
 }
 function scFetch(k, lv, pr, i0, i1) {
+  if (E.files[k]?._pre) return Promise.resolve();      // no index yet: scData asks the one scan (tic-provvisorio.js)
   const b = scBase(k, lv, pr), n = SC.n.get(b);
   i0 = Math.max(0, Math.floor(i0)); i1 = Math.floor(i1); if (n != null) i1 = Math.min(i1, n - 1);
   while (i0 <= i1 && SC.m.has(b + "|" + i0)) i0++;
@@ -32,7 +33,8 @@ function scFetch(k, lv, pr, i0, i1) {
   if (i0 > i1) return Promise.resolve();
   if (i1 - i0 > 59) i1 = i0 + 59;
   const fk = `${b}|${i0}|${i1}`; if (SC.fl.has(fk)) return SC.fl.get(fk);
-  const f = E.files[k], q = `k=${k}&i0=${i0}&i1=${i1}&level=${lv}&prec=${prSplit(pr)[0]}${FT(prSplit(pr)[1])}` + MERGE();
+  const f = E.files[k]; if (window.HR && f?.spectrum_mode === "profile" && HR.isHr(f, lv)) return Promise.resolve();      // the block holds centroids only: a profile scan comes from its window request
+  const q = `k=${k}&i0=${i0}&i1=${i1}&level=${lv}&prec=${prSplit(pr)[0]}${FT(prSplit(pr)[1])}` + MERGE();
   // high resolution: a binary block (m/z float64, intensity float32), not a JSON text of 1-3 MB; any other file keeps the JSON of always
   const pm = (window.HR && f && HR.isHr(f, lv) ? scBin(`api/scanbin?${q}`) : J(`api/spectra?${q}`)).then(j => {
     SC.n.set(b, j.n);
@@ -209,6 +211,8 @@ document.addEventListener("keydown", e => {
   if (!E.files.length || typingNow() || e.ctrlKey || e.metaKey || e.altKey) return;
   // the arrows on a divider between side-by-side panels resize them
   if (/** @type {Element} */ (e.target).closest?.(".arrange-sep")) return;
+  // the two toolbars walk their buttons with the arrows; a key already used by its control is not a scan step
+  if (e.key !== " " && (e.defaultPrevented || /** @type {Element} */ (e.target).closest?.("#stbar, #pbar"))) return;
   // a table box that scrolls sideways (.qq-scroll, focusable) keeps the arrows: they scroll it
   if (/** @type {Element} */ (e.target).closest?.(".qq-scroll")) return;
   if (e.key === " ") {

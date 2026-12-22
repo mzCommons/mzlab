@@ -5,6 +5,7 @@ use crate::sortc::SortC;
 use mzlab_core::json::Out;
 
 use crate::aligned::Aligned;
+use crate::filters_blank::covers;
 use crate::norm::{decides, measured};
 use crate::samples::Sample;
 
@@ -19,6 +20,7 @@ pub struct Candidate {
     pub qc_cv: Option<f64>,
 }
 
+/// The detection rate is over the files that measured the row (a run that ended before it is left out).
 /// The rows with a detection rate of at least `min_rate`, best first (rate down, CV up, row up), at most `limit`.
 pub fn propose(t: &Aligned, samples: &[Sample], min_rate: f64, limit: usize) -> Vec<Candidate> {
     let files: Vec<usize> = (0..t.n_files).filter(|&k| decides(&samples[k])).collect();
@@ -31,11 +33,8 @@ pub fn propose(t: &Aligned, samples: &[Sample], min_rate: f64, limit: usize) -> 
                 .iter()
                 .filter(|&&k| measured(t, row, k).is_some())
                 .count();
-            let rate = if files.is_empty() {
-                0.0
-            } else {
-                hit as f64 / files.len() as f64
-            };
+            let covering = files.iter().filter(|&&k| covers(t, row, k)).count();
+            let rate = hit as f64 / covering.max(1) as f64;
             if rate < min_rate || hit == 0 {
                 return None;
             }

@@ -10,6 +10,18 @@ const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.redu
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
 const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
 const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
+const WEIGHTS = ["1", "1/x", "1/x2", "1/y", "1/y2"];
+/** The choices live in the notebook (`NB.qcal`): a corrected peak or a reload must not change the line in silence. */
+const keep = () => { const { why, ...q } = S; NB.qcal = structuredClone(q); nbSave(); };
+/** The saved choices, field by field: a notebook of another version may hold anything. */
+function recall() {
+  const q = NB.qcal; if (!q || typeof q !== "object") return;
+  if (["linear", "quadratic"].includes(q.model)) S.model = q.model;
+  if (WEIGHTS.includes(q.weight)) S.weight = q.weight;
+  if (["area", "height"].includes(q.signal)) S.signal = q.signal;
+  S.zero = q.zero === true; S.istd = typeof q.istd === "string" ? q.istd : ""; S.src = q.src === 1 ? 1 : 0;
+  S.exclude = (Array.isArray(q.exclude) ? q.exclude : []).filter(e => e && [e.a, e.s, e.why].every(v => typeof v === "string" && v)).map(({ a, s, why }) => ({ a, s, why }));
+}
 let tables = [], last = null, revision = 0, sampleRevision = 0;
 document.addEventListener("samples", () => { sampleRevision++; });
 
@@ -34,12 +46,26 @@ function analytes(text) {
   return [...new Set(all.slice(1).filter(r => r[iS] && !total(r)).map(r => (iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : "")).filter(Boolean))];
 }
 
-const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: { literal: S.istd } } : {}),
-  ...(S.exclude.length ? { exclude: S.exclude.map(e => [e.a, e.s, e.why]) } : {}) });
+/** The step's parameters. A choice that names an analyte the table does not hold now is kept for later and not sent. */
+function params() {
+  const names = new Set(analytes(tables[S.src] || "")), out = S.exclude.filter(e => names.has(e.a));
+  return { model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(names.has(S.istd) ? { istd: { literal: S.istd } } : {}),
+    ...(out.length ? { exclude: out.map(e => [e.a, e.s, e.why]) } : {}) };
+}
+
+/** The sample table of the open files with the «Dilution factor» column (columns-samples.js) as the free value `dilution` the engine multiplies the amount by. */
+function samplesDoc() {
+  const files = live(), doc = SAMPLES_DOC.doc(files), typed = NB.sampleEx || {};
+  doc.samples.forEach((s, i) => {
+    const v = typed[fileBase(files[i].file)]?.dil;
+    if (v != null && v !== "") s.extra = { dilution: +v };
+  });
+  return doc;
+}
 
 /** The engine's answer for the table chosen: {calibration, concentrations, warnings} or {error_key}. */
 async function ask() {
-  const body = JSON.stringify({ params: params(), responses: tables[S.src], standards: JSON.stringify(SAMPLES_DOC.doc(live())) });
+  const body = JSON.stringify({ params: params(), responses: tables[S.src], standards: JSON.stringify(samplesDoc()) });
   const r = await fetch("api/curve", { method: "POST", body });
   const j = JSON.parse(await r.text());
   return r.ok ? { cal: JSON.parse(j.calibration), csv: j.concentrations, warnings: j.warnings || [] } : { error: j.error_key || "err", params: j.params || {} };
@@ -79,10 +105,14 @@ function caption(c) {
 function results(c, rows, head) {
   const i = n => head.indexOf(n), mine = rows.filter(r => r[i("analyte")] === c.analyte);
   const ex = s => S.exclude.some(e => e.a === c.analyte && e.s === s);
+  const diluted = s => {
+    const l = (last.cal.log || []).find(e => e.reason === "dilution" && e.sample === s && (!e.analyte || e.analyte === c.analyte));
+    return l ? h` <span class="muted sm">${t("qcal.dilution", { n: l.note })}</span>` : "";
+  };
   const trs = mine.map(r => {
     const s = r[i("sample")], std = r[i("role")] === "standard";
     const box = std ? h`<input type="checkbox" data-use="${s}" data-a="${c.analyte}" aria-label="${t("qcal.use.aria", { s })}"${raw(ex(s) ? "" : " checked")}>` : "";
-    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}</td><td>${r[i("unit")]}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td>${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
+    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}${raw(diluted(s))}</td><td>${r[i("unit")]}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td>${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
   }).join("");
   return h`<table class="qq-tab qcal-tab"><thead><tr><th scope="col"><span class="sr-only">${t("qcal.h.use")}</span></th><th scope="col">${t("qcal.h.sample")}</th><th scope="col">${t("qcal.h.role")}</th><th scope="col">${t("qcal.h.signal")}</th><th scope="col" title="${t("qcal.h.resp.tip")}">${t("qcal.h.resp")}</th><th scope="col">${t("qcal.h.conc")}</th><th scope="col">${t("qcal.h.unit")}</th><th scope="col">${t("qcal.h.acc")}</th><th scope="col">${t("qcal.h.note")}</th></tr></thead><tbody>${raw(trs)}</tbody></table>`;
 }
@@ -93,10 +123,10 @@ function controls() {
   const names = analytes(tables[S.src] || "");
   const src = tables.length > 1 ? h`<label>${t("qcal.src")} <select data-k="src">${raw(tables.map((_, k) => opt(String(k), String(S.src), t(k ? "canali.manint.xlsx.traces" : "int.xlsx.sheet"))).join(""))}</select></label>` : "";
   return h`<div class="qcal-ctl" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px">${raw(src)}<label title="${t("qcal.model.tip")}">${t("qcal.model")} <select data-k="model">${raw(opt("linear", S.model, t("qcal.model.linear")) + opt("quadratic", S.model, t("qcal.model.quadratic")))}</select></label>
-<label title="${t("qcal.weight.tip")}">${t("qcal.weight")} <select data-k="weight">${raw(["1", "1/x", "1/x2", "1/y", "1/y2"].map(w => opt(w, S.weight, w)).join(""))}</select></label>
+<label title="${t("qcal.weight.tip")}">${t("qcal.weight")} <select data-k="weight">${raw(WEIGHTS.map(w => opt(w, S.weight, w)).join(""))}</select></label>
 <label title="${t("qcal.zero.tip")}"><input type="checkbox" data-k="zero"${raw(S.zero ? " checked" : "")}> ${t("qcal.zero")}</label>
 <label>${t("qcal.signal")} <select data-k="signal">${raw(opt("area", S.signal, t("qcal.signal.area")) + opt("height", S.signal, t("qcal.signal.height")))}</select></label>
-<label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-k="istd">${raw(opt("", S.istd, t("qcal.istd.none")) + names.map(n => opt(n, S.istd, n)).join(""))}</select></label>
+<label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-k="istd">${raw(opt("", S.istd, t("qcal.istd.none")) + names.map(n => opt(n, S.istd, n)).join("") + (S.istd && !names.includes(S.istd) ? opt(S.istd, S.istd, t("qcal.istd.gone", { a: S.istd })) : ""))}</select></label>
 <label title="${t("qcal.why.tip")}">${t("qcal.why")} <input type="text" data-k="why" maxlength="80" size="22" value="${S.why}"></label></div>`;
 }
 
@@ -151,7 +181,7 @@ async function draw(d) {
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
     if (k === "src") { S.istd = ""; S.exclude = []; }
-    if (k !== "why") draw(d);
+    if (k !== "why") { keep(); draw(d); }
   }));
   d.querySelectorAll("[data-use]").forEach(el => el.addEventListener("change", () => {
     if (request !== revision) return;
@@ -159,7 +189,7 @@ async function draw(d) {
     if (el.checked) S.exclude = S.exclude.filter(e => !(e.a === a && e.s === s));
     else if (!S.why.trim()) { el.checked = true; const w = d.querySelector('[data-k="why"]'); w.focus(); w.setCustomValidity(t("qcal.why.need")); w.reportValidity(); w.addEventListener("input", () => w.setCustomValidity(""), { once: true }); return; }
     else S.exclude.push({ a, s, why: S.why.trim() });
-    draw(d);
+    keep(); draw(d);
   }));
   d.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => {
     if (request !== revision) return;
@@ -191,9 +221,9 @@ function sampleIndex(sample) {
 
 /** Opens the dialog on the CSV texts of the card (`list`: the engine's tables, empty ones left out). */
 async function open(list) {
-  const previous = tables[S.src];
+  recall();
   tables = list.filter(Boolean); if (S.src >= tables.length) S.src = 0;
-  if (previous !== tables[S.src]) { S.istd = ""; S.exclude = []; last = null; }
+  last = null;
   if (!tables.length) { revision++; return; }
   let d = document.getElementById("qcal-dlg");
   if (!d) { d = document.createElement("dialog"); d.id = "qcal-dlg"; d.className = "carry-dlg qcal-dlg"; d.style.width = "min(980px, 94vw)"; d.style.maxWidth = "94vw"; d.setAttribute("aria-labelledby", "qcal-h"); document.body.append(d); }

@@ -42,8 +42,8 @@ def one(mode, f, port, throttle):
             pg.set_input_files("#pick", [f])
             out = None
             # loading started (UPBUSY is 0 before the files are taken), then the file open and nothing busy: the index is done
-            pg.wait_for_function("UPBUSY > 0 || OPENNOW.busy() > 0 || E.files.some(f => !f.gone)", timeout=120000)
-            pg.wait_for_function("E.files.some(f => !f.gone) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=600000)
+            pg.wait_for_function("UPBUSY > 0 || OPENNOW.busy() > 0 || E.files.some(f => !f.gone && !f._pre)", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f.gone && !f._pre) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=600000)
             dt = time.time() - t0
             if mode == "gest":
                 pg.wait_for_function("window.__res !== null", timeout=60000); out = pg.evaluate("window.__res")

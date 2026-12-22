@@ -35,6 +35,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
   roles           a blank, QC or wash suggested by a word of a file name in many languages, with the phrase, its place and `decision` (suggest, ambiguous, review, none); never written into the table; `--candidates` adds the phrases not validated yet
   group           the name of a group made of NAMEs: their common tokens in order, empty when none
   FILE...         with table: real files, named by their file name and hashed (SHA-256), so `flow record` can match the roles
+                  a .wiff with several samples gives one row per sample, named as the site and `peak table` name it (without a SHA-256: the file is the container)
   table           the sample table the names propose (samples/1): role (`kind`, and `blank_kind` for a wash), time point (`time`, `time_unit`, `time_min`), series, replicate, concentration
   --role R=W,..   with table: the role words of a lab (`--role dark=dc,dk --role std=ref`): a whole token of the name equal to a word (any case) gives
                   role R before the built-in words; repeatable, the first role given wins; logged `rule=role-word`; an unknown role is exit 2 (error.badRole)
@@ -71,12 +72,15 @@ pub(crate) fn table(args: Vec<String>) -> Result<String, String> {
         return Err("--names and FILE paths do not go together".into());
     }
     let mut named: Vec<(String, String)> = Vec::new();
-    for p in &paths {
-        let (_, sha) =
-            crate::flow_hash::file_sha256(Path::new(p)).map_err(|e| format!("{p}: {e}"))?;
-        let name = Path::new(p)
-            .file_name()
-            .map_or(p.clone(), |n| n.to_string_lossy().into_owned());
+    let given: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+    for (p, name, sample) in crate::sample_label::wiff_names::listed(&given) {
+        // the SHA-256 of the container is not the one of a sample of it
+        let sha = if sample {
+            String::new()
+        } else {
+            let sha = crate::flow_hash::file_sha256(&p);
+            sha.map_err(|e| format!("{}: {e}", p.display()))?.1
+        };
         named.push((name, sha));
     }
     if paths.is_empty() {

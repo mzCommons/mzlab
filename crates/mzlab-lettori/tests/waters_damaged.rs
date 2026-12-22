@@ -237,3 +237,123 @@ fn an_analog_trace_shorter_than_its_header_is_left_out_without_a_panic() {
         r.chroms
     );
 }
+
+/// The points of trace `id` in the folder `f`, and its method text.
+fn trace_of(f: Files, id: &str) -> (Vec<f64>, Vec<f64>, String) {
+    let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+    l.chromatograms(0).unwrap();
+    let c = l.chromatogram(0, id).unwrap();
+    (c.time.clone(), c.intensity.clone(), l.method(0).unwrap())
+}
+
+#[test]
+fn whole_analog_traces_say_nothing() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    let (time, _, method) = trace_of(f, "Pressure B");
+    assert_eq!(time, [0.0, 0.5, 1.0, 1.5, 2.0]);
+    assert!(!method.contains("analog trace"), "{method}");
+}
+
+#[test]
+fn a_missing_analog_trace_is_named() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    f.retain(|m| m.0 != "_CHRO001.DAT");
+    let (time, _, method) = trace_of(f, "Pressure B");
+    assert_eq!(time.len(), 5);
+    assert!(
+        method.contains("analog trace 1 (Pressure A): _CHRO001.DAT missing"),
+        "{method}"
+    );
+}
+
+#[test]
+fn a_cut_analog_trace_says_where_it_ends() {
+    // 100 points a trace, a point every 0.5 min; the second is cut at a whole point, then inside one
+    for (len, want) in [
+        (128 + 8 * 40, "ends at 19.50 min, the longest at 49.50 min"),
+        (128 + 8 * 99 + 3, "cut inside a point after 49.00 min"),
+    ] {
+        let mut f = flags_folder(0x4C);
+        with_traces(&mut f, &["Pressure A", "Pressure B"]);
+        for k in 1..=2 {
+            let d = bytes(&mut f, &format!("_CHRO00{k}.DAT"));
+            d.truncate(128);
+            for i in 0..100 {
+                d.extend((i as f32 * 0.5).to_le_bytes());
+                d.extend(100.0f32.to_le_bytes());
+            }
+        }
+        bytes(&mut f, "_CHRO002.DAT").truncate(len);
+        let (time, _, method) = trace_of(f, "Pressure B");
+        assert_eq!(time.len(), (len - 128) / 8);
+        assert!(
+            method.contains(&format!("analog trace 2 (Pressure B): {want}")),
+            "{method}"
+        );
+        assert!(!method.contains("analog trace 1"), "{method}");
+    }
+}
+
+#[test]
+fn a_damaged_time_leaves_out_its_own_point_only() {
+    for (at, bad, time, kept) in [
+        (
+            2,
+            9.0e9f32,
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![100.0, 101.0, 103.0, 104.0],
+        ),
+        (
+            2,
+            -7.0,
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![100.0, 101.0, 103.0, 104.0],
+        ),
+        (
+            2,
+            f32::NAN,
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![100.0, 101.0, 103.0, 104.0],
+        ),
+        (
+            4,
+            9.0e9,
+            vec![0.0, 0.5, 1.0, 1.5],
+            vec![100.0, 101.0, 102.0, 103.0],
+        ),
+    ] {
+        let mut f = flags_folder(0x4C);
+        with_traces(&mut f, &["Pressure A", "Pressure B"]);
+        let o = 128 + 8 * at;
+        bytes(&mut f, "_CHRO002.DAT")[o..o + 4].copy_from_slice(&bad.to_le_bytes());
+        let (t, v, method) = trace_of(f, "Pressure B");
+        assert_eq!((t, v), (time, kept), "point {at} at {bad}");
+        assert!(
+            method.contains("analog trace 2 (Pressure B): 1 damaged points left out"),
+            "{method}"
+        );
+    }
+}
+
+#[test]
+fn a_list_shorter_than_the_traces_is_told() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    bytes(&mut f, "_CHROMS.INF").truncate(128 + 85);
+    let (_, _, method) = trace_of(f.clone(), "Pressure A");
+    assert!(
+        method.contains("_CHROMS.INF lists 1 analog traces, left out: _CHRO002.DAT"),
+        "{method}"
+    );
+    f.retain(|m| m.0 != "_CHROMS.INF");
+    assert!(read(f.clone())
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO001.DAT, _CHRO002.DAT"));
+    // a gap in the numbers does not hide the traces after it
+    f.retain(|m| m.0 != "_CHRO001.DAT");
+    assert!(read(f)
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO002.DAT"));
+}

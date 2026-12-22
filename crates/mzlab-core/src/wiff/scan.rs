@@ -17,6 +17,8 @@ pub struct Points {
     pub intensity: Vec<f64>,
     /// The version of the block's head (1 to 3): a 3200 writes 2 for survey scans and 3 for enhanced product ion scans; another one marks the sample.
     pub version: usize,
+    /// The ranges `[start, end, step, scale]` of the block's head (none for a TOF block): the fill time of a trap scan comes from them.
+    pub ranges: Vec<[f64; 4]>,
 }
 
 struct Nibbles<'a> {
@@ -402,6 +404,7 @@ fn read_sized(
         mz,
         intensity,
         version: h.ranges.len(),
+        ranges: h.ranges,
     }))))
 }
 

@@ -11,7 +11,8 @@ MF = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 if not MF.exists() or "molkit" not in json.loads(MF.read_text(encoding="utf-8")):
     print("SKIP no molkit in site/static/wasm-feat (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 from playwright.sync_api import sync_playwright
-from lib import Run, open_mzfinder, free_port, copy_file as lib_copy_file, write_file as lib_write_file
+from lib import Run, open_mzfinder, free_port, write_file as lib_write_file
+from lib_copie import copy_site_file
 
 errs, steps = [], []
 def step(name, fn):
@@ -20,7 +21,7 @@ def step(name, fn):
 
 # the page of the site is a copy: make sure it has the current sources of mzFinder
 mf = ROOT / "site" / "static" / "mzfinder"
-for f in (ROOT / "TP_Mine" / "js").glob("*.js"): lib_copy_file(f, mf / f.name)
+for f in (ROOT / "TP_Mine" / "js").glob("*.js"): copy_site_file(f, mf / f.name)
 idx = json.loads((mf / "indice.json").read_text()); idx["js"] = sorted(f.name for f in (ROOT / "TP_Mine" / "js").glob("*.js")); lib_write_file(mf / "indice.json", json.dumps(idx))
 
 A = [(85.0284, 40), (105.0699, 120), (130.0651, 300), (158.0964, 1000), (186.0913, 600), (212.1070, 250), (240.1019, 180), (283.1441, 90)]

@@ -25,7 +25,7 @@ I18N.add("en", {
   "ctx.ms2.limit": "Maximum 5,000 peaks per spectrum.",
   "ctx.ms2.single": "Select one measured MS² spectrum.",
   "ctx.ms2.ref": "From m/z {mz}",
-  "ctx.ms2.hypothesis": "Precursor {formula} {adduct} · calculated m/z {mz}",
+  "ctx.ms2.hypothesis": "Precursor {formula} {adduct}, calculated m/z {mz}",
   "ctx.ms2.count": "{n} peaks with candidates",
   "ctx.ms2.candidate": "Candidate ion",
   "ctx.ms2.error": "Error (ppm)",

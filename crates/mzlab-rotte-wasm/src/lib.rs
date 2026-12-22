@@ -274,6 +274,9 @@ pub fn figure_tiff(
     let mut buffer = allocate(layout.pixel_bytes())?;
     buffer.resize(layout.pixel_bytes(), 0);
     pixels.copy_to(&mut buffer);
+    let layout = layout
+        .for_pixels(&buffer)
+        .map_err(|_| invalid("pixel_length"))?;
     let mut out = TiffSink {
         sink: FigureSink(write),
         pending: allocate(64 * 1024)?,

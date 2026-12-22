@@ -183,6 +183,7 @@ impl State {
             },
             &format!("{name}.cen"),
         )?;
+        self.carry_functions(name)?;
         text("{}")
     }
 
