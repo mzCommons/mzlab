@@ -13,6 +13,8 @@ The window of `libreria-finestra.js` («Identify all»). Row, sort and fold: `li
 - **Excel**: a `Decision` column in both exports. «Accepted only» writes the accepted rows, and the parameters sheet says which rows were exported.
 - **Narrow windows**: under 900 px the three buttons of a row stand in a column. Docked, the row shows only its decision, under the level.
 - **Keys**: over the page the arrows move the focus and Enter opens the row. Docked, the arrows select and the detail follows.
+- **Speed**: the MS2 come in blocks of 60 (`api/scanbin`). For one request the worker reads ahead in windows of 256 KiB (`rust-read-ahead.js`), because a read of its
+  own for each scan cost more than the scan. The peaks go to the library worker as two number arrays (`pack` in `libreria-tutti.js`); `searchAll` also takes queries with `peaks` pairs.
 - **CLI**: matching is `spectrum match` and the Flow step `spectra.match`. The decision is a human act on the page, so it has no command.
 
 Test: `tests_e2e/e2e_ident_triage.py` (`MZLAB_TRIAGE_SHOTS=DIR` saves the screenshots).

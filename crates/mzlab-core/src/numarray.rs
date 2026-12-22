@@ -1,5 +1,12 @@
 //! The number type of a binary data array of an mzML (floats and integers, 32 and 64 bits).
 
+/// The base64 of the peak lists: the standard alphabet, with or without the `=` at the end (some writers leave them out and the values are whole).
+pub const BASE64: base64::engine::GeneralPurpose = base64::engine::GeneralPurpose::new(
+    &base64::alphabet::STANDARD,
+    base64::engine::GeneralPurposeConfig::new()
+        .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent),
+);
+
 /// MS:1000521 / 1000523 floats, MS:1000519 / 1000522 integers.
 #[derive(PartialEq, Clone, Copy)]
 pub enum Num {

@@ -40,7 +40,8 @@ const READ_ONES: [&str; 27] = [
 pub(crate) fn extra_inerte(sp: &Spectrum, extra: &SpectrumExtra) -> bool {
     let bad = |t: &str| t.contains(['"', '<', '>']);
     let acc = |t: &str| t.contains("MS:1000");
-    if acc(&sp.id) || acc(&sp.filter) {
+    // a product window is the fixed mass of a precursor-ion scan (`Rows::msn`)
+    if acc(&sp.id) || acc(&sp.filter) || extra.product.is_some() {
         return false;
     }
     // the maker's TIC is taken as `spectrum` reads it back (`Rows::lettore`); the base peak is written as numbers under accessions no row reads.

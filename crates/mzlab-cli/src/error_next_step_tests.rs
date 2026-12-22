@@ -158,3 +158,58 @@ fn a_layout_not_read_yet_points_to_the_file_offer_form() {
     assert!(h.contains("under CC0"), "{h}");
     assert!(!super::default_hint("err.cli.file").contains("file-offer"));
 }
+
+#[test]
+fn a_zip_is_answered_with_the_command_that_opens_it() {
+    let d = tempfile::tempdir().unwrap();
+    let zip = d.path().join("RUN.ZIP");
+    std::fs::write(&zip, b"PK\x03\x04 invented").unwrap();
+    let (z, out) = (
+        zip.display().to_string(),
+        d.path().join("o").display().to_string(),
+    );
+    for a in [
+        &["file", "info", &z, "--json"][..],
+        &["file", "items", &z, "--json"],
+        &["file", "convert", &z, "--out", &out, "--json"],
+    ] {
+        let o = run(a);
+        assert_eq!(o.code, 4, "{a:?}: {}", o.stderr);
+        let v = doc(&o);
+        assert_eq!(
+            v.get("error_key").and_then(Value::str),
+            Some("err.file.notAccepted"),
+            "{a:?}"
+        );
+        let hint = v.get("hint").and_then(Value::str).unwrap();
+        assert!(hint.contains("mzlab-cli file unzip"), "{a:?}: {hint}");
+    }
+}
+
+#[test]
+fn an_option_where_a_subcommand_goes_names_the_subcommands() {
+    let o = run(&["trace", "--json"]);
+    assert_eq!(o.code, 2);
+    let v = doc(&o);
+    assert_eq!(
+        param(&v, "message"),
+        "trace needs a subcommand before --json"
+    );
+    let hint = v.get("hint").and_then(Value::str).unwrap();
+    assert!(hint.contains("trace xic"), "{hint}");
+    let o = run(&["--json"]);
+    assert_eq!(o.code, 2);
+    assert_eq!(param(&doc(&o), "message"), "no command before --json");
+}
+
+#[test]
+fn a_photo_is_not_asked_for_as_a_file_to_publish() {
+    let hint = |name: &str| {
+        let e = mzlab_core::Error::new("err.file.notAccepted").with("name", name);
+        crate::Outcome::fail_error(&e).error.unwrap().hint
+    };
+    assert_eq!(hint("photo.JPG"), "");
+    assert_eq!(hint("list.xlsx"), "");
+    assert!(hint("run.xyz").contains("file-offer"));
+    assert!(hint("noextension").contains("file-offer"));
+}

@@ -60,11 +60,27 @@ fn offset_after(data: &mut dyn ReadAt, da: u64, dim: u64, limits: &Limits) -> Re
     Ok(b.windows(7).filter(|w| w == b"<offset").count())
 }
 
+/// The scans from `starts` up to the end `fine` of the run without the ones that hold a NUL and, in a file of `dim` bytes cut inside the run, the
+/// last one when no tag closes after its start (`closed`: the last closing tag, or `dim` for a whole run).
+fn intact_rows(starts: &[u64], nul: &[u64], fine: u64, dim: u64, closed: u64) -> Vec<Row> {
+    let row = |(k, &start): (usize, &u64)| Row {
+        start,
+        end: starts.get(k + 1).copied().unwrap_or(fine).max(start),
+    };
+    let intact = |r: &Row| {
+        let k = nul.partition_point(|&p| p < r.start);
+        nul.get(k).is_none_or(|&p| p >= r.end) && (r.end < dim || closed > r.start)
+    };
+    starts.iter().enumerate().map(row).filter(intact).collect()
+}
+
 /// One pass over the file in blocks of 1 MB: the starts of the scans, the nesting depth against the limit, the end of the run, and what is damaged.
 fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
     let (mut starts, mut fine_run): (Vec<u64>, Option<u64>) = (Vec::new(), None);
     let (mut pos, mut depth, mut closed) = (0u64, 0usize, 0u64);
     let (mut remainder, mut nul): (Vec<u8>, Vec<u64>) = (Vec::new(), Vec::new());
+    // inside a comment, whose tags are not tags
+    let mut comment = false;
     'file: while pos < dim || !remainder.is_empty() {
         let n = (dim - pos).min(BLOCK as u64);
         let mut buf = std::mem::take(&mut remainder);
@@ -73,7 +89,19 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
         pos += n;
         let last_one = pos >= dim;
         let mut i = 0;
-        while let Some(p) = buf[i..].iter().position(|&c| c == b'<' || c == 0) {
+        loop {
+            if comment {
+                let Some(p) = buf[i..].windows(3).position(|w| w == b"-->") else {
+                    if !last_one {
+                        remainder = buf[buf.len().saturating_sub(2).max(i)..].to_vec();
+                    }
+                    continue 'file;
+                };
+                (comment, i) = (false, i + p + 3);
+            }
+            let Some(p) = buf[i..].iter().position(|&c| c == b'<' || c == 0) else {
+                break;
+            };
             let at = i + p;
             if buf[at] == 0 {
                 // one NUL per scan is enough to leave it out
@@ -106,25 +134,17 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
                     break 'file;
                 }
                 4 => closed = base + at as u64,
-                _ => {}
+                _ => comment = buf[at..].starts_with(b"<!--"),
             }
-            i = at + 1;
+            i = at + if comment { 4 } else { 1 };
         }
         if last_one {
             break;
         }
     }
     let fine = fine_run.unwrap_or(dim);
-    let all_of_them = starts.iter().enumerate().map(|(k, &start)| Row {
-        start,
-        end: starts.get(k + 1).copied().unwrap_or(fine).max(start),
-    });
-    let intact = |r: &Row| {
-        let k = nul.partition_point(|&p| p < r.start);
-        nul.get(k).is_none_or(|&p| p >= r.end)
-            && (fine_run.is_some() || r.end < dim || closed > r.start)
-    };
-    let righe: Vec<Row> = all_of_them.filter(intact).collect();
+    let cut_from = if fine_run.is_some() { dim } else { closed };
+    let righe = intact_rows(&starts, &nul, fine, dim, cut_from);
     let indicizzate = match fine_run {
         Some(f) => offset_after(data, f, dim, limits)?,
         None => 0,

@@ -115,7 +115,7 @@ impl Head {
     }
 
     pub(super) fn analyzer(&self, filt: &str, icref: Option<&str>) -> &'static str {
-        let tok = filt.split(' ').next().unwrap_or("").to_uppercase();
+        let tok = filt.split(' ').next().unwrap_or("").to_ascii_uppercase();
         if let Some(a) = ANALYZERS.iter().find(|a| **a == tok) {
             return a;
         }
@@ -138,6 +138,8 @@ pub(crate) struct Rows {
     window: super::DeclaredWindow,
     /// Optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
     optical: usize,
+    /// Rows whose header states a value that is no number (`spechead::Head::odd`), beside the ones `finished` finds by their NaN.
+    pub(super) odd: usize,
 }
 
 impl Rows {
@@ -145,6 +147,7 @@ impl Rows {
         Rows {
             window: Default::default(),
             optical: 0,
+            odd: 0,
             head,
             rows: Vec::new(),
             refs: HashMap::new(),
@@ -220,6 +223,7 @@ impl Rows {
             pool,
             window,
             optical,
+            odd: _,
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
         drop((level_of, pool));
@@ -300,7 +304,8 @@ impl Rows {
         if m.ce.is_none() {
             m.ce = t
                 .float("MS:1000045")
-                .or_else(|| sh.precursors.iter().find_map(Stage::energy));
+                .or_else(|| sh.precursors.iter().find_map(Stage::energy))
+                .or_else(|| t.user(crate::wiff::modes::CE_PARAM).and_then(float));
         }
         let res = t
             .float("MS:1000800")
@@ -349,6 +354,7 @@ impl Rows {
             native,
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
+        self.odd += usize::from(sh.odd() && row.rt.is_finite() && row.tic.is_finite());
         self.rows.push(row);
     }
 }
@@ -388,6 +394,22 @@ impl Rows {
         if m.precs.is_empty() && (sh.terms.has("MS:1000744") || sh.terms.has("MS:1000827")) {
             // a selected ion or a target written outside a <precursor>
             m.precs.push(precursor_of(&Stage::loose(&sh.terms), None));
+        }
+        if m.precs.is_empty()
+            && let Some(fixed) = sh.products.first()
+            && super::kind_of(|a| sh.terms.has(a), filt) == Some("PREC")
+        {
+            // Q1 is scanned: the one mass the scan holds is the product Q3 stays on, and the table keeps it where other scans have their precursor
+            m.precs.push(precursor_of(fixed, None));
+        }
+        if m.precs.is_empty()
+            && matches!(super::kind_of(|a| sh.terms.has(a), filt), Some("NL" | "NG"))
+        {
+            // the loss of a `.wiff` and of its mzML; msconvert writes it as the selected ion, so it already stands here
+            m.prec = sh
+                .terms
+                .user(crate::wiff::modes::LOSS_PARAM)
+                .and_then(float);
         }
         // the parent of an MS3+ is its immediate precursor, not the first one listed (which may be the MS1)
         let mut immediate_ref = None;

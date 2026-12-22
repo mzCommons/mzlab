@@ -1,6 +1,6 @@
 //! `mzlab-cli serve SITE_FOLDER`: the site of the release zip on `127.0.0.1` only, for a PC that cannot run the app (the page needs `.wasm`
-//! and OPFS, which `file://` does not give). Read-only GET/HEAD, no listing, no network beyond loopback. The command is hidden from the
-//! compact catalog: it is no row of the command table, `top_level` runs it. Its text is its own `--help` and `docs/agenti/serve.md`.
+//! and OPFS, which `file://` does not give). Read-only GET/HEAD, no listing, no network beyond loopback. It never returns, so it is
+//! no MCP tool (`mcp/tools.rs`). Its text is its own `--help` and `docs/agenti/serve.md`.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -206,7 +206,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--help" => return Outcome::ok(HELP.as_bytes().to_vec()),
+            "--help" | "-h" => return Outcome::ok(HELP.as_bytes().to_vec()),
             "--open" => open = true,
             "--check" | "--dry-run" => check = true,
             "--json" => json = true,

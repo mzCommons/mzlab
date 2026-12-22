@@ -130,16 +130,19 @@ window.MAPPA = (() => {
   // the region held covers the view with bins at most SLACK times coarser than the view needs
   const regionFits = (/** @type {Record<string, any>} */ R, /** @type {unknown} */ pk, /** @type {number[]} */ r, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1) => R && R.pk === pk && R.off && x0 >= R.rt0 - 1e-9 && x1 <= R.rt1 + 1e-9 && y0 >= R.mz0 - 1e-9 && y1 <= R.mz1 + 1e-9
     && (R.rt1 - R.rt0) / R.nrt <= (x1 - x0) / r[4] * SLACK && R.dmz <= (y1 - y0) / r[5] * SLACK;
-  // called by drawMap before the image is drawn: true = the region image was drawn (otherwise the whole-map image is stretched, as before)
+  // called by drawMap before the image is drawn: true = the region image was drawn (otherwise the whole map)
   function zoomImg(/** @type {Pannello} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {Record<string, any>} */ o) {
     const s = st(p); init(p);
-    if (!p.zoom && !p.zoomY) { s.reg = null; return false; }
-    const { A, B, im, x0, x1, y0, y1, pw, ph, norm } = o;
+    const { A, B, im, x0, x1, y0, y1, pw, ph, norm } = o, tab = B ? LUT_DIV : lutSeq(mapPal());
+    // R: the whole map or a region of it, with its grid
+    const put = (/** @type {Record<string, any>} */ R, /** @type {any} */ pic) => { MAPREND.draw(g, pic, tab, !!B, [(x0 - R.rt0) / (R.rt1 - R.rt0) * R.nrt, (R.mz1 - y1) / R.dmz, (x1 - x0) / (R.rt1 - R.rt0) * R.nrt, (y1 - y0) / R.dmz], [M.l, M.t, pw, ph]); return true; };
+    const whole = () => { im.q ||= MAPREND.index(im.v, im.T, !!B); return put({ ...A, mz1: A.mz0 + A.nmz * A.dmz }, im); };
+    if (!p.zoom && !p.zoomY) { s.reg = null; return whole(); }
     const r = regionGrid(p, A, x0, x1, y0, y1, pw, ph), w = regionWide(p, A, x0, x1, y0, y1, pw, ph);
     const pk = `${A.k}|${B ? B.k : ""}|${A.level}|${norm}|${liscia() ? "s" : "d"}|${p.scale}${p.scale === "gamma" ? p.gamma || 0.6 : ""}|${mapPal()}|${mapBg(p)}|${JSON.stringify(diffOpt(!!B))}`;
     const R = s.reg;
-    const put = (/** @type {Record<string, any>} */ R) => { g.imageSmoothingEnabled = liscia(); g.drawImage(R.off, (x0 - R.rt0) / (R.rt1 - R.rt0) * R.nrt, (R.mz1 - y1) / R.dmz, (x1 - x0) / (R.rt1 - R.rt0) * R.nrt, (y1 - y0) / R.dmz, M.l, M.t, pw, ph); return true; };
-    if (regionFits(R, pk, r, x0, x1, y0, y1)) return put(R);
+    // ask: the answer to this very request is final, also when the engine gives wider bins than asked (else it is asked again without end)
+    if (regionFits(R, pk, r, x0, x1, y0, y1) || R?.pk === pk && R.ask === String(w)) return put(R, R);
     clearTimeout(s.regT); const seq = s.regSeq = (s.regSeq || 0) + 1;
     s.regT = setTimeout(async () => {
       try {
@@ -149,12 +152,13 @@ window.MAPPA = (() => {
         const fa = B ? 1 : MIRINO.normFactor(A.m, norm), n = a.m.length, v = new Float32Array(n);
         // with a reference the server already gives A - B (normalised, tolerance in RT)
         for (let i = 0; i < n; i++) v[i] = a.m[i] * fa;
-        s.reg = { pk, v, nrt: a.nrt, nmz: a.nmz, rt0: a.rt0, rt1: a.rt1, mz0: a.mz0, mz1: a.mz1, dmz: a.dmz, off: paint(liscia() ? splatOf(A, v, a) : v, a.nrt, a.nmz, im, !!B) };
+        const q = MAPREND.index(liscia() ? splatOf(A, v, a) : v, im.T, !!B);
+        s.reg = { pk, ask: String(w), v, q, nrt: a.nrt, nmz: a.nmz, rt0: a.rt0, rt1: a.rt1, mz0: a.mz0, mz1: a.mz1, dmz: a.dmz, off: MAPREND.image(q, a.nrt, a.nmz, tab) };
         draw(p);
       } catch (e) { /* keep the stretched whole map */ }
     }, quiet());
     // meanwhile a coarser region that covers the view is better than the stretched map
-    return !!(R && R.pk === pk && R.off && R.rt0 <= x0 + 1e-9 && R.rt1 >= x1 - 1e-9 && R.mz0 <= y0 + 1e-9 && R.mz1 >= y1 - 1e-9) && put(R);
+    return R && R.pk === pk && R.off && R.rt0 <= x0 + 1e-9 && R.rt1 >= x1 - 1e-9 && R.mz0 <= y0 + 1e-9 && R.mz1 >= y1 - 1e-9 ? put(R, R) : whole();
   }
   // «Liscia» (the default) or «Dettaglio»: only how the zoomed region is drawn; the values the sight and the XIC read are the ones of the matrix
   const liscia = () => PREF.rend !== "detail", HR_FWHM_PPM = 15, LR_FWHM = 0.7, FWHM = 2.3548;
@@ -162,17 +166,6 @@ window.MAPPA = (() => {
   function splatOf(/** @type {Record<string, any>} */ A, /** @type {ArrayLike<number>} */ v, /** @type {Record<string, any>} */ a) {
     const hr = isHrF(E.files[A.k]), mid = (a.mz0 + a.mz1) / 2, wm = hr ? mid * HR_FWHM_PPM * 1e-6 : LR_FWHM;
     return MAPREND.splat(v, a.nrt, a.nmz, scanStep() / ((a.rt1 - a.rt0) / a.nrt), wm / FWHM / a.dmz);
-  }
-  function paint(/** @type {ArrayLike<number>} */ v, /** @type {number} */ nrt, /** @type {number} */ nmz, /** @type {{ T: (x: number) => number }} */ im, /** @type {boolean} */ diff) {
-    const off = document.createElement("canvas"); off.width = nrt; off.height = nmz;
-    const ctx = /** @type {CanvasRenderingContext2D} */ (off.getContext("2d")), d = ctx.createImageData(nrt, nmz), tab = diff ? LUT_DIV : lutSeq(mapPal());
-    // one 32-bit write per pixel, the same bytes as the table
-    const px = new Uint32Array(d.data.buffer), tab32 = new Uint32Array(tab.buffer, tab.byteOffset, 256);
-    for (let i = 0; i < nrt; i++) for (let j = 0; j < nmz; j++) {
-      const x = v[i * nmz + j], t = im.T(x), q = diff ? Math.round(127.5 + Math.sign(-x) * t * 127.5) : Math.round(t * 255);
-      px[(nmz - 1 - j) * nrt + i] = tab32[q];
-    }
-    ctx.putImageData(d, 0, 0); return off;
   }
   // the cell of the zoomed region at (rt, m/z); null outside it or without a zoom
   const cellAt = (/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) => p.zoom || p.zoomY ? MIRINO.cellOf(st(p).reg, rt, mz) : null;

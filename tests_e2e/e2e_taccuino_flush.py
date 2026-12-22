@@ -111,6 +111,77 @@ try:
             finally:
                 page.close()
         step("legacy drawing and map annotation survive edits and immediate reload", legacy_drawing)
+        def interrupted_update():
+            """The replacement worker loses its manifest during installation. Keep the current worker and notebook."""
+            import functools, json, re, threading
+            from http.server import SimpleHTTPRequestHandler
+            from servi import Server
+
+            site = ROOT / "site"
+            staged, interrupted = threading.Event(), threading.Event()
+
+            class Update(SimpleHTTPRequestHandler):
+                def log_message(self, *args):
+                    pass
+
+                def do_GET(self):
+                    if staged.is_set() and self.path == "/sw.js":
+                        # Only change the version, so the real install handler must fill a different cache.
+                        script = re.sub(rb'APPV = "\w+"', b'APPV = "interrupted"', (site / "sw.js").read_bytes())
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/javascript")
+                        self.send_header("Content-Length", str(len(script)))
+                        self.end_headers()
+                        self.wfile.write(script)
+                    elif staged.is_set() and self.path == "/static/sw-manifest.json":
+                        interrupted.set()
+                        self.send_error(503)
+                    else:
+                        super().do_GET()
+
+            with Server(("127.0.0.1", 0), functools.partial(Update, directory=str(site))) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                ctx = r.b.new_context()
+                try:
+                    page = ctx.new_page()
+                    url = f"http://127.0.0.1:{server.server_port}/"
+                    page.goto(url)
+                    page.wait_for_function("navigator.serviceWorker.controller && crossOriginIsolated", timeout=60000)
+                    page.goto(url + "?nav=cache")
+                    page.wait_for_selector("#start:not([hidden])", timeout=60000)
+                    page.evaluate("nbEnsure()")
+                    edited = {"ket": json.dumps({"root": {"nodes": [{"$ref": "mol0"}]},
+                                                 "mol0": {"type": "molecule", "atoms": [{"label": "O", "location": [0, 0, 0]}], "bonds": []}}),
+                              "mappaPunti": {"A||1": [{"rt": 1, "mz": 100, "shape": "circle", "note": "edited"}]}}
+                    staged.set()
+                    page.evaluate("""async edit => {
+                      const reg = await navigator.serviceWorker.ready;
+                      window.previousWorker = reg.active;
+                      reg.addEventListener("updatefound", () => {
+                        window.candidate = reg.installing;
+                        Object.assign(NB, edit); nbSave();
+                      }, {once: true});
+                      await reg.update();
+                    }""", edited)
+                    page.wait_for_function("window.candidate?.state === 'redundant'", timeout=60000)
+                    assert interrupted.is_set(), "the new worker never requested the manifest"
+                    assert page.evaluate("""async () => {
+                      const reg = await navigator.serviceWorker.ready;
+                      return reg.active === previousWorker && navigator.serviceWorker.controller === reg.active && !reg.waiting;
+                    }"""), "the incomplete update replaced the active worker"
+                    staged.clear()
+                    page.close()
+                    page = ctx.new_page()
+                    page.goto(url)
+                    page.wait_for_selector("#start:not([hidden])", timeout=60000)
+                    page.evaluate("nbEnsure()")
+                    assert page.evaluate("({ket: NB.ket, mappaPunti: NB.mappaPunti})") == edited
+                finally:
+                    ctx.close()
+                    server.shutdown()
+                    thread.join()
+        step("a drawing and annotation edited during a failed service worker install survive reopening", interrupted_update)
         pg.close()
 finally:
     r.close()

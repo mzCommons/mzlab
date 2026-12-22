@@ -142,3 +142,64 @@ fn an_mzxml_gz_opens_like_its_mzxml() {
     site.extend(g.finish().unwrap().0);
     assert_eq!(site, flat);
 }
+
+/// Programs that sort by intensity, or add points at the end, write m/z out of order: every spectrum opens, in ascending m/z, each point with its
+/// intensity, and none counts as damaged.
+#[cfg(feature = "tutte")]
+#[test]
+fn points_out_of_order_are_sorted_and_never_a_damaged_scan() {
+    fn turned<T: Clone>(v: &[T]) -> Vec<T> {
+        let mut v = v.to_vec();
+        v.rotate_left(1);
+        v
+    }
+    let sound = scans();
+    let mut mixed = scans();
+    for x in &mut mixed {
+        (x.mz, x.intensities) = (turned(&x.mz), turned(&x.intensities));
+    }
+    let (runs, mut runs_mixed) = (common::mzxml::run(), common::mzxml::run());
+    for x in &mut runs_mixed {
+        (x.mz, x.it) = (turned(&x.mz), turned(&x.it));
+    }
+    let xml = |r: &[common::mzxml::Sc]| common::mzxml::mzxml(r, common::mzxml::FLAT);
+    for (name, a, b) in [
+        (
+            "run.mzML.gz",
+            gz(&mzml_di(&sound, Cod::Piano, None)),
+            gz(&mzml_di(&mixed, Cod::Piano, None)),
+        ),
+        ("run.mzXML", xml(&runs), xml(&runs_mixed)),
+    ] {
+        let mut a = abre(name, a, &Limits::sito()).unwrap();
+        let mut b = abre(name, b, &Limits::sito()).unwrap();
+        for k in 0..a.samples()[0].scansioni {
+            let (x, y) = (a.scan(0, k).unwrap(), b.scan(0, k).unwrap());
+            assert_eq!((x.mz, x.intensity), (y.mz, y.intensity), "{name} {k}");
+        }
+        assert!(!b.losses(0).unwrap().partial(), "{name}");
+    }
+}
+
+/// An ion mobility frame holds the same m/z once for each mobility: such a spectrum is data, not a damaged scan.
+#[cfg(feature = "tutte")]
+#[test]
+fn an_mz_repeated_many_times_is_data() {
+    let mut scan = scans();
+    for x in &mut scan {
+        let first = x.mz[0];
+        x.mz[..20].fill(first);
+    }
+    let mut r = common::mzxml::run();
+    r[0].mz[..20].fill(100.5);
+    let xml = common::mzxml::mzxml(&r, common::mzxml::FLAT);
+    let packed = gz(&mzml_di(&scan, Cod::Piano, None));
+    for (name, b, mz) in [
+        ("run.mzML.gz", packed, &scan[0].mz),
+        ("run.mzXML", xml, &r[0].mz),
+    ] {
+        let mut l = abre(name, b, &Limits::sito()).unwrap();
+        assert_eq!(&l.scan(0, 0).unwrap().mz, mz, "{name}");
+        assert!(!l.losses(0).unwrap().partial(), "{name}");
+    }
+}

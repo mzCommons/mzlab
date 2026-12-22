@@ -20,6 +20,11 @@ pub(crate) fn lines(name: &str, n: &Note) -> Vec<String> {
             n.defect, n.floor, n.min_height, n.profile, n.scans
         ));
     }
+    if n.scans == 0 {
+        out.push(format!(
+            "warning: {name}: no MS1 scan, so no feature can come from this file (an MRM file is measured with quant targets)"
+        ));
+    }
     for e in &n.notices {
         let notice = Notice {
             key: e.key,
@@ -104,13 +109,13 @@ pub(crate) fn report(recipe: &Recipe, idxs: &[PathBuf], files: &[PathBuf], label
         };
         let note = note_of(recipe, &mut index);
         for l in lines(&name, &note) {
-            eprintln!("{l}");
+            crate::said::say(&l);
         }
         notes.push((name, note));
     }
     let names: Vec<String> = notes.iter().map(|(n, _)| n.clone()).collect();
     if let Some(h) = blank_hint(&names) {
-        eprintln!("{h}");
+        crate::said::say(&h);
     }
     let _ = std::fs::write(notes_path(&idxs[0]), notes_text(&notes));
 }
