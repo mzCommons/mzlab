@@ -60,7 +60,8 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
       <p class="intro">${I18N.t("help.header.body")}</p>
       <section>
         <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>
-        ${SITO_PUBBLICO.docs ? link("book", I18N.t("help.header.docs"), "https://mzcommons.github.io/mzlab/docs/") : ""}
+        ${SITO_PUBBLICO.docs ? link("book", I18N.t("help.header.docs"), "https://mzcommons.github.io/mzlab/docs/") +
+          link("file", I18N.t("help.header.mrmGuide"), repo + "/blob/main/docs/users/tutorial-mrm.md") : ""}
         <details class="hp-contact"><summary class="ir">${ico("chat")}${I18N.t("help.header.contact")}${ico("down")}</summary>
           <div class="answers">
             ${link("chat", I18N.t("help.header.community"), repo+"/discussions", I18N.t("help.header.public"))}
@@ -108,6 +109,15 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     } catch (_) { /* The reference remains selectable if clipboard access is blocked. */ }
   });
   document.addEventListener("click", e => {
+    const docs = /** @type {Element} */ (e.target).closest("#docslink, a[data-docs]");
+    if (docs instanceof HTMLAnchorElement && SITO_PUBBLICO.docs && !window.MZLAB_DESKTOP &&
+        !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      const opener = pop.contains(docs) && cur ? cur : docs;
+      close();
+      import("./docs-panel.js").then(m => m.openManual(opener)).catch(() => location.assign(docs.href));
+      return;
+    }
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-help]"));
     if (!b) {
       const target = /** @type {Element} */ (e.target);

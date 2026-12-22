@@ -46,21 +46,21 @@ const DISP = (() => {
   register("chrom", { id: "norm100", label: "disp.norm100", title: "disp.norm100.title", kind: "check", get: p => !!p.norm100, set: (p, v) => { p.norm100 = !!v; redraw(p); } });
 
   register("chrom", { id: "etpk", label: "ctx.chrom.etpk", title: "ctx.chrom.etpk.aria", kind: "check", when: p => !isAnalog(p.kind) && !!window.ETPK, get: p => ETPK.on(p, p._a && p._a.sr ? p._a.sr.length : 1), set: (p, v) => { p.etpk = !!v; redraw(p); } });
-  // ---- PDA in series before the mass spectrometer: the delay is measured by the server (cross-correlation of PDA and TIC of the file) and can be corrected by hand;
-  // «Allinea DAD e massa» only moves the time axis of the PDA trace on the screen (data and results stay as they are)
+  // ---- PDA in series before the mass spectrometer: the engine measures the delay, the user can correct it; «Align DAD and mass» only moves the optical traces on the screen
   const pdel = new Map();
   const dfile = p => (typeof shownFor === "function" ? shownFor(p).find(f => f.pda) : null) || null;
   function measured(p) {
     const f = dfile(p); if (!f) return null;
-    if (!pdel.has(f.k)) { pdel.set(f.k, null); J(`api/delay?k=${f.k}`).then(j => { pdel.set(f.k, j.delay || false); if (window.BANCO) BANCO.renderInfo(); if (p.pdaAlign) draw(p); }).catch(() => pdel.set(f.k, false)); }
+    if (!pdel.has(f.k)) { pdel.set(f.k, null); J(`api/delay?k=${f.k}`).then(j => { pdel.set(f.k, j.delay || false); if (window.BANCO) BANCO.renderInfo(); if (p.el) ctl(p); if (p.pdaAlign) draw(p); }).catch(() => pdel.set(f.k, false)); }
     return pdel.get(f.k) || null;
   }
-  const pdaShift = p => { if (!p.pdaAlign || p.kind !== "pda" && !ESP.mrm(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
-  register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: p => p.kind === "pda" && !!dfile(p),
+  const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || isAnalog(p.kind) && shownFor(p).some(f => (analogOf(f, p.kind) || {}).kind === "pda"), pdaHere = p => !!dfile(p) && optical(p);   // the DAD, a UV channel, an MRM panel with a DAD, the TWC on the right axis
+  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
+  register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: pdaHere,
     get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; },
     set: (p, v) => { const n = numIt(v); p.pdaDelay = isFinite(n) ? clamp(n, -2, 2) : null; redraw(p); },
     note: p => { const m = measured(p); return m ? t("disp.pdaDelay.found", { delay: m.delay.toFixed(2), n: m.peaks, corr: m.corr.toFixed(2) }) : t("disp.pdaDelay.none"); } });
-  register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: p => p.kind === "pda" && !!dfile(p), get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; redraw(p); } });
+  register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: pdaHere, get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; redraw(p); } });
   // ---- gradient over the chromatogram: the delay at the column is typed by the student (the program does not estimate the dwell volume)
   register("chrom", { id: "grad", label: "ctx.chrom.grad", title: "ctx.chrom.grad.aria", kind: "check", when: p => window.GRADIENTE && GRADIENTE.have(p), get: p => p.overlay === "grad", set: (p, v) => { p.overlay = v ? "grad" : null; redraw(p); } });
   register("chrom", { id: "gdelay", label: "disp.gdelay", title: "disp.gdelay.title", kind: "number", min: 0, max: 10, step: 0.1, when: p => p.overlay === "grad", get: p => p.gdelay || 0,
@@ -122,7 +122,7 @@ const DISP = (() => {
     if (window.BARRA) BARRA.setTab("disp");
     if (window.BANCO) BANCO.renderInfo();
   }
-  return { register, panel, open, items, typeOf, pdaShift, pdaHere: p => !!dfile(p), pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
+  return { register, panel, open, items, typeOf, pdaShift, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
 })();
 window.DISP = DISP;
 

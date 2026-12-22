@@ -13,7 +13,7 @@ import tempfile
 
 COMPLETED = {"preview", "tic_only", "indexed_only"}
 
-# Only the application's validated product gets #scanprov-ms2. A worker reply alone is not a draw.
+# Only the application's validated product gets a panel. A worker reply alone is not a draw.
 WATCH = """({selector, cursor}) => {
   const t = window.__t = {};
   document.querySelector(selector).addEventListener('change', () => {
@@ -30,7 +30,7 @@ WATCH = """({selector, cursor}) => {
       const idle = !UPBUSY && !OPENNOW.busy() && !PROGRESSO.busy();
       t.loadedWithoutSession = !S.sess && idle && states.length > 0 && states.every(s => s === "done");
       if (!S.sess && p) {
-        const s = p._a?.sr?.[0], cv = document.querySelector('#scanprov canvas');
+        const s = p._a?.sr?.[0], [, sp, s2] = tp.panels().filter(q => q.type !== 'xic'), cv = sp?._a?.data?.length ? sp.cv : null;
         if (visible(p.cv) && s?.x.length && s.y?.length === s.x.length) {
           if (!tic) {
             tic = p.cv;
@@ -43,7 +43,7 @@ WATCH = """({selector, cursor}) => {
         if (h?.level === 1 && h.n > 0 && visible(cv)) {
           if (!survey) { t.scan = now; t.scanK = h.k; t.scanN = h.n; }
           survey = cv;
-          const child = document.querySelector('#scanprov-ms2 canvas');
+          const child = s2?._a?.data?.length ? s2.cv : null;
           if (visible(child) && t.asked == null) { product = child; t.child ??= now; }
           if (t.asked != null && h.k !== t.scanK && h.rt === target) t.click ??= now - t.asked;
           if (cursor && tic === p.cv && t.asked == null && s?.x.length > 1) {
@@ -51,8 +51,8 @@ WATCH = """({selector, cursor}) => {
             target = third !== h.rt ? third : s.x.find(x => x !== h.rt);
             if (Number.isFinite(target)) {
               t.asked = now;
-              p.cur = target;
-              p.el.dispatchEvent(new Event('keyup'));
+              const r = p.cv.getBoundingClientRect(), at = {bubbles: true, button: 0, clientX: r.left + p._a.X(target), clientY: r.top + r.height / 2};
+              for (const type of ['mousedown', 'mouseup']) p.cv.dispatchEvent(new MouseEvent(type, at));
             }
           }
         }
