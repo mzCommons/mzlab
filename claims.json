@@ -105,23 +105,6 @@
     ],
     "seen": 1797886224
   },
-  "FLOW-NAMES-CASE": {
-    "branch": "claude/flow-names-case",
-    "checkout": "e492b32996354781815f68fa236b9d6d",
-    "created": 1797899686,
-    "expires": 1797921286,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/tests/data/flow_compare_cases.json",
-      "crates/mzlab-core/src/flow/check_names.rs",
-      "crates/mzlab-core/src/flow/parse_tests.rs",
-      "crates/mzlab-core/src/flow/run_sched.rs",
-      "docs/agenti/rust-step.md",
-      "flow/lazy/flow-check.js"
-    ],
-    "seen": 1797899686
-  },
   "LIB-SOURCE-AUDIT": {
     "branch": "codex/lib-source-audit",
     "checkout": "4609626c173c4d9b8207e467f645964e",
