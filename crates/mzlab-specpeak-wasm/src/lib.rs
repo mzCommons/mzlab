@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of `api/specpeak` and `api/specions` (`mzlab_core::specpeak`, `docs/agenti/data-channels.md`): the apex of a product-ion chromatogram, the window of `factor` x
+//! wasm-bindgen bridge of `api/specpeak` (`mzlab_core::specpeak`, `docs/agenti/data-channels.md`): the apex of a product-ion chromatogram, the window of `factor` x
 //! FWHM, the two background sides and the background-subtracted spectrum, from the `.mzidx` of a sample (the bytes of `mzlab-cli spectrum get --peak auto`). A `.wasm`
 //! of its own so that `rawxic` keeps its size; fetched by the worker of the engine on the first request (`load("specpeak")` of `mzlab/web/rust-raw.js`). Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]
@@ -11,7 +11,7 @@ use mzlab_core::routes_held::Held;
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "specpeak/2";
+const BRIDGE: &str = "specpeak/1";
 
 fn error_json(e: &mzlab_core::Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -104,17 +104,4 @@ pub fn spec_peak(
     key: Option<String>,
 ) -> Result<String, JsValue> {
     answer(size, read, pol, query, key, Routes::spec_peak_route)
-}
-
-/// `api/specions?[rt0=A&rt1=B][&level=..&precursor=..&scans=..&min_rel=..]` (`Routes::spec_ions_route`, the answer of `mzlab-cli spectrum ions`: a row per ion
-/// of the mean spectrum), asked as `spec_peak`. It shares the cells and the reader with it, so it lives in the same module.
-#[wasm_bindgen]
-pub fn spec_ions(
-    size: f64,
-    read: Function,
-    pol: i32,
-    query: &str,
-    key: Option<String>,
-) -> Result<String, JsValue> {
-    answer(size, read, pol, query, key, Routes::spec_ions_route)
 }
