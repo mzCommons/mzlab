@@ -27,6 +27,7 @@ The input can be mzML or any other single file mzLab reads (`.raw`, `.wiff`, `.m
 ## Next steps
 
 - `mzlab-cli table compare` and `table kinetics` work on one or more feature tables.
+- `mzlab-cli table mobility TABLE.mzfeat FILE... --format csv` adds the ion mobility and the CCS of every row (timsTOF, or an mzML with mobility values).
 - `mzlab-cli quant union` joins the tables of several series into one target list for `quant targets`.
 - `mzlab-cli estimate` proposes parameters from the files.
 
