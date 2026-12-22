@@ -22,6 +22,7 @@
   },
   "FLOW-ATTRIB-RIVALS": {
     "branch": "claude/flow-attrib-rivals-3",
+    "checkout": "98cf91a7ca684051922c7d694edf6090",
     "created": 1797922624,
     "expires": 1797944224,
     "lease": 21600,
