@@ -12,24 +12,6 @@
     ],
     "seen": 1797892580
   },
-  "CLI-CATALOG-SLIM": {
-    "branch": "claude/cli-catalog-shorten",
-    "checkout": "4365291f455d44368764976e396f9c53",
-    "created": 1797890993,
-    "expires": 1797905393,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog",
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/catalog_restore_tests.rs",
-      "crates/mzlab-cli/src/cmd/db.rs",
-      "docs/agenti/cli-catalog.md",
-      "docs/agenti/serve.md",
-      "docs/schemi/commands-2.json"
-    ],
-    "seen": 1797890993
-  },
   "ENGINE-SPECTRUM-NO-POOL": {
     "branch": "claude/spectrum-no-pool",
     "checkout": "937a195cbb4645c187c9ca51b63e07fa",
