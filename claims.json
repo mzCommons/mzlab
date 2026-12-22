@@ -1,36 +1,4 @@
 {
-  "BUG-HUNT-REST-CLI-FEAT": {
-    "branch": "claude/project-thread-bkluc7",
-    "checkout": "e00ef6e97586454282094f7ad57542a8",
-    "created": 1797931055,
-    "expires": 1797945455,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/mcp/schema.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_schema.rs",
-      "crates/mzlab-cli/src/flow_align_join_tests.rs",
-      "crates/mzlab-cli/src/flow_cell_snr_tests.rs",
-      "crates/mzlab-cli/src/quant_ion_ratio_cmd.rs",
-      "crates/mzlab-cli/src/quant_ion_ratio_cmd_tests.rs",
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-feat/src/centwave/tests.rs",
-      "crates/mzlab-feat/src/gapfill.rs",
-      "crates/mzlab-feat/src/gapfill/own.rs",
-      "crates/mzlab-feat/src/lrscreen_offset.rs",
-      "crates/mzlab-feat/src/recipe.rs",
-      "crates/mzlab-feat/src/rowmeta.rs",
-      "crates/mzlab-feat/src/untargeted/flow_align.rs",
-      "crates/mzlab-feat/src/untargeted/gapfill.rs",
-      "crates/mzlab-feat/tests/rowmeta.rs",
-      "crates/mzlab-feat/tests/slabs_modes.rs",
-      "docs/agenti/flow-mzmine.md",
-      "docs/manual/cli/ref-quant.md"
-    ],
-    "seen": 1797931055
-  },
   "INT-FEATURE-AREAS": {
     "branch": "claude/feature-areas-6618",
     "checkout": "585074ae13a64702918bd1d9fc96f63b",
