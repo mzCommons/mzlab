@@ -409,5 +409,20 @@
       "vendor/opentfraw/src/scan_event.rs"
     ],
     "seen": 1797944316
+  },
+  "WIFF-SCIEX-OS-MODEL": {
+    "branch": "claude/project-thread-aictla",
+    "created": 1797944867,
+    "expires": 1797973667,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_wiff.rs",
+      "crates/mzlab-core/src/method_wiff/tests.rs",
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "docs/agenti/wiff.md"
+    ],
+    "seen": 1797944867
   }
 }
