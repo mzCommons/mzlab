@@ -200,7 +200,7 @@ impl Wiff {
 /// Every accession and name is a term of the PSI-MS CV v4.2.6 kept in `data/psims-cv.json`. Longer keys come first (`contains` takes the first hit).
 /// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as a userParam (`instrument_terms`), never as a made-up accession.
 fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
-    const MODELS: [(&str, &str, &str); 21] = [
+    const MODELS: [(&str, &str, &str); 22] = [
         ("qtrap6500+", "MS:1002582", "QTRAP 6500+"),
         ("qtrap6500", "MS:1002581", "QTRAP 6500"),
         ("qtrap5500", "MS:1000931", "QTRAP 5500"),
@@ -221,6 +221,7 @@ fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
         ("triplequad6500+", "MS:1002595", "Triple Quad 6500+"),
         ("triplequad6500", "MS:1002594", "Triple Quad 6500"),
         ("triplequad7500", "MS:1003144", "Triple Quad 7500"),
+        ("sciex7500+", "MS:1003445", "SCIEX 7500+"),
         ("qstarpulsar", "MS:1000656", "QSTAR Pulsar"),
         ("tripletof5600", "MS:1000932", "TripleTOF 5600"),
         ("tripletof6600", "MS:1002533", "TripleTOF 6600"),
@@ -286,6 +287,9 @@ mod tests {
             ("Triple Quad 6500+", "MS:1002595", "Triple Quad 6500+"),
             ("API 5000", "MS:1000654", "API 5000"),
             ("API 3200", "MS:1000653", "API 3200"),
+            // as SCIEX OS writes them
+            ("SCIEX QTRAP 5500", "MS:1000931", "QTRAP 5500"),
+            ("ZenoTOF 7600 System", "MS:1003293", "ZenoTOF 7600"),
         ] {
             let h = header_of(log);
             assert_eq!(h.instrument, Some((acc.into(), name.into())), "{log}");
@@ -324,6 +328,7 @@ mod tests {
             ("Triple Quad 6500", "MS:1002594"),
             ("Triple Quad 6500+", "MS:1002595"),
             ("Triple Quad 7500", "MS:1003144"),
+            ("SCIEX 7500+", "MS:1003445"),
             ("Triple Quad 3500", "MS:1002591"),
             ("API 5000", "MS:1000654"),
             ("API 3200", "MS:1000653"),
@@ -341,7 +346,7 @@ mod tests {
     #[test]
     fn a_model_without_a_term_is_not_given_one() {
         assert_eq!(instrument_cv("qtrap7500"), None);
-        assert_eq!(instrument_cv("sciex7500+"), None);
+        assert_eq!(instrument_cv("x500qtof"), None);
     }
 }
 
