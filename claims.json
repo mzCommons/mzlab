@@ -85,6 +85,7 @@
   },
   "TABLET-ROTATE-HEIGHTS": {
     "branch": "claude/tablet-rotate-heights",
+    "checkout": "ebca545211f4435c9dae0f473e574c58",
     "created": 1797931489,
     "expires": 1797960289,
     "lease": 28800,
