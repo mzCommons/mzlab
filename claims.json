@@ -71,24 +71,6 @@
     ],
     "seen": 1797909103
   },
-  "FLOW-BUTTON": {
-    "branch": "codex/flow-button",
-    "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
-    "created": 1797908439,
-    "expires": 1797994839,
-    "lease": 86400,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "docs/agenti/index/flow-button.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button.js",
-      "mzlab/web/lang/en/flow-button.js",
-      "tests_e2e/e2e_flow_button.py"
-    ],
-    "seen": 1797908439
-  },
   "FLOW-QTOF-LEVELS": {
     "branch": "claude/project-thread-3ogvhh",
     "checkout": "bbe0d93022e64289b824951edf4b9b6f",
