@@ -8,6 +8,12 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
+// Node cancels the body of a Response when that Response is collected, even if another one now owns the stream (`new Response(res.body)`, as in sw.js):
+// "Body has already been read" at random. A browser never shows a collection, so every Response made here is kept alive.
+const alive = [], { clone } = Response.prototype;
+Response.prototype.clone = function () { const c = clone.call(this); alive.push(c); return c; };
+globalThis.Response = class extends Response { constructor(...a) { super(...a); alive.push(this); } };
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = fs.readFileSync(path.join(root, "mzlab/web/sw.js"), "utf8").replace("__APP__", "abc").replace("__BIG__", "v-1");
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
@@ -53,6 +59,7 @@ function mondo(net = { ...FILES }, man = manifest()) {
     const res = await out;
     // the store of a miss runs after the answer (waitUntil): settled here so the next request sees it (the fill waits for a timer the mock never fires)
     await Promise.all(later.map(x => Promise.race([x, new Promise(r => setTimeout(r, 20))])));
+    if (globalThis.gc) { gc(); await new Promise(r => setTimeout(r, 0)); }      // the pytest run passes --expose-gc: a body lost to the collector shows every time
     assert.equal(res.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
     assert.equal(res.headers.get("Cache-Control"), "no-cache", "the browser must ask the worker every time");
     return res;

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_sw_cache_first_by_version():
-    r = subprocess.run(["node", str(ROOT / "tests" / "sw_cache_node.mjs")], capture_output=True, text=True, check=False)
+    r = subprocess.run(["node", "--expose-gc", str(ROOT / "tests" / "sw_cache_node.mjs")], capture_output=True, text=True, check=False)
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
 
 
