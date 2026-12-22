@@ -377,7 +377,7 @@ impl Reader for MzdataReader {
         h.extra_software = c
             .software
             .iter()
-            .map(|(n, v)| ("MS:1000531".to_string(), n.clone(), v.clone()))
+            .map(|(n, v)| ("MS:1000799".to_string(), n.clone(), v.clone()))
             .collect();
         h.run_params.push((method::USERPARAM.to_string(), doc));
         Ok(Some(h))
