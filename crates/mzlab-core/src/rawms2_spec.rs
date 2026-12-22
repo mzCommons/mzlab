@@ -1,6 +1,6 @@
 //! `raw ms2 spectrum` (`rawms2`): the precursor asked is matched to one group of product-ion scans, and only those scans are read.
 //! The spectrum is the mean per bin over the group's scans (nothing subtracted), each bin with its loss from the precursor named from `rawloss`; its
-//! `sum_evidence` is the evidence of `spectrum get --sum` (`specsum`) for the same window and precursor. The XIC is in `rawms2_xic.rs`.
+//! `sum_evidence` is the evidence of `spectrum get --sum` (`specsum`) for the same window and precursor. The XIC is in `rawms2/xic.rs`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

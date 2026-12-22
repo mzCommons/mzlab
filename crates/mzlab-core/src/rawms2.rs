@@ -1,6 +1,8 @@
 //! `raw ms2` (`/api/rawms2`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, what is the mean product spectrum of one, and does a product
-//! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` (`rawms2_spec.rs`) and `op=xic` (`rawms2_xic.rs`) read only the
+//! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` (`rawms2_spec.rs`) and `op=xic` (`rawms2/xic.rs`) read only the
 //! scans of one group. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawms2`) answer through here, so the bytes are one.
+
+mod xic;
 
 use crate::channels::Famiglia;
 use crate::error::{Error, Result};
