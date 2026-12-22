@@ -166,18 +166,6 @@
     ],
     "seen": 1797934032
   },
-  "FLOW-RPT-05": {
-    "branch": "codex/flow-rpt-coverage",
-    "checkout": "54c51dd101a947b9b73fc92bbe104b98",
-    "created": 1797936496,
-    "expires": 1797950896,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/flow_reports/coverage.rs"
-    ],
-    "seen": 1797936496
-  },
   "FLOW-RPT-AUDIT": {
     "branch": "codex/flow-rpt-audit",
     "checkout": "9479fe7064eb4c848c8b520afdf54eb7",
