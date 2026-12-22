@@ -88,6 +88,20 @@
     ],
     "seen": 1797973773
   },
+  "FLOW-RETURN-MZ": {
+    "branch": "claude/flow-return-mz",
+    "created": 1797976009,
+    "expires": 1797997609,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attrib/returned.rs",
+      "crates/mzlab-feat/src/attrib/route.rs",
+      "crates/mzlab-feat/tests/attrib.rs",
+      "docs/agenti/attrib.md"
+    ],
+    "seen": 1797976009
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-auto-why-1797941605",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
