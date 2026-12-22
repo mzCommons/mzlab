@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
-use super::{asked, scan_index, At};
+use super::{asked, At};
 use crate::extract::{self, Parsed};
 use crate::Outcome;
 
@@ -81,7 +81,7 @@ fn params(p: &Parsed) -> std::result::Result<String, String> {
 /// The spectrum document of the scan asked for: the route's peaks and what the scan record says about the precursor, time, energy and activation.
 pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result<String> {
     let a = asked(s, at, Some(level), None)?;
-    let i = scan_index(s, at, a.level, None)?.ok_or_else(|| Error::new("err.scan.none"))?;
+    let i = a.sid.ok_or_else(|| Error::new("err.scan.none"))?;
     // a high-resolution file is read by `/api/scan` (its own centroids and precursor); the index alone answers the low-resolution routes
     let q = super::query(&a.pairs);
     let (text, hr) = match s.routes.handle("/api/spectrum", &q)? {
