@@ -1,29 +1,4 @@
 {
-  "APP-MAC-ABORT": {
-    "branch": "claude/mac-start-abort",
-    "checkout": "03c5e620f847484585b307559d1daacb",
-    "created": 1797930602,
-    "expires": 1797945002,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "Cargo.toml",
-      "crates/mzlab-desktop/src/conv_queue.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/panic_exit.rs",
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/selfupdate_pending.rs",
-      "crates/mzlab-desktop/src/selfupdate_pending_tests.rs",
-      "crates/mzlab-desktop/src/selfupdate_quit.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "crates/mzlab-desktop/tests/panic_exit.rs",
-      "docs/agenti/rust.md",
-      "tests/test_desktop_panic_profile.py"
-    ],
-    "seen": 1797930602
-  },
   "BARRA-FIT-FLAKE": {
     "branch": "claude/barra-fit-820-1797928345",
     "checkout": "b7102c5af6f246dbafffd6b05a8befe5",
