@@ -4,7 +4,7 @@
 use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 
-use super::smiles::{normal_valence, RawAtom};
+use super::smiles::RawAtom;
 
 /// The atoms of the atom block and the valence each line states (None: left to the rules). `column`: the charge of the atom line
 /// counts, which it does only in a file with no `M  CHG` line (as in `mzlab-mol`).
@@ -16,7 +16,7 @@ pub(super) fn atom_block(lines: &[&str], column: bool) -> Result<(Vec<RawAtom>, 
             .get(31..34)
             .ok_or_else(|| Error::new("error.grafo.molfile"))?;
         let el = el.trim().to_string();
-        if elements::mass_of(&el).is_none() || normal_valence(&el).is_none() {
+        if elements::nuclide(&el, None).is_none() {
             return Err(Error::new("error.grafo.element").with("element", &el));
         }
         let charge = match num(l, 36, 39) {

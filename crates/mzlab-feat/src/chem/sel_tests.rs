@@ -355,3 +355,58 @@ fn the_aromatic_hydrogen_that_the_file_states_is_counted() {
     assert_eq!(v["label"]["text"], "C4H5N");
     assert_eq!(v["label"]["unpaired"], 0);
 }
+
+/// Every element of a drawing answers, not only the organic subset the fragment graph grew up with: a silane, a boronic acid, a selenide,
+/// an arsenic acid, a deuterated alcohol and a salt. The hydrogens follow the valence rules where the element has them, and an element
+/// without rules (a metal) simply carries none. Only a symbol that is no element at all is refused.
+#[test]
+fn a_drawing_with_any_element_still_gets_its_numbers() {
+    let cases: [(&[&str], &[(usize, usize, u8)], &str, f64); 6] = [
+        (
+            &["Si", "C", "C", "C", "C"],
+            &[(1, 2, 1), (1, 3, 1), (1, 4, 1), (1, 5, 1)],
+            "C4H12Si",
+            88.070827,
+        ),
+        (
+            &["B", "O", "O"],
+            &[(1, 2, 1), (1, 3, 1)],
+            "H3BO2",
+            46.022610,
+        ),
+        (
+            &["Se", "C", "C"],
+            &[(1, 2, 1), (1, 3, 1)],
+            "C2H6Se",
+            109.963472,
+        ),
+        (
+            &["As", "O", "O", "O", "C"],
+            &[(1, 2, 2), (1, 3, 1), (1, 4, 1), (1, 5, 1)],
+            "CH5AsO3",
+            139.945465,
+        ),
+        (&["O", "D"], &[(1, 2, 1)], "HDO", 19.016841),
+        (&["Zn"], &[], "Zn", 63.929147),
+    ];
+    for (els, bonds, formula, mass) in cases {
+        let v = sel(&mf(els, bonds, &[]), false);
+        assert_eq!(v["label"]["formula"], formula, "{els:?}");
+        let m = v["label"]["mass"].as_f64().unwrap_or_default();
+        assert!((m - mass).abs() < 1e-5, "{els:?}: {m}");
+    }
+    // sodium chloride as the page draws it: two pieces, no hydrogen on either ion
+    let salt = sel(
+        &mf(&["Na", "Cl"], &[], &["M  CHG  2   1   1   2  -1"]),
+        false,
+    );
+    assert_eq!(salt["label"]["formula"], "ClNa");
+    assert_eq!(salt["pieces"], 2);
+    // a symbol that is no element is still refused
+    let req = serde_json::json!({ "molfile": mf(&["Qq"], &[], &[]) }).to_string();
+    assert_eq!(
+        sel_json(&req).unwrap_err().key,
+        "error.grafo.element",
+        "a symbol that is no element"
+    );
+}
