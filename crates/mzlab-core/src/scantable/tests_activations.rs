@@ -60,3 +60,21 @@ fn an_accession_that_only_starts_like_a_term_is_not_that_term() {
     );
     assert_eq!(act(&wrapped("<activation></activation>")), None);
 }
+
+/// OpenMS writes the collision energy of a precursor as a userParam; the term of the CV wins over it.
+#[test]
+fn a_collision_energy_in_a_user_param_is_read() {
+    let user = "<userParam name=\"collision energy\" type=\"xsd:string\" value=\"31\"/>";
+    let term = "<cvParam accession=\"MS:1000045\" name=\"collision energy\" value=\"27\"/>";
+    let energy = |inner: &str| {
+        let xml = wrapped(&format!("<activation>{inner}</activation>"));
+        crate::spechead::parse(&xml, &Default::default())
+            .unwrap_or_default()
+            .precursors
+            .first()
+            .and_then(crate::spechead::Stage::energy)
+    };
+    assert_eq!(energy(user), Some(31.0));
+    assert_eq!(energy(&format!("{user}{term}")), Some(27.0));
+    assert_eq!(energy(&user.replace("31", "high")), None);
+}

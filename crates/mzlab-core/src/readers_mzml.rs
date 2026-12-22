@@ -45,10 +45,12 @@ pub(crate) fn shown_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
 
 /// The header the scan table reads (`Lettore::table_header`).
 pub(crate) fn table_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
-    Ok(match l.table_header(c)? {
+    let mut h = match l.table_header(c)? {
         Some(h) => h,
         None => simple(l, c),
-    })
+    };
+    crate::scantable::reader_names_it(l, c, &mut h)?;
+    Ok(h)
 }
 
 /// Which points of a scan the file gets.
@@ -176,8 +178,8 @@ fn scansione_di(
     }
 }
 
-/// The optical matrix of sample `c` when `opz.dad` asks for it (in the browser only the `sciex` readers module writes it; the engine has none).
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+/// The optical matrix of sample `c` when `opz.dad` asks for it (in the browser only the readers modules with `uv-out` write it; the engine has none).
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 fn dad_di(opz: Options, l: &mut dyn Reader, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
     if opz.dad {
         l.dad_data(c)
@@ -186,13 +188,13 @@ fn dad_di(opz: Options, l: &mut dyn Reader, c: usize) -> Result<Option<crate::wi
     }
 }
 
-#[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+#[cfg(all(target_family = "wasm", not(feature = "uv-out")))]
 fn dad_di(_: Options, _: &mut dyn Reader, _: usize) -> Result<Option<crate::wiff::dad::DadData>> {
     Ok(None)
 }
 
 /// The rows of the optical matrix as `MS:1000804` spectra, after the scans.
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 fn uv_spettri<W: Write>(
     w: &mut MzmlWriter<W>,
     dad: Option<&crate::wiff::dad::DadData>,
@@ -207,7 +209,7 @@ fn uv_spettri<W: Write>(
     Ok(())
 }
 
-#[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+#[cfg(all(target_family = "wasm", not(feature = "uv-out")))]
 fn uv_spettri<W: Write>(
     _: &mut MzmlWriter<W>,
     _: Option<&crate::wiff::dad::DadData>,

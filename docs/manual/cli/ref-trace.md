@@ -51,7 +51,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--mz` | string | m/z |
 | `--sweep` | string | --tol is STEP/2 |
 | `--ppm` | string | ppm |
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--tol` | string | 10ppm or 0.2da |
 | `--smooth` | string | points |
 | `--rt` | string | min: A,B or A |
@@ -92,7 +92,7 @@ mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
-| `--blank` | path | blank columns/trace |
+| `--blank` | path | blank |
 | `--blank-sample` | string | blank's sample |
 | `--out` | path | output file |
 

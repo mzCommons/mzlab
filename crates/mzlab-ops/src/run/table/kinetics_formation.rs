@@ -91,5 +91,9 @@ pub(super) fn formation_json(
         .n("spearman_time", wspearman(&d.t, &d.y, None))
         .b("reliable", reliable)
         .done();
-    (o, if reliable { vec![] } else { vec!["fewPoints"] })
+    let flags = [
+        (!reliable, "fewPoints"),
+        (o.get("t_zero").is_some(), "lateStart"),
+    ];
+    (o, flags.iter().filter(|c| c.0).map(|c| c.1).collect())
 }

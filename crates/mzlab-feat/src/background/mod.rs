@@ -326,7 +326,7 @@ pub fn background_text_ms2(
     let ions = ions(&doc, &p)?;
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
     let unit = is_unit_text(recipe);
-    let mut unmatched = 0;
+    let (mut unmatched, mut by_name) = (0, 0);
     let mut files: Vec<usize> = (0..t.n_files).collect();
     let blank = if samples.is_empty() {
         None
@@ -337,6 +337,7 @@ pub fn background_text_ms2(
         }
         let (blank, sample, unknown) = roles(samples, &inputs)?;
         unmatched = unknown;
+        by_name = crate::blank_fold::by_name(samples, &inputs)?;
         files.clone_from(&sample);
         (!blank.is_empty()).then(|| BlankCheck::new(blank, sample))
     };
@@ -371,6 +372,7 @@ pub fn background_text_ms2(
             constant: constant.is_some(),
             levels: !levels.is_empty(),
             unmatched,
+            by_name,
             skipped: skipped_lists(&doc, &p),
             ms2: ms2.is_some(),
         },

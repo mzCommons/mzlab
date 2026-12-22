@@ -6,6 +6,7 @@
 mod aes;
 pub mod alpb;
 mod basis;
+mod map;
 mod sasa;
 mod scc;
 mod water;
@@ -16,6 +17,7 @@ use sci_form_qm::xtb::d4::D4Model;
 use sci_form_qm::xtb::gfn2_params;
 
 pub use basis::{ANGSTROM_TO_BOHR, EV_PER_HARTREE};
+pub use map::Grid;
 pub use scc::MAX_ITER;
 
 /// Elements with every parameter here (the 3D gate accepts the same): any other one is refused, never computed with a generic radius.

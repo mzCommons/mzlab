@@ -112,11 +112,12 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     if (e.g) during("undo", () => { while (stack.undo(x => x.g === e.g, restore)); });
     taken(e); say(T("history.undone", { what: label(e) })); sync(); return true;
   }
-  /** The undo of a removal is done: its timer stops and the copy in the store is not freed. @param {any} e */
-  function taken(e) { if (e.kind !== "removed") return; e.expires = null; if (e.close) e.close(); }
+  /** The undo of a removal is done: its timer stops and the copy in the store is not freed (`expires` stays: a redo removes the file again). @param {any} e */
+  function taken(e) { if (e.kind === "removed" && e.close) e.close(); }
   /** A removal has no visible notice (the undo/redo buttons and Ctrl+Z are enough): it is announced to screen readers, and when it keeps something to free (`expires`) the removal becomes final after 6 s: the entry leaves the stack and `expires` frees what it kept. @param {any} e */
-  function notice(e) {
-    say(T("history.removed", { what: e.what }));
+  function notice(e) { say(T("history.removed", { what: e.what })); arm(e); }
+  /** Starts the 6 s after which a removal is final. @param {any} e */
+  function arm(e) {
     if (!e.expires) return;
     const t = setTimeout(() => { e.close = null; const f = e.expires; e.expires = null; if (f) { stack.drop(e); sync(); f(); } }, 6000);
     e.close = () => { clearTimeout(t); e.close = null; };
@@ -140,7 +141,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     const e = during("redo", () => stack.redo(visible, restore));
     if (!e) { say(T("history.nothingToRedo")); return false; }
     if (e.g) during("redo", () => { while (stack.redo(x => x.g === e.g, restore)); });
-    say(T("history.redone", { what: label(e) })); sync(); return true;
+    arm(e); say(T("history.redone", { what: label(e) })); sync(); return true;
   }
   // a closed panel stays in its steps as its id only: the panel itself (DOM, map image, traces) would live as long as the stack
   document.addEventListener("stato:cambiato", ev => { const d = /** @type {CustomEvent} */ (ev).detail; if (d.motivo === "close") stack.v.concat(stack.r).forEach(e => { if (e.p && !e.p.global && e.p.id === d.pannello) e.p = { id: d.pannello }; }); });
