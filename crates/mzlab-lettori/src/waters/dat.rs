@@ -105,7 +105,7 @@ fn mz_d(u: u32) -> Result<f64> {
 }
 
 /// m/z of the 4 bytes of the encoding A (from byte 2): high nibble the exponent, then a normalised 24-bit mantissa.
-fn mz_a(r: &[u8]) -> Result<f64> {
+pub(super) fn mz_a(r: &[u8]) -> Result<f64> {
     let m = u32::from_le_bytes([r[3], r[4], r[5], 0]);
     if r[2] & 0x0F != 0 || m & 0x80_0000 == 0 {
         return Err(damage("m/z word of the 6-byte record"));
