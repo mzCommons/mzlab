@@ -384,6 +384,20 @@
     ],
     "seen": 1797904573
   },
+  "SEARCH-MOLAR-METAL": {
+    "branch": "claude/channel-polarity-metal-mass-1797905498",
+    "created": 1797905511,
+    "expires": 1797934311,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/tests.rs",
+      "crates/mzlab-core/src/search_box/calc_tests.rs",
+      "crates/mzlab-core/src/search_box/convert.rs"
+    ],
+    "seen": 1797905511
+  },
   "SEL-ELEMENTS": {
     "branch": "claude/sel-elements-6354",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
