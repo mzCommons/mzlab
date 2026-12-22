@@ -46,11 +46,6 @@ function ask(/** @type {any} */ msg, /** @type {((p: any) => void) | undefined} 
 const engineMb = () => { const b = /** @type {any} */ (window).MZLAB_RUST; return (b && (b.budgetMb || (b.choice && b.choice.mb))) || 0; };
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
 
-/** the cause key of a read report whose archive has members missing or damaged (`Losses::members`), "" for any other */
-function archiveCause(/** @type {string} */ report) {
-  try { const l = JSON.parse(report || "{}").losses; return l && l.members ? String(l.cause || "") : ""; } catch (_) { return ""; }
-}
-
 const LETTORI_MOD = {
   /** name of a converted mzML -> spectra its truncated source lacked (`toMzml`); read by `lr.js` for the row of the loading */
   missing: /** @type {Map<string, number>} */ (new Map()),
@@ -137,3 +132,8 @@ const LETTORI_MOD = {
 };
 /** @type {any} */ (window).LETTORI_MOD = LETTORI_MOD;
 export default LETTORI_MOD;
+
+/** the cause key of a read report whose archive has members missing or damaged (`Losses::members`), "" for any other */
+function archiveCause(/** @type {string} */ report) {
+  try { const l = report ? JSON.parse(report).losses : null; return l && l.members ? String(l.cause || "") : ""; } catch (_) { return ""; }
+}

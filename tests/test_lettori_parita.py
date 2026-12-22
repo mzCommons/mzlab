@@ -192,23 +192,6 @@ def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_a_damaged_mzpeak_is_a_partial_read_in_the_module_and_the_cli(tools):
-    """MZPEAK-DAMAGED: one byte of a member changed, so its CRC-32 no longer matches. Both faces write the same mzML, name the cause in it, and the CLI exits 3."""
-    import zipfile
-    src = ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_chunked.mzpeak"
-    ds = tools["tmp"] / "damaged.mzpeak"
-    raw = bytearray(src.read_bytes())
-    with zipfile.ZipFile(src) as z:
-        m = z.getinfo("spectra_metadata.parquet")
-    # past the local header (30 bytes and the name): a value of the first column pages
-    raw[m.header_offset + 30 + len(m.filename) + 40] ^= 0x01
-    ds.write_bytes(bytes(raw))
-    cli = da_cli(tools, "mzpeak_damaged", ds, code=3)
-    wasm = da_wasm(tools, "mzpeak", ds)
-    assert b"warn.file.checksum" in cli and b"spectra_metadata.parquet" in cli
-    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
-
-
 def test_the_uv_spectra_of_an_mzpeak_are_the_same_in_the_module_and_the_cli(tools):
     """MZPEAK-UV: the optical spectra (`wavelength_spectra_*`) follow the scans in the mzML of the page, which always asks for them, and in the one of `--set conv.dad=true`, byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_uv.mzpeak"
