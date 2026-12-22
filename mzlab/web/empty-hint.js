@@ -26,7 +26,7 @@ function css() {
     ".eh-box{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:6px 10px;overflow:hidden}" +
     ".eh-go{pointer-events:auto;font:inherit;font-size:calc(15px*var(--tz,1));font-weight:600;line-height:1.3;color:var(--ink);background:var(--panel);border:1.5px dashed var(--accent);border-radius:10px;padding:8px 16px;min-height:36px;max-width:100%;cursor:pointer;text-align:center}" +
     ".eh-go:hover{background:var(--sel)}.eh-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}" +
-    ".eh-go:disabled,.eh-go.eh-txt{pointer-events:none;cursor:default;border-color:transparent;background:none;color:var(--muted);font-weight:400}" +
+    ".eh-go:disabled,.eh-go.eh-txt{pointer-events:none;cursor:default;border-color:transparent;background:none;color:var(--muted);font-weight:400;opacity:1}" +
     "@media (pointer:coarse){.eh-go{min-height:44px}}" +
     "@media (forced-colors:active){.eh-ln,.eh-hd{stroke:CanvasText}.eh-go{border-color:ButtonText;background:ButtonFace;color:ButtonText}.eh-go:disabled,.eh-go.eh-txt{color:CanvasText;background:none}}";
   document.head.appendChild(s);

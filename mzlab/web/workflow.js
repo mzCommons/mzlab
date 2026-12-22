@@ -303,9 +303,9 @@ const WORKFLOW = (() => {
     const isHr = f && typeof HR !== "undefined" ? HR.isHr(f, 2) : false;
     const isLr = !isHr;
 
-    const peaks = [];
+    const peaks = [], y = d.y0 || d.y;      // y0: the intensities of the file, when the axis of the panel is in % of the base peak
     for (let i = 0; i < d.mz.length; i++) {
-      if (d.y[i] > 0) peaks.push([d.mz[i], d.y[i]]);
+      if (y[i] > 0) peaks.push([d.mz[i], y[i]]);
     }
     const row = d.sid != null ? d.sid : (p.sid != null ? p.sid : (p.si != null ? p.si : 0));      // the row of the scan table, from 0
     const sc = d.scan || {};          // a DDA panel keeps the scan record (precursor, RT, activation) in d.scan
