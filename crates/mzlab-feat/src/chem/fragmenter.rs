@@ -88,23 +88,22 @@ const LOSSES: [(&str, &[(&str, u64)]); 5] = [
 ];
 
 /// The ion forms of a piece as (form, formula, m/z, loss). `f` is the neutral piece, closed with H where the bond was cut; `cut` is false for the
-/// uncut molecule. A loss is tried when the ion holds its atoms.
+/// uncut molecule. A loss is tried when the ion holds its atoms. A piece without hydrogens has no deprotonated ion.
 fn variants(f: &Formula, pol: &str, cut: bool) -> Vec<(&'static str, String, f64, &'static str)> {
     let (f_str, mass) = (elements::fmt(f), elements::mass(f));
     let z = if pol == "POS" { 1.0 } else { -1.0 };
     let ion = mass + z * ION_H;
     let count = |e: &str| f.iter().find(|x| x.0 == e).map_or(0, |x| x.1);
-    let mut v = vec![
-        ("ion", f_str.clone(), ion, ""),
-        // one electron less (positive) or more (negative) than the neutral
-        (
-            "radical",
-            f_str.clone(),
-            mass - z * elements::ELECTRON,
-            "(radical)",
-        ),
-    ];
     let h = count("H");
+    // without a hydrogen there is nothing to deprotonate: no such ion and none of its losses
+    let has_ion = z > 0.0 || h > 0;
+    let mut v = Vec::new();
+    if has_ion {
+        v.push(("ion", f_str.clone(), ion, ""));
+    }
+    // one electron less (positive) or more (negative) than the neutral
+    let radical = mass - z * elements::ELECTRON;
+    v.push(("radical", f_str.clone(), radical, "(radical)"));
     if cut && pol == "POS" && h > 0 {
         // the bond breaks and the piece keeps the charge (R+, a benzyl cation): no hydrogen comes in its place
         let mut r = f.clone();
@@ -117,7 +116,7 @@ fn variants(f: &Formula, pol: &str, cut: bool) -> Vec<(&'static str, String, f64
     }
     // the hydrogens of the ion: one more or one less than the neutral
     let ion_h = if z > 0.0 { h + 1 } else { h.saturating_sub(1) };
-    for (name, parts) in LOSSES {
+    for (name, parts) in LOSSES.into_iter().filter(|_| has_ion) {
         let holds = |x: &(&str, u64)| x.1 <= if x.0 == "H" { ion_h } else { count(x.0) };
         if parts.iter().all(holds) {
             let lost: f64 = parts

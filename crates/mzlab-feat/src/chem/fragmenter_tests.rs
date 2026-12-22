@@ -60,4 +60,15 @@ fn a_loss_is_tried_when_the_ion_holds_its_atoms() {
     assert_eq!(names("C2H3Na", "POS"), ["ion", "radical"]);
     // HCOO- has no hydrogens for a water
     assert_eq!(names("CH2O2", "NEG"), ["ion", "radical", "-CO", "-CO2"]);
+    // no hydrogen, no deprotonated ion and none of its losses; protonation needs none
+    assert_eq!(names("CCl4", "NEG"), ["radical"]);
+    assert_eq!(names("CF2O", "NEG"), ["radical"]);
+    assert_eq!(names("CF2O", "POS"), ["ion", "radical", "-CO"]);
+}
+
+#[test]
+fn a_molecule_without_hydrogens_is_not_deprotonated() {
+    // CCl4 = 151.87541: M-. 151.87596; one hydrogen less than that would be 150.86813
+    let v = found("ClC(Cl)(Cl)Cl", "NEG", &[151.87596, 150.86813], true);
+    assert_eq!(v, [("radical", "CCl4".into(), 151.87596)]);
 }
