@@ -17,10 +17,25 @@ use crate::flow_ms2::num;
 /// The warning of a candidate whose ion has more sub-formulas than `max_subformulas`: kept, with no fragment explained.
 pub const WARN_SUB: &str = "warn.flow.formula.subformulas";
 
-/// One candidate formula of a `formulas/1` file with the feature it belongs to.
+/// Weight of the share explained by chance and of the MS1 score beside the share explained: chosen on MSnLib, then checked on MassBank (#7019).
+const DECOY_WEIGHT: f64 = 0.05;
+const MS1_WEIGHT: f64 = 0.5;
+
+/// One candidate formula of a `formulas/1` file with the feature it belongs to and its score there (mass error and isotope pattern), when the file has one.
 struct Cand {
     feature: String,
     formula: String,
+    ms1: Option<f64>,
+}
+
+/// The score that ranks the candidates of a spectrum, 0 to 1: the share the algorithm gives, less a little of what the shifted peaks explain, with the
+/// MS1 score. The share alone puts first the formulas with the most elements, which explain any peak.
+fn combined(share: f64, decoy: Option<f64>, ms1: Option<f64>) -> f64 {
+    let ms2 = (share - DECOY_WEIGHT * decoy.unwrap_or(0.0)).max(0.0);
+    match ms1 {
+        Some(m) => (ms2 + MS1_WEIGHT * m) / (1.0 + MS1_WEIGHT),
+        None => ms2,
+    }
 }
 
 fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
@@ -40,6 +55,10 @@ fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
                     all.push(Cand {
                         feature: id.to_string(),
                         formula: formula.to_string(),
+                        ms1: c
+                            .get("score")
+                            .and_then(Value::f64)
+                            .filter(|m| (0.0..=1.0).contains(m)),
                     });
                 }
             }
@@ -182,6 +201,8 @@ fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
         .num(round(x.frac, 4));
     o.raw(",\"decoy_frac\":")
         .opt(x.decoy.map(|d| round(d, 4)))
+        .raw(",\"ms1_score\":")
+        .opt(c.ms1.map(|m| round(m, 4)))
         .raw(",\"score\":")
         .num(round(x.score, 4));
     if x.too_many {
@@ -278,6 +299,7 @@ pub fn ms2_text(
             .filter(|_| !m.is_empty())
             .filter_map(|c| {
                 let mut x = run_candidate(alg, c, sp.prec, pol, (&m, &y), &s)?;
+                x.score = combined(x.score, x.decoy, c.ms1);
                 add_no_metal(
                     &mut x,
                     &parse_formula(&c.formula),
@@ -310,4 +332,21 @@ pub fn ms2_text(
     }
     out.raw("]}");
     Ok(out.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::combined;
+
+    #[test]
+    fn the_ms1_score_and_the_share_by_chance_rank_formulas_that_explain_the_same() {
+        // a formula rich in elements explains as much, more of it by chance, and fits the isotopes less
+        assert!(combined(0.90, Some(0.1), Some(0.8)) > combined(0.92, Some(0.7), Some(0.5)));
+        // without an MS1 score the share by chance settles near ties only
+        assert!(combined(0.90, Some(0.1), None) > combined(0.92, Some(0.7), None));
+        assert!(combined(0.90, Some(0.7), None) > combined(0.60, Some(0.0), None));
+        assert_eq!(combined(1.0, Some(0.0), Some(1.0)), 1.0);
+        assert_eq!(combined(0.0, Some(0.9), None), 0.0);
+        assert_eq!(combined(0.5, None, None), 0.5);
+    }
 }
