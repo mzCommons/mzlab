@@ -183,7 +183,7 @@ fn two_shared_ions_are_too_few_and_the_correction_says_it_is_off() {
     let line = crate::flow_run::rt_warp_line(file_of(&prov).as_ref());
     assert!(
         line.contains(
-            "RT correction (loess) is off: 0 anchors found (3 needed) over 12 of 12 files"
+            "RT correction (loess) is off: 2 anchors found (3 needed) over 12 of 12 files; per file: 2, 2, 2,"
         ),
         "{line}"
     );
