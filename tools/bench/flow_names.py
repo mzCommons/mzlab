@@ -6,7 +6,7 @@ RUN_DIR holds `csv.csv`, `mat.json` and `lnk.json` of a group; STANDARDS.csv has
 found: an ion seen in the raw file, with an MS2 of its own and a record in the library. The bench does not check this. Two entries are the same compound when
 the first block of the InChIKey is equal (MS2 does not tell stereoisomers).
 
-- **standards**: the DETECTED row of each standard, a named one first, then the nearest in time: `top1`, `top5` (right, not first), `wrong`, `no_name`, `no_row`.
+- **standards**: the DETECTED row of each standard (at its m/z, or named by another ion of the row with that m/z), a named one first, then the nearest in time: `top1`, `top5` (right, not first), `wrong`, `no_name`, `no_row`.
   `precision_top1` = top1 / standards with a name; `recall_top5` = (top1 + top5) / all.
 - **rows**: every named row. `unlinked` = `features.ms2_link` of the same plan gives that row no MS2 of its own m/z: most of them took the spectrum of another ion in
   the isolation window (some are only late in time). `compounds` = different names.
@@ -37,8 +37,10 @@ def hits_by_row(hits: list[dict]) -> dict[str, list[str]]:
     return out
 
 
-def outcome(standard: dict, rows: list[dict], names: dict[str, list[str]], ppm: float, rt: float) -> str:
-    near = [r for r in rows if abs(r["mz"] / standard["mz"] - 1) <= ppm * 1e-6 and abs(r["rt"] - standard["rt"]) <= rt]
+def outcome(standard: dict, rows: list[dict], names: dict[str, list[str]], ppm: float, rt: float, ions: dict[str, list[float]]) -> str:
+    def fits(r):
+        return any(abs(mz / standard["mz"] - 1) <= ppm * 1e-6 for mz in (r["mz"], *ions.get(r["id"], [])))
+    near = [r for r in rows if fits(r) and abs(r["rt"] - standard["rt"]) <= rt]
     if not near:
         return "no_row"
     row = min(near, key=lambda r: (r["id"] not in names, abs(r["rt"] - standard["rt"])))
@@ -50,8 +52,11 @@ def outcome(standard: dict, rows: list[dict], names: dict[str, list[str]], ppm: 
 
 
 def score(rows: list[dict], hits: list[dict], links: list[dict], standards: list[dict], ppm=10.0, rt=0.2, absent=False) -> dict:
-    names = hits_by_row(hits)
-    each = {s["name"]: outcome(s, rows, names, ppm, rt) for s in standards}
+    names, ions = hits_by_row(hits), {}
+    for h in hits:
+        if h.get("ion"):
+            ions.setdefault(str(h["query"]), []).append(h["ion"]["mz"])
+    each = {s["name"]: outcome(s, rows, names, ppm, rt, ions) for s in standards}
     n = {k: list(each.values()).count(k) for k in ("top1", "top5", "wrong", "no_name", "no_row")}
     named, with_row = n["top1"] + n["top5"] + n["wrong"], len(each) - n["no_row"]
     share = lambda a, b: round(a / b, 3) if b else None  # noqa: E731

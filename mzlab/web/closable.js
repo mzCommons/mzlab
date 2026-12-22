@@ -77,10 +77,10 @@ window.CLOSABLE = (() => {
     let tm = 0; addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(inside, 120); });      // after the panels have taken their new width
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown, true);
-    // every native dialog that opens joins the list
+    // every native dialog that opens joins the list, but not one that is a part of its page (data-page, the settings of Flow): nothing outside it closes it
     new MutationObserver(ms => {
       for (const m of ms) {
-        const d = m.target; if (!(d instanceof HTMLDialogElement)) continue;
+        const d = m.target; if (!(d instanceof HTMLDialogElement) || d.dataset.page) continue;
         if (d.open) add(d, () => closeDialog(d)); else remove(d);
       }
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["open"], subtree: true });

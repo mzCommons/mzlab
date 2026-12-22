@@ -5,7 +5,7 @@ in the manual workflow of the data repository. Files are paths or reference-libr
     sudo python3 tools/bench_cold.py FILE|LIBRARY-NAME... [--steps read,info,index,convert,raw_times] [--mbps 40] [--iops 0]
                                      [--runs 3] [--modes cold,warm] [--cli PATH] [--raw-times PATH] [--json OUT]
 
-Cold = the file's pages evicted from the page cache before each run (fadvise on Linux, msync(MS_INVALIDATE) on macOS; the program
+Cold = the file's pages evicted from the page cache before each run (fadvise on Linux, msync(MS_INVALIDATE) on macOS, an unbuffered open on Windows; the program
 stays cached); warm = the same run once untimed first. With --mbps/--iops every step runs in a cgroup that caps the reads of the file's
 disk (Linux, root only: v1 blkio.throttle or v2 io.max): a low --iops is what makes the page faults of a memory map costly, as on a USB disk. Every automatic choice (no root, no
 cgroup) is printed and kept in the JSON. Steps: read = SHA-256 of the file (the disk alone), info = `mzlab-cli file info`,
@@ -33,6 +33,7 @@ import library  # noqa: E402
 GROUP = "mzlab-slow"
 STEPS = ("read", "info", "index", "convert", "raw_times")
 MS_INVALIDATE = 2  # <sys/mman.h> of macOS
+NO_BUFFERING = 0x20000000  # FILE_FLAG_NO_BUFFERING of CreateFileW
 RSS_PER_MB = 1024 * 1024 if sys.platform == "darwin" else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
 
 
@@ -99,6 +100,18 @@ def invalidate(fd: int, size: int) -> None:
         libc.munmap(at, size)
 
 
+def purge(path: Path) -> None:
+    """Windows has neither, and its fsync refuses a file open for reading: an open with no buffering flushes the file and drops its pages when nothing else holds it."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateFileW.restype = ctypes.c_void_p
+    k.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    h = k.CreateFileW(str(path), 0x80000000, 7, None, 3, NO_BUFFERING, None)      # GENERIC_READ, every share mode, OPEN_EXISTING
+    if h == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    k.CloseHandle(h)
+
+
 def evict(path: Path) -> None:
     """Cold = the run's own pages out of the page cache after an fsync: any user can do it, and the program and its libraries stay
     cached, so a cold run times the data file and not the start of the interpreter. A `.wiff` brings its `.wiff.scan`, a folder
@@ -106,6 +119,9 @@ def evict(path: Path) -> None:
     files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path, path.with_name(path.name + ".scan")]
     for f in files:
         if f.is_file():
+            if os.name == "nt":
+                purge(f)
+                continue
             fd = os.open(f, os.O_RDONLY)
             try:
                 os.fsync(fd)
