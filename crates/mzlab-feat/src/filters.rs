@@ -139,11 +139,8 @@ fn passes(
                 >= x
         }
         Rule::Blank(ratio) => {
-            let b = blank
-                .iter()
-                .map(|&k| measured(t, row, k).unwrap_or(0.0))
-                .sum::<f64>()
-                / blank.len() as f64;
+            // no blank measured the row: nothing to compare with
+            let b = fb::blank_level(t, None, &fb::BlankOpts::default(), row, blank).unwrap_or(0.0);
             files()
                 .filter_map(|k| measured(t, row, k))
                 .fold(0.0, f64::max)

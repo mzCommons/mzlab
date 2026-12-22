@@ -433,7 +433,9 @@ pub fn run(args: Vec<String>) -> Outcome {
         && let Err(e) = std::fs::write(p, &log)
     {
         return Outcome::fail_error(
-            &Error::new("err.cli.out").with("path", format!("{}: {e}", p.display())),
+            &Error::new("err.cli.out")
+                .with("path", p.display())
+                .with("detail", e),
         );
     }
     let mut done = crate::emit(table, &j.out);

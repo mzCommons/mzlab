@@ -226,8 +226,10 @@ pub struct SpectrumExtra {
     pub no_window: bool,
     /// The ion of that `<precursor>` was fragmented in a beam-type cell: `MS:1000422` instead of the `MS:1000133` written when the reader does not say.
     pub beam: bool,
-    /// Target m/z of the product isolation window (the Q3 of an SRM transition kept by a spectrum): written as a `<productList>` after the precursors.
+    /// Target m/z of the product isolation window (the Q3 of an SRM transition kept by a spectrum, or the one a precursor-ion scan holds) and its
+    /// half-width: written as a `<productList>` after the precursors.
     pub product: Option<f64>,
+    pub product_half: Option<f64>,
     /// userParams of the spectrum: (name, value).
     pub params: Vec<(String, String)>,
     /// The precursors, in order (the chain of an MSn scan is one per level, outermost first). Empty: `Spectrum::precursor` is written as target and selected ion.
