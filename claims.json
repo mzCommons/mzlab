@@ -276,21 +276,6 @@
     ],
     "seen": 1797940318
   },
-  "LIB-PLAN-PREVIEW": {
-    "branch": "codex/lib-plan-preview",
-    "checkout": "e5959611327f417da5c4bc4885a39331",
-    "created": 1797940052,
-    "expires": 1797954452,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-pick.js",
-      "tests_e2e/e2e_libreria_coverage.py"
-    ],
-    "seen": 1797940052
-  },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
     "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
