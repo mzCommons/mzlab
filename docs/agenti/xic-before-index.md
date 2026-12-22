@@ -24,7 +24,7 @@ While the `.mzidx` of a vendor file (`.raw`, `.wiff`, `.d`, ...) is still being 
 ## Page: the «XIC m/z» field of the provisional TIC
 `mzlab/web/xic-provvisorio.js` (`createXicProv`, owned by `tic-provvisorio.js`; `tic-provisional.md`): when the file of the provisional TIC is a vendor sample, the panel header has an «XIC m/z» field (hidden until the page marks the file as a vendor sample, `sync`).
 - Enter opens an XIC panel under the TIC (`tab: "pre"`, series from `_pre`, one per ion), polled every 120 ms, with its status («Reading … %»). Entries split by «;» (at most 10): an m/z, or a formula or name with an optional adduct (default `[M+H]+`) read as «Extract ions» reads it (`XICNOMI.row`), taken at its exact m/z with the ppm window.
-- A click on a peak of the early spectrum (`TICPROV.peak`, the tallest point within 5 px) adds its m/z (ppm window) to the ions asked so far (`XP.add`).
+- A click on a peak of the early spectrum (`#scanprov`, the tallest point within 5 px) adds its m/z (ppm window) to the ions asked so far (`XP.add`).
 - Window: a value with fewer than two decimals takes the unit window of every XIC (`xicWin`), one with two or more takes ± the ppm of «Display options» (`UIP.hrPpm`, 1 to 50). The trace of the panel is `{mz, w}` in Da, so after the index `api/xicbin` is asked the same window.
 - At the first layout `adopt` turns the panel into a plain XIC panel of the file's tab (same object and canvas), placed under the panels of the layout. Keys `load.xprov.*`. Test: `tests_e2e/e2e_xic_provvisorio.py`.
 
