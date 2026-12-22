@@ -11,6 +11,7 @@ use mzlab_wasm::external::{ExternalReader, Module};
 
 mod common;
 use common::shimadzu::*;
+use common::shimadzu_qtof::*;
 
 /// The session of the module as the `Module` the engine sees (what `JsModule` does through the JS functions).
 struct ViaSession {
@@ -118,4 +119,11 @@ fn an_lc_ms_lcd_is_the_same_through_the_session() {
 fn a_triple_quadrupole_lcd_is_the_same_through_the_session() {
     let (_, t) = same("q.lcd", &lcd_tlm(5));
     assert!(t.contains("SRM SIC Q1=176.1 Q3=159.1"), "{t}");
+}
+
+#[test]
+fn a_qtof_lcd_is_the_same_through_the_session() {
+    let (a, t) = same("t.lcd", &lcd_qtof_run(RUN));
+    assert!(a.contains("<spectrumList count=\"8\""));
+    assert!(t.starts_with("TIC "), "{t}");
 }

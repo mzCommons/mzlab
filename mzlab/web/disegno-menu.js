@@ -149,6 +149,7 @@ menuAdd({ id: "scheme", order: 40, when: "whole", label: "draw.scheme.open",
   show: (/** @type {any} */ c) => !!c.K.editor.struct().rxnArrows?.size,
   run: (/** @type {any} */ c) => import("./disegno-schema.js").then(m => m.openScheme(c.K, c.sel))
     .catch(() => toast(I18N.t("draw.scheme.failed"))) });
-// Experimental Fukui window (disegno-fukui.js, loaded when first opened): the user's own 3D record, nothing at start-up.
+// The Reactivity tab of the side panel (disegno-fukui.js), also when the panel is hidden.
 menuAdd({ id: "fukui", when: "whole", order: 75, label: "draw.ctx.fukui", title: "draw.ctx.fukui.title",
-  run: () => { import("./disegno-fukui.js").then(m => m.openFukui()).catch(() => toast(I18N.t("draw.fukui.failed"))); } });
+  run: () => { if (document.getElementById("v-draw")?.classList.contains("noside")) document.getElementById("side-toggle")?.click();
+    document.getElementById("draw-reactivity")?.click(); } });
