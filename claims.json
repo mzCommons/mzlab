@@ -367,23 +367,6 @@
     ],
     "seen": 1797944575
   },
-  "OPEN-READERS-AGILENT": {
-    "branch": "codex/open-agilent",
-    "checkout": "5378fb5acafc45b1a18d6cab5fd198c8",
-    "created": 1797954551,
-    "expires": 1797968951,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/agilent/open_member.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/agilent_ext/reader.rs",
-      "crates/mzlab-core/src/agilent_ext/reader_lc.rs",
-      "crates/mzlab-core/tests/agilent_open_reads.rs",
-      "docs/agilent-opening.md"
-    ],
-    "seen": 1797954551
-  },
   "OPFS-SAFE-REPLACE": {
     "branch": "codex/opfs-safe-replace",
     "checkout": "d4ed9f276f6448319665f29497265aa3",
