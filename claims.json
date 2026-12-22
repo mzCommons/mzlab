@@ -168,6 +168,7 @@
   },
   "FLOW-QTOF-LEVELS": {
     "branch": "claude/project-thread-3ogvhh",
+    "checkout": "bbe0d93022e64289b824951edf4b9b6f",
     "created": 1797912529,
     "expires": 1797926929,
     "lease": 14400,
