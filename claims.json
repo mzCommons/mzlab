@@ -263,6 +263,31 @@
     ],
     "seen": 1797899029
   },
+  "GUIDE-TEXT-RESIDUE": {
+    "branch": "claude/cli-help-us",
+    "created": 1797899103,
+    "expires": 1797920703,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/insilico_pack.rs",
+      "crates/mzlab-cli/src/ion_fit_cmd.rs",
+      "crates/mzlab-cli/src/ion_pattern_cmd.rs",
+      "crates/mzlab-cli/src/layout_cmd.rs",
+      "crates/mzlab-cli/src/mol_find_cmd.rs",
+      "crates/mzlab-cli/src/mol_parent_cmd.rs",
+      "crates/mzlab-cli/src/raw_log_cmd.rs",
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/src/table_compare_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/manual/cli/ref-file.md",
+      "docs/manual/cli/ref-table.md",
+      "docs/schemi/folder-1.json",
+      "docs/schemi/layout-check-1.json"
+    ],
+    "seen": 1797899103
+  },
   "LAYOUT-PILOT": {
     "branch": "claude/project-thread-0svgdg",
     "checkout": "fa02b1878a894c858703768e25f52d98",
