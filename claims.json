@@ -161,6 +161,17 @@
     ],
     "seen": 1797942725
   },
+  "METHOD-LOAD-WATERS": {
+    "branch": "claude/project-thread-rqvzpu",
+    "created": 1797943326,
+    "expires": 1797957726,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_load_exp.py"
+    ],
+    "seen": 1797943326
+  },
   "MSCONVERT-DIFF-REST": {
     "branch": "claude/project-thread-umixbg",
     "checkout": "2565869c3d994c6194f2b0c6fecab835",
