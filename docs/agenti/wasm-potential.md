@@ -166,3 +166,8 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - Both were over their cap and inside the tolerance; `textread` had 3 kB left. Local builds, `mzlab-core` at 3 -> `z`: `textread` 177,558 -> 150,503 B, `calc` 290,108 -> 239,667 B. No cap is changed.
 - Time in Node, median of 41, same answers. Filter over 20,000 rows: 17-24 -> 29-34 ms. One ion: 0.015 -> 0.025 ms. One calculation of the search box: 0.1 -> 0.14 ms. Section 13 discarded `z` because it is slower; the ratio is real, but on one short text it is under 0.1 ms.
 - `s` gives less room (167,350 and 268,745 B). Not adopted for `rolewords` (228,147 -> 192,210 B): it is under its cap, and 1,000 sample names take twice as long (7 -> 14 ms). No browser timing.
+
+## 15. `mzlab-core` at `z` in `flowplan` and `flowtp` (FLOWPLAN-UNDER-CAP, 22 Dec 2026)
+- `flowplan` passed its tolerance on `main` (357,498 B, 356,966 allowed) after a longer message of `flow auto` (#7154, +906 B). `flowtp`, the same package with the feature `tp`, was inside the tolerance.
+- Local builds, 3 -> `z`: `flowplan` 357,498 -> 271,461 B (cap 339,968), `flowtp` 406,064 -> 311,615 B (cap 393,216). No cap is changed.
+- Time in Node, median of 41 (9 for the long lists), same answers. Plan of 3 files: 3-4 -> 4-5 ms. 300 files: 23 -> 30 ms. 1,000 files: 42 -> 57 ms. With a molecule, 3 files: 4.4 -> 5.5 ms. The plan runs once per press of the button. `FlowBatch` was not timed. No browser timing.
