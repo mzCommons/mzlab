@@ -77,6 +77,33 @@
     ],
     "seen": 1797975516
   },
+  "CENTROID-KEEPS-SCAN-META": {
+    "branch": "claude/dda-dia-hunt-3",
+    "created": 1797976463,
+    "expires": 1797990863,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/head.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/tests_index.rs",
+      "crates/mzlab-core/src/centroids/tests_meta.rs",
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/events.rs",
+      "crates/mzlab-core/src/mzml/help.rs",
+      "crates/mzlab-core/src/mzml/help/pool.rs",
+      "crates/mzlab-core/src/mzml/scan_extra.rs",
+      "crates/mzlab-core/src/mzml/tests_damaged.rs",
+      "crates/mzlab-core/src/mzml/tests_local.rs",
+      "crates/mzlab-core/src/mzml/tests_resync.rs",
+      "crates/mzlab-core/src/mzml_tests.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/head.rs",
+      "docs/agenti/cli-passi-centroid.md"
+    ],
+    "seen": 1797976463
+  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-lzw",
     "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
