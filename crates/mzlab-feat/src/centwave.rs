@@ -5,7 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::error::Result;
 
-use crate::broad::{detect_broad_at, ricker, BroadParams};
+use crate::broad::{detect_broad_at, is_broad_ridge, ricker, BroadParams};
 use crate::channels::Seg;
 use crate::trace_base::{filled, reserve};
 use crate::trace_params::Params;
@@ -138,6 +138,26 @@ fn resolve(y: &[f64], found: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
     out
 }
 
+/// Standard deviation (scans) of the peak whose apex is `t`: the scale of the wavelet that answers most there. `apexes` cannot tell it, because every
+/// wavelet has a maximum at an apex and the narrowest one takes it. With the factor 1 / s^1.5 a Gaussian answers most to the wavelet of its own width.
+fn width_at(y: &[f64], t: usize, wavelets: &[Wavelet]) -> f64 {
+    let mut best = (f64::NEG_INFINITY, 0.0);
+    for w in wavelets {
+        let i0 = t.saturating_sub(w.half as usize);
+        let j0 = i0 + w.half as usize - t;
+        let sum: f64 = y[i0..(t + w.half as usize + 1).min(y.len())]
+            .iter()
+            .zip(&w.kernel[j0..])
+            .map(|(v, k)| v * k)
+            .sum();
+        let a = sum * w.norm / w.s;
+        if a > best.0 {
+            best = (a, w.s);
+        }
+    }
+    best.1
+}
+
 /// Peaks of the series `y` as (first, apex, last) indexes, ordered by apex; adjacent peaks meet at the lowest point between their apexes.
 fn peaks(
     y: &[f64],
@@ -149,7 +169,8 @@ fn peaks(
     let n = y.len();
     let found = resolve(y, apexes(y, wavelets, &mut work.r)?);
     let mut out: Vec<(usize, usize, usize)> = Vec::new();
-    for (k, &(apex, s)) in found.iter().enumerate() {
+    for (k, &(apex, _)) in found.iter().enumerate() {
+        let s = width_at(y, apex, wavelets);
         let reach = libm::ceil(REACH * s) as usize;
         let mut lo = apex.saturating_sub(reach);
         let mut hi = (apex + reach).min(n - 1);
@@ -293,9 +314,11 @@ pub(crate) fn refine(
         if top < p.min_height.max(cw.snr * p.floor) {
             continue;
         }
-        let found = peaks(&y, &wavelets, cw.snr, p.floor, &mut work)?;
+        let mut found = peaks(&y, &wavelets, cw.snr, p.floor, &mut work)?;
         if cw.broad.enabled && len >= cw.broad.min_scans {
+            let from = out.len();
             broad_segs(&s, &y, &weighted, &found, dt, &cw.broad, &mut out)?;
+            drop_crests(&mut found, &y, dt, (s.a, &out[from..]))?;
         }
         for (lo, apex, hi) in found {
             let tot: f64 = y[lo..=hi].iter().sum();
@@ -315,6 +338,27 @@ pub(crate) fn refine(
         }
     }
     Ok(out)
+}
+
+/// Takes out of `found` the crests of the bands (of a series that starts at scan `a`): `detect_broad_at` leaves such a peak in the band, so it is already counted there.
+fn drop_crests(
+    found: &mut Vec<(usize, usize, usize)>,
+    y: &[f64],
+    dt: f64,
+    (a, bands): (u32, &[Seg]),
+) -> Result<()> {
+    let mut k = 0;
+    while k < found.len() {
+        let (lo, apex, hi) = found[k];
+        let at = a + apex as u32;
+        let inside = bands.iter().any(|b| b.a <= at && at <= b.z);
+        if inside && is_broad_ridge(y, lo, hi, dt)? {
+            found.remove(k);
+        } else {
+            k += 1;
+        }
+    }
+    Ok(())
 }
 
 /// Appends the broad bands of the series of `s` (the narrow peaks `found` are inpainted away first) as segments.
@@ -359,6 +403,9 @@ fn broad_segs(
 
 #[cfg(test)]
 mod before;
+
+#[cfg(test)]
+mod known;
 
 #[cfg(test)]
 mod tests;

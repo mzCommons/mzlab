@@ -294,3 +294,15 @@ def test_reference_route():
     bad = json.dumps({"matrix": [[1, 2]], "roles": ["sample", "sample"], "times": [5, 10]}).encode()
     code, _, out, _ = dispatch(None, "POST", "/api/stat/reference", {}, io.BytesIO(bad), len(bad))
     assert code == 400 and json.loads(out)["error_key"] == "err.stat.ref.none"
+
+
+def test_reference_coverage_is_distinct_from_absence():
+    values = [[0, 0, 5000, 0], [40, 0, 5000, 0], [40, 0, 5000, 0]]
+    mask = [[False, False, True, True], [True, False, True, False], [True, True, False, False]]
+    r = st.reference_difference(values, ["sample"] * 4, [0, 0, 10, 10], reference=[0, 1],
+                                ref_stat="mean", available=mask)
+    a, b, c = r["rows"]
+    assert a["reason"] == "missing_reference" and a["absent_in_reference"] is None and not a["kept"]
+    assert b["ref_level"] == 40 and b["rep_mean"] == 5000 and b["rep_n"] == 1
+    assert c["reason"] == "missing_treated" and c["max_file"] is None and c["n_treated"] == 0
+    json.dumps(r, allow_nan=False)
