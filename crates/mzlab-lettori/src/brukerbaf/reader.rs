@@ -19,12 +19,13 @@ use mzlab_core::readers::{
 };
 
 const UNITS: &str = "Arbitrary Intensity Units";
-const ID: &str = "bruker-baf";
+/// The `id` of `ENTRY`.
+const ID: &str = ENTRY.id;
 /// The largest `Calibrator.ami` read.
 const MAX_AMI: u64 = 64 << 20;
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
-    id: ID,
+    id: "bruker-baf",
     contratto: CONTRATTO,
     estensioni: &[".d"],
     riconosci: recognize,

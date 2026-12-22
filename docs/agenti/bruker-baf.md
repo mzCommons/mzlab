@@ -26,6 +26,6 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 - `scan=N` is the number in the file; the order is by time.
 
 ## Checks
-- `tests/bruker_baf.rs`, unit tests and `robustness_bruker_keys.rs` run on `tests/common_baf` (a writer of BAF files with invented numbers); `tests/test_lettori_parita.py` compares the module with the CLI byte for byte.
+- `tests/bruker_baf.rs`, unit tests and `robustness_bruker_keys.rs` run on `tests/common_baf` (a writer of BAF files with invented numbers); `tests/test_lettori_parita_baf.py` compares the module with the CLI byte for byte.
 - Against files written with the maker's library (FT-ICR profiles, micrOTOF-Q, maXis impact with and without lock mass): same spectra, levels, intensities, and m/z equal within the precision of the reference. A maXis 4G run opens with no reference to compare.
 - Not seen: MS3, negative ions with a reference, ETD, `Calibrator.ami` on an FT-ICR (ignored: the maker's own database does not apply it).

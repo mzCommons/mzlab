@@ -22,6 +22,7 @@ Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIE
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. |
 | bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. |
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. |
+| bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. |
 | shimadzu | shimadzu | N | R | .qgd or supported .lcd scans. MRM chromatograms have no survey spectrum. Q-TOF QTFL is refused. |
 | andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. |
