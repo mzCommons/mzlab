@@ -501,5 +501,21 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797881597
+  },
+  "TABLET-POLISH": {
+    "branch": "claude/tablet-polish",
+    "created": 1797907784,
+    "expires": 1797936584,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/groups-by.md",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/app-touch-map.css",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/groups.js",
+      "tests_e2e/e2e_tablet_controls.py"
+    ],
+    "seen": 1797907784
   }
 }
