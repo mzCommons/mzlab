@@ -6,7 +6,7 @@ use mzlab_core::step::{
     Algorithm, Applicability, DataType, Facets, Param, Port, Reference, RunsIn, Status, Step,
 };
 
-use crate::hypo::HypoParams;
+use crate::hypo::{HypoParams, ADDUCTS};
 
 pub(super) use super::suspects::suspects;
 pub(super) use super::tabui_draw::{draw, render};
@@ -83,10 +83,19 @@ pub(super) fn algorithm(
     }
 }
 
+/// `auto` and the adducts of `hypo::ADDUCTS`.
+fn adduct_choices() -> Vec<&'static str> {
+    std::iter::once("auto").chain(ADDUCTS).collect()
+}
+
 /// The parameters of `tp.generate` (defaults from `HypoParams::default()`).
 fn generate_params(d: &HypoParams) -> Vec<Param> {
     vec![
         Param::choice_num("polarity", "Polarity", &[1.0, -1.0]).default_num(f64::from(d.polarity)),
+        Param::choice("adduct", "Adduct", &adduct_choices())
+            .default_str("auto")
+            .doc("The ion the products are searched as; auto is [M+H]+ or [M-H]- by the polarity. tp.link reads it from the hypotheses")
+            .tip("Ion the products are searched as; auto follows the polarity."),
         Param::integer("max_steps", "Chained reactions")
             .min(1.0)
             .max(4.0)

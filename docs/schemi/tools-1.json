@@ -3971,6 +3971,7 @@
                 "enum":[
                   "algorithm",
                   "polarity",
+                  "adduct",
                   "max_steps",
                   "max_per_generation",
                   "generation_log",
@@ -3988,6 +3989,11 @@
                 "anyOf":[
                   {"enum":["rule_chain"]},
                   {"enum":[1,-1],"default":1,"description":"Polarity"},
+                  {
+                    "enum":["auto","[M+H]+","[M+Na]+","[M+NH4]+","[M-H]-","[M+Cl]-"],
+                    "default":"auto",
+                    "description":"The ion the products are searched as; auto is [M+H]+ or [M-H]- by the polarity. tp.link reads it from the hypotheses"
+                  },
                   {
                     "type":"integer",
                     "minimum":1,
