@@ -41,12 +41,13 @@ def same(got, want):
     at = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
     assert got == want, ("first difference at", at, len(got), len(want), got[max(0, at - 120):at + 120], want[max(0, at - 120):at + 120])
 
-# what a batch answers, with the events of its steps
+# what a batch answers, with the events of its steps; `how` is `retry`, a molecule of the TP option or nothing
 START = """async ([names, how]) => {
   const B = FLOW.batch, ev = [];
   try {
     const o = { onEvent: e => ev.push([e.group, e.passo, e.stato, e.parte, e.modo]) };
-    const r = how === 'retry' ? await B.retry(o) : await B.start(await B.fromData(names), o);
+    const tp = how && how !== 'retry' ? { tp: { query: how, candidates: [], adduct: '', max: 0, confirmed: false } } : {};
+    const r = how === 'retry' ? await B.retry(o) : await B.start({ ...await B.fromData(names), ...tp }, o);
     return { json: r.json, doc: r.doc, ev, files: Object.fromEntries(r.groups.flatMap(g => g.files.map(f => [f.name, f.text]))), running: B.running() };
   } catch (e) { return { err: { key: e.key, params: e.params, msg: String(e && e.stack || e) }, ev }; }
 }"""
@@ -149,6 +150,14 @@ try:
             (g,) = r["doc"]["groups"]; assert g["preset"] == "hrms" and g["state"] == "complete", g
             same(r["json"], native("hr", q.evaluate(ROOM), HR)); same(r["files"]["csv.csv"], next((tmp / "hr").glob("*/run/csv.csv")).read_text())
         step("high-resolution files get the high-resolution preset and the bytes of the native batch", resolution)
+
+        def absent():
+            q = opened(HR); r = q.evaluate(START, [HR, "C10H12N2O2"]); assert not r.get("err"), (r.get("err"), r["ev"][-6:])
+            (g,) = r["doc"]["groups"]; p = g.get("problem") or {}
+            assert g["state"] == "partial" and p.get("error_key") == "err.flow.link.parent" and (p.get("params") or {}).get("mz"), g
+            same(r["json"], native("absent", q.evaluate(ROOM), HR, "--tp", "C10H12N2O2", low=True))
+            same(r["files"]["csv.csv"], next((tmp / "absent").glob("*/run/csv.csv")).read_text())
+        step("a molecule absent from the files: the group is partial with its table, the bytes of the native batch", absent)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

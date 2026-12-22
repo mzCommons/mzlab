@@ -90,14 +90,15 @@
     const named = (/** @type {any} */ j) => { const f = j.params && j.params.file; return x.S.only.includes(f) ? f : null; };
     const waits = (/** @type {string} */ k) => x.waitingInput.has(k) || x.waitingSource.has(k) || x.waitingProfile.has(k);
     for (const j of jobs) {
-      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
+      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key, params: F.liveJobs.strings(j.params) });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
       if (j.state !== "blocked") continue;
       const key = waits(x.jk(j)) ? "err.flow.input.missing" : "err.flow.unavailable";
       if (j.item) errors.push({ instance: j.instance, file: j.item, error_key: key }); else undone.push({ instance: j.instance, error_key: key });
     }
     const stopped = !!(now && now.cancelled);
     if (err && !errors.length && !stopped) errors.push({ instance: "", file: null, error_key: err.key || "error.featWorker" });
-    const ready = !stopped && !errors.length;
+    // the memory of the alignment is said when it ran, as the CLI does: a step after it can fail (the search of a molecule that is absent)
+    const al = x && x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), ready = !stopped && !!al && jobs.some((/** @type {any} */ j) => j.instance === al.id && (j.state === "done" || j.state === "reused"));
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
