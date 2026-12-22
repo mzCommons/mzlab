@@ -8,13 +8,10 @@ use super::mrm::off_tic;
 use super::reader::WatersReader;
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Position, ScanEntry};
-use std::collections::BTreeMap;
+use mzlab_core::sortc::slice_by;
 
 /// How far the ion counts of a scan of 6-byte records may lie from the TIC of the index, as a part of it: their rounding is below 1e-4.
 const TIC_PART: f64 = 1e-3;
-
-/// The scans of one function of 6-byte records: place in `map`, and sum of the counts with the TIC of the index.
-type Sums = (Vec<usize>, Vec<(f64, f32)>);
 
 /// The experiment as MassLynx names it, after the function number in the filter (`scanname.rs` reads it); an unknown kind adds nothing.
 fn mode_name(m: Mode) -> &'static str {
@@ -42,7 +39,9 @@ impl WatersReader {
                     .map(|(k, r)| (r.rt, i, k)),
             );
         }
-        v.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        slice_by(&mut v, |a, b| {
+            a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2))
+        });
         for &(_, i, k) in &v {
             let f = &self.funs[i];
             let r = f.righe[k];
@@ -88,8 +87,9 @@ impl WatersReader {
             return Ok(());
         }
         let mut keep = Vec::with_capacity(self.map.len());
-        let mut per: BTreeMap<u32, usize> = BTreeMap::new();
-        let mut sums: BTreeMap<usize, Sums> = BTreeMap::new();
+        // the damaged scans of each function, and of the scans of 6-byte records: function, place in `map`, sum of the counts
+        let mut per = vec![0usize; self.funs.len()];
+        let mut sums: Vec<(usize, usize, f64)> = Vec::new();
         for &(i, r) in &self.map {
             let f = &self.funs[i];
             let ok = match (f.cod, f.dat) {
@@ -99,9 +99,7 @@ impl WatersReader {
                             let b = self.c.read_from(dat, off, len)?;
                             let ok = whole(cod, &b);
                             if ok && cod == Encoding::A {
-                                let (at, v) = sums.entry(i).or_default();
-                                at.push(keep.len());
-                                v.push((sum_a(&b), f.righe[r].tic));
+                                sums.push((i, keep.len(), sum_a(&b)));
                             }
                             ok
                         }
@@ -110,23 +108,26 @@ impl WatersReader {
                 }
                 _ => true,
             };
-            if !ok {
-                *per.entry(f.f.indice).or_default() += 1;
-            }
+            per[i] += usize::from(!ok);
             keep.push(ok);
         }
-        for (i, (at, v)) in sums {
-            for (k, _) in at.iter().zip(off_tic(&v, TIC_PART)).filter(|x| x.1) {
-                keep[*k] = false;
-                *per.entry(self.funs[i].f.indice).or_default() += 1;
+        for (i, bad) in per.iter_mut().enumerate() {
+            let of = || sums.iter().filter(|s| s.0 == i);
+            let v: Vec<(f64, f32)> = of()
+                .map(|s| (s.2, self.funs[i].righe[self.map[s.1].1].tic))
+                .collect();
+            for (s, _) in of().zip(off_tic(&v, TIC_PART)).filter(|x| x.1) {
+                keep[s.1] = false;
+                *bad += 1;
             }
         }
         let mut k = keep.iter();
         self.indice.retain(|_| *k.next().unwrap_or(&true));
         let mut k = keep.iter();
         self.map.retain(|_| *k.next().unwrap_or(&true));
-        self.bad += per.values().sum::<usize>();
-        for (n, x) in per {
+        self.bad += per.iter().sum::<usize>();
+        for (f, x) in self.funs.iter().zip(per).filter(|p| p.1 > 0) {
+            let n = f.f.indice;
             let a = format!("{}: function {n}: {x} damaged scans left out", self.c.name);
             self.warnings.push(("meta.notDecoded".into(), a));
         }
