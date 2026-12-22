@@ -127,6 +127,9 @@ pub fn tag(code: Option<u32>) -> Option<&'static str> {
 pub const SCAN_TYPE_PARAM: &str = "analyst scan type";
 /// The userParam of a neutral-loss scan: the constant loss (Da) Q1 and Q3 are kept apart by, which is not an m/z of the spectrum.
 pub const LOSS_PARAM: &str = "constant neutral loss (Da)";
+/// The userParam of a precursor-ion or neutral-loss scan: its collision energy (eV). The PSI-MS term belongs in the `<activation>` of a `<precursor>`,
+/// which these scans have not.
+pub const CE_PARAM: &str = "collision energy (eV)";
 
 /// The experiment of a scan (`EPI`, `PI`, `EMS`, `Q1`) from the userParams a reader gives it (`SpectrumExtra::params`).
 pub(crate) fn scan_type_param(params: &[(String, String)]) -> Option<&'static str> {

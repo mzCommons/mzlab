@@ -59,6 +59,18 @@ pub(crate) fn spectrum_head(index: usize, sp: &Spectrum, extra: &SpectrumExtra) 
     s
 }
 
+/// The reader gives the spectrum a type of its own (precursor ion, neutral loss or gain): it is written instead of `MSn spectrum`, because the PSI mapping
+/// allows one spectrum type.
+pub(super) fn names_its_type(extra: &SpectrumExtra) -> bool {
+    cfg!(feature = "sciex")
+        && extra.params.iter().any(|(k, _)| {
+            matches!(
+                k.as_str(),
+                "cv:MS:1000341" | "cv:MS:1000326" | "cv:MS:1000325"
+            )
+        })
+}
+
 /// `spectrum_head` appended to `s`.
 pub(crate) fn spectrum_head_into(
     s: &mut String,
@@ -82,7 +94,9 @@ pub(crate) fn spectrum_head_into(
         }
         l => {
             cv_into(s, "MS:1000511", "ms level", l);
-            cv_into(s, "MS:1000580", "MSn spectrum", "");
+            if !names_its_type(extra) {
+                cv_into(s, "MS:1000580", "MSn spectrum", "");
+            }
         }
     }
     match sp.polarity {
@@ -129,7 +143,7 @@ pub(crate) fn spectrum_head_into(
     }
     if let Some(q3) = extra.product {
         s.push_str("<productList count=\"1\"><product><isolationWindow>");
-        mz_cv_into(s, "MS:1000827", "isolation window target m/z", q3);
+        isolation_into(s, q3, extra.product_half);
         s.push_str("</isolationWindow></product></productList>");
     }
 }
@@ -178,8 +192,9 @@ fn plain_precursor_into(s: &mut String, p: f64, extra: &SpectrumExtra) {
 fn params_into_head(s: &mut String, extra: &SpectrumExtra) {
     #[cfg(feature = "precursori")]
     params_into(s, &extra.cv_params);
+    // the schema wants every cvParam before the first userParam
+    #[cfg(feature = "sciex")]
     for (k, v) in &extra.params {
-        #[cfg(feature = "sciex")]
         if let Some(acc) = k.strip_prefix("cv:") {
             // the accession and the term come from the file: escaped like the other texts
             s.push_str("<cvParam cvRef=\"MS\" accession=\"");
@@ -187,6 +202,11 @@ fn params_into_head(s: &mut String, extra: &SpectrumExtra) {
             s.push_str("\" name=\"");
             esc_into(s, v);
             s.push_str("\" value=\"\"/>");
+        }
+    }
+    for (k, v) in &extra.params {
+        #[cfg(feature = "sciex")]
+        if k.starts_with("cv:") {
             continue;
         }
         s.push_str("<userParam name=\"");
