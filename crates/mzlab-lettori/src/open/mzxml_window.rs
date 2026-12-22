@@ -50,7 +50,7 @@ pub(super) fn peak_sums(byte: &[u8], limits: &Limits) -> Result<(f64, f64)> {
         return Ok((0.0, 0.0));
     };
     let count = number(t.scan, "peaksCount").map(|n| n.max(0.0) as usize);
-    let p = scan::peaks(g, corpo, count, limits)?;
+    let p = scan::peaks(g, &corpo, count, limits)?;
     let y = |&x: &f64| if p.a_64_bit { x } else { f64::from(x as f32) };
     Ok((
         p.intensities.iter().map(y).sum(),

@@ -2,10 +2,12 @@
 //! Spectra: level, RT (minutes), polarity, precursor, filter string, m/z `f64`, intensity `f32`. Chromatograms: TIC/BPC/SRM/PDA.
 //! Numpress is not supported (an error with a key, as in the Python reader).
 
-use crate::mzmlarray::{decode_array, Inflate, Want};
+use crate::mzmlarray::Inflate;
 mod build;
+mod events;
 pub(crate) use build::{decode_head, trace, unit_of};
 pub(crate) mod help;
+mod mend;
 mod trace;
 use trace::{finish_chromatogram, trace_points};
 mod peaks;
@@ -14,18 +16,19 @@ pub(crate) mod tests_damaged;
 #[cfg(test)]
 mod tests_head;
 #[cfg(test)]
+mod tests_local;
+#[cfg(test)]
 mod tests_resync;
 #[cfg(test)]
 mod tests_width;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
-use help::Decode;
+pub use mend::in_value;
 use std::borrow::Cow;
-use std::io::{BufReader, Read};
+use std::io::Read;
 
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::Reader;
+use quick_xml::events::BytesStart;
 
 use crate::error::{Error, Result};
 use crate::readers::Losses;
@@ -185,10 +188,16 @@ struct Array {
     text: String,
 }
 
-/// The attributes of an element as borrowed text (no allocation when the value has no escapes).
-fn attrs<'a>(e: &'a BytesStart) -> Vec<(&'a str, Cow<'a, str>)> {
-    let mut out = Vec::with_capacity(8);
-    for a in e.attributes().with_checks(false).filter_map(|a| a.ok()) {
+/// The attributes of an element as borrowed text (no allocation when the value has no escapes). With them whether some text is no
+/// attribute (a lost quote or `=`): what the tag says is not all known. A repeated attribute is no error.
+#[allow(clippy::type_complexity)]
+fn attrs<'a>(e: &'a BytesStart) -> (Vec<(&'a str, Cow<'a, str>)>, bool) {
+    let (mut out, mut bad) = (Vec::with_capacity(8), false);
+    for a in e.attributes().with_checks(false) {
+        let Ok(a) = a else {
+            bad = true;
+            continue;
+        };
         let v = a
             .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .unwrap_or_default();
@@ -196,7 +205,7 @@ fn attrs<'a>(e: &'a BytesStart) -> Vec<(&'a str, Cow<'a, str>)> {
         let key = local(a.key.into_inner());
         out.push((key, v));
     }
-    out
+    (out, bad)
 }
 
 fn get<'a>(a: &'a [(&str, Cow<str>)], name: &str) -> Option<&'a str> {
@@ -204,7 +213,7 @@ fn get<'a>(a: &'a [(&str, Cow<str>)], name: &str) -> Option<&'a str> {
 }
 
 fn xml_error(e: impl std::fmt::Display) -> Error {
-    Error::new("err.file.xml").with("detail", e)
+    Error::new("err.file.xml").with("detail", e.to_string())
 }
 
 struct Spec {
@@ -221,6 +230,8 @@ struct Spec {
     precursor: Option<f64>,
     mobility_scan: Option<(f64, &'static str)>,
     arrays: Vec<Array>,
+    /// A level or a total ion current that is no number (`spechead::Head::odd`): the points stay, the spectrum counts as damaged.
+    odd: bool,
     /// An array head the reader cannot use (`err.file.numpress`, a number type the file does not say): the spectrum has no points.
     unreadable: bool,
 }
@@ -307,147 +318,6 @@ pub(crate) fn name_of(id: &str, index: usize) -> String {
     } else {
         id.to_string()
     }
-}
-
-/// The tags of the file go to the shared header reader (`spechead`, local names, CDATA as text); each finished header becomes an item. The analyzer
-/// names of the instrument are read here.
-fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode) -> Result<Losses> {
-    let mut xml = Reader::from_reader(BufReader::with_capacity(1 << 16, reader));
-    let mut buf = Vec::new();
-    let mut n = Counts::default();
-    let mut rd = spechead::Reader::default();
-    rd.keep_binary = true;
-    let mut levels = build::Levels::default();
-    let mut in_analyzer = false;
-    // items the lists declare and the items met: a file that declares some and shows none was not understood
-    let (mut declared, mut met) = (0usize, 0usize);
-    // the spectra the list declares, the spectra whose end was read (optical ones included) and whether the document closes
-    let (mut spec_declared, mut closed) = (0usize, false);
-    // inside an item (a chromatogram when true) and whether the rest of a broken one is being skipped
-    let (mut inside, mut skipping) = (None::<bool>, false);
-    loop {
-        let at = xml.buffer_position();
-        let ev = match xml.read_event_into(&mut buf) {
-            // every syntax error of the reader is input that ends inside a markup: a cut file, read up to its last whole item
-            Err(quick_xml::Error::Syntax(_)) => break,
-            // a broken element: the item goes on as its header with no points, the rest is skipped to the next item; outside an item, refused
-            Err(_) if (inside.is_some() || skipping) && xml.buffer_position() > at => {
-                if let Some(mut h) = inside.take().and(rd.take()) {
-                    h.arrays.clear();
-                    finish_item(h, true, &mut n, &mut levels, f, out)?;
-                }
-                skipping = true;
-                // the reader keeps the broken element open: end tags are not matched from here on
-                xml.config_mut().check_end_names = false;
-                buf.clear();
-                continue;
-            }
-            ev => ev.map_err(xml_error)?,
-        };
-        match ev {
-            Event::Eof => break,
-            Event::Start(ref e) | Event::Empty(ref e) => {
-                let empty = matches!(ev, Event::Empty(_));
-                let name = local(e.local_name().into_inner());
-                let a = attrs(e);
-                match name {
-                    "analyzer" if !empty => in_analyzer = true,
-                    "cvParam" if in_analyzer => {
-                        out.item(Item::Analyzer(get(&a, "name").unwrap_or("").to_string()), f)?
-                    }
-                    "spectrumList" | "chromatogramList" => {
-                        let c = list_count(&a);
-                        declared += c;
-                        spec_declared += c * usize::from(name == "spectrumList");
-                    }
-                    "spectrum" | "chromatogram" => {
-                        met += 1;
-                        skipping = false;
-                        inside = (!empty).then_some(name == "chromatogram");
-                    }
-                    _ => {}
-                }
-                if !skipping {
-                    rd.start(name, &a, empty);
-                }
-            }
-            Event::Text(ref t) if rd.in_binary() => {
-                // base64 has no entities and decode_array drops white space itself: take the raw text unless it has a reference
-                if t.contains('&') {
-                    rd.text(&t.xml10_content());
-                } else {
-                    rd.text(t);
-                }
-            }
-            Event::CData(ref t) if rd.in_binary() => rd.text(&t[..]),
-            Event::End(ref e) => {
-                let name = local(e.local_name().into_inner());
-                match name {
-                    "analyzer" => in_analyzer = false,
-                    "mzML" => closed = true,
-                    _ => {}
-                }
-                if let Some(h) = rd.end(name).filter(|_| !skipping) {
-                    inside = None;
-                    finish_item(h, false, &mut n, &mut levels, f, out)?;
-                }
-            }
-            _ => {}
-        }
-        buf.clear();
-    }
-    if declared > 0 && met == 0 {
-        return Err(Error::new("err.file.mzmlNoItems").with("count", declared));
-    }
-    let cause = if closed {
-        FEWER
-    } else {
-        crate::readers::TRUNCATED
-    };
-    Ok(Losses::of(spec_declared, n.read, cause))
-}
-
-/// The `count` of a `spectrumList` or `chromatogramList`, 0 when absent or not a number.
-fn list_count(a: &[(&str, std::borrow::Cow<str>)]) -> usize {
-    get(a, "count")
-        .and_then(|v| v.trim().parse().ok())
-        .unwrap_or(0)
-}
-
-/// The counters of `parse_loop`: spectra delivered, chromatograms delivered, spectra whose end was read (optical ones included).
-#[derive(Default)]
-struct Counts {
-    spec: usize,
-    chrom: usize,
-    read: usize,
-}
-
-/// A finished header becomes its item. `broken`: the item's XML broke, so it goes on as its header with no points (the table counts it, so the engine
-/// does too), `damaged`, counted by `parse`.
-fn finish_item(
-    h: spechead::Head,
-    broken: bool,
-    n: &mut Counts,
-    levels: &mut build::Levels,
-    f: &mut dyn FnMut(Item),
-    out: &mut dyn Decode,
-) -> Result<()> {
-    if h.chromatogram {
-        let mut c = build::chromatogram(h, n.chrom)?;
-        c.unreadable |= broken;
-        out.chromatogram(c, f)?;
-        n.chrom += 1;
-        return Ok(());
-    }
-    n.read += 1;
-    let (id, level) = (h.id.clone(), h.level());
-    if let Some(mut s) = build::spectrum(h, n.spec, levels)? {
-        s.unreadable |= broken;
-        out.spectrum(s, f)?;
-        n.spec += 1;
-    }
-    levels.push(id, level);
-    Ok(())
 }
 
 /// Cause of a complete file whose `spectrumList` declares more spectra than it holds.

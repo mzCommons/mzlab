@@ -40,7 +40,11 @@ pub(super) fn entry(k: usize, r: Row, t: &Head) -> Result<ScanEntry> {
         } else {
             format!("scan={num}")
         },
-        rt: scan::minutes(attr(t.scan, "retentionTime")).unwrap_or(0.0),
+        rt: match attr(t.scan, "retentionTime") {
+            "" => 0.0,
+            // no duration: the guard of the readers counts the scan as damaged
+            v => scan::minutes(v).unwrap_or(f64::NAN),
+        },
         livello: number(t.scan, "msLevel").map_or(1, |l| l.clamp(1.0, 255.0) as u8),
         polarita: polarity(attr(t.scan, "polarity")),
         tic: number(t.scan, "totIonCurrent").unwrap_or(0.0),

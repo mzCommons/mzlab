@@ -78,7 +78,7 @@ fn chrom_of(
     ]) {
         d.kind = "analog".into();
     }
-    d.n = head.length.and_then(|n| i64::try_from(n).ok());
+    d.n = head.declared().and_then(|n| i64::try_from(n).ok());
     d
 }
 

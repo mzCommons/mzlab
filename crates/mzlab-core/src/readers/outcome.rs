@@ -153,7 +153,7 @@ impl Losses {
             ""
         };
         let traces = if self.traces > 0 {
-            format!(", chromatograms damaged: {}", self.traces)
+            format!(", chromatograms or other parts damaged: {}", self.traces)
         } else {
             String::new()
         };

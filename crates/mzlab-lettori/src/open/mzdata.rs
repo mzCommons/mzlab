@@ -255,7 +255,7 @@ impl Reader for MzdataReader {
             .get(k)
             .cloned()
             .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        Ok(Spectrum {
+        let mut s = Spectrum {
             index: k,
             id: v.id,
             level: v.livello,
@@ -267,7 +267,9 @@ impl Reader for MzdataReader {
             intensity: it.iter().map(|&x| x as f32).collect(),
             wide: wide.then_some(it),
             mz,
-        })
+        };
+        crate::order::sort_points(&mut s, &mut []);
+        Ok(s)
     }
 
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {

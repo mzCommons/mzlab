@@ -28,6 +28,9 @@ pub struct ArrayHead {
     pub big_endian: bool,
 }
 
+/// The deepest MSn level taken as written: no instrument goes past MS10 or so, and a level is one byte in the index.
+const MAX_LEVEL: f64 = 20.0;
+
 /// The header of one spectrum or chromatogram.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Head {
@@ -52,6 +55,33 @@ impl Head {
         // a level is a small integer; `as` saturates
         self.terms.float("MS:1000511").map_or(1, |v| v as u8)
     }
+    /// Whether the header states a level or a total ion current that is no number of that kind (changed bytes): what is read in its place is not the
+    /// file's, so the spectrum counts as damaged. An empty value states nothing. A retention time that is no number is a NaN (`rt`), counted by
+    /// whoever reads it.
+    #[inline(never)]
+    pub fn odd(&self) -> bool {
+        let bad = |acc, ok: fn(f64) -> bool| {
+            self.terms
+                .get(acc)
+                .is_some_and(|t| !t.value.is_empty() && !t.float().is_some_and(ok))
+        };
+        bad("MS:1000511", |v| {
+            (0.0..=MAX_LEVEL).contains(&v) && v.fract() == 0.0
+        }) || bad("MS:1000285", |_| true)
+    }
+    /// The points the item declares: the `arrayLength` its two main arrays both state (it overrides the default one), else `defaultArrayLength`.
+    #[inline(never)]
+    pub fn declared(&self) -> Option<usize> {
+        let own = |accs: &[&str]| {
+            self.arrays
+                .iter()
+                .find(|a| accs.iter().any(|x| a.terms.has(x)))
+                .and_then(|a| a.length)
+        };
+        own(&["MS:1000514", "MS:1000595"])
+            .filter(|n| own(&["MS:1000515", "MS:1000821"]) == Some(*n))
+            .or(self.length)
+    }
     /// +1, -1 or 0 (not said).
     #[inline(never)]
     pub fn polarity(&self) -> i8 {
@@ -67,10 +97,11 @@ impl Head {
     pub fn profile(&self) -> bool {
         self.terms.has("MS:1000128")
     }
-    /// The retention time of the first scan (its first `MS:1000016`) and its unit.
+    /// The retention time of the first scan (its first `MS:1000016`) and its unit; NaN when its value is no number, 0 when it is empty.
     pub fn rt(&self) -> Option<(f64, RtUnit)> {
         let t = self.terms.get("MS:1000016")?;
-        Some((t.float().unwrap_or(0.0), RtUnit::of(t)))
+        let none = if t.value.is_empty() { 0.0 } else { f64::NAN };
+        Some((t.float().unwrap_or(none), RtUnit::of(t)))
     }
     /// The number of the combination term of a combined spectrum (`MS:1000571` sum, 573 median, 575 mean of spectra), `None` for no combination.
     pub fn combination(&self) -> Option<u16> {

@@ -1,6 +1,7 @@
 //! One scan of an mzXML: the attributes of `<scan>`, of its `<precursorMz>` and `<peaks>`, the `<nameValue>` pairs, and the peaks themselves (base64, big-endian, 32 or 64 bit, zlib or not,
 //! `m/z-int` pairs interleaved). Written from the ISB schema (mzXML 2.1 and 3.2); a number read from the file is checked against `Limiti` before it allocates.
 
+use std::borrow::Cow;
 use std::io::Read;
 
 use base64::Engine;
@@ -38,15 +39,73 @@ pub(super) fn each<'a>(t: Tag<'a>, f: &mut dyn FnMut(&'a str, &'a str)) {
     }
 }
 
+/// What a tag scan passes over whole, with its end.
+const SECTIONS: [(&str, &str); 2] = [("<!--", "-->"), ("<![CDATA[", "]]>")];
+
+/// Whether `t`, the text of a tag, is one: a name and `name="value"` pairs, closed before the next tag, with no control character or character lost in decoding.
+fn sound(t: Tag) -> bool {
+    if t.contains(|c: char| {
+        c == char::REPLACEMENT_CHARACTER || (c < ' ' && !c.is_ascii_whitespace())
+    }) || t.ends_with('<')
+    {
+        return false;
+    }
+    let (n, mut r) = t
+        .trim_end_matches('/')
+        .split_once(char::is_whitespace)
+        .unwrap_or((t, ""));
+    if n.contains(['"', '\'', '=']) {
+        return false;
+    }
+    loop {
+        r = r.trim_start();
+        if r.is_empty() {
+            return true;
+        }
+        let Some((k, rest)) = r.split_once('=') else {
+            return false;
+        };
+        let rest = rest.trim_start();
+        let value = rest
+            .chars()
+            .next()
+            .filter(|c| matches!(c, '"' | '\''))
+            .and_then(|q| rest[1..].split_once(q));
+        match value {
+            Some((_, after))
+                if !k
+                    .trim_end()
+                    .contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\'')) =>
+            {
+                r = after
+            }
+            _ => return false,
+        }
+    }
+}
+
 /// The tags of `s` in order, as `(text, position after it)`; declarations and comments are skipped. `f` returns `false` to stop.
 pub(super) fn tags<'a>(s: &'a str, f: &mut dyn FnMut(Tag<'a>, usize) -> bool) {
     let b = s.as_bytes();
     let mut i = 0;
     while let Some(p) = s.get(i..).and_then(|r| r.find('<')) {
         let a = i + p + 1;
+        // a comment or a CDATA section holds no tags, whatever it looks like
+        if let Some((_, end)) = SECTIONS
+            .iter()
+            .find(|(open, _)| b[a - 1..].starts_with(open.as_bytes()))
+        {
+            match s.get(a..).and_then(|r| r.find(end)) {
+                Some(e) => i = a + e + end.len(),
+                None => break,
+            }
+            continue;
+        }
         let (mut q, mut quoted) = (a, 0u8);
         while let Some(&c) = b.get(q) {
             match (quoted, c) {
+                // the next tag starts inside this one, which is broken: its text keeps the `<`, and `sound` tells it (one in a value is text)
+                (x, b'<') if !mzlab_core::mzml::in_value(&b[q..], x).unwrap_or(false) => break,
                 (0, b'"' | b'\'') => quoted = c,
                 (x, y) if x != 0 && x == y => quoted = 0,
                 (0, b'>') => break,
@@ -54,8 +113,11 @@ pub(super) fn tags<'a>(s: &'a str, f: &mut dyn FnMut(Tag<'a>, usize) -> bool) {
             }
             q += 1;
         }
-        let Some(t) = s.get(a..q) else { break };
-        i = q + 1;
+        let cut = b.get(q) == Some(&b'<');
+        let Some(t) = s.get(a..if cut { q + 1 } else { q }) else {
+            break;
+        };
+        i = if cut { q } else { q + 1 };
         if !t.starts_with(['?', '!']) && !f(t, i) {
             break;
         }
@@ -70,18 +132,26 @@ pub(super) fn name<'a>(t: Tag<'a>) -> &'a str {
         .trim_end_matches('/')
 }
 
-/// A duration `PT1M30.5S` (or a plain number of seconds) in minutes.
+/// An `xs:duration` (`PT1M30.5S`, `P0Y0M0DT0H1M30.5S`) or a plain number of seconds, in minutes. A duration of months or years is no retention time.
 pub(super) fn minutes(t: &str) -> Option<f64> {
     let t = t.trim();
-    let Some(r) = t.strip_prefix("PT").or_else(|| t.strip_prefix("pt")) else {
+    let (sign, r) = t.strip_prefix('-').map_or((1.0, t), |r| (-1.0, r));
+    let Some(r) = r.strip_prefix(['P', 'p']) else {
         return t.parse::<f64>().ok().map(|s| s / 60.0);
     };
-    let (mut sec, mut num) = (0.0, String::new());
+    let (mut sec, mut num, mut time) = (0.0, String::new(), false);
     for c in r.chars() {
-        let f = match c.to_ascii_uppercase() {
-            'H' => 3600.0,
-            'M' => 60.0,
-            'S' => 1.0,
+        let f = match (time, c.to_ascii_uppercase()) {
+            (false, 'T') if num.is_empty() => {
+                time = true;
+                continue;
+            }
+            (true, 'H') => 3600.0,
+            (true, 'M') => 60.0,
+            (true, 'S') => 1.0,
+            (false, 'D') => 86400.0,
+            (false, 'Y' | 'M') if num.parse::<f64>().ok()? == 0.0 => 0.0,
+            (false, 'Y' | 'M') => return None,
             _ => {
                 num.push(c);
                 continue;
@@ -90,7 +160,14 @@ pub(super) fn minutes(t: &str) -> Option<f64> {
         sec += num.parse::<f64>().ok()? * f;
         num.clear();
     }
-    num.is_empty().then_some(sec / 60.0)
+    num.is_empty().then_some(sign * sec / 60.0)
+}
+
+/// A level that is no level: the attribute is there and holds no small integer.
+pub(super) fn odd_level(t: Tag) -> Option<&'static str> {
+    let v = attr(t, "msLevel").trim();
+    let ok = v.is_empty() || v.parse::<u8>().is_ok_and(|n| n <= 20);
+    (!ok).then_some("msLevel is not a level")
 }
 
 /// The start of a scan (everything before `<peaks`), borrowed from its text.
@@ -102,7 +179,35 @@ pub(super) struct Head<'a> {
     /// The `<nameValue>` tags.
     pub(super) values: Vec<Tag<'a>>,
     /// The `<peaks>` tag and its text.
-    pub(super) peaks: Option<(Tag<'a>, &'a str)>,
+    pub(super) peaks: Option<(Tag<'a>, Cow<'a, str>)>,
+    /// What is broken in the text of the scan (a tag cut or run into another, peaks with no end): its values are not all the file's.
+    pub(super) broken: Option<&'static str>,
+}
+
+/// The character data at the start of `t`, up to its next tag, with its CDATA sections opened and its comments left out, and whether that tag is
+/// `</peaks`.
+fn body(t: &str) -> (Cow<'_, str>, bool) {
+    let (mut out, mut rest) = (Cow::Borrowed(""), t);
+    loop {
+        let at = rest.find('<').unwrap_or(rest.len());
+        let (text, next) = rest.split_at(at);
+        if out.is_empty() {
+            out = Cow::Borrowed(text);
+        } else {
+            out.to_mut().push_str(text);
+        }
+        let Some((open, end)) = SECTIONS.iter().find(|(open, _)| next.starts_with(open)) else {
+            return (out, next.starts_with("</peaks"));
+        };
+        let inner = &next[open.len()..];
+        let Some((section, after)) = inner.split_once(end) else {
+            return (out, false);
+        };
+        if *end == "]]>" {
+            out.to_mut().push_str(section);
+        }
+        rest = after;
+    }
 }
 
 /// The scan, its precursors, its `nameValue` pairs and its peaks, out of the text of a scan (at most `tetto` of each kind).
@@ -115,13 +220,39 @@ pub(super) fn head(t: &str, cap: usize) -> Result<Head<'_>> {
             .trim()
     };
     tags(t, &mut |g, after| {
+        // what follows the peaks only adds notes to a scan that is whole
+        if r.peaks.is_none() && !sound(g) {
+            r.broken.get_or_insert("broken tag");
+        }
         match name(g) {
             "scan" if r.scan.is_empty() => r.scan = g,
-            "precursorMz" if r.precursori.len() < cap => r.precursori.push((g, text(after))),
+            "precursorMz" if r.precursori.len() < cap => {
+                let mz = text(after);
+                if !mz.is_empty() && mz.parse::<f64>().is_err() {
+                    r.broken.get_or_insert("precursorMz is not a number");
+                }
+                r.precursori.push((g, mz));
+            }
+            // its start is lost
+            "/precursorMz" if r.precursori.is_empty() => {
+                r.broken.get_or_insert("broken tag");
+            }
             "nameValue" if r.values.len() < cap => r.values.push(g),
-            "peaks" => {
-                r.peaks = Some((g, if g.ends_with('/') { "" } else { text(after) }));
-                // the schema puts the `nameValue` pairs after the peaks
+            // the schema puts the `nameValue` pairs after the peaks
+            "peaks" if r.peaks.is_none() => {
+                let (text, closed) = if g.ends_with('/') {
+                    (Cow::Borrowed(""), true)
+                } else {
+                    body(t.get(after..).unwrap_or(""))
+                };
+                if !closed {
+                    r.broken.get_or_insert("<peaks> with no end");
+                }
+                r.peaks = Some((g, text));
+            }
+            // charges or a ruler may follow the m/z-intensity pairs; other pairs are those of a scan whose own tag is lost
+            "peaks" if pairs(g) => {
+                r.broken.get_or_insert("two <peaks> in a scan");
             }
             _ => {}
         }
@@ -144,17 +275,19 @@ fn xml(why: &str) -> Error {
     Error::new("err.file.xml").with("detail", why)
 }
 
-/// The bytes of the `<peaks>` text: base64, then zlib when the file says so (at most `limit` bytes; without a declared size, what the compressed bytes explain).
+/// The bytes of the `<peaks>` text: base64, then zlib when the file says so (at most `limit` bytes; what the scan declares, or what the compressed bytes explain when that is more).
 fn raw_values(text: &str, zlib: bool, limit: usize, declared: Option<usize>) -> Result<Vec<u8>> {
     let clean: Vec<u8> = text.bytes().filter(|c| !c.is_ascii_whitespace()).collect();
-    let raw = base64::engine::general_purpose::STANDARD
+    let raw = mzlab_core::numarray::BASE64
         .decode(&clean)
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
     if !zlib {
         return Ok(raw);
     }
-    let limit =
-        limit.min(declared.unwrap_or_else(|| mzlab_core::budget::undeclared_inflate(raw.len())));
+    // a wrong count does not stop the values the bytes explain
+    let limit = mzlab_core::budget::undeclared_inflate(raw.len())
+        .max(declared.unwrap_or(0))
+        .min(limit);
     let mut out = Vec::new();
     flate2::read::ZlibDecoder::new(&raw[..])
         .take(limit as u64 + 1)
@@ -164,6 +297,13 @@ fn raw_values(text: &str, zlib: bool, limit: usize, declared: Option<usize>) -> 
         return Err(Error::fixed_limit("mzXML peaks", limit as u64));
     }
     Ok(out)
+}
+
+/// Whether the `<peaks>` tag `g` holds m/z-intensity pairs.
+fn pairs(g: Tag) -> bool {
+    ["contentType", "pairOrder"]
+        .iter()
+        .all(|n| matches!(attr(g, n), "" | "m/z-int"))
 }
 
 /// Decodes the `<peaks>` of a scan with the attributes `attr`: `precision`, `byteOrder`, `contentType`/`pairOrder`, `compressionType`; `conteggio` is the `peaksCount` of the scan.
@@ -176,8 +316,7 @@ pub(super) fn peaks(tag: Tag, text: &str, count: Option<usize>, limits: &Limits)
     if !matches!(attr(tag, "byteOrder"), "" | "network" | "big") {
         return Err(xml("unsupported <peaks> byteOrder"));
     }
-    let order = [attr(tag, "contentType"), attr(tag, "pairOrder")];
-    if order.iter().any(|o| !matches!(*o, "" | "m/z-int")) {
+    if !pairs(tag) {
         return Err(xml("unsupported <peaks> contentType"));
     }
     let zlib = match attr(tag, "compressionType") {
@@ -185,20 +324,27 @@ pub(super) fn peaks(tag: Tag, text: &str, count: Option<usize>, limits: &Limits)
         "zlib" => true,
         _ => return Err(xml("unsupported <peaks> compressionType")),
     };
-    let cap = match count {
-        Some(n) => limits.ok_entries(n as u64)?,
-        None => limits.entries,
-    };
+    if let Some(n) = count {
+        limits.ok_entries(n as u64)?;
+    }
     let limit = usize::try_from(limits.byte)
         .unwrap_or(usize::MAX)
-        .min(cap.saturating_mul(2 * width));
+        .min(limits.entries.saturating_mul(2 * width));
     let b = raw_values(
         text,
         zlib,
         limit,
         count.map(|n| n.saturating_mul(2 * width)),
     )?;
-    let n = (b.len() / (2 * width)).min(count.unwrap_or(usize::MAX));
+    let mut n = b.len() / (2 * width);
+    // a part of a pair, or fewer pairs than the scan declares: the text is cut. Whole compressed bytes (they carry a checksum) prove the count wrong
+    if b.len() % (2 * width) != 0 || (!zlib && count.is_some_and(|c| n < c)) {
+        return Err(xml("<peaks> holds fewer values than peaksCount"));
+    }
+    // an empty scan is often written as one pair of zeros; any other pair past the count is data, and is read
+    if count == Some(0) && b.iter().all(|&x| x == 0) {
+        n = 0;
+    }
     let (mut mz, mut intensities) = (Vec::new(), Vec::new());
     mz.try_reserve_exact(n)
         .map_err(|_| Error::memory_budget())?;

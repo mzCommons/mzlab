@@ -86,6 +86,11 @@ impl Finished {
         let &(_, _, what, x) = self.bad_rows.iter().find(|b| (b.0, b.1) == (c, k))?;
         Some(broken("scan", &(k + 1).to_string(), what, x))
     }
+    /// mzML, mzXML and their kin: one m/z many times in a row is data there (an ion mobility frame holds an ion once for each mobility), not the junk
+    /// it is in a vendor's packet.
+    fn open_arrays(&self) -> bool {
+        self.inner.format().id().starts_with("mz")
+    }
     /// Notes scan `k` of sample `c` when its read failed with `e` because its data do not decode (one copy: three readers call it).
     #[inline(never)]
     fn note(&mut self, (c, k): (usize, usize), e: Option<&crate::Error>) {
@@ -122,7 +127,8 @@ fn broken(location: &str, who: &str, what: &str, v: f64) -> Error {
         .with("value", v)
 }
 
-fn spectrum(s: Result<Spectrum>, k: usize) -> Result<Spectrum> {
+/// `open`: a format whose arrays the file names and counts (`Finished::open_arrays`).
+fn spectrum(s: Result<Spectrum>, k: usize, open: bool) -> Result<Spectrum> {
     let s = s?;
     let who = || {
         if s.id.is_empty() {
@@ -144,7 +150,8 @@ fn spectrum(s: Result<Spectrum>, k: usize) -> Result<Spectrum> {
         return Err(broken("scan", &who(), "intensity", *v));
     }
     // junk bytes that decode to finite numbers no instrument writes: the scan is damaged (left out and counted), never data
-    if let Some(check) = crate::readers::plausible::implausible(&s) {
+    let check = crate::readers::plausible::implausible(&s);
+    if let Some(check) = check.filter(|c| !(open && *c == "mz.repeat")) {
         return Err(Error::new("err.file.scanImplausible")
             .with("scan", who())
             .with("check", check));
@@ -187,13 +194,13 @@ impl Reader for Finished {
     }
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
         let s = self.inner.worker_scan(c, k, limit)?;
-        spectrum(Ok(s), k).ok()
+        spectrum(Ok(s), k, self.open_arrays()).ok()
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         if let Some(e) = self.row_error(c, k) {
             return Err(e);
         }
-        let s = spectrum(self.inner.scan(c, k), k);
+        let s = spectrum(self.inner.scan(c, k), k, self.open_arrays());
         self.note((c, k), s.as_ref().err());
         s
     }
@@ -201,7 +208,7 @@ impl Reader for Finished {
         if let Some(e) = self.row_error(c, k) {
             return Err(e);
         }
-        let s = spectrum(self.inner.scan_data(c, k), k);
+        let s = spectrum(self.inner.scan_data(c, k), k, self.open_arrays());
         self.note((c, k), s.as_ref().err());
         s
     }
@@ -209,10 +216,11 @@ impl Reader for Finished {
         if let Some(e) = self.row_error(c, k) {
             return Err(e);
         }
+        let open = self.open_arrays();
         let s = self
             .inner
             .scan_profile(c, k)
-            .and_then(|s| s.map(|s| spectrum(Ok(s), k)).transpose());
+            .and_then(|s| s.map(|s| spectrum(Ok(s), k, open)).transpose());
         self.note((c, k), s.as_ref().err());
         s
     }

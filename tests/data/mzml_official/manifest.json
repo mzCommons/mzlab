@@ -195,8 +195,7 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0,
-   "damaged": "array data are 64-bit but the file says 32-bit float"
+   "chromatograms": 0
   },
   {
    "name": "tiny1.mzML0.99.1.mzML",
@@ -207,8 +206,7 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0,
-   "damaged": "array data are 64-bit but the file says 32-bit float"
+   "chromatograms": 0
   },
   {
    "name": "tiny1.mzXML2.0.mzXML",
@@ -309,8 +307,7 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0,
-   "damaged": "array data are 64-bit but the file says 32-bit float"
+   "chromatograms": 0
   },
   {
    "name": "tiny4_LTQ-FT.mzML0.99.1.mzML",
@@ -321,8 +318,7 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0,
-   "damaged": "array data are 64-bit but the file says 32-bit float"
+   "chromatograms": 0
   }
  ]
 }

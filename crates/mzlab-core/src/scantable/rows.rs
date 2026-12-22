@@ -115,7 +115,7 @@ impl Head {
     }
 
     pub(super) fn analyzer(&self, filt: &str, icref: Option<&str>) -> &'static str {
-        let tok = filt.split(' ').next().unwrap_or("").to_uppercase();
+        let tok = filt.split(' ').next().unwrap_or("").to_ascii_uppercase();
         if let Some(a) = ANALYZERS.iter().find(|a| **a == tok) {
             return a;
         }
@@ -138,6 +138,8 @@ pub(crate) struct Rows {
     window: super::DeclaredWindow,
     /// Optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
     optical: usize,
+    /// Rows whose header states a value that is no number (`spechead::Head::odd`), beside the ones `finished` finds by their NaN.
+    pub(super) odd: usize,
 }
 
 impl Rows {
@@ -145,6 +147,7 @@ impl Rows {
         Rows {
             window: Default::default(),
             optical: 0,
+            odd: 0,
             head,
             rows: Vec::new(),
             refs: HashMap::new(),
@@ -220,6 +223,7 @@ impl Rows {
             pool,
             window,
             optical,
+            odd: _,
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
         drop((level_of, pool));
@@ -349,6 +353,7 @@ impl Rows {
             native,
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
+        self.odd += usize::from(sh.odd() && row.rt.is_finite() && row.tic.is_finite());
         self.rows.push(row);
     }
 }

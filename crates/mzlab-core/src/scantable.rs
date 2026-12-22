@@ -282,7 +282,7 @@ fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
                 {
                     out.push((
                         f[s..e].parse().unwrap_or(0.0),
-                        f[e + 1..j].to_uppercase(),
+                        f[e + 1..j].to_ascii_uppercase(),
                         f[s2..e2].parse().unwrap_or(0.0),
                     ));
                     i = e2;
@@ -314,7 +314,7 @@ fn activation_in_filter(f: &str) -> Option<String> {
         let at = from + i + 1;
         for a in ["hcd", "cid", "etd", "ecd", "pqd", "uvpd"] {
             if lo[at..].starts_with(a) {
-                return Some(a.to_uppercase());
+                return Some(a.to_ascii_uppercase());
             }
         }
         from = at;
@@ -613,8 +613,13 @@ fn read_walked<R: ReadAt>(
             push(rows, a, a + after as u64, &chunk[..hdr_end]);
             a + after as u64
         } else {
-            let Some((close, end)) = src.close_span(a, b"</spectrum")? else {
-                break;
+            let (close, end) = match src.close_span(a + 1, source::SPECTRUM_END)? {
+                Some(span) => span,
+                // the last spectrum lost its end tag: it ends with the list, and a file cut inside it does not count it
+                None => match src.close_span(a, b"</spectrumList")? {
+                    Some((list, _)) => (list, list),
+                    None => break,
+                },
             };
             if let Some(h) = source::closing(chunk, b"<binaryDataArrayList") {
                 push(rows, a, end, &chunk[..h]);
@@ -698,6 +703,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     };
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
+    let odd = rows.odd;
     let (table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {
@@ -705,7 +711,8 @@ pub(crate) fn read_counted<R: ReadAt>(
     } else {
         crate::readers::TRUNCATED
     };
-    let losses = crate::readers::Losses::of(table.declared, read, cause).with_damaged(damaged, 0);
+    let losses =
+        crate::readers::Losses::of(table.declared, read, cause).with_damaged(damaged + odd, 0);
     Ok((table, losses))
 }
 

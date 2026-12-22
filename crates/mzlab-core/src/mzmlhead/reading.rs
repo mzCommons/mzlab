@@ -91,22 +91,22 @@ impl<R: ReadAt> Mzml<R> {
         mut each: impl FnMut(Vec<f64>),
     ) -> Result<()> {
         self.in_spans(cs, &mut |c, chunk, groups| {
-            each(match times_of(chunk, c, groups)? {
+            each(match or_empty(times_of(chunk, c, groups))? {
                 Some(t) => t,
-                None => pair_of(chunk, c, groups)?.0,
+                None => or_empty(pair_of(chunk, c, groups))?.0,
             });
             Ok(())
         })
     }
 
-    /// (time in minutes, intensity) of each chromatogram of `cs` (in file order), as `chromatogram`, handed to `each`.
+    /// (time in minutes, intensity) of each chromatogram of `cs` (in file order), as `chromatogram`, handed to `each`; none of one that is damaged.
     pub fn chromatograms_each(
         &mut self,
         cs: &[&Chrom],
         mut each: impl FnMut(&Chrom, (Vec<f64>, Vec<f64>)),
     ) -> Result<()> {
         self.in_spans(cs, &mut |c, chunk, groups| {
-            each(c, pair_of(chunk, c, groups)?);
+            each(c, or_empty(pair_of(chunk, c, groups))?);
             Ok(())
         })
     }
@@ -119,7 +119,7 @@ impl<R: ReadAt> Mzml<R> {
     ) -> Result<()> {
         self.in_spans(cs, &mut |c, chunk, groups| {
             let mut unit = String::new();
-            let pair = trace_of(chunk, c, groups, true, Some(&mut unit))?;
+            let pair = or_empty(trace_of(chunk, c, groups, true, Some(&mut unit)))?;
             each(c, pair, &unit);
             Ok(())
         })
@@ -160,6 +160,19 @@ impl<R: ReadAt> Mzml<R> {
         }
         Ok(())
     }
+}
+
+/// One damaged chromatogram of many has no points, as in the parse (which counts it): it never takes the others with it. An array another module
+/// decodes stays an error, which routes the file there.
+fn or_empty<T: Default>(r: Result<T>) -> Result<T> {
+    r.or_else(|e| {
+        let elsewhere = matches!(e.key, "err.file.numpress" | "err.file.zstd");
+        if crate::readers::damages_one(&e) && !elsewhere {
+            Ok(T::default())
+        } else {
+            Err(e)
+        }
+    })
 }
 
 /// The time axis (minutes) of one chromatogram from its bytes, `None` when the declared length is not the decoded one.

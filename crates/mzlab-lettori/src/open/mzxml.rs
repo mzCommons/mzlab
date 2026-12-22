@@ -8,8 +8,8 @@ use mzlab_core::error::{Error, Result};
 
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{
-    ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Reader, ReaderEntry, Sample,
-    ScanEntry, CONTRATTO,
+    damages_one, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Reader, ReaderEntry,
+    Sample, ScanEntry, CONTRATTO,
 };
 
 use mzlab_core::method::sha1_hex;
@@ -79,9 +79,15 @@ impl MzxmlReader {
         let byte = self.byte(k)?;
         let text = String::from_utf8_lossy(&byte);
         let t = scan::head(&text, CAP)?;
+        if let Some(why) = t.broken.or_else(|| scan::odd_level(t.scan)) {
+            return Err(Error::new("err.file.xml").with("detail", why));
+        }
         let count = number(t.scan, "peaksCount").map(|n| n.max(0.0) as usize);
-        let p = match t.peaks {
+        let p = match &t.peaks {
             Some((g, corpo)) => scan::peaks(g, corpo, count, &self.limits)?,
+            None if count.is_some_and(|n| n > 0) => {
+                return Err(Error::new("err.file.xml").with("detail", "no <peaks>"))
+            }
             None => scan::Peaks {
                 mz: Vec::new(),
                 intensities: Vec::new(),
@@ -98,7 +104,7 @@ impl MzxmlReader {
             "0" => true,
             _ => self.cabin.centroidi == Some(false),
         };
-        let s = Spectrum {
+        let mut s = Spectrum {
             index: k,
             id: v.id,
             level: v.livello,
@@ -111,6 +117,7 @@ impl MzxmlReader {
             wide: p.a_64_bit.then_some(p.intensities),
             mz: p.mz,
         };
+        crate::order::sort_points(&mut s, &mut []);
         Ok((s, extra_di(&t, &self.indice)))
     }
 }
@@ -124,7 +131,11 @@ impl MzxmlReader {
             if !(if tic { missing_tic } else { missing_bpi }) {
                 continue;
             }
-            let (tic_k, bpi_k) = self.sums(k)?;
+            // a scan that does not decode has no sum: whoever reads it counts it, and the others stay
+            let (tic_k, bpi_k) = match self.sums(k) {
+                Err(e) if damages_one(&e) => (0.0, 0.0),
+                r => r?,
+            };
             if missing_tic {
                 self.indice[k].tic = tic_k;
                 self.known_tic[k] = true;
@@ -162,6 +173,16 @@ impl MzxmlReader {
         };
         self.complete(tic)?;
         let k = self.choices();
+        // a scan whose time is no time takes the one before it, as its row does behind the readers' guard
+        let mut last = 0.0;
+        let time = k
+            .iter()
+            .map(|&i| {
+                let rt = self.indice[i].rt;
+                last = if rt.is_finite() { rt } else { last };
+                last
+            })
+            .collect();
         Ok(Chromatogram {
             index,
             id: id.to_string(),
@@ -169,7 +190,7 @@ impl MzxmlReader {
             q1: None,
             q3: None,
             unit: UNITS.to_string(),
-            time: k.iter().map(|&i| self.indice[i].rt).collect(),
+            time,
             intensity: k
                 .iter()
                 .map(|&i| {
@@ -245,7 +266,7 @@ impl Reader for MzxmlReader {
             add(&mut out, "precursorMz.", g);
             out.push(field("precursorMz", body));
         }
-        if let Some((g, _)) = t.peaks {
+        if let Some((g, _)) = &t.peaks {
             add(&mut out, "peaks.", g);
         }
         for g in &t.values {

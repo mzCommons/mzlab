@@ -78,7 +78,7 @@ pub(super) fn parse_with<R: Read, D: Decode>(
         Item::Rewidth => rewidth += 1,
         it => f(it),
     };
-    let r = super::parse_loop(reader, &mut g, out);
+    let r = super::events::parse_loop(reader, &mut g, out);
     // what is in flight goes to `f` before an error is told, as without helpers
     let r = out.finish(&mut g).and(r);
     r.map(|l| l.with_damaged(spectra, traces).with_rewidth(rewidth))

@@ -48,7 +48,7 @@ fn hr_profile<R: ReadAt, M: Scansioni + ?Sized>(
     if !s.profile {
         return Ok(false);
     }
-    let up = s.filter.to_uppercase();
+    let up = s.filter.to_ascii_uppercase();
     if up.starts_with("FTMS") || up.starts_with("TOFMS") || up.starts_with("ASTMS") {
         return Ok(true);
     }

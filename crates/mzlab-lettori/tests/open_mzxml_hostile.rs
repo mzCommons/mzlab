@@ -39,18 +39,139 @@ fn a_huge_peaks_count_is_an_error_without_allocating() {
 }
 
 #[test]
-fn more_peaks_than_declared_are_cut_or_an_error_if_compressed() {
-    let simple = text(Opz {
+fn a_wrong_peaks_count_never_hides_points() {
+    let plain = Opz {
+        zlib: false,
+        ..FLAT
+    };
+    let points = |o: Opz, count: &str| {
+        let b = text(o).replacen("peaksCount=\"30\"", count, 1);
+        open_mzxml(b.into_bytes())
+            .scan(0, 0)
+            .map(|s| s.mz.len())
+            .map_err(|e| e.key)
+    };
+    for o in [plain, FLAT] {
+        assert_eq!(points(o, "peaksCount=\"4\""), Ok(30));
+        assert_eq!(points(o, ""), Ok(30));
+    }
+    // fewer pairs than declared: a cut text, unless the bytes are proven whole by their checksum
+    assert_eq!(points(plain, "peaksCount=\"31\""), Err("err.file.xml"));
+    assert_eq!(points(FLAT, "peaksCount=\"31\""), Ok(30));
+}
+
+/// The text of the first `<peaks>` of `b` replaced by what `f` makes of it.
+fn with_peaks(b: &str, f: impl Fn(&str) -> String) -> Vec<u8> {
+    let tag = b.find("<peaks").unwrap();
+    let a = tag + b[tag..].find('>').unwrap() + 1;
+    let end = a + b[a..].find("</peaks>").unwrap();
+    format!("{}{}{}", &b[..a], f(&b[a..end]), &b[end..]).into_bytes()
+}
+
+#[test]
+fn an_empty_scan_written_as_a_pair_of_zeros_has_no_points() {
+    let b = text(Opz {
         zlib: false,
         ..FLAT
     })
-    .replacen("peaksCount=\"30\"", "peaksCount=\"4\"", 1);
-    assert_eq!(
-        open_mzxml(simple.into_bytes()).scan(0, 0).unwrap().mz.len(),
-        4
-    );
-    let compressed = text(FLAT).replacen("peaksCount=\"30\"", "peaksCount=\"4\"", 1);
-    assert_eq!(mzxml_error(compressed.into_bytes()), "error.fixedLimit");
+    .replacen("peaksCount=\"30\"", "peaksCount=\"0\"", 1);
+    let zeros = with_peaks(&b, |_| b64(&[0; 16]));
+    assert_eq!(open_mzxml(zeros).scan(0, 0).unwrap().mz.len(), 0);
+}
+
+#[test]
+fn peaks_in_any_valid_wrapping_are_read_the_same() {
+    let b = text(FLAT);
+    let want = open_mzxml(b.clone().into_bytes()).scan(0, 0).unwrap();
+    let half = |t: &str, m: &str| format!("{}{m}{}", &t[..8], &t[8..]);
+    for (what, bytes) in [
+        ("CDATA", with_peaks(&b, |t| format!("<![CDATA[{t}]]>"))),
+        (
+            "a comment",
+            with_peaks(&b, |t| half(t, "<!-- <scan num=\"9\"> -->")),
+        ),
+        (
+            "no padding",
+            with_peaks(&b, |t| t.trim().trim_end_matches('=').to_string()),
+        ),
+        ("new lines", with_peaks(&b, |t| half(t, "\r\n  "))),
+    ] {
+        let mut l = open_mzxml(bytes);
+        let s = l.scan(0, 0).unwrap();
+        assert_eq!((&s.mz, &s.intensity), (&want.mz, &want.intensity), "{what}");
+        assert_eq!(l.missing(0), 0, "{what}");
+    }
+}
+
+#[test]
+fn every_form_of_a_duration_is_a_retention_time() {
+    let b = text(FLAT);
+    let a = b.find("retentionTime=\"").unwrap() + 15;
+    let end = a + b[a..].find('"').unwrap();
+    let rt = |v: &str| {
+        let b = format!("{}{v}{}", &b[..a], &b[end..]);
+        open_mzxml(b.into_bytes()).index(0).unwrap()[0].rt
+    };
+    for (v, want) in [
+        ("PT90S", 1.5),
+        ("PT1M30S", 1.5),
+        ("PT1H0M30.0S", 60.5),
+        ("P0Y0M0DT0H1M30.0S", 1.5),
+        ("P1DT0S", 1440.0),
+        ("90", 1.5),
+        ("-PT6S", -0.1),
+    ] {
+        assert!((rt(v) - want).abs() < 1e-9, "{v}: {}", rt(v));
+    }
+}
+
+#[test]
+fn a_broken_scan_is_an_error_of_that_scan_and_the_others_stay() {
+    let b = text(FLAT);
+    let n = open_mzxml(b.clone().into_bytes()).index(0).unwrap().len();
+    let first = b.find("<scan").unwrap();
+    let put = |anchor: &str, by: &str| {
+        let at = first + b[first..].find(anchor).unwrap();
+        format!("{}{by}{}", &b[..at], &b[at + anchor.len()..]).into_bytes()
+    };
+    for (what, bytes) in [
+        ("lost quote", put("msLevel=\"", "msLevel=")),
+        ("level", put("msLevel=\"1", "msLevel=\"1x")),
+        ("time", put("retentionTime=\"PT", "retentionTime=\"PX")),
+        ("cut tag", put(" peaksCount=\"30\"", " peaksC<peaks")),
+        ("no end of the peaks", put("</peaks>", "")),
+        ("no peaks", put("<peaks ", "<peakks ")),
+    ] {
+        let mut l = open_mzxml(bytes);
+        assert_eq!(l.index(0).unwrap().len(), n, "{what}");
+        assert!(l.chromatogram(0, "TIC").is_ok(), "{what}");
+        let e = l.scan(0, 0).unwrap_err();
+        assert!(e.key.starts_with("err.file."), "{what}: {}", e.key);
+        assert!((1..n).all(|k| l.scan(0, k).is_ok()), "{what}");
+    }
+    // a scan whose own tag is lost never lends its peaks to the one before it
+    let second = first + 5 + b[first + 5..].find("<scan").unwrap();
+    let lost = format!("{}<sc#n{}", &b[..second], &b[second + 5..]);
+    let mut l = open_mzxml(lost.into_bytes());
+    assert_eq!(l.index(0).unwrap().len(), n - 1);
+    assert!(l.scan(0, 0).is_err());
+    assert!(l.missing(0) > 0);
+}
+
+#[test]
+fn a_scan_that_does_not_decode_leaves_the_chromatograms() {
+    // the file says no TIC: it is summed from the peaks, and one scan has none
+    let b = text(FLAT)
+        .replace(" totIonCurrent=", " total=")
+        .replace(" basePeakIntensity=", " base=");
+    let whole = open_mzxml(b.clone().into_bytes())
+        .chromatogram(0, "TIC")
+        .unwrap();
+    assert!(whole.intensity[0] > 0.0);
+    let bad = with_peaks(&b, |t| format!("!{t}"));
+    let t = open_mzxml(bad).chromatogram(0, "TIC").unwrap();
+    assert_eq!(t.intensity[0], 0.0);
+    assert_eq!(t.intensity[1..], whole.intensity[1..]);
 }
 
 #[test]

@@ -2,6 +2,7 @@
 //! many times in a row. Junk bytes inside a scan (a damaged copy, a layout read wrongly) decode to such arrays; `readers_finite` turns a failed
 //! check into `err.file.scanImplausible`, so the scan is left out and counted like any damaged one, instead of passing for data or stopping the read.
 //! Readers that know a format stores neighbours out of order (the Astral case) sort them before this check.
+//! The guard ignores `mz.repeat` for mzML and its kin (`Finished::open_arrays`).
 
 use crate::mzml::Spectrum;
 
