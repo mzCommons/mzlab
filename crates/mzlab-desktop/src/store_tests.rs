@@ -21,8 +21,8 @@ fn removing_one_sample_keeps_the_files_of_its_siblings() {
             ("x.wiff.scan".into(), scan.clone()),
         ],
     };
-    s.put_nat("x#1", nat(0)).unwrap();
-    s.put_nat("x#2", nat(1)).unwrap();
+    s.put_nat("x#1", nat(0), None).unwrap();
+    s.put_nat("x#2", nat(1), None).unwrap();
     s.remove("x#1").unwrap();
     assert!(
         wiff.exists() && scan.exists(),
@@ -43,7 +43,7 @@ fn the_reset_files_keeps_the_drawing_and_forgets_the_files() {
     std::fs::write(&f, b"<mzML/>").unwrap();
     let mut s = Store::default();
     s.set_dir(d.path().join("data"));
-    s.put("a.mzML", f.clone()).unwrap();
+    s.put("a.mzML", f.clone(), None).unwrap();
     s.kv_set(
         "notebook",
         r#"{"ket":"K","session":["a.mzML"],"ui":{},"note":"n"}"#,
@@ -74,4 +74,31 @@ fn the_reset_files_keeps_the_drawing_and_forgets_the_files() {
         (None, Some("3"))
     );
     assert!(f.exists(), "the file of the student is never touched");
+}
+
+#[test]
+fn files_sent_together_are_listed_in_the_order_the_page_gave_them() {
+    let d = tempfile::tempdir().unwrap();
+    let mut s = Store::default();
+    s.set_dir(d.path().join("data"));
+    let put = |s: &mut Store, name: &str, turn: Option<u64>| {
+        let f = d.path().join(name);
+        std::fs::write(&f, b"<mzML/>").unwrap();
+        s.put(name, f, turn).unwrap();
+    };
+    put(&mut s, "first.mzML", None);
+    put(&mut s, "c.mzML", Some(1003));
+    put(&mut s, "a.mzML", Some(1001));
+    put(&mut s, "b.mzML", Some(1002));
+    put(&mut s, "last.mzML", None);
+    let order = |s: &mut Store| {
+        let mut v = s.list().unwrap();
+        v.sort_by_key(|(_, e, _)| e.seq);
+        v.into_iter().map(|(n, _, _)| n).collect::<Vec<_>>()
+    };
+    let want = ["first.mzML", "a.mzML", "b.mzML", "c.mzML", "last.mzML"];
+    assert_eq!(order(&mut s), want);
+    let mut t = Store::default();
+    t.set_dir(d.path().join("data"));
+    assert_eq!(order(&mut t), want, "the order survives a restart");
 }

@@ -9,10 +9,10 @@
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, and `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX) | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
-mzLab does not read SCIEX `.wiff2`, Bruker `.baf` and `.yep`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
+mzLab does not read SCIEX `.wiff2`, Bruker `.yep`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 

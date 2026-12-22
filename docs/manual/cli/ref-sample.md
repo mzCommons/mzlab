@@ -50,7 +50,7 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--role` | set | role name words |
+| `--role` | set | role words |
 | `--text` | bool | text table |
 | `--out` | path | output file |
 | `--names` | path | names, one a line |
@@ -143,7 +143,7 @@ mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--table` | string | feature table |
-| `--role` | set | role name words |
+| `--role` | set | role words |
 
 Output: JSON, schema `sample-pair/1`.
 
