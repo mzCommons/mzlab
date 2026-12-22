@@ -1,22 +1,4 @@
 {
-  "A11Y-PANEL-NAMES": {
-    "branch": "claude/a11y-panel-names",
-    "checkout": "3f4f54c07b5f4049a60fff84118f4df8",
-    "created": 1797918960,
-    "expires": 1797933360,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/lang/contesto/ctl.json",
-      "mzlab/web/lang/en/ctl.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/tdati-pannelli.js",
-      "tests_e2e/e2e_a11y_hr.py"
-    ],
-    "seen": 1797918960
-  },
   "CLI-MCP-CATALOG-WHOLE": {
     "branch": "claude/project-thread-a1jg9y",
     "checkout": "24fdd8b408df4c18b2f695150219ffb0",
