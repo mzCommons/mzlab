@@ -102,14 +102,14 @@ pub(super) fn lc_polarity(r: &[u8]) -> i8 {
     }
 }
 
-/// A profile scan of `Mass Raw Data`: no points, a stream of `u16` samples after the head whose length in bytes is the `u32` at 60. The record does not
+/// A profile scan of `Mass Raw Data`: no points, `u16` samples after the head, their number in the `u32` at 60. The record does not
 /// say the m/z of the first sample, so it is counted and not read.
 pub(super) fn is_profile(r: &[u8]) -> bool {
     let len = r.get(60..64).and_then(|b| b.try_into().ok());
     r.get(44).is_some_and(|b| b & LC_PROFILE != 0)
         && len.is_some_and(|b| {
             let n = u32::from_le_bytes(b) as usize;
-            n > 0 && n.is_multiple_of(2) && n.checked_add(64) == Some(r.len())
+            n > 0 && n.checked_mul(2).and_then(|b| b.checked_add(64)) == Some(r.len())
         })
 }
 
