@@ -9,23 +9,24 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL: " + str(e).strip().split("\n")[0][:300]))
 # the X of every panel: its box lies inside the panel box (a clipped X is outside it), then a real click removes the panel
-CHECK = """(w) => E.panels.map(p => { p.w = w; p.el.style.width = w + 'px'; return p.id; })"""
 OUT = """() => E.panels.map(p => { const x = p.el.querySelector('.hd .x'); if (!x) return [p.id, p.type, 'no X']; const a = x.getBoundingClientRect(), b = p.el.getBoundingClientRect();
   return a.width > 0 && a.left >= b.left && a.right <= b.right + 1 ? null : [p.id, p.type, 'X outside the panel by ' + Math.round(a.right - b.right) + ' px'] }).filter(Boolean)"""
+STEADY = """(() => { window.__steady = E.panels.some(p => p.el.offsetWidth > %d) || (%s)().length ? 0 : window.__steady + 1; return window.__steady >= 3; })()"""
 def narrow_and_close(pg, label):
     for w in (700, 520, 440):   # 440 px: the narrowest a panel is drawn side by side (minW in pannelli.js)
-        pg.evaluate(CHECK, w)
-        try: wait_for_js(pg, "(" + OUT + ")().length === 0", 5000)   # the header fits on the next frame or two
-        except Exception: pass
-        bad = pg.evaluate(OUT)
-        assert not bad, f"{label} at {w} px: {bad}"
+        # The area of the panels gets narrow, not each panel: the layout of a DDA trio (dda.js) gives its panels the width of the area back.
+        # A header part that arrives late is fitted on the next frame, so the X must stay inside in three checks in a row.
+        pg.evaluate("w => { document.querySelector('#dpanels').style.width = w + 'px'; window.__steady = 0; }", w)
+        try: wait_for_js(pg, STEADY % (w, OUT), 5000)
+        except Exception:
+            raise AssertionError(f"{label} at {w} px: {pg.evaluate(OUT)}, widths {pg.evaluate('E.panels.map(p => p.el.offsetWidth)')}") from None
     # still at 440 px: a longer title (a heavier precursor) is cut with an ellipsis, it never pushes the X out
     pg.evaluate("() => E.panels.forEach(p => { p.el.querySelector('.hd .ttl').append(' with a longer name'); fitHd(p); })")
     bad = pg.evaluate(OUT)
     assert not bad, f"{label} at 440 px with a longer title: {bad}"
     n = pg.evaluate("E.panels.length"); assert n, f"{label}: no panel"
     for _ in range(n):
-        i = pg.evaluate("E.panels[E.panels.length - 1].id")   # last first: a panel narrowed by hand is not laid out again and the next one may cover it
+        i = pg.evaluate("E.panels[E.panels.length - 1].id")   # last first: nothing below it moves under the pointer
         c = pg.evaluate("(id) => { const p = E.panels.find(q => q.id === id); p.el.scrollIntoView({block: 'center'}); const r = p.el.querySelector('.hd .x').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", i)
         pg.mouse.click(c[0], c[1])
         wait_for_js(pg, f"!E.panels.some(p => p.id === {i})", 5000)
