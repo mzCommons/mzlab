@@ -1,6 +1,7 @@
 {
   "COMPAT-WRITE-SAFE": {
     "branch": "claude/compat-write-safe",
+    "checkout": "9e8393812dde42c3ac6531b37dca45b0",
     "created": 1797966518,
     "expires": 1797988118,
     "lease": 21600,
