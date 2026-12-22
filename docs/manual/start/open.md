@@ -2,9 +2,9 @@
 
 ## In the browser
 
-Open [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 10-15 MB; after that the page also works without internet.
+Open [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 50 MB in all, most of it in the background while you work; after that the page also works without internet.
 
-You can install the site as an app: in Chrome or Edge use "Install" in the address bar, in Safari "Add to Dock" or "Add to Home Screen". On a phone, use a computer or a tablet for the Data and Drawing views.
+You can install the site as an app: in Chrome or Edge use "Install" in the address bar, in Safari "Add to Dock" or "Add to Home Screen". On a phone, use a computer or a tablet for the Data, Drawing and Flow views.
 
 Chromium-based browsers get the most testing. Firefox and Safari pass the essential automated tests.
 
@@ -32,4 +32,4 @@ The app checks for updates when it starts and from "Check for updates" in Settin
 
 ## The guided tour
 
-The first time you open mzLab it offers a short tour on an example file. You can replay it from Settings (the gear) with "Replay tour". High-resolution files have a tour of their own.
+The first time you open mzLab it offers a short tour on an example file. You can replay it from the "i" button (About mzLab) with "Replay tour". High-resolution files have a tour of their own.

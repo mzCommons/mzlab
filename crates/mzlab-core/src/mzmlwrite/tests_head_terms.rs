@@ -118,6 +118,7 @@ fn scan(r: &mut Case, plain: bool) -> (Spectrum, SpectrumExtra) {
     e.ce = r.maybe();
     e.iso_half = r.maybe();
     e.no_window = r.one_in(5);
+    e.beam = r.one_in(2);
     e.tic = r.maybe();
     e.declustering = r.maybe();
     for _ in 0..r.next() % 4 {

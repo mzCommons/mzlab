@@ -55,6 +55,8 @@ pub fn build_agent(name: &str, commit: Option<&str>) -> Agent {
 pub struct ErrorRecord {
     pub error_key: String,
     pub params: Vec<(String, String)>,
+    /// The inputs of a per-file step whose job failed, in input order (`flow batch` drops them and runs the others). Not written in `prov/1`.
+    pub files: Vec<String>,
 }
 
 /// The working memory a step asked for and the way it took: `memory`, `slabs` (same bytes in less memory) or `refused`.

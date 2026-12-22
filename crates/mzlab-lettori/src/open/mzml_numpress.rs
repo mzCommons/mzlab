@@ -243,7 +243,7 @@ impl NumpressReader {
         let root = root_tag(&self.groups);
         let end = if root.is_empty() { "" } else { "</mzML>" };
         let whole = [root.as_bytes(), &simple[..], end.as_bytes()].concat();
-        let losses = mzml::parse_counted(&whole[..], |it| match it {
+        let losses = mzml::parse_one(&whole, |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
             _ => {}

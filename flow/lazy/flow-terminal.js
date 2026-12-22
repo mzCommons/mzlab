@@ -49,6 +49,7 @@
     };
     const run = async () => {
       if (busy) return;
+      const mine = document.activeElement === go;
       busy = true; go.disabled = true; out.textContent = ""; mark.textContent = "";
       try {
         const got = F.importText(await F.lineCall(S, input.value));
@@ -56,6 +57,7 @@
         await runHere(got.plan);
       } catch (e) { print(said(e)); }
       busy = false; go.disabled = false;
+      if (mine && (document.activeElement === go || document.activeElement === document.body)) go.focus();   // the focus left with the disabled button; one moved elsewhere meanwhile stays there
     };
 
     const go = /** @type {HTMLButtonElement} */ (btn("run", "Run plan here with settings in line", run, "Run here"));

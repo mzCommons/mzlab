@@ -130,16 +130,25 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
         partial: Some(Partial {
             declared,
             read,
-            losses: Losses {
-                traces,
-                ..Losses::of(declared, read, static_cause(&cause))
-            }
-            .with_headers(headers),
+            losses: with_heads(
+                Losses {
+                    traces,
+                    ..Losses::of(declared, read, static_cause(&cause))
+                },
+                headers,
+                &cause,
+            ),
             cause,
             message: String::new(),
             printed: false,
         }),
     })
+}
+
+/// `l` with its `headers` damaged headers, for the cause the read named (a run header made again keeps its own when no item is missing).
+pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
+    l.with_headers(headers)
+        .with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
 }
 
 /// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file. The list is the one of the

@@ -144,3 +144,9 @@ In pieces (EXPORT-STREAM, `export_mem ... stream`: the `_to` writer into a file,
 
 The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop --release --lib -- --ignored --nocapture export_peak`, `MZLAB_EXPORT_PEAK=string|parts`), same table, `csv_semicolon`: one `String` +743 MB -> file in pieces read by 8 MiB ranges +405 MB (the decoded table, as in the site and the CLI), 3.9 s -> 5.2 s with the reads.
 
+## One spectrum decoded on the calling thread (`mzml::parse_one`; `mzlab-cli msn graph`, `cli` profile, 4 vCPU cloud, 7 alternated runs, best, same stdout)
+`mzml::parse` starts up to three helper threads per call: right for a file, a loss for one `<spectrum>`. `source.rs` and the numpress reader use `parse_one`.
+
+| Command | Before | After |
+|---|---|---|
+| `msn graph`, synthetic infusion of 27 MB (`synthetic_data_msn.msn_infusion`, 3000 rounds) | 3.44 s | 0.86 s |

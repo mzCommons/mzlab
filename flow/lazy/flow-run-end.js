@@ -51,10 +51,10 @@
     } catch (_) { return null; }
   };
 
-  /** the step whose output is the table of a web run (the last of fill gaps or align) @param {any} S */
+  /** the step whose output is the table of a web run (the last of fill gaps or align, else the MRM table) @param {any} S */
   F.webTableStep = S => {
     const base = (/** @type {any} */ i) => String(i.step).split("@")[0], steps = S.plan.steps;
-    return steps.findLast((/** @type {any} */ i) => base(i) === "features.gapfill") || steps.findLast((/** @type {any} */ i) => base(i) === "features.align") || null;
+    return steps.findLast((/** @type {any} */ i) => base(i) === "features.gapfill") || steps.findLast((/** @type {any} */ i) => base(i) === "features.align") || steps.findLast((/** @type {any} */ i) => base(i) === "features.mrm") || null;
   };
 
   /** a web run ended: the table kept in OPFS joins the Results of its step and opens as after a desktop run; without the file or the step the run note stays as it is @param {any} S @returns {Promise<boolean>} */

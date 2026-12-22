@@ -15,6 +15,8 @@
   "err.flow.align.polarity": "Flow engine error: the alignment receives files of different polarities. {positive}, {negative} = names of the positive and negative files, separated by commas.",
   "err.flow.detect.polarity": "Flow engine error: features.detect with polarity 0 on a file that switches polarity. {positive}, {negative} = numbers of positive and negative MS1 scans.",
   "err.flow.align.resolution": "Flow engine error: the alignment receives unit-resolution and high-resolution files. {unit}, {high} = names of the files of the two groups, separated by commas.",
+  "err.flow.batch.regroup": "Engine error message of flow batch; {group} = id of the group whose remaining files no longer form one group.",
+  "err.flow.auto.library": "Engine error message of flow auto; {name} = the file name of a library that repeats another library or a name the plan keeps for its own inputs.",
   "err.flow.auto.preset": "Engine error message of flow auto; {preset} = the preset id asked for that flow-presets/1 does not list.",
   "err.flow.io": "{detail} = path and reason from the operating system (English text).",
   "err.flow.algorithm.unknown": "Engine error message; {algorithm} = algorithm.",
@@ -73,6 +75,8 @@
   "err.flow.dig": "Engine error message; {detail} = technical detail.",
   "err.flow.input.missing": "Engine error message; {input} = name of a flow input.",
   "err.flow.input.sha": "Engine error message; {input} = name of a flow input.",
+  "err.flow.library.changed": "Engine error message; {input} = name of a library input of the flow.",
+  "err.flow.library.missing": "Engine error message; {input} = name of a library input of the flow.",
   "err.flow.link.series": "Engine error message; {peaks} = number of peak tables, {index} = number of indexed files.",
   "err.flow.read.big": "Engine error message; {name} = output file name.",
   "err.flow.unknownStep": "Engine error message; {step} = step name."

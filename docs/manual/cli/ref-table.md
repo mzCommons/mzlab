@@ -18,8 +18,8 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ref` | string | reference columns |
-| `--blank` | string | blank columns or trace |
+| `--ref` | string | ref columns |
+| `--blank` | string | blank columns/trace |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
@@ -28,7 +28,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--format` | json\|csv | see usage line |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
-| `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalised |
+| `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalized |
 
 Output: Text, schema `compare/1`.
 
@@ -216,7 +216,7 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--pda` | path | run with DAD |
-| `--blank` | path | blank columns or trace |
+| `--blank` | path | blank columns/trace |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output file |

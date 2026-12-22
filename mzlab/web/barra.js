@@ -56,9 +56,11 @@ const BARRA = (() => {
   const Q1 = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (document.querySelector(s));
   /** @param {string} k @param {Bag} [p] */
   const t = (k, p) => (typeof I18N !== "undefined" ? I18N.t(k, p) : k);
+  /** the Libraries tab of a low-resolution file: only for GC-MS (EI), whose scans are searched with no precursor (ident-ei.js) */
+  const eiFiles = () => !!(/** @type {any} */ (window).EI_FILES?.any());
   const isHrMode = () => !!(window.HR && typeof BANCO !== "undefined" && BANCO.on());
   const storageKey = () => (isHrMode() ? K_HR : K_LR);
-  const defaultW = () => (isHrMode() ? 340 : MIN_W);
+  const defaultW = () => (isHrMode() || _tab === "idn" ? 340 : MIN_W);      // the candidates and the mirror need the wide panel for a low-resolution GC-MS file too
   const inData = () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !S.adding;
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
@@ -74,7 +76,7 @@ const BARRA = (() => {
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)
   const maxW = () => Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth / 2)));
   const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
-  const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles())) ;
+  const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles() || id === "idn" && eiFiles())) ;
 
   // ---------------------------------------------------------------- icons
   const IC = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
@@ -116,7 +118,7 @@ const BARRA = (() => {
     // HR only (after a separator): two menus and one direct button
     { id: "scan", hr: true, lr: () => scanFiles(), items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
     { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
-    { id: "idn", hr: true, ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
+    { id: "idn", hr: true, lr: eiFiles, whyHr: "why.hrEi", ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", lr: () => scanFiles(), ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", lr: () => scanFiles(), ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
@@ -178,7 +180,7 @@ const BARRA = (() => {
   const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inSession() && c.lr();
   /** @param {Bag} c @returns {boolean} */
   const visible = (c, any = false) => lrOk(c) || (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inSession())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
-  const why = (/** @type {Bag} */ c) => (!lrOk(c) && (c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t("why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
+  const why = (/** @type {Bag} */ c) => (!lrOk(c) && (c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t(c.whyHr || "why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
   const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
@@ -721,10 +723,9 @@ const BARRA = (() => {
     el.focus();
     return true;
   }
-  // back to where the focus was before the bar (the body cannot take focus: then the bar just lets go of it)
+  // back to where the focus was before the bar; with nowhere to go back to it stays on the button, never on the page body
   function leaveToolbar() {
     if (_before && _before !== document.body && document.contains(_before)) /** @type {HTMLElement} */ (_before).focus();
-    else if (document.activeElement && /** @type {HTMLElement} */ (document.activeElement).blur) /** @type {HTMLElement} */ (document.activeElement).blur();
   }
   function onBarKey(/** @type {KeyboardEvent} */ e) {
     const bar = Q1("#stbar");

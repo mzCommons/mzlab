@@ -90,7 +90,7 @@ fn plan_text(
     opts: &Options,
     tp: &auto_tp::Chain,
 ) -> String {
-    let acq = members[0].acquisition.as_str();
+    let acq = super::auto::lead(members).acquisition.as_str();
     let mut o = Out::default();
     o.raw("{\"format\":\"mzflow/2\",\"inputs\":")
         .raw(&inputs(members, samples_sha, opts, pol, &tp.input))
@@ -283,6 +283,38 @@ fn preset_decisions(
     }
 }
 
+/// The TP chain of a group, when the caller asked for one (the plan module of the page leaves the chain out: core feature `flow-tp`).
+#[cfg(feature = "flow-tp")]
+fn chain_of(
+    tp: Option<&Parent>,
+    opts: &Options,
+    members: &[&Facts],
+    pol: i8,
+    list: &[samples::Sample],
+) -> Option<auto_tp::Chain> {
+    match (tp, &opts.tp) {
+        (Some(p), Some(req)) => Some(auto_tp::chain_of(
+            req,
+            p,
+            super::auto::lead(members),
+            pol,
+            list,
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(not(feature = "flow-tp"))]
+fn chain_of(
+    _: Option<&Parent>,
+    _: &Options,
+    _: &[&Facts],
+    _: i8,
+    _: &[samples::Sample],
+) -> Option<auto_tp::Chain> {
+    None
+}
+
 /// The group: plan, samples, roles, decisions and the problems of the check.
 pub(super) fn group(
     id: &str,
@@ -296,10 +328,7 @@ pub(super) fn group(
     let (list, roles_list) = roles(members);
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
-    let chain = match (tp, &opts.tp) {
-        (Some(p), Some(req)) => Some(auto_tp::chain_of(req, p, members[0], pol, &list)),
-        _ => None,
-    };
+    let chain = chain_of(tp, opts, members, pol, &list);
     let none = auto_tp::Chain::default();
     let mut plan = parse(
         plan_text(
@@ -312,14 +341,18 @@ pub(super) fn group(
         )
         .as_bytes(),
     )?;
-    apply_sets(&mut plan, reg, &opts.sets)?;
+    let mine = sets_of_plan(&plan, &opts.sets);
+    apply_sets(&mut plan, reg, &mine)?;
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
     let mut notes = Vec::new();
     if def.id == "hrms"
-        && matches!(members[0].acquisition.as_str(), "dda" | "ms2-targeted")
+        && matches!(
+            super::auto::lead(members).acquisition.as_str(),
+            "dda" | "ms2-targeted"
+        )
         && opts.libraries.is_empty()
     {
         notes.push("no library given: the match of the spectra is left out".to_string());
@@ -340,7 +373,7 @@ pub(super) fn group(
         notes.extend(c.notes.iter().cloned());
     }
     let decisions = decisions(&plan, reg, def, &opts.sets);
-    let first = members[0];
+    let first = super::auto::lead(members);
     Ok(Group {
         id: id.into(),
         files: members.iter().map(|f| f.name.clone()).collect(),
@@ -358,4 +391,15 @@ pub(super) fn group(
         tp: chain.map(|c| c.info),
         problems,
     })
+}
+
+/// The edits of the options whose step this plan holds; `compile` says so when no group holds the step.
+fn sets_of_plan(plan: &Plan, sets: &[String]) -> Vec<String> {
+    sets.iter()
+        .filter(|s| {
+            s.split_once('.')
+                .is_some_and(|(i, _)| plan.steps.iter().any(|x| x.id == i))
+        })
+        .cloned()
+        .collect()
 }

@@ -59,6 +59,27 @@ pub(crate) fn events_refused(raw: &RawFileReader) -> bool {
     })
 }
 
+/// Whether the run header was made again from the scan index: its numbers are not the ones the file writes.
+pub(crate) fn header_rebuilt(raw: &RawFileReader) -> bool {
+    raw.warnings
+        .iter()
+        .any(|w| matches!(w, opentfraw::Warning::RunHeaderRebuilt { .. }))
+}
+
+/// Whether the trailer records of a file that is not cut could not be read: every scan then lacks its trailer values.
+pub(crate) fn trailer_refused(raw: &RawFileReader) -> bool {
+    cut_scans(raw) == 0
+        && raw.warnings.iter().any(|w| {
+            matches!(
+                w,
+                opentfraw::Warning::Skipped {
+                    stage: "ScanTrailer",
+                    ..
+                }
+            )
+        })
+}
+
 /// Scans the index lists that the file is too short to hold (a cut copy).
 pub(crate) fn cut_scans(raw: &RawFileReader) -> usize {
     raw.warnings
@@ -125,6 +146,7 @@ fn damage(e: &opentfraw::Error) -> bool {
             | opentfraw::Error::UnexpectedEof { .. }
             | opentfraw::Error::InvalidUtf16(_)
             | opentfraw::Error::InvalidTypeCode(_)
+            | opentfraw::Error::RunHeaderMisfit { .. }
     )
 }
 

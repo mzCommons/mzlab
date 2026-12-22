@@ -44,7 +44,7 @@ struct Graph {
 }
 
 fn bad() -> Error {
-    Error::new("err.msnlib.bad")
+    Error::new("err.msngrafo.badGraph")
 }
 
 /// The m/z labels of the steps of a tree path (`305@cid35>244@cid35` → ["305", "244"]): the labels are rounded, the precise m/z is the one of the node.
@@ -59,7 +59,7 @@ fn num(v: &Value, k: &str) -> f64 {
 }
 
 fn load(text: &str) -> Result<Graph> {
-    let v = parse(text.as_bytes())?;
+    let v = parse(text.as_bytes()).map_err(|_| bad())?;
     mzlab_core::msngraph::version(&v).map_err(|e| {
         if e.key == "error.newerFormat" {
             e
@@ -308,7 +308,10 @@ pub fn run_compare(args: impl Iterator<Item = String>) -> Result<(String, Option
     let mut it = args;
     while let Some(x) = it.next() {
         match x.as_str() {
-            "--out" => out = it.next().map(PathBuf::from),
+            "--out" => match it.next().filter(|p| !p.starts_with("--")) {
+                Some(p) => out = Some(PathBuf::from(p)),
+                None => return Err(usage("--out needs a path")),
+            },
             f if !f.starts_with("--") => files.push(PathBuf::from(f)),
             f => return Err(usage(&format!("unknown argument {f}"))),
         }
