@@ -256,3 +256,99 @@ fn unit_resolution_and_dia_windows_keep_the_window_alone() {
         "not the centre of the window"
     );
 }
+
+#[test]
+fn measured_hr_ions_near_rounded_mz_do_not_match_neighbours() {
+    for (p, neighbour) in [
+        (300.0004, 300.4004),
+        (300.10005, 300.14505),
+        (300.210005, 300.214905),
+        (300.0, 300.4),
+        (300.1, 300.145),
+    ] {
+        let files = |_: usize| file("a", true, &[(5.0, p, around(p, 0.8), 110.0, 1e5)]);
+        let (got, info, _) = run(&table(&[neighbour], 1), &files, false);
+        assert_eq!(got, [None], "p={p} must not match neighbour {neighbour}");
+        assert_eq!(info.coisolated, 1, "p={p} neighbour {neighbour}");
+    }
+    // When the scan filter records a picked peak (`path`), an exact 2-decimal m/z is still a measured value.
+    let picked = |_: usize| {
+        let mut ix = file("a", true, &[(5.0, 285.08, around(285.08, 0.8), 110.0, 1e5)]);
+        std::sync::Arc::make_mut(&mut ix.scans)[1].path = Some(vec![(285.08, "hcd".into(), 30.0)]);
+        ix
+    };
+    let (got, info, _) = run(&table(&[285.0758], 1), &picked, false);
+    assert_eq!(got, [None]);
+    assert_eq!(info.coisolated, 1);
+}
+
+#[test]
+fn negative_mode_accepts_unknown_polarity_ms2_scan() {
+    for pol in [-1_i8, 1_i8] {
+        let mut w = MzmlWriter::new(
+            Vec::new(),
+            &Header {
+                run: "unk_pol".into(),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        w.open_spectra(2).unwrap();
+        let sign = if pol < 0 { "-" } else { "+" };
+        let survey = Spectrum {
+            index: 0,
+            id: "scan=1".into(),
+            level: 1,
+            rt: 4.999,
+            polarity: pol,
+            filter: format!("FTMS {sign} p ESI Full ms [100.0000-900.0000]"),
+            mz: vec![200.1, ION, 400.2],
+            intensity: vec![10.0, 1e6, 10.0],
+            ..Default::default()
+        };
+        w.spectrum(&survey).unwrap();
+        let ms2 = Spectrum {
+            index: 1,
+            id: "scan=2".into(),
+            level: 2,
+            rt: 5.0,
+            polarity: 0,
+            filter: "c ESI Full ms2".into(),
+            precursor: Some(ION),
+            mz: vec![110.0, 200.0],
+            intensity: vec![1e5, 5e4],
+            ..Default::default()
+        };
+        w.spectrum(&ms2).unwrap();
+        w.close_spectra().unwrap();
+        let bytes = w.finish().unwrap();
+        let p = prepare(&mut bytes.clone(), bytes.len() as u64, "unk_pol").unwrap();
+        let idx = build_mzml_to_vec(&p.table, &bytes, 64 << 20).unwrap().0;
+        let n = idx.len() as u64;
+        let mut ix = Index::open(idx, n).unwrap();
+        assert_eq!(ix.scans[1].polarity, 0, "keys={:?}", ix.keys);
+        std::sync::Arc::make_mut(&mut ix.scans)[1].iso = around(ION, 0.8);
+
+        let t = table(&[ION], 1);
+        let names = vec![("f0.mzML".into(), "00".repeat(32))];
+        let s = propose(&names);
+        let c = Ctx {
+            table: &t,
+            samples: &s,
+            view: None,
+            table_sha256: "ab",
+            polarity: pol,
+        };
+        let mut slot = Some(ix);
+        let (v, info) = spectra_with(
+            &c,
+            &mut |_| Ok(slot.take().unwrap()),
+            &SpecOpts::default(),
+            &[],
+        )
+        .unwrap();
+        assert_eq!(v.len(), 1, "pol={pol}");
+        assert_eq!(v[0].as_ref().map(|m| m.mz[0]), Some(110.0), "pol={pol}");
+        assert_eq!(info.coisolated, 0, "pol={pol}");
+    }
+}
