@@ -526,6 +526,7 @@
   },
   "WASI-TEMP-SWEEP": {
     "branch": "claude/wasi-temp-sweep",
+    "checkout": "04b64af457dc4d6a8b8a8576811fdb0b",
     "created": 1797937232,
     "expires": 1797948032,
     "lease": 10800,
