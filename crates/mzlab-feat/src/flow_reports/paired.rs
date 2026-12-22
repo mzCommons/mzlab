@@ -70,10 +70,10 @@ fn sign(up: usize, down: usize) -> Option<f64> {
     let mut sum = 1.;
     for i in 1..=k {
         let ratio = (n - i + 1) as f64 / i as f64;
-        log += ratio.ln();
+        log += libm::log(ratio);
         sum = 1. + sum / ratio;
     }
-    Some((2. * log.exp() * sum).min(1.))
+    Some((2. * libm::exp(log) * sum).min(1.))
 }
 
 fn value(cell: &Value, q: Option<&Value>, settings: &Value) -> Option<f64> {
@@ -161,7 +161,7 @@ fn row(
         details.push(out.put("exclusion", text(reason)).done());
     }
     let p = sign(up, down);
-    let se = (n > 1).then(|| (ss / (n - 1) as f64 / n as f64).sqrt());
+    let se = (n > 1).then(|| libm::sqrt(ss / (n - 1) as f64 / n as f64));
     Ok((
         Obj::new()
             .put("row_uid", text(tag(r, "row_uid")))
