@@ -291,6 +291,30 @@
     ],
     "seen": 1797962137
   },
+  "QUANT-RATIO-VERDICT": {
+    "branch": "codex/quant-ratio-verdict",
+    "created": 1797962853,
+    "expires": 1797977253,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/tests/data/calibration/golden.csv",
+      "crates/mzlab-cli/tests/data/calibration/golden.json",
+      "crates/mzlab-ops/src/run/table/curve.rs",
+      "crates/mzlab-ops/src/run/table/curve_ratio.rs",
+      "crates/mzlab-ops/src/run/table/curve_ratio_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_read.rs",
+      "crates/mzlab-ops/src/run/table/curve_state_tests.rs",
+      "crates/mzlab-ops/src/run/table/curve_tests.rs",
+      "docs/agenti/calibration.md",
+      "mzlab/web/lang/contesto/qcal.json",
+      "mzlab/web/lang/en/qcal.js",
+      "mzlab/web/quancurve.js",
+      "tests/data/quan_curve/answer.json",
+      "tests_e2e/e2e_quancurve.py"
+    ],
+    "seen": 1797962853
+  },
   "READ-BRUKER-FLEX": {
     "branch": "claude/read-next-format",
     "checkout": "8654d1bff5804c84b7a049f7ba8d596a",
