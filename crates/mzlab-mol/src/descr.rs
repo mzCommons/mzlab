@@ -301,67 +301,72 @@ fn acyl(c: &Ctx, i: usize) -> bool {
             .any(|b| b.o == 1 && !b.ab && carbonyl(c, b.j) && !in_ring(c, b.k))
 }
 
-/// Ertl contribution of one N or O atom (surface in square angstroms).
+/// Ertl contribution of one N or O atom (surface in square angstroms): the line of the 2000 table that the atom matches, by charge,
+/// hydrogens, neighbours and bond orders, or else the paper's fallback formula, which covers the ions and radicals the table leaves out.
 fn tpsa_atom(c: &Ctx, i: usize) -> f64 {
     let (h, n, q) = (c.hs[i], c.nb[i].len(), c.chg(i));
-    let dbl = !c.doubles(i).is_empty();
-    match (c.sym(i), c.ar[i]) {
-        ("O", true) => 13.14,
-        ("O", false) => match (q, h, n) {
-            (0, 1, 1) => 20.23,
-            (0, 2, 0) => 31.5,
-            (0, 0, 2) => {
-                let nbs: Vec<usize> = c.nb[i].iter().map(|b| b.j).collect();
-                if c.nb[nbs[0]].iter().any(|b| b.j == nbs[1]) {
-                    12.53
-                } else {
-                    9.23
-                }
-            }
-            (0, 0, 1) => 17.07,
-            (-1, 0, 1) if c.nb[i][0].o == 1 && c.sym(c.nb[i][0].j) == "N" => 14.39,
-            (-1, 0, 1) => 23.06,
-            _ => 0.0,
+    let (dbl, trp) = (c.doubles(i).len(), c.triples(i).len());
+    let listed = match (c.sym(i), c.ar[i]) {
+        ("O", true) if q == 0 => Some(13.14),
+        ("O", true) => None,
+        ("O", false) => match (q, h, n, dbl) {
+            (0, 1, 1, 0) => Some(20.23),
+            (0, 2, 0, 0) => Some(31.5),
+            (0, 0, 2, 0) if three_ring(c, i) => Some(12.53),
+            (0, 0, 2, 0) => Some(9.23),
+            (0, 0, 1, 1) => Some(17.07),
+            (-1, 0, 1, 0) => Some(23.06),
+            _ => None,
         },
-        ("N", true) => match (q, h) {
-            (0, 0) if n == 2 => 12.89,
-            (0, 0) if c.arom_nb(i).len() == 3 => 4.41,
-            (0, 0) => 4.93,
-            (0, _) => 15.79,
-            (_, 1) => 14.14,
-            _ => 3.88,
+        ("N", true) => match (q, h, n) {
+            (0, 0, 2) => Some(12.89),
+            (0, 0, 3) if c.arom_nb(i).len() == 3 => Some(4.41),
+            (0, 0, 3) if dbl == 1 => Some(8.39),
+            (0, 0, 3) => Some(4.93),
+            (0, 1, 2) => Some(15.79),
+            (1, 0, 3) if c.arom_nb(i).len() == 3 => Some(4.10),
+            (1, 0, 3) => Some(3.88),
+            (1, 1, 2) => Some(14.14),
+            _ => None,
         },
-        ("N", false) if q == 0 => {
-            if !c.triples(i).is_empty() {
-                23.79
-            } else if dbl {
-                if h == 1 {
-                    23.85
-                } else {
-                    12.36
-                }
-            } else {
-                match (h, n) {
-                    (0, _) => 3.24,
-                    (1, _) => 12.03,
-                    _ => 26.02,
-                }
-            }
-        }
-        ("N", false) if q < 0 && n == 1 && dbl => 31.52,
-        ("N", false) if q > 0 => {
-            if c.nb[i].iter().any(|b| c.sym(b.j) == "O") {
-                11.68
-            } else if n == 2 && c.doubles(i).len() == 2 {
-                4.88
-            } else if dbl && h == 2 {
-                25.59
-            } else if c.x(i) == 4 {
-                [0.0, 4.44, 16.61, 27.64][(h as usize).min(3)]
-            } else {
-                0.0
-            }
-        }
-        _ => 0.0,
-    }
+        ("N", false) => match (q, h, n, dbl, trp) {
+            (0, 0, 1, 0, 1) => Some(23.79),
+            (0, 0, 2, 1, 1) => Some(13.60),
+            (0, 0, 2, 1, 0) => Some(12.36),
+            (0, 0, 3, 2, 0) => Some(11.68),
+            (0, 0, 3, 0, 0) if three_ring(c, i) => Some(3.01),
+            (0, 0, 3, 0, 0) => Some(3.24),
+            (0, 1, 1, 1, 0) => Some(23.85),
+            (0, 1, 2, 0, 0) if three_ring(c, i) => Some(21.94),
+            (0, 1, 2, 0, 0) => Some(12.03),
+            (0, 2, 1, 0, 0) => Some(26.02),
+            (1, 0, 4, 0, 0) => Some(0.0),
+            (1, 0, 3, 1, 0) => Some(3.01),
+            (1, 0, 2, 0, 1) => Some(4.36),
+            (1, 1, 3, 0, 0) => Some(4.44),
+            (1, 1, 2, 1, 0) => Some(13.97),
+            (1, 2, 2, 0, 0) => Some(16.61),
+            (1, 2, 1, 1, 0) => Some(25.59),
+            (1, 3, 1, 0, 0) => Some(27.64),
+            _ => None,
+        },
+        _ => return 0.0,
+    };
+    // An atom outside the table (an ion, a radical, a free atom) keeps the formula of the paper, never below zero.
+    listed.unwrap_or_else(|| {
+        let (base, step) = if c.sym(i) == "N" {
+            (30.5, 8.2)
+        } else {
+            (28.5, 8.6)
+        };
+        (base - step * n as f64 + 1.5 * f64::from(h)).max(0.0)
+    })
+}
+
+/// Whether the atom closes a three-membered ring: two of its neighbours are bonded to each other (an oxirane O, an aziridine N, also one
+/// carrying a substituent).
+fn three_ring(c: &Ctx, i: usize) -> bool {
+    let nbs: Vec<usize> = c.nb[i].iter().map(|b| b.j).collect();
+    nbs.iter()
+        .any(|&x| c.nb[x].iter().any(|b| b.j != i && nbs.contains(&b.j)))
 }

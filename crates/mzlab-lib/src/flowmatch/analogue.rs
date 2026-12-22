@@ -49,6 +49,7 @@ pub(super) fn analogues(
             entropy_denoised: None,
             matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
             terms: terms.then(|| mod_terms(&h.mc)),
+            rival: None,
         })
         .collect())
 }

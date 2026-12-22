@@ -14,7 +14,7 @@ use mzlab_core::json::Out;
 use super::aromatic_h;
 use super::atom_block::{atom_block, has};
 use super::molfile_read;
-use super::smiles::{self, normal_valence, RawAtom, RawBond};
+use super::smiles::{self, RawAtom, RawBond};
 
 /// Atoms the graph accepts (the localisation of the Python version stopped at 64).
 pub const MAX_ATOMS: usize = 200;
@@ -28,7 +28,7 @@ impl Mol {
             return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
         }
         for a in &raw {
-            if elements::mass_of(&a.el).is_none() || normal_valence(&a.el).is_none() {
+            if elements::nuclide(&a.el, None).is_none() {
                 return Err(Error::new("error.grafo.element").with("element", &a.el));
             }
         }

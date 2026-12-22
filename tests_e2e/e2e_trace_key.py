@@ -109,6 +109,8 @@ try:
             need(pg.evaluate("%s.cv.toDataURL()" % P) != before, "hovering a row did not change the drawing")
             pg.mouse.move(5, 5); wait_for_js(pg, "%s._hl == null" % P, timeout=10000); frames(pg, 3)
             need(pg.evaluate("%s.cv.toDataURL()" % P) == before, "the drawing did not come back after the mouse left")
+            popup(); pg.evaluate("%s.el.querySelector('.can-pop .can-row[data-group]').focus()" % P); pg.keyboard.press("ArrowDown")      # the keyboard still lights the row it reaches
+            wait_for_js(pg, "%s._hl != null" % P, timeout=10000); pg.evaluate("document.activeElement.blur()"); wait_for_js(pg, "%s._hl == null" % P, timeout=10000)
         step("hovering a row fades the other traces; leaving restores the drawing", hover)
 
         def two_samples():

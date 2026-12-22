@@ -142,6 +142,11 @@ pub fn adduct_of(want: &str, pol: i8) -> Option<(String, f64)> {
         .map(|(a, d)| ((*a).to_string(), *d))
 }
 
+/// The adduct a group has when none is asked: left out of the plan and of `parent.json`, which keep the bytes they had (empty: a group without a chain).
+fn by_polarity(adduct: &str) -> bool {
+    matches!(adduct, "" | "[M+H]+" | "[M-H]-")
+}
+
 /// What the TP option does in one group, for the dialog before Start.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GroupTp {
@@ -194,8 +199,9 @@ pub fn chain_of(
     pol: i8,
     list: &[crate::samples::Sample],
 ) -> Chain {
-    let sha =
-        parent_json(parent).map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
+    let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
+    let sha = parent_json(parent, &adduct)
+        .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
     let times: std::collections::BTreeSet<u64> = list
         .iter()
         .filter_map(|s| s.time_min.map(f64::to_bits))
@@ -203,15 +209,9 @@ pub fn chain_of(
     chain(req, parent, f, pol, &sha, times.len() > 1)
 }
 
-fn hr_steps(
-    o: &mut Out,
-    req: &TpRequest,
-    polarity: &str,
-    cap: u32,
-    time_known: bool,
-) -> Vec<String> {
-    let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
-    let params = [
+/// The parameters of `tp.generate`; the adduct only when it is not the one of the polarity.
+fn generate_params(polarity: &str, adduct: &str, cap: u32) -> Vec<(&'static str, String)> {
+    let mut params = vec![
         ("polarity", polarity.to_string()),
         ("max_steps", "1".into()),
         ("max_per_generation", cap.to_string()),
@@ -219,6 +219,24 @@ fn hr_steps(
         ("formula_filter", "true".into()),
         ("filter_steps", "1".into()),
     ];
+    if !by_polarity(adduct) {
+        let mut name = Out::default();
+        name.str(adduct);
+        params.push(("adduct", name.0));
+    }
+    params
+}
+
+fn hr_steps(
+    o: &mut Out,
+    req: &TpRequest,
+    polarity: &str,
+    adduct: &str,
+    cap: u32,
+    time_known: bool,
+) -> Vec<String> {
+    let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
+    let params = generate_params(polarity, adduct, cap);
     step(
         o,
         "tpg",
@@ -295,6 +313,9 @@ fn notes_of(
     }
     if !hr {
         notes.push("unit resolution: tp.dig_lr proposes candidates apart; the areas of the table are untouched".into());
+        if !by_polarity(adduct) {
+            notes.push(format!("unit resolution: {adduct} is used for the parent only, the products are searched as the ion of the polarity"));
+        }
     }
     if kinetics != "ready" {
         notes.push("no kinetics: roles and times must be confirmed in the dialog, never taken from one file".into());
@@ -366,7 +387,7 @@ pub fn chain(
     let mut o = Out::default();
     let ids = if hr {
         let polarity = if pol < 0 { "-1" } else { "1" };
-        hr_steps(&mut o, req, polarity, cap, time_known)
+        hr_steps(&mut o, req, polarity, &adduct, cap, time_known)
     } else {
         lr_steps(&mut o)
     };
@@ -398,8 +419,8 @@ pub fn chain(
     }
 }
 
-/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`).
-pub fn parent_json(p: &Parent) -> Option<String> {
+/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, and `adduct` when it is not the one of the polarity).
+pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
     let (n, f, s) = match p {
         Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
         Parent::Formula(f) => ("", f.as_str(), ""),
@@ -411,7 +432,10 @@ pub fn parent_json(p: &Parent) -> Option<String> {
         .raw(",\"formula\":")
         .str(f)
         .raw(",\"smiles\":")
-        .str(s)
-        .raw("}\n");
+        .str(s);
+    if !by_polarity(adduct) {
+        o.raw(",\"adduct\":").str(adduct);
+    }
+    o.raw("}\n");
     Some(o.0)
 }

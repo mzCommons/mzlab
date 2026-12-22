@@ -117,15 +117,17 @@ impl<R: ReadAt> Routes<R> {
             let s = &idx.scans[id];
             fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
         };
+        let only = self.msn.opts.only;
+        let in_window = |j: usize| ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i);
         let ok: Vec<bool> = (0..ar.rt.len())
-            .map(|j| ar.rt[j] >= lo && ar.rt[j] <= hi && keep(j, &self.idx))
+            .map(|j| in_window(j) && keep(j, &self.idx))
             .collect();
         let n = ok.iter().filter(|b| **b).count();
         let sel: Vec<usize> = (0..ar.rt.len()).filter(|&j| keep(j, &self.idx)).collect();
         let in_win: Vec<usize> = sel
             .iter()
             .enumerate()
-            .filter(|&(_, &j)| ar.rt[j] >= lo && ar.rt[j] <= hi)
+            .filter(|&(_, &j)| in_window(j))
             .map(|(i, _)| i)
             .collect();
         Ok(Some(Selection { si, ok, n, sel, in_win, scan_ids: ar.scan_ids }))

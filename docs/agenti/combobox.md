@@ -9,7 +9,7 @@ The component has no reading logic. The caller gives the rows; what a text means
 |---|---|---|
 | Search box (Ctrl/Cmd+K) | `paletta.js` | `RICERCA`, `BARRA.commands` (`query` pushes them with `show`) |
 | Question dialog `ask(title, value, {suggest})` | `explore.js` | the `suggest` object of the caller (`rows`, `text`) |
-| Name under a formula field | `iso-form.js`, `xic-nomi.js` | `LISTENOMI.suggest` |
+| Name under a formula field | `iso-form.js`, `xic-nomi.js` | `LISTENOMI.read` (engine, `read/1` kind `name`) |
 | Groups of Draw brackets | `disegno-parziali.js` | `groupSuggest` |
 | Molecule search, Quick draw | `molecules-field.js`, `disegno-cerca.js` | `molecules-archive.js` `search` |
 

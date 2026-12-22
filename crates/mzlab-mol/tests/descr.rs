@@ -152,3 +152,35 @@ fn unknown_weight_is_none() {
         .molecular_weight()
         .is_none());
 }
+
+/// Charged, radical and free N and O, where the Ertl table has a line of its own or none at all. Reference values from RDKit
+/// (`CalcTPSA`): an N-oxide, an amidinium, an aziridine and a pyrylium each keep their own line instead of the nitro one.
+#[test]
+fn charged_and_odd_nitrogen_and_oxygen_follow_the_ertl_table() {
+    const PANEL: &[(&str, f64)] = &[
+        ("[O-][n+]1ccccc1", 26.94),
+        ("C[N+](C)(C)[O-]", 23.06),
+        ("CC(=[NH2+])N", 51.61),
+        ("C1CN1", 21.94),
+        ("C1CN1C", 3.01),
+        ("C[NH+](C)C", 4.44),
+        ("CC[NH3+]", 27.64),
+        ("c1ccc[o+]c1", 11.30),
+        ("C[O+](C)C", 2.70),
+        ("CO[O]", 29.13),
+        ("CN=[N+]=[N-]", 48.76),
+        ("c1c[n-]cn1", 26.99),
+        ("C[N+](=O)[O-]", 43.14),
+        ("O=P(N1CCOCC1)(N2CC2)N3CC3", 35.56),
+        ("C1CO1", 12.53),
+        ("c1cc[nH+]cc1", 14.14),
+    ];
+    for &(s, tpsa) in PANEL {
+        let m = Mol::from_smiles(s).unwrap_or_else(|e| panic!("{s}: {e:?}"));
+        assert!(
+            (m.tpsa() - tpsa).abs() < 0.02,
+            "{s}: TPSA {} instead of {tpsa}",
+            m.tpsa()
+        );
+    }
+}

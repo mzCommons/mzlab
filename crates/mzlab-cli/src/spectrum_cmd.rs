@@ -34,6 +34,8 @@ mod match_cmd;
 mod minus;
 #[path = "spectrum_peak.rs"]
 mod peak;
+#[path = "spectrum_pick.rs"]
+mod pick;
 #[path = "spectrum_residual.rs"]
 mod residual_cmd;
 #[path = "spectrum_sum.rs"]
@@ -78,6 +80,8 @@ fn text_of(pairs: &[(&str, String)]) -> String {
 #[derive(Clone, Copy)]
 pub(crate) enum At {
     Scan(i64),
+    /// The row of the scan in the index (`scan_id` of `spectrum list`).
+    Row(usize),
     Nearest(f64),
     Window(f64, f64),
 }
@@ -91,12 +95,10 @@ pub(crate) fn scan_index(
 ) -> Result<Option<usize>> {
     Ok(match at {
         At::Scan(no) => {
-            let scans = &s.routes.idx.scans;
-            let i = (0..scans.len())
-                .find(|&i| scans[i].number(i) == *no)
-                .ok_or_else(|| Error::new("err.scan.unknown").with("id", no))?;
+            let i = pick::by_number(s, *no, level)?;
             Some(i)
         }
+        At::Row(i) => Some(*i),
         At::Nearest(rt) => {
             let mut q = vec![("rt", rt.to_string()), ("level", level.to_string())];
             if let Some(c) = chan {
@@ -176,6 +178,11 @@ pub(crate) fn asked(
                 pairs.push(("precursor", p.to_string()));
             }
             resolved = scan_json(i, sc);
+            // the time of a frame of ion mobility is the time of all its scans: a scan given by number is read alone
+            if !matches!(at, At::Nearest(_)) && pick::shares_time(s, i) {
+                pairs.push(("sid", i.to_string()));
+            }
+            let sc = &s.routes.idx.scans[i];
             (sc.rt, sc.rt)
         }
         (None, At::Window(a, b)) => (*a, *b),
@@ -487,6 +494,9 @@ pub(crate) mod match_tests;
 #[cfg(test)]
 #[path = "spectrum_peak_tests.rs"]
 mod peak_tests;
+#[cfg(test)]
+#[path = "spectrum_pick_tests.rs"]
+mod pick_tests;
 #[cfg(test)]
 #[path = "spectrum_residual_tests.rs"]
 pub(crate) mod residual_tests;
