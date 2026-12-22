@@ -484,15 +484,15 @@ pub(crate) use inert::extra_inerte;
 mod json;
 mod listed_check;
 mod rows;
-mod undeclared;
 #[cfg(test)]
 mod tests_activations;
+mod undeclared;
 
 pub use guess::HrGuess;
 pub use json::Columns;
-pub use undeclared::FROM_DATA;
 use rows::Head;
 pub(crate) use rows::Rows;
+pub use undeclared::FROM_DATA;
 
 /// A spectrum of the optical detector (`MS:1000804` or its children emission `MS:1000805` and absorption `MS:1000806`) is not a scan: the DAD reader of `mzml_dad` takes it.
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
