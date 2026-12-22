@@ -178,6 +178,7 @@
   },
   "OPEN-PANELS": {
     "branch": "claude/project-thread-bjasx3",
+    "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
     "created": 1797964126,
     "expires": 1797992926,
     "lease": 28800,
