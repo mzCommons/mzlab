@@ -217,25 +217,6 @@
     ],
     "seen": 1797943155
   },
-  "SHIMADZU-TIC-HUGE": {
-    "branch": "claude/shimadzu-tic-huge",
-    "checkout": "aecbdc08e958498983b38db43b276805",
-    "created": 1797942367,
-    "expires": 1797956767,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/src/shimadzu/mrm.rs",
-      "crates/mzlab-lettori/src/shimadzu/product.rs",
-      "crates/mzlab-lettori/src/shimadzu/rec.rs",
-      "crates/mzlab-lettori/tests/common/shimadzu.rs",
-      "crates/mzlab-lettori/tests/shimadzu_data.rs",
-      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1797942367
-  },
   "WIFF-SMRM-REAL-TIMES": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
