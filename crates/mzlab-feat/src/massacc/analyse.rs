@@ -146,7 +146,7 @@ pub fn analyse_file(spec: &FileSpec, m: &FileMeasure, refs: &[RefIon], p: &Param
             Role::Istd => spec.istd,
             Role::Standard => true,
         })
-        .filter_map(of_trace)
+        .filter_map(|t| of_trace(t, p.min_intensity))
         .collect();
     if obs.len() < p.min_refs.max(1) {
         res.warnings.push("warn.qc.mass.few_refs");
