@@ -19,14 +19,16 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 @pytest.fixture(scope="module")
 def made(tmp_path_factory):
     d = tmp_path_factory.mktemp("rawlog")
-    thermo = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "thermo,bruker")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(thermo))
+    thermo = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "thermo")
+    bruker = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "bruker")
+    for name, wasm in (("thermo", thermo), ("bruker", bruker)):
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / name), str(wasm))
     run(*example_argv("mzlab-lettori", "synthetic", str(d / "syn"), features="tutte"))
     return d
 
 
-def web(d, series, file="thermo/synt.raw"):
-    return run("node", str(ROOT / "tests" / "raw_log_wasm_node.js"), str(d / "pkg"), str(d / "syn" / file), series).stdout
+def web(d, series, file="thermo/synt.raw", module="thermo"):
+    return run("node", str(ROOT / "tests" / "raw_log_wasm_node.js"), str(d / module), str(d / "syn" / file), series).stdout
 
 
 def test_the_wasm_and_the_cli_write_the_same_tic(made):
@@ -56,7 +58,7 @@ def test_the_wasm_and_the_cli_write_the_same_events(made, file, form, last):
     doc = json.loads(native)
     assert (doc["schema"], doc["format"], doc["n"]) == ("raw-events/1", form, 2)
     assert "t_min" in doc["events"][0] and doc["events"][1] == last
-    got = web(made, "--method", file)
+    got = web(made, "--method", file, module=file.split("_")[0])
     assert not got.startswith("ERROR"), got
     # the same bytes, not only the same values
     assert '"log":' + native[native.index('"events":') + len('"events":'):].rstrip("\n").removesuffix("}") in got
