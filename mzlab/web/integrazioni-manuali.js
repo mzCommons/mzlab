@@ -43,7 +43,7 @@ const ICON = {
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>',
 };
 
-/** @typedef {{ p: any, it: any, k: number, tr: number, label: string, fol?: boolean, src?: boolean }} Rec */
+/** @typedef {{ p: any, it: any, k: number, tr: number, rt?: ArrayLike<number>, label: string, fol?: boolean, src?: boolean }} Rec */
 /** `had`: rows at the last draw (null before the first), so an integration after none opens the card; `say`: the text for the live status at the next draw; `log`: the
  * per-file lines of the last automatic integration (this session only). */
 /** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[], byShape: boolean, conc: string }} */
@@ -59,9 +59,7 @@ const labelOf = (tr, i) => tr.q1 != null && tr.q3 != null ? `${tr.q1}>${tr.q3}` 
 const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl } : it.bm === "edges" && it.base ? { baseline: "line", line: it.base }
   : it.bm === "zero" || it.bm === "edges" ? { baseline: it.bm } : null;
 
-/** The records of the transition panels with the transition each names (`m|<file>|<id>`), one per trace and window, in the order of the files; then the
- * windows that follow the sample shown (integra-segue.js: `fol`, one per shown sample without a window of its own on the channel), which the engine
- * writes as rows too. */
+/** One record per transition window, then the windows following the shown sample. */
 async function records() {
   /** @type {Rec[]} */ const out = [], fols = []; const seen = new Set();
   for (const p of (typeof E !== "undefined" ? E.panels : [])) {
@@ -72,12 +70,12 @@ async function records() {
       if (!m || !f || f.gone || !baseOf(it) || seen.has(sig)) continue;
       const list = await getMrm(+m[1]), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]);
       if (tr < 0) continue;
-      seen.add(sig); out.push({ p, it, k: +m[1], tr, label: labelOf(list[tr], tr), ...(src.has(it) ? { src: true } : {}) });
+      seen.add(sig); out.push({ p, it, k: +m[1], tr, rt: list[tr].rt, label: labelOf(list[tr], tr), ...(src.has(it) ? { src: true } : {}) });
     }
     if (G.SEGUE && p._a && p._a.sr) for (const it of G.SEGUE.all(p, p._a.sr)) {
       if (!it.fol || !baseOf(it)) continue;
       const list = await getMrm(it.k), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === it.key.split("|")[2]);
-      if (tr >= 0) fols.push({ p, it, k: it.k, tr, label: labelOf(list[tr], tr), fol: true });
+      if (tr >= 0) fols.push({ p, it, k: it.k, tr, rt: list[tr].rt, label: labelOf(list[tr], tr), fol: true });
     }
   }
   return out.concat(fols);
@@ -88,13 +86,16 @@ const windowOf = (p, it, file, tr, ks, follow) => ({ file, tr, a: Math.min(it.a,
   ...(it.org ? { ...(edited(it) ? {} : { origin: it.org }), grp: it.grp } : {}), ...(follow ? { follow: true } : {}), ...(follow && it.fn ? { names: Object.fromEntries(Object.entries(it.fn).map(([key, n]) => [ks.indexOf(+String(key).split("|")[1]), n]).filter(([i]) => i >= 0)) } : {}) });
 /** The windows JSON of the records (the followers are the engine's: only the windows drawn), files numbered in the order of `ks`. @param {Rec[]} recs @param {number[]} ks */
 const windowsOf = (recs, ks) => JSON.stringify(recs.filter(r => !r.fol).map(r => windowOf(r.p, r.it, ks.indexOf(r.k), r.tr, ks, !!r.src)));
-
-/** The record of a row: same sample and channel, the row inside its edges (the engine writes the edges at 0.001 min; a part of a split window lies
- * between them). @param {string[]} row @param {string[]} head */
+/** Snap both edges on this transition, exactly as manint::measure does. @param {Rec} r */
+function bounds(r) {
+  const { rt, it } = r, a = Math.min(it.a, it.b), b = Math.max(it.a, it.b);
+  return rt?.length ? [rt[nearIdx(rt, a)], rt[nearIdx(rt, b)]] : [a, b];
+}
+/** Split rows lie within the snapped parent. @param {string[]} row @param {string[]} head */
 function recOf(row, head) {
   const iS = col(head, "sample"), iA = col(head, "start_min"), iB = col(head, "end_min");
   const mine = st.recs.filter(r => sampleOf(E.files[r.k].file || "") === row[iS] && r.label === row[0]);
-  return live(mine.find(r => !r.fol && +Math.min(r.it.a, r.it.b).toFixed(3) <= +row[iA] && +row[iB] <= +Math.max(r.it.a, r.it.b).toFixed(3))
+  return live(mine.find(r => !r.fol && bounds(r)[0] <= +row[iA] && +row[iB] <= bounds(r)[1])
     || mine.filter(r => r.fol).sort((x, y) => Math.abs(x.it.a - +row[iA]) - Math.abs(y.it.a - +row[iA]))[0] || null);   // a window applied from another sample: the nearest one of the channel
 }
 /** The same window of two copies of a record: an undo or redo rebuilds p.ints from JSON, so the objects differ but the id stays. @param {any} a @param {any} b */
@@ -226,8 +227,7 @@ function batchSource(row, head) {
   const id = row[col(head, "sample_id")], k = id ? st.ks[Number(id)] : undefined;
   if (k == null || row[col(head, "origin")] !== "manual") return null;
   const matches = st.recs.filter(r => !r.fol && r.k === k && r.label === row[0] && !r.it.splits?.length &&
-    +Math.min(r.it.a, r.it.b).toFixed(3) === +row[col(head, "start_min")] &&
-    +Math.max(r.it.a, r.it.b).toFixed(3) === +row[col(head, "end_min")]);
+    bounds(r)[0] === +row[col(head, "start_min")] && bounds(r)[1] === +row[col(head, "end_min")]);
   return matches.length === 1 ? live(matches[0]) : null;
 }
 const batchTargets = () => E.panels.filter(p => p && ESP.mrm(p)).flatMap(p => G.INTCMP?.committed(p) ?? p.ints ?? []).filter(i => i.batch && !i.fol);
@@ -411,7 +411,7 @@ async function valleys(it, depth) {
  * table does not have its parts yet. Drawn as one label each (grafici.js). @param {any} it */
 function parts(it) {
   const rec = st.recs.find(r => sameInt(r.it, it)); if (!rec || !it.splits || !it.splits.length) return null;
-  const all = rows(st.csv), head = all[0] || [], c = (/** @type {string} */ n) => head.indexOf(n), f = E.files[rec.k], lo = +Math.min(it.a, it.b).toFixed(3), hi = +Math.max(it.a, it.b).toFixed(3);
+  const all = rows(st.csv), head = all[0] || [], c = (/** @type {string} */ n) => head.indexOf(n), f = E.files[rec.k], [lo, hi] = bounds(rec);
   const mine = all.slice(1).filter(r => r[c("sample")] === sampleOf(f && f.file || "") && r[0] === rec.label && +r[c("start_min")] >= lo && +r[c("end_min")] <= hi);
   const cuts = new Set(it.splits.filter((/** @type {number} */ x) => x > lo && x < hi)).size;
   return mine.length > 1 && mine.length === cuts + 1 ? mine.map(r => ({ rt: +r[c("apex_rt_min")], area: +r[c("area")], height: +r[c("height")], wait: false })) : null;
