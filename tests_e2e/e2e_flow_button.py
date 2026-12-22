@@ -73,13 +73,13 @@ export const getMolecule=async id=>all.find(m=>m.id===id);
 TABLE = """
 export default async function init(){}
 export function table_attrib(read, size, samples, request){
- const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,mz:100.12345+id,rt:1.2345,area:id*1234.56789,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
  const {annot} = JSON.parse(request);
  if (window.cached === !!annot) throw Error("Wrong group annotations");
  if (annot) for (const a of JSON.parse(annot).rows) {
    Object.assign(rows[Number(a.id)], {name:a.name || "Unknown",level:a.level,alternatives:(a.rivals||[]).map(r=>r.name)});
  }
- return JSON.stringify({schema:"attrib/1",rows,measures:[],review:[]});
+ return JSON.stringify({schema:"attrib/1",rows,files:[{file:"dark.mzML"},{file:"light.mzML"}],measures:rows.map(r=>({id:r.id,cells:[r.id?{state:"absent",area:null}:{state:"detected",area:0},{state:r.id===3?"absent":"detected",area:r.id===3?null:r.id*1234.56789}]})),review:[]});
 }
 """
 
@@ -106,6 +106,9 @@ def check_results(modal):
     expect(modal.locator("tbody tr")).to_have_count(101)
     assert numbers(modal, 1) == ["101.1235", "1.23", "1235"], numbers(modal, 1)
     expect(modal.locator('[data-uid="uid1"] td.num').first).to_have_attribute("title", "101.12345")
+    # The first file has no peak of the signal: the area comes from the file with the largest one.
+    expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789 · light.mzML")
+    assert [numbers(modal, row)[2] for row in (0, 3)] == ["0", "—"]
     for name, found in [("Files", "1 file"), ("Find signals", "101 signals"), ("Export", "2 files to save")]:
         expect(tab(modal, name)).to_contain_text(found)
     modal.get_by_text("Signal 0", exact=True).click()

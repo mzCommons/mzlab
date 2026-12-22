@@ -68,6 +68,12 @@
   const short = v => v == null ? null : Math.abs(v) >= 1000 ? String(Math.round(v)) : String(Number(v.toPrecision(4)));
   /** m/z of a row with the digits its resolution supports, Q1 → Q3 for a transition @param {any} row @param {number} digits */
   const massOf = (row, digits) => row.mz == null ? null : [row.mz, row.q3].filter(v => v).map(v => v.toFixed(digits)).join(" → ");
+  /** The largest area of a row and its file: the first file is often a control, where a product is absent. @param {any[]} files @param {any[]} [cells] */
+  function largest(files, cells = []) {
+    /** @type {{area: number, file: string} | null} */ let top = null;
+    for (const [i, c] of cells.entries()) if (c.area != null && (!top || c.area > top.area)) top = { area: c.area, file: files[i].file };
+    return top;
+  }
   /** @param {string} tag @param {string} text */
   const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z */
@@ -103,6 +109,7 @@
           const info = byId.get(String(r.id));
           const status = statusText(info?.state);
           const level = info?.state === "clue" || r.level === "0" ? null : r.level;
+          const top = largest(doc.files, measures.get(r.id));
           const show = button(r.name || status || I18N.t("flow.start.signal") + " " + r.id, () => {
             expanded?.remove();
             active?.setAttribute("aria-expanded", "false");
@@ -123,7 +130,7 @@
           show.setAttribute("aria-expanded", "false");
           tr.insertCell().append(show);
           tr.append(node("td", level ?? "—"));
-          for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [r.area, short(r.area)], ["", r.detected + "/" + r.files]]) {
+          for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
             const cell = number("td", text ?? "—");
             if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
             tr.append(cell);

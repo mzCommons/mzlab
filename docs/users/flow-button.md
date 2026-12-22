@@ -26,9 +26,9 @@ The canvas has its own plan. A change there does not change the settings on the 
 
 ## Limits
 
-The search for transformation products needs the signal of the molecule in the files. Without it the group stops and the page says why. MRM files get no search. Unit-resolution files give proposals only, saved as a file of their own.
+The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. Unit-resolution files give proposals only, saved as a file of their own.
 
-An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+The table shows the largest area of each signal among the files. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
 
 ## Optional reports
 

@@ -163,7 +163,7 @@ I18N.add("en", {
   "flow.start.signal": "Signal",
   "flow.start.level": "Level",
   "flow.start.retention.time": "Retention time (min)",
-  "flow.start.area": "Area",
+  "flow.start.area": "Largest area",
   "flow.start.detected": "Detected",
   "flow.start.tp": "TP",
   "flow.start.show.more": "Show more",
