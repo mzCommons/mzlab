@@ -92,6 +92,14 @@ pub fn in_value(h: &[u8], quote: u8) -> Option<bool> {
     }
 }
 
+/// The byte order mark of UTF-8 at the start `h` of a file: it is not text of the file. `None`: there is none.
+fn start(h: &[u8], eof: bool) -> Option<Step> {
+    if h.starts_with(BOM) {
+        return Some(Step::Pass(BOM.len()));
+    }
+    (BOM.starts_with(h) && !eof).then_some(Step::More)
+}
+
 /// The tag at the start of `h` (`eof`: nothing follows `h`).
 fn tag(h: &[u8], eof: bool) -> Step {
     let name = match h.get(1) {
@@ -209,15 +217,12 @@ impl<R: Read> Mend<R> {
         if h.is_empty() {
             return Step::More;
         }
-        if self.first {
-            // the byte order mark of UTF-8 is not text of the file
-            if h.len() < BOM.len() && BOM.starts_with(h) && !self.eof {
-                return Step::More;
-            }
-            self.first = false;
-            if h.starts_with(BOM) {
-                return Step::Pass(BOM.len());
-            }
+        if let Some(mark) = std::mem::take(&mut self.first)
+            .then(|| start(h, self.eof))
+            .flatten()
+        {
+            self.first = matches!(mark, Step::More);
+            return mark;
         }
         if let Some(end) = self.until {
             return match find(h, end) {
