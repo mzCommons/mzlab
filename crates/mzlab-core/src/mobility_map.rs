@@ -206,23 +206,22 @@ fn head(schema: &str, ask: &Ask, f: &Found) -> Out {
 }
 
 /// The scans of the level (and of the polarity shown) in the window, else the one nearest to it.
-fn chosen<R: ReadAt>(r: &Routes<R>, ask: &Ask) -> Result<Vec<usize>> {
-    let of =
-        |s: &&(usize, &Scan)| s.1.level == ask.level && r.pol.is_none_or(|p| s.1.polarity == p);
+pub(crate) fn chosen<R: ReadAt>(r: &Routes<R>, level: u8, rt: (f64, f64)) -> Result<Vec<usize>> {
+    let of = |s: &&(usize, &Scan)| s.1.level == level && r.pol.is_none_or(|p| s.1.polarity == p);
     let all: Vec<(usize, &Scan)> = r.idx.scans.iter().enumerate().filter(|s| of(&s)).collect();
     let inside: Vec<usize> = all
         .iter()
-        .filter(|s| s.1.rt >= ask.rt.0 && s.1.rt <= ask.rt.1)
+        .filter(|s| s.1.rt >= rt.0 && s.1.rt <= rt.1)
         .map(|s| s.0)
         .collect();
     if !inside.is_empty() {
         return Ok(inside);
     }
-    let gap = |rt: f64| (ask.rt.0 - rt).max(rt - ask.rt.1);
+    let gap = |t: f64| (rt.0 - t).max(t - rt.1);
     let near = all
         .iter()
         .min_by(|a, b| gap(a.1.rt).total_cmp(&gap(b.1.rt)));
-    near.map(|s| vec![s.0]).ok_or_else(|| no_scans(ask.level))
+    near.map(|s| vec![s.0]).ok_or_else(|| no_scans(level))
 }
 
 fn sweep<R: ReadAt, S: Scansioni + ?Sized>(
@@ -235,7 +234,7 @@ fn sweep<R: ReadAt, S: Scansioni + ?Sized>(
 ) -> Result<Found> {
     let mut sums = Rows::new(cols);
     let (mut unit, mut rt, mut scans) = ("", (f64::INFINITY, f64::NEG_INFINITY), 0u32);
-    for k in chosen(r, ask)? {
+    for k in chosen(r, ask.level, ask.rt)? {
         let Some(sc) = r.idx.scans.get(k) else {
             continue;
         };
