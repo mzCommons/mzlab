@@ -14,7 +14,7 @@ fn text(d: &Value) -> String {
 #[test]
 fn mgf_keeps_the_digits_of_the_page_writer() {
     let t = text(&doc("mgf", "{}", SPEC));
-    assert!(t.starts_with("BEGIN IONS\nTITLE=scan=12 rt=5.2000 file=x.mzML\nRTINSECONDS=312.00\nPEPMASS=195.0877\nCHARGE=1+\n138.06620 100000.0\n"));
+    assert!(t.starts_with("BEGIN IONS\nTITLE=scan=12 rt=5.2000 file=x.mzML\nRTINSECONDS=312.00\nPEPMASS=195.0877\nCHARGE=1+\nIONMODE=Positive\n138.06620 100000.0\n"));
     assert!(t.ends_with("0.00000 0.0\nEND IONS\n"));
 }
 
@@ -151,15 +151,42 @@ fn a_charge_gives_its_own_ion_and_weak_peaks_keep_their_value() {
     let s = r#"{"mz":[100.5,300.25],"it":[1,0.04],"prec":400.2,"polarity":-1,"charge":2,"rt":1,"sid":3,"file":"a.mzML"}"#;
     let mgf = text(&doc("mgf", "{}", s)).to_string();
     assert!(
-        mgf.contains("CHARGE=2-\n100.50000 1.00\n300.25000 0.04\n"),
+        mgf.contains("CHARGE=2-\nIONMODE=Negative\n100.50000 1.00\n300.25000 0.04\n"),
         "{mgf}"
     );
     let msp = text(&doc("msp", "{}", s)).to_string();
     assert!(msp.contains("PRECURSORTYPE: [M-2H]2-\n"), "{msp}");
     let table = r#"{"features":[{"id":"1","mz":400.2,"rt":1,"polarity":1,"charge":2,"ms2":{"mz":[100.5],"it":[1000]}},{"id":"2","mz":250.1,"rt":1,"polarity":1,"ms2":{"mz":[100.5],"it":[1000]}}]}"#;
-    let ms = text(&doc("sirius", "{}", table)).to_string();
+    let d = doc("sirius", "{}", table);
+    let ms = text(&d);
     assert!(
-        ms.contains(">ionization [M+2H]2+\n") && ms.contains(">ionization [M+H]+\n"),
+        ms.contains("\n# >compound feature_1\n") && ms.contains("\n# >ionization [M+2H]2+\n"),
         "{ms}"
     );
+    assert!(
+        ms.contains("\n>compound feature_2\n") && ms.contains("\n>ionization [M+H]+\n"),
+        "{ms}"
+    );
+    let keys: Vec<_> = d.get("warnings").unwrap().arr().iter().collect();
+    let last = keys.last().unwrap();
+    assert_eq!(
+        last.get("key").and_then(Value::str),
+        Some("warn.export.siriusCharge")
+    );
+}
+
+#[test]
+fn an_unknown_time_is_left_out_and_an_msp_record_ends_with_an_empty_line() {
+    let s = r#"{"mz":[100.5],"it":[10],"prec":200.1,"polarity":1,"sid":3,"file":"a.mzML"}"#;
+    let mgf = text(&doc("mgf", "{}", s));
+    assert!(
+        mgf.starts_with("BEGIN IONS\nTITLE=scan=3 file=a.mzML\nPEPMASS=200.1\n"),
+        "{mgf}"
+    );
+    let two = format!(r#"{{"spectra":[{s},{s}]}}"#);
+    let msp = text(&doc("msp", "{}", &two));
+    assert!(!msp.contains("RETENTIONTIME"), "{msp}");
+    // mzmine keeps a record when it meets the empty line after its peaks: one after each record, the last too
+    assert_eq!(msp.matches("100.50000 10.0\n\n").count(), 2, "{msp}");
+    assert!(msp.ends_with("10.0\n\n"), "{msp}");
 }
