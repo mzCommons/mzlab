@@ -250,6 +250,29 @@
     ],
     "seen": 1797908333
   },
+  "MEM-UNDO": {
+    "branch": "claude/closed-panel-memory",
+    "created": 1797908608,
+    "expires": 1797923008,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/history.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/open-now.js",
+      "mzlab/web/panel-kind.js",
+      "mzlab/web/panels-undo.js",
+      "mzlab/web/pannelli.js",
+      "tests/test_rimozione_blocco.py",
+      "tests_e2e/e2e_annulla.py",
+      "tests_e2e/e2e_redo_after_view_undo.py",
+      "tests_e2e/e2e_tolto_annulla.py",
+      "tests_e2e/e2e_undo_panels.py"
+    ],
+    "seen": 1797908608
+  },
   "MOL-HASH": {
     "branch": "claude/mol-hash-6353",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
