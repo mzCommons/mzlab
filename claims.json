@@ -46,6 +46,19 @@
     ],
     "seen": 1797952823
   },
+  "DRAW-FOCUS-KEPT": {
+    "branch": "claude/draw-focus-buttons",
+    "created": 1797953320,
+    "expires": 1797960520,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/first-paint.js",
+      "tests_e2e/e2e_disegno_focus.py",
+      "tests_e2e/e2e_progressivo.py"
+    ],
+    "seen": 1797953320
+  },
   "DRAW-REACTIVITY-TAB": {
     "branch": "claude/fukui-tab",
     "checkout": "7ab8ebf34476443aa64f3e8908fb965d",
