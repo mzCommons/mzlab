@@ -9,10 +9,10 @@ mod text;
 
 use crate::aligned::Aligned;
 use crate::blank_fold::{roles, BlankCheck};
-use constant::Constant;
 use crate::recipe::{is_unit_text, polarity_text};
 use crate::sortc::SortC;
 use crate::store::{origin_from_meta, read_table};
+use constant::Constant;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 
@@ -194,6 +194,37 @@ fn nearest<'a>(ions: &'a [Ion<'a>], mz: f64, win: f64, pols: &[i8]) -> Option<&'
         .min_by(|a, b| (a.mz - mz).abs().total_cmp(&(b.mz - mz).abs()))
 }
 
+/// The rows of `t` with a listed ion of the polarities `pols` in the window, not judged yet.
+fn matched<'a>(
+    t: &Aligned,
+    ions: &'a [Ion<'a>],
+    p: &Params,
+    unit: bool,
+    pols: &[i8],
+) -> Vec<Hit<'a>> {
+    let mut hits: Vec<Hit<'a>> = Vec::new();
+    for row in 0..t.len() {
+        let mz = t.mz[row];
+        let win = if unit { p.da } else { mz * p.ppm * 1e-6 };
+        let Some(ion) = nearest(ions, mz, win, pols) else {
+            continue;
+        };
+        hits.push(Hit {
+            row,
+            ion,
+            ppm: (mz - ion.mz) / ion.mz * 1e6,
+            da: mz - ion.mz,
+            level: "",
+            reason: String::new(),
+            ms2: None,
+            plain: if unit { "" } else { "mass" },
+            constant: false,
+            identity: None,
+        });
+    }
+    hits
+}
+
 /// Every row of `t` that matches a listed ion, with its level. `blank` is the blank rule of the table when it has blank files,
 /// `constant` what replaces it when it has none.
 pub fn find<'a>(
@@ -210,26 +241,7 @@ pub fn find<'a>(
         (-1, _) | (0, Some(-1)) => vec![-1],
         _ => vec![1, -1],
     };
-    let mut hits: Vec<Hit<'a>> = Vec::new();
-    for row in 0..t.len() {
-        let mz = t.mz[row];
-        let win = if unit { p.da } else { mz * p.ppm * 1e-6 };
-        let Some(ion) = nearest(ions, mz, win, &pols) else {
-            continue;
-        };
-        hits.push(Hit {
-            row,
-            ion,
-            ppm: (mz - ion.mz) / ion.mz * 1e6,
-            da: mz - ion.mz,
-            level: "",
-            reason: String::new(),
-            ms2: None,
-            plain: if unit { "" } else { "mass" },
-            constant: false,
-            identity: None,
-        });
-    }
+    let mut hits = matched(t, ions, p, unit, &pols);
     // a ladder is the rows that match members of one series with distinct repeat counts
     let mut ladder: Vec<(&str, i64)> = hits.iter().filter_map(|h| h.ion.series).collect();
     ladder.sortc_by(|a, b| a.cmp(b));
@@ -334,7 +346,15 @@ pub fn background_text_ms2(
         None
     };
     let table_pol = polarity_text(recipe);
-    let mut hits = find(&t, &ions, &p, unit, table_pol, blank.as_ref(), constant.as_ref());
+    let mut hits = find(
+        &t,
+        &ions,
+        &p,
+        unit,
+        table_pol,
+        blank.as_ref(),
+        constant.as_ref(),
+    );
     if let Some(m) = &ms2 {
         ms2::apply(&t, &p, m, &mut hits)?;
     }
