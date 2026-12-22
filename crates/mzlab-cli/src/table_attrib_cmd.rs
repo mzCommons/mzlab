@@ -3,7 +3,8 @@
 //! `attrib`): one engine, `mzlab_ops::run::table::core::attrib_json`.
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{parse, write_value, Out};
+use mzlab_core::json::{parse, write_value, Out, Value};
+use mzlab_feat::attrib::decide::Decisions;
 use mzlab_ops::run::table::core;
 
 use super::table_row_cmd::{read, samples_of};
@@ -15,7 +16,7 @@ pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a featu
 
 usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
 
-One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and is dropped, with a notice, when the evidence of the row changes.
+One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and no longer counts, with a notice, when the evidence of the row changes; it stays in the decisions file, set aside, and counts again when that evidence is back.
 
   TABLE.mzfeat      a feature table; it is read and never changed
   --decide ID       decide the level of the row ID (needs --level); a row the table does not have is exit 5
@@ -24,13 +25,13 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --date D          the date to record (the program has no clock of its own; default: empty)
   --clear ID        take away the decision of the row ID
   --decisions FILE  the attrib-decisions/1 document (default: TABLE.attrib.json beside the table; missing = none yet). It is rewritten after --decide or --clear, unless --dry-run
-  --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step; a row it does not name is Unknown
-  --actor A         who decides: user (default), agent (an AI agent: say so) or auto
+  --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step (default: TABLE.identities.json beside the table, when it is there); a row it does not name is Unknown
+  --actor A         who decides: user (default), agent (an AI agent: say so) or auto; only the user changes or clears a decision of the user
   --samples F       a samples/1 document (default: proposed from the file names)
   --dry-run         print the document and write nothing
   --json            accepted: the answer is always JSON (attrib/1; its `decisions` is the text kept in the run file)
   --out PATH        write the attrib/1 there instead of the standard output
-Exit codes: 0 ok; 2 usage; 3 --level is not a level (err.attrib.level), a document is not valid (err.attrib.read), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
+Exit codes: 0 ok; 1 refused, the decision of the row is the user's (err.flow.review.user_decision); 2 usage; 3 --level is not a level (err.attrib.level), a document is not valid (err.attrib.read), the actor is unknown; 4 table, samples or --decisions file not readable; 5 the row does not exist; 6 other errors.";
 
 /// The catalog entry (in `features::TABLE`, after `table tag`).
 pub(super) const ENTRY: Entry = Entry::new(
@@ -39,7 +40,7 @@ pub(super) const ENTRY: Entry = Entry::new(
     run,
 )
 .schema("attrib/1")
-.exits(&[0, 2, 3, 4, 5, 6]);
+.exits(&[0, 1, 2, 3, 4, 5, 6]);
 
 struct Job {
     table: std::path::PathBuf,
@@ -126,13 +127,15 @@ fn text_of(path: &std::path::Path, missing_ok: bool) -> Result<String> {
 }
 
 /// The request of the engine route: the text of the identities file is a JSON list, spliced in as the `identities` array.
+/// Without `--identities`, the list beside the table: the decisions were made on its names, so leaving it out would set them all aside.
 fn request(j: &Job, doc: &str) -> Result<String> {
     let mut req = Out::default();
     req.raw("{\"actor\":")
         .str(&j.actor)
         .raw(",\"decisions\":")
         .str(doc);
-    if let Some(p) = &j.identities {
+    let beside = Some(j.table.with_extension("identities.json")).filter(|p| p.is_file());
+    if let Some(p) = j.identities.as_ref().or(beside.as_ref()) {
         let v = parse(text_of(p, false)?.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
         req.raw(",\"identities\":");
         write_value(&mut req, &v);
@@ -155,17 +158,47 @@ fn request(j: &Job, doc: &str) -> Result<String> {
     Ok(req.0)
 }
 
-fn answer(j: &Job) -> Result<String> {
+/// The `attrib/1`, and the decisions of the file it was made with.
+fn answer(j: &Job) -> Result<(String, String)> {
     let table = read(&j.table)?;
     let (samples, _) = samples_of(j.samples.as_deref(), &table)?;
     let path = decisions_path(j);
     let doc = text_of(&path, j.decisions.is_none())?;
-    core::attrib_json(
+    let text = core::attrib_json(
         &mut table.clone(),
         table.len() as u64,
         &samples,
         &request(j, &doc)?,
-    )
+    )?;
+    Ok((text, doc))
+}
+
+/// How many decisions the notices of an `attrib/1` name as set aside.
+pub(crate) fn set_aside(answer: &str) -> usize {
+    let v = parse(answer.as_bytes()).ok();
+    let notices = v.as_ref().and_then(|v| v.get("notices"));
+    let code = |n: &&Value| n.get("code").and_then(Value::str) == Some("decision.dropped");
+    notices.map_or(0, |n| n.arr().iter().filter(code).count())
+}
+
+/// The text to keep: the decisions of the answer, and those of the file that its notices name. The evidence of a row changes also by a forgotten
+/// `--identities`: what the user decided is not erased for that.
+fn kept(answer: &str, held: &str) -> Result<String> {
+    let now = decisions_of(answer)?;
+    if set_aside(answer) == 0 {
+        return Ok(now);
+    }
+    let v = parse(answer.as_bytes()).map_err(|_| Error::new("err.attrib.read"))?;
+    let uids: Vec<&str> = v
+        .get("notices")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .filter_map(|n| n.get("row_uid").and_then(Value::str))
+        .collect();
+    let mut all = Decisions::parse(held)?;
+    all.0.retain(|d| uids.contains(&d.row_uid.as_str()));
+    all.0.extend(Decisions::parse(&now)?.0);
+    Ok(all.to_json() + "\n")
 }
 
 /// The `decisions` text of an answer, the part kept in the run file.
@@ -186,20 +219,25 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let text = match answer(&j) {
+    let (text, held) = match answer(&j) {
         Ok(t) => t,
         Err(e) => return Outcome::fail_error(&e),
     };
     if (j.decide.is_some() || j.clear.is_some()) && !j.dry {
-        let saved = match decisions_of(&text) {
+        let saved = match kept(&text, &held) {
             Ok(s) => s,
             Err(e) => return Outcome::fail_error(&e),
         };
-        if let Err(e) = std::fs::write(decisions_path(&j), saved) {
+        if let Err(e) = crate::emit::write_whole(&decisions_path(&j), saved.as_bytes()) {
             return Outcome::fail(&format!("cannot write the decisions: {e}"));
         }
     }
-    crate::emit(text + "\n", &j.out)
+    let aside = set_aside(&text);
+    let mut o = crate::emit(text + "\n", &j.out);
+    if aside > 0 {
+        o.stderr += &format!("note: {aside} decision(s) do not count now: the rows have another evidence than when they were decided (other names, level or MS2). They stay in the decisions file; the --identities of then bring them back\n");
+    }
+    o
 }
 
 #[cfg(test)]

@@ -16,6 +16,8 @@ use crate::routes::{Query, Routes};
 pub const NO_FILL: &str = "note.spec.sum.noFill";
 /// `NO_FILL` for an index of version 3, which has no fill-time column: the note asks for the index to be built again.
 pub const NO_FILL_OLD: &str = "note.spec.sum.noFillOld";
+/// Why `ions` is null for the EMS and EPI scans of a SCIEX QTRAP: their intensities are counts over the time of a mass step, not over the fill time.
+pub const STEP_COUNTS: &str = "note.spec.sum.stepCounts";
 /// The key of the note that says why `ions_by_quantum` is null.
 pub const NO_QUANTUM: &str = "note.spec.sum.noQuantum";
 
@@ -38,6 +40,8 @@ struct Sum {
     cps: f64,
     ions: f64,
     timed: usize,
+    /// Some scan has intensities that do not follow its fill time (`STEP_COUNTS`).
+    stepped: bool,
 }
 
 impl Sum {
@@ -54,7 +58,7 @@ impl Sum {
     fn ions(&self, user: Option<f64>) -> Option<f64> {
         match user {
             Some(t) => Some(self.cps * t / 1000.0),
-            None => (self.n > 0 && self.timed == self.n).then_some(self.ions),
+            None => (self.n > 0 && self.timed == self.n && !self.stepped).then_some(self.ions),
         }
     }
 }
@@ -140,14 +144,22 @@ impl<R: ReadAt> Routes<R> {
                 continue;
             }
             let (key, c, f) = (scan_type(s), ar.sumint[j], s.fill_ms());
+            let stepped = f.is_some() && matches!(s.scan_type(), Some("EMS" | "EPI"));
             t.all.add(c, f);
+            t.all.stepped |= stepped;
             if let Some(f) = f {
                 t.fills = (t.fills.0.min(f), t.fills.1.max(f), t.fills.2 + f);
             }
             match t.types.iter_mut().find(|k| k.0 == key) {
-                Some(k) => k.1.add(c, f),
+                Some(k) => {
+                    k.1.add(c, f);
+                    k.1.stepped |= stepped;
+                }
                 None => {
-                    let mut m = Sum::default();
+                    let mut m = Sum {
+                        stepped,
+                        ..Sum::default()
+                    };
                     m.add(c, f);
                     t.types.push((key, m));
                 }
@@ -251,6 +263,7 @@ fn answer(
                 .raw(",\"note\":");
             match ions {
                 Some(_) => o.raw("null"),
+                None if t.all.stepped => o.str(STEP_COUNTS),
                 None => o.str(NO_FILL),
             }
         }

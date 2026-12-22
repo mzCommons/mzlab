@@ -433,7 +433,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return crate::sample_select::fail(&e),
     };
     if let Some(p) = j.log.as_ref().filter(|_| !j.dry)
-        && let Err(e) = std::fs::write(p, &log)
+        && let Err(e) = crate::emit::write_whole(p, log.as_bytes())
     {
         return Outcome::fail_error(
             &Error::new("err.cli.out")

@@ -91,7 +91,8 @@ function indexWatch(id, name) {
     if (busy) return; busy = true;
     try {
       const p = await (await get("idxprogress", { name })).json(), scans = p.phase === "scans";
-      if (p.phase) postMessage({ id, op: "progress", phase: p.phase, frac: p.total ? p.done / p.total : 0, linear: scans, size: p.size, done: scans ? p.done : 0, total: scans ? p.total : 0, early_tic: p.tic ? { rt: p.tic.rt, tic: p.tic.tic, y: p.tic.tic } : undefined });
+      // the TIC of a big .raw is ready before the first phase starts, and it is handed out once
+      if (p.phase || p.tic) postMessage({ id, op: "progress", phase: p.phase || "open", frac: p.total ? p.done / p.total : 0, linear: scans, size: p.size, done: scans ? p.done : 0, total: scans ? p.total : 0, early_tic: p.tic ? { rt: p.tic.rt, tic: p.tic.tic, y: p.tic.tic } : undefined });
     } catch (_) { /* optional: the build goes on without its percent */ }
     busy = false;
   }, 100);
