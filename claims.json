@@ -293,6 +293,7 @@
   },
   "QUANT-RATIO-VERDICT": {
     "branch": "codex/quant-ratio-verdict",
+    "checkout": "5331b5c8801f47b7864f3e7920e55906",
     "created": 1797962853,
     "expires": 1797977253,
     "lease": 14400,
