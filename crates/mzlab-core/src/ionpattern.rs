@@ -12,7 +12,8 @@ use crate::json::Out;
 use std::collections::BTreeMap;
 
 const PRUNE: f64 = 1e-9;
-const MAX_OFFSET: i32 = 40;
+/// Far above any pattern a mass spectrometer sees (the pruning ends it first): Sn8 peaks 60 units above its lightest ion, a 65 kDa protein 40.
+const MAX_OFFSET: i32 = 2000;
 const MIN_REL: f64 = 0.05;
 
 /// offset -> (probability, probability x mass)

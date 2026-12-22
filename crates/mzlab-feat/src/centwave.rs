@@ -2,10 +2,10 @@
 //! rebuilt as an intensity series per scan and cut into peaks with a continuous wavelet transform (Ricker wavelet) over the expected widths.
 //! Sums run in a fixed order and `exp` comes from `libm`: native and WASM give the same bits.
 
-use crate::sortc::SortC;
 use mzlab_core::error::Result;
 
 use crate::broad::{detect_broad_at, is_broad_ridge, ricker, BroadParams};
+use crate::broad_gt::median;
 use crate::channels::Seg;
 use crate::trace_base::{filled, reserve};
 use crate::trace_params::Params;
@@ -21,6 +21,12 @@ const FWHM: f64 = 2.354_820_045_030_949_3;
 const REACH: f64 = 2.5;
 /// Two neighbouring apexes are two peaks only if the valley between them is lower than this fraction of the lower apex.
 const RESOLVED: f64 = 0.9;
+/// A valley under this fraction of the lower apex needs no proof against the noise.
+const DEEP: f64 = 0.4;
+/// A shallow valley is as deep as this many times the noise of a point.
+const VALLEY_NOISE: f64 = 4.5;
+/// Scans on each side of two apexes that also tell the noise between them.
+const NOISE_SCANS: usize = 12;
 
 /// Standard deviations (scans) of the wavelets: geometric between the narrowest and the widest peak.
 fn scales(width_s: (f64, f64), dt: f64) -> Vec<f64> {
@@ -91,11 +97,11 @@ struct Scratch {
     cover: Vec<i32>,
 }
 
-/// Apexes (index, scale) of the series: the local maxima of the response at each scale, narrowest scale first; a wider scale adds only what the narrower
+/// Apexes of the series: the local maxima of the response at each scale, narrowest scale first; a wider scale adds only what the narrower
 /// ones did not find nearby. The apex is the highest point of `y` within one standard deviation of the maximum.
-fn apexes(y: &[f64], wavelets: &[Wavelet], r: &mut Vec<f64>) -> Result<Vec<(usize, f64)>> {
+fn apexes(y: &[f64], wavelets: &[Wavelet], r: &mut Vec<f64>) -> Result<Vec<usize>> {
     let n = y.len();
-    let mut found: Vec<(usize, f64)> = Vec::new();
+    let mut found: Vec<usize> = Vec::new();
     for w in wavelets {
         let s = w.s;
         response(y, w, r)?;
@@ -111,31 +117,92 @@ fn apexes(y: &[f64], wavelets: &[Wavelet], r: &mut Vec<f64>) -> Result<Vec<(usiz
                         apex = i;
                     }
                 }
-                if !found.iter().any(|&(f, _)| f.abs_diff(apex) <= reach) {
-                    found.push((apex, s));
+                if !found.iter().any(|&f| f.abs_diff(apex) <= reach) {
+                    found.push(apex);
                 }
             }
         }
     }
-    found.sortc_by_key(|f| f.0);
+    crate::sortc::ord(&mut found);
     Ok(found)
 }
 
-/// Joins the neighbours that no valley of at least `1 - RESOLVED` of the lower apex separates: the higher apex stays, with the wider scale.
-fn resolve(y: &[f64], found: Vec<(usize, f64)>) -> Vec<(usize, f64)> {
-    let mut out: Vec<(usize, f64)> = Vec::new();
+/// Noise of one point of `y[a..=b]`, from the fourth differences: the bend of a narrow peak almost cancels in them, a random scatter does not.
+fn point_noise(y: &[f64], a: usize, b: usize) -> Result<f64> {
+    let near = &y[a..=b];
+    let mut d = Vec::new();
+    reserve(&mut d, near.len())?;
+    d.extend(
+        near.windows(5)
+            .map(|w| (w[0] - 4.0 * w[1] + 6.0 * w[2] - 4.0 * w[3] + w[4]).abs()),
+    );
+    if d.is_empty() {
+        return Ok(0.0);
+    }
+    // 1.4826 x the median is a standard deviation, and that difference has the variance of 70 points
+    Ok(1.4826 * median(&mut d) / libm::sqrt(70.0))
+}
+
+/// True when `y` has a valley between the apexes `a` and `b` that noise does not explain. The lowest point must be under `RESOLVED` of the lower apex. A
+/// shallow valley must also pass the noise of a point `VALLEY_NOISE` times, on the series as it is or averaged over 3, 7, 15... scans. Apexes more than
+/// `far` scans apart cannot be one peak of the range, so their valley needs no proof.
+fn parted(y: &[f64], a: usize, b: usize, far: usize) -> Result<bool> {
+    let (low, top) = (y[valley(y, a, b)], y[a].min(y[b]));
+    if low > RESOLVED * top {
+        return Ok(false);
+    }
+    if low <= DEEP * top || b - a > far {
+        return Ok(true);
+    }
+    // the sums of the points before each one, from `h` scans before `a` to `h` after `b`
+    let (from, to) = (a.saturating_sub(b - a), (2 * b - a).min(y.len() - 1));
+    let mut sums = filled(to - from + 2, 0.0f64)?;
+    for (k, v) in y[from..=to].iter().enumerate() {
+        sums[k + 1] = sums[k] + v;
+    }
+    let around = (a.saturating_sub(NOISE_SCANS), b + NOISE_SCANS);
+    let noise = point_noise(y, around.0, around.1.min(y.len() - 1))?;
+    let mut right = filled(b - a + 1, 0.0f64)?;
+    let mut h = 0;
+    while 2 * h <= b - a {
+        let mean = |t: usize| {
+            let (i, j) = (t.saturating_sub(h).max(from), (t + h).min(to));
+            (sums[j + 1 - from] - sums[i - from]) / (j - i + 1) as f64
+        };
+        let mut most = 0.0f64;
+        for t in (a..=b).rev() {
+            most = most.max(mean(t));
+            right[t - a] = most;
+        }
+        let bar = VALLEY_NOISE * noise / libm::sqrt((2 * h + 1) as f64);
+        let mut left = 0.0f64;
+        for t in a..=b {
+            let m = mean(t);
+            left = left.max(m);
+            let side = left.min(right[t - a]);
+            if m <= RESOLVED * side && side - m >= bar {
+                return Ok(true);
+            }
+        }
+        h = 2 * h + 1;
+    }
+    Ok(false)
+}
+
+/// Joins the neighbours that no valley parts (`parted`): the higher apex stays.
+fn resolve(y: &[f64], found: Vec<usize>, far: usize) -> Result<Vec<usize>> {
+    let mut out: Vec<usize> = Vec::new();
     for f in found {
         match out.last_mut() {
-            Some(last) if y[valley(y, last.0, f.0)] > RESOLVED * y[last.0].min(y[f.0]) => {
-                if y[f.0] > y[last.0] {
-                    last.0 = f.0;
+            Some(last) if !parted(y, *last, f, far)? => {
+                if y[f] > y[*last] {
+                    *last = f;
                 }
-                last.1 = last.1.max(f.1);
             }
             _ => out.push(f),
         }
     }
-    out
+    Ok(out)
 }
 
 /// Standard deviation (scans) of the peak whose apex is `t`: the scale of the wavelet that answers most there. `apexes` cannot tell it, because every
@@ -167,29 +234,24 @@ fn peaks(
     work: &mut Scratch,
 ) -> Result<Vec<(usize, usize, usize)>> {
     let n = y.len();
-    let found = resolve(y, apexes(y, wavelets, &mut work.r)?);
+    let widest = wavelets.iter().fold(0.0f64, |m, w| m.max(w.s));
+    let skirt = libm::ceil(REACH * widest) as usize;
+    let found = resolve(y, apexes(y, wavelets, &mut work.r)?, 2 * skirt)?;
     let mut out: Vec<(usize, usize, usize)> = Vec::new();
-    for (k, &(apex, _)) in found.iter().enumerate() {
+    for (k, &apex) in found.iter().enumerate() {
         let s = width_at(y, apex, wavelets);
         let reach = libm::ceil(REACH * s) as usize;
         let mut lo = apex.saturating_sub(reach);
         let mut hi = (apex + reach).min(n - 1);
         if k > 0 {
-            lo = lo.max(valley(y, found[k - 1].0, apex));
+            lo = lo.max(valley(y, found[k - 1], apex));
         }
         if let Some(next) = found.get(k + 1) {
-            hi = hi.min(valley(y, apex, next.0));
+            hi = hi.min(valley(y, apex, *next));
         }
         out.push((lo, apex, hi));
     }
-    let skirt = wavelets.iter().fold(0.0f64, |m, w| m.max(w.s));
-    keep_above_noise(
-        y,
-        out,
-        (snr, floor),
-        libm::ceil(REACH * skirt) as usize,
-        &mut work.cover,
-    )
+    keep_above_noise(y, out, (snr, floor), skirt, &mut work.cover)
 }
 
 /// Index of the lowest point of `y` between two apexes (the first one if several).

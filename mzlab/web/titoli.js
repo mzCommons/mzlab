@@ -12,6 +12,12 @@
   /** @param {any} p @param {{ nPrec?: number, lv?: number }} [ctx] */
   function nome(p, ctx = {}) {
     const t = typeof p.title === "string" ? p.title : "";
+    // DDA stores the instrument-formatted precursor in the title. Preserve its precision on reload.
+    if (p.type === "spec" && p.dda != null && p.level === 2 && !p.uv) {
+      if (t === "MS2") return "MS²";
+      const mz = t.match(/(?:[0-9]+(?:\.[0-9]+)?|\?)$/)?.[0];
+      if (mz && t === T("dda.ms2Title", { mz })) return T("panel.title.productOf", { ms: "MS²", prec: mz });
+    }
     const own = t && t[0] !== "@" && !/^MS²$/.test(t);  // typed by the student: kept
     if (own) return t;
     const prec = p.prec != null && p.prec !== "" ? fnm(p.prec) : null;
@@ -35,6 +41,7 @@
     if (p.type === "spec") {
       if (p.uv) return T("panel.title.uv");
       const ms = "MS" + SUP[Math.min(p.level, 3)];
+      if (p.level === 1 && p.duo != null) return ms;
       if (p.level > 1) return prec != null ? T("panel.title.productOf", { ms, prec }) : ms;
       return T("panel.title.spectrum");      // a plain spectrum: «Spectrum · 14.33 min» reads better than «MS¹» (owner, 8 Dec); MS² and up keep their level
     }

@@ -27,9 +27,9 @@ impl Calibration {
         })
     }
 
-    /// The calibration of a scan with index mark `mark`: none for the scans the acquisition stored already calibrated (the polynomial is not applied twice).
-    pub(super) fn for_mark(&self, mark: u8) -> Calibration {
-        if mark == super::idx::CALIBRATED {
+    /// The calibration of the scan `row`: none for the scans the acquisition stored already calibrated (the polynomial is not applied twice).
+    pub(super) fn for_row(&self, row: &super::idx::Row) -> Calibration {
+        if row.calibrated() {
             Calibration::default()
         } else {
             self.clone()
@@ -39,7 +39,7 @@ impl Calibration {
     /// What the header of a scan says of its m/z calibration.
     pub(super) fn label(&self, stored: bool) -> &'static str {
         if stored {
-            "as stored by the acquisition (index mark 0x4C: already calibrated)"
+            "as stored by the acquisition (bit 0x40 of the index mark, as in 0x4C: already calibrated)"
         } else if self.t1 {
             "polynomial of _HEADER.TXT applied by mzLab"
         } else {

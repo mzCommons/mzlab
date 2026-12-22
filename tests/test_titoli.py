@@ -33,6 +33,10 @@ CASES = {
     "ms2_spec": ({"type": "spec", "tab": "ms2", "level": 2, "prec": 414.1, "title": "@product:414.1"}, {}),
     "ms1_chrom": ({"type": "chrom", "tab": "full", "kind": "tic", "title": "@chrom"}, {}),
     "ms1_spec": ({"type": "spec", "tab": "full", "level": 1, "title": "@spec"}, {}),
+    "linked_survey": ({"type": "spec", "level": 1, "duo": 3, "title": "@spec"}, {}),
+    "linked_empty": ({"type": "spec", "level": 2, "dda": 2, "title": "MS2"}, {}),
+    "linked_product": ({"type": "spec", "level": 2, "dda": 2, "title": "MS2 of 301.1200"}, {}),
+    "linked_custom": ({"type": "spec", "level": 2, "dda": 2, "title": "Control 1"}, {}),
     "tic_and_bpc": ({"type": "chrom", "tab": "full", "kind": "tic", "channels": ["tic", "bpc"], "title": "@chrom"}, {}),
     "bpc_without_tic": ({"type": "chrom", "tab": "full", "kind": "tic", "channels": ["bpc", "ms|1||||EMS|+"], "title": "@chrom"}, {}),
     "mrm_all": ({"type": "mrm", "tab": "mrm", "tr": "", "title": "@mrm"}, {}),
@@ -50,7 +54,7 @@ CASES = {
     "ms3_spec": ({"type": "spec", "tab": "ms2", "level": 3, "prec": 194.1, "title": "@product:194.1"}, {}),
 }
 EXPECT = {
-    "en": ["TIC · MS²", "TIC · MS² (all precursors)", "TIC · MS² · precursor 414.1", "MS² of 414.1", "TIC", "Spectrum", "TIC", "Base Peak", "MRM", "MRM · 414.1>195.0",
+    "en": ["TIC · MS²", "TIC · MS² (all precursors)", "TIC · MS² · precursor 414.1", "MS² of 414.1", "TIC", "Spectrum", "MS¹", "MS²", "MS² of 301.1200", "Control 1", "TIC", "Base Peak", "MRM", "MRM · 414.1>195.0",
            "DAD TWC", "XWC 254 nm", "XWC 250–260 nm", "UV spectrum", "My trace", "SIM · ion 1", "SIM · 305.1",
            "TIC · MS³", "TIC · MS³ (all precursors)", "TIC · MS³ · precursor 194.1", "MS³ of 194.1"],
 }
