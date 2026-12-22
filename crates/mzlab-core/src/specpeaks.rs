@@ -108,7 +108,7 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             jg.push((i, g[i]));
         }
     }
-    let thr = min_rel * smax.max(1e-12);
+    let thr = min_rel * smax;
     jg.retain(|&(j, _)| s[j] >= thr);
     if jg.is_empty() {
         return (vec![], vec![]);
@@ -140,7 +140,7 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
     }
     (
         jg.iter()
-            .map(|&(_, gj)| sm[gj] / sw[gj].max(1e-12))
+            .map(|&(_, gj)| sm[gj] / sw[gj])
             .collect(),
         jg.iter().map(|&(j, _)| s[j]).collect(),
     )
