@@ -128,21 +128,6 @@
     ],
     "seen": 1797907242
   },
-  "OVERLAY-SPECTRUM-MISSING-FILE": {
-    "branch": "claude/overlay-spectrum-files",
-    "checkout": "e106cab07df94655b94202f30a91a596",
-    "created": 1797915796,
-    "expires": 1797944596,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_overlay_spectrum.py"
-    ],
-    "seen": 1797915796
-  },
   "PRINT-PAGE": {
     "branch": "claude/print-page",
     "checkout": "2d702ea550ac49b38a8237408f6915c0",
