@@ -26,6 +26,31 @@
     ],
     "seen": 1797901637
   },
+  "APP-LINUX-OPEN": {
+    "branch": "claude/linux-open-files",
+    "created": 1797902012,
+    "expires": 1797930812,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/linux/main.desktop",
+      "crates/mzlab-desktop/linux/mzlab-mime.xml",
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/src/assoc_os.rs",
+      "crates/mzlab-desktop/src/open.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tests/assoc.rs",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "docs/agenti/desktop-default-app.md",
+      "docs/agenti/rust-desktop-recent.md",
+      "tests/test_deb_cli.py",
+      "tests/test_installer_check.py",
+      "tests/test_nsis_associations.py",
+      "tools/installer_check.py"
+    ],
+    "seen": 1797902012
+  },
   "FLOW-ATTRIB": {
     "branch": "claude/flow-attrib-6264",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
