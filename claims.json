@@ -29,6 +29,7 @@
   },
   "EI-MASSBANK-RI": {
     "branch": "claude/massbank-retention-index",
+    "checkout": "563708cca3984ee6a49de77b38364e73",
     "created": 1797977195,
     "expires": 1797991595,
     "lease": 14400,
