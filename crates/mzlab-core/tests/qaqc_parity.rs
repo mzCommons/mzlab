@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use mzlab_core::idxread::Index;
-use mzlab_core::qaqc::plan;
+use mzlab_core::qaqc::{plan, Row};
 use mzlab_core::routes::{Query, Routes};
 use serde_json::Value;
 
@@ -92,4 +92,14 @@ fn qaqc_matches_python() {
     }
     assert!(compared >= 290 && declined >= 4 && failed >= 2, "{compared} answers, {declined} declined, {failed} errors");
     let _ = std::fs::remove_dir_all(&out);
+}
+
+#[test]
+fn a_file_without_the_ion_has_no_ratio_when_the_blank_has_none_either() {
+    let query = Query::parse("k=0,1,2&roles=blank,sample,sample&mz=300.1&rt=5&ratio=1");
+    let peak = Row { k: 1, rt: 5.0, area: 2e4, height: 1e3, mz_obs: None, dppm: None };
+    let answer = plan(&query).unwrap().unwrap().finish(&[None, Some(peak), None]);
+    let rows = serde_json::from_str::<Value>(&answer).unwrap()["ratio"]["rows"].clone();
+    assert_eq!(rows[1]["absent_in_blank"], true);
+    assert_eq!(rows[2], Value::Null, "0 over 0 is no ratio");
 }

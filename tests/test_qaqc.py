@@ -74,3 +74,6 @@ def test_pure_functions():
     q = qaqc.sample_blank_ratios([10, 100, 20, None], ["blank", "sample", "blank", "sample"], 10)
     assert q["blank_area"] == 15 and q["rows"][1]["ratio"] == pytest.approx(100 / 15) and q["rows"][1]["at_least"] is False
     assert q["rows"][3] is None
+    # no ion in the blank: absent there for the file that has it, and no ratio at all (0 over 0) for the one that does not
+    q = qaqc.sample_blank_ratios([0, 100, 0], ["blank", "sample", "sample"])
+    assert q["rows"][1]["absent_in_blank"] is True and q["rows"][2] is None
