@@ -112,6 +112,25 @@ fn nearest(rt: &[f64], at: f64) -> usize {
     }
 }
 
+/// The points a peak may reach (inclusive): up to the valley towards the peaks others hold, and towards a higher peak that no row holds.
+fn reach(x: &[f64], apex: usize, held: &[usize]) -> (usize, usize) {
+    let (mut lo, mut hi) = (0, x.len() - 1);
+    for &h in held {
+        if h < apex {
+            lo = lo.max(valley(x, h, apex));
+        } else {
+            hi = hi.min(valley(x, apex, h));
+        }
+    }
+    if let Some(h) = (lo..apex).rev().find(|&i| x[i] > x[apex]) {
+        lo = valley(x, h, apex);
+    }
+    if let Some(h) = (apex + 1..=hi).find(|&i| x[i] > x[apex]) {
+        hi = valley(x, apex, h);
+    }
+    (lo, hi)
+}
+
 /// The top of the highest peak seen in `x[a0..a1]` that is the cell's own, with the points it may reach (inclusive). `rt` (minutes) is aligned with `x`, `centre` is
 /// where the peak is expected. `None`: no signal, or only that of others.
 pub(super) fn own_apex(
@@ -140,21 +159,7 @@ pub(super) fn own_apex(
                 .any(|r| !r.held && (rt[j] - r.rt).abs() < (rt[j] - centre).abs())
     };
     let apex = seen.into_iter().map(|j| top_of(x, j)).find(|&j| own(j))?;
-    let (mut lo, mut hi) = (0, last);
-    for h in held {
-        if h < apex {
-            lo = lo.max(valley(x, h, apex));
-        } else {
-            hi = hi.min(valley(x, apex, h));
-        }
-    }
-    // a higher peak that no row holds ends the cell too
-    if let Some(h) = (lo..apex).rev().find(|&i| x[i] > x[apex]) {
-        lo = valley(x, h, apex);
-    }
-    if let Some(h) = (apex + 1..=hi).find(|&i| x[i] > x[apex]) {
-        hi = valley(x, apex, h);
-    }
+    let (lo, hi) = reach(x, apex, &held);
     Some((apex, lo, hi))
 }
 
