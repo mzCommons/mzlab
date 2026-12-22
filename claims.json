@@ -586,25 +586,6 @@
     ],
     "seen": 1797948567
   },
-  "PORTABLE-WEBVIEW2": {
-    "branch": "claude/portable-webview2-5852",
-    "checkout": "4e0c6b9733b2492282243a2078812ff9",
-    "created": 1797935375,
-    "expires": 1797949775,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/portable.rs",
-      "crates/mzlab-desktop/src/portable_tests.rs",
-      "docs/agenti/portable.md",
-      "docs/users/usb.md",
-      "tests/test_portable_zip_check.py",
-      "tools/portable_zip_check.py"
-    ],
-    "seen": 1797935375
-  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/shimadzu-profile-count",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
