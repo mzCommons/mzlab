@@ -297,6 +297,7 @@
   },
   "MZML-OUT-TERMS": {
     "branch": "claude/project-thread-umixbg",
+    "checkout": "2565869c3d994c6194f2b0c6fecab835",
     "created": 1797932182,
     "expires": 1797953782,
     "lease": 21600,
