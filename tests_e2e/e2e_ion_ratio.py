@@ -3,7 +3,7 @@ the same ratio and one far off. The switch «Ion ratio» adds the four columns o
 ratio and Fail for the other, the standards are the files the sample table calls std (the roles go to the engine), and the table is the bytes of `mzlab-cli
 peak table --columns ionratio --roles`. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI.
 Run from the repo root: python3 tests_e2e/e2e_ion_ratio.py"""
-# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integrazioni-ir.js, mzlab/web/rust-bridge-info.js, crates/mzlab-core/src/manint_ionratio.rs
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integrazioni-ir.js, mzlab/web/integrazioni-campione.js, mzlab/web/rust-bridge-info.js, crates/mzlab-core/src/manint_ionratio.rs
 import base64, json, shutil, struct, subprocess, sys, os, tempfile, math
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +86,23 @@ try:
             c = cli("peak", "table", *files, "--windows", w, "--times", tm, "--columns", "ionratio", "--roles", roles)
             need(st["csv"] == c, "the table is the bytes of mzlab-cli peak table: " + str([(a, b) for a, b in zip(st["csv"].split("\n"), c.split("\n")) if a != b][:2]))
         step("the table is the bytes of mzlab-cli peak table --columns ionratio --roles", parity)
+        def concentration():
+            # the amount of the standards of the sample table: in the card and in its Excel sheet, not in the engine's CSV
+            conc = pg.evaluate("I18N.t('canali.manint.h.conc')")
+            need(conc not in pg.evaluate(HEADS), "no column while no standard has an amount")
+            csv = pg.evaluate("MANINT.state().csv")
+            pg.evaluate("(() => { E.files.filter(x => x.file.startsWith('std')).forEach((f, i) => { f.conc = i + 1.5; f.cunit = 'mg/L'; }); document.dispatchEvent(new Event('filelist')); })()")
+            wait_for_js(pg, f"{HEADS}.includes({json.dumps(conc)})", timeout=20000)
+            heads, rows = pg.evaluate(HEADS), pg.evaluate(ROWS)
+            i, j = heads.index(conc), heads.index(pg.evaluate("I18N.t('canali.manint.h.sample')"))
+            need({x[j]: x[i] for x in rows} == {"std1": "1.5 mg/L", "std2": "2.5 mg/L", "ok": "", "off": ""}, rows)
+            need(pg.evaluate("MANINT.state().csv") == csv, "the CSV stays the one of the engine")
+            pg.evaluate("window._sheets = null; window._dlx = window.dlx; window.dlx = (n, s) => { window._sheets = s; }")
+            pg.click("#manint [data-xlsx]"); wait_for_js(pg, "!!window._sheets", timeout=20000)
+            head = pg.evaluate("window._sheets[0].head"); k = head.index(conc)
+            need(sorted({row[k] for row in pg.evaluate("window._sheets[0].rows")}) == ["", "1.5 mg/L", "2.5 mg/L"], head)
+            pg.evaluate("window.dlx = window._dlx")
+        step("the concentration of the standards is a column of the card and of the Excel sheet", concentration)
         def role_change():
             # a standard turned into a sample leaves one standard: the verdicts still come, from the one left
             pg.evaluate("(() => { const f = E.files.find(x => x.file.startsWith('std2.')); f.role = 'sample'; document.dispatchEvent(new Event('filelist')); MANINT.sync(); })()")
