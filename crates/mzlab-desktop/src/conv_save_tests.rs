@@ -64,12 +64,12 @@ fn failed_batch_copy_never_publishes_and_retry_works() {
     let d = tempfile::tempdir().unwrap();
     let dest = d.path().join("run.mzML");
     let len = TEXT.len() as u64;
-    let err = super::publish(&mut TEXT.take(4).chain(Full), len, &dest, false).unwrap_err();
+    let err = super::publish(TEXT.take(4).chain(Full), len, &dest, false).unwrap_err();
     assert_eq!(err.kind(), std::io::ErrorKind::StorageFull);
-    assert!(super::publish(&mut TEXT.take(4), len, &dest, false).is_err());
+    assert!(super::publish(TEXT.take(4), len, &dest, false).is_err());
     assert!(names(d.path()).is_empty());
-    super::publish(&mut &TEXT[..], len, &dest, false).unwrap();
-    assert!(super::publish(&mut &b"other"[..], 5, &dest, false).is_err());
+    super::publish(&TEXT[..], len, &dest, false).unwrap();
+    assert!(super::publish(&b"other"[..], 5, &dest, false).is_err());
     assert_eq!(fs::read(dest).unwrap(), TEXT);
     assert_eq!(names(d.path()), ["run.mzML"]);
 }
@@ -93,4 +93,27 @@ fn batch_save_across_mounts() {
     super::save_new(&from, &to).unwrap();
     assert_eq!(fs::read(to).unwrap(), TEXT);
     assert_eq!(names(b.path()), ["run.mzML"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn a_locked_destination_keeps_its_bytes_and_the_user_can_retry() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let d = tempfile::tempdir().unwrap();
+    let a = d.path().join("source.mzML");
+    let b = d.path().join("result.mzML");
+    fs::write(&a, TEXT).unwrap();
+    fs::write(&b, b"old").unwrap();
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&b)
+        .unwrap();
+    let error = replace_with_copy(&a, &b).unwrap_err();
+    assert!(error.to_string().contains("writable location"), "{error}");
+    drop(lock);
+    assert_eq!(fs::read(&b).unwrap(), b"old");
+    assert_eq!(names(d.path()), ["result.mzML", "source.mzML"]);
+    replace_with_copy(&a, &b).unwrap();
+    assert_eq!(fs::read(&b).unwrap(), TEXT);
 }
