@@ -3,8 +3,9 @@
 //! with the traces of the ions (`traces`) it also carries the apex difference and the Pearson of the shapes. A mass relation or a time overlap alone is
 //! never a verdict, and nothing is inferred from retention time without the traces.
 
-use crate::elements::{mass, parse_formula, ELECTRON};
+use crate::elements::{mass, ELECTRON};
 use crate::error::{Error, Result};
+use crate::formula_any::parse_formula_any;
 use crate::json::Value;
 use crate::jsonb::{opt, text, Obj};
 use crate::sortc;
@@ -30,7 +31,7 @@ fn fmass(f: &str) -> Result<f64> {
     Ok(if f.is_empty() {
         0.0
     } else {
-        mass(&parse_formula(f)?)
+        mass(&parse_formula_any(f)?)
     })
 }
 

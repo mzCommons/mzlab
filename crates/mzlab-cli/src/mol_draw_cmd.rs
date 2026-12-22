@@ -301,7 +301,7 @@ pub(crate) fn read_db(path: &str) -> Result<String, Outcome> {
 /// unreadable file (exit 4), not a name.
 pub(crate) fn resolve(spec: &str) -> Result<String, Outcome> {
     if spec == "-" {
-        return read_capped(std::io::stdin(), MAX_MOLFILE).map_err(|e| match e {
+        return read_capped(crate::argv::stdin(), MAX_MOLFILE).map_err(|e| match e {
             NotRead::Unreadable => unreadable("-"),
             _ => molfile_error(&why(&e, "the standard input")),
         });

@@ -58,6 +58,13 @@ try:
             assert pg.evaluate(f"{M}.msOffset") == 0.2, "estimating alone changes nothing"
             t = pg.evaluate(f"{M}.el.querySelector('.cpop').textContent"); assert "correlation" in t and "peaks" in t, t
         step("the estimate shows its evidence and is not applied", est)
+        def named():                                    # the evidence names the file: the name is text, whatever it holds
+            old = pg.evaluate("E.files[0].label"); odd = "a<img src=x data-odd=1>"
+            pg.evaluate("n => { E.files[0].label = n; ctl(%s); }" % M, odd)
+            got = pg.evaluate(f"[{M}.el.querySelectorAll('.cpop [data-odd]').length, {M}.el.querySelector('.cpop').textContent]")
+            pg.evaluate("n => { E.files[0].label = n; ctl(%s); }" % M, old)
+            assert got[0] == 0 and odd in got[1], got
+        step("a file name with HTML in it is shown as text", named)
         def use():
             pg.evaluate(f"{M}.el.querySelector('[data-o=msUse]').click()"); ready(pg)
             assert abs(pg.evaluate(f"{M}.msOffset") - pg.evaluate(f"{M}._msEst.d.delay")) < 0.01

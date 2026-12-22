@@ -161,3 +161,17 @@ fn the_final_table_mark_is_read_written_and_must_be_text() {
     let e = parse(br#"{"steps":[],"final_table":3}"#).unwrap_err();
     assert_eq!(e.key, "err.flow.shape");
 }
+
+/// Two inputs that differ only in case would be one file on most Mac and Windows disks: both get the hash of their name, as two equal roots do.
+#[test]
+fn inputs_that_differ_only_in_case_have_distinct_file_roots() {
+    let p = parse(
+        br#"{"format":"mzflow/2","program":{"name":"mzLab","version":"1"},"steps":[],
+          "inputs":[{"name":"x.raw","type":"raw"},{"name":"X.raw","type":"raw"},{"name":"y.raw","type":"raw"}]}"#,
+    )
+    .unwrap();
+    let roots = crate::flow::file_roots(&p);
+    assert!(roots[0].starts_with("x-") && roots[1].starts_with("X-"));
+    assert!(!roots[0].eq_ignore_ascii_case(&roots[1]), "{roots:?}");
+    assert_eq!(roots[2], "y");
+}

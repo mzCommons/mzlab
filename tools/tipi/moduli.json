@@ -104,6 +104,7 @@
     "../../mzlab/web/ident-compare.js",
     "../../mzlab/web/ident-ei.js",
     "../../mzlab/web/ident-flags.js",
+    "../../mzlab/web/ident-trend.js",
     "../../mzlab/web/ident-envelope.js",
     "../../mzlab/web/ident-specchio.js",
     "../../mzlab/web/ident-assign.js",

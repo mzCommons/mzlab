@@ -106,6 +106,7 @@ try:
             assert pg.query_selector("#predefdlg[open]") is None, "a start that is not due shows nothing"
             pg.evaluate("window.__start = true"); pg.evaluate("DESKDEF.start()"); pg.wait_for_selector("#predefdlg[open]")
             assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.title')")
+            pg.wait_for_function("document.getElementById('predefdlg').contains(document.activeElement)")   # Esc before the dialog has the focus goes to the page behind
             pg.keyboard.press("Escape"); pg.wait_for_function("!document.getElementById('predefdlg')")
             pg.evaluate("window.__start = false")
         step("the question comes by itself only at a start the native counter calls due", at_start)
@@ -137,7 +138,7 @@ try:
             arrive_on(pg2, F("Open_with.mzML"))
             pg2.wait_for_selector("#flst .fl.up, #flst .fl[data-k]", timeout=60000)
             pg2.evaluate("window.upload([window.MZLAB_TOFILE({name: 'Second_one.mzML'})], 'data')")
-            pg2.wait_for_function("[...document.querySelectorAll('#flst .fl')].some(e => e.textContent.includes('Second_one'))", timeout=60000)
+            pg2.wait_for_function("(() => { const t = [...document.querySelectorAll('#flst .fl')].map(e => e.textContent); return ['Open_with', 'Second_one'].every(n => t.some(x => x.includes(n))); })()", timeout=60000)   # both in one read: the list is redrawn when the first file ends
             names = pg2.evaluate("[...document.querySelectorAll('#flst .fl')].map(e => e.textContent)")
             assert any("Open_with" in n for n in names), names
             assert any("Second_one" in n for n in names), names

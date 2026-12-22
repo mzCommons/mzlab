@@ -3,7 +3,7 @@ globalThis.self = globalThis;
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { storage: { estimate: async () => ({ quota: 1, usage: 0 }), getDirectory: async () => { throw new Error("no OPFS"); } } } });
 const { makeConvertCentroids } = await import("../mzlab/web/rust-centroidi.js");
 const { indexXicBin } = await import("../mzlab/web/rust-xicbin.js");
-const { makeRecycler } = await import("../mzlab/web/rust-recycle.js");
+const { makeRecycler, FREED_MB } = await import("../mzlab/web/rust-recycle.js");
 const out = {};
 const outcome = p => p.then(v => ({ ok: true, v }), e => ({ ok: false, cancelled: !!e.cancelled, key: e.json && e.json.error, msg: e.message }));
 
@@ -77,5 +77,20 @@ const url = q => new URL("http://x/api/xicbin?" + q);
   off = true; r.now();
   globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear;
   out.recycler = { armed, cleared, recycled };
+}
+// the files are gone: what they filled is above FREED_MB though under the budget, so the idle engine is recycled; with most of them still open it is not
+{
+  const timers = []; const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
+  globalThis.setTimeout = fn => { const t = { fn, cleared: false }; timers.push(t); return t; };
+  globalThis.clearTimeout = t => { if (t) t.cleared = true; };
+  let recycled = 0, files = 10; const live = () => timers.filter(t => !t.cleared).length;
+  const r = makeRecycler({ pending: new Set(), worker: () => ({}), recycleNow: () => { recycled++; }, disabled: () => false, limitMb: () => 1024, files: () => files });
+  r.seen(FREED_MB * 1048576 + 1); const open = live();
+  files = 6; r.check(); const most = live();
+  files = 5; r.check(); const half = live(); timers.find(t => !t.cleared).fn(); const afterHalf = recycled;
+  r.seen(FREED_MB * 1048576 + 1); const again = live() - half;      // the five files left are now the full session: no loop of recycles
+  files = 0; r.seen(FREED_MB * 1048576); const small = live() - half;
+  globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear;
+  out.recyclerFreed = { open, most, half, afterHalf, again, small };
 }
 console.log(JSON.stringify(out));

@@ -47,7 +47,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
-       mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
+       mzlab-cli file list DIR [--json] [--out PATH]   what "Open folder" lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
@@ -235,7 +235,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
-       mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
+       mzlab-cli file list DIR [--json] [--out PATH]   what "Open folder" lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
@@ -423,7 +423,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
-       mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
+       mzlab-cli file list DIR [--json] [--out PATH]   what "Open folder" lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
@@ -776,7 +776,7 @@ mzlab-cli ion pattern: the unit-resolution isotope pattern of a formula with an 
 usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
 
   FORMULA     the neutral formula, e.g. C9H8O4; groups nest, e.g. (ZnO)5
-  ADDUCT      an adduct of the catalogue, e.g. "[M+H]+"
+  ADDUCT      an adduct of the catalog, e.g. "[M+H]+"
   --mass MZ   the monoisotopic m/z of the whole ion: FORMULA is its known part (ZnO --mass 400), the rest is
               filled with an average organic composition (averagine) and the sticks are moved onto MZ
   --out PATH  write there instead of the standard output
@@ -1128,7 +1128,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   table has more columns after origin: panel,conc,conc_unit,correction,below,area_unit
   --columns LIST  more columns after the others, any of: state (state,flag: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn (sn_zone: the height over the noise of the stretch a window names with "noise": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
                   noise (noise_scans = usable scans of the noise region, noise_sd = SD about its fitted line, noise_flag = few_scans, constant, nonfinite, spike, gaps; empty without a region; no area reads it), fig (w_half_min,plates,tailing, on the window's own baseline), quality (gaussian,asymmetry,noise_score), auto (auto_area, auto_start_min, auto_end_min, auto_diff_pct, auto_state: what peak auto-lr finds in the window, numbers from "auto_params" of the windows file, the keys of --params; --json adds auto_summary); the bytes of the page's table
-  --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | mean:A-B | median:A-B | line:A-B,C-D
+  --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | arpls[:lam=L,ratio=R] | mean:A-B | median:A-B | line:A-B,C-D
   --ions      the ion scale, after every other column: area_ions, height_ions, noise_ions (the noise of the trace at one ion = 1 / the factor), sn_ions (Poisson S/N,
               the floor of one ion), ions_per_cps (the seconds one point accumulates ions), ion_source (method = a method value, data = 1 / the ion quantum of the
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
