@@ -201,7 +201,7 @@ fn bad_requests_have_their_keys() {
         "err.mol.draw.inchi"
     );
     // an isotope-labelled formula is outside the adduct table
-    assert_eq!(key(json!({"spec": "smiles:[13CH4]"})), "err.parent.formula");
+    assert_eq!(key(json!({"spec": "smiles:[3H]C"})), "err.parent.formula");
 }
 
 #[test]
