@@ -91,9 +91,9 @@ try:
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             assert any(e["passo"] == "dig" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), r["ev"][-6:]
             kept = pg.evaluate(KEPT)
-            assert "dig.dig.json" in kept, list(kept)
+            assert "dig.json" in kept, list(kept)
             nat = (run / "out" / "dig.json").read_text()
-            web = kept["dig.dig.json"]
+            web = kept["dig.json"]
             at = next((i for i, (x, y) in enumerate(zip(nat, web)) if x != y), min(len(nat), len(web)))
             pairing = json.loads(web).get("pairing", [])
             assert sorted({(x["action"], x["file"]) for x in pairing}) == [("left_out", "Smp_darkcontrol.mzML"), ("left_out", "Std_5ppm.mzML"), ("proposed", "FullScan_t30.mzML")], pairing

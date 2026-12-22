@@ -55,7 +55,7 @@
     const j = J().job(spec), p = await kit().getPool(), files = rawFiles(x, inst), targets = portText(x, inst, "targets");
     if (!files.length || files.length !== x.items.length || targets === null) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // the job cache holds one {name, text} per key: the log is a second entry, `<key>-log`, and a hit needs both
-    const key = await J().sha(spec.key + "\n" + await J().sha(targets)), hit = await J().recall(p, key), hitLog = hit && await J().recall(p, key + "-log");
+    const key = await J().sha(spec.key + "\n" + await J().sha(targets)), hit = await J().recall(p, key, inst.id), hitLog = hit && await J().recall(p, key + "-log", inst.id + ".log");
     const keepBoth = async (/** @type {any} */ r) => {
       await F.webMsn.keep(r.name, r.text); await F.webMsn.keep(r.logName, r.log);
       x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text, warnings: r.warnings }); x.files.set(inst.id + ".log", { id: inst.id, name: r.logName, text: r.log });
