@@ -8,17 +8,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const [pkg, src, app, lost, cliLost, work] = process.argv.slice(2);
 const here = path.dirname(fileURLToPath(import.meta.url));   // not .pathname: on Windows that is "/D:/..." and path.join doubles the drive
 fs.writeFileSync(path.join(work, "stub.mjs"), `import { createRequire } from "node:module"; export const load = async () => createRequire(import.meta.url)(${JSON.stringify(path.join(pkg, "mzlab_pack_wasm.js"))});`);
-const code = fs.readFileSync(path.join(here, "../mzlab/web/rust-pack.js"), "utf8").replace("./rust-msngrafo.js", pathToFileURL(path.join(work, "stub.mjs")).href);
+const code = fs.readFileSync(path.join(here, "../mzlab/web/rust-pack.js"), "utf8").replace("./rust-msngrafo.js", pathToFileURL(path.join(work, "stub.mjs")).href)
+  .replace("./archivio.js", pathToFileURL(path.join(here, "../mzlab/web/archivio.js")).href);
 fs.writeFileSync(path.join(work, "rust-pack.mjs"), code);
 const { packFiles, unpackPack } = await import(pathToFileURL(path.join(work, "rust-pack.mjs")).href);
 
 // ---- the stand-in: the parts of the File System API the page code uses, with its errors ----
 const dom = (name, msg = name) => Object.assign(new Error(msg), { name });
 const okName = n => { if (!n || n === "." || n === ".." || n.includes("/") || n.includes("\\")) throw new TypeError(`bad name ${n}`); };
+let full = false;   // the disk takes no more bytes
 class Node { constructor() { this.data = new Uint8Array(0); this.locked = false; } }
 class FileH {
   constructor(parent, name, node) { this.kind = "file"; this.parent = parent; this.name = name; this.node = node; }
-  async getFile() { const n = this.node, size = n.fakeSize ?? n.data.length; return { size, arrayBuffer: async () => n.data.slice().buffer }; }
+  async getFile() { const n = this.node, size = n.fakeSize ?? n.data.length; return { size, slice: (a, b) => ({ arrayBuffer: async () => n.data.slice(a, b).buffer }) }; }
   async createSyncAccessHandle() {
     const n = this.node;
     if (n.failOpen) throw dom("NoModificationAllowedError");
@@ -26,7 +28,7 @@ class FileH {
     n.locked = true;
     return {
       read: (buf, { at }) => { const k = Math.max(0, Math.min(buf.length, n.data.length - at)); buf.set(n.data.subarray(at, at + k)); return k; },
-      write: (buf, { at }) => { const end = at + buf.length; if (end > n.data.length) { const d = new Uint8Array(end); d.set(n.data); n.data = d; } n.data.set(buf, at); return buf.length; },
+      write: (buf, { at }) => { if (full) return 0; const end = at + buf.length; if (end > n.data.length) { const d = new Uint8Array(end); d.set(n.data); n.data = d; } n.data.set(buf, at); return buf.length; },
       getSize: () => n.data.length,
       truncate: k => { const d = new Uint8Array(k); d.set(n.data.subarray(0, k)); n.data = d; },
       flush() {}, close: () => { n.locked = false; },
@@ -93,6 +95,15 @@ const grown = fromDisk(src), first = inputs(grown)[0];
 first.handle.node.fakeSize = first.handle.node.data.length + 7;
 checks.failure_key = await key(() => packFiles({ files: inputs(grown), dir, name: "pack", partSize: PART, force: true }));
 checks.failure_kept_the_old_pack = same(listFake(dir), before);
+
+// a forced run whose new parts cannot take their place (move() fails, then the disk is full) leaves the older pack and no temporary file
+{
+  const move = FileH.prototype.move;
+  FileH.prototype.move = async () => { full = true; throw new Error("move failed"); };
+  checks.move_failure_key = await key(() => packFiles({ files: inputs(campaign), dir, name: "pack", partSize: PART, force: true }));
+  full = false; FileH.prototype.move = move;
+  checks.move_failure_kept_the_old_pack = same(listFake(dir), before);
+}
 
 // force replaces, and the parts of the older, longer pack go
 await packFiles({ files: inputs(campaign), dir, name: "pack", partSize: 4096, force: true });

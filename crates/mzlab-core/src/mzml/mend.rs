@@ -29,6 +29,8 @@ pub(super) struct Mend<R> {
     until: Option<&'static [u8]>,
     /// The text the check stands in is marked already: once is enough up to the next tag.
     marked: bool,
+    /// The file says it is in ISO-8859-1 or windows-1252.
+    latin: bool,
 }
 
 /// What the check finds at `buf[ok..]`.
@@ -89,8 +91,58 @@ pub fn in_value(h: &[u8], quote: u8) -> Option<bool> {
     }
 }
 
-/// The tag at the start of `h` (`eof`: nothing follows `h`).
-fn tag(h: &[u8], eof: bool) -> Step {
+/// windows-1252 characters of 0x80..0x9F (0 where it has none: the C1 control of ISO-8859-1 is kept).
+const C1: [u16; 32] = [
+    0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039,
+    0x0152, 0, 0x017D, 0, 0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC,
+    0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178,
+];
+
+/// The character of a byte of a windows-1252 text.
+pub fn windows_1252(c: u8) -> char {
+    match c {
+        0x80..=0x9F => match C1[c as usize - 0x80] {
+            0 => c as char,
+            u => char::from_u32(u as u32).unwrap_or(c as char),
+        },
+        _ => c as char,
+    }
+}
+
+/// The XML declaration at the start of `b`.
+fn declaration(b: &[u8]) -> Option<&[u8]> {
+    let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b);
+    let near = &b[..b.len().min(1024)];
+    near.starts_with(b"<?xml")
+        .then(|| near.get(..find(near, b"?>")? + 2))?
+}
+
+/// Whether the declaration names an encoding of one byte that is read as windows-1252 (the two are the same for every printable character).
+fn says_latin(declaration: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(declaration).to_ascii_lowercase();
+    let label = text.split_once("encoding").map_or("", |(_, t)| t);
+    let label = label.split(['"', '\'']).nth(1).unwrap_or("");
+    matches!(
+        label,
+        "iso-8859-1" | "iso_8859-1" | "latin1" | "latin-1" | "windows-1252" | "cp1252"
+    )
+}
+
+/// A piece of a file as UTF-8, with the encoding named at the start of the file (`head`). A piece that is UTF-8 already is given back as it is, also
+/// under a Latin label; so is one of a file that names no such encoding (its broken places are told by the read).
+pub fn in_utf8(piece: Vec<u8>, head: &[u8]) -> Vec<u8> {
+    if std::str::from_utf8(&piece).is_ok() || !declaration(head).is_some_and(says_latin) {
+        return piece;
+    }
+    latin_text(&piece).into_bytes()
+}
+
+fn latin_text(b: &[u8]) -> String {
+    b.iter().map(|&c| windows_1252(c)).collect()
+}
+
+/// The tag at the start of `h` (`eof`: nothing follows `h`; `latin`: the file says it is in that encoding).
+fn tag(h: &[u8], eof: bool, latin: bool) -> Step {
     let name = match h.get(1) {
         Some(b'/') => h.get(2),
         c => c,
@@ -118,6 +170,8 @@ fn tag(h: &[u8], eof: bool) -> Step {
                     Step::Swap(i + 1, torn(t))
                 } else if t.is_ascii() || std::str::from_utf8(t).is_ok() {
                     Step::Pass(i + 1)
+                } else if latin {
+                    Step::Swap(i + 1, latin_text(t).into_bytes())
                 } else {
                     // a text in another encoding: the tag stays, the change is told
                     let mut lossy = String::from_utf8_lossy(t).into_owned().into_bytes();
@@ -177,6 +231,7 @@ impl<R: Read> Mend<R> {
             given: 0,
             until: None,
             marked: false,
+            latin: false,
         }
     }
 
@@ -248,6 +303,13 @@ impl<R: Read> Mend<R> {
             return Step::Pass(len);
         }
         self.marked = false;
+        if h.starts_with(b"<?xml") {
+            match declaration(h) {
+                Some(d) => self.latin = says_latin(d),
+                None if h.len() < 1024 && !self.eof => return Step::More,
+                None => {}
+            }
+        }
         for (open, end) in [
             (&b"<!--"[..], &b"-->"[..]),
             (b"<?", b"?>"),
@@ -272,7 +334,7 @@ impl<R: Read> Mend<R> {
                 None => Step::More,
             };
         }
-        tag(h, self.eof)
+        tag(h, self.eof, self.latin)
     }
 
     /// Checks on until there is something to give or the file ends.
