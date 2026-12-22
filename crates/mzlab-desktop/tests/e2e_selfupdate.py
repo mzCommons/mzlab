@@ -239,7 +239,10 @@ def until(what, limit: float, step: float = 0.5) -> bool:
 
 
 def start(app, env: dict) -> subprocess.Popen:
-    return subprocess.Popen([str(app.program)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = subprocess.Popen([str(app.program)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # as the desktop does with a program it started: without it the ended app stays as a zombie, which `kill -0` of the guard takes for a running one
+    threading.Thread(target=p.wait, daemon=True).start()
+    return p
 
 
 def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
