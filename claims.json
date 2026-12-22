@@ -114,6 +114,20 @@
     ],
     "seen": 1797961921
   },
+  "FLOW-WEB-RECORD": {
+    "branch": "claude/flow-batch-record-1797971072",
+    "created": 1797973885,
+    "expires": 1798017085,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-batch.md",
+      "flow/lazy/flow-live.js",
+      "flow/lazy/flow-web-batch.js",
+      "tests_e2e/e2e_flow_web_prov.py"
+    ],
+    "seen": 1797973885
+  },
   "FORMULA-MS1-IONS": {
     "branch": "claude/formula-ions-7090",
     "checkout": "45208dd691754e81bc6ba22987d88cc1",
