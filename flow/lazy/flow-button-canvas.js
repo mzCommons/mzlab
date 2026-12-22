@@ -14,6 +14,8 @@
     if (plan.final_table) p.final_table = plan.final_table;
     return p;
   }
+  /** a group in words: two groups can have the same reason, never the same files @param {any} g a group of flowbatch/1 */
+  const title = g => [g.reason || g.group, g.files[0].file + (g.files.length > 1 ? " +" + (g.files.length - 1) : "")].join(" · ");
   /** the parts a `--set` line cannot change: the files, the steps, their order and what they read @param {any} p */
   const shape = p => same([p.inputs.map((/** @type {any} */ i) => [i.name, i.sha256, i.type]), p.steps.map((/** @type {any} */ s) => [s.id, s.step, s.label, s.in]), p.profile, p.final_table]);
 
@@ -91,11 +93,11 @@
         const texts = Object.fromEntries(libraries.map((/** @type {any} */ l) => [l.name, l.text]));
         groups = plans.map(p => ({ id: p.id, plan: p.plan, texts: { ...texts, "samples.json": p.samples, ...(p.parent ? { "parent.json": p.parent } : {}), ...own[at(p.plan)]?.texts } }));
         const was = pick.value;
-        pick.replaceChildren(...groups.map(g => { const o = node("option", doc.groups.find((/** @type {any} */ x) => x.group === g.id)?.reason || g.id); o.value = g.id; return o; }));
+        pick.replaceChildren(...groups.map(g => { const o = node("option", title(doc.groups.find((/** @type {any} */ x) => x.group === g.id))); o.value = g.id; return o; }));
         if (groups.some(g => g.id === was)) pick.value = was;
         pick.hidden = groups.length < 2;
         notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
-          const line = node("p", I18N.t("flow.canvas.own", { group: g.reason || g.group }));
+          const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
           if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }
           line.append(" ", button(I18N.t("flow.canvas.auto"), () => { const p = plans.find(x => x.id === g.group), k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; changed(); }));
           return line;

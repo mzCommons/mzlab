@@ -129,6 +129,28 @@ def test_a_finished_batch_has_the_bytes_of_the_cli(pkg, tmp_path):
     assert got == want
 
 
+def test_a_plan_of_the_user_has_the_bytes_of_the_cli(pkg, tmp_path):
+    """`--plan`: the automatic plan with another value, a table before the gaps are filled and another role in its sample list, then a file it does not read."""
+    names = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
+    cli("flow", "auto", *[str(EX / n) for n in names], "--out", str(tmp_path / "auto"))
+    home = tmp_path / "auto" / "g1"
+    plan, samples = home / "mzflow.json", home / "samples.json"
+    doc = json.loads(plan.read_text(encoding="utf-8"))
+    next(s for s in doc["steps"] if s["id"] == "det").setdefault("params", {})["min_height"] = 12345
+    doc["steps"].append({"id": "early", "step": "export.table_csv@1", "in": {"table": "ali.table", "samples": "file:samples.json"}})
+    plan.write_text(json.dumps(doc), encoding="utf-8")
+    text = json.loads(samples.read_text(encoding="utf-8"))
+    text["samples"][1]["kind"] = "qc"
+    samples.write_text(json.dumps(text), encoding="utf-8")
+    own = [{"k": 0, "plan": str(plan), "samples": str(samples)}]
+    want = cli_batch(names, "--dry-run", "--plan", f"g1={plan}")
+    assert batch(pkg, tmp_path, names, passes=None, own=own) == want
+    (group,) = json.loads(want)["groups"]
+    assert group["own_plan"] is True and [f["role"] for f in group["files"]][1] == "qc" and group["state"] == "planned", group
+    more = json.loads(cli_batch([*names, "GC-EI.mzML"], "--dry-run", "--plan", f"g1={plan}"))
+    assert [g.get("own_plan") for g in more["groups"] if g["group"] == "g1"] == [True]
+
+
 def test_a_lost_file_runs_the_others_again_and_a_step_left_to_a_computer_keeps_the_table(pkg, tmp_path):
     lost = {"instance": "det", "file": FULL[1], "error_key": "err.mzidx"}
     undone = {"instance": "gap", "error_key": "err.flow.unavailable"}
