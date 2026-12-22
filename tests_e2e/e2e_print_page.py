@@ -39,6 +39,9 @@ def same_plots(pg, name):
         pg.evaluate("new Promise(f => setTimeout(f, 200))")
     again = pg.evaluate("async n => { await __draw(); return __diff(n); }", name)
     raise AssertionError("not the plots of before" + ("" if again else " (they are after one more drawing)") + ": " + d)
+# the left and right margin of the last drawing of every plot: the axes stand one under the other only when all are the same
+MARGINS = """(() => { const o = window.setup; window.__mar = new Map(); window.setup = c => { const x = o(c); __mar.set(c, M.l + '/' + M.r); return x; };
+  window.__margins = () => [...new Set(E.panels.filter(p => p.el && p.el.offsetWidth).map(p => __mar.get(p.cv)))]; })()"""
 SHOWN = """(() => { const v = x => x.offsetWidth > 0 && x.offsetHeight > 0;
   return { extra: [...document.querySelectorAll('header,#dfiles,#tools,#pbar,#tour-invito,.pnl .hd>*,.pnl .cl,.pgrip')].filter(v).map(x => x.id || x.className || x.tagName),
     pnl: E.panels.filter(p => v(p.el)).sort((a, b) => a.num - b.num).map(p => { const r = p.el.getBoundingClientRect(), s = getComputedStyle(p.el); return [r.top, r.width, r.height, s.breakInside, p.el.querySelector('.hd').dataset.print]; }),
@@ -51,7 +54,7 @@ try:
         def open_page(theme):
             pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
             pg.evaluate("t => localStorage.setItem('mzlab.prefs', JSON.stringify({ v: 2, theme: t }))", theme)
-            pg.reload(); pg.evaluate(STUB); pg.evaluate(KEEP)
+            pg.reload(); pg.evaluate(STUB); pg.evaluate(KEEP); pg.evaluate(MARGINS)
             stage(pg, [mz("B_FullMass-t0"), mz("B_FullMass-t15")]); open_first(pg); ready(pg)
             wait_for_js(pg, "!!window.PRINTPAGE"); assert pg.evaluate("document.documentElement.dataset.theme") == theme
             return pg
@@ -60,6 +63,7 @@ try:
                 pg = open_page(theme); keep(pg, "before"); state = pg.evaluate(STATE)
                 pg.keyboard.press("Control+p"); wait_for_js(pg, "window.__prints === 1")
                 got[theme] = pg.evaluate(PIX); assert all(got[theme]), "a plot is empty"
+                m = pg.evaluate("__margins()"); assert len(m) == 1, f"the axes of the plots on paper are not aligned: margins {m}"
                 assert pg.evaluate("__diff('before')"), "the plots do not wear the paper colours"
                 pg.evaluate("dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media="print"); s = pg.evaluate(SHOWN)
                 assert not s["extra"], s["extra"]
@@ -68,7 +72,7 @@ try:
                 assert all(300 < x[1] <= 701 and 60 < x[2] <= 901 and x[3] == "avoid" and x[4] for x in s["pnl"]), s["pnl"]
                 pg.emulate_media(media="null"); n = pages(pg.pdf()); assert n == 1, f"{n} pages"      # pdf() sends beforeprint and afterprint
                 wait_for_js(pg, "!EXPORTING"); now = pg.evaluate(STATE); assert now == state, (state, now)
-                same_plots(pg, "before")
+                same_plots(pg, "before"); m = pg.evaluate("__margins()"); assert len(m) == 1, f"the axes of the plots are not aligned after the print: margins {m}"
                 got["page"] = pg
             return run
         step("Ctrl+P from the light theme: panels only, one page, the page is as before", keys("light"))
