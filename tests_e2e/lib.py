@@ -270,11 +270,11 @@ def ctrl_wheel(pg, dx, dy):
     """Ctrl/⌘ + wheel (the pinch of the trackpad): the zoom of the charts; the wheel alone scrolls the page."""
     pg.keyboard.down("Control"); pg.mouse.wheel(dx, dy); pg.keyboard.up("Control")
 def ready(pg, timeout=90000, settle=400):
-    """Wait until the page is quiet: no loading screen, no request to the server in flight, nothing started or ended for `settle` ms."""
+    """Wait until the page is quiet: no loading screen, no file shown before its index, no request to the server in flight, nothing started or ended for `settle` ms."""
     import time as _t
     t0 = _t.time()
     while True:
-        q = pg.evaluate("() => { const l = document.querySelector('#loading'); return (!l || l.hidden) && (window.__qqF || 0) === 0 && (typeof E === 'undefined' || !E.pending || E.pending.length === 0) ? Date.now() - (window.__qqT || 0) : -1; }")
+        q = pg.evaluate("() => { const l = document.querySelector('#loading'); return (!l || l.hidden) && (window.__qqF || 0) === 0 && (typeof E === 'undefined' || !E.pending || E.pending.length === 0 && !E.files[0]?._pre) ? Date.now() - (window.__qqT || 0) : -1; }")
         if q >= settle:
             bad = pg.evaluate("() => (typeof STATO === 'undefined' ? [] : STATO.verifica())")
             if bad: raise AssertionError("page state invariants broken: " + "; ".join(bad))

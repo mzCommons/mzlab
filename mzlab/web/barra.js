@@ -65,12 +65,12 @@ const BARRA = (() => {
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
   const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
-  const inDataOrOpening = () => inData() || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
+  const early = () => typeof E !== "undefined" && !!E.files[0]?._pre, /* the first file of a loading is on screen before the session (tic-provvisorio.js) */ inDataOrOpening = () => inData() || early() && S.view === "data" || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 820 : SHEET;
   const narrower = (/** @type {number} */ w) => matchMedia(`(max-width: ${w - 0.02}px)`).matches, sheet = () => narrower(sheetWidth());      // not innerWidth: while a tablet turns, the old layout overflows and innerWidth gives the width of that content
-  const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? false
+  const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? early()
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
   const landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)

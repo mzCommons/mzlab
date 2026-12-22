@@ -25,6 +25,7 @@ function scGet(k, lv, pr, i) {
   return v;
 }
 function scFetch(k, lv, pr, i0, i1) {
+  if (E.files[k]?._pre) return Promise.resolve();      // no index yet: scData asks the one scan (tic-provvisorio.js)
   const b = scBase(k, lv, pr), n = SC.n.get(b);
   i0 = Math.max(0, Math.floor(i0)); i1 = Math.floor(i1); if (n != null) i1 = Math.min(i1, n - 1);
   while (i0 <= i1 && SC.m.has(b + "|" + i0)) i0++;

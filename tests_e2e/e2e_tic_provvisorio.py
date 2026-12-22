@@ -13,11 +13,11 @@ def step(name, fn):
 # at the first draw of the provisional panel: its state, a Ctrl+wheel zoom on it, and the early TIC as the event brought it; `cancel` clicks «Cancel» of the loading then
 WATCH = """(cancel) => { window.__tp = null; window.__early = null;
   addEventListener('mzlab-index', e => { const d = e.detail; if (d && d.early_tic && !window.__early) window.__early = { rt: Array.from(d.early_tic.rt), y: Array.from(d.early_tic.y || d.early_tic.tic) }; });
-  const look = () => { if (window.__tp) return; const p = E.panels.find(q => q._pre && q._a); if (!p) return requestAnimationFrame(look);
+  const look = () => { if (window.__tp) return; const p = E.panels.find(q => q._pre && q.type === 'chrom' && q._a); if (!p) return requestAnimationFrame(look);
     const cv = p.cv, r = cv.getBoundingClientRect(), ix = p.el.querySelector('.pre-ix');
     window.__tp = { sess: !!S.sess, pre: p.el.classList.contains('pre'), busy: p.el.getAttribute('aria-busy'), ix: ix ? ix.textContent : '', work: document.getElementById('v-workspace').dataset.work,
-      tbs: !!p.el.querySelector('.tbs').inert, err: p.rd.textContent, line: !!p._a.sr && p._a.sr.length === 1, n: E.panels.length, tab: p.tab, w: cv.width, start: document.getElementById('start').hidden };
-    window.__p = p; window.__cv = cv;
+      tbs: !!p.el.querySelector('.tbs').inert, err: p.rd.textContent, line: !!p._a.sr && p._a.sr.length === 1, unit: !p.norm100, n: E.panels.length, tab: p.tab, w: cv.width, start: document.getElementById('start').hidden };
+    window.__p = p; window.__cv = cv; window.__sp = E.panels.find(q => q.link === p.id);
     if (cancel) { document.querySelector('[data-up-all]').click(); return; }
     cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -600, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
     window.__tp.zoom = p.zoom ? [...p.zoom] : null; };
@@ -34,16 +34,16 @@ def same_panel_same_trace():
             pg.set_input_files("#pick", [f])
             wait_for_js(pg, "window.__tp !== null", 120000)
             tp = pg.evaluate("window.__tp")
-            assert not tp["sess"] and tp["n"] == 1 and tp["tab"] == "pre", f"the panel must be drawn before the session opens: {tp}"
+            assert not tp["sess"] and tp["n"] == 2 and tp["tab"] == "pre", f"the panel must be drawn before the session opens: {tp}"
             assert tp["pre"] and tp["busy"] == "true" and not tp["ix"] and tp["tbs"], f"the panel must stay busy without duplicating progress and keep its tools for later: {tp}"
-            assert not tp["err"] and tp["line"], f"the provisional trace was not drawn: {tp}"
+            assert not tp["err"] and tp["line"] and tp["unit"], f"the provisional trace was not drawn: {tp}"
             assert tp["work"] == "panels" and tp["start"] and tp["w"] > 0, f"the panel takes the place of the landing: {tp}"
             assert tp["zoom"] and tp["zoom"][1] > tp["zoom"][0], f"Ctrl+wheel did not zoom the provisional panel: {tp}"
             open_first(pg)
             ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
             got = pg.evaluate("""() => { const c = E.panels.find(q => q.type === 'chrom'); return { same: c === window.__p, cv: !!c && c.cv === window.__cv && c.el.contains(window.__cv),
-              pre: !!c && (!!c._pre || c.el.classList.contains('pre') || !!c.el.querySelector('.pre-ix')), tab: c && c.tab, zoom: c && c.zoom, spec: E.panels.some(q => q.type === 'spec' && q.link === c.id),
+              pre: !!c && (!!c._pre || c.el.classList.contains('pre') || !!c.el.querySelector('.pre-ix')), tab: c && c.tab, zoom: c && c.zoom, spec: E.panels.some(q => q === window.__sp && q.link === c.id && !q._keep),
               chroms: E.panels.filter(q => q.type === 'chrom').length, inert: !!c.el.querySelector('.tbs').inert || !!document.getElementById('pbar').inert }; }""")
             assert got["same"] and got["cv"], f"the chromatogram panel or its canvas was made again: {got}"
             assert not got["pre"] and got["tab"] == "full" and got["spec"] and got["chroms"] == 1 and not got["inert"], f"the panel did not become the real one: {got}"

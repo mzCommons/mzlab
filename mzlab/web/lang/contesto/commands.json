@@ -10,6 +10,7 @@
   "cmd.libraries.tip": "Tooltip for the Libraries menu in the header.",
   "cmd.more.lab": "Header label for commands that no longer fit.",
   "cmd.more.tip": "Tooltip for the header overflow menu.",
+  "cmd.panel.filesBusy": "The same toggle while the first files are being read; {pc} = share read so far, whole percent.",
   "cmd.panel.files": "Label of the side-panel toggle in a window narrower than 900 px; {n} = number of files in the sample table.",
   "cmd.search.tip": "Command search tooltip. The platform-specific keyboard shortcut is added at runtime.",
   "cmd.spec.amplify": "Undo history label of the action that adds or removes amplified spectrum stretches."

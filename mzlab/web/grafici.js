@@ -564,8 +564,8 @@ function mapView(A, B, rt0, rt1, mz0, mz1, others = []) {
 }
 // A map or a spectrum that takes more than half a second says so in its panel until it is drawn: the engine may still be indexing, or read a very large index. A newer drawing takes the note over.
 async function withWait(p, key, run) {
-  let w = /** @type {HTMLElement | null} */ (null); const t = setTimeout(() => { p.el.querySelector(".mapwait")?.remove(); w = Object.assign(document.createElement("div"), { className: "mapwait", role: "status", textContent: I18N.t(key) }); w.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:6px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);pointer-events:none"; p.el.appendChild(w); }, 500);
-  try { return await run(p); } finally { clearTimeout(t); w?.remove(); }
+  let w = /** @type {HTMLElement | null} */ (null); const t = setTimeout(() => { if (p._still) return; p.el.querySelector(".mapwait")?.remove(); w = Object.assign(document.createElement("div"), { className: "mapwait", role: "status", textContent: I18N.t(key) }); w.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:6px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);pointer-events:none"; p.el.appendChild(w); }, 500);
+  try { return await run(p); } finally { clearTimeout(t); w?.remove(); if (!p._keep) p._still = false; }
 }
 async function drawMap(p) {
   if (window.MAPPA) { MAPPA.corrInit(p); MAPPA.corrPick(p); }                // an old panel gets its «Correzione»; a stretch chosen with Alt + drag becomes the background
