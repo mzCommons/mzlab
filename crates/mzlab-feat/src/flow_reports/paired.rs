@@ -80,10 +80,8 @@ fn value(cell: &Value, q: Option<&Value>, settings: &Value) -> Option<f64> {
     if tag(cell, "signal") != "detected" {
         return None;
     }
-    if let Some(q) = q {
-        if tag(q, "validity") != "valid" || tag(q, "censor") != "none" {
-            return None;
-        }
+    if q.is_some_and(|q| tag(q, "validity") != "valid" || tag(q, "censor") != "none") {
+        return None;
     }
     let x = if tag(settings, "measure") == "quantity" {
         let q = q?;
