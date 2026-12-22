@@ -78,7 +78,7 @@ pub(super) fn by_name(ole: &Ole, sample: u32) -> Option<u32> {
 
 /// `methods` in the order they are tried for `sample`: from the last one stored before it back to the first, then those after it.
 fn nearest_first(mut methods: Vec<u32>, sample: u32) -> Vec<u32> {
-    methods.sort_unstable();
+    crate::sortc::slice_ord(&mut methods);
     let after = methods.split_off(methods.partition_point(|&k| k <= sample));
     methods.reverse();
     methods.extend(after);
