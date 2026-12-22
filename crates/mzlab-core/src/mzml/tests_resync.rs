@@ -7,7 +7,7 @@ use crate::readers::SPECTRUM_DAMAGED;
 
 fn run(b: &[u8], helpers: usize) -> (Vec<Item>, crate::readers::Losses) {
     let mut out = Vec::new();
-    let l = super::help::pool::parse_helped(b, &mut |it| out.push(it), helpers).unwrap();
+    let l = super::help::pool::parse_helped(b, &mut |it| out.push(it), helpers, false).unwrap();
     (out, l)
 }
 
