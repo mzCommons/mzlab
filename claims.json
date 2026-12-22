@@ -152,19 +152,6 @@
     ],
     "seen": 1797949221
   },
-  "DRAW-SMALL-LABELS": {
-    "branch": "codex/draw-small-labels",
-    "checkout": "31887ad61d714c419b14b821e9920f03",
-    "created": 1797947221,
-    "expires": 1797961621,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_disegno_esporta.py"
-    ],
-    "seen": 1797947221
-  },
   "FIGURE-TIFF": {
     "branch": "claude/figure-tiff-rgb",
     "checkout": "7869e9658d234833a413d670286b823f",
