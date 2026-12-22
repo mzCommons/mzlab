@@ -58,6 +58,12 @@ try:
             assert "λ 220-300 nm" in lbl and "m/z" not in lbl, lbl
             pg.evaluate(f"(() => {{ const p = {M}; p.zoom = p.zoomY = null; draw(p); }})()"); ready(pg)
         step("the zoom range of the map is in nm", zoomed)
+        def reloaded():
+            pg.evaluate(f"(() => {{ const p = {M}; p.msOffset = 0.05; draw(p); }})()"); ready(pg)
+            from lib_saved import saved; saved(pg); pg.reload(); wait_for_js(pg, f"typeof E !== 'undefined' && {M}?._a?.mat?.nmz === 21", 90000); ready(pg)
+            v = pg.evaluate(f"(() => {{ const p = {M}; return [p.mapKind, p.stripMs, p.msTrace, p.msMz, p.msOffset, p.el.querySelector('select[data-o=mapKind]')?.value]; }})()")
+            assert v == ["pda", "ms", "xic", 400.5, 0.05, "pda"], v
+        step("after a reload the map is still the PDA one, with its MS strip", reloaded)
         def axe():
             if not AXE: steps.append(("axe-core not available (SKIP)", "ok")); return
             pg.add_script_tag(path=AXE)

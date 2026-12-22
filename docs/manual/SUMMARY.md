@@ -45,7 +45,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Draw molecules](tools/draw.md)
 - [Drawing check and stereodescriptors](tools/draw-check.md)
 - [Substructure search and evidence colors](tools/draw-search.md)
-- [Bond cuts, mechanism and formula analysis](tools/draw-pieces.md)
+- [Bond cuts and mechanism](tools/draw-pieces.md)
 - [Reactivity (Fukui indices)](tools/draw-reactivity.md)
 
 ## Files
