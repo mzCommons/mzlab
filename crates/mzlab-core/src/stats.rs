@@ -305,6 +305,9 @@ pub(crate) fn sort_values(v: &mut [f64]) {
 /// See `sort_values`.
 #[inline(never)]
 #[allow(clippy::disallowed_methods)]
-pub(crate) fn sort_indices(order: &mut [usize], cmp: &dyn Fn(usize, usize) -> Option<std::cmp::Ordering>) {
+pub(crate) fn sort_indices(
+    order: &mut [usize],
+    cmp: &dyn Fn(usize, usize) -> Option<std::cmp::Ordering>,
+) {
     order.sort_by(|&a, &b| cmp(a, b).unwrap_or(std::cmp::Ordering::Equal));
 }
