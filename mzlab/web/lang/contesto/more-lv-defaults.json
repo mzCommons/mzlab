@@ -96,7 +96,7 @@
   "pfas.noengine": "Message in the PFAS panel when the page has no Rust engine worker to ask (the numbers are never computed in the page).",
   "pfas.row.aria": "Accessible label of a PFAS row or point. {mz} = m/z, {rt} = RT.",
   "pfas.sum": "Summary above the PFAS chart. {n} = ions, {f} = ions with a candidate formula, {e} = ions with at least one piece of evidence in the MS2.",
-  "pfas.capped": "Below the PFAS summary, only if the table has more ions than the view cap. {m} = ions in the table, {n} = ions examined (the cap), {go} = label of the Calculate button (kmd.go).",
+  "pfas.capped": "Below the PFAS summary, only if the table has more ions than the view cap. {m} = ions in the table, {n} = ions examined (the cap; the ones with the largest area), {go} = label of the Calculate button (kmd.go).",
   "pca.sample.tip": "Tooltip on a point of the chart. {f} = file, {t} = time.",
   "map.sc.gamma": "\"gamma\" color scale in the map legend; {g} = chosen exponent (number).",
   "mem.more.text": "Warning before using more memory in a Tabui (pipeline) stage. {fase} = stage name, {stima_mb} = estimated memory in MB, {budget_mb} = safe budget in MB, {libero_mb} = free MB, {high_mb} = high budget in MB.",

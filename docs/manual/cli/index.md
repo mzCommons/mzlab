@@ -10,7 +10,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 - Data go to stdout; progress and errors go to stderr.
 - Exit codes are distinct and documented (table below).
 - `--dry-run` or a check mode exists where a command would write something.
-- `mzlab-cli commands --json` lists the commands with their flags, types and examples; `commands --find "WORDS"` finds the one for a task.
+- `mzlab-cli commands --json` lists the commands. `commands file info --json` adds the flags, their types and an example for one of them, and `commands --find "WORDS"` finds the one for a task.
 - `--cache DIR` keeps the indexes of large files between runs.
 
 ## Exit codes

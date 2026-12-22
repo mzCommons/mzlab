@@ -9,7 +9,7 @@ use mzlab_core::readers::{
 };
 
 use super::load::Fam;
-use super::{meta, rec, refusal, ShimadzuReader, F32_EXACT};
+use super::{meta, mrm, rec, refusal, ShimadzuReader, F32_EXACT};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -29,7 +29,10 @@ impl Reader for ShimadzuReader {
         Ok(match (bad, n) {
             (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
-            (_, 0) => Losses::of(all, all.saturating_sub(bad), cause).in_cycles(),
+            // the records of a triple quadrupole are MRM cycles, some of them scans
+            (_, n) if n == 0 || self.fam == Fam::Tlm => {
+                Losses::of(all, all.saturating_sub(bad), cause).in_cycles()
+            }
             _ => Losses::of(n + bad, n, cause),
         })
     }
@@ -74,14 +77,21 @@ impl Reader for ShimadzuReader {
             .raw
             .get(a..a + n)
             .ok_or_else(|| refusal("scan outside the raw stream"))?;
-        let pts = ascending(
-            (0..f.npk)
-                .map(|j| {
-                    let (mz, _, y) = rec::point(r, &f, j);
-                    (f64::from(mz) / 20.0, y)
-                })
-                .collect(),
-        );
+        let product = self.d.products.get(k);
+        let pts = match product {
+            Some(p) => {
+                let r = mrm::record(&self.d.raw, a);
+                p.points(&r.ok_or_else(|| refusal("scan outside the raw stream"))?)
+            }
+            None => ascending(
+                (0..f.npk)
+                    .map(|j| {
+                        let (mz, _, y) = rec::point(r, &f, j);
+                        (f64::from(mz) / 20.0, y)
+                    })
+                    .collect(),
+            ),
+        };
         let wide = pts
             .iter()
             .any(|p| p.1 > F32_EXACT)
@@ -92,9 +102,9 @@ impl Reader for ShimadzuReader {
             level: v.livello,
             rt: v.rt,
             polarity: v.polarita,
-            profile: false,
+            profile: product.is_some(),
             filter: v.filtro.clone(),
-            precursor: None,
+            precursor: v.precursore,
             mz: pts.iter().map(|p| p.0).collect(),
             intensity: pts.iter().map(|p| p.1 as f32).collect(),
             wide,
@@ -122,6 +132,9 @@ impl Reader for ShimadzuReader {
         ];
         if self.fam == Fam::Lc {
             out.push(field("event", (usize::from(f.ev) + 1).to_string()));
+        }
+        if let Some(p) = self.d.products.get(k) {
+            out.push(field("event", p.event.to_string()));
         }
         Ok(out)
     }
@@ -169,6 +182,7 @@ impl Reader for ShimadzuReader {
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         SpectrumExtra {
             sim: s.filter.contains("SIM"),
+            window: self.d.products.get(s.index).map(|p| p.window()),
             ..SpectrumExtra::default()
         }
     }
