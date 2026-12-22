@@ -9,7 +9,6 @@ All of the user's work lives in THEIR browser; the export gathers it into a sing
 - Tests: `cargo test -p mzlab-core zip::` (known CRC, empty archive, file fingerprint) and `tests/test_zip_stored.py` (the Rust test with `MZLAB_ZIP_OUT=<folder>` writes 0 files, an empty file, 4 files with 70 000 bytes and a non-ASCII name; Python rereads them with `zipfile` byte by byte and with `unzip -t`).
 
 ## Who makes a copy
-- **The notice at the old address** (`tools/moved_stub`, `org-move.md`): "Save a copy of my work" imports `esporta-dati.js` and the engine from the new site and packs what the old address holds. `collect({ look: true })` only reads: no upgrade, no migration, nothing deleted; a legacy `qqq_lab` is read where it is.
 - **A restore**, before it replaces anything (`mzlab-dati-before-<date>.zip`, without the saved libraries).
 - Settings has no button for it: the "Data and privacy" group was removed on 1 November 2026 (`e2e_impostazioni_senza_dati`).
 - `mzlab/web/esporta-dati.js`: `collect()` (localStorage, IndexedDB `mzlab_lab` in the stores `kv` (only the record `notebook`), `user_lists`, `molecules` as JSON with binaries in base64, OPFS `librerie/`), `manifest()`, `pack()`, `run()`. A last flush of the notebook that no engine confirmed (`mzlab.nbpending`) takes the place of the stored one when it is newer.

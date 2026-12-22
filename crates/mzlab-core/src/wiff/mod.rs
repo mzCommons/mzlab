@@ -217,8 +217,6 @@ pub struct Wiff {
     pub created: Option<String>,
     /// SHA-1 (hex) of the `.wiff`, for the `sourceFile` of the mzML; the caller that has the bytes sets it (`Ole::sha1_hex`).
     pub wiff_sha1: Option<String>,
-    /// Off by default. When set, a scheduled transition keeps only the points within its window around the target RT (as msconvert writes it).
-    pub trim_scheduled: bool,
     /// Set when the sample is a section of the `.wiff.scan` that the `.wiff` index does not list: its name, method and times are those of this indexed sample.
     pub inferred_from: Option<u32>,
     scan_len: u64,
@@ -345,7 +343,6 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         source_type,
         created,
         wiff_sha1: None,
-        trim_scheduled: false,
         inferred_from: None,
         scan_len,
         unplaced,
@@ -371,7 +368,6 @@ impl Wiff {
             source_type: None,
             created: None,
             wiff_sha1: None,
-            trim_scheduled: false,
             inferred_from: None,
             scan_len,
             unplaced: 0,

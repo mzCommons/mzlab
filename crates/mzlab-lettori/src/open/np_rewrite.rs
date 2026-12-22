@@ -27,6 +27,8 @@ const SHAPE: [&str; 6] = [
     "MS:1000522",
 ];
 
+const CLOSE: &str = "</cvParam>";
+
 fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let key = format!(" {name}=\"");
     let da = tag.find(&key)? + key.len();
@@ -129,8 +131,16 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     let mut da = 0usize;
     while let Some(rel) = b[da..].find("<cvParam") {
         let a = da + rel;
-        let fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
-        cv.push((a, fine, attribute(&b[a..fine], "accession").unwrap_or("")));
+        let mut fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
+        let acc = attribute(&b[a..fine], "accession").unwrap_or("");
+        // some writers close the term with a tag of its own: it goes with the term
+        if !b[a..fine].ends_with("/>") {
+            let rest = b[fine..].trim_start();
+            if rest.starts_with(CLOSE) {
+                fine = b.len() - rest.len() + CLOSE.len();
+            }
+        }
+        cv.push((a, fine, acc));
         da = fine;
     }
     if let Some((_, _, acc)) = cv.iter().find(|(_, _, a)| ZSTD_ACCESSIONS.contains(a)) {
@@ -216,6 +226,10 @@ fn zstd_block<'a>(
         0 => limits.byte,
         n => (n as u64).min(limits.byte),
     };
+    // no points declared and no text: an empty array, with no zstd frame to open
+    if expected == 0 && text.trim().is_empty() {
+        return Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, "")));
+    }
     let packed = base64::Engine::decode(
         &mzlab_core::numarray::BASE64,
         text.split_ascii_whitespace().collect::<String>(),

@@ -2,7 +2,7 @@
 //! read: the same terms in the same order, each value the text the writer would write. The scan table of a vendor file is built from it
 //! (`mzidx_reader`), one header per scan.
 
-use super::head::{names_its_type, totals};
+use super::head::{spectrum_type, totals, LEVEL_UNKNOWN};
 use super::*;
 use crate::spechead::{Head, Stage, Term};
 
@@ -62,18 +62,11 @@ fn all_plain(sp: &Spectrum, extra: &SpectrumExtra) -> bool {
 fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     let (tic, base) = totals(sp, extra);
     let mut t = Vec::with_capacity(16 + extra.params.len());
-    match sp.level {
-        0 => t.push(term("", "mzlab.ms_level_unknown", "true", None)),
-        1 => {
-            t.push(term("MS:1000511", "ms level", 1, None));
-            t.push(term("MS:1000579", "MS1 spectrum", "", None));
-        }
-        l => {
-            t.push(term("MS:1000511", "ms level", l, None));
-            if !names_its_type(extra) {
-                t.push(term("MS:1000580", "MSn spectrum", "", None));
-            }
-        }
+    if sp.level > 0 {
+        t.push(term("MS:1000511", "ms level", sp.level, None));
+    }
+    if let Some((acc, name)) = spectrum_type(sp, extra) {
+        t.push(term(acc, name, "", None));
     }
     match sp.polarity {
         1 => t.push(term("MS:1000130", "positive scan", "", None)),
@@ -91,9 +84,6 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         t.push(term("MS:1000505", "base peak intensity", int, Some(counts)));
     }
     t.push(term("MS:1000285", "total ion current", tic, None));
-    if extra.sim {
-        t.push(term("MS:1000582", "SIM spectrum", "", None));
-    }
     if let (true, Some(&lo), Some(&hi)) = (extra.observed, sp.mz.first(), sp.mz.last()) {
         t.push(term("MS:1000528", "lowest observed m/z", lo, Some(MZ)));
         t.push(term("MS:1000527", "highest observed m/z", hi, Some(MZ)));
@@ -105,6 +95,9 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         if let Some(acc) = k.strip_prefix("cv:") {
             t.push(term(acc, v, "", None));
         }
+    }
+    if sp.level == 0 {
+        t.push(term("", LEVEL_UNKNOWN, "true", None));
     }
     for (k, v) in &extra.params {
         #[cfg(feature = "sciex")]
@@ -164,7 +157,8 @@ fn stage(p: &Precursore) -> Stage {
             ion.push(term("MS:1000041", "charge state", z, None));
         }
         if let Some(i) = p.intensity {
-            ion.push(term("MS:1000042", "peak intensity", i, None));
+            let counts = ("MS:1000131", "number of detector counts");
+            ion.push(term("MS:1000042", "peak intensity", i, Some(counts)));
         }
     }
     let mut activation: Vec<Term> = p

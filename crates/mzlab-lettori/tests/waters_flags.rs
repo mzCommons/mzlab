@@ -1,6 +1,6 @@
 #![cfg(feature = "waters")]
 //! The mark of the index word (WA-01) and its 22-bit count (WA-02), on the synthetic `flags_folder`: the polynomial of `_HEADER.TXT` is applied to the 0x18
-//! scans and not to the 0x4C ones the acquisition stored calibrated; a flag bit above the count does not change it; an unknown mark keeps the polynomial with a notice.
+//! scans and not to the 0x4C and 0x5C ones the acquisition stored calibrated; a flag bit above the count does not change it; an unknown mark follows its calibration bit, with a notice.
 mod common_waters;
 use common_waters::*;
 use mzlab_core::readers::{Limits, Reader};
@@ -23,7 +23,16 @@ fn stored(mz: f64) -> f64 {
 
 #[test]
 fn the_polynomial_goes_to_0x18_scans_only() {
-    let mut l = open(0x4C);
+    only_the_0x18_scans_are_calibrated(0x4C);
+}
+
+#[test]
+fn the_ms2_scans_of_a_fast_dda_are_not_calibrated_twice() {
+    only_the_0x18_scans_are_calibrated(0x5C);
+}
+
+fn only_the_0x18_scans_are_calibrated(mark2: u8) {
+    let mut l = open(mark2);
     let ix = l.index(0).unwrap().to_vec();
     assert_eq!(
         ix.len(),
@@ -70,6 +79,24 @@ fn an_unknown_mark_keeps_the_polynomial_and_is_counted() {
     assert!(
         m.contains(
             "function 2: unknown calibration flag 0x20 in 3 scans, polynomial applied as for 0x18"
+        ),
+        "{m}"
+    );
+}
+
+#[test]
+fn an_unknown_mark_with_the_calibration_bit_keeps_the_stored_mz() {
+    let mut l = open(0x44);
+    let ix = l.index(0).unwrap().to_vec();
+    let k = ix
+        .iter()
+        .position(|v| v.id.starts_with("function=2 "))
+        .unwrap();
+    assert_eq!(l.scan(0, k).unwrap().mz[0], stored(peaks(0)[0].0));
+    let m = l.method(0).unwrap();
+    assert!(
+        m.contains(
+            "function 2: unknown calibration flag 0x44 in 3 scans, m/z kept as stored, as for 0x4C"
         ),
         "{m}"
     );
