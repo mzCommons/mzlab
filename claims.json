@@ -275,20 +275,6 @@
     ],
     "seen": 1797907242
   },
-  "OPEN-APEX-RACE": {
-    "branch": "codex/apex-race",
-    "checkout": "df300ef0f7474fdb8da9558d3231db59",
-    "created": 1797908936,
-    "expires": 1797937736,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_scan_provvisorio.py"
-    ],
-    "seen": 1797908936
-  },
   "PBAR-TABLET-HIDDEN": {
     "branch": "claude/pbar-end-beside",
     "checkout": "ebca545211f4435c9dae0f473e574c58",
