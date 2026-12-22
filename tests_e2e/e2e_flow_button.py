@@ -1,0 +1,104 @@
+"""Guided Flow with a synthetic batch. The engine parity suite is e2e_flow_web_batch."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import lib  # noqa: F401, E402
+
+WEB = ROOT / "mzlab/web"
+BATCH = """
+const g = {group:"one",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
+const F = {
+ registry:()=>({steps:[]}), goLate(){},
+ batch:{
+  fromData:async names=>({files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
+  preflight:async q=>({doc:{groups:q.files.length?[g]:[],left_out:[]},groups:[]}),
+  start:async(q,o)=>{
+    o.onEvent({group:"one",passo:"det",stato:"running"});
+    await new Promise(r=>window.finish=r);
+    return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:[]};
+  },cancel(){window.finish()}
+ },
+ planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",plan:{steps:[]}}),free(){}})},
+ tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{getPool:async()=>({fs:{read:async()=>new Uint8Array()}})}}}
+};
+QTOOLS.flowBoot=async()=>({F,lists:[]});
+"""
+TABLE = """
+export default async function init(){}
+export function table_attrib(){
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,area:0,alternatives:[],tp:""}));
+ return JSON.stringify({schema:"attrib/1",rows,measures:[],review:[]});
+}
+"""
+
+
+def check(browser, desktop, flag, width, height):
+    pg = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    engine = "MZLAB_DESKTOP" if desktop else "MZLAB_BROWSER"
+    nav = (WEB / "index.html").read_text().split('<nav id="nav">')[1].split("</nav>")[0]
+    html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+    <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
+    <script>window.{engine}=true;window.E={{files:[]}};</script>
+    <script>window.I18N={{add:(_,d)=>window.labels=d,t:k=>labels[k]}};</script>
+    <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
+
+    def serve(route):
+        name = route.request.url.split("?")[0].split("/")[-1]
+        if not name:
+            return route.fulfill(body=html, content_type="text/html")
+        if route.request.url.endswith("?labels"):
+            return route.fulfill(path=WEB / "lang/en/flow-button.js")
+        if name == "indice.json":
+            return route.fulfill(json={"js": ["engine.js"]})
+        if name == "manifest.json":
+            return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"}})
+        if name in ("engine.js", "table.js"):
+            return route.fulfill(body=BATCH if name == "engine.js" else TABLE, content_type="text/javascript")
+        path = ROOT / "flow/lazy" / name if name.startswith("flow-button") else WEB / name
+        return route.fulfill(path=path) if path.is_file() else route.abort()
+
+    pg.route("**/*", serve)
+    pg.goto(f"https://example.test/?flow={flag}")
+    trigger = pg.locator("#flow-start")
+    expect(trigger).to_be_disabled()
+    pg.evaluate("""() => { E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}];
+      document.dispatchEvent(new Event("filelist")); }""")
+    expect(trigger).to_contain_text("1")
+    trigger.click()
+    modal = pg.locator("#flow-review")
+    expect(modal).to_contain_text("full scan")
+    assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
+    pg.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    trigger.press("Enter")
+    start = modal.get_by_role("button", name="Start")
+    modal.get_by_role("checkbox").uncheck()
+    expect(start).to_be_disabled()
+    modal.get_by_text("Reset", exact=True).click()
+    start.click()
+    expect(pg.locator("#flow-running")).to_contain_text("det")
+    pg.evaluate("window.finish()")
+    expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_text("Show more").click()
+    expect(modal.locator("tbody tr")).to_have_count(101)
+    modal.get_by_text("Signal 0", exact=True).click()
+    expect(modal).to_contain_text("uid0")
+    modal.get_by_text("Close", exact=True).click()
+    expect(trigger).to_be_focused()
+    assert not errors, errors
+    pg.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for args in [(False, 0, 1280, 800), (True, 1, 1440, 900), (False, 1, 768, 1024),
+                     (True, 0, 1024, 768), (False, 0, 640, 400), (False, 1, 390, 844)]:
+            check(browser, *args)
+            print("OK", args)
+        browser.close()

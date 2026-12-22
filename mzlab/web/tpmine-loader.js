@@ -9,7 +9,7 @@
 // The main navigation button is ready before the package. sito.js reads the opt-out before first paint.
 (() => {
   "use strict";
-  /** @type {any} */ (window).MZLAB_FLOW = !document.documentElement.classList.contains("sito-noflow");
+  /** @type {any} */ (window).MZLAB_FLOW = true;
   const dropTabs = () => document.querySelectorAll("#nav [data-late]").forEach(b => b.remove());      // the tabs written in index.html have nothing behind them when Flow is off
   if (!(/** @type {any} */ (window).MZLAB_FLOW)) dropTabs();
   const BASE = new URL(".", document.currentScript ? /** @type {HTMLScriptElement} */ (document.currentScript).src : location.href).href;
@@ -180,8 +180,56 @@
     const go = () => { if (tabs.has(id)) openView(id); };
     Promise.race([earlyDone, all]).then(() => tabs.has(id) ? go() : all.then(go));
   }
+  // Keep the canvas route separate. The guided action does not switch views.
+  function guidedFlow() {
+    const canvas = document.querySelector('#nav [data-v="flow"]');
+    if (!canvas) return;
+    const button = /** @type {HTMLButtonElement} */ (canvas.cloneNode(true));
+    button.id = "flow-start";
+    for (const key of ["v", "tname", "late"]) delete button.dataset[key];
+    button.setAttribute("aria-haspopup", "dialog");
+    const count = document.createElement("span");
+    button.append(count);
+    canvas.before(button);
+    canvas.textContent = I18N.t("flow.start.canvas");
+    const names = () => {
+      const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+      const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
+      const excluded = new Set(rows.filter(r => r.use === false).map(r => r.name));
+      return [...new Set(files.filter(f => f && !f.gone && f.vis !== false && f.file)
+        .map(f => String(f.file).split("#")[0]).filter(n => n && !excluded.has(n)))];
+    };
+    let busy = false;
+    const refresh = () => {
+      const n = names().length;
+      count.textContent = String(n);
+      button.disabled = busy || !n;
+      button.title = n ? I18N.t("flow.start.review.files.and.run.flow") : I18N.t("flow.start.open.and.select.files.in.data");
+    };
+    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
+    refresh();
+    button.addEventListener("click", async ev => {
+      ev.stopImmediatePropagation();
+      const selected = names();
+      if (busy || !selected.length) return;
+      busy = true;
+      refresh();
+      button.setAttribute("aria-busy", "true");
+      try {
+        await lazyLoad("flow-button.js", "flow-button-dialog.js", "flow-button-result.js");
+        await /** @type {any} */ (reg).guidedFlow(button, selected, ensureLoaded);
+      } catch (error) {
+        window.alert(String(error));
+      } finally {
+        busy = false;
+        button.removeAttribute("aria-busy");
+        refresh();
+        button.focus();
+      }
+    }, true);
+  }
   function turnOn() {
-    on = true; ensureUi();
+    on = true; ensureUi(); guidedFlow();
     // tabs written in index.html that have no section yet (Flow): a click loads the package, then opens the view
     document.querySelectorAll("#nav [data-late]").forEach(b => { const el = /** @type {HTMLElement} */ (b); if (!el.dataset.v || tabs.has(el.dataset.v)) return; el.onclick = () => openLate(/** @type {string} */ (el.dataset.v)); });
     // a click that came before this script ran (first-paint.js keeps it): replayed now, so it is not lost while the page's own scripts load

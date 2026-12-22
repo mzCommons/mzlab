@@ -80,3 +80,20 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 @media (pointer:coarse){.pnl .xl{width:232px;min-height:40px}}
 @media (pointer:coarse){.xbb,.xbp,.xbl,.xb-pop .bt,.xb-pop input{min-height:40px;min-width:40px}}
 
+
+/* Guided Flow uses the Slate palette of the open workspace. */
+#flow-start:disabled{opacity:.65;cursor:default}
+#flow-review,#flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
+#flow-review{width:min(44rem,90vw);max-height:86dvh;box-sizing:border-box;overflow:auto;overflow-wrap:anywhere}
+#flow-review::backdrop{background:#10182877}
+#flow-review h2{margin:0 0 .8rem}
+#flow-review fieldset,#flow-review section{min-width:0;border:1px solid var(--line);border-radius:8px;margin:.7rem 0;padding:.7rem}
+#flow-review label,#flow-review details{display:block;padding:.4rem 0}
+#flow-review small{margin-inline-start:.6rem;color:var(--muted)}
+#flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}
+#flow-review button,#flow-running button{min-height:36px;margin:.25rem}
+#flow-review button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
+#flow-review>div>div{overflow:auto}
+#flow-review table{width:100%;text-align:left;font-variant-numeric:tabular-nums}
+#flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
+#flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
