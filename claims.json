@@ -520,5 +520,18 @@
       "tests_e2e/e2e_flow_centroid_web.py"
     ],
     "seen": 1797974678
+  },
+  "WATERS-HEADER-INF": {
+    "branch": "ag/waters-header-inf",
+    "created": 1797975091,
+    "expires": 1797989491,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/cuts.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs"
+    ],
+    "seen": 1797975091
   }
 }
