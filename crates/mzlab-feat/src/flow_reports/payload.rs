@@ -1,4 +1,6 @@
 //! Enrich the same readiness document on native and in the on-demand module.
+mod cache;
+pub use cache::PayloadCache;
 mod evidence;
 mod messages;
 use super::{array, bad, field, key, parse, report_payload, Result, Value, VERSION};
@@ -7,12 +9,13 @@ use mzlab_core::jsonb::{text, write};
 /// Consume the exact JSON from ReportSession.run. Keep the registry and
 /// readiness-only results byte-for-byte stable if no engine produces data.
 pub fn with_payloads(readiness: &str) -> Result<String> {
-    enrich(readiness, report_payload)
+    enrich(readiness, report_payload, None)
 }
 
 fn enrich(
     readiness: &str,
     mut evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
+    mut cache: Option<&mut PayloadCache>,
 ) -> Result<String> {
     let mut doc = parse(readiness.as_bytes())?;
     if key(&doc, "schema")? != VERSION {
@@ -32,6 +35,9 @@ fn enrich(
         return Err(bad());
     };
     let inputs = field(&doc, "inputs")?;
+    if let Some(session) = cache.as_deref_mut() {
+        session.prepare(inputs);
+    }
     let mut changed = false;
     let mut cancelled = false;
     for node in &mut nodes {
@@ -54,7 +60,11 @@ fn enrich(
         if id == "occurrence" && settings.get("targets").is_none() {
             continue;
         }
-        let payload = evaluate(&id, inputs, settings);
+        let mut run = || evaluate(&id, inputs, settings);
+        let payload = match cache.as_deref_mut() {
+            Some(session) => session.get_or_run(node, run),
+            None => run(),
+        };
         let Value::Obj(fields) = node else {
             return Err(bad());
         };
@@ -114,13 +124,17 @@ fn cancel_stops_the_batch_and_keeps_finished_results() {
         {"id":"paired","settings":{},"status":"failed","reason":"invalid_settings"}
     ]}"#;
     let mut calls = Vec::new();
-    let result = enrich(input, |id, _, _| {
-        calls.push(id.to_owned());
-        if id == "quality" {
-            return parse(b"{}");
-        }
-        Err(mzlab_core::Error::new("err.flow.cancelled"))
-    })
+    let result = enrich(
+        input,
+        |id, _, _| {
+            calls.push(id.to_owned());
+            if id == "quality" {
+                return parse(b"{}");
+            }
+            Err(mzlab_core::Error::new("err.flow.cancelled"))
+        },
+        None,
+    )
     .unwrap();
     assert_eq!(calls, ["quality", "mixtures"]);
     let doc = parse(result.as_bytes()).unwrap();
