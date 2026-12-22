@@ -209,7 +209,8 @@ def check_pointed(d, timeout: float) -> list[str]:
         d.js(row + ".click()")
         d.wait("UPBUSY === 0 && ST.files.some(f => f.name === 'run2.mzML' && f.size > 0)", timeout)
     except TimeoutError:
-        return [f"a .D of the remembered folder did not open: rows {d.js(NAMES)}, list {d.js("return [document.getElementById('cartbody')?.innerText, document.getElementById('cartinfo')?.innerText, document.getElementById('unopen')?.innerText]")}"]
+        seen = d.js("return [document.getElementById('cartbody')?.innerText, document.getElementById('cartinfo')?.innerText, document.getElementById('unopen')?.innerText]")
+        return [f"a .D of the remembered folder did not open: rows {d.js(NAMES)}, list {seen}"]
     return []
 
 
