@@ -5,6 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::rawms2_checks::is_own;
 
 /// The old path of `attributio::review::window::ms1_window_metrics`, which needs the review settings of the attribution engine.
 #[cfg(feature = "attributio")]
@@ -181,6 +182,11 @@ pub fn fill_purity_with<R: ReadAt>(
         }
     }
     asks.sortc_by(|a, b| a.0.total_cmp(&b.0));
+    let charge: Vec<u32> = scans
+        .iter()
+        .map(|s| ix.scans.get(s.scan as usize).and_then(|x| x.charge))
+        .map(|z| z.map_or(1, |z| z.unsigned_abs().clamp(1, 100) as u32))
+        .collect();
     let ranges: Vec<(f64, f64)> = asks.iter().map(|a| (a.0, a.1)).collect();
     // purity before / after each scan; the first window found for a scan stays
     let mut before_v: Vec<Option<f64>> = vec![None; scans.len()];
@@ -192,7 +198,7 @@ pub fn fill_purity_with<R: ReadAt>(
         let (mut own, mut total) = (0.0, 0.0);
         for j in (a..b).filter(|&j| slab.pos[j] == pos) {
             total += slab.it[j];
-            if (slab.mz[j] - prec).abs() <= tol {
+            if is_own(slab.mz[j] - prec, tol, charge[i], true) {
                 own += slab.it[j];
             }
         }

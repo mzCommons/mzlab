@@ -262,3 +262,26 @@ fn where_lists_a_flat_trace_and_an_empty_mass_as_not_found() {
     assert!((num(r, "ms2_nearest_rt") - 1.02).abs() < 1e-9, "{r:?}");
     assert_eq!(route("op=where").unwrap_err().key, "err.raw.ms2.param");
 }
+
+/// Precursors each close to the next (a dense DDA run) do not chain into one group: no group is wider than twice the tolerance, and each precursor is found.
+#[test]
+fn a_chain_of_close_precursors_is_cut_into_groups() {
+    // 40 precursors 0.3 apart (tolerance 0.5), with a wider step of 0.45 after every fourth
+    let mut p = 400.0;
+    let ps: Vec<(f64, usize)> = (0..40)
+        .map(|i| {
+            p += if i % 4 == 0 { 0.45 } else { 0.3 };
+            (p, i)
+        })
+        .collect();
+    let tol = Tol::Da(0.5);
+    let mut a = 0;
+    let mut n = 0;
+    while a < ps.len() {
+        let b = cut(&ps, a, ps.len(), tol);
+        assert!(ps[b - 1].0 - ps[a].0 <= 1.0 + 1e-9);
+        assert_eq!(b - a, 4, "cut at the widest step");
+        (a, n) = (b, n + 1);
+    }
+    assert_eq!(n, 10);
+}
