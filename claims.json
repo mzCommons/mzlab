@@ -32,6 +32,7 @@
   },
   "CLOSED-PANEL-MEMORY": {
     "branch": "claude/closed-panel-memory",
+    "checkout": "2e6b45de039a49d0bbf54c0e95b8b61f",
     "created": 1797899755,
     "expires": 1797914155,
     "lease": 14400,
