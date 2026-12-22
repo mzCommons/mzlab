@@ -23,6 +23,10 @@ pub struct Raw {
     pub layout: Layout,
     /// Error-log entries declared in the run header, whatever the file holds.
     pub error_entries: u32,
+    /// Entries written in the error log (minutes, text), after the run; `error_entries` is then their count.
+    pub errors: Vec<(f32, String)>,
+    /// Trailer record of each scan (ion injection time in ms, charge); empty: a file without a trailer.
+    pub trailer: Vec<(f32, i32)>,
     /// Scan-event count written at the scan-trailer address.
     pub events: u32,
     /// Controllers after the MS one, appended after the run: `true` a sound analog channel (`Analog <k>`, unit `bar`, one value per scan), `false` a
@@ -38,6 +42,10 @@ pub struct Raw {
     pub checksum: Checksum,
 }
 
+/// Type codes of the trailer schema.
+const INT32: u32 = 0x8;
+const FLOAT32: u32 = 0xA;
+
 /// A run-header address past the end of every synthetic file.
 pub const PAST_THE_END: u32 = 0x7fff_0000;
 
@@ -50,6 +58,8 @@ impl Raw {
             peaks: 3,
             layout: Layout::DataFirst,
             error_entries: 0,
+            errors: Vec::new(),
+            trailer: Vec::new(),
             events: 0,
             analog: Vec::new(),
             stray_first: false,
@@ -68,15 +78,23 @@ impl Raw {
         let mid_len = middle(self, 0, 0).len();
         let after_mid = (head.len() + mid_len) as u32;
         let rh_len = run_header(self, 0, 0, 0, 0).len() as u32;
+        let schema = trailer_schema(self);
+        let mut streams = schema.clone();
+        streams.extend(u32s(&[self.events]));
+        for &(ms, z) in &self.trailer {
+            streams.extend(ms.to_le_bytes());
+            streams.extend(z.to_le_bytes());
+        }
+        let after_index = streams.len() as u32;
         let (data_addr, rh_addr, index_addr) = addresses(
             self.layout,
             after_mid,
             data.len() as u32,
-            index.len() as u32,
+            index.len() as u32 + after_index,
             rh_len,
         );
-        let trailer_addr = index_addr + index.len() as u32;
-        let run_len = after_mid + data.len() as u32 + index.len() as u32 + 4 + rh_len;
+        let trailer_addr = index_addr + (index.len() + schema.len()) as u32;
+        let run_len = after_mid + data.len() as u32 + index.len() as u32 + after_index + rh_len;
         let (blocks, analog_addrs) = analog_blocks(self, run_len, rh_len);
         let mut addrs = vec![rh_addr];
         if self.stray_first {
@@ -85,13 +103,11 @@ impl Raw {
         addrs.extend(analog_addrs);
         let mut out = head;
         out.extend(middle_with(self, data_addr, &addrs));
-        let mut stream_events = u32s(&[self.events]);
-        stream_events.truncate(4);
         match self.layout {
             Layout::DataFirst => {
                 out.extend(&data);
                 out.extend(&index);
-                out.extend(&stream_events);
+                out.extend(&streams);
                 out.extend(run_header(
                     self,
                     rh_addr,
@@ -109,14 +125,37 @@ impl Raw {
                     trailer_addr,
                 ));
                 out.extend(&index);
-                out.extend(&stream_events);
+                out.extend(&streams);
                 out.extend(&data);
             }
         }
         assert_eq!(out.len() as u32, run_len);
+        if !schema.is_empty() {
+            let at = trailer_addr - schema.len() as u32;
+            out[rh_addr as usize + 40..rh_addr as usize + 44].copy_from_slice(&at.to_le_bytes());
+        }
         out.extend(blocks);
+        self.write_errors(&mut out, rh_addr as usize);
         seal(&mut out, self.checksum);
         out
+    }
+}
+
+impl Raw {
+    /// Appends the error log and writes its count and address in the run header at `rh`.
+    fn write_errors(&self, out: &mut Vec<u8>, rh: usize) {
+        if self.errors.is_empty() {
+            return;
+        }
+        let (n, at) = (self.errors.len() as u32, out.len() as u32);
+        out[rh + 20..rh + 24].copy_from_slice(&n.to_le_bytes());
+        out[rh + 40..rh + 44].copy_from_slice(&at.to_le_bytes());
+        out.extend(n.to_le_bytes());
+        for (t, text) in &self.errors {
+            out.extend(t.to_le_bytes());
+            out.extend(u32s(&[text.encode_utf16().count() as u32]));
+            out.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        }
     }
 }
 
@@ -225,6 +264,22 @@ fn run_header(r: &Raw, at: u32, index_addr: u32, data_addr: u32, trailer_addr: u
     b
 }
 
+/// The schema of the trailer records, at the address of an error log without entries; nothing for a file without a trailer.
+fn trailer_schema(r: &Raw) -> Vec<u8> {
+    if r.trailer.is_empty() {
+        return Vec::new();
+    }
+    let mut b = u32s(&[0, 2]);
+    for (kind, label) in [
+        (FLOAT32, "Ion Injection Time (ms):"),
+        (INT32, "Charge State:"),
+    ] {
+        b.extend(u32s(&[kind, 0, label.encode_utf16().count() as u32]));
+        b.extend(label.encode_utf16().flat_map(u16::to_le_bytes));
+    }
+    b
+}
+
 fn record(r: &Raw, k: u32) -> Vec<u8> {
     let mut b = Vec::new();
     for p in 0..r.peaks {
@@ -284,10 +339,10 @@ fn addresses(
     rh_len: u32,
 ) -> (u32, u32, u32) {
     match layout {
-        Layout::DataFirst => (after_mid, after_mid + data + index + 4, after_mid + data),
+        Layout::DataFirst => (after_mid, after_mid + data + index, after_mid + data),
         Layout::DataLast => {
             let ix = after_mid + rh_len;
-            (ix + index + 4, after_mid, ix)
+            (ix + index, after_mid, ix)
         }
     }
 }

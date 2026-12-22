@@ -11,7 +11,7 @@ What protects the user from a crafted file or from hostile page content, and the
 
 ## Readers
 - Declared counts and depths are checked against `Limits` (`crates/mzlab-core/src/readers.rs`) before allocating or recursing. JSON stops at depth 64, XML at 256.
-- XML readers do not expand DTD entities. The zip reader caps the inflated total; gzip streams in 64 KiB steps under a 4 GB cap.
+- XML readers do not expand DTD entities. The zip reader caps the inflated total; gzip streams in 64 KiB steps under a cap of 4 GiB or 200 times the packed file, whichever is larger (`gzCap`).
 - Mutation test: `MZLAB_MUTAZIONI=N cargo test -p mzlab-lettori --features tutte --test reader_mutations`: no panic, no hang, no non-finite number. The weekly `fuzz.yml` runs the fuzz targets.
 - `unsafe` outside tests is documented where it stands: `crates/mzlab-desktop/src/mapped.rs` (read-only mmap) and `crates/mzlab-lettori-wasm/src/reading.rs` (memory views).
 

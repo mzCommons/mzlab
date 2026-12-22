@@ -193,7 +193,10 @@ fn files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
     out.retain(|p| {
         let beside = is_index(p) && sources.contains(&stem(p));
         if beside {
-            eprintln!("note: {} skipped: its source file is an input", p.display());
+            crate::said::say(&format!(
+                "note: {} skipped: its source file is an input",
+                p.display()
+            ));
         }
         !beside
     });
@@ -351,13 +354,13 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
         });
         let out = job.finish(passes.into_iter().collect::<Result<Vec<_>>>()?);
         for w in &out.warnings {
-            eprintln!(
+            crate::said::say(&format!(
                 "warning: {} ({w})",
                 crate::error_text::catalog_text(w).unwrap_or_default()
-            );
+            ));
         }
         for h in &out.hints {
-            eprintln!("{}", hint_line(h));
+            crate::said::say(&hint_line(h));
         }
         // the hints also go in the --json answer, beside the log and only when there are some: the log file stays the bytes of the site, whose
         // .wasm has no hints (docs/agenti/quant-targets.md)

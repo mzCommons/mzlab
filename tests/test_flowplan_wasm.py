@@ -137,3 +137,30 @@ def test_a_lost_file_runs_the_others_again_and_a_step_left_to_a_computer_keeps_t
     states = {f["file"]: f["state"] for f in group["files"]}
     assert group["state"] == "partial" and states.pop(FULL[1]) == "error" and set(states.values()) == {"done"}, group
     assert group["problem"]["error_key"] == "err.flow.unavailable", group
+
+
+@pytest.mark.parametrize("query,adduct,limit,confirmed", [("C10H12N2O2", "", 0, False), ("caffeine", "[M+Na]+", 30, True), ("nosuchmolecule", "", 0, False)])
+def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_path, query, adduct, limit, confirmed):
+    tp = ["--tp", query, *(["--tp-adduct", adduct] if adduct else []), *(["--tp-max", str(limit)] if limit else []), *(["--tp-confirmed"] if confirmed else [])]
+    want = cli_batch(FULL, "--dry-run", *tp)
+    job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": candidates_of(query), "adduct": adduct, "max": limit, "confirmed": confirmed}}
+
+    def page(show):
+        f = tmp_path / f"batch-{show or 'doc'}.json"
+        f.write_text(json.dumps({**job, "batch": {**ROOM, "passes": None, **({"show": show} if show else {})}}), encoding="utf-8")
+        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(f)).stdout
+
+    doc = json.loads(want)
+    if doc["schema"] == "error/1":          # an unknown molecule: exit 5, the document of the batch is the `report` of the error
+        doc = doc["report"]
+        assert json.loads(page(None)) == doc
+    else:
+        assert page(None) == want
+    assert doc["code"] == (0 if query != "nosuchmolecule" else 5)
+    # the plan and `parent.json` of each group are the files `flow auto --out` writes for the same files and options
+    out = tmp_path / "plans"
+    cli("flow", "auto", "--json", "--out", str(out), *tp, *[str(EX / n) for n in FULL], runner=lenient)
+    for g in json.loads(page("groups")):
+        mine = out / g["id"]
+        assert json.loads((mine / "mzflow.json").read_text(encoding="utf-8")) == g["plan"]
+        assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)

@@ -43,6 +43,18 @@ def apex_then_cursor():
             h = st["h"]
             assert h["schema"] == "early_scan/1" and h["level"] == 1 and h["n"] > 0 and h["scans"] > len(st["rt"]) - 1, f"a survey scan with points: {h}"
             assert h["rt"] == st["apex"], f"the first scan shown is the one at the apex of the TIC: {h['rt']} vs {st['apex']}"
+            # Rebuilding the loading list can move the drawn cursor without a gesture.
+            # A replacement panel must still start at the apex, not inherit that drift.
+            rebuilt = pg.evaluate("""() => {
+              const old = TICPROV.panel(), xs = old._a.sr[0].x;
+              old.cur = xs[0] === old.cur ? xs[xs.length - 1] : xs[0];
+              TICPROV.drop();
+              TICPROV.sync();
+              const next = TICPROV.panel();
+              return next && next !== old ? next.cur : null;
+            }""")
+            assert rebuilt == st["apex"], (rebuilt, st["apex"])
+            wait_for_js(pg, "!!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length")
             # the cursor at another time of the trace: the scan nearest to it, still with no index
             far = st["rt"][len(st["rt"]) // 5] + 1e-4
             pg.evaluate(f"() => {{ const p = TICPROV.panel(); p.cur = {far}; p.el.dispatchEvent(new Event('keyup')); }}")
@@ -58,13 +70,14 @@ def apex_then_cursor():
             pg.mouse.down()
             pg.mouse.move(rect["x"] + rect["width"] * 0.7, y, steps=4)
             pg.mouse.up()
-            pg.evaluate("window.__survey = document.querySelector('#scanprov canvas'); window.__go()")
+            pg.evaluate("window.__tic = TICPROV.panel().cv; window.__survey = document.querySelector('#scanprov canvas'); window.__go()")
             open_first(pg); ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
             assert pg.evaluate("E.panels.some(p => p.type === 'spec' && p.cv === window.__survey)"), "the indexed survey must reuse the preview canvas"
             wait_for_js(pg, "E.panels.some(p => p.cv === window.__survey && p.si != null && p._a?.data?.[0]?.d?.sid != null)", 30000)
             result = pg.evaluate("""async h => {
               const sp = E.panels.find(p => p.cv === window.__survey), c = E.panels.find(p => p.id === sp.link);
+              if (!window.__tic || c.cv !== window.__tic) throw Error('The linked TIC canvas changed during indexing');
               const exact = await J('api/nearest_scan?k='+sp.k+'&level=1&exact=1&rt='+h.rt+'&scank='+h.k+'&polarity='+h.polarity);
               const data = sp._a.data[0].d;
               return {sid:data.sid, si:sp.si, scans:data.scans, rt:c.cur, exact};

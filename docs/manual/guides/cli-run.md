@@ -16,6 +16,6 @@ Goal: the same steps as the interface, in a script, with the same results.
    mzlab-cli ion pattern C15H10O5 "[M+H]+"
    ```
 5. Build a feature table ([Feature tables](../cli/features.md)).
-6. Check what a command can do. `mzlab-cli commands --json` lists every command with its flags; each command has `--help`.
+6. Check what a command can do. `mzlab-cli commands --json` lists every command; each has `--help`.
 
 Scripts should read the exit code (see [mzlab-cli](../cli/index.md)) and take data from stdout; progress and errors go to stderr. For an AI assistant that drives these commands, see [AI assistants (MCP)](../cli/mcp.md).

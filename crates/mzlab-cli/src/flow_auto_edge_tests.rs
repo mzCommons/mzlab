@@ -130,3 +130,26 @@ fn an_unreadable_file_is_left_out_and_the_others_are_planned() {
     assert_ne!(o.code, 0);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn when_every_file_is_left_out_auto_and_batch_say_which_and_why() {
+    let good = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
+    let args = || {
+        let file = good.to_string_lossy().into_owned();
+        [&file, "--preset", "mrm", "--json", "--dry-run"].map(String::from)
+    };
+    for (name, o) in [
+        ("auto", super::run(args().to_vec())),
+        ("batch", super::super::flow_batch::run(args().to_vec())),
+    ] {
+        assert_ne!(o.code, 0, "{name}");
+        for part in [
+            "1 of 1 files left out",
+            "HRMS-0min.mzML: preset_mismatch",
+            "--preset",
+        ] {
+            assert!(o.stderr.contains(part), "{name}: {}", o.stderr);
+        }
+    }
+}

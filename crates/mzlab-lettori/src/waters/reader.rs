@@ -16,6 +16,7 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
 };
+use mzlab_core::wiff::dad::DadData;
 
 const FUNCTNS: &str = "_FUNCTNS.INF";
 const FIRST_DAT: &str = "_FUNC001.DAT";
@@ -64,6 +65,8 @@ impl Reader for WatersReader {
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let n = self.index_without_tic(c)?.len();
+        // the UV scans are checked when the matrix is read; what stops that read is told to who asks for the matrix
+        let _ = self.optical();
         // the scans of a SIR/MRM function are checked when its channels are decoded
         if self.funs.iter().any(|f| f.f.mirato()) {
             self.all_chromatograms(c)?;
@@ -185,7 +188,14 @@ impl Reader for WatersReader {
             .iter()
             .find(|h| h.id == id)
             .cloned()
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        if c != 0 {
+            return Err(Error::new("error.badIndex").with("c", c));
+        }
+        Ok(self.optical()?.cloned())
     }
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
@@ -263,6 +273,8 @@ impl Fun {
     pub(super) fn decoded(&self) -> bool {
         if self.f.mirato() {
             matches!(self.larg, Some(2 | 4)) || self.righe.iter().all(|r| r.count == 0)
+        } else if self.f.optical() {
+            self.larg == Some(super::uv::WIDTH) || self.righe.iter().all(|r| r.count == 0)
         } else {
             self.cod.is_some()
         }
@@ -290,6 +302,8 @@ pub struct WatersReader {
     pub(super) warnings: Vec<(String, String)>,
     pub(super) sha1: Option<Vec<Option<String>>>,
     chroms: Option<Vec<Chromatogram>>,
+    /// The matrix of the diode array once read (`Some(None)`: there is none).
+    pub(super) uv: Option<Option<DadData>>,
 }
 
 fn level_of(funs: &[Fun], i: usize) -> u8 {
@@ -303,6 +317,7 @@ fn level_of(funs: &[Fun], i: usize) -> u8 {
         Mode::Ms => {
             let partner = funs.iter().any(|g| {
                 g.f.indice != f.indice
+                    && g.f.scanning()
                     && !g.f.riferimento()
                     && g.ext.mode == Mode::Ms
                     && g.ext.rampa.is_none()
@@ -313,7 +328,7 @@ fn level_of(funs: &[Fun], i: usize) -> u8 {
                 1
             }
         }
-        _ if f.indice == 1 || funs.len() == 1 => 1,
+        _ if f.indice == 1 || funs.iter().filter(|g| g.f.scanning()).count() == 1 => 1,
         _ => 2,
     }
 }
@@ -325,7 +340,7 @@ fn unknown_variant(name: &str, funs: &[Fun], without_analog: bool) -> Result<()>
     if !without_analog
         || funs
             .iter()
-            .any(|f| data(f) && (f.f.mirato() || f.cod.is_some()))
+            .any(|f| data(f) && (f.f.mirato() || f.decoded()))
     {
         return Ok(());
     }
@@ -441,6 +456,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         warnings,
         sha1: None,
         chroms: None,
+        uv: None,
     };
     Ok(Box::new(l.with_index()))
 }

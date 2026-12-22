@@ -27,6 +27,70 @@ for (const n of [2,3]) {
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
+def test_manual_child_navigation():
+    web = Path(__file__).resolve().parents[1] / "mzlab/web"
+    src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
+    stub = 'const createXicProv = () => ({panel: () => null, adopt() {}, sync() {}, drop() {}});'
+    src = src.replace('import { createXicProv } from "./xic-provvisorio.js";', stub)
+    subprocess.run(["node", "--input-type=module"], check=True, text=True, input=BROWSER + src + r"""
+pre = {tab:"pre",y:0,h:120,w:640,cur:1,el:{classList:{toggle() {}},removeAttribute() {},
+  removeEventListener() {},querySelectorAll: () => [],querySelector: () => null}};
+E.panels.push(pre,{tab:"pre",y:126,h:120},{tab:"other",y:400,h:300});
+shownKey = "sample"; lastCur = pre.cur;
+const product = (parent, fields) => packet(parent+1, {level:2,parent,prec:250,parentSource:"master",...fields});
+let reply = {}, release;
+window.MZLAB_LR = {earlyScan: (_,q) => {
+  if (q.rt != null) return packet(q.rt);
+  if (q.k != null) return reply.delay ? new Promise(r => {release=r;}) : product(q.parent,{k:q.k,...reply});
+  return product(q.parent, reply);
+}};
+await askScan(0);
+assert.equal(child.h.parent,0);
+await stepChild(-1); assert.equal(child.h.k,1);
+for (reply of [{k:1},{sample:2},{parent:1},{polarity:-1},{lo:4,hi:2},{level:1}]) {
+  await stepChild(1); assert.equal(child.h.k,1);
+}
+reply = {};
+const keys = childBox.querySelector("canvas");
+let stopped = false;
+keys.keydown({currentTarget:keys,key:"ArrowRight", preventDefault(){}, stopPropagation(){stopped=true;}});
+await Promise.resolve();
+assert.ok(stopped); assert.equal(child.h.k,2); assert.equal(chosen,lastCur);
+await stepChild(-1); assert.equal(child.h.k,1); assert.equal(child.h.manual,true);
+reply = {delay:true};
+const late = stepChild(1);
+reply = {}; await askScan(0); release(product(0,{k:2})); await late;
+assert.equal(child.h.k,1);
+
+// Choose a non-default child, zoom the survey, then finish the index.
+await stepChild(1);
+const tic = pre.cv = el("canvas"), survey = sbox.querySelector("canvas");
+const ms2 = childBox.querySelector("canvas"), {range} = exerciseZoom(survey);
+const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:12, ms1:6, ms2:6};
+pre.id = 1; pre.zoom = [0.5, 1.5];
+const panel = adopt("full",file,640,120), pair = take(panel);
+assert.equal(panel.cv,tic); assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+const sp = {id:2,link:1,duo:3}, productPanel = {id:3,dda:2};
+E.panels = [panel,sp,productPanel]; E.files = [file]; S.sess = {};
+const J = url => {
+  const q = new URL(url,"https://local.invalid/").searchParams;
+  if (q.get("scank") === "0") return {si:4,sid:89,rt:1};
+  if (q.get("scank") === "2") return {si:6,sid:91,rt:2};
+  return null;
+};
+let selection;
+window.DDA = {get:async()=>({parent:[89],idx:new Map([[91,0]])}),
+  selectMs2:(p,sid,opts)=>{selection={p,sid,opts};}};
+assert.ok(spectrumAt(panel,sp,file));
+await new Promise(r=>setImmediate(r));
+assert.equal(panel.cur,1); assert.equal(sp.si,4);
+assert.deepEqual(panel.zoom,[0.5,1.5]); assert.deepEqual(sp.zoom,range);
+assert.equal(selection.p,productPanel); assert.equal(selection.sid,91);
+assert.equal(selection.opts.auto,false); assert.equal(selection.opts.zoom,false);
+""")
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node unavailable")
 def test_early_child_view():
     web = Path(__file__).resolve().parents[1] / "mzlab/web"
     src = (web / "tic-provvisorio.js").read_text(encoding="utf-8")
@@ -66,6 +130,15 @@ for (reply of [{level:1},{parent:1},{polarity:-1},{parentSource:"nearest"},{prec
 const changed = askScan(2); await Promise.resolve();
 pre.cur = 3; release(product(2)); await changed;
 assert.equal(child,null);
+// A mouse click writes the cursor in mouseup, after the panel's pointerup.
+lastCur = pre.cur;
+frame = null;
+follow();
+pre.cur = 4;
+frame();
+await Promise.resolve();
+assert.equal(chosen,4);
+assert.equal(scan.h.k,4);
 const closing = askScan(2); await Promise.resolve();
 chosen = lastCur = 3; pre.cur = 4; follow();
 const file = {file:"sample", k:0, lv:1, rt_min:0, rt_max:12, ms1:6, ms2:6};
@@ -80,12 +153,17 @@ tics.set("sample",{rt:[1,2,3],y:[NaN,4,4]}); shownKey = "sample"; assert.equal(a
 reply = {}; pre = panel; lastCur = pre.cur;
 await askScan(4);
 const survey = sbox.querySelector("canvas"), ms2 = childBox.querySelector("canvas");
+assert.equal(typeof ms2.keydown,"function");
+assert.equal(ms2["aria-keyshortcuts"],"ArrowLeft ArrowRight");
 const {events, range} = exerciseZoom(survey);
 chosen = null;
 adopt("full",file,640,120);
 assert.equal(take({}),undefined);
 const pair = take(panel);
 assert.equal(pair.survey,survey); assert.equal(pair.product,ms2);
+assert.equal(ms2.keydown,undefined);
+assert.equal(ms2["aria-keyshortcuts"],undefined);
+assert.equal(ms2.title,undefined);
 assert.deepEqual(events,{});
 const next = {};
 assert.ok(spectrumAt(panel,next,file));
@@ -223,7 +301,8 @@ const plots = [];
 const drawSpec = {sticks(g,d,v) {plots.push([d.h.level,v.color,v.vis1]);}};
 const context = new Proxy({}, {get: () => () => {}});
 function el(tag) {
-  return {tag, style:{}, addEventListener, removeEventListener() {}, removeAttribute() {}, setAttribute() {}, append(...nodes) {this.nodes = nodes;},
+  return {tag, style:{}, addEventListener(type, fn) {this[type]=fn;}, removeEventListener(type, fn) {if (this[type] === fn) delete this[type];},
+    removeAttribute(k) {delete this[k];}, setAttribute(k,v) {this[k]=v;}, append(...nodes) {this.nodes = nodes;},
     querySelector(t) {return this.nodes.find(x => x.tag === t);}, getContext: () => context,
     remove() {this.isConnected = false;}, appendChild(e) {e.isConnected = true;}};
 }
@@ -245,7 +324,7 @@ const calls=[], selected=[];
 let reply, parent=89;
 const J=url=>{const q=new URL(url,"https://local.invalid/").searchParams; calls.push(q);
   return q.get("level")==="1" ? reply : {si:0,sid:90,rt:1}};
-window.DDA={get:async()=>({parent:[parent],idx:new Map([[90,0]])}),selectMs2:(_,sid)=>selected.push(sid)};
+window.DDA={get:async()=>({parent:[parent],idx:new Map([[90,0]])}),selectMs2:(_,sid,opts)=>{assert.equal(opts.auto,!product.manual); selected.push(sid);}};
 function panels(){
   const c={id:1,cur:hand.rt}, s={id:2,link:1,duo:3,k:0,level:1,r0:0,r1:2,zoom:[4,8]}, p={id:3,dda:2};
   E.files=[f]; E.panels=[c,s,p]; S.sess={}; return [c,s,p];
@@ -258,6 +337,8 @@ assert.equal(calls[0].get("exact"),"1"); assert.equal(calls[0].get("polarity"),"
 assert.equal(calls[0].get("rt"),"1"); assert.equal(calls[0].has("scank"),false);
 assert.equal(s.si,0); assert.equal(c.cur,1); assert.deepEqual(s.zoom,[4,8]);
 assert.deepEqual(selected,[90]);
+product.manual=true; [c,s,p]=panels(); await resolveSurvey(c,s,f,hand);
+assert.equal(selected.pop(),90); calls.length=2;
 window.MZLAB_LR={files:new Map([["sample",{nat:true}]])};
 parent=88; [c,s,p]=panels(); await resolveSurvey(c,s,f,hand);
 assert.equal(calls[2].get("scank"),"47"); assert.equal(calls[2].has("native"),false);

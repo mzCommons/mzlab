@@ -102,7 +102,10 @@ try:
         # the same table from the panel of the map, on a page that never opened the Flow view: the copies do not exist before the first run
         def map_panel():
             q = fresh(b, [run / n for n in NAMES], flow=False); assert q.locator(".flx-list").count() == 0
-            q.click("#np-map"); q.wait_for_selector(".pnl.map [data-mz=ftab]"); q.click(".pnl.map [data-mz=ftab]"); q.wait_for_selector(".pnl.map .mzft-t tbody tr")
+            q.click("#np-map"); q.wait_for_selector(".pnl.map [data-mz=ftab]", state="attached"); lib.frames(q, 30)
+            # the controls that do not fit the header are in its «⋯» (panel-header.js): how many depends on the fonts of the computer
+            if not q.locator(".pnl.map [data-mz=ftab]").is_visible(): q.click('.pnl.map [data-a="more"]')
+            q.click(".pnl.map [data-mz=ftab]"); q.wait_for_selector(".pnl.map .mzft-t tbody tr")
             q.click(".pnl.map [data-ft=run]")
             q.wait_for_function("/^Done|stopped|fail|error|not start/i.test((document.querySelector('.pnl.map .mzft-s') || {}).textContent || '')", timeout=240000)
             said = q.inner_text(".pnl.map .mzft-s"); assert said.startswith("Done"), (said, q.inner_text(".pnl.map .mzft-l"))

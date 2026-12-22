@@ -173,7 +173,7 @@ impl NumpressReader {
         let t = traces
             .into_iter()
             .find(|t| t.id == id)
-            .ok_or_else(|| Error::new("error.badIndex").with("id", id))?;
+            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
         // the bytes of the chromatogram with its numpress arrays plain, read as a file of its own
         if t.end <= t.start || t.end - t.start > self.limits.byte {
             return Err(Error::fixed_limit("mzML chromatogram", self.limits.byte));
@@ -427,7 +427,7 @@ pub(crate) fn open_data(
     limits: &Limits,
     external: Option<(Box<dyn np_rewrite::Externals>, &'static str)>,
 ) -> Result<Box<dyn Reader>> {
-    let table = scantable::read(&mut data, dim)?;
+    let table = scantable::read_written(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
     for (k, r) in table.rows.iter().enumerate() {

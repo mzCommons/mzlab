@@ -2,10 +2,11 @@
 //! Flow feature-table export, so the two tables give the same lines. A feature is `{id, mz, rt (min), polarity, charge?, ms2: {prec, mz, it}, ms1?: {mz, it}}`; one without MS2 peaks
 //! or mass is left out and counted. The ionisation is the one of polarity and charge (`specwrite::proton_ion`), as in the table writer, and the document says so.
 
+use super::text::charge_note;
 use super::{adduct_for, bad, num_of, pairs, text_of, Note, Spec, Written};
 use mzlab_core::error::Result;
 use mzlab_core::json::Value;
-use mzlab_core::specwrite::{sirius_feature, SiriusFeature, SIRIUS_HEADER};
+use mzlab_core::specwrite::{is_multiply_charged, sirius_feature, SiriusFeature, SIRIUS_HEADER};
 
 fn peaks_in(v: Option<&Value>) -> Vec<(f64, f64)> {
     match v {
@@ -25,7 +26,7 @@ fn name_of(id: &str) -> String {
 
 pub(crate) fn sirius(features: &Value) -> Result<Written> {
     let mut out = format!("{SIRIUS_HEADER}\n");
-    let (mut warnings, mut adduct, mut n, mut skipped) = (Vec::new(), None, 0, 0);
+    let (mut warnings, mut adduct, mut n, mut skipped, mut unread) = (Vec::new(), None, 0, 0, 0);
     let mut said: Vec<String> = Vec::new();
     for f in features.arr() {
         let id = text_of(f.get("id")).ok_or_else(|| bad("the id of a feature"))?;
@@ -63,9 +64,11 @@ pub(crate) fn sirius(features: &Value) -> Result<Written> {
                 ms2: &ms2,
             },
         );
+        unread += usize::from(is_multiply_charged(&a.0));
         adduct = Some(a);
         n += 1;
     }
+    warnings.extend(charge_note(unread));
     if skipped > 0 {
         warnings.push(Note(
             "warn.export.skipped",

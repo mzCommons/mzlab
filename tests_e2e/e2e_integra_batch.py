@@ -113,8 +113,8 @@ def check_noise(page, folder):
     traces = folder / "traces.json"
     traces.write_text(json.dumps(files))
     bounds = folder / "windows.json"
-    # The second reference has mean 10 and sample SD 1. The peak height is 100.
-    for noise, expected in [([0, 6], ""), ([7, 11], "100.0"), ([7, 10], "")]:
+    # The second reference has mean 10 and sample SD 1. The peak is 100 over zero, so 90 over that mean.
+    for noise, expected in [([0, 6], ""), ([7, 11], "90.0"), ([7, 10], "")]:
         window = dict(file=0, tr=0, a=12, b=16, baseline="zero", noise=noise)
         windows = {"columns": ["sn"], "windows": [window]}
         bounds.write_text(json.dumps(windows))

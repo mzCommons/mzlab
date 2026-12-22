@@ -4,7 +4,7 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 
-use super::Ident;
+use super::{Ident, Rival};
 
 /// Most alternatives kept per row: the Overview shows a short list, the hits stay in their own file.
 const MAX_ALTERNATIVES: usize = 5;
@@ -17,6 +17,27 @@ fn text(v: &Value, k: &str) -> String {
     v.get(k).and_then(Value::str).unwrap_or("").to_string()
 }
 
+/// The `rivals` of an `annot/1` row: the best hit of each other compound and the gates it fails.
+fn rivals_of(row: &Value) -> Vec<Rival> {
+    row.get("rivals")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .map(|v| Rival {
+            name: text(v, "name"),
+            score: v.get("score").and_then(Value::f64),
+            failed: v
+                .get("failed")
+                .map_or(&[][..], Value::arr)
+                .iter()
+                .filter_map(|g| g.str().map(String::from))
+                .collect(),
+            why: text(v, "why"),
+        })
+        .filter(|v| !v.name.is_empty())
+        .take(MAX_ALTERNATIVES)
+        .collect()
+}
+
 /// The identities of an `annot/1` text, and the alternatives of a `candidates/1` text (`""` for none). A query that is not a row id is skipped.
 pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident)>> {
     let bad = || Error::new("err.attrib.read");
@@ -25,11 +46,15 @@ pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident
         let doc = parse(annot.as_bytes()).map_err(|_| bad())?;
         for r in doc.get("rows").map_or(&[][..], Value::arr) {
             if let Some(id) = id_of(&text(r, "id")) {
+                let rivals = rivals_of(r);
+                let alternatives = rivals.iter().map(|v| v.name.clone()).collect();
                 out.push((
                     id,
                     Ident {
                         level: text(r, "level"),
                         name: text(r, "name"),
+                        alternatives,
+                        rivals,
                         ..Ident::default()
                     },
                 ));
@@ -70,12 +95,14 @@ mod tests {
 
     #[test]
     fn the_level_the_name_and_the_other_hits_of_a_row() {
-        let annot = r#"{"format":"annot/1","rows":[{"id":"2","level":"L2a","name":"Alpha"},{"id":"x","level":"L5"}]}"#;
+        let annot = r#"{"format":"annot/1","rows":[{"id":"2","level":"L2a","name":"Alpha","rivals":[{"name":"Beta","score":0.5,"failed":["mass"],"why":"gates"}]},{"id":"x","level":"L5"}]}"#;
         let hits = r#"{"hits":[{"query":"2","name":"Alpha"},{"query":"2","name":"Beta"},{"query":"2","name":"Beta"},{"query":"2","name":"Gamma","source":"insilico"},{"query":"3","name":"Delta"}]}"#;
         let v = identities_from(annot, hits).unwrap();
         assert_eq!(v.len(), 2);
         assert_eq!((v[0].0, v[0].1.level.as_str()), (2, "L2a"));
         assert_eq!(v[0].1.alternatives, vec!["Beta".to_string()]);
+        assert_eq!(v[0].1.rivals[0].why, "gates");
+        assert_eq!(v[0].1.rivals[0].failed, vec!["mass".to_string()]);
         assert_eq!((v[1].0, v[1].1.name.as_str()), (3, ""));
         assert_eq!(v[1].1.alternatives, vec!["Delta".to_string()]);
     }

@@ -41,6 +41,7 @@ impl<R: ReadAt> Routes<R> {
             "/api/scanavg" => self.scanavg_route(q, mzml),
             "/api/msntree" => self.msntree_route(q, mzml),
             "/api/dda_window" => self.dda_window_src(q, mzml),
+            // `steps`, asked by `rust-scans.js` for the two files of a background subtraction: nothing more than `prime_steps` above
             _ => Ok(None),
         }
     }
@@ -146,6 +147,10 @@ impl<R: ReadAt> Routes<R> {
         let at = |v: f64| round(v, d);
         let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
         o.raw(",\"prec\":").opt(prec).raw(",\"lo\":").opt(s.iso.map(|i| at(i.0))).raw(",\"hi\":").opt(s.iso.map(|i| at(i.1)));
+        // the ion a library search takes, only when it is not the value above
+        if let Some(ion) = s.isolated_ion().map(at).filter(|m| Some(*m) != prec) {
+            o.raw(",\"ion\":").num(ion);
+        }
         o.raw(",\"act\":");
         match &s.act {
             Some(a) => o.str(a),
@@ -229,7 +234,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The `nce` flag of the run (`Run.nce`), as `/api/dda` has it.
-    fn nce(&self) -> bool {
+    pub fn nce(&self) -> bool {
         self.idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false)
     }
 }
@@ -329,7 +334,7 @@ fn int(q: &Query, k: &str) -> Option<i64> {
 }
 
 /// The peaks of one scan merged per bin of `bin` Da (`Item.scans`), m/z weighted by intensity.
-fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn bin_cells(mz: &[f64], y: &[f64], bin: f64) -> (Vec<f64>, Vec<f64>) {
     if let Some(out) = crate::analysis::bin_ascending(mz, y, bin) {
         return out;
     }
