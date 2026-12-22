@@ -147,7 +147,7 @@ const DDA = (() => {
         p.duo = null;
         if (s2) closeLater(s2);
       }
-      if (p.dda != null && !p.extra) { const s1 = byId(p.dda); if (s1) s1.duo = null; }
+      if (p.dda != null && !p.extra) { const s1 = byId(p.dda); if (s1) { s1.duo = null; ctl(/** @type {Pannello} */ (s1)); } }
     } catch (e) { console.info("DDA close", e); }
   }
 
@@ -242,7 +242,7 @@ const DDA = (() => {
 
   // ---------------------------------------------------------------- drawing of the MS2 panel
   const dataOf = (/** @type {Bag} */ p) => {                                                   // like the answer of /api/spectrum: mz, y, scans
-    const mk = (/** @type {Bag} */ j) => ({ mode: "centroid", mz: j.mz, y: j.y, scans: j.n || 1, sid: j.sid ?? null, i0: null, n: null, scan: j });
+    const mk = (/** @type {Bag} */ j) => ({ mode: j.pmz ? "profile" : "centroid", mz: j.mz, y: j.y, ...(j.pmz ? { pmz: j.pmz, py: j.py } : {}), scans: j.n || 1, sid: j.sid ?? null, i0: null, n: null, scan: j });
     if (p.avg && p.avg.length > 1) return avgCache(p.k, p.avg).then((/** @type {Bag} */ j) => { p._scan = j; return mk(j); });
     return scanCache(p.k, p.sid).then((/** @type {Bag} */ j) => { p._scan = j; return mk(j); });
   };

@@ -65,7 +65,7 @@ def test_isotope_check_and_helpers():
     assert r["results"][0]["iso"]["ok"] is True
     r = compose(317.1639, elements=parse_elements(ELS), m1=t1 * 1.6, m2=t2)
     assert r["results"][0]["iso"]["ok"] is False
-    assert format_formula({"C": 2, "H": 6, "O": 1}) == "C2H6O" and format_formula({"H": 2, "C": 1, "Cl": 1, "13C": 1}) == "CH2Cl13C"
+    assert format_formula({"C": 2, "H": 6, "O": 1}) == "C2H6O" and format_formula({"H": 2, "C": 1, "Cl": 1, "13C": 1}) == "CH2Cl[13C]"
 
 
 def test_errors():

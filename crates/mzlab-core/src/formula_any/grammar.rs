@@ -13,7 +13,7 @@
 //! ```
 //! An adduct gives `m/z = (k * M + shift) / |z|`; the shift holds the atoms added or lost and the electrons of the charge (`-z * electron`).
 
-use crate::elements::{mass, Formula, ELECTRON};
+use crate::elements::{add, mass, Formula, ELECTRON};
 use crate::error::{Error, Result};
 use crate::formula_any::parse_formula_any;
 
@@ -119,10 +119,30 @@ pub(crate) fn isotope_at(c: &[char], i: &mut usize) -> Option<(String, u64)> {
     Some((format!("{a}{el}"), n))
 }
 
-/// A term of an adduct: `count? formula` (`2H`, `H2O`, `ACN` is not read: the catalogue names hold it).
+/// The names adduct tables write for solvents and acids. Read letter by letter some give another ion with no error (`OAc` = O + actinium, `IsoProp` = I, S,
+/// O, praseodymium, O, P).
+const SOLVENTS: [(&str, &str); 13] = [
+    ("ACN", "C2H3N"),
+    ("MeCN", "C2H3N"),
+    ("MeOH", "CH4O"),
+    ("EtOH", "C2H6O"),
+    ("IsoProp", "C3H8O"),
+    ("DMSO", "C2H6OS"),
+    ("FA", "CH2O2"),
+    ("TFA", "C2HF3O2"),
+    ("HAc", "C2H4O2"),
+    ("Hac", "C2H4O2"),
+    ("HOAc", "C2H4O2"),
+    ("AcOH", "C2H4O2"),
+    ("OAc", "C2H3O2"),
+];
+
+/// A term of an adduct: `count? formula` (`2H`, `H2O`) or a name of `SOLVENTS` (`2ACN`). `Ac` anywhere else is refused: acetyl or acetate.
 fn term_mass(t: &str) -> Option<f64> {
     let (k, rest) = digits(t).unwrap_or((1, t));
-    Some(k as f64 * mass(&parse_formula_any(rest).ok()?))
+    let f = SOLVENTS.iter().find(|s| s.0 == rest).map_or(rest, |s| s.1);
+    (!f.contains("Ac")).then_some(())?;
+    Some(k as f64 * mass(&parse_formula_any(f).ok()?))
 }
 
 /// The charge written after an adduct: `+`, `2+`, `-`, `3-`: the signed charge.
@@ -271,6 +291,15 @@ fn build_json(
         .strip_suffix('}')
         .ok_or_else(|| Error::new("err.formula.unreadable").with("formula", head))?;
     Ok(format!("{body}{}}}", o.0))
+}
+
+/// `n` acetyl groups (C2H3O) in the open group: read as actinium, sodium acetate weighed 266 Da.
+pub(crate) fn acetyl(stack: &mut [Formula], n: u64) {
+    if let Some(f) = stack.last_mut() {
+        for (e, k) in [("C", 2), ("H", 3), ("O", 1)] {
+            add(f, e, n.saturating_mul(k));
+        }
+    }
 }
 
 #[cfg(test)]
