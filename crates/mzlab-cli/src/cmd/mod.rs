@@ -154,6 +154,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum get",
     "spectrum list",
     "spectrum header",
+    "spectrum ions",
     "spectrum compare",
     "spectrum residual",
     "file verify",

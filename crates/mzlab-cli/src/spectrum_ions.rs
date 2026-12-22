@@ -1,0 +1,147 @@
+//! `mzlab-cli spectrum ions FILE [--rt A,B]`: the ions of a direct infusion as a table, one row per ion of the mean spectrum (the engine's `/api/specions`,
+//! the route the site and the app answer too). The document is `spectrum-ions/1`: the file, the window and the members of the route as they are.
+
+use mzlab_core::error::Result;
+use mzlab_core::json::{parse, write_value, Out, Value};
+
+use super::{finish, level, one_file, query, At};
+use crate::extract::{self, jstr, Parsed, Sample};
+use crate::Outcome;
+
+pub const HELP_IONS: &str = "mzlab-cli spectrum ions: one row per ion of a mean spectrum, as JSON (spectrum-ions/1) or CSV. A direct infusion (syringe, flow injection,
+nanospray) has no peak in time, so `features` finds nothing sound in it: this is its table. Works at every MS level, high and unit resolution, centroid and profile.
+
+usage: mzlab-cli spectrum ions FILE [--rt A,B] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]
+
+  --rt A,B    the stretch to average, in minutes; default the whole file
+  --ms-level N the level (default: the file's only level; else 1, and a file without level 1 names its levels: exit 5)
+  --precursor MZ the product-ion scans of this precursor only
+  --min-rel PCT ions under this percentage of the base peak are counted (`n_below`), not listed; default 0.1
+  --sample ID the sample of a file with several (.wiff); default the first
+  --format F  json (default) or csv: mz,intensity,rel_pct,scans,share_pct,rsd_pct,charge,mono_mz,isotope
+  --out PATH  write there instead of the standard output
+
+Each row: the m/z, the mean intensity over the scans (one without the ion counts as 0), its % of the base peak, in how many scans the ion is and their share,
+the RSD % of its intensity from scan to scan, and, where the isotopes show them, its charge, the monoisotopic ion of its group and its place in it (0 = M, 1 = M+1).
+example: mzlab-cli spectrum ions infusion.mzML --rt 0.5,2 --min-rel 1 --format csv
+exit 0 answered, 1 the file could not be read, 2 usage, 4 the file is missing, 5 no such sample, level or scan, 6 --out not writable";
+
+/// The members of a row, in the order of the CSV: the route's key and the column.
+const COLS: [(&str, &str); 9] = [
+    ("mz", "mz"),
+    ("intensity", "intensity"),
+    ("rel", "rel_pct"),
+    ("scans", "scans"),
+    ("share", "share_pct"),
+    ("rsd", "rsd_pct"),
+    ("charge", "charge"),
+    ("mono_mz", "mono_mz"),
+    ("isotope", "isotope"),
+];
+
+fn csv_of(text: &str) -> Result<String> {
+    let v = parse(text.as_bytes())?;
+    let mut o = COLS.map(|c| c.1).join(",") + "\n";
+    for row in v.get("ions").map_or(&[][..], Value::arr) {
+        let cells = COLS.map(|(k, _)| {
+            let mut cell = Out::default();
+            match row.get(k) {
+                Some(Value::Null) | None => {}
+                Some(x) => write_value(&mut cell, x),
+            }
+            cell.0
+        });
+        o += &(cells.join(",") + "\n");
+    }
+    Ok(o)
+}
+
+/// What the command line asks for.
+struct Ask {
+    window: Option<(f64, f64)>,
+    level: Option<u8>,
+    precursor: Option<f64>,
+    min_rel: Option<f64>,
+}
+
+fn ask_of(p: &Parsed) -> std::result::Result<Ask, String> {
+    let window = match p.get("--rt") {
+        Some(r) if !r.contains(',') => {
+            return Err("spectrum ions averages a stretch: give --rt A,B".into())
+        }
+        _ => p.window()?,
+    };
+    let min_rel = p.num("--min-rel")?;
+    if min_rel.is_some_and(|v| !(0.0..=100.0).contains(&v)) {
+        return Err("--min-rel takes a percentage, 0 to 100".into());
+    }
+    Ok(Ask {
+        window,
+        level: p.get("--ms-level").map(|_| p.level()).transpose()?,
+        precursor: p.num("--precursor")?,
+        min_rel,
+    })
+}
+
+fn document(s: &mut Sample, a: &Ask, csv: bool) -> Result<String> {
+    let whole = At::Window(f64::NEG_INFINITY, f64::INFINITY);
+    let (level, _) = level::start(s, &whole, a.level)?;
+    let mut pairs = vec![("level", level.to_string())];
+    if let Some((lo, hi)) = a.window {
+        pairs.extend([("rt0", lo.to_string()), ("rt1", hi.to_string())]);
+    }
+    let more = [("precursor", a.precursor), ("min_rel", a.min_rel)];
+    pairs.extend(
+        more.iter()
+            .filter_map(|(k, v)| v.map(|v| (*k, v.to_string()))),
+    );
+    let text = mzlab_core::rawinfo::handle(&mut s.routes, "/api/specions", &query(&pairs))?
+        .ok_or_else(|| s.routes.unanswered(level))?;
+    if csv {
+        return csv_of(&text);
+    }
+    let rt = a.window.map_or("null".to_string(), |(lo, hi)| {
+        format!("[{},{}]", extract::jnum(lo), extract::jnum(hi))
+    });
+    Ok(format!(
+        "{{\"schema\":\"spectrum-ions/1\",\"file\":{},\"sample\":{},\"rt_min\":{rt},{}",
+        jstr(&s.name),
+        s.sample.map_or("null".to_string(), |i| i.to_string()),
+        &text[1..]
+    ))
+}
+
+pub fn ions(args: Vec<String>) -> Outcome {
+    let go = || -> std::result::Result<_, String> {
+        let values = [
+            "--rt",
+            "--ms-level",
+            "--precursor",
+            "--min-rel",
+            "--sample",
+            "--format",
+            "--out",
+        ];
+        let Some(p) = extract::parse(args, &values, &[])? else {
+            return Ok(Err(HELP_IONS));
+        };
+        let file = one_file(&p, "spectrum ions")?;
+        Ok(Ok((p.sample(&file)?, p.csv()?, p.out(), ask_of(&p)?, file)))
+    };
+    let (sample, csv, out, ask, file) = match go() {
+        Ok(Ok(a)) => a,
+        Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    finish(
+        extract::with_tmp("specions", |tmp| {
+            let mut s = extract::open_sample(&file, sample, tmp)?;
+            Ok((document(&mut s, &ask, csv)?, s.note.clone()))
+        }),
+        &out,
+    )
+}
+
+#[cfg(test)]
+#[path = "spectrum_ions_tests.rs"]
+mod tests;

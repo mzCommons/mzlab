@@ -7,7 +7,7 @@ const ESP = (() => {
     { id: "full", ordine: 1, etichetta: "Full Scan", didattica: "full", spettri: true, tempo: true, vista: "tic-spettro" },
     { id: "ms2", ordine: 2, etichetta: "MS2 (Product Ion)", didattica: "prod", spettri: true, chiuso: true, unico: true },
     { id: "mrm", ordine: 3, etichetta: "MRM", didattica: "mrm", spettri: false },
-    // direct infusion with MSn on fixed precursors (the tree of infusione.js)
+    // direct infusion: with MSn on fixed precursors the tree of infusione.js, with MS1 scans only the mean spectrum of the file
     { id: "infusion", ordine: 4, etichetta: I18N.t("inf.name"), didattica: "msn", spettri: true, vista: "tic-spettro", nodi: true },
   ];
   const voce = id => voci.find(v => v.id === id);
@@ -20,6 +20,7 @@ const ESP = (() => {
     "lc-mrm": { channel: "srm", lente: true },
     "lc-sim": { channel: "sim", lente: true },
     "msn-infusion": { channel: "profondo", lente: false },
+    "ms1-infusion": { channel: "tic", lente: false },
     "mixed": { channel: "tic", lente: true },
     "uv-only": { channel: "uv", lente: true },
   };

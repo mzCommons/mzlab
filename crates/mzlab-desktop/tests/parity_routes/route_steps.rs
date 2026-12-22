@@ -194,6 +194,16 @@ pub fn raw_steps() -> Vec<Value> {
         "?level=1",
     ]
     .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specpeak", "query": q}));
+    // `spectrum ions` (`/api/specions`): the whole file, a window with a floor, a list of scans, a product-ion level, a bad value and a window with no scan
+    let ions = [
+        "?level=1",
+        "?rt0=1&rt1=5&level=1&min_rel=5",
+        "?level=1&scans=0-3",
+        "?level=2&min_rel=1",
+        "?level=1&min_rel=200",
+        "?rt0=900&rt1=901&level=1",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specions", "query": q}));
     let pol = |p: i32| json!({"op": "idxopen", "slot": 0, "name": super::NAME, "pol": p});
     let negative = [
         ("/api/rawinfo", "?probe=8"),
@@ -203,6 +213,7 @@ pub fn raw_steps() -> Vec<Value> {
         ("/api/rawms2", "?op=list"),
         ("/api/rawiso", "?mz=241&rt=2.5,3.5"),
         ("/api/rawcomp", "?mz=241&rt=2.5,3.5&mz_range=200,320"),
+        ("/api/specions", "?level=1"),
     ]
     .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}));
     info.into_iter()
@@ -214,6 +225,7 @@ pub fn raw_steps() -> Vec<Value> {
         .chain(comp_steps())
         .chain(sum)
         .chain(peak)
+        .chain(ions)
         .chain([pol(-1)])
         .chain(negative)
         .chain([pol(0)])

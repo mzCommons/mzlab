@@ -27,7 +27,8 @@ const TIPOF = (() => {
   const why = f => {
     const auto = f.kindAuto || f.kind, m = f.msn, p = { n: m ? m.keys : 0, max: 512 };
     const byMotive = { blocks: () => I18N.t("load.exp.why.blocks", p), method_without_lc: () => I18N.t("load.exp.why.method_without_lc", p), name: () => I18N.t("load.exp.why.name", p) };
-    const byKind = { ms2: () => I18N.t("load.exp.why.ms2"), mrm: () => I18N.t("load.exp.why.mrm"), infusion: byMotive[m && m.reason] || (() => I18N.t("load.exp.why.infusion")) };
+    const bySurvey = { method_without_lc: () => I18N.t("load.exp.why.survey.method"), name: () => I18N.t("load.exp.why.survey.name") };      // no product ions, so no keys to count
+    const byKind = { ms2: () => I18N.t("load.exp.why.ms2"), mrm: () => I18N.t("load.exp.why.mrm"), infusion: (m && !m.keys && bySurvey[m.reason]) || byMotive[m && m.reason] || (() => I18N.t("load.exp.why.infusion")) };
     return (byKind[auto] || (() => I18N.t("load.exp.why.full")))();
   };
   return { get KINDS() { return ESP.ids; }, manual, set, apply, viewer, why, infusione };

@@ -131,8 +131,6 @@ fn constant_rt_or_one_scan() {
     );
     let one = infusione(&[ms1(3.0)], None, "x.mzML").unwrap();
     assert_eq!((one.reason, one.levels, one.nodes), ("constant_rt", 1, 0));
-    let run: Vec<Scan> = (0..50).map(|i| ms1(i as f64 * 0.1)).collect();
-    assert_eq!(infusione(&run, Some(false), "infusion.mzML"), None);
     assert_eq!(infusione(&[], None, "infusion.mzML"), None);
 }
 
@@ -151,11 +149,44 @@ fn energies_split_keys_but_not_nodes() {
 #[test]
 fn an_msn_infusion_is_one_item_not_survey_plus_product_ions() {
     let v = tune_blocks();
-    assert!(with_msn(&v, None, "x.mzML"));
+    assert!(shown(&v, None, "x.mzML").is_some());
     // a file of MS1 scans only, a run of constant RT and an LC run stay what they were
-    assert!(!with_msn(&[ms1(0.0), ms1(0.1), ms1(0.2)], None, "x.mzML"));
-    assert!(!with_msn(&[msn(1.0, &[(317.2, 25.0)])], None, "x.mzML"));
-    assert!(!with_msn(&prm(), None, "x.mzML"));
+    assert!(shown(&[ms1(0.0), ms1(0.1), ms1(0.2)], None, "x.mzML").is_none());
+    assert!(shown(&[msn(1.0, &[(317.2, 25.0)])], None, "x.mzML").is_none());
+    assert!(shown(&prm(), None, "x.mzML").is_none());
+}
+
+#[test]
+fn a_file_of_survey_scans_is_an_infusion_by_its_name_or_by_a_short_method_without_lc() {
+    let run = |minutes: f64| -> Vec<Scan> {
+        (0..50)
+            .map(|i| ms1(f64::from(i) * minutes / 49.0))
+            .collect()
+    };
+    let why = |minutes, lc, name| {
+        shown(&run(minutes), lc, name).map(|i| (i.reason, i.levels, i.nodes, i.keys))
+    };
+    assert_eq!(
+        why(2.0, None, "std_infusion_1.mzML"),
+        Some(("name", 1, 0, 0))
+    );
+    assert_eq!(why(30.0, None, "Syringe.raw"), Some(("name", 1, 0, 0)));
+    assert_eq!(
+        why(2.0, None, "plate3-FIA-07.mzML"),
+        Some(("name", 1, 0, 0))
+    );
+    assert_eq!(why(2.0, None, "direct_07.mzML"), Some(("name", 1, 0, 0)));
+    // words that only contain them
+    assert_eq!(why(2.0, None, "sofia_01.mzML"), None);
+    assert_eq!(why(2.0, None, "undirected.mzML"), None);
+    assert_eq!(
+        why(2.0, Some(false), "a.raw"),
+        Some(("method_without_lc", 1, 0, 0))
+    );
+    // the pump of another maker, an LC in the method, a file that does not say
+    assert_eq!(why(20.0, Some(false), "a.raw"), None);
+    assert_eq!(why(2.0, Some(true), "a.raw"), None);
+    assert_eq!(why(2.0, None, "a.mzML"), None);
 }
 
 /// A cascade infusion: 90 MS1 scans over the run and, between the surveys, MSn scans down to MS8; each tree node (a path of fixed
@@ -204,7 +235,7 @@ fn a_deep_cascade_with_many_nodes_is_an_infusion() {
     assert!(keys.len() > 64, "{}", keys.len());
     let got = infusione(&v, None, "Infusione_Timololo.mzML");
     assert!(got.is_some(), "no infusion");
-    assert!(with_msn(&v, None, "x.mzML"));
+    assert!(shown(&v, None, "x.mzML").is_some());
 }
 
 #[test]
@@ -214,7 +245,7 @@ fn one_fixed_precursor_over_an_lc_run_is_not_an_infusion() {
         .map(|i| msn(i as f64 * 0.03, &[(243.0, 25.0)]))
         .collect();
     assert_eq!(infusione(&v, None, "BTZ_std_10ppm.mzML"), None);
-    assert!(!with_msn(&v, None, "BTZ_std_10ppm.mzML"));
+    assert!(shown(&v, None, "BTZ_std_10ppm.mzML").is_none());
     // the same structure in a file that says infusion in its name keeps the hint, with its reason
     let n = infusione(&v, None, "BTZ_infusion.mzML").unwrap();
     assert_eq!(n.reason, "name");

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spectrum-ions/1",
+  "title": "spectrum-ions/1: one row per ion of a mean spectrum, `mzlab-cli spectrum ions` (the members after `rt_min` are the answer of `/api/specions`)",
+  "type": "object",
+  "required": [
+    "schema",
+    "file",
+    "sample",
+    "rt_min",
+    "ms_level",
+    "scans",
+    "mode",
+    "profile",
+    "tol_ppm",
+    "min_rel",
+    "n_ions",
+    "n_below",
+    "ions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "spectrum-ions/1"
+    },
+    "file": {
+      "type": "string"
+    },
+    "sample": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "rt_min": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "stretch averaged, min; null = the whole file"
+    },
+    "ms_level": {
+      "type": "integer"
+    },
+    "scans": {
+      "type": "integer",
+      "description": "scans averaged"
+    },
+    "mode": {
+      "enum": [
+        "hr",
+        "unit"
+      ]
+    },
+    "profile": {
+      "type": "boolean"
+    },
+    "tol_ppm": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "tolerance of a line and of an isotope step at high resolution; null at unit resolution (one row per nominal mass)"
+    },
+    "min_rel": {
+      "type": "number",
+      "description": "least % of the base peak of a listed ion"
+    },
+    "n_ions": {
+      "type": "integer"
+    },
+    "n_below": {
+      "type": "integer",
+      "description": "ions under min_rel, not listed"
+    },
+    "ions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "mz",
+          "intensity",
+          "rel",
+          "scans",
+          "share",
+          "rsd",
+          "charge",
+          "mono_mz",
+          "isotope"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mz": {
+            "type": "number",
+            "description": "m/z of the ion: weighted mean of its centroids, or of the top of a profile"
+          },
+          "intensity": {
+            "type": "number",
+            "description": "mean intensity over the scans, counts; a scan without the ion counts as 0"
+          },
+          "rel": {
+            "type": "number",
+            "description": "% of the most intense ion"
+          },
+          "scans": {
+            "type": "integer",
+            "description": "scans that hold the ion"
+          },
+          "share": {
+            "type": "number",
+            "description": "% of the scans that hold the ion"
+          },
+          "rsd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "relative standard deviation of the intensity over all the scans, %; null for one scan"
+          },
+          "charge": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "charge, from the distance of the isotopes; null when no isotope is seen"
+          },
+          "mono_mz": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "m/z of the monoisotopic ion of the group"
+          },
+          "isotope": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "place in the isotope group: 0 = M, 1 = M+1"
+          }
+        }
+      }
+    }
+  }
+}

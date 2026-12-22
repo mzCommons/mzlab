@@ -18,9 +18,9 @@ import { ionFacts } from "./rust-filemethod.js";
 export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf, channelOf }) {
   const name = nameOf(m.slot), blob = name ? await ARCH.get("idx", name + ".mzidx") : null;
   if (!blob || !name) return "";
-  const key = ({ "/api/rawxic": "rawxic", "/api/xicions": "rawxic", "/api/mdf": "rawxic", "/api/specsum": "rawxic", "/api/rawscan": "rawscan", "/api/rawms2": "rawms2", "/api/rawiso": "rawiso", "/api/rawchecks": "rawchecks", "/api/rawcomp": "rawcomp", "/api/specpeak": "specpeak" })[m.path ?? ""] ?? "raw";
+  const key = ({ "/api/rawxic": "rawxic", "/api/xicions": "rawxic", "/api/mdf": "rawxic", "/api/specsum": "rawxic", "/api/rawscan": "rawscan", "/api/rawms2": "rawms2", "/api/rawiso": "rawiso", "/api/rawchecks": "rawchecks", "/api/rawcomp": "rawcomp", "/api/specpeak": "specpeak", "/api/specions": "specpeak" })[m.path ?? ""] ?? "raw";
   const mod = await load(key);
-  const ask = ({ raw: mod.raw_info, rawxic: m.path === "/api/specsum" ? mod.spec_sum : m.path === "/api/xicions" ? mod.xic_ions : m.path === "/api/mdf" ? mod.mdf_trace : mod.raw_xic, rawscan: mod.raw_scan, rawms2: mod.raw_ms2, rawiso: mod.raw_isotopes, rawchecks: mod.raw_checks, rawcomp: mod.raw_companions, specpeak: mod.spec_peak })[key];
+  const ask = ({ raw: mod.raw_info, rawxic: m.path === "/api/specsum" ? mod.spec_sum : m.path === "/api/xicions" ? mod.xic_ions : m.path === "/api/mdf" ? mod.mdf_trace : mod.raw_xic, rawscan: mod.raw_scan, rawms2: mod.raw_ms2, rawiso: mod.raw_isotopes, rawchecks: mod.raw_checks, rawcomp: mod.raw_companions, specpeak: m.path === "/api/specions" ? mod.spec_ions : mod.spec_peak })[key];
   let query = m.query || "";
   if (key === "rawxic" && (m.path === "/api/rawxic" || m.path === "/api/xicions") && methodOf) query = await withMethod(query, () => methodOf(name));
   if (m.path === "/api/specsum" && channelOf && new URLSearchParams(query).get("channel")) {

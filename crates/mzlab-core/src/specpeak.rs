@@ -18,6 +18,8 @@ mod cells;
 mod floor;
 #[path = "specpeak_out.rs"]
 mod out;
+#[path = "specions.rs"]
+mod ions;
 use cells::Cells;
 use floor::Floor;
 use out::{background_json, emit, head, without, Found};

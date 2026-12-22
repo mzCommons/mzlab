@@ -6,7 +6,8 @@
 const INF = (() => {
   /** Options of the tree: tolerance of the precursors ("nom" | "0.01" | "10ppm"), energies separate or merged, mean or sum, deepest level shown (0 = all). */
   const O = { tol: "nom", ce: true, sum: false, lv: 0 };
-  const isInf = (/** @type {any} */ f) => !!f && !f.gone && f.kind === "infusion";
+  /** an infusion with product ions: the one that has a tree (a file of MS1 scans only has none) */
+  const isInf = (/** @type {any} */ f) => !!f && !f.gone && f.kind === "infusion" && !(f.max_level < 2);
   const any = () => E.files.some(isInf);
   const treeUrl = (/** @type {number} */ k, /** @type {string} */ tol, /** @type {boolean} */ ce) => `api/msn_tree?k=${k}&tol=${tol}&ce=${ce ? 1 : 0}`;
   const treeFor = (/** @type {number} */ k, /** @type {string} */ tol, /** @type {boolean} */ ce) => memo(`msn|${k}|${tol}|${ce}`, () => J(treeUrl(k, tol, ce)));
@@ -61,8 +62,9 @@ const INF = (() => {
     if (c) pushLinked(c, n.rt0 - pad, n.rt1 + pad, f.k, false);
     E.panels.filter(q => q.type === "spec" && q.filt === g.key && q.link == null).forEach(q => { q.r0 = n.rt0 - pad; q.r1 = n.rt1 + pad; q.k = f.k; draw(q); });
   }
-  /** Starting layout of the infusion tab: the TIC of the richest node and its spectrum. */
+  /** Starting layout of the infusion tab: the TIC of the richest node and its spectrum; without product ions, the mean spectrum of the whole file. */
   async function layout(/** @type {any} */ c, /** @type {any} */ sp, /** @type {any} */ f) {
+    if (!isInf(f)) { c.cur = (f.rt_min + f.rt_max) / 2; pushLinked(c, f.rt_min - 1e-4, f.rt_max + 1e-4, f.k, false); return; }
     try { const j = await tree(f.k), n = richest(j); if (n) { await pick(c, n.id); if (window.BANCO) BANCO.renderInfo(); } } catch (e) { console.info("INF layout", e); }
   }
   function reset() {

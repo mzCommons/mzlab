@@ -309,3 +309,15 @@ fn withmz_never_changes_the_intensities_of_the_plain_trace() {
         assert_eq!(ys(&plain), ys(&with), "{w}");
     }
 }
+
+#[test]
+fn a_file_of_ms1_scans_named_as_an_infusion_is_typed_ms1_infusion() {
+    let scans: Vec<Scan> = (0..30).map(|i| scan(1, i as f64 * 0.02, &[])).collect();
+    let typed = |name: &str| {
+        Channels::da(&scans, &[], &Facts::default(), name)
+            .experiment
+            .proposed
+    };
+    assert_eq!(typed("syringe_3.mzML"), "ms1-infusion");
+    assert_eq!(typed("sofia_3.mzML"), "lc-full");
+}

@@ -8,6 +8,9 @@
 //!
 //! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`, unless it is a PRM: a cycling MS2 precursor list over >= 5 min), or B and a name with
 //! `infus`/`fia`/`direct`/`syringe` (`name`). A targeted LC run (PRM) has B but cycles its precursors (no C); a DDA run has neither.
+//!
+//! A file of MS1 scans only has no precursors to look at: it is an infusion when its name says so (`fia` and `direct` as whole words, or `sofia` would be one)
+//! or when the `.raw` method has no LC and the run is shorter than 5 min.
 
 use std::collections::HashMap;
 
@@ -33,9 +36,11 @@ const MIN_SCANS: usize = 5;
 const MIN_COVER: f64 = 0.95;
 const MIN_RUN: usize = 5;
 const MIN_BLOCKS: f64 = 0.8;
-/// Minutes of run time from which a cycling precursor list is a PRM on a gradient, not an infusion.
+/// Minutes of run time from which a cycling precursor list is a PRM on a gradient, and a survey an LC run, not an infusion.
 const MIN_GRADIENT: f64 = 5.0;
 const NAME_WORDS: [&str; 4] = ["infus", "fia", "direct", "syringe"];
+/// The words that are also a part of others: whole words only where nothing but the name tells.
+const WHOLE_WORDS: [&str; 2] = ["fia", "direct"];
 
 /// Key of an MSn scan: the path of the filter at nominal m/z with activation and energy of each stage; without a path, the precursor
 /// to 4 decimals. `nominal` drops activation and energy (the node of the tree with the energies merged).
@@ -93,18 +98,34 @@ fn long_blocks(order: &[Option<&str>], n_msn: usize) -> bool {
     n_msn > 0 && in_blocks as f64 >= MIN_BLOCKS * n_msn as f64
 }
 
-/// The name of the file says infusion (lower-case base name).
-fn name_says(name: &str) -> bool {
+/// The name of the file says infusion (lower-case base name); `whole`: a word that others contain counts only between characters that are not letters.
+fn name_says(name: &str, whole: bool) -> bool {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
     let base = base.split('#').next().unwrap_or(base).to_lowercase();
-    NAME_WORDS.iter().any(|w| base.contains(w))
+    let words: Vec<&str> = base.split(|c: char| !c.is_alphabetic()).collect();
+    NAME_WORDS
+        .iter()
+        .any(|w| match whole && WHOLE_WORDS.contains(w) {
+            true => words.contains(w),
+            false => base.contains(w),
+        })
 }
 
-/// An infusion recognised from the structure of its MSn scans: the file the Dati view shows as one item of kind `infusion`. A file of MS1 scans
-/// only stays `full`, and one of constant RT (a product-ion scan of a low-resolution instrument) stays `ms2`.
-pub fn with_msn(scans: &[Scan], lc: Option<bool>, name: &str) -> bool {
-    scans.iter().any(|s| s.level >= 2)
-        && infusione(scans, lc, name).is_some_and(|i| i.reason != "constant_rt")
+/// The infusion the Dati view shows as one item of kind `infusion`. A file of constant RT stays what its scans are: `full`, or `ms2` (a product-ion scan of
+/// a low-resolution instrument).
+pub fn shown(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusione> {
+    infusione(scans, lc, name).filter(|i| i.reason != "constant_rt")
+}
+
+/// Why a run of `minutes` with MS1 scans only is an infusion.
+fn survey_only(minutes: f64, lc: Option<bool>, name: &str) -> Option<&'static str> {
+    if name_says(name, true) {
+        Some("name")
+    } else if lc == Some(false) && minutes < MIN_GRADIENT {
+        Some("method_without_lc")
+    } else {
+        None
+    }
 }
 
 /// Whether the scans are an infusion (see the module), with `lc` = the `.raw` method has an LC part (`None`: unknown, e.g. an mzML).
@@ -136,6 +157,9 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
     if scans.len() == 1 || hi - lo < 1e-6 {
         return out("constant_rt");
     }
+    if msn.is_empty() {
+        return survey_only(hi - lo, lc, name).and_then(out);
+    }
     if !fixed_precursors(&keys) {
         return None;
     }
@@ -156,7 +180,7 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
         None
     } else if lc == Some(false) && !gradient_prm(&msn) {
         out("method_without_lc")
-    } else if name_says(name) {
+    } else if name_says(name, false) {
         out("name")
     } else {
         None
