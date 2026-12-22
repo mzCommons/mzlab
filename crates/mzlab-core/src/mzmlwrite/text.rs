@@ -66,7 +66,7 @@ const UNREGISTERED: &str = "MS:1000799";
 
 /// The PSI-MS parent terms a reader gives with a text of the file when the exact term is unknown (a model, a program, a kind of source, analyzer
 /// or detector), with their CV names.
-const GENERIC: [(&str, &str); 18] = [
+const GENERIC: [(&str, &str); 19] = [
     ("MS:1000031", "instrument model"),
     ("MS:1000483", "Thermo Fisher Scientific instrument model"),
     ("MS:1000490", "Agilent instrument model"),

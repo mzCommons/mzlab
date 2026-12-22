@@ -7,6 +7,7 @@ mod calib;
 #[path = "../../tests/common_baf/mod.rs"]
 mod common_baf;
 mod header;
+mod listing;
 mod offsets;
 pub mod reader;
 mod records;

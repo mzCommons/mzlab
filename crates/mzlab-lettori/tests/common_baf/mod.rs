@@ -360,8 +360,8 @@ impl Run {
         }
     }
 
-    /// The bytes of `analysis.baf`.
-    pub fn bytes(&self) -> Vec<u8> {
+    /// The records before the first segment, and the content of the segment.
+    fn leading(&self) -> (Vec<u8>, Vec<u8>) {
         let mut writer = vec![0u8; 8];
         writer.extend(b"BCC-invented\0");
         let mut serial = vec![0u8; 40];
@@ -396,6 +396,12 @@ impl Run {
         for (tag, b) in [(0x4001, writer), (0x0024, serial), (0x3001, head)] {
             out.extend(close(b, tag));
         }
+        (out, seg)
+    }
+
+    /// The bytes of `analysis.baf`.
+    pub fn bytes(&self) -> Vec<u8> {
+        let (mut out, seg) = self.leading();
         let mut index = vec![(1u32, out.len() as u64)];
         out.extend(close(seg, 0x2001));
         let mut table = vec![0u8; 20];

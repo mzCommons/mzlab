@@ -60,6 +60,22 @@ pub struct Offsets {
 }
 
 impl Offsets {
+    /// The offsets of the trailer, else of the chain from `end` on; `true` when the chain is cut short.
+    /// An acquisition that did not finish, or a copy cut short, has no index at its end.
+    pub fn of(
+        src: &mut Source,
+        trailer: u64,
+        end: u64,
+        limits: &Limits,
+    ) -> Result<(Offsets, bool)> {
+        let indexed = Offsets::indexed(src, trailer, limits)?;
+        if indexed.spectra.is_empty() {
+            Offsets::walked(src, end, limits)
+        } else {
+            Ok((indexed, false))
+        }
+    }
+
     pub fn add(&mut self, tag: u32, id: u32, at: u64) {
         match tag {
             rec::SEGMENT => self.segments.push(at),
@@ -71,7 +87,7 @@ impl Offsets {
     }
 
     /// From the trailer index at `at`; nothing when there is none.
-    pub fn indexed(src: &mut Source, at: u64, limits: &Limits) -> Result<Offsets> {
+    fn indexed(src: &mut Source, at: u64, limits: &Limits) -> Result<Offsets> {
         let mut o = Offsets::default();
         if let Ok(t) = src.record(at, rec::TRAILER, limits) {
             let list = rec::trailer(&t);
@@ -87,7 +103,7 @@ impl Offsets {
     }
 
     /// From the chain itself, from `at` on; and whether it ends before the end of the file.
-    pub fn walked(src: &mut Source, mut at: u64, limits: &Limits) -> Result<(Offsets, bool)> {
+    fn walked(src: &mut Source, mut at: u64, limits: &Limits) -> Result<(Offsets, bool)> {
         let (mut o, mut n) = (Offsets::default(), 0u64);
         while at < src.dim {
             let Ok((len, tag)) = src.head(at, limits) else {
