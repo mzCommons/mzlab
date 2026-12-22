@@ -21,6 +21,14 @@ export async function runMatch(m, h) {
   } finally { set.free(); }
 }
 
+/** The peaks of query `n` of `searchAll`: its own pairs, or views of the two arrays of the message (libreria-tutti.js pack), copied only where a peak without m/z or intensity goes.
+ * @param {any} m the message @param {number} n @param {(peaks: number[][]) => Float64Array[]} arrays the worker's helper @returns {Float64Array[]} */
+export function peaksAt(m, n, arrays) {
+  if (!m.off) return arrays(m.queries[n].peaks);
+  const mz = m.mz.subarray(m.off[n], m.off[n + 1]), it = m.it.subarray(m.off[n], m.off[n + 1]), ok = (/** @type {unknown} */ _, /** @type {number} */ j) => it[j] > 0 && mz[j] > 0;
+  return mz.every(ok) ? [mz, it] : [mz.filter(ok), it.filter(ok)];
+}
+
 /** «Identify all the MS2»: the contaminant flag and level of the best hit of each row, from the engine (`libmatch/1` `contaminant`, the same bytes as `spectrum match --contaminants`), not decided in the page.
  * Only the rows whose best InChIKey skeleton is in the set are asked, in one open set; a row stays as it is when the engine finds no such compound. Nothing is hidden or reordered. */
 export async function contRows(/** @type {any} */ m, /** @type {any} */ h, /** @type {any[]} */ rows) {
@@ -38,7 +46,7 @@ async function contRowsRun(/** @type {any} */ m, /** @type {any} */ h, /** @type
     const at = new Map(); m.queries.forEach((/** @type {any} */ q, /** @type {number} */ i) => { if (!at.has(q.key)) at.set(q.key, i); });
     for (const r of todo) {
       const i = at.get(r.key); if (i === undefined) continue;
-      const Q = m.queries[i], [mz, it] = h.peaksAt(m, i), ik = String(r.ik).slice(0, 14).toUpperCase();
+      const Q = m.queries[i], [mz, it] = peaksAt(m, i, h.arrays), ik = String(r.ik).slice(0, 14).toUpperCase();
       const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
         contaminants: cont.filter((/** @type {any} */ e) => e[0] === ik), contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: wIds.map((/** @type {string} */ id) => byId.get(id).name) })));
       const c = (doc.compounds || []).find((/** @type {any} */ x) => String(x.inchikey14 || "").toUpperCase() === ik && x.contaminant);

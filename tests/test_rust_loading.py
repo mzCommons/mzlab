@@ -64,3 +64,4 @@ def test_identify_all_sends_two_arrays_and_keeps_the_pairs_for_the_exports(out):
     assert p["queries"] == [{"key": 4, "prec": 200.5}, {"key": 5, "prec": 300.5}, {"key": 6, "prec": 400.5}], "no peaks in the small objects"
     assert (p["mz"], p["it"], p["off"]) == ([50.1, 60.2, 70.3], [3, 0, 9], [0, 2, 2, 3])
     assert p["pairs"] == [[[50.1, 3], [60.2, 0]], [], [[70.3, 9]]]
+    assert p["read"] == [[[50.1], [3]], [[], []], [[70.3], [9]]] and p["same"] is True, "the worker drops a peak without intensity, as with the pairs"

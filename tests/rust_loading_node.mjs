@@ -108,5 +108,8 @@ const url = q => new URL("http://x/api/xicbin?" + q);
   await import("../mzlab/web/libreria-tutti.js");
   const L = globalThis.LIBALL, qs = [L.query({ key: 4, prec: 200.5 }, [50.1, 60.2], [3, 0]), L.query({ key: 5, prec: 300.5 }, [], []), L.query({ key: 6, prec: 400.5 }, [70.3], [9])], m = structuredClone(L.pack(qs));
   out.packed = { queries: m.queries, mz: [...m.mz], it: [...m.it], off: [...m.off], pairs: qs.map(q => q.peaks) };
+  const { peaksAt } = await import("../mzlab/web/libreria-match.js"), arrays = p => { const k = p.filter(x => x[1] > 0 && x[0] > 0); return [Float64Array.from(k, x => x[0]), Float64Array.from(k, x => x[1])]; };
+  const read = msg => qs.map((_, i) => peaksAt(msg, i, arrays).map(a => [...a]));
+  out.packed.read = read(m); out.packed.same = JSON.stringify(read(m)) === JSON.stringify(read({ queries: qs.map(q => ({ peaks: q.peaks })) }));
 }
 console.log(JSON.stringify(out));

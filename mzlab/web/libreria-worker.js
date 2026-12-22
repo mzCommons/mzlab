@@ -311,12 +311,6 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   const MIGFAIL = /** @type {Map<string, { key: string, detail: string }>} */ (new Map());
   const ppmOf = (/** @type {{ unit: string }} */ t) => t.unit === "ppm";
   const arrays = (/** @type {number[][]} */ peaks) => { const p = peaks.filter(x => x[1] > 0 && x[0] > 0); return [Float64Array.from(p, x => x[0]), Float64Array.from(p, x => x[1])]; };
-  // the peaks of query `n` of `searchAll`: its own pairs, or views of the two arrays of the message (libreria-tutti.js pack), copied only where a peak without m/z or intensity goes
-  const peaksAt = (/** @type {LibMsg} */ m, /** @type {number} */ n) => {
-    if (!m.off) return arrays(m.queries[n].peaks);
-    const mz = m.mz.subarray(m.off[n], m.off[n + 1]), it = m.it.subarray(m.off[n], m.off[n + 1]), ok = (/** @type {unknown} */ _, /** @type {number} */ j) => it[j] > 0 && mz[j] > 0;
-    return mz.every(ok) ? [mz, it] : [mz.filter(ok), it.filter(ok)];
-  };
   async function selection(/** @type {LibMsg} */ m) {
     const infos = await everyLibrary(), byId = new Map(infos.map(i => [i.id, i])), ids = /** @type {string[]} */ (m.ids && m.ids.length ? m.ids : infos.map(i => i.id));
     // an archive that is not converted (no engine, or it failed) has no search here: it is listed with its reason
@@ -356,9 +350,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     if (!wIds.length && !pending) return { rows: m.queries.map((/** @type {LibMsg} */ Q) => rowOf(Q, null)) };
     const w = await wasm(); if (!w) throw needWasm();
     const libs = []; for (const id of wIds) libs.push({ lib: await wlib(id), name: byId.get(id).name });
-    const rows = []; let last = 0;
+    const rows = [], M = await import("./libreria-match.js"); let last = 0;
     for (let n = 0; n < m.queries.length; n++) {
-      const Q = m.queries[n], [mz, it] = peaksAt(m, n), found = /** @type {LibHit[]} */ ([]);
+      const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]);
       for (const L of libs) {
         const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag));
         addHits(found, r, L.name);
@@ -366,7 +360,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       rows.push(rowOf(Q, withAlt(found)));
       if (Date.now() - last > 200) { last = Date.now(); postMessage({ type: "progress", reqId, read: n + 1, total: m.queries.length }); }
     }
-    await (await import("./libreria-match.js")).contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, peaksAt, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
+    await M.contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
   }
   // one handler per command: (message, request id) -> the fields of the answer
   async function listCmd() {
