@@ -108,6 +108,7 @@
   },
   "FORMULA-MS1-IONS": {
     "branch": "claude/formula-ions-7090",
+    "checkout": "45208dd691754e81bc6ba22987d88cc1",
     "created": 1797979634,
     "expires": 1797986834,
     "lease": 7200,
