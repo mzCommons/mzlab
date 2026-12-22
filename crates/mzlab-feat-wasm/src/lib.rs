@@ -280,13 +280,13 @@ pub fn detect_file(
 /// L1-L3 of one file written to `write(offset, bytes)`: `{"bytes", "sha256"}` of the `.mzfeatf`. `progress(done, total)` (optional) is called at most once per 1 % of the peaks.
 /// A file whose detection does not fit in `budget_mb` (0 or absent: the default of the `.wasm`) is refused first (`estimate::detect_fits`). `original`: `run::Source`.
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)] // signature of the page
 pub fn detect_file_to(
     read: Function, size: f64, name: &str, recipe: &str, write: Function, progress: Option<Function>, budget_mb: Option<f64>, original: Option<String>,
 ) -> std::result::Result<String, JsValue> {
     let mut ix = open_one(&read, 0, size).map_err(js_err)?;
     let r = run::recipe_for(recipe, &mut ix).map_err(js_err)?;
-    let cap = mzlab_core::budget::MemBudget::from_request(budget_mb.unwrap_or(0.0)).cap();
-    estimate::detect_fits(&mut ix, &r, cap).map_err(js_err)?;
+    estimate::detect_fits(&mut ix, &r, mzlab_core::budget::MemBudget::from_request(budget_mb.unwrap_or(0.0)).cap()).map_err(js_err)?;
     to_sink(write, |sink| progress_js::detect_to(&mut ix, (name, original), &r, sink, progress))
 }
 
