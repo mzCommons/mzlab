@@ -11,9 +11,8 @@
     const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
     return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
   }
-  /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
-   * @param {any} F @param {any} lists @param {any} q */
-  U.configure = (dialog, body, close, F, lists, q) => new Promise(resolve => {
+  /** @param {any} q */
+  function controls(q) {
     const preset = document.createElement("select");
     for (const [id, name] of Object.entries({ auto: I18N.t("flow.start.automatic"), q1: I18N.t("flow.start.qqq.q1.epi"), mrm: I18N.t("flow.start.mrm.srm"), hrms: I18N.t("flow.start.hrms.ms1.dda"), dia: I18N.t("flow.start.dia") })) preset.add(new Option(name, id));
     const pick = node("label", I18N.t("flow.start.preset"));
@@ -35,64 +34,73 @@
     libs.accept = ".msp,.mgf";
     const label = node("label", I18N.t("flow.start.local.spectral.libraries"));
     label.append(libs);
-    const advanced = node("details");
-    const settings = document.createElement("textarea");
-    settings.placeholder = I18N.t("flow.start.instance.name.value");
-    const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
-    options.append(settings);
-    advanced.append(node("summary", I18N.t("flow.start.advanced")), options);
-    const status = node("section");
-    status.setAttribute("aria-live", "polite");
-    let revision = 0;
-    const start = button(I18N.t("flow.start.start"), () => {});
-    start.className = "primary";
-    const reset = button(I18N.t("flow.start.reset"), () => {
-      settings.value = libs.value = "";
-      preset.value = "auto";
-      for (const c of checks) c.checked = true;
+    return { preset, pick, inputs, checks, label, libs };
+  }
+  /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
+   * @param {any} F @param {any} lists @param {any} q */
+  function configure(dialog, body, close, F, lists, q) {
+    return new Promise(resolve => {
+      const { preset, pick, inputs, checks, label, libs } = controls(q);
+      const advanced = node("details");
+      const settings = document.createElement("textarea");
+      settings.placeholder = I18N.t("flow.start.instance.name.value");
+      const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
+      options.append(settings);
+      advanced.append(node("summary", I18N.t("flow.start.advanced")), options);
+      const status = node("section");
+      status.setAttribute("aria-live", "polite");
+      let revision = 0;
+      const start = button(I18N.t("flow.start.start"), () => {});
+      start.className = "primary";
+      const reset = button(I18N.t("flow.start.reset"), () => {
+        settings.value = libs.value = "";
+        preset.value = "auto";
+        for (const c of checks) c.checked = true;
+        update();
+      });
+      body.replaceChildren(pick, inputs, label, advanced, status);
+      dialog.append(reset, start);
+      const steps = JSON.stringify(F.registry(lists).steps);
+      async function update() {
+        const turn = ++revision;
+        start.disabled = true;
+        status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
+        try {
+          const files = q.files.filter((/** @type {any} */ _, /** @type {number} */ i) => checks[i].checked);
+          const sets = settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          const libraries = await Promise.all(Array.from(libs.files || [], library));
+          const request = { ...q, files, preset: preset.value, sets, libraries };
+          if (turn !== revision || !dialog.open) return;
+          const preview = await F.batch.preflight(request);
+          if (turn !== revision || !dialog.open) return;
+          const batch = await F.planWasm.batch(files, { ...request, steps });
+          const plans = [];
+          try {
+            for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
+          } finally { batch.free(); }
+          if (turn !== revision || !dialog.open) return;
+          status.replaceChildren();
+          for (const lib of libraries) status.append(node("p", lib.name + " · " + lib.bytes + I18N.t("flow.start.bytes")));
+          for (const g of preview.doc.groups) {
+            const plan = plans.find(p => p.id === g.group);
+            const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
+            status.append(node("h3", g.preset + " · " + g.reason));
+            for (const f of g.files) status.append(node("div", f.file + " · " + f.role));
+            if (estimate) status.append(node("p", I18N.t("flow.start.input") + estimate.input_mb + I18N.t("flow.start.mb.budget") + estimate.budget_mb + I18N.t("flow.start.mb")));
+            if (plan) status.append(button(I18N.t("flow.start.save.plan"), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
+          }
+          for (const f of preview.doc.left_out) status.append(node("p", I18N.t("flow.start.excluded") + f.file + " · " + f.reason));
+          if (!plans.length) status.append(node("p", I18N.t("flow.start.no.compatible.files.selected")));
+          start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
+          start.onclick = () => { reset.remove(); start.remove(); resolve({ request, plans }); };
+        } catch (error) {
+          if (turn === revision) status.textContent = String(error);
+        }
+      }
+      body.oninput = update;
+      close.focus();
       update();
     });
-    body.replaceChildren(pick, inputs, label, advanced, status);
-    dialog.append(reset, start);
-    const steps = JSON.stringify(F.registry(lists).steps);
-    async function update() {
-      const turn = ++revision;
-      start.disabled = true;
-      status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
-      try {
-        const files = q.files.filter((/** @type {any} */ _, /** @type {number} */ i) => checks[i].checked);
-        const sets = settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        const libraries = await Promise.all(Array.from(libs.files || [], library));
-        const request = { ...q, files, preset: preset.value, sets, libraries };
-        if (turn !== revision || !dialog.open) return;
-        const preview = await F.batch.preflight(request);
-        if (turn !== revision || !dialog.open) return;
-        const batch = await F.planWasm.batch(files, { ...request, steps });
-        const plans = [];
-        try {
-          for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
-        } finally { batch.free(); }
-        if (turn !== revision || !dialog.open) return;
-        status.replaceChildren();
-        for (const lib of libraries) status.append(node("p", lib.name + " · " + lib.bytes + I18N.t("flow.start.bytes")));
-        for (const g of preview.doc.groups) {
-          const plan = plans.find(p => p.id === g.group);
-          const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
-          status.append(node("h3", g.preset + " · " + g.reason));
-          for (const f of g.files) status.append(node("div", f.file + " · " + f.role));
-          if (estimate) status.append(node("p", I18N.t("flow.start.input") + estimate.input_mb + I18N.t("flow.start.mb.budget") + estimate.budget_mb + I18N.t("flow.start.mb")));
-          if (plan) status.append(button(I18N.t("flow.start.save.plan"), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
-        }
-        for (const f of preview.doc.left_out) status.append(node("p", I18N.t("flow.start.excluded") + f.file + " · " + f.reason));
-        if (!plans.length) status.append(node("p", I18N.t("flow.start.no.compatible.files.selected")));
-        start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-        start.onclick = () => { reset.remove(); start.remove(); resolve({ request, plans }); };
-      } catch (error) {
-        if (turn === revision) status.textContent = String(error);
-      }
-    }
-    body.oninput = update;
-    close.focus();
-    update();
-  });
+  }
+  U.configure = configure;
 })();
