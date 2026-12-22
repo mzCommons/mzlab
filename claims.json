@@ -490,6 +490,18 @@
     ],
     "seen": 1797905981
   },
+  "TRACE-LIT-FOCUS": {
+    "branch": "claude/trace-lit-focus-17979060135185",
+    "created": 1797906026,
+    "expires": 1797920426,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/canali.js",
+      "tests_e2e/e2e_trace_key.py"
+    ],
+    "seen": 1797906026
+  },
   "UI-THEME-FADE": {
     "branch": "claude/theme-fade-clicks",
     "checkout": "c2dbf0f9a9054929a05a7f73c0b148c8",
