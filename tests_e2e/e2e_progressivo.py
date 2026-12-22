@@ -69,8 +69,11 @@ try:
         queued = [n for n in names if n not in opened and n not in sent]           # the file still in the queue (the other one is held in its append)
         def tablet_progress():
             for width, height in ((820, 1180), (1180, 820)):
+                # the side panel closes itself on the resize event: a look before that sees it open, does not click, and the rows are then gone
+                pg.evaluate("() => { window.__resized = new Promise(ok => addEventListener('resize', () => setTimeout(ok), {once: true})); }")
                 pg.set_viewport_size({"width": width, "height": height})
-                if not pg.is_visible("#flst"):
+                pg.evaluate("window.__resized")
+                if not pg.evaluate("BARRA.open"):
                     pg.click("#stbar [data-cmd=file]")
                 pg.wait_for_selector("#flst .fl.up")
                 rows = pg.locator("#flst .fl.up[aria-busy=true]")
