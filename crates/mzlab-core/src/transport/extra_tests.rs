@@ -17,6 +17,7 @@ fn full() -> SpectrumExtra {
         combination: Some(573),
         rt_end: Some(0.1 + 0.7),
         product: Some(147.25),
+        product_half: Some(0.35),
         params: vec![
             ("a \"q\"\né".into(), String::new()),
             ("b".into(), "1".into()),

@@ -164,9 +164,12 @@ impl Wiff {
     }
 
     /// The precursor m/z of the scan of record `r`: the one the survey picked in that cycle when the sample is IDA (`DDERealTimeData`, a slot not triggered
-    /// holds 0 and gives none), else the one of its experiment.
+    /// holds 0 and gives none), else the one of its experiment. A precursor-ion scan has none: the mass of its experiment is the product Q3 stays on.
     pub(super) fn precursor_of(&self, r: &super::Record) -> Option<f64> {
         let e = self.experiments.get(r.experiment)?;
+        if e.code == Some(super::modes::CODE_PRECURSOR_ION) {
+            return None;
+        }
         if self.dde.is_empty()
             || !matches!(
                 e.code,
