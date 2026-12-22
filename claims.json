@@ -1,21 +1,4 @@
 {
-  "A11Y-PANEL-NAMES": {
-    "branch": "claude/a11y-panel-names",
-    "checkout": "3f4f54c07b5f4049a60fff84118f4df8",
-    "created": 1797925225,
-    "expires": 1797932425,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/lang/contesto/ctl.json",
-      "mzlab/web/lang/en/ctl.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/tdati-pannelli.js",
-      "tests_e2e/e2e_a11y_hr.py"
-    ],
-    "seen": 1797925225
-  },
   "BUG-HUNT-REST-CLI-FEAT": {
     "branch": "claude/project-thread-bkluc7",
     "checkout": "e00ef6e97586454282094f7ad57542a8",
