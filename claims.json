@@ -291,6 +291,20 @@
     ],
     "seen": 1797881904
   },
+  "QGD-SCAN-SIM": {
+    "branch": "claude/project-thread-hrbb30",
+    "created": 1797905090,
+    "expires": 1797919490,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/tests/shimadzu_scan_sim.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1797905090
+  },
   "RAW-EVENTS-CLI": {
     "branch": "claude/project-thread-o5nymg",
     "checkout": "8e2bbd5340ad4b9e94d4af141c5aebd2",
