@@ -193,8 +193,9 @@ pub(crate) fn reader_names_it(l: &mut dyn Reader, c: usize, h: &mut Header) -> R
         let extra = l.row_extra(c, k, &s);
         let head = Head::da_testata(h);
         let named = head.is_some_and(|head| !open(head.analyzer(&s.filter, None)));
-        let power = extra.params.iter().any(|p| p.0 == "opentfraw.resolution")
-            || extra.cv_params.iter().any(|p| p.accession == "MS:1000800");
+        let power = extra.params.iter().any(|p| p.0 == "opentfraw.resolution");
+        #[cfg(feature = "precursori")]
+        let power = power || extra.cv_params.iter().any(|p| p.accession == "MS:1000800");
         if named || power {
             return Ok(());
         }
