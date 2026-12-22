@@ -341,6 +341,21 @@
     ],
     "seen": 1797955162
   },
+  "TABLET-ROTATE-HEIGHTS": {
+    "branch": "claude/tablet-rotate-heights",
+    "created": 1797955972,
+    "expires": 1797984772,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/disegno-pannelli.js",
+      "mzlab/web/disegno-tablet.js",
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_tablet_turn.py"
+    ],
+    "seen": 1797955972
+  },
   "WIFF-SCIEX-OS-MODEL": {
     "branch": "claude/project-thread-aictla",
     "checkout": "bc68ced520d34792a0e2065b66fb4d96",
