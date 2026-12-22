@@ -1,31 +1,4 @@
 {
-  "APP-LINUX-OPEN": {
-    "branch": "claude/linux-open-files",
-    "checkout": "c8c22284d4fb4fbfba177b194e335b7e",
-    "created": 1797917587,
-    "expires": 1797931987,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/linux/main.desktop",
-      "crates/mzlab-desktop/linux/mzlab-mime.xml",
-      "crates/mzlab-desktop/src/assoc.rs",
-      "crates/mzlab-desktop/src/assoc_os.rs",
-      "crates/mzlab-desktop/src/open.rs",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-desktop/tests/assoc.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "crates/mzlab-desktop/tests/installer_check.py",
-      "crates/mzlab-desktop/tests/shim_first_window.py",
-      "crates/mzlab-desktop/windows/associations.nsh",
-      "docs/agenti/desktop-default-app.md",
-      "tests/test_deb_cli.py",
-      "tests/test_installer_check.py",
-      "tests/test_nsis_associations.py"
-    ],
-    "seen": 1797917587
-  },
   "COVERAGE-MAP": {
     "branch": "claude/project-thread-c72p9k",
     "checkout": "5bb5edefaadf4aec9f9249ca54b2fbaa",
