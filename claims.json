@@ -49,20 +49,5 @@
       "tests_e2e/e2e_flow_web_prov.py"
     ],
     "seen": 1797963683
-  },
-  "WASM-NEAR-CAP": {
-    "branch": "claude/wasm-near-cap",
-    "checkout": "5e5b82f2cae04a94b54b1c54dc40cdbe",
-    "created": 1797963483,
-    "expires": 1797974283,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-potential.md",
-      "tools/cargo_wasm.sh",
-      "tools/moduli/calc.toml",
-      "tools/moduli/textread.toml"
-    ],
-    "seen": 1797963483
   }
 }
