@@ -80,6 +80,7 @@
   },
   "FLOW-RPT-VIEW": {
     "branch": "codex/flow-rpt-parity",
+    "checkout": "07865b35de474682b2f7330cdabb08ce",
     "created": 1797970634,
     "expires": 1797999434,
     "lease": 28800,
