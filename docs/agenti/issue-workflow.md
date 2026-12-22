@@ -15,6 +15,15 @@ Read `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. [GitHub Issues](https:/
 3. Read only the assigned issue and what it links. The issue carries the full specification (goal, files to read first, done means, out of scope). Older specifications live in the [former prompt files](https://github.com/mzCommons/mzlab/tree/9273463f062ca4517471eaed4803f5f15f0ca764/docs/coda/prompt), kept in history only. Never recreate task tables, prompt files or status files.
 4. Check current main, linked and overlapping PRs and existing reservations. Verify prerequisite outcomes on main. Leave owner decisions, missing hardware and unmet dependencies open. Reserve paths under one owner as described in `docs/agenti/pr-queue.md`. A checklist group can span several PRs. Combine items only when their outcome, changes and checks fit together.
 
+## Order of the work
+The labels hold the order; there is no list written by hand (it was #5677). First `priority:P1`, then `P2`, then `P3`.
+
+- [All P1](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Apriority%3AP1), [P1 that no agent has](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Apriority%3AP1+-label%3Aagent%3Aclaude+-label%3Aagent%3Acodex)
+- [No priority yet](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+-label%3Apriority%3AP1+-label%3Apriority%3AP2+-label%3Apriority%3AP3): give one when you take it
+- Waiting: [owner](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Aneeds-owner), [real machine or file](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Aneeds-mac), [blocked](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Ablocked)
+- The goal: open and view mass data of every instrument, free, with the same result in site, app and CLI. Wrong or lost data is P1.
+- Not in scope: spreadsheets of service labs, biological interpretation.
+
 ## Delivery rules
 
 - Count all active agents across tools. Limit the team to three including the coordinator. Record the reason for each branch refresh. Only a verified conflict or a required GitHub branch update warrants one.
