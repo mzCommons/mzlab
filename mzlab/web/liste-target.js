@@ -102,7 +102,7 @@ const LISTE_TARGET = (function() {
         <div id="ts-status" style="display:none;font-size:calc(12px*var(--tz,1));padding:4px 8px;background:var(--panel,#fff);border:1px solid var(--line,#cbd5e1);border-radius:4px"></div>
 
         <div style="display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--tz,1))">
-          <input type="text" id="ts-filter-txt" placeholder="Filter targets (name, Neutral formula)..." style="flex:1;padding:4px 6px">
+          <input type="text" id="ts-filter-txt" autocomplete="off" placeholder="${I18N.t("flt.ph")}" title="${I18N.t("flt.tip")}" aria-label="${I18N.t("flt.lab")}" style="flex:1;padding:4px 6px">
           <span class="seg" id="ts-filter-prop">
             <button type="button" data-prop="all" class="on">All</button>
             <button type="button" data-prop="Prev. 1">Prev. 1</button>
@@ -305,12 +305,19 @@ const LISTE_TARGET = (function() {
     const btnStop = container.querySelector("#ts-stop");
     const btnExport = container.querySelector("#ts-export");
 
-    function renderMatches() {
+    let turn = 0;
+    async function renderMatches() {
       if (!elTbody || !elCount) return;
-      const q = (container.querySelector("#ts-filter-txt")?.value || "").trim().toLowerCase();
+      const mine = ++turn;
+      const q = (container.querySelector("#ts-filter-txt")?.value || "").trim();
       const activeProp = container.querySelector("#ts-filter-prop button.on")?.dataset.prop || "all";
       let filtered = allMatches.filter(m => activeProp === "all" || m.proposal === activeProp);
-      if (q) filtered = filtered.filter(m => (m.name_en + " " + m.neutral_formula + " " + m.adduct).toLowerCase().includes(q));
+      if (q) {
+        const { filterRows } = await import("./row-filter.js");
+        const keep = await filterRows(q, filtered.map(m => `${m.name_en} ${m.neutral_formula} ${m.adduct}`), { mz: filtered.map(m => m.target_mz), rt: filtered.map(m => m.rt_apex) });
+        if (mine !== turn) return;                            // a newer text or new hits: their own call draws
+        if (keep) filtered = filtered.filter((_, i) => keep.has(i));
+      }
       elCount.textContent = `${filtered.length} matches`;
       if (!filtered.length) {
         const msg = allMatches.length ? "No targets match current filter." : "No target hits found.";

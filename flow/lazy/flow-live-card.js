@@ -38,7 +38,9 @@
     else if (note && v.state === "blocked") v.title = `${v.title} (${note})`;
     const word = line.querySelector(".fln-lw"), bar = /** @type {HTMLElement} */ (line.querySelector(".fln-bar"));
     line.dataset.state = v.state; line.dataset.tone = v.tone;
-    if (word && word.textContent !== v.word) { word.textContent = v.word; word.setAttribute("title", v.title); }
+    if (word && word.textContent !== v.word) word.textContent = v.word;
+    // the tooltip can change under the same words (more files classed while the step waits); on hover tooltip.js moves it to data-tip and aria-description
+    if (word && (word.title || word.dataset.tip) !== v.title) { word.title = v.title; delete word.dataset.tip; word.removeAttribute("aria-description"); }
     const m = line.querySelector(".fln-lm");
     if (m && m.dataset.mark !== v.icon) { m.dataset.mark = v.icon; m.replaceChildren(mark(v.icon)); }
     bar.hidden = v.state !== "running";

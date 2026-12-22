@@ -328,6 +328,22 @@ pub fn andi_ms_edited(
     tic: bool,
     edit: impl Fn(&mut Vec<Vb>),
 ) -> Vec<u8> {
+    andi_ms_built(c, scans, points, tic, edit, &globals_ms(c))
+}
+
+/// `andi_ms` with other global attributes.
+pub fn andi_ms_globals(c: &Run, g: &[(String, At)]) -> Vec<u8> {
+    andi_ms_built(c, SCANS, points, true, |_| {}, g)
+}
+
+fn andi_ms_built(
+    c: &Run,
+    scans: usize,
+    points: impl Fn(usize) -> Vec<(f64, f64)>,
+    tic: bool,
+    edit: impl Fn(&mut Vec<Vb>),
+    g: &[(String, At)],
+) -> Vec<u8> {
     let counts: Vec<usize> = (0..scans).map(|k| points(k).len()).collect();
     let total: usize = counts.iter().sum();
     let mut starts = vec![0usize];
@@ -390,13 +406,16 @@ pub fn andi_ms_edited(
         vars.retain(|v| v.name != "total_intensity");
     }
     edit(&mut vars);
-    let g = globals_ms(c);
-    let _ = total;
-    cdf(c.v2, &dims, &g, &vars, total as u32)
+    cdf(c.v2, &dims, g, &vars, total as u32)
 }
 
 /// An ANDI-Chromatography file: `n` points of one FID trace, uniform sampling.
 pub fn andi_chromatogram(n: usize) -> Vec<u8> {
+    andi_chromatogram_in(n, None)
+}
+
+/// The same with `retention_unit` when given.
+pub fn andi_chromatogram_in(n: usize, unit: Option<&str>) -> Vec<u8> {
     let dims = [("point_number", 0u32), ("_32_byte_string", 32)];
     let mut y = var(
         "ordinate_values",
@@ -410,10 +429,11 @@ pub fn andi_chromatogram(n: usize) -> Vec<u8> {
         var("actual_delay_time", &[], 6, vec![30.0]),
         var("actual_sampling_interval", &[], 6, vec![0.5]),
     ];
-    let g = vec![
+    let mut g = vec![
         ("detector_name".to_string(), t("FID1A")),
         ("sample_name".to_string(), t("blank")),
     ];
+    g.extend(unit.map(|u| ("retention_unit".to_string(), t(u))));
     cdf(false, &dims, &g, &vars, n as u32)
 }
 

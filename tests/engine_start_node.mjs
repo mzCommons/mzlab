@@ -58,6 +58,9 @@ console.warn = quiet;
   assert.equal(modes.length, 1);
   recoverDone(st);
   assert.equal(await recoverEngine(opt), "reloading");
+  recoverDone(st); const before = modes.length; globalThis.QQ_RESETTING = true;
+  assert.equal(await recoverEngine(opt), "reloading");                          // a reset is running: its own reload is the only one
+  assert.equal(modes.length, before); assert.equal(store.size, 0); globalThis.QQ_RESETTING = false;
   assert.equal(await recoverEngine({ ...opt, storage: { getItem: () => { throw new Error("denied"); }, setItem() {} } }), "already");   // no storage: no way to bound the retries
 }
 console.log("ok");
