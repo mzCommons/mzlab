@@ -495,6 +495,7 @@
   },
   "WATERS-EMPTY-SCANS": {
     "branch": "claude/waters-empty-scans",
+    "checkout": "c1fb7a7b63874793835cf03cfc18c698",
     "created": 1797946453,
     "expires": 1797975253,
     "lease": 28800,
