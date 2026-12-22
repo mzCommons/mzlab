@@ -124,6 +124,7 @@
   },
   "EXPORT-VALUES-CHECK": {
     "branch": "claude/project-thread-8e28g1",
+    "checkout": "72ca9b0b7d90493aa12c304335abce8a",
     "created": 1797899309,
     "expires": 1797928109,
     "lease": 28800,
