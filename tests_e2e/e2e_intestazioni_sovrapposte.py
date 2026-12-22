@@ -49,8 +49,11 @@ def mrm(size, touch):
         # automatic integration: a click on the peak (14.3 of 20 min) with the tool on; its tools (target file, clear, table) then appear in the bar
         bar(q, ".pnl.mrm", "iauto"); frames(q, 2)
         b = q.locator(".pnl.mrm canvas").first.bounding_box()
-        for f in (0.70, 0.71, 0.69, 0.72):
-            q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5); frames(q, 3)
+        for f in (0.72, 0.71, 0.70, 0.69):
+            q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5)
+            # the engine answers from a worker, loaded at the first click: wait for the window it makes, not for a number of frames
+            try: wait_for_js(q, "E.panels.some(p => p.type === 'mrm' && p.ints.length)", 8000); frames(q, 3)
+            except Exception: continue
             if bar_loc(q, ".pnl.mrm", "iclr").is_visible(): break
         assert bar_loc(q, ".pnl.mrm", "iclr").is_visible(), (size, "no integration")
         assert not q.evaluate("!!document.querySelector('.pnl.mrm .hd [data-a=iclr], .pnl.mrm .hd [data-a=iauto]')"), (size, "tool buttons are not in the header")
