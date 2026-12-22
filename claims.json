@@ -1,16 +1,4 @@
 {
-  "RELEASE-AUTO-OFF": {
-    "branch": "claude/release-auto-off",
-    "checkout": "eb6acd36e4ca4d558e2703655755ffb2",
-    "created": 1797907546,
-    "expires": 1797921946,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/release/AUTO"
-    ],
-    "seen": 1797907546
-  },
   "WIFF-TOF-READ": {
     "branch": "claude/reader-coverage-table",
     "checkout": "f40c699195d44839a2a8e7029e22d1c7",
