@@ -25,7 +25,7 @@ function row(key, value) {
 }
 
 /** @param {number|null} n @param {number} decimals */
-const number = (n, decimals) => Number.isFinite(n) ? I18N.num(n, decimals) : "–";
+const number = (n, decimals) => Number.isFinite(n) ? I18N.num(n != null && Number(n.toFixed(decimals)) === 0 ? 0 : n, decimals) : "–";
 
 /** @param {HTMLElement} header @param {string|true|undefined} check */
 function badge(header, check) {
@@ -51,8 +51,9 @@ function badge(header, check) {
  * @param {Piece[]} pieces
  * @param {(molfile:string)=>number|null} logS OpenChemLib estimate on the supplied graph only
  * @param {number} [digits]
+ * @param {boolean} [summary] Identity and mass are already above the tabs.
  */
-export function renderProperties(host, pieces, logS, digits = 4) {
+export function renderProperties(host, pieces, logS, digits = 4, summary = false) {
   host.replaceChildren();
   if (!pieces.length) {
     host.append(element("strong", t("draw.side.empty")));
@@ -71,11 +72,12 @@ export function renderProperties(host, pieces, logS, digits = 4) {
       pick.addEventListener("click", piece.select);
       header.append(pick);
     }
-    header.append(element("strong", s.text));
+    if (!summary) header.append(element("strong", s.text));
+    else header.append(element("span", t("draw.side.checked")));
     badge(header, piece.check);
     host.append(header);
     if (typeof piece.check === "string" && piece.check) continue;
-    host.append(row(s.charge ? "draw.info.mz" : "draw.info.exactMass", number(s.charge ? s.mz : s.mass, digits)));
+    if (!summary) host.append(row(s.charge ? "draw.info.mz" : "draw.info.exactMass", number(s.charge ? s.mz : s.mass, digits)));
     if (pieces.length === 1) details(host, piece, logS);
   }
 }

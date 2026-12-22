@@ -59,6 +59,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_kmd": {"wasm"},              # the PFAS evidence (`pfas-go`) loads wasm-feat/formula, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
     "e2e24": {"wasm"}, "e2e5": {"wasm"}, "e2e_untarget_ecosar": {"wasm"}, "e2e_disegno_appunti_tocco": {"wasm"}, "e2e_disegno_analisi": {"wasm"}, "e2e_disegno_cip": {"wasm"}, "e2e_disegno_esporta": {"wasm"}, "e2e_disegno_verifica": {"wasm"}, "e2e_meccanismo": {"wasm"}, "e2e_parziali": {"wasm"}, "e2e_parentesi_barra": {"wasm"}, "e2e_variable_bond": {"wasm"}, "e2e_disegno_cdxml": {"wasm"}, "e2e_disegno_cdxml_rdkit": {"wasm"}, "e2e_draw_input": {"wasm"}, "e2e_disegno_evidenza": {"wasm"}, "e2e_disegno_sottostruttura": {"wasm"}, "e2e_radicali": {"wasm"}, "e2e_radicali_ms": {"wasm"},
+    "e2e_disegno_fukui": {"wasm"},      # the Reactivity tab of the whole site: grafo, molkit and chem
     "e2e_reactivity_worker": {"wasm"},  # the Fukui worker loads molkit and chem from static/wasm-feat, built only by the CI jobs
     "e2e_memoria": {"wasm"},  # its formula and mass labels come from the grafo module, which the site of prepara_sito does not build
     "e2e_memoria_riduzioni": {"wasm"}, "e2e_flow_parent_card": {"wasm"},  # the Pipeline steps, the parent card (molkit, parentcard): static/wasm-feat, built only by the CI jobs
@@ -70,9 +71,9 @@ SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intesta
 # (13 with an MRM panel, 3 full scan) and every menu of each; 179 s on a fast machine (129 + 50), over the 150 s of `e2e-cambiati` on a CI runner.
 # The three Flow «This browser» tests build a site, run the native `flow run` and the page for every case: e2e_flow_neg_lr alone is 9 min per case (6 cases),
 # e2e_flow_web_group 20 min and e2e_flow_web_modelli 13 min when three run together (measured with the .wasm already built).
-# e2e_chem_tempo builds the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
+# e2e_chem_tempo and e2e_disegno_fukui build the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
 # e2e_reset empties the browser storage and starts the page again 18 times: 126-130 s alone on a fast machine, killed at 150 s on a CI runner.
-CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_reset": 300, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800}
+CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_disegno_fukui": 600, "e2e_reset": 300, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800}
 def cap_of(name: str, timeout: int) -> int:
     return max(timeout, CAP_PROPRIO.get(name, 0))
 NOT_TESTS = {"lib", "synth"}          # helpers and measurements, not tests

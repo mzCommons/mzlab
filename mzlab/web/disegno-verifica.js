@@ -46,11 +46,12 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
 
 /** `check/1` (or, with kind `draw`, the molfile of `draw/1`; with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
  * `mzlab-cli mol biot`) text of a request: the native engine in the app, the molkit .wasm on the site (the parentcard .wasm for the card, `tp_biot` of the hr .wasm for biot) */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw"} */ kind = "check") {
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw" | "descriptors"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
   if (kind === "parent") return (await load("parentcard", "parentcard/1")).parent(request);
   if (kind === "biot") return (await load("proofs", null)).tp_biot(request);
   const mod = await loadWasm();
+  if (kind === "descriptors") return mod.descriptors(request);
   return kind === "draw" ? mod.draw(request) : kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
 }
 
@@ -148,6 +149,9 @@ function labelled(/** @type {string} */ label, /** @type {string} */ text) {
   f.append(b, " " + text);
   return f;
 }
+
+/** @param {any} w */
+export function warningText(w) { return t(`draw.check.${w.code}.what`, params(w)); }
 
 /** one remark: the row (select) and «Why?» with its three parts */
 function row(/** @type {any} */ w, /** @type {number} */ k) {

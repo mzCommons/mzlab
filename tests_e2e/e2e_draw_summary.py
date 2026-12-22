@@ -1,4 +1,4 @@
-"""Draw summary of one molecule: name, formula, mass, [M+H]+ and [M-H]-, precision, copy menu, fragment preview and the cut. Needs the drawing engine .wasm (wasm-feat/grafo), built by the CI jobs: not in e2e-cambiati."""
+"""Draw summary of one molecule: name, formula, mass, properties, precision, copy menu, fragment preview and the cut. Needs the drawing engine .wasm (wasm-feat/grafo), built by the CI jobs: not in e2e-cambiati."""
 # covers: mzlab/web/disegno-riepilogo.js, mzlab/web/disegno-taglio.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,13 +9,14 @@ from lib import Run, free_port, sync_playwright, wait_for_js
 def molecule(page):
     page.fill("#ex-smi", "Aspirin")
     page.press("#ex-smi", "Enter")
-    page.locator("#ds-ions").wait_for(state="visible", timeout=30000)
+    page.locator("#draw-summary").wait_for(state="visible", timeout=30000)
+    assert not page.is_visible("#ds-ions")
     assert page.inner_text("#ds-name").lower() == "aspirin"
     assert page.text_content("#ds-formula") == "C9H8O4" and page.locator("#ds-formula sub").count() == 3   # counts are subscripts
     assert page.locator("#ds-unit, #ds-source").count() == 0 and not any(w in page.inner_text("#draw-summary") for w in ("rounded exact", "QQQ", "MS1"))   # no label under the mass, no «QQQ MS1»
     assert page.get_attribute("#ds-mass", "title") and page.locator("#ds-status").is_hidden()   # the unit is the tooltip; «not checked» shows no icon
     assert page.inner_text("#ds-mass") == "180.0423 Da"
-    assert [page.inner_text("#ds-" + sign) for sign in ("pos", "neg")] == ["181.0495", "179.0350"]
+    assert page.is_visible("#ds-properties")
     # The icon above the tabs says "not checked" until a check ran; the check of the card marks it too.
     assert page.get_attribute("#ds-status", "data-state") == "check"
     page.evaluate("document.querySelector('#chk-run').click()")
