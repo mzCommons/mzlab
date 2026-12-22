@@ -16,6 +16,35 @@
     ],
     "seen": 1797910925
   },
+  "EI-DETECT": {
+    "branch": "claude/gc-source-type",
+    "created": 1797912984,
+    "expires": 1797927384,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
+      "crates/mzlab-core/src/agilent/info.rs",
+      "crates/mzlab-core/src/ei.rs",
+      "crates/mzlab-core/src/fileroutes.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/tests/agilent_datams.rs",
+      "crates/mzlab-lettori/src/andi/chromato.rs",
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/tests/andi_ms.rs",
+      "crates/mzlab-lettori/tests/common/andi.rs",
+      "docs/agenti/agilent.md",
+      "docs/agenti/ei-search-tab.md",
+      "docs/agenti/readers-andi.md",
+      "mzlab/app.py",
+      "mzlab/web/amdis-azione.js",
+      "mzlab/web/ident-ei.js",
+      "mzlab/web/libreria-pick.js",
+      "tests_e2e/e2e_ident_ei.py"
+    ],
+    "seen": 1797912984
+  },
   "FLOW-AUTO-SAMPLES": {
     "branch": "claude/flow-auto-samples-1797908775",
     "checkout": "430bb1524958451fbe16e15a5152a242",
