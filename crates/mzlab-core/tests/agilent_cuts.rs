@@ -135,3 +135,45 @@ fn without_an_announced_count_a_part_of_a_record_stays_an_error() {
         .expect("refused");
     assert_eq!(e.key, "err.file.agilent");
 }
+
+#[test]
+fn corrupted_ms_level_or_scan_type_is_left_out_and_counted_as_damaged() {
+    let mut scans = sample();
+    scans[1].level = 192;
+    scans[3].kind = -117440511;
+    let (idx, peak) = encode(&scans);
+    let mut l = open(&idx, &peak, true).expect("valid scans still open");
+    let kept = scansioni(&mut l);
+    assert_eq!(kept.len(), 2);
+    assert_eq!(kept[0].0, "scan=1");
+    assert_eq!(kept[1].0, "scan=3");
+    assert_eq!(
+        l.losses(0).unwrap(),
+        mzlab_core::readers::Losses::of(4, 2, mzlab_core::readers::AGILENT_DAMAGED)
+    );
+
+    // Multi-bit corrupted ScanType (e.g. 60161 = 0xEB01) is also treated as damaged.
+    let mut scans2 = sample();
+    scans2[1].kind = 60161;
+    let (idx2, peak2) = encode(&scans2);
+    let mut l2 = open(&idx2, &peak2, true).expect("valid scans still open");
+    assert_eq!(scansioni(&mut l2).len(), 3);
+    assert_eq!(
+        l2.losses(0).unwrap(),
+        mzlab_core::readers::Losses::of(4, 3, mzlab_core::readers::AGILENT_DAMAGED)
+    );
+}
+
+#[test]
+fn empty_msscan_bin_reports_msscan_instead_of_not_accepted() {
+    let (_idx, peak) = encode(&sample());
+    let e = open(&[], &peak, true).err().expect("refused");
+    assert_eq!(e.key, "err.file.agilent");
+    assert!(
+        e.params
+            .iter()
+            .any(|(k, v)| *k == "detail" && v.contains("MSScan.bin")),
+        "{:?}",
+        e.params
+    );
+}
