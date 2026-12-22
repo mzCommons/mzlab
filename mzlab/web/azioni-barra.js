@@ -61,9 +61,9 @@
     ["xicf", ["spec"], "e", "xiclens.fullrun", "=", IC_FULLRUN, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => window.XICLENS ? XICLENS.isFull() : !!UIP.xicFull, available: lens, run: () => XICBTN.setFull(!(window.XICLENS ? XICLENS.isFull() : UIP.xicFull)) }],      // peak window / whole run of the lens, reachable while the lens is off
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     ["more", ALL, "e", "panel.more.title", "=", () => typeof AZIONI_ICONE === "undefined" ? "⋯" : AZIONI_ICONE.svg("gear"), "bt hmb", { at: B + ' hidden aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
-    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
+    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { at: B + ' aria-haspopup="menu"', run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "=", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
-    ["close", ALL, "e", "panel.close", "", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
+    ["close", ALL, "e", "panel.close", "=", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
   ];
   for (const [id, views, bar, ti, al, tx, cl, o] of ROWS) AZIONI.register({ id: "panel." + id, group: "tools", views, menu: false, barra: true, scope: "panel", bar, bid: id, ti, al, tx, cl, name: () => T(ti), svg: () => "", ...o, toggle: o.toggle ?? (o.checked ? 1 : 0) });   // on/off: aria-pressed
   /** the state of a button, from the panel only @param {any} a @param {Ctx} c */

@@ -18,7 +18,7 @@ def exercise(pg):
     pg.evaluate("window.LIVELLI = {thresholds: () => ({entropy: 0.75})}")
     pg.wait_for_function("!!window.bindReview")
     pg.evaluate("""() => {
-      const view = {q:{peaks:[[100,2]], f:{file:"test.mzML"}, sid:7, rt:1.5, pol:1},
+      const view = {q:{peaks:[[100,2]], f:{file:"test.mzML"}, sid:3, no:7, rt:1.5, pol:1},
         st:{lv:{proposed:"2"}, decided:"3", prec:202, v:5, frag:0.01, sel:{k:"id"},
           iso:{isolationShare:0.55, isolationScans:3, isolationChimeric:3, isolationWindowAssumed:true}}, ctx:{}, d:{open:true}};
       const rs = ["A","B"].map(accession => ({accession, name:"Same name", lib:"Test", shared:3, ent:0.89, mz:[100], it:[1]}));

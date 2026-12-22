@@ -116,21 +116,24 @@ fn text_of(a: &Auto) -> String {
     t
 }
 
-/// What to say when every file was left out: how many, the first one with its reason, and what the user can do.
+/// What to say when every file was left out: how many, each file with its first reason, and what the user can do.
 pub(super) fn none_planned(a: &Auto) -> String {
-    let first = a.skipped.first().map_or(String::new(), |s| {
-        let detail = if s.detail.is_empty() {
-            String::new()
-        } else {
-            format!(", {}", s.detail)
-        };
-        format!("; {}: {}{detail}", s.file, s.reason)
-    });
-    format!(
-        "no plan: {} of {} files left out{first}. Look at a file with `file items FILE`, or choose a preset with --preset\n",
+    let mut t = format!(
+        "no plan: {} of {} files left out\n",
         a.skipped.len(),
         a.files
-    )
+    );
+    let mut last = "";
+    for s in &a.skipped {
+        // sorted by file: a second reason of the same file stays in `skipped`
+        if s.file == last {
+            continue;
+        }
+        last = &s.file;
+        let comma = if s.detail.is_empty() { "" } else { ", " };
+        t += &format!("  {}: {}{comma}{}\n", s.file, s.reason, s.detail);
+    }
+    t + "Look at a file with `file items FILE`, or choose a preset with --preset\n"
 }
 
 fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
