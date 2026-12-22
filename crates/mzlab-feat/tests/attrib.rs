@@ -475,6 +475,7 @@ fn a_new_alignment_says_where_the_peaks_of_a_decided_row_went_and_moves_nothing(
     assert_eq!(kind(&partial), "partial");
     let lost = history_of(&old, &table(&[one(400.0, (det, 9.0), (det, 9.1))]));
     assert_eq!(kind(&lost), "lost");
+}
 
 #[test]
 fn a_table_of_the_other_polarity_is_not_put_on_the_rows() {
