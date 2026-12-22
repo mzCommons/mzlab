@@ -4,6 +4,9 @@
 //! point left out or kept with a doubtful response, a unit that differs, the range, a limit not computed) is a line of `log`; outliers only on the
 //! user's `exclude`. Bytes in, text out: `flow run` and `flowcal`.
 
+#[path = "curve_ratio.rs"]
+pub(super) mod ratio;
+
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
@@ -25,7 +28,7 @@ const LOQ_SN: f64 = 10.0;
 pub const ROLES: [&str; 4] = ["standard", "qc", "sample", "blank"];
 /// The header of the concentrations CSV.
 pub const CSV_HEAD: &str =
-    "analyte,sample,role,level,signal,istd_signal,response,concentration,unit,accuracy_pct,note,state,sn\n";
+    "analyte,sample,role,level,signal,istd_signal,response,concentration,unit,accuracy_pct,note,state,sn,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\n";
 /// What a sample absent from the standards table is: an unknown, without level or dilution.
 static UNLISTED: Std = Std {
     sample: String::new(),
@@ -311,6 +314,7 @@ impl<'a> Run<'a> {
             .collect();
         self.limits(o, a, f, &sn_pts);
         write_points(o, &points, f.map(|f| (f, range)));
+        self.write_ratios(o, a);
         o.raw("}");
         for s in self.samples.clone() {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
@@ -397,6 +401,7 @@ impl<'a> Run<'a> {
         csv.push_str(state);
         csv.push(',');
         csv.push_str(&opt_csv(sn));
+        self.ratio(a, s).csv(csv);
         csv.push('\n');
     }
 }
@@ -510,3 +515,7 @@ mod state_tests;
 #[cfg(test)]
 #[path = "curve_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "curve_ratio_tests.rs"]
+mod ratio_tests;

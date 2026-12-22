@@ -3,6 +3,7 @@ pub mod block;
 pub mod calib;
 mod guess;
 pub mod header;
+pub mod mobility;
 pub mod spectra;
 pub mod sqlite_min;
 pub mod sqlite_schema;

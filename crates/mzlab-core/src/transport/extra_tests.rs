@@ -29,6 +29,12 @@ fn full() -> SpectrumExtra {
             name: "charge array".into(),
             values: vec![1.0, 2.5, -3.0],
         }],
+        #[cfg(feature = "mobility")]
+        frame: Some(Frame {
+            mz: vec![100.25, 100.25, 0.1 + 0.2],
+            intensity: vec![3.0, 4.0, 5.5],
+            mobility: vec![1.25, 1.125, 0.7],
+        }),
         base_peak: Some((200.25, 7.0)),
         ..SpectrumExtra::default()
     };

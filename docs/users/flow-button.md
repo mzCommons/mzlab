@@ -7,6 +7,7 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
 2. Keep Automatic or choose a preset. Check the groups, roles and excluded files.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
+   An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
 4. To supply a local library, open **Identify** and select an MSP or MGF file. A plan can omit the match step for incompatible data.
    To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
    Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
