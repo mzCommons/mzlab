@@ -394,6 +394,7 @@
   },
   "RAW-RUNHEADER-REBUILD": {
     "branch": "claude/project-thread-hbt4e1",
+    "checkout": "827c9759a06849189562917f6c4c2bae",
     "created": 1797898479,
     "expires": 1797912879,
     "lease": 14400,
