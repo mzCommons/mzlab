@@ -158,6 +158,7 @@
   },
   "SPEC-ARROW-TWICE": {
     "branch": "claude/spectrum-arrow-once",
+    "checkout": "c2359decb4e94f11989a4bb0f6276fbb",
     "created": 1797919956,
     "expires": 1797937956,
     "lease": 18000,
