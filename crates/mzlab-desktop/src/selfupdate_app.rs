@@ -266,7 +266,7 @@ pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
         return Err(format!("watcher: {e}"));
     }
     pending::discard(&d, &u.version); // in memory now, and on Windows this process ends inside `install`
-    // macOS: swap only `Contents/` inside the installed `.app`, so the Dock keeps its icon for the folder; on a failure the plugin installs, unless the archive itself was refused
+                                      // macOS: swap only `Contents/` inside the installed `.app`, so the Dock keeps its icon for the folder; on a failure the plugin installs, unless the archive itself was refused
     #[cfg(target_os = "macos")]
     let in_place = selfupdate::swap::try_install(&d, &t.unit, &bytes);
     #[cfg(not(target_os = "macos"))]
@@ -486,7 +486,8 @@ pub(crate) fn arm_first(app: &AppHandle) {
 }
 
 /// Asks the page whether its engine has started; it answers with `selfupdate_ok`.
-pub(crate) const ASK_READY: &str = "window.MZLAB_LR && window.__TAURI__ && window.__TAURI__.core.invoke('selfupdate_ok')";
+pub(crate) const ASK_READY: &str =
+    "window.MZLAB_LR && window.__TAURI__ && window.__TAURI__.core.invoke('selfupdate_ok')";
 
 /// While a trial is open the window is asked once a second whether the page's engine has started (works with any web part).
 pub fn probe(app: &AppHandle, win: &WebviewWindow) {
