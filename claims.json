@@ -24,6 +24,7 @@
   },
   "DRAW-REACTIVITY": {
     "branch": "claude/fukui-browsers",
+    "checkout": "db886607736b4953bbadc014881f3794",
     "created": 1797943225,
     "expires": 1797957625,
     "lease": 14400,
