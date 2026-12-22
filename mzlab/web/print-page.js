@@ -24,7 +24,7 @@ const PRINTPAGE = (() => {
   addEventListener("beforeprint", () => {
     if (!usable()) return;
     const flip = !drawn && isDark();
-    const k = Math.min(1, PAPER.w / Math.max(...tabPanels().map((/** @type {Pannello} */ p) => p.el ? p.el.offsetLeft + p.el.offsetWidth : 0)));      // one scale for all: panels side by side stay so
+    const k = Math.min(1, PAPER.w / tabPanels().reduce((/** @type {number} */ w, /** @type {Pannello} */ p) => Math.max(w, p.el ? p.el.offsetLeft + p.el.offsetWidth : 0), 1));      // one scale for all: panels side by side stay so
     tabPanels().forEach((/** @type {Pannello} */ p, /** @type {number} */ i) => {
       const hd = /** @type {HTMLElement | null} */ (p.el?.querySelector(".hd")); if (!hd || !p.el.offsetWidth) return;
       hd.setAttribute("data-print", [p.num ? p.num + " · " : "", plotCaption(p)].join(""));
@@ -35,7 +35,7 @@ const PRINTPAGE = (() => {
   });
   addEventListener("afterprint", back);
   addEventListener("keydown", e => {
-    if (e.key.toLowerCase() !== "p" || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.defaultPrevented || window.MZLAB_DESKTOP || !usable()) return;
+    if ((e.key || "").toLowerCase() !== "p" || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.defaultPrevented || window.MZLAB_DESKTOP || !usable()) return;
     e.preventDefault(); if (busy) return;
     busy = true;
     ready().catch(() => {}).then(() => {
