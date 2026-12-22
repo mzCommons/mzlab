@@ -2,9 +2,9 @@
 //! S-Lens Pol Trigger Reference Name`, a long name goes on in the next line); a «Regular Method» has one per scan event (`Parent Center Width Time CE Q1 PW
 //! Q3 PW Tube Lens`), whose polarity is in the line of the event and whose times are those of its segment.
 
-use super::{number, read_head, Col, Row, Table};
+use super::{number, polarity_of, read_head, row_of, Col, Row, Table};
 
-/// The columns of a table, in order, and where the name starts (characters from the start of the line).
+/// The columns of a table, in order, and where the name starts (bytes from the start of the line: what stands before it is ASCII).
 pub(super) struct Columns {
     cols: Vec<Col>,
     name_at: Option<usize>,
@@ -12,18 +12,14 @@ pub(super) struct Columns {
 
 /// The columns when `line` is the header of such a table.
 pub(super) fn columns(line: &str) -> Option<Columns> {
-    let words: Vec<&str> = line.split_whitespace().collect();
-    if words.first() != Some(&"Parent") || !words.contains(&"CE") {
+    if !line.trim_ascii_start().starts_with("Parent ") {
         return None;
     }
     let mut cols = Vec::new();
-    let mut it = words.iter().peekable();
-    while let Some(w) = it.next() {
-        // two words, one column: `Q1 PW`, `Q3 PW`, `Tube Lens`
-        if matches!(it.peek(), Some(&&"PW" | &&"Lens")) {
-            it.next();
-        }
-        cols.push(match *w {
+    for w in line.split_ascii_whitespace() {
+        cols.push(match w {
+            // the second word of `Q1 PW`, `Q3 PW`, `Tube Lens`
+            "PW" | "Lens" => continue,
             "Parent" => Col::Q1,
             "Product" | "Center" => Col::Q3,
             "CE" => Col::Ce,
@@ -37,74 +33,48 @@ pub(super) fn columns(line: &str) -> Option<Columns> {
         });
     }
     let name_at =
-        (cols.last() == Some(&Col::Name)).then(|| line.trim_end().chars().count() - "Name".len());
-    cols.contains(&Col::Q3).then_some(Columns { cols, name_at })
+        (cols.last() == Some(&Col::Name)).then(|| line.trim_ascii_end().len() - "Name".len());
+    (cols.contains(&Col::Ce) && cols.contains(&Col::Q3)).then_some(Columns { cols, name_at })
 }
 
-/// The text of `line` from character `at` on, its last spaces included (a name cut at a space goes on in the next line).
-fn from_char(line: &str, at: usize) -> &str {
-    line.char_indices()
-        .nth(at)
-        .and_then(|(i, _)| line.get(i..))
-        .unwrap_or("")
+/// The name in `line`, its last spaces included (a name cut at a space goes on in the next line).
+fn name_in<'a>(c: &Columns, line: &'a str) -> &'a str {
+    c.name_at.and_then(|at| line.get(at..)).unwrap_or("")
 }
 
-/// A row, `None` when the line is not one.
+/// True when `line` is the rest of a long name: nothing before the column of the names.
+fn goes_on(c: &Columns, line: &str) -> bool {
+    let before = c.name_at.and_then(|at| line.get(..at));
+    before.is_some_and(|b| b.trim_ascii().is_empty()) && !line.trim_ascii().is_empty()
+}
+
+/// A row, `None` when the line is not one. The dwell is in seconds here.
 fn row(c: &Columns, line: &str) -> Option<Row> {
-    let mut r = Row::default();
-    let (mut q1, mut q3) = (None, None);
-    let mut cells = line.split_whitespace();
-    for col in &c.cols {
-        if *col == Col::Name {
-            break;
-        }
-        let cell = cells.next()?;
-        match col {
-            Col::Q1 => q1 = number(cell),
-            Col::Q3 => q3 = number(cell),
-            Col::Ce => r.ce_ev = number(cell),
-            Col::Start => r.start_min = number(cell),
-            Col::End => r.end_min = number(cell),
-            Col::Rf => r.rf_lens_v = number(cell),
-            Col::Dwell => r.dwell_ms = number(cell).map(|s| (s * 1e6).round() / 1e3),
-            Col::Polarity => r.polarity = sign(cell),
-            Col::Name | Col::Other => {}
-        }
-    }
-    (r.q1, r.q3) = (q1?, q3?);
-    if let Some(at) = c.name_at {
-        r.name = from_char(line, at).to_string();
-    }
+    let mut r = row_of(&c.cols, &mut line.split_ascii_whitespace())?;
+    r.dwell_ms = r.dwell_ms.map(|s| (s * 1e6).round() / 1e3);
+    r.name = name_in(c, line).to_string();
     Some(r)
-}
-
-fn sign(cell: &str) -> Option<&'static str> {
-    match cell {
-        "+" => Some("positive"),
-        "-" => Some("negative"),
-        _ => None,
-    }
 }
 
 /// `Segment 3:` gives 3.
 fn segment_of(line: &str) -> Option<usize> {
-    let n = line.trim().strip_prefix("Segment ")?.strip_suffix(':')?;
-    n.trim().parse().ok()
+    let n = line.strip_prefix("Segment ")?.strip_suffix(':')?;
+    n.trim_ascii().parse().ok()
 }
 
 /// The polarity of the line of a scan event, ` 2: - c SRM Micro Scans 1,`.
 fn event_polarity(line: &str) -> Option<&'static str> {
-    let (n, rest) = line.trim().split_once(':')?;
-    n.parse::<u32>().ok()?;
-    sign(rest.split_whitespace().next()?)
+    let (n, rest) = line.split_once(':')?;
+    n.bytes().all(|b| b.is_ascii_digit()).then_some(())?;
+    polarity_of(rest.split_ascii_whitespace().next()?)
 }
 
 /// Every table of the text, one after the other.
 pub(super) fn parse(lines: &[&str]) -> Option<Table> {
     let mut table = Table::default();
     let mut open: Option<Columns> = None;
-    let mut durations: Vec<f64> = Vec::new();
-    let (mut segment, mut polarity) = (None, None);
+    let mut ends = vec![0.0]; // the end of each segment, after the start of the run
+    let (mut segment, mut polarity) = (0_usize, None);
     let mut found = false;
     for (k, line) in lines.iter().enumerate() {
         if let Some(c) = columns(line) {
@@ -115,42 +85,43 @@ pub(super) fn parse(lines: &[&str]) -> Option<Table> {
             open = Some(c);
             continue;
         }
+        let words = line.trim_ascii();
         if let Some(c) = &open {
             if let Some(mut r) = row(c, line) {
                 r.polarity = r.polarity.or(polarity);
-                if let Some(n) = segment.filter(|n| *n > 0 && *n <= durations.len()) {
-                    let end =
-                        |n: usize| (durations.iter().take(n).sum::<f64>() * 1e4).round() / 1e4;
-                    r.start_min = r.start_min.or(Some(end(n - 1)));
-                    r.end_min = r.end_min.or(Some(end(n)));
+                if let Some(&[start, end]) = segment.checked_sub(1).and_then(|n| ends.get(n..n + 2))
+                {
+                    r.start_min = r.start_min.or(Some(start));
+                    r.end_min = r.end_min.or(Some(end));
                 }
                 table.rows.push(r);
                 continue;
             }
-            // the rest of a long name: nothing before the column of the names
-            let rest = c
-                .name_at
-                .filter(|at| !line.trim().is_empty() && line.chars().take(*at).all(|c| c == ' '));
-            if let (Some(at), Some(last)) = (rest, table.rows.last_mut()) {
-                last.name.push_str(from_char(line, at));
+            if goes_on(c, line)
+                && let Some(last) = table.rows.last_mut()
+            {
+                last.name.push_str(name_in(c, line));
                 continue;
             }
-            table.cut = k + 1 == lines.len() && !line.trim().is_empty();
+            table.cut = k + 1 == lines.len() && !words.is_empty();
             open = None;
         }
-        if let Some(rest) = line.trim().strip_prefix("Duration (min)") {
-            durations.extend(rest.split_whitespace().filter_map(number));
-        } else if let Some(n) = segment_of(line) {
-            (segment, polarity) = (Some(n), None);
-        } else if let Some(p) = event_polarity(line) {
+        if let Some(rest) = words.strip_prefix("Duration (min)") {
+            for v in rest.split_ascii_whitespace().filter_map(number) {
+                let end = ends.last().copied().unwrap_or(0.0) + v;
+                ends.push((end * 1e4).round() / 1e4);
+            }
+        } else if let Some(n) = segment_of(words) {
+            (segment, polarity) = (n, None);
+        } else if let Some(p) = event_polarity(words) {
             polarity = Some(p);
-            if table.kind.is_none() && line.split_whitespace().any(|w| w == "SRM") {
+            if table.kind.is_none() && words.contains(" SRM ") {
                 table.kind = Some("SRM".into());
             }
         }
     }
     for r in &mut table.rows {
-        r.name = r.name.trim().to_string();
+        r.name = r.name.trim_ascii().to_string();
     }
     (!table.rows.is_empty()).then_some(table)
 }

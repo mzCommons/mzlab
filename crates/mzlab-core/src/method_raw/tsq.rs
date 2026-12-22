@@ -134,6 +134,42 @@ fn read_head(lines: &[&str], table: &mut Table) {
     }
 }
 
+fn polarity_of(cell: &str) -> Option<&'static str> {
+    match cell.trim().to_ascii_lowercase().as_str() {
+        "positive" | "+" => Some("positive"),
+        "negative" | "-" => Some("negative"),
+        _ => None,
+    }
+}
+
+/// The row of `cells`, one per column (the last may lack when it is the name); `None` without a Q1 or a Q3.
+fn row_of(cols: &[Col], cells: &mut dyn Iterator<Item = &str>) -> Option<Row> {
+    let mut row = Row::default();
+    let (mut q1, mut q3) = (None, None);
+    for c in cols {
+        let cell = match cells.next() {
+            Some(cell) => cell,
+            None if *c == Col::Name => break,
+            None => return None,
+        };
+        let value = number(cell);
+        match c {
+            Col::Name => row.name = cell.trim().to_string(),
+            Col::Start => row.start_min = value,
+            Col::End => row.end_min = value,
+            Col::Polarity => row.polarity = polarity_of(cell),
+            Col::Q1 => q1 = value,
+            Col::Q3 => q3 = value,
+            Col::Ce => row.ce_ev = value,
+            Col::Rf => row.rf_lens_v = value,
+            Col::Dwell => row.dwell_ms = value,
+            Col::Other => {}
+        }
+    }
+    (row.q1, row.q3) = (q1?, q3?);
+    Some(row)
+}
+
 fn table_at(lines: &[&str], head: usize) -> Option<Table> {
     let cols: Vec<Col> = lines.get(head)?.split('|').map(column).collect();
     if !cols.contains(&Col::Q1) || !cols.contains(&Col::Q3) {
@@ -148,33 +184,9 @@ fn table_at(lines: &[&str], head: usize) -> Option<Table> {
             table.cut = l.contains('|') && k + 1 == lines.len();
             break;
         }
-        let mut row = Row::default();
-        let (mut q1, mut q3) = (None, None);
-        for (c, cell) in cols.iter().zip(&cells) {
-            match c {
-                Col::Name => row.name = cell.trim().to_string(),
-                Col::Start => row.start_min = number(cell),
-                Col::End => row.end_min = number(cell),
-                Col::Polarity => {
-                    row.polarity = match cell.trim().to_ascii_lowercase().as_str() {
-                        "positive" => Some("positive"),
-                        "negative" => Some("negative"),
-                        _ => None,
-                    }
-                }
-                Col::Q1 => q1 = number(cell),
-                Col::Q3 => q3 = number(cell),
-                Col::Ce => row.ce_ev = number(cell),
-                Col::Rf => row.rf_lens_v = number(cell),
-                Col::Dwell => row.dwell_ms = number(cell),
-                Col::Other => {}
-            }
-        }
-        let (Some(q1), Some(q3)) = (q1, q3) else {
+        let Some(row) = row_of(&cols, &mut cells.iter().copied()) else {
             break;
         };
-        row.q1 = q1;
-        row.q3 = q3;
         table.rows.push(row);
     }
     (!table.rows.is_empty()).then_some(table)
