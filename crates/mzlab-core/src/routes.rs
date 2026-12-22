@@ -85,6 +85,8 @@ pub struct Routes<R: ReadAt> {
     pub mz_off: f64,
     /// The MSn trees already built and the options of the request being answered (`msnroute::Msn`).
     pub(crate) msn: crate::msnroute::Msn,
+    /// The scans read from the file for the request being answered (`scan_window`).
+    pub(crate) direct: crate::scan_window::Direct,
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -99,6 +101,7 @@ impl<R: ReadAt> Routes<R> {
             pol: None,
             mz_off: 0.0,
             msn: Default::default(),
+            direct: Default::default(),
         }
     }
 

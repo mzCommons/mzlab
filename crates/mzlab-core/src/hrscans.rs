@@ -31,7 +31,7 @@ impl<R: ReadAt> Routes<R> {
         match path {
             "/api/spectrum" => match self.spectrum_exact(q, mzml)? {
                 Some(a) => Ok(Some(a)),
-                None => self.handle(path, q),
+                None => self.spectrum_with_scans(q, mzml),
             },
             "/api/spectra" => match self.spectra_centroids(q, mzml)? {
                 Some(a) => Ok(Some(a)),

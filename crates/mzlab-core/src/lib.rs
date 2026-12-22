@@ -320,6 +320,7 @@ pub mod specdeconv;
 pub mod specres;
 pub mod specdiff;
 pub mod specpeaks;
+mod scan_window;
 pub mod spectrum;
 pub mod subxic;
 pub mod subpeaks;

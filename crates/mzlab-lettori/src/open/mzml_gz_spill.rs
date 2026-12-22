@@ -43,9 +43,9 @@ fn disk_full(detail: impl std::fmt::Display) -> Error {
     Error::new("err.file.diskFull").with("detail", detail)
 }
 
-/// Free bytes of the volume holding `dir` (unix; elsewhere unknown, and the write error is the orderly stop).
+/// Free bytes of the volume holding `dir` (unix and Windows; elsewhere unknown, and the write error is the orderly stop).
 #[cfg(unix)]
-fn free_bytes(dir: &Path) -> Option<u64> {
+pub fn free_bytes(dir: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
     let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
@@ -56,8 +56,23 @@ fn free_bytes(dir: &Path) -> Option<u64> {
     Some((s.f_bavail as u64).saturating_mul(s.f_frsize as u64))
 }
 
-#[cfg(not(unix))]
-fn free_bytes(_: &Path) -> Option<u64> {
+#[cfg(windows)]
+pub fn free_bytes(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetDiskFreeSpaceExW(dir: *const u16, free: *mut u64, all: *mut u64, left: *mut u64) -> i32;
+    }
+    let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0u64;
+    let none = std::ptr::null_mut();
+    // SAFETY: `wide` is a NUL-terminated path, `free` a writable number, and the other two results may be null.
+    let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, none, none) };
+    (ok != 0).then_some(free)
+}
+
+#[cfg(not(any(unix, windows)))]
+pub fn free_bytes(_: &Path) -> Option<u64> {
     None
 }
 
