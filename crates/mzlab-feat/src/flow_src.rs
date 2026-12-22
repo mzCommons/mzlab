@@ -16,6 +16,8 @@ pub(crate) struct Extra {
     /// Isolation window `(low, high)` in Da.
     pub iso: Option<(f64, f64)>,
     pub prec_int: Option<f64>,
+    /// The resolving power the scan declares.
+    pub res: Option<f64>,
 }
 
 /// One file: its bytes, or a reader of `size` bytes (each pass over it reads its blocks again).
@@ -129,6 +131,7 @@ fn extra_of(b: &str) -> Extra {
         width: width.map(|(lo, hi)| lo + hi),
         iso,
         prec_int: cv_value(b, "MS:1000042"),
+        res: cv_value(b, "MS:1000800").filter(|r| *r > 0.0),
     }
 }
 

@@ -137,12 +137,12 @@ const SOLVENTS: [(&str, &str); 13] = [
     ("OAc", "C2H3O2"),
 ];
 
-/// A term of an adduct: `count? formula` (`2H`, `H2O`) or a name of `SOLVENTS` (`2ACN`). `Ac` anywhere else is refused: acetyl, acetate or actinium.
+/// A term of an adduct: `count? formula` (`2H`, `H2O`) or a name of `SOLVENTS` (`2ACN`). `Ac` anywhere else is refused: acetyl or acetate.
 fn term_mass(t: &str) -> Option<f64> {
     let (k, rest) = digits(t).unwrap_or((1, t));
     let f = SOLVENTS.iter().find(|s| s.0 == rest).map_or(rest, |s| s.1);
-    let f = parse_formula_any(f).ok()?;
-    (!f.iter().any(|(e, _)| e == "Ac")).then(|| k as f64 * mass(&f))
+    (!f.contains("Ac")).then_some(())?;
+    Some(k as f64 * mass(&parse_formula_any(f).ok()?))
 }
 
 /// The charge written after an adduct: `+`, `2+`, `-`, `3-`: the signed charge.

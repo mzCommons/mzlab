@@ -195,6 +195,8 @@ fn the_solvents_and_acids_of_an_adduct_are_not_read_letter_by_letter() {
         let want = (m + atoms - z * E) / f64::abs(z);
         near(parse_adduct(t).unwrap().mz(m), want);
     }
-    // acetyl, acetate or actinium: refused, not guessed
-    assert!(parse_adduct("[M+Ac]-").is_none());
+    // acetyl or acetate: refused, not guessed
+    for t in ["[M+Ac]-", "[M+Ac2O+H]+"] {
+        assert!(parse_adduct(t).is_none(), "{t}");
+    }
 }

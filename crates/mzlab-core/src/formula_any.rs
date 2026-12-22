@@ -5,7 +5,7 @@
 
 pub mod grammar;
 
-use crate::elements::{mass_of, nuclide, parse_with, Formula};
+use crate::elements::{mass_of, normalize_formula, nuclide, parse_with, Formula};
 use crate::error::Result;
 
 /// Lenient element counts of a formula text, for reading what other tools wrote (`C9H10N2O` and `N2OC9H10` are equal).
@@ -36,11 +36,43 @@ pub fn parse_formula_lenient(s: &str) -> std::collections::BTreeMap<String, u64>
     d
 }
 
-/// `parse_formula` that also reads every two-letter element of the nuclide table (`Zn`, `Fe`, `Co`, `Cu`, `Ni`, `Ca`, `Cd`, `Hg`...) when typed capital + lowercase.
+/// The elements of one letter outside the small table.
+const RARE: [char; 5] = ['B', 'V', 'W', 'U', 'Y'];
+
+/// `parse_formula` that also reads every two-letter element of the nuclide table (`Zn`, `Fe`, `Co`, `Cu`, `Ni`, `Ca`, `Cd`, `Hg`...) when typed capital + lowercase,
+/// the one-letter elements of `RARE` in a text that only a formula can be, and `Ac` as acetyl (`Zn(OAc)2`, `Ac2O`; actinium is `[227Ac]`).
 pub fn parse_formula_any(s: &str) -> Result<Formula> {
+    let rare = with_rare(&normalize_formula(s));
     parse_with(s, &|e| {
-        mass_of(e).is_some() || (e.len() > 1 && nuclide(e, None).is_some())
+        mass_of(e).is_some() || ((rare || e.len() > 1) && nuclide(e, None).is_some())
     })
+}
+
+/// A formula with an element of `RARE` counts an atom that carbon chemistry has (`C6H7BO2`, `UO2`, `B(OH)3`); `PCB153`, `UV328`, `BP3` and `PFBS` are names and
+/// stay unread.
+fn with_rare(s: &str) -> bool {
+    let c: Vec<char> = s.chars().collect();
+    let (mut rare, mut count, mut partner, mut i) = (false, false, false, 0);
+    while i < c.len() {
+        let two = c.get(i + 1).is_some_and(char::is_ascii_lowercase);
+        if RARE.contains(&c[i]) && !two {
+            rare = true;
+            i += 1;
+            while c.get(i).is_some_and(char::is_ascii_digit) {
+                i += 1;
+            }
+            continue;
+        }
+        count |= c[i].is_ascii_digit();
+        partner |= match (c[i], two) {
+            ('C' | 'H' | 'N' | 'O' | 'F' | 'S', false) => true,
+            ('C', true) => c[i + 1] == 'l',
+            ('B', true) => c[i + 1] == 'r',
+            _ => false,
+        };
+        i += 1 + usize::from(two);
+    }
+    rare && count && partner
 }
 
 /// Mass of an element of the small table, else of the most abundant isotope of the nuclide table (`Zn` 63.9291).
@@ -123,5 +155,55 @@ mod tests {
             parse_formula_any("CO").unwrap(),
             vec![("C".into(), 1), ("O".into(), 1)]
         );
+    }
+
+    #[test]
+    fn one_letter_elements_are_read_in_a_formula_and_not_in_a_name() {
+        for (t, el, mono) in [
+            ("C6H7BO2", "B", 122.0539),
+            ("B(OH)3", "B", 62.0175),
+            ("VO5C10H14", "V", 265.0281),
+            ("WF6", "W", 297.9414),
+            ("UO2", "U", 270.0406),
+            ("YCl3", "Y", 193.8124),
+        ] {
+            let f = parse_formula_any(t).unwrap();
+            assert!(f.iter().any(|(e, _)| e == el), "{t}");
+            let m: f64 = f
+                .iter()
+                .map(|(e, n)| mono_any(e).unwrap() * *n as f64)
+                .sum();
+            assert!((m - mono).abs() < 1e-3, "{t}: {m}");
+            // the strict reading, the Python one, is unchanged
+            assert_eq!(parse_formula(t).unwrap_err().key, "err.formula.element");
+        }
+        for t in ["PCB153", "UV328", "BP3", "PVC", "PFBS", "HHCB", "B12", "U"] {
+            assert_eq!(
+                parse_formula_any(t).unwrap_err().key,
+                "err.formula.element",
+                "{t}"
+            );
+        }
+    }
+
+    #[test]
+    fn ac_is_acetyl_and_actinium_only_as_an_isotope() {
+        for (t, same) in [
+            ("Zn(OAc)2", "ZnC4H6O4"),
+            ("AcOH", "C2H4O2"),
+            ("Ac2O", "C4H6O3"),
+            ("NaOAc", "C2H3NaO2"),
+            ("C6H5OAc", "C8H8O2"),
+        ] {
+            let sorted = |t| {
+                let mut f = parse_formula_any(t).unwrap();
+                f.sort();
+                f
+            };
+            assert_eq!(sorted(t), sorted(same), "{t}");
+            assert!(parse_formula(t).is_err(), "{t}");
+        }
+        let f = parse_formula_any("[227Ac]Cl3").unwrap();
+        assert!(f.iter().any(|(e, _)| e == "227Ac"), "{f:?}");
     }
 }

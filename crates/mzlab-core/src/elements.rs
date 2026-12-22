@@ -185,6 +185,14 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 i += 1;
             }
             let n = num_at(&c, &mut i).unwrap_or(1);
+            if el == "Ac" && known(&el) {
+                // acetyl, as chemists write it: read as actinium, sodium acetate weighed 266 Da
+                let f = stack.last_mut().expect("the outer group");
+                for (e, k) in [("C", 2), ("H", 3), ("O", 1)] {
+                    add(f, e, n.saturating_mul(k));
+                }
+                continue;
+            }
             if !known(&el) {
                 return Err(Error::new("err.formula.element")
                     .with("element", el)
