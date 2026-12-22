@@ -107,6 +107,19 @@
     ],
     "seen": 1797921584
   },
+  "FLOW-LEVELS-VIEW": {
+    "branch": "codex/flow-levels-view",
+    "created": 1797931303,
+    "expires": 1797945703,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1797931303
+  },
   "FLOW-RUN-BLOCKED-TEXT": {
     "branch": "claude/flow-live-words-17979091335639",
     "checkout": "ff24c221fa0a42b68e61f4ed1e803646",
