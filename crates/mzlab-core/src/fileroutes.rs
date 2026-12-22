@@ -136,6 +136,7 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
     }
     crate::sortc::slice_ord(&mut levels);
     let n = scans.len();
+    let ei_filter = scans.iter().any(|s| crate::ei::in_filter(&s.filter));
     let filters = routes.filters()?;
     let filters = filters
         .strip_prefix("{\"filters\":")
@@ -197,6 +198,9 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
                 .raw("]");
         }
         o.raw("}");
+    }
+    if ei_filter || crate::ei::in_components(&md.components) {
+        o.raw(",\"ei\":true");
     }
     o.raw("}");
     Ok(o.0)
