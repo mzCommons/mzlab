@@ -14,14 +14,15 @@ use mzlab_core::flow::{Plan, Room, Run};
 use mzlab_core::step::Step;
 
 use super::flow_facts as facts;
+use super::flow_tp_args as tp_args;
 use crate::flow_json::Style;
 use crate::flow_out::limit::{self, Limit};
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
-usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--workers N] [--budget-mb N]
-                            [--max-runtime TIME] [--fresh] [--dry-run] [--json]
+usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE] [--workers N]
+                            [--budget-mb N] [--max-runtime TIME] [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
   --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
@@ -29,6 +30,8 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --preset P       auto (default), q1, mrm, hrms or dia
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
+  --tp MOLECULE    also search the transformation products of one molecule, as `flow auto --tp` plans it (with --tp-adduct A, --tp-max N, --tp-confirmed); each group
+                   gets `parent.json` next to `samples.json`; the groups of a molecule that is not usable run without TP and the exit code is 5
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
   --max-runtime T  stop starting jobs after T (90s, 20m, 2h) in the whole batch: the groups and files not reached are `not processed`; exit 9
@@ -40,7 +43,7 @@ A file whose job fails (an unreadable or corrupt file) is named with its step an
 the table of the other files. Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
 are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns. Cancel is --max-runtime or Ctrl-C: the jobs that
 run finish, no new one starts, the memory is freed and the next run resumes.
-exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 6 cannot write, 9 time limit";
+exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 5 the molecule of --tp is ambiguous, unknown or impossible, 6 cannot write, 9 time limit";
 
 struct Args {
     files: Vec<PathBuf>,
@@ -106,6 +109,11 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
                 );
             }
             "--max-runtime" => a.max_runtime = Some(limit::parse(&value("a time as 90s, 20m")?)?),
+            f if f.starts_with("--tp") => {
+                let word = || it.next().ok_or(format!("{f} needs a value"));
+                tp_args::flag(&mut a.opts, f, word)
+                    .unwrap_or_else(|| Err(format!("unknown option {f}")))?;
+            }
             s if s.starts_with('-') => return Err(format!("unknown option {s}")),
             _ => a.files.push(PathBuf::from(x)),
         }
@@ -157,12 +165,21 @@ fn ready_plan(
     ctx: &Ctx,
     reg: &[Step],
     g: &Group,
+    parent: Option<String>,
     dir: &Path,
 ) -> Result<(Plan, Plan, HashMap<String, PathBuf>), String> {
     std::fs::create_dir_all(dir)
         .and_then(|_| std::fs::write(dir.join("samples.json"), &g.samples_json))
+        .and_then(|_| {
+            parent
+                .as_ref()
+                .map_or(Ok(()), |t| std::fs::write(dir.join("parent.json"), t))
+        })
         .map_err(|_| "err.cli.out".to_string())?;
-    let found = ctx.found(dir, &g.files);
+    let mut found = ctx.found(dir, &g.files);
+    if parent.is_some() {
+        found.insert("parent.json".into(), dir.join("parent.json"));
+    }
     let mut plan = g.plan.clone();
     crate::flow_run::fill_inputs(&mut plan, |n| found[n].clone()).map_err(|e| e.key.to_string())?;
     match crate::flow_run::prepare(plan.clone(), reg) {
@@ -216,10 +233,11 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
     }
     while let Some(g) = batch.now(k).cloned() {
         let dir = ctx.out.join(&g.id);
-        let (plan, ready, found) = match ready_plan(ctx, batch.registry(), &g, &dir) {
-            Ok(r) => r,
-            Err(key) => return batch.refuse(k, true, &key),
-        };
+        let (plan, ready, found) =
+            match ready_plan(ctx, batch.registry(), &g, batch.parent_file(k), &dir) {
+                Ok(r) => r,
+                Err(key) => return batch.refuse(k, true, &key),
+            };
         let workers = ctx.a.workers.min(g.files.len().max(1) * plan.steps.len());
         let opts = (fresh, ctx.a.budget_mb, Style::default(), ctx.limit());
         let out = dir.join("run");
@@ -255,6 +273,9 @@ pub(super) fn run(args: Vec<String>) -> Outcome {
 /// The batch for files whose facts are known (`unreadable`: the files `file info` could not read, left out with the reason).
 fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> Outcome {
     let mut opts = a.opts.clone();
+    if let Err(o) = tp_args::resolve(&mut opts) {
+        return o;
+    }
     let mut libs = Vec::new();
     for l in &a.libs {
         match facts::library_of(l) {
