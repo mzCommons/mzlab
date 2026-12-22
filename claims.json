@@ -221,6 +221,7 @@
   },
   "METHOD-LIST-RACE": {
     "branch": "claude/async-lost-updates",
+    "checkout": "04b64af457dc4d6a8b8a8576811fdb0b",
     "created": 1797911120,
     "expires": 1797939920,
     "lease": 28800,
