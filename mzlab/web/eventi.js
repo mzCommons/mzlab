@@ -574,7 +574,6 @@ Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => 
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = closeAllPanels;
-Q("#addf").onclick = async () => { if (!S.sess) { Q("#drop").click(); return; } STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
 let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 
