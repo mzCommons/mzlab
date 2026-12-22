@@ -33,6 +33,7 @@ fn file(name: &str, acquisition: &str) -> Facts {
         windows_ok: false,
         samples: 1,
         sample: String::new(),
+        functions: String::new(),
     }
 }
 

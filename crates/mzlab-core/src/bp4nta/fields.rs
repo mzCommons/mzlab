@@ -1,8 +1,6 @@
 //! How each field of the sheet is filled from an `mzrun/2` record and the PFAS levels: one small function per field the record can answer; a field
 //! without one, or whose function finds nothing, stays missing unless a note fills it.
 
-use std::collections::BTreeMap;
-
 use super::pfas_level::Levels;
 use super::table::{ANNOT_PREFIX, ANNOT_RESOURCES, FIELDS, STAT_STEPS};
 use crate::json::Value;
@@ -38,9 +36,12 @@ fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
 
 /// `a 2, b 1` from counts in key order.
 fn counts<'a>(it: impl Iterator<Item = &'a str>) -> String {
-    let mut m: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut m: Vec<(&str, usize)> = Vec::new();
     for k in it {
-        *m.entry(k).or_default() += 1;
+        match m.binary_search_by(|e| e.0.cmp(k)) {
+            Ok(i) => m[i].1 += 1,
+            Err(i) => m.insert(i, (k, 1)),
+        }
     }
     m.iter()
         .map(|(k, n)| format!("{k} {n}"))
