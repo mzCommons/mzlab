@@ -102,8 +102,8 @@ try:
               CanvasRenderingContext2D.prototype.fillText = function(text,x,y,...rest) {
                 if (this.canvas.id === "idn-mir") {
                   const w = this.measureText(text).width;
-                  if (text === "experimental") window.__experimental = [x+w,y];
-                  if (text.includes("shared peak")) window.__shared = [x-w,y];
+                  if (text === "experimental") this.canvas.__experimental = [x+w,y];
+                  if (text.includes("shared peak")) this.canvas.__shared = [x-w,y];
                 }
                 return paint.call(this,text,x,y,...rest);
               };
@@ -115,21 +115,23 @@ try:
                     pg.evaluate("BARRA.setTab('idn')")
                     pg.wait_for_selector("#idn-go", timeout=5000)
                     pg.evaluate("""async () => {
-                      window.__experimental = window.__shared = null;
                       await IDP.render(document.querySelector('#hri-body'), {level:2}, () => false);
                     }""")
-                    pg.wait_for_function("window.__experimental && window.__shared", timeout=5000)
-                    state = pg.evaluate("""() => {
-                      const box = document.querySelector('#idn-res .idn-sc'), cell = box.querySelector('tbody td:last-child');
+                    # A resize can replace the panel after the mirror paints. Read one live render.
+                    state = pg.wait_for_function("""() => {
+                      const box = document.querySelector('#idn-res .idn-sc'), cell = box?.querySelector('tbody td:last-child');
+                      const cv = document.querySelector('#idn-mir'), sub = box?.querySelector('.sub');
+                      const header = document.querySelector('#idn-mirh');
+                      if (!cell || !sub || !header || !cv?.__experimental || !cv.__shared) return false;
                       return [box.clientWidth, box.scrollWidth, cell.innerText, cell.getBoundingClientRect().right,
-                        box.getBoundingClientRect().right, window.__experimental, window.__shared];
-                    }""")
-                    client, total, count, right, edge, exp, shared = state
+                        box.getBoundingClientRect().right, cv.__experimental, cv.__shared, sub.innerText, header.innerText, sub.title];
+                    }""", timeout=5000)
+                    client, total, count, right, edge, exp, shared, label, heading, title = state
                     assert client > 0 and total <= client + 1 and right <= edge + 1 and count == "4/4", state
                     assert abs(exp[1]-shared[1]) >= 14 or exp[0] < shared[0], state
-                    for selector in ["#idn-res .sub", "#idn-mirh"]:
-                        assert "Synthetic ESI+ library" in pg.inner_text(selector), body()
-                    assert "pos.msp" in pg.get_attribute("#idn-res .sub", "title")
+                    for text in (label, heading):
+                        assert "Synthetic ESI+ library" in text, state
+                    assert "pos.msp" in title, state
             finally:
                 pg.evaluate("window.__restorePanel()")
                 pg.set_viewport_size({"width":1500, "height":1500})
@@ -213,8 +215,13 @@ try:
             ids = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].filter(c => c.getAttribute('aria-label') === 'twin').map(c => c.dataset.id)")
             assert len(ids) == 2 and ids[0] != ids[1], ids
             pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (c.checked !== (c.getAttribute('aria-label') === 'twin')) c.click(); })")
-            pg.fill("#idn-chrom", "c18 TWIN 18 min"); pg.evaluate("document.querySelector('#idn-chrom').dispatchEvent(new Event('change'))")
-            pg.click("#idn-go"); pg.wait_for_function("document.querySelectorAll('#idn-res tbody tr').length >= 1 && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            # Changing chromatography already starts a search. Commit on the same input before the panel can redraw.
+            pg.evaluate("""() => {
+                const ch = document.querySelector('#idn-chrom');
+                ch.value = 'c18 TWIN 18 min';
+                ch.dispatchEvent(new Event('change'));
+            }""")
+            pg.wait_for_function("document.querySelector('#idn-res[aria-busy=false] tbody')?.innerText.includes('Entry T')", timeout=20000)
             if pg.locator("#idn-fold[aria-expanded=false]").count(): pg.click("#idn-fold")
             pg.wait_for_selector("#hri-body input[data-id]", timeout=5000)
             tips = lambda: {c[0]: c[1] for c in pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].filter(c => c.getAttribute('aria-label') === 'twin').map(c => [c.dataset.id, c.title])")}
