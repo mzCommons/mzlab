@@ -209,8 +209,35 @@ fn series_of(grp: &[usize], rows: &[KmdRow], u: &Unit, n: usize, min: usize) -> 
     })
 }
 
-/// KMD windows over the ions sorted by KMD: a window starts at the lowest free KMD and takes every ion within 2 x tolerance;
-/// each remainder class of the window that has enough distinct nominal masses is one series, in ascending remainder.
+/// The windows of one remainder class (`cls` sorted by KMD) that are a series: a window starts at the lowest free KMD and takes every ion within
+/// 2 x tolerance (given with each series); without enough distinct nominal masses it starts again one ion later.
+fn windows_of(
+    cls: &[usize],
+    rows: &[KmdRow],
+    u: &Unit,
+    width: f64,
+    min: usize,
+) -> Vec<(f64, Series)> {
+    let mut out = Vec::new();
+    let mut s = 0;
+    while s < cls.len() {
+        let mut e = s;
+        while e + 1 < cls.len() && rows[cls[e + 1]].kmd - rows[cls[s]].kmd <= width {
+            e += 1;
+        }
+        match series_of(&cls[s..=e], rows, u, 0, min) {
+            Some(ser) => {
+                out.push((rows[cls[s]].kmd, ser));
+                s = e + 1;
+            }
+            None => s += 1,
+        }
+    }
+    out
+}
+
+/// The series of the ions: one remainder class (nominal Kendrick mass modulo the unit's nominal mass) at a time, so the steps of a series are whole
+/// units and the window of one class never cuts or skips the ions of another. Numbered by their lowest KMD, then by remainder.
 pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
     let u = unit_by_id(o.unit);
     let tol = o.tol_mda.max(0.0) / 1000.0;
@@ -233,33 +260,23 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
         .collect();
     let mut order: Vec<usize> = (0..rows.len()).collect();
     crate::sortc::by(&mut order, |&a, &b| rows[a].kmd.total_cmp(&rows[b].kmd));
+    let mut found: Vec<(f64, Series)> = Vec::new();
+    for c in 0..u.nominal as usize {
+        let cls: Vec<usize> = order
+            .iter()
+            .copied()
+            .filter(|&k| rows[k].nkm.rem_euclid(u.nominal) as usize == c)
+            .collect();
+        found.extend(windows_of(&cls, &rows, &u, 2.0 * tol, o.min_members));
+    }
+    crate::sortc::slice_by(&mut found, |a, b| a.0.total_cmp(&b.0));
     let mut series: Vec<Series> = Vec::new();
-    let mut s = 0;
-    while s < order.len() {
-        let mut e = s;
-        while e + 1 < order.len() && rows[order[e + 1]].kmd - rows[order[s]].kmd <= 2.0 * tol {
-            e += 1;
+    for (k, (_, mut ser)) in found.into_iter().enumerate() {
+        ser.n = k + 1;
+        for r in rows.iter_mut().filter(|r| ser.members.contains(&r.i)) {
+            r.series = Some(ser.n);
         }
-        // One remainder class (nominal Kendrick mass modulo the unit's nominal mass) per series: its steps are whole units.
-        let mut found = false;
-        for c in 0..u.nominal as usize {
-            let cls: Vec<usize> = order[s..=e]
-                .iter()
-                .copied()
-                .filter(|&k| rows[k].nkm.rem_euclid(u.nominal) as usize == c)
-                .collect();
-            if cls.is_empty() {
-                continue;
-            }
-            if let Some(ser) = series_of(&cls, &rows, &u, series.len() + 1, o.min_members) {
-                for r in rows.iter_mut().filter(|r| ser.members.contains(&r.i)) {
-                    r.series = Some(ser.n);
-                }
-                series.push(ser);
-                found = true;
-            }
-        }
-        s = if found { e + 1 } else { s + 1 };
+        series.push(ser);
     }
     KmdOut {
         unit: u,
