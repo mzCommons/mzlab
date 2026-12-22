@@ -139,7 +139,7 @@ I18N.add("en", {
   "flow.page.last": "Last results",
   "flow.page.last.tip": "Show the results of the last run in this browser",
   "flow.package.save": "Save result",
-  "flow.package.save.tip": "One file: table, names, settings, run record. Open it here, in the app or with mzlab-cli. No raw files.",
+  "flow.package.save.tip": "One file: table, names, settings, run record. No raw files. Opens here and in the app.",
   "flow.package.saving": "Saving…",
   "flow.package.opening": "Opening the result…",
   "flow.package.failed": "The part of Flow that saves and opens results could not load. Reload the page and try again.",
