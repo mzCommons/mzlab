@@ -83,6 +83,15 @@ const LISTE = (() => {
     if (!r.ok) throw new Error(j.error || r.statusText);
     return j.hits.map((/** @type {Bag} */ h) => ({ ...f.items[h.i], diffDa: h.diff, err: h.err }));
   }
+  /** What the filter field holds, as the reader says (read/1): an m/z, with its own tolerance when one is typed («305.12 5 ppm», else the choice of the Adducts & losses panel), or a text to look for. */
+  async function filterOf(/** @type {string} */ q) {
+    const text = q.trim(), o = CALCQUI.opts(await CALCQUI.read(q, 0)), as = { mz: NaN, txt: text.toLowerCase(), byDa: o.unit === "da", tol: o.tol };
+    if (!text) return as;
+    const a = await fetch("api/read", { method: "POST", body: JSON.stringify({ text, want: ["number", "mz"] }) }).then(r => r.json()).catch(() => ({}));
+    const r = (a.readings || [])[0], mz = r ? r.mz ?? r.value : NaN;
+    if (!(mz > 0)) return as;
+    return r.tol ? { mz, txt: "", byDa: r.tol.unit !== "ppm", tol: r.tol.unit === "mda" ? r.tol.value / 1000 : r.tol.value } : { ...as, mz, txt: "" };
+  }
   // Nominal search at unit resolution (default ±0.5 Da, ordered by proximity |Δ m/z|)
   function findNominal(/** @type {Bag} */ idx, /** @type {string | number | null | undefined} */ pol, /** @type {number} */ mz, tolDaVal = 0.5) {
     return find(idx, pol, mz, tolDaVal, true);
@@ -717,13 +726,10 @@ const LISTE = (() => {
         return;
       }
 
-      // one field: a plain number (comma or dot) ranks by m/z, anything else filters by name, formula, class or source
-      const qRaw = state.q.trim();
-      const hasMz = /^\d+(?:[.,]\d*)?$|^[.,]\d+$/.test(qRaw) && numIt(qRaw) > 0;
-      const qMz = hasMz ? numIt(qRaw) : NaN;
-      const qTxt = hasMz ? "" : qRaw.toLowerCase();
+      // one field: an m/z ranks by distance, anything else filters by name, formula, class or source
+      const { mz: qMz, txt: qTxt, byDa, tol: tolVal } = await filterOf(state.q), hasMz = qMz > 0;
+      if (mine !== renderSeq) return;         // a newer text was typed while Rust read this one
       const compact = state.mode === "da";
-      const o = CALCQUI.opts(await CALCQUI.read(state.q, 0)), byDa = o.unit === "da", tolVal = o.tol;     // the choice of the Adducts & losses panel: Da or ppm
 
       /** @type {Bag[]} */ let items = [];
       if (hasMz) {

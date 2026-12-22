@@ -14,7 +14,7 @@ import { flagsRequest, flagsHtml } from "./ident-flags.js";
 import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
-const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, key: string, auto: boolean, msg: string, busy: boolean, seq: number, wait: (() => void) | null, ign: Ign | null, open: boolean, chrom: string, loss: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, seq: 0, wait: null, ign: null, open: false, chrom: "", loss: false });
+const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, cat?: boolean, key: string, auto: boolean, msg: string, busy: boolean, seq: number, wait: (() => void) | null, ign: Ign | null, open: boolean, chrom: string, loss: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, seq: 0, wait: null, ign: null, open: false, chrom: "", loss: false });
 /** The search mode of the tab: `exact` (identity, ranked by entropy) or `analog` (shifted spectra, ranked by the modified cosine, the shift named). */
 const MODE = { v: /** @type {"exact" | "analog"} */ ("exact") };
 /** The engine's checks of the spectrum (purity chip, as HTML) and of the candidates' formulas (the row and the items asked), set after the answers arrive. */
@@ -222,13 +222,13 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); }); wireModes(b, q, draw, run);
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
     const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
-    const setPop = (/** @type {boolean} */ o) => { S.pop = o; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
+    const setPop = (/** @type {boolean} */ o) => { S.pop = o; if (!o) S.cat = false; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
     add.onclick = () => setPop(pop.hidden);
     pop.onkeydown = e => { if (e.key === "Escape" && !pop.hidden && !(/** @type {HTMLElement} */ (e.target)).closest(".cat-box")) { setPop(false); add.focus(); e.stopPropagation(); } };
     const fin = /** @type {HTMLInputElement} */ (b.querySelector("#idn-fin")), din = /** @type {HTMLInputElement} */ (b.querySelector("#idn-din"));
     /** @type {HTMLElement} */ (b.querySelector("#idn-file")).onclick = () => { setPop(false); fin.click(); }; /** @type {HTMLElement} */ (b.querySelector("#idn-dir")).onclick = () => { setPop(false); din.click(); };
     fin.onchange = () => { load([...(fin.files || [])]); fin.value = ""; }; din.onchange = () => { load([...(din.files || [])]); din.value = ""; };
-    catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")));
+    catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")), S);
     b.querySelectorAll("#idn-res tbody tr[data-i]").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
     drawMirror(b, q, prof, LIBS, camp ? null : sp); wireMute(b, q, () => run(false)); wireCompare(b, () => run(false)); wireAssign(b, S.res, S.pick, draw, camp, q, mutedList());

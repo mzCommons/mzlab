@@ -11,6 +11,16 @@
       "request": "{\"hr\":true,\"text\":\"305,12\"}"
     },
     {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":305},{\"kind\":\"mz\",\"score\":60,\"mz\":305},{\"kind\":\"rt\",\"score\":30,\"rt\":305}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305.\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\".5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":0.5},{\"kind\":\"rt\",\"score\":30,\"rt\":0.5}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\".5\"}"
+    },
+    {
       "answer": "{\"schema\":\"read/1\",\"text\":\"0.5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":0.5},{\"kind\":\"rt\",\"score\":30,\"rt\":0.5}],\"not_wanted\":[]}",
       "error": null,
       "request": "{\"hr\":true,\"text\":\"0.5\"}"
