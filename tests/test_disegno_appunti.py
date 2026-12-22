@@ -22,7 +22,7 @@ for (const [slowPlain, slowAll] of [[0, 30], [30, 0]]) {
   const system = [];
   const w = { ClipboardItem: Item, Blob, addEventListener() {}, navigator: { clipboard: { async write(items) { system.push(items); } } },
     Response: class { constructor(b) { this.b = b; } async text() { await later(slowAll); return this.b.text(); } } };
-  const S = { clip: null, stamp: 0, lastWrite: 0, feeding: false, holdClick: 0 };
+  const S = { clip: null, stamp: 0, begun: 0, lastWrite: 0, feeding: false, holdClick: 0 };
   capture(w, S);
   const item = new w.ClipboardItem({ "text/plain": new Blob(["mol"]), "web chemical/x-indigo-ket": new Blob(["ket"]) });
   await w.navigator.clipboard.write([item]);
@@ -47,7 +47,7 @@ const later = ms => new Promise(r => setTimeout(r, ms));
 class Item { constructor(data) { this.data = data; this.presentationStyle = "unspecified"; } get types() { return Object.keys(this.data); } async getType(t) { return this.data[t]; } }
 const system = [];
 const w = { ClipboardItem: Item, Blob, Response, addEventListener() {}, navigator: { clipboard: { async read() { return []; }, async writeText(s) { system.push(s); } } } };
-const S = { clip: null, stamp: 0, lastWrite: 0, feeding: false, holdClick: 0 };
+const S = { clip: null, stamp: 0, begun: 0, lastWrite: 0, feeding: false, holdClick: 0 };
 capture(w, S);
 const all = { "text/plain": "mol", "web chemical/x-indigo-ket": "ket" };
 const item = new w.ClipboardItem(Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Promise.resolve(new Blob([v]))])));
@@ -56,6 +56,14 @@ await w.navigator.clipboard.writeText("mol");
 await later(60);
 assert.deepEqual(S.clip, all);
 assert.deepEqual(system, ["mol"]);
+// two copies: the first is read last, and does not come back
+const slow = (v, ms) => later(ms).then(() => new Blob([v]));
+new w.ClipboardItem({ "text/plain": slow("first", 0), "web chemical/x-indigo-ket": slow("first ket", 40) });
+await w.navigator.clipboard.writeText("first");
+new w.ClipboardItem({ "text/plain": slow("second", 0), "web chemical/x-indigo-ket": slow("second ket", 5) });
+await w.navigator.clipboard.writeText("second");
+await later(90);
+assert.deepEqual(S.clip, { "text/plain": "second", "web chemical/x-indigo-ket": "second ket" });
 // our own paste builds an item too: it is not a new copy
 const n = S.stamp; S.feeding = true;
 assert.equal((await w.navigator.clipboard.read()).length, 1);
