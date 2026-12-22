@@ -16,7 +16,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::{self, ScanTable, Stats};
 use mzlab_core::{budget_auto, upload, Error};
 
-use crate::idx_progress::{Board, Tally, READ, SCAN};
+use crate::idx_progress::{Board, Rounds, Tally, READ, SCAN};
 use crate::mapped::Mapped;
 use crate::rpc::MapAt;
 
@@ -302,13 +302,19 @@ impl IdxBuilder {
             let read_back = match table {
                 Some(_) => None,
                 None => Some(upload::prepare_parallelo(
-                    &mut Tally::new(Fermabile::new(MapAt(map.clone()), stop), p, SCAN, size),
-                    // the hashing thread reads the file in order (`in_order`): the system reads ahead of it for the map too
-                    Fermabile::new(
-                        crate::in_order::FileAt::open(source)
-                            .map_err(|e| io_error(&e))?
-                            .0,
-                        stop,
+                    &mut Fermabile::new(MapAt(map.clone()), stop),
+                    // the hashing thread reads the file in order (`in_order`): the system reads ahead of it for the map too. The progress is its own: the
+                    // table reads the list of offsets at the end of the file first and is done long before
+                    Tally::new(
+                        Fermabile::new(
+                            crate::in_order::FileAt::open(source)
+                                .map_err(|e| io_error(&e))?
+                                .0,
+                            stop,
+                        ),
+                        p,
+                        SCAN,
+                        size,
                     ),
                     size,
                     name,
@@ -336,7 +342,7 @@ impl IdxBuilder {
                 ),
                 out,
                 budget_auto::native_index_budget(),
-                Some(spill),
+                Some(&mut Rounds::new(spill, p)),
             );
             map.check()?; // an index built from a file that shrank meanwhile is thrown away
             built
