@@ -167,8 +167,11 @@ fn hash_file(p: &Path, sha1: bool) -> Result<(u64, String)> {
     #[cfg(test)]
     READS.lock().unwrap().push(p.to_path_buf());
     let before = stamp(p);
-    let (bytes, sha256, sha1) =
-        hash_read_with(&mut File::open(p).map_err(io)?, sha1).map_err(io)?;
+    let (bytes, sha256, sha1) = hash_read_with(
+        &mut crate::idx_wait::checked(File::open(p).map_err(io)?, p),
+        sha1,
+    )
+    .map_err(io)?;
     if let (Some((len, time)), Ok(mut seen)) = (before.filter(|s| s.0 == bytes), BOTH.lock()) {
         // a SHA-1 taken by an earlier read of the same file stays
         let same = |e: &Hashed<Pair>| e.len == len && e.time == time && e.sha.0 == sha256;

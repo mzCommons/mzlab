@@ -21,6 +21,7 @@ const ANALYST: [&str; KINDS.len()] = [
     "EMS",
     "Q1 MS",
     "MS3",
+    "Lock mass",
 ];
 
 /// A Thermo stage word after the scan type: `ms`, `ms2`.., `msx`, `pr`, `cnl`, `cng` (Thermo writes them lower case).

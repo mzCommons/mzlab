@@ -1,0 +1,10 @@
+{
+  "bn.idn.at.count": "Libraries tab, block «Atoms behind the matched peaks» under the structure. {n} = matched peaks with at least one possible piece, {of} = peaks shown.",
+  "bn.idn.at.more": "Libraries tab, block «Atoms behind the matched peaks» under the structure. {n} = matched peaks left out because they are the weakest.",
+  "bn.idn.at.pkTip": "Libraries tab, block «Atoms behind the matched peaks» under the structure. Tooltip of the button of a peak. {lib} = its library m/z, {n} = number of possible pieces.",
+  "bn.idn.at.pkShTip": "Libraries tab, block «Atoms behind the matched peaks» under the structure. Same tooltip for a peak matched after the shift of an analog.",
+  "bn.idn.at.regSay": "Libraries tab, block «Atoms behind the matched peaks» under the structure. Said when the button «Where it may differ» is on. {n} = marked atoms, {m} = atoms the peaks do not decide.",
+  "bn.idn.at.piece": "Libraries tab, block «Atoms behind the matched peaks» under the structure. The piece shown: {f} = formula and ion form, {n} = heavy atoms, {ppm} = signed mass error.",
+  "bn.idn.at.whole": "Libraries tab, block «Atoms behind the matched peaks» under the structure. Same, when the peak is the uncut molecule.",
+  "bn.idn.at.next": "Libraries tab, block «Atoms behind the matched peaks» under the structure. Button to the next explanation of the same peak: {i} = the one shown, {n} = how many."
+}
