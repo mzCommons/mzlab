@@ -201,3 +201,15 @@ fn an_option_where_a_subcommand_goes_names_the_subcommands() {
     assert_eq!(o.code, 2);
     assert_eq!(param(&doc(&o), "message"), "no command before --json");
 }
+
+#[test]
+fn a_photo_is_not_asked_for_as_a_file_to_publish() {
+    let hint = |name: &str| {
+        let e = mzlab_core::Error::new("err.file.notAccepted").with("name", name);
+        crate::Outcome::fail_error(&e).error.unwrap().hint
+    };
+    assert_eq!(hint("photo.JPG"), "");
+    assert_eq!(hint("list.xlsx"), "");
+    assert!(hint("run.xyz").contains("file-offer"));
+    assert!(hint("noextension").contains("file-offer"));
+}

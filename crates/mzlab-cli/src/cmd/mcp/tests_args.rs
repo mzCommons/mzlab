@@ -202,10 +202,13 @@ fn the_catalog_names_every_command_also_when_it_outgrows_the_cap() {
             "{} bytes, {n} commands",
             now.len()
         );
-        // the same catalog, 3 KB longer than it is today
+        // the whole catalog of the CLI, 3 KB longer than it is today (the answer above is already shortened when the catalog is over the cap)
+        let whole = crate::execute(&["commands".to_string(), "--json".to_string()]).stdout;
+        let whole = String::from_utf8(whole).unwrap();
+        let whole = whole.trim_end();
         let longer = format!(
             "{},\"padding\":\"{}\"}}",
-            &now[..now.len() - 1],
+            &whole[..whole.len() - 1],
             "x".repeat(3000)
         );
         assert!(longer.len() > SUMMARY_CAP);
@@ -213,5 +216,13 @@ fn the_catalog_names_every_command_also_when_it_outgrows_the_cap() {
         assert_eq!(rows(&t), n);
         assert!(t.len() <= SUMMARY_CAP, "{} bytes", t.len());
         assert!(t.contains("flag_help is left out"));
+        // only the help of the flags is gone: every other member is the one of the whole catalog, and `part` says how to get the help
+        let json = |x: &str| match serde_json::from_str(x).unwrap() {
+            serde_json::Value::Object(m) => m,
+            v => panic!("not an object: {v}"),
+        };
+        let (mut want, mut got) = (json(&longer), json(&t));
+        assert!(want.remove("flag_help").is_some() && got.remove("part").is_some());
+        assert_eq!(got, want);
     }
 }

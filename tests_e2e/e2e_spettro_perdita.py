@@ -57,6 +57,21 @@ try:
             assert pg.evaluate(f"{S1}.meas.list.length") == 1, "the second Enter ends it"
             hold(pg, 400); ready(pg); assert pg.evaluate(f"[{S1}.si, {S1}.meas.list.length]") == [scan, 1], "the arrows walk the peaks: the scan stays, so the measure stays"
         step("Enter on the focused peak is the click of the ruler", key)
+        def once():
+            state = lambda: pg.evaluate(f"[{S1}.si, {S1}._pk ? {S1}._pk.m : null]")
+            def press(key):
+                a = state(); pg.keyboard.press(key); ready(pg); b = state(); return b[0] != a[0], b[1] != a[1]          # (the scan changed, the peak changed)
+            pg.evaluate(f"{S1}.meas = null; {S1}.rul = false; draw({S1})"); ready(pg)
+            box = pg.evaluate(f"(() => {{ const r = {S1}.cv.getBoundingClientRect(); return [r.left + r.width * 0.6, r.top + 25] }})()")
+            pg.mouse.click(*box); ready(pg); pg.mouse.move(5, 5); assert pg.evaluate(f"document.activeElement === {S1}.cv")
+            assert [press("ArrowRight"), press("ArrowRight"), press("ArrowLeft"), press("Shift+ArrowRight")] == [(True, False)] * 4, "after a click ← → change the scan only"
+            assert [press("ArrowUp"), press("ArrowRight"), press("ArrowLeft")] == [(False, True)] * 3, "↑ takes a peak, then ← → walk the peaks only"
+            pg.keyboard.press("Escape"); assert press("ArrowRight") == (True, False), "Esc gives the arrows back to the scan"
+            pg.evaluate(f"{S1}.cv.blur()"); pg.keyboard.press("Tab"); pg.evaluate(f"{S1}.cv.focus()")
+            assert [press("ArrowRight"), press("ArrowRight"), press("ArrowLeft")] == [(False, True)] * 3, "reached with Tab ← → walk the peaks only"
+            cur = pg.evaluate(f"{S1}.si"); pg.keyboard.press("Space"); hold(pg, 400); assert pg.evaluate("!PLAY.p") and pg.evaluate(f"{S1}.si") == cur, "Space on a peak does not start the scan walk"
+            pg.keyboard.press("Space"); pg.keyboard.press("Escape")
+        step("an arrow key on the spectrum does one thing: the scan after a click, the peak after Tab, ↑ or ↓", once)
         def related():
             m = pg.evaluate(f"{S1}._a.data[0].d.mz[0]")
             assert not any("Related ions" in o for o in pg.evaluate(f"measMenu({S1}, {m}).map(o => o.label)")) or pg.evaluate(f"!!{S1}.rul||!!{S1}.meas"), "the menu row only with the ruler on"

@@ -23,6 +23,8 @@ pub struct Raw {
     pub layout: Layout,
     /// Error-log entries declared in the run header, whatever the file holds.
     pub error_entries: u32,
+    /// Entries written in the error log (minutes, text), after the run; `error_entries` is then their count.
+    pub errors: Vec<(f32, String)>,
     /// Scan-event count written at the scan-trailer address.
     pub events: u32,
     /// Controllers after the MS one, appended after the run: `true` a sound analog channel (`Analog <k>`, unit `bar`, one value per scan), `false` a
@@ -50,6 +52,7 @@ impl Raw {
             peaks: 3,
             layout: Layout::DataFirst,
             error_entries: 0,
+            errors: Vec::new(),
             events: 0,
             analog: Vec::new(),
             stray_first: false,
@@ -115,8 +118,27 @@ impl Raw {
         }
         assert_eq!(out.len() as u32, run_len);
         out.extend(blocks);
+        self.write_errors(&mut out, rh_addr as usize);
         seal(&mut out, self.checksum);
         out
+    }
+}
+
+impl Raw {
+    /// Appends the error log and writes its count and address in the run header at `rh`.
+    fn write_errors(&self, out: &mut Vec<u8>, rh: usize) {
+        if self.errors.is_empty() {
+            return;
+        }
+        let (n, at) = (self.errors.len() as u32, out.len() as u32);
+        out[rh + 20..rh + 24].copy_from_slice(&n.to_le_bytes());
+        out[rh + 40..rh + 44].copy_from_slice(&at.to_le_bytes());
+        out.extend(n.to_le_bytes());
+        for (t, text) in &self.errors {
+            out.extend(t.to_le_bytes());
+            out.extend(u32s(&[text.encode_utf16().count() as u32]));
+            out.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        }
     }
 }
 

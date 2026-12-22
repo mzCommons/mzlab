@@ -58,7 +58,7 @@ try:
                         pg.set_viewport_size({"width": viewport["height"], "height": viewport["width"]})
                         pg.wait_for_selector("#rotate-phone", state="hidden")
                         pg.wait_for_selector('#nav button[data-v="data"]', state="visible")
-                    views = pg.evaluate("[...document.querySelectorAll('#nav button')].filter(b => b.offsetParent).map(b => b.dataset.v)")
+                    views = pg.evaluate("[...document.querySelectorAll('#nav button[data-v]')].filter(b => b.offsetParent).map(b => b.dataset.v)")
                     for v in views:
                         pg.click(f'#nav button[data-v="{v}"]'); frames(pg, 3)
                     late, bad = pg.evaluate("[...I18N.late]"), pg.evaluate(STATIC)

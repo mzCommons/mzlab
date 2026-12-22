@@ -44,7 +44,7 @@ try:
             """the hint "choose a peak" shows and hides many times on one panel while the user walks the scans"""
             out = pg.evaluate("""async () => { const m = await import(new URL('static/empty-hint.js', document.baseURI)), p = E.panels.find(q => q.type === 'spec'), s = p._ac.signal; let n = 0;
               const add = s.addEventListener, rem = s.removeEventListener; s.addEventListener = function (...a) { n++; return add.apply(this, a); }; s.removeEventListener = function (...a) { n--; return rem.apply(this, a); };
-              try { for (let i = 0; i < 5; i++) { m.sync(p, { id: 'x' + i, text: 'invented', title: 'invented' }); m.clear(p); } return n; } finally { delete s.addEventListener; delete s.removeEventListener; } }""")
+              try { for (let i = 0; i < 5; i++) { m.sync(p, { key: 'empty.note', alt: 'invented' }); m.clear(p); } return n; } finally { delete s.addEventListener; delete s.removeEventListener; } }""")
             assert out == 0, f"{out} listeners stay on the panel after its hints have gone"
         def chain():
             """a closed panel leads to no other panel: its mate, its chips and the last active panel of the tab are let go"""

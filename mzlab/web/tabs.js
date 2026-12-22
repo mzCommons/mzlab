@@ -8,9 +8,20 @@ const firstTab = () => (ESP.ids.find((/** @type {string} */ t) => tabFiles(t).le
 const pickTab = (/** @type {string | null | undefined} */ want) => (want && tabFiles(want).length ? want : firstTab());
 E.curBy = {};
 
-// the page goes to the first panel of an experiment type
+// the page goes to the first panel of an experiment type. A panel that is still being drawn makes the page longer, or another layout ends the smooth scroll half-way: for 3 s the page goes on
+// to the block, unless the user moves or presses something
 function scrollToBlock(/** @type {string} */ t) {
-  setTimeout(() => { const f = E.panels.filter((/** @type {Pannello} */ q) => q.tab === t && q.el).sort((/** @type {Pannello} */ u, /** @type {Pannello} */ v) => u.y - v.y)[0]; if (f) f.el.scrollIntoView({ block: "start", behavior: FRAME.behavior() }); }, 500);
+  const user = new AbortController(), end = performance.now() + 3500;
+  for (const n of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(n, () => user.abort(), { signal: user.signal, passive: true, capture: true });
+  let last = -1, left = 3;
+  const go = () => {
+    const f = E.panels.filter((/** @type {Pannello} */ q) => q.tab === t && q.el).sort((/** @type {Pannello} */ u, /** @type {Pannello} */ v) => u.y - v.y)[0];
+    if (user.signal.aborted || E.tab !== t || !f || performance.now() > end) { user.abort(); return; }
+    const room = document.documentElement.scrollHeight - innerHeight - scrollY, top = f.el.getBoundingClientRect().top;
+    if (last < 0 || scrollY === last && (top < 0 ? top < -5 : top > innerHeight / 4 && room > 8) && left-- > 0) f.el.scrollIntoView({ block: "start", behavior: FRAME.behavior() });
+    last = scrollY; setTimeout(go, 200);
+  };
+  setTimeout(go, 500);
 }
 
 /** @param {string} t @param {boolean} [quiet] @param {string} [motivo] */
