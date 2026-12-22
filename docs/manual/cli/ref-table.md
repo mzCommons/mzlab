@@ -197,6 +197,8 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--date` | string | date to record |
 | `--decisions` | path | feature-decisions/1 |
 | `--identities` | path | identities JSON |
+| `--annot` | path | annot.level output |
+| `--hits` | path | library hits |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
 | `--dry-run` | bool | check only |

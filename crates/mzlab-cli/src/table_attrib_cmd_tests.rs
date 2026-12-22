@@ -106,3 +106,35 @@ fn a_dry_run_writes_nothing_and_errors_have_their_exit_codes() {
     assert_eq!(run(&[t, "--decide", "99999", "--level", "L2"]).0, 5);
     assert_eq!(run(&["--dry-run"]).0, 2);
 }
+
+#[test]
+fn the_names_of_the_annotation_and_the_hits_reach_the_rows() {
+    let c = case("annot");
+    let t = c.dir.join("t.mzfeat");
+    let annot = c.dir.join("annot.json");
+    let hits = c.dir.join("hits.json");
+    std::fs::write(
+        &annot,
+        r#"{"format":"annot/1","rows":[{"id":"1","level":"L2a","name":"Alpha"}]}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &hits,
+        r#"{"hits":[{"query":"1","name":"Alpha"},{"query":"1","name":"Beta"}]}"#,
+    )
+    .unwrap();
+    let (code, out, err) = run(&[
+        t.to_str().unwrap(),
+        "--annot",
+        annot.to_str().unwrap(),
+        "--hits",
+        hits.to_str().unwrap(),
+        "--dry-run",
+    ]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("\"name\":\"Alpha\""), "{out}");
+    assert!(out.contains("\"alternatives\":[\"Beta\"]"), "{out}");
+    // a file that is not there is exit 4
+    let (code, _, _) = run(&[t.to_str().unwrap(), "--annot", "/nonexistent/a.json"]);
+    assert_eq!(code, 4);
+}
