@@ -1,4 +1,16 @@
 {
+  "DRAW-FOCUS-STEAL": {
+    "branch": "claude/draw-focus-buttons",
+    "created": 1797945358,
+    "expires": 1797959758,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/first-paint.js",
+      "tests_e2e/e2e_disegno_focus.py"
+    ],
+    "seen": 1797945358
+  },
   "DRAW-REACTIVITY": {
     "branch": "claude/fukui-browsers",
     "checkout": "db886607736b4953bbadc014881f3794",
