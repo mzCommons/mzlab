@@ -3,8 +3,13 @@ pacchetto = "mzlab-feat-wasm"
 feature = "flow_reports"
 senza_default = true
 chiavi = { flowreports = 70 }
-wasm_opt = "@motore"
+wasm_opt = "@estesi"
 parte = "a"
-tetto = 143360
-misura = 129267
-nota = "On-demand Flow report engines, separate from readiness. Local wasm-opt -O3 with blank, quality, coverage and occurrence. Cap is measured size x 1.10 rounded up to 4 KiB"
+tetto = 307200
+misura = 182669
+nota = "On-demand Flow report engines, separate from readiness. The cap covers all twelve reports: 303,825 B in a local build with the ones still in review, rounded up to 4 KiB. Whether to divide the module: see #6878"
+
+[exception]
+cap = 307200
+date = "2026-12-22"
+reason = "Coordinator decision (#6878): the twelve reports are merged one by one within days, so one measured cap covers them all; the module loads only when a report is first used"
