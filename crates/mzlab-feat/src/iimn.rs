@@ -52,6 +52,7 @@ impl Iimn {
                 ],
                 vec![
                     ("[M+FA-H]-", neutral("CH2O2")),
+                    ("[M+CH3COO]-", neutral("C2H4O2")),
                     ("[M+Cl]-", m("Cl") + ELECTRON + p),
                     ("[M+Na-2H]-", m("Na") - ELECTRON - p),
                 ],
