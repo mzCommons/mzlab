@@ -440,5 +440,18 @@
       "crates/mzlab-cli/src/method_tests.rs"
     ],
     "seen": 1797902174
+  },
+  "UI-DIALOG-JUMP": {
+    "branch": "claude/ui-dialog-jump",
+    "created": 1797902512,
+    "expires": 1797931312,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/impostazioni-comp.css",
+      "tests_e2e/e2e_dialog_place.py"
+    ],
+    "seen": 1797902512
   }
 }
