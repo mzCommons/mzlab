@@ -76,8 +76,15 @@ fn list(v: &Value, k: &str) -> Vec<f64> {
 }
 
 fn same(a: &Value, b: &Value, what: &str) {
-    for k in ["mz", "y", "pmz", "py"] {
+    for k in ["y", "py"] {
         assert_eq!(list(a, k), list(b, k), "{what}: {k}");
+    }
+    // `/api/spectrum` takes a high-resolution survey from the index, which holds m/z in single precision: the fifth decimal can differ
+    for k in ["mz", "pmz"] {
+        let (x, z) = (list(a, k), list(b, k));
+        assert_eq!(x.len(), z.len(), "{what}: {k}");
+        let far = x.iter().zip(&z).find(|(p, q)| (*p - *q).abs() > 2.1e-5);
+        assert!(far.is_none(), "{what}: {k} {far:?}");
     }
     assert_eq!(list(a, "mz").len(), 2, "{what}: two ions, two peaks");
     assert!(list(a, "pmz").len() > 40, "{what}: the line is kept");
