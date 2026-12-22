@@ -198,6 +198,7 @@
   },
   "LIBDATA-MEASURE": {
     "branch": "claude/libdata-measure",
+    "checkout": "8ee29ded822f4ff69f5cf7a2528c51c3",
     "created": 1797943934,
     "expires": 1797958334,
     "lease": 14400,
