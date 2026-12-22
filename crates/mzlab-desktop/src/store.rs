@@ -164,27 +164,32 @@ impl Store {
         self.files.get(name).cloned()
     }
 
+    /// The place of the next file in the list: `turn` when the page sent several files together and numbered them, else after all the others.
+    fn place(&mut self, turn: Option<u64>) -> u64 {
+        let seq = turn.unwrap_or(self.seq + 1);
+        self.seq = self.seq.max(seq);
+        seq
+    }
+
     /// Registers (or replaces) the file `name` that lives at `path`.
-    pub fn put(&mut self, name: &str, path: PathBuf) -> Result<Entry> {
+    pub fn put(&mut self, name: &str, path: PathBuf, turn: Option<u64>) -> Result<Entry> {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?; // a damaged files.json was set aside: tell the user once, write nothing
         let name = clean(name)?;
         let (size, mtime) = stamp(&path).ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
-        self.seq += 1;
-        let e = Entry { path, size, mtime, seq: self.seq, nat: None };
+        let e = Entry { path, size, mtime, seq: self.place(turn), nat: None };
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
         Ok(e)
     }
 
     /// Registers (or replaces) the sample `name` of a maker's file: the members stay where they are.
-    pub fn put_nat(&mut self, name: &str, nat: Nat) -> Result<Entry> {
+    pub fn put_nat(&mut self, name: &str, nat: Nat, turn: Option<u64>) -> Result<Entry> {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?;
         let name = clean(name)?;
         let path = nat.members.first().map(|m| m.1.clone()).ok_or_else(|| Error::new("err.file.notAccepted").with("name", name))?;
-        self.seq += 1;
-        let mut e = Entry { path, size: 0, mtime: 0, seq: self.seq, nat: Some(nat) };
+        let mut e = Entry { path, size: 0, mtime: 0, seq: self.place(turn), nat: Some(nat) };
         (e.size, e.mtime) = e.stamp().ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
@@ -458,7 +463,7 @@ mod tests {
         std::fs::write(&f, b"<mzML/>").unwrap();
         let mut s = Store::default();
         s.set_dir(d.path().join("data"));
-        s.put("a.mzML", f.clone()).unwrap();
+        s.put("a.mzML", f.clone(), None).unwrap();
         s.kv_set("notebook", "{\"session\":[]}").unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));

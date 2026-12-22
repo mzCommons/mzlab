@@ -102,8 +102,16 @@
   };
 
   /** index.mzidx: the index of the file is the one Data keeps in OPFS (reused), or the one Data is building now (progress from the event mzlab-index), else the job waits for the file */
-  const index = async (/** @type {any} */ x, /** @type {any} */ spec) => {
-    const it = x.item(spec.item), j = job(spec);
+  const index = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
+    const it = x.item(spec.item), j = job(spec), named = it && it.idx ? F.readingsOf(inst.params?.functions, it.input) : "";
+    // the plan reads a function of this file as the user said (lock mass or MS2): the index of Data takes that reading, once for a run
+    if (named && !(x.read ||= new Set()).has(it.input)) {
+      x.read.add(it.input);
+      try { if ((await (await fetch("api/functions?name=" + encodeURIComponent(it.input))).json()).functions.some((/** @type {any} */ f) => `,${named},`.includes(`,${f.function}=${f.read === "lock" ? "ms2" : "lock"},`))) {
+        const r = await (await fetch("api/functions", { method: "POST", body: JSON.stringify({ name: it.input, set: named }) })).json(); if (r.error_key) throw Object.assign(new Error(r.error), { key: r.error_key, params: r.params });
+        E.key = ""; await bootSession(); const now = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name); if (now) it.idx = now; F.live.change();      // the index is another one: the steps after it take new keys
+      } } catch (e) { await x.call("started", { job: j }); await fail(x, spec, inst, e); return {}; }
+    }
     if (it && it.idx) { await x.call("cached", { job: j }); return {}; }
     if (it && x.loading.has(it.stem)) { await x.call("started", { job: j }); x.observing.set(x.jk(spec), spec); return {}; }
     await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec));
@@ -333,11 +341,16 @@
     return { key: view ? alKey + "\n" + await sha(view) : alKey, read, name: view ? "view-" + (await sha(view)).slice(0, 16) + ".mzfeat" : up0.id + ".mzfeat" };
   };
 
+  /** the kind the `table` .wasm writes for the parameters of export.table_csv: `na_state`, `blank_fold` and `qc_rsd` are the suffixes `csv_job` of flow_export.rs adds to the two full tables @param {any} v @returns {string} */
+  const csvKind = v => { const k = v.kind || "full"; return k === "full" || k === "full_mzmine" ? k + (v.na_state === true ? "_na" : "") + (v.blank_fold === true ? "_fold" : "") + (v.qc_rsd === true ? "_qc" : "") : k; };
+
   /** export.table_csv, export.mztab: the table file of the alignment (the table of a gap filling is the alignment's) with the polarity its recipe and its files give and the roles of the samples, from the `table` .wasm
    * (`export_table_auto`, the Rust `flow run` calls); kept like the MSn results under the key of the job. A table that is not this plan's alignment (or its filter view) or without samples stays with the computer
    * @param {any} x @param {any} spec @param {any} inst */
   const tableExport = async (x, spec, inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key);
+    const par = { ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }, csv = base(inst) === "export.table_csv", kind = csv ? csvKind(par) : par.cell_state === true ? "mztab_state" : "mztab";
+    // the kind joins the key of a table with opt-in columns: the files kept before they were written do not come back
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key + (csv && kind !== (par.kind || "full") ? "\n" + kind : "")), hit = await recall(p, key);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     let up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), view = "";
     // a `table.filter` view: the rows it keeps are exported (its text names the rules and the table it was made from)
@@ -347,7 +360,7 @@
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!alKey || !samples || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
-    const t0 = performance.now(), csv = base(inst) === "export.table_csv", kind = csv ? ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).kind || "full" : (({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).cell_state === true ? "mztab_state" : "mztab");
+    const t0 = performance.now();
     return detached(x, spec, inst, async () => {
       const [table] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
       const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path) })).text() };

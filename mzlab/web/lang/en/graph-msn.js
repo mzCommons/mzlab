@@ -18,7 +18,7 @@ I18N.add("en", {
   "msngrafo.int.low": "low",
   "msngrafo.act.line": "Activation and energy: {list}",
   "msngrafo.brk.title": "Bond breaks in the structure",
-  "msngrafo.brk.line": "{f} · m/z {mz} ({ppm} ppm) · {bonds, plural, one {# bond} other {# bonds}} · H {h}",
+  "msngrafo.brk.line": "{f}, m/z {mz} ({ppm} ppm), {bonds, plural, one {# bond} other {# bonds}}, H {h}",
   "msngrafo.brk.more": "…and {n} more",
   "msngrafo.brk.none": "No break of the structure falls within the window of this m/z.",
   "msngrafo.brk.explained": "The loss from the precursor is compatible with a break of the structure.",

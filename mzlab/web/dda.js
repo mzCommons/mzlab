@@ -242,7 +242,7 @@ const DDA = (() => {
 
   // ---------------------------------------------------------------- drawing of the MS2 panel
   const dataOf = (/** @type {Bag} */ p) => {                                                   // like the answer of /api/spectrum: mz, y, scans
-    const mk = (/** @type {Bag} */ j) => ({ mode: "centroid", mz: j.mz, y: j.y, scans: j.n || 1, sid: j.sid ?? null, i0: null, n: null, scan: j });
+    const mk = (/** @type {Bag} */ j) => ({ mode: j.pmz ? "profile" : "centroid", mz: j.mz, y: j.y, ...(j.pmz ? { pmz: j.pmz, py: j.py } : {}), scans: j.n || 1, sid: j.sid ?? null, i0: null, n: null, scan: j });
     if (p.avg && p.avg.length > 1) return avgCache(p.k, p.avg).then((/** @type {Bag} */ j) => { p._scan = j; return mk(j); });
     return scanCache(p.k, p.sid).then((/** @type {Bag} */ j) => { p._scan = j; return mk(j); });
   };
@@ -332,7 +332,7 @@ const DDA = (() => {
     try {
       const s2 = byId(s1.duo), c = s1.link != null ? byId(s1.link) : null, f = E.files[s1.k]; if (!s2 || !c) return false;
       const D = await get(f.k);
-      s2.ion = mz; s2.avg = null; s2.sid = null; s2._mixed = null; s2.title = "MS2";
+      s2.ion = mz; s2.avg = null; s2.sid = null; s2._mixed = null; s2.title = "MS2"; s2.r0 = s2.r1 = null;
       const x = xicDirect(mz, c); if (!x) return false;
       x.ms2tri = true; x.cur = c.cur; c.ms2tri = false;
       s1.link = x.id; s1.src = x.id; x.ddaFollow = true;

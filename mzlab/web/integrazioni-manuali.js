@@ -50,7 +50,7 @@ const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", bus
 /** The rows as shown: by the shape of a followed window, lowest first (empty last), when the user sorted by it (`st.byShape`). @param {string[][]} body @param {string[]} head */
 const ordered = (body, head) => { const i = head.indexOf("shape"), v = (/** @type {string[]} */ r) => r[i] === "" ? 2 : +r[i]; return st.byShape && i >= 0 ? [...body].sort((x, y) => v(x) - v(y)) : body; };
 
-/** The rows of a CSV with quoted fields. @param {string} text */
+/** The rows of a CSV with quoted fields, without the `'` the engine puts before a name that starts like a formula. @param {string} text */
 function rows(text) {
   /** @type {string[][]} */ const out = [];
   for (const line of text.split("\n")) {
@@ -61,11 +61,11 @@ function rows(text) {
       if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
       else if (c === '"') q = true; else if (c === ",") { cells.push(cur); cur = ""; } else cur += c;
     }
-    cells.push(cur); out.push(cells);
+    cells.push(cur); out.push(cells.map(v => /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v));
   }
   return out;
 }
-
+/** A row for the clipboard, with that `'` again: a spreadsheet runs the pasted cells. @param {string[]} r */ const tsvLine = r => r.map(v => /^[=+\-@\r]/.test(v) && v.length > 1 && !Number.isFinite(+v) ? "'" + v : v).join("\t");
 const card = () => /** @type {HTMLElement | null} */ (document.getElementById("manint"));
 /** The channel as the engine names it (manint::label_of), to find the record of a row. @param {any} tr @param {number} i */
 const labelOf = (tr, i) => tr.q1 != null && tr.q3 != null ? `${tr.q1}>${tr.q3}` : tr.q1 != null ? `${tr.q1}` : `ion ${i + 1}`;
@@ -328,7 +328,7 @@ function draw() {
 /** The engine rows as TSV (raw numbers, so a spreadsheet reads them) after the provenance line; «Copiato!» or the failure by the button. @param {string[][]} all @param {HTMLElement} b */
 async function copy(all, b) {
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(all.map(r => r.join("\t")).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(all.map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
   const r = b.getBoundingClientRect(); if (G.AREACOPY) G.AREACOPY.say(r.left + r.width / 2, r.bottom, ok);
 }
 
@@ -342,7 +342,7 @@ async function summaries() {
   return out;
 }
 /** One line per summary: median and largest difference, rows compared of rows. */
-const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct ?? "–", x: v.max_abs_diff_pct ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
+const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct?.toFixed(1) ?? "–", x: v.max_abs_diff_pct?.toFixed(1) ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
   const n = ++st.busy;
@@ -515,7 +515,7 @@ const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 async function copyList(x, y) {
   const job = await refresh(); if (!job || !st.csv) return false;
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(st.csv).map(r => r.join("\t")).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(st.csv).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }

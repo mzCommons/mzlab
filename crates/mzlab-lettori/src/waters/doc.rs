@@ -108,10 +108,7 @@ fn experiment(f: &Fun) -> Option<V> {
                     ("q1", num(Some(f64::from(q1)))),
                     ("q3", num(Some(f64::from(q3)))),
                     ("dwell_ms", num(Some(f64::from(dw) * 1000.0))),
-                    (
-                        "ce_eV",
-                        num(f.ee.as_ref().and_then(|t| t.value("Collision Energy", j))),
-                    ),
+                    ("ce_eV", num(f.ee.as_ref().and_then(|t| t.energy(j)))),
                     ("name", f.names.get(j).and_then(|n| text(n))),
                     ("polarity", polarity_v(f.polarita)),
                 ])
@@ -286,7 +283,7 @@ fn origin(l: &mut WatersReader) -> Source {
                 bytes: m.dim,
             })
             .collect();
-    files.sort_by(|a, b| a.name.cmp(&b.name));
+    mzlab_core::sortc::slice_by(&mut files, |a, b| a.name.cmp(&b.name));
     files.truncate(FILE_MAX);
     Source {
         format: FORMAT,

@@ -79,12 +79,15 @@ impl Wiff {
         let later = base.later as usize;
         for (e, ex) in blocks.experiments.into_iter().enumerate() {
             let known = self.mrm_transitions(e);
+            let acquired = self.experiments.get(e).map_or(&[][..], |x| &x.acquired);
             for j in 0..ex.cols.len() {
                 let t = known.get(j);
-                let around = t
+                let planned = t
                     .and_then(|t| Some((t.dwell, t.window_s? / 120.0)))
-                    .filter(|(rt, half)| *rt > 0.0 && *half > 0.0);
-                let (time, intensity) = ex.trace(j, around);
+                    .filter(|(rt, half)| *rt > 0.0 && *half > 0.0)
+                    .map(|(rt, half)| [rt - half, rt + half]);
+                let real = acquired.get(j).filter(|w| w[0] < w[1]);
+                let (time, intensity) = ex.trace(j, real.copied().or(planned));
                 let (id, kind, q1, q3) = self.trace_of(e, j, t);
                 chroms.push(Chromatogram {
                     index: chroms.len() + later,
@@ -171,17 +174,17 @@ impl Experiment {
         }
     }
 
-    /// Times and cps of transition `j`, a zero where the cycle measured nothing. `around`: target RT and half window (min) of a scheduled transition,
+    /// Times and cps of transition `j`, a zero where the cycle measured nothing. `window`: start and end (min) of a scheduled transition,
     /// which the instrument acquires only there. The file writes a cycle out of the window as it writes a measured zero, so the trace runs from the
     /// cycle nearest to the start of the window to the one nearest to its end, and further where a cycle holds counts: no measured value is dropped.
-    fn trace(&self, j: usize, around: Option<(f64, f64)>) -> (Vec<f64>, Vec<f64>) {
+    fn trace(&self, j: usize, window: Option<[f64; 2]>) -> (Vec<f64>, Vec<f64>) {
         let Some((cycles, cps)) = self.cols.get(j) else {
             return Default::default();
         };
         let mut lo = 0;
         let mut hi = self.time.len();
-        if let Some((rt, half)) = around {
-            (lo, hi) = (self.nearest(rt - half), self.nearest(rt + half) + 1);
+        if let Some([start, end]) = window {
+            (lo, hi) = (self.nearest(start), self.nearest(end) + 1);
             if let (Some(&a), Some(&b)) = (cycles.first(), cycles.last()) {
                 (lo, hi) = (lo.min(a as usize), hi.max(b as usize + 1));
             }

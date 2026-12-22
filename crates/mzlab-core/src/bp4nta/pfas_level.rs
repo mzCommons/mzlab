@@ -59,6 +59,9 @@ fn row(f: &Value, min: u32) -> Row {
     let formula = f.get("formula").and_then(Value::str).map(str::to_string);
     let cands = f.get("candidates").and_then(Value::f64).unwrap_or(0.0);
     let mut reasons = Vec::new();
+    if f.get("labelled").is_some() {
+        reasons.push("possible internal standard labelled with 13C".to_string());
+    }
     if ms2.is_none() {
         reasons.push("no MS2 scan of this ion".to_string());
     } else {
