@@ -156,6 +156,20 @@
     ],
     "seen": 1797907242
   },
+  "SPEC-ARROW-TWICE": {
+    "branch": "claude/spectrum-arrow-once",
+    "created": 1797919915,
+    "expires": 1797937915,
+    "lease": 18000,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/about/keys.md",
+      "mzlab/web/lang/en/more-press-xic.js",
+      "mzlab/web/peak-info.js",
+      "tests_e2e/e2e_spettro_perdita.py"
+    ],
+    "seen": 1797919915
+  },
   "TABLET-POLISH": {
     "branch": "claude/tablet-polish",
     "checkout": "ffe311473d854925af5833575004b18d",
