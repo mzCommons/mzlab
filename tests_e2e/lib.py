@@ -426,7 +426,7 @@ class Run:
             h.bind(("127.0.0.1", 0)); h.listen(256); port = h.getsockname()[1]; wd = f"{wd}_{port}"
             if os.name == "nt": h.close()          # Windows cannot hand a socket to a child (no pass_fds): the port is released at once, as before the socket was kept
             else: s._hold = h
-        s.port, s.wd, s.errs, s.sw = port, wd, [], []
+        s.port, s.wd, s.errs, s.sw, s.navs = port, wd, [], [], []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
         s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
@@ -451,7 +451,7 @@ class Run:
             pg.add_init_script("try{localStorage.setItem('mzlab.dev.qaqc','1');}catch(_){}")
         pg.on("pageerror", lambda e: None if "ResizeObserver loop" in str(e) else s.errs.append(("pageerror", str(e) + " @ " + " | ".join((getattr(e, "stack", "") or "").split("\n")[1:5]))))          # diagnostics: the first stack frames say which script threw. WebKit alone reports the ResizeObserver notice as an error; errori.js drops it too
         pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text else None)       # not page errors: software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
-        pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure)))
+        pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure))); pg.on("framenavigated", lambda f: s.navs.append(time.strftime("%H:%M:%S ") + f.url) if f == pg.main_frame else None)       # printed by report(): a page that started again under the test explains missing panels
         pg.on("response", lambda r: s.errs.append(("http%d" % r.status, r.url)) if r.status >= 400 else None)
         pg.goto(f"http://127.0.0.1:{s.port}/")
         pg.wait_for_timeout(800)
@@ -469,7 +469,7 @@ class Run:
     def report(s):
         print("--- SERVER LOG (tail)\n", s.log[-1500:])
         print("--- BROWSER ERRORS", len(s.errs))
-        print(*s.errs, *(["--- SERVICE WORKER", *s.sw[-20:]] if s.sw else []), sep="\n")
+        print(*s.errs, *(["--- SERVICE WORKER", *s.sw[-20:]] if s.sw else []), "--- PAGE LOADS", *s.navs[-20:], sep="\n")
 
 # ---- .xlsx reading without libraries (zip + XML), plus openpyxl as a second opinion when it is installed
 def xlsx_rows(path, n=1):
