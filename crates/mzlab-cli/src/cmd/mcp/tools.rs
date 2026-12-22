@@ -325,7 +325,7 @@ pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
         is_error: o.code != 0,
         exit: o.code,
         review_id: None,
-        notes: share::notes(server.share, &notes),
+        notes: super::notes::shown(server.share, &notes),
     }
 }
 
