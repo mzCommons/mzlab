@@ -1,4 +1,16 @@
 {
+  "DRAW-TOUCH-GHOST": {
+    "branch": "claude/project-thread-ynnthy",
+    "created": 1797905955,
+    "expires": 1797934755,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/touch.js",
+      "tests_e2e/e2e_tocco_disegno.py"
+    ],
+    "seen": 1797905955
+  },
   "EZ-TPSA": {
     "branch": "claude/ez-tpsa-6351",
     "checkout": "cbd9f99608d540d19c855dbcecd6f3f1",
