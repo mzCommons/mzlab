@@ -262,7 +262,7 @@ fn same_but_joined(old: &Option<String>, new: &Option<String>) -> bool {
         serde_json::from_str(t.as_deref().unwrap_or("null")).unwrap()
     };
     let (mut a, mut b) = (read(old), read(new));
-    let mut take = |v: &mut serde_json::Value| -> Vec<f64> {
+    let take = |v: &mut serde_json::Value| -> Vec<f64> {
         v["mz"].take();
         let y = v["y"].take();
         y.as_array()
