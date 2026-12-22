@@ -29,7 +29,7 @@ const FAIR = (() => {
   /** formula and exact mass from a SMILES (OpenChemLib); null if it cannot be read */
   async function fromSmiles(smi) {
     const O = await ocl(); if (!O || !O.Molecule || !one(smi)) return null;
-    try { const mf = O.Molecule.fromSmiles(one(smi)).getMolecularFormula(); return { formula: mf.formula, mass: mf.absoluteWeight }; } catch (_) { return null; }
+    try { const mf = O.Molecule.fromSmiles(one(smi), { noCoordinates: true }).getMolecularFormula(); return { formula: mf.formula, mass: mf.absoluteWeight }; } catch (_) { return null; }
   }
 
   /** the data of the MS2 spectrum of a panel: from workflow.js plus what the scan says about activation and collision energy; null in low resolution */

@@ -11,6 +11,8 @@ from flock_util import lock_exclusive  # noqa: E402
 
 WATER = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n"
 FLAT = WATER.replace("0.1193", "0.0000").replace("-0.4770", " 0.0000")
+SILANE = "s\n  x\n\n  5  4  0  0  0  0  0  0  0  0999 V2000\n" + "".join(f"{x:10.4f}{y:10.4f}{z:10.4f} {e:<3} 0  0  0  0  0  0  0  0  0  0  0  0\n" for e, x, y, z in (
+    ("Si", 0, 0, 0), ("H", .8545, .8545, .8545), ("H", -.8545, -.8545, .8545), ("H", -.8545, .8545, -.8545), ("H", .8545, -.8545, -.8545))) + "".join(f"  1  {i}  1  0\n" for i in range(2, 6)) + "M  END\n"
 MODS = {"molkit": ("mzlab-mol-wasm", "mzlab_mol_wasm"), "chem": ("mzlab-chem-wasm", "mzlab_chem_wasm")}
 steps = []
 def step(name, fn):
@@ -92,6 +94,27 @@ try:
             pg.check("#fk-water")
             assert pg.locator("#fk-out table").count() == 0 and not pg.locator("#fk-csv").is_visible(), "a changed phase must clear the numbers"
         step("changing the phase clears the shown numbers", stale)
+        def silane():
+            (tmp / "si.sdf").write_text(SILANE, encoding="utf-8")
+            pg.uncheck("#fk-water"); pg.set_input_files("#fk-file", str(tmp / "si.sdf")); pg.click("#fk-run"); pg.wait_for_selector("#fk-out table", timeout=120000)
+            rows = pg.locator("#fk-out tbody tr").all_inner_texts()
+            assert len(rows) == 5 and rows[0].startswith("Si1"), rows
+        step("silicon is shown with its own symbol", silane)
+        def colours():
+            bars = pg.evaluate("""() => { const c = document.createElement("div"); c.innerHTML = '<table><tr><td class="fk-v fk-pos"><span class="fk-bar"></span></td><td class="fk-v fk-neg"><span class="fk-bar"></span></td></tr></table>';
+                document.body.append(c); const r = [...c.querySelectorAll(".fk-bar")].map(x => getComputedStyle(x).backgroundColor); c.remove(); return r; }""")
+            ends = pg.evaluate("import('./disegno-fukui-map.js').then(m => [m.mapColor(1, 1), m.mapColor(-1, 1)])")
+            assert [x.replace(" ", "") for x in bars] == ends, (bars, ends)
+        step("the bars of the table and the map use the same two colours for the same sign", colours)
+        def midrun():
+            pg.set_input_files("#fk-file", str(tmp / "w.sdf"))
+            pg.wait_for_function("!document.querySelector('#fk-run').disabled"); pg.check("#fk-water")
+            pg.evaluate("document.querySelector('#fk-run').click()")           # not in the cache: silane next, chosen while water runs
+            pg.set_input_files("#fk-file", str(tmp / "si.sdf"))
+            pg.wait_for_function("document.querySelector('#fk-cancel').hidden", timeout=120000)
+            assert pg.locator("#fk-out table").count() == 0, "numbers of the file before are shown for the new one"
+            assert not pg.locator("#fk-run").is_disabled()
+        step("another file chosen during a run stops it: its numbers never appear", midrun)
         def fits():
             pg.uncheck("#fk-water"); pg.set_input_files("#fk-file", str(tmp / "w.sdf")); pg.click("#fk-run"); pg.wait_for_selector("#fk-out table", timeout=120000)
             for w, h in ((1440, 900), (1180, 820), (820, 1180)):

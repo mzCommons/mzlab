@@ -186,3 +186,20 @@ fn a_short_excerpt_of_a_wide_window_run_is_dia() {
     let picks = cycle(&[301.1, 455.3, 512.8], 8.0, 1, true);
     assert_eq!(kind(true, &picks), Some(("DDA", "tied_to_survey")));
 }
+
+#[test]
+fn a_waters_mse_has_no_window_and_is_dia() {
+    let scan = |filter: &str| Scan {
+        level: 2,
+        filter: filter.into(),
+        parent: Some(1),
+        ..Default::default()
+    };
+    let mse = vec![scan("function 2 MSe"); 4];
+    assert_eq!(kind(true, &mse), Some(("DIA", "mse_whole_range")));
+    assert_eq!(kind(false, &mse), None);
+    let mut mixed = mse;
+    mixed.push(scan("function 4 MS/MS"));
+    assert_eq!(kind(true, &mixed), None);
+    assert_eq!(kind(true, &[scan("function 2")]), None);
+}
