@@ -144,22 +144,6 @@
     ],
     "seen": 1797978112
   },
-  "LAYOUT-DAD-MAP": {
-    "branch": "claude/layout-dad-map-7177",
-    "checkout": "d39d1abbfa77454f9ba51597a4981115",
-    "created": 1797978341,
-    "expires": 1797992741,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/layout.md",
-      "mzlab/web/i18n.js",
-      "mzlab/web/view-layout.js",
-      "tests/test_i18n.py",
-      "tests_e2e/e2e_view_layout.py"
-    ],
-    "seen": 1797978341
-  },
   "MANUAL-STEPS-CHECK-3": {
     "branch": "claude/manual-steps-3",
     "checkout": "c38bb64cb3f3490aa9f295d6fd9f1602",
