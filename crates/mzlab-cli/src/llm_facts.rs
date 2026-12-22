@@ -78,6 +78,9 @@ fn open_in(path: &Path, name: &str, tmp: &Path) -> mzlab_core::error::Result<Str
     let (mut f, mut head) = (File::open(path).map_err(unreadable)?, vec![0u8; 4096]);
     let size = f.metadata().map_err(unreadable)?.len();
     head.truncate(size.min(4096) as usize);
+    if size == 0 {
+        return Err(mzlab_core::error::Error::new("err.file.empty").with("name", name));
+    }
     f.read_at(0, &mut head)?;
     if !head.windows(4).any(|w| w == b"mzML") {
         return Err(mzlab_core::error::Error::new("err.file.notMzml").with("name", name));

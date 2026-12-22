@@ -145,7 +145,12 @@ pub fn mrm_table(params: &[(String, Value)], files: &mut [Source], cap: usize) -
         let size = data.len() as u64;
         let c = channels_of(data.at(), size).map_err(of)?;
         if c.is_empty() && !bytes_at(data, 0, 4096).map_err(of)?.contains("mzML") {
-            return Err(of(Error::new("err.file.notMzml").with("name", &name)));
+            let key = if size == 0 {
+                "err.file.empty"
+            } else {
+                "err.file.notMzml"
+            };
+            return Err(of(Error::new(key).with("name", &name)));
         }
         // `</mzML>` or `</indexedmzML>`
         let end = bytes_at(data, size.saturating_sub(256), 256).map_err(of)?;

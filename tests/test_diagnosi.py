@@ -35,6 +35,20 @@ def test_cause_per_phase(phase, raw, cause):
     assert set(d) == {"codice", "fase", "causa", "dettagli"}
 
 
+@pytest.mark.parametrize("key,raw,cause", [
+    ("err.file.notAccepted", "File type not accepted: bad.meth. Accepted: .mzML, .xml files that hold mzML", "stated"),
+    ("err.file.notThisFormat", "The start of rand.mzXML (10240 bytes) is not that of a .mzxml file: truncated or renamed", "stated"),
+    ("err.file.zlib", "The file is damaged: a compressed peak array cannot be unpacked (zlib)", "stated"),
+    ("err.zip.damaged", "invalid zip: unexpected end of file", "stated"),
+    ("err.file.zlib", "QuotaExceededError: The quota has been exceeded", "quota"),
+    ("err.file.unreadable", "NotReadableError: The requested file could not be read", "read"),
+])
+def test_an_error_with_its_own_sentence_gets_no_guessed_cause(key, raw, cause):
+    d = f"D.da({{key:{key!r},params:{{fase:'open',raw:{json.dumps(raw)}}}}},{{name:'a.b',size:5}})"
+    assert node(d)["causa"] == cause
+    assert ("diag.cause." in node(f"D.html({d},x=>x,k=>k)")) == (cause != "stated")
+
+
 def test_memory_phase_keeps_the_stage_of_the_loading():
     """lr.js puts the engine's memory phase in `fase` (for the text) and its own stage in `tappa`: the diagnosis says the stage."""
     d = node("D.da({key:'error.memoryBudget',params:{fase:'openFiles',aperti:'7',tappa:'index',raw:'{\"error_key\":\"error.memoryBudget\"}'}},{name:'a.mzML',size:5})")

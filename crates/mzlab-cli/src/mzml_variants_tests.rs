@@ -39,7 +39,7 @@ const OPEN: [&str; 16] = [
 
 /// Variants that fail cleanly, with the key of the error.
 const REFUSED: [(&str, &str); 2] = [
-    ("empty.mzML", "err.file.notMzml"),
+    ("empty.mzML", "err.file.empty"),
     ("notxml.mzML", "err.file.notMzml"),
 ];
 

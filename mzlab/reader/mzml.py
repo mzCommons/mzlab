@@ -284,6 +284,8 @@ class Run:
         if mode == "auto":
             big = self.path.stat().st_size > FILE_MODE_BYTES or os.path.realpath(self.path).replace("\\", "/").startswith(str(WORKERFS_ROOT).replace("\\", "/").rstrip("/") + "/")
             mode = "file" if big else "mmap"
+        if self.path.stat().st_size == 0:
+            raise UserError("err.file.empty", {"name": self.path.name}, f"The file {self.path.name} is empty (0 bytes)")
         self.mode = mode
         if mode == "file":
             self._mm = _FileBuf(self.path)

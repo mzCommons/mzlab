@@ -24,6 +24,8 @@ const DIAG = {
     if (/xml|parse|parsing|unexpected|malformed|invalid|truncated|end of file|eof|not an? (mzml|mzxml)|zlib|inflate|base64|numpress|offset|checksum|index list/i.test(r)) return fase === "decode" ? "decode" : "format";
     return "unknown";
   },
+  // An error with its own sentence (err.file.*, err.zip.*) says what is wrong with the content: no guess from its words is put next to it. A full disk, a moved file or the memory still are.
+  detta: (codice, causa) => /^err\.(file|zip)\./.test(codice) && (causa === "format" || causa === "decode"),
   // the first lines of a text file up to the list of the spectra: the header says who wrote the file; nothing of the data
   testa(text) {
     const out = [];
@@ -43,8 +45,9 @@ const DIAG = {
     // the name of the file never goes in the text to copy (the messages of the engine carry it)
     for (const x of [nm, stem]) if (x.length > 2) raw = raw.split(x).join("<file>");
     const ext = (String((info && info.name) || "").match(/\.([A-Za-z0-9]+)(?:\.scan)?$/) || [, ""])[1].toLowerCase();
+    const codice = (e && e.key) || "err.engine.index", causa = this.causa(raw, fase);
     return {
-      codice: (e && e.key) || "err.engine.index", fase, causa: this.causa(raw, fase),
+      codice, fase, causa: this.detta(codice, causa) ? "stated" : causa,
       dettagli: { format: (info && info.format) || ext || "?", size: (info && info.size) || 0, raw: this.pulisci(raw), head: head || "" },
     };
   },
@@ -101,7 +104,7 @@ const DIAG = {
   html(d, esc, t) {
     const x = d.dettagli, row = (k, v) => `<dt>${t(`diag.k.${k}`)}</dt><dd>${esc(v)}</dd>`;
     return `<div class="diag"><button type="button" class="sec" data-a="diagdet" aria-expanded="false">${t("diag.details")}</button>${this.offertaHtml(d, esc, t)}`
-      + `<div class="diagbox" hidden><p>${t(`diag.cause.${d.causa}`)}</p><dl>${row("phase", t(`diag.phase.${d.fase}`))}${row("format", x.format)}${row("size", x.size + " B")}${row("error", x.raw)}</dl>`
+      + `<div class="diagbox" hidden>${d.causa === "stated" ? "" : `<p>${t(`diag.cause.${d.causa}`)}</p>`}<dl>${row("phase", t(`diag.phase.${d.fase}`))}${row("format", x.format)}${row("size", x.size + " B")}${row("error", x.raw)}</dl>`
       + (x.head ? `<pre>${esc(x.head)}</pre>` : "") + (x.trace ? `<pre>${esc(x.trace)}</pre>` : "") + `<button type="button" class="sec" data-a="diagcopy">${t("diag.copy")}</button></div></div>`;
   },
   // one diagnosis shown for a group of files of the notice: the first one; `d` can be a function that gives it when it is copied (a loading still running)
