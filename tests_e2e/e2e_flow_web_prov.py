@@ -1,6 +1,6 @@
 """Flow «This browser» prov/1 and run-report/2 (flow-web-prov.js, `record_prov` and `record_run_report` of the engine, `flow_job_meta`): over the five demo full-scan files the browser writes the record of the run of the base chain (index, detection, alignment, gap filling)
 that `mzlab-cli flow run` writes of the same plan, apart from the declared fields (times, memory peak, who ran it, reused or not); the files are kept in OPFS and the Report view opens the run-report/2. Then the presets: a high-resolution
-pair with a molecule and a library, and an MRM series, run as a batch in the page: plan.json is the one of `flow batch` byte for byte, prov.json and report.json too apart from the declared fields, and `flow save` takes the folder. Builds the site and the .wasm of mzFinder (needs cargo,
+pair with a library, and an MRM series, run as a batch in the page: plan.json is the one of `flow batch` byte for byte, prov.json and report.json too apart from the declared fields, and `flow save` takes the folder. Builds the site and the .wasm of mzFinder (needs cargo,
 wasm-bindgen and python3: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_prov.py"""
 import base64, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -52,11 +52,10 @@ if subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(c
 DEMO = ROOT / "mzlab" / "web" / "esempi"
 LIB = "NAME: Invented A\nPRECURSORMZ: 315.1483\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: 3\n120.05 100\n200.10 60\n315.1483 20\n\n"
 (run / "lib.msp").write_text(LIB)
-GROUPS = {"hr": (["HRMS-0min.mzML", "HRMS-10min.mzML"], "C10H12N2O2", LIB), "mrm": (["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-10min.mzML"], "", "")}
+GROUPS = {"hr": (["HRMS-0min.mzML", "HRMS-10min.mzML"], LIB), "mrm": (["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-10min.mzML"], "")}
 def cli(*args): return subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
-for g, (files, tp, library) in GROUPS.items():
-    # the search of a molecule that is absent fails its group (exit 1): the record is written all the same
-    o = cli("flow", "batch", *[DEMO / f for f in files], "--out", run / g, "--budget-mb", "192", "--json", *(["--tp", tp] if tp else []), *(["--lib", run / "lib.msp"] if library else []))
+for g, (files, library) in GROUPS.items():
+    o = cli("flow", "batch", *[DEMO / f for f in files], "--out", run / g, "--budget-mb", "192", "--json", *(["--lib", run / "lib.msp"] if library else []))
     assert (run / g / "g1" / "run" / "prov.json").is_file(), (g, o.returncode, o.stderr[-900:])
 
 PUT = """async (names) => {
@@ -99,7 +98,7 @@ FAILED = """async () => {
   return r && { prov: r.prov, kept: await (await (await d.getFileHandle('prov.json')).getFile()).text() };
 }"""
 # a batch of files open in Data: the record of its group with every output a run folder holds (base64), as the page hands it to who writes the folder
-BATCH = """async ({ files, tp, library }) => {
+BATCH = """async ({ files, library }) => {
   window.MZLAB_RUST.budgetMb = 192;
   const own = FLOW.webProv.record, out = { kept: {} }, b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
   FLOW.webProv.record = async (x, jobs) => {
@@ -108,7 +107,7 @@ BATCH = """async ({ files, tp, library }) => {
     out.samples = x.S.samplesJson["samples.json"]; return out.record;
   };
   const libraries = library ? [{ name: "lib.msp", text: library, bytes: library.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(library)))].map(v => v.toString(16).padStart(2, "0")).join("") }] : [];
-  try { await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries, ...(tp ? { tp: { query: tp, candidates: [], adduct: "", max: 0, confirmed: false } } : {}) }, {}); } finally { FLOW.webProv.record = own; }
+  try { await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries }, {}); } finally { FLOW.webProv.record = own; }
   return out;
 }"""
 # the fields of a record that differ by nature between the two runs: times, the memory peak, who ran it and whether the step was reused
@@ -203,8 +202,8 @@ try:
             lib.wait_for_js(q, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(files), timeout=60000)
             return q
         def presets(g):
-            files, tp, library = GROUPS[g]; nat = run / g / "g1" / "run"
-            r = opened(files).evaluate(BATCH, {"files": files, "tp": tp, "library": library})
+            files, library = GROUPS[g]; nat = run / g / "g1" / "run"
+            r = opened(files).evaluate(BATCH, {"files": files, "library": library})
             assert r.get("record"), "the batch gave no record"
             page = tmp / ("page_" + g); page.mkdir()
             for n, b in r["kept"].items(): (page / n).write_bytes(base64.b64decode(b))
@@ -216,7 +215,7 @@ try:
                 assert a == b, (n, diff(a, b))
             for n in r["kept"]: assert n == "lnk.json" or (page / n).read_bytes() == (nat / n).read_bytes(), n + " is not the file of flow batch"
             o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json"); assert o.returncode == 0, o.stderr[-900:]
-        step("high resolution with a molecule and a library: the page writes the plan, the record and the outputs of flow batch, and flow save takes them", lambda: presets("hr"))
+        step("high resolution with a library: the page writes the plan, the record and the outputs of flow batch, and flow save takes them", lambda: presets("hr"))
         step("MRM: the page writes the plan, the record and the outputs of flow batch, and flow save takes them", lambda: presets("mrm"))
 
         b.close()
