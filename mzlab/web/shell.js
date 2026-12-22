@@ -323,7 +323,7 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   const DG=/** @type {unknown[]} */ ([]);
   if(rep.quota&&rep.quota.left.length)L.push(QUOTALOTTO.nota(rep,esc));
   for(const [msg,names] of Object.entries(rep.errs)){const d=(rep.diag||{})[msg],why=d&&d.causa!=="unknown"&&d.codice!=="error.memoryBudget"?` ${I18N.t(`diag.cause.${d.causa}`)}`:"";if(d)DG.push(d);
-    L.push(`<div class="fail"><p>${names.length===1?T("unopen.err.one",{name:esc(names[0]),message:esc(msg)}):T("unopen.err.many",{n:names.length,names:namesCut(names,3),message:esc(msg)})}${esc(why)}</p>${d?DIAG.html(d,esc,T):""}</div>`)}
+    L.push(`<div class="fail"><p>${names.length===1?(msg.includes(names[0])?esc(msg):T("unopen.err.one",{name:esc(names[0]),message:esc(msg)})):T("unopen.err.many",{n:names.length,names:namesCut(names,3),message:esc(msg)})}${esc(why)}</p>${d?DIAG.html(d,esc,T):""}</div>`)}
   if(rep.moved.dam.length)L.push(`<p>${T("load.note.movedToDam",{name:namesCut(rep.moved.dam,3)})}</p>`);
   if(rep.moved.data.length)L.push(`<p>${T("load.note.movedToData",{name:namesCut(rep.moved.data,3)})}</p>`);
   for(const n of rep.notes||[])L.push(`<p>${esc(n)}</p>`);
@@ -386,6 +386,8 @@ function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ r
     return CartCarica.setDir(new File([f],n,{type:f.type,lastModified:f.lastModified}),CartCarica.dir(f))})}
 async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | undefined} */ into,/** @type {unknown} */ box,/** @type {AbortSignal} */ signal){
   const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},moved:{dam:[],data:[]},notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
+  // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
+  const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
   files=await zipToFiles(files,rep);
   files=hashRename(clashRename(files,rep),rep);
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
@@ -422,7 +424,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const wr=await wiffToMzml(files,box,signal);files=await rawToMzml(wr.files,box);files=await numpressToNat(files);files=await moduliToNat(files);files=await gzToEngine(files,rep);for(const [m,n] of wr.errs)(rep.errs[m]=rep.errs[m]||[]).push(n);for(const n of wr.notes||[])rep.notes.push(n);
   // a file that is not for the list (a by-product, a format we do not read) is told in the notice; the others are kept
   const gone=(/** @type {string} */ n)=>{const i=PRE.indexOf(n);if(i>=0){PRE.splice(i,1);CONVROWS.drop(n)}};
-  const keep=(/** @type {FileCarica} */ f)=>{if(CartCarica.byproduct(f.name)){gone(f.name);if(/\.log$/i.test(f.name))(rep.logs=rep.logs||[]).push(f.name);return false}const k=fileKind(f.name);if(!k)return true;gone(f.name);rejected.push(f);if(k==="other")rep.other.push(f.name);else rep.unopen.push({name:f.name,ext:k.ext,label:k.label,st:k.st});return false};
+  const keep=(/** @type {FileCarica} */ f)=>{if(CartCarica.byproduct(f.name)){gone(f.name);if(/\.log$/i.test(f.name))(rep.logs=rep.logs||[]).push(f.name);else if(alone)rep.other.push(f.name);return false}const k=fileKind(f.name);if(!k)return true;gone(f.name);rejected.push(f);if(k==="other")rep.other.push(f.name);else rep.unopen.push({name:f.name,ext:k.ext,label:k.label,st:k.st});return false};
   // the same group dropped again: no second notice
   const dedupeNotice=()=>{if(rep.unopen.length){const h=groupHash(/** @type {FileCarica[]} */ (rep.unopen.map(x=>rejected.find(f=>f.name===x.name))));if(groupSeen(h)){rep.unopen=[];rep.other=[]}else groupMark(h)}};
   // a batch of up to 50 files is pipelined: each file is read as soon as it is ready (the first sample opens while the next ones convert); a bigger batch asks first (below) and goes as a whole

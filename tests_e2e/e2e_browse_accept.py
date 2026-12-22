@@ -12,6 +12,8 @@ def step(name, fn):
 D = Path(tempfile.mkdtemp(prefix="browse_accept_"))
 synth.write_full(D / "campione.mzML", 5, seed=1)
 (D / "appunti.xyz").write_text("x")
+(D / "notes.txt").write_text("x")
+(D / "empty.mzML").write_text("")
 r = Run(port=8830 + 150, wd="/tmp/wd_browse_accept")
 try:
     with sync_playwright() as p:
@@ -33,6 +35,16 @@ try:
             pg.wait_for_function("document.getElementById('unopen') && document.getElementById('unopen').textContent.includes('appunti.xyz')", timeout=30000)
             assert pg.evaluate("document.querySelectorAll('#flist input[data-k=use]').length") == 1
         step("an unknown file is turned down with a message, not loaded", unknown)
+        def note():
+            pg.set_input_files("#pick", str(D / "notes.txt"))
+            pg.wait_for_function("document.getElementById('unopen').textContent.includes('notes.txt')", timeout=30000)
+        step("a text file chosen on its own gets an answer too", note)
+        def once():
+            pg.set_input_files("#pick", str(D / "empty.mzML"))
+            pg.wait_for_function("document.getElementById('unopen').textContent.includes('empty.mzML')", timeout=30000)
+            line = pg.evaluate("document.querySelector('#unopen .fail p').textContent")
+            assert line.count("empty.mzML") == 1, line
+        step("the notice names an unreadable file once", once)
         r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
