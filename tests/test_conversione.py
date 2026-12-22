@@ -193,3 +193,24 @@ def test_save_all_survives_a_names_step_that_throws():
       require({str(carta)!r});
       window.CONVSAVEALL().then(() => console.log(JSON.stringify(added)), e => console.log(JSON.stringify(["rejected", String(e)])));""")
     assert got == ["conv.dl.needsApp"]
+
+
+LIVE = """const el={setAttribute(){},textContent:''};let on=null;
+    globalThis.document={getElementById:()=>on,createElement:()=>el,body:{appendChild:e=>{on=e}},querySelector:()=>null};
+    globalThis.I18N={t:(k,p)=>k==='load.prog.count'?p.done+' of '+p.n:k,fix:v=>String(v)};
+    const R=c.CONVROWS;R.fill=()=>{};R.paint=()=>{};"""
+
+
+def test_the_count_for_screen_readers_reaches_the_last_file():
+    # the head of the list is drawn only while a file runs, so the polite region stayed one file short («8 of 9») once all had ended
+    got = run(LIVE + """R.add('a.mzML','index');R.add('b.mzML','index');R.ready();const said=[el.textContent];
+      R.finish('a.mzML','done',{scans:3});said.push(el.textContent);R.finish('b.mzML','done',{scans:3});said.push(el.textContent);
+      console.log(JSON.stringify(said));process.exit(0)""")
+    assert got == ["0 of 2", "1 of 2", "2 of 2"]
+
+
+def test_a_failed_last_file_leaves_no_unfinished_count():
+    got = run(LIVE + """R.add('a.mzML','index');R.add('b.mzML','index');R.ready();R.finish('a.mzML','done',{scans:3});R.drop('b.mzML');
+      const said=[el.textContent];R.rows=[];R.add('c.mzML','index');R.ready();R.drop('c.mzML');said.push(el.textContent);
+      console.log(JSON.stringify(said));process.exit(0)""")
+    assert got == ["1 of 1", ""]

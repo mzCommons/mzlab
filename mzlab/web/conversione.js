@@ -277,9 +277,10 @@ const CONVROWS = {
     (r.tr = r.tr || []).push(`${r.secs.toFixed(1)} s ${state}`); r.state = state; r.seen = now;
     if (state === "done") CONVQ.add(name);
     if (r.diag) r.diag.dettagli.trace = this.trace([r]);
+    if (this.liveN) this.ready();   // the head is drawn only while something runs: the end of the last file is announced from here
     if (this.running().length) this.fill(r); else this.paint();
   },
-  drop(/** @type {string} */ name) { const i = this.rows.findIndex(r => r.name === name); if (i >= 0) { this.rows.splice(i, 1); this.paint(); } },
+  drop(/** @type {string} */ name) { const i = this.rows.findIndex(r => r.name === name); if (i >= 0) { const [r] = this.rows.splice(i, 1); if (this.liveN && !CONV_FINAL.includes(r.state)) this.ready(); this.paint(); } },
   // the rows that ended go away (a new loading, «Close», «Remove all files»)
   clearDone() { const n = this.rows.length; this.rows = this.running(); if (n !== this.rows.length) this.paint(); },
   // the ended row of a removed file goes with it: the summary keeps no line for a file no longer in the list
@@ -339,7 +340,7 @@ const CONVROWS = {
       this.liveN = done + "/" + n;
       let el = document.getElementById("cvlive");
       if (!el) { el = document.createElement("div"); el.id = "cvlive"; el.className = "sr-only"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
-      el.textContent = I18N.t("load.prog.count", { done, n });
+      el.textContent = n ? I18N.t("load.prog.count", { done, n }) : "";
     }
     return !going ? I18N.t("conv.row.choosing") : n > 1 ? I18N.t("load.prog.count", { done, n }) : "";
   },
