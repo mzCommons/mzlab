@@ -340,3 +340,25 @@ fn a_counting_trace_has_no_detection_threshold() {
         .collect();
     assert!(noise::threshold_noise(&y).is_none());
 }
+
+#[test]
+fn a_baseline_cut_at_zero_or_a_few_zeros_keep_the_noise_of_every_step() {
+    // the background of an MRM trace taken off: noise 60 around 10, 0 below 0, so values go down to 0 and there is no threshold
+    let mut seed = 5;
+    let cut: Vec<f64> = (0..2000)
+        .map(|_| (10.0 + 60.0 * gauss(&mut seed)).max(0.0))
+        .collect();
+    assert!(noise::threshold_noise(&cut).is_none());
+    // an Orbitrap: the threshold of each scan is another one, the smallest value is one scan and nothing piles up on it
+    let mut wide = |spread: f64| 1000.0 * (spread * gauss(&mut seed)).exp();
+    let moving: Vec<f64> = (0..4000)
+        .map(|_| (wide(1.0), wide(0.3)))
+        .map(|(v, threshold)| if v > threshold { v } else { 0.0 })
+        .collect();
+    assert!(noise::threshold_noise(&moving).is_none());
+    // a threshold that few points fall below
+    let (_, y, _) = thresholded(1060.0, 1);
+    assert!(noise::threshold_noise(&y).is_none());
+    let (_, y, _) = thresholded(950.0, 1);
+    assert!(noise::threshold_noise(&y).is_some());
+}
