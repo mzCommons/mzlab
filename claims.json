@@ -123,18 +123,6 @@
     ],
     "seen": 1797924872
   },
-  "MCP-NOTES-DOC": {
-    "branch": "claude/mcp-notes-doc",
-    "checkout": "407aeaa537094dc8a147bf9a6a8d752e",
-    "created": 1797925199,
-    "expires": 1797935999,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/mcp.md"
-    ],
-    "seen": 1797925199
-  },
   "NOISE-TALL-PEAK": {
     "branch": "claude/project-thread-wbb75q",
     "checkout": "c371790a5e1f4f4d8378cb6d55d72ba2",
