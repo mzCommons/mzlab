@@ -74,6 +74,17 @@ pub fn one_type(turns: Option<&[Turn]>, rt: Vec<f64>, y: Vec<f64>) -> (Vec<f64>,
     (kept(t, keep, &rt), kept(t, keep, &y))
 }
 
+/// `one_type` for a total or a base peak trace with the m/z of its points (`mz` empty: none asked).
+pub(crate) fn one_type_mz(
+    t: &[Turn],
+    rt: &[f64],
+    y: &[f64],
+    mz: &[f64],
+) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let keep = choose(t, y);
+    (kept(t, keep, rt), kept(t, keep, y), kept(t, keep, mz))
+}
+
 /// The matrix of a sweep read column by column, each with the points of its own type of scan.
 pub struct ByType {
     turns: Option<Arc<Vec<Turn>>>,

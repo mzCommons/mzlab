@@ -87,15 +87,8 @@ impl<R: ReadAt> Routes<R> {
             }
         };
         if let (None, Some(t)) = (filt, self.turns(level)?) {
-            use crate::scanturn::{choose, kept};
-            let keep = choose(&t, &y);
             let rt = &self.idx.arrays(si)?.rt;
-            let mz = if mz.is_empty() {
-                mz
-            } else {
-                kept(&t, keep, &mz)
-            };
-            return Ok(Some((kept(&t, keep, rt), kept(&t, keep, &y), mz)));
+            return Ok(Some(crate::scanturn::one_type_mz(&t, rt, &y, &mz)));
         }
         if filt.is_none() && !(prec.is_some() && level > 1) {
             return Ok(Some((self.idx.arrays(si)?.rt.clone(), y, mz)));
