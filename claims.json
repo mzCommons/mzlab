@@ -307,6 +307,28 @@
     ],
     "seen": 1797977879
   },
+  "MS2-LINK-PEAK-EDGES": {
+    "branch": "claude/dda-dia-hunt-4",
+    "created": 1797980781,
+    "expires": 1797995181,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/export_ms.rs",
+      "crates/mzlab-feat/src/ms2links/apply.rs",
+      "crates/mzlab-feat/src/ms2links/decide.rs",
+      "crates/mzlab-feat/src/ms2links/json.rs",
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/tests/data/ms2links/links.json",
+      "crates/mzlab-feat/tests/export.rs",
+      "crates/mzlab-feat/tests/export_cells.rs",
+      "crates/mzlab-feat/tests/ms2links_charge.rs",
+      "crates/mzlab-feat/tests/ms2links_edges.rs",
+      "docs/schemi/ms2links-1.json"
+    ],
+    "seen": 1797980781
+  },
   "NIGHT-1957-REDS": {
     "branch": "claude/night-1957-reds",
     "checkout": "e3a6bc6f70a848719642c52e7953bd17",
