@@ -37,9 +37,10 @@ fn jobs_now(app: &AppHandle) -> mzlab_desktop::busy::Jobs {
         .unwrap_or_default()
 }
 
-pub fn run_event(app: &AppHandle, event: &RunEvent) {
+/// `true` when this event is an exit held for a question.
+pub fn run_event(app: &AppHandle, event: &RunEvent) -> bool {
     let RunEvent::ExitRequested { code, api, .. } = event else {
-        return;
+        return false;
     };
     let jobs = jobs_now(app);
     let held = must_hold(
@@ -51,7 +52,7 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
         JOBS_OK.load(Ordering::SeqCst),
     );
     match held {
-        Hold::No => {}
+        Hold::No => return false,
         Hold::Jobs => {
             api.prevent_exit();
             let _ = app.emit("quit-jobs", jobs.json());
@@ -61,4 +62,5 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
             let _ = app.emit("quit-requested", ());
         }
     }
+    true
 }

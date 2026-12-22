@@ -360,11 +360,24 @@ jobs:
           path: target/desktop/mzlab.exe
           if-no-files-found: error
           retention-days: 30
-      # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
-      # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
-      - name: App self-update (Linux AppImage, xvfb)
-        if: runner.os == 'Linux' && env.UPDATER_MODE != 'off'
-        run: python crates/mzlab-desktop/tests/e2e_selfupdate.py --appimage target/desktop/bundle/appimage/*.AppImage
+      # the package itself (x64 only): signed with a certificate made here, installed, its command line and its window started, no update of its own
+      - name: Microsoft Store package installs and starts (Windows x64)
+        if: ${{ matrix.name == 'Windows' && !inputs.published }}
+        shell: bash
+        run: python crates/mzlab-desktop/tests/store_check.py --msix target/store/*.msix
+      # the installed app takes a new version of itself from a local latest.json (tests/e2e_selfupdate.py): a forged one is refused, a good one is kept, one
+      # that does not start goes back; the same after an install made when the app closes. Not with the key-less installers of a release: they have no
+      # self-update to test. macOS and Windows only at night and by hand: on Windows a version that hangs is waited for 3 minutes
+      - name: App self-update (Linux AppImage, macOS .app, Windows installer)
+        if: ${{ env.UPDATER_MODE != 'off' && (runner.os == 'Linux' || (!inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) }}
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) pkg=$(ls target/desktop/bundle/appimage/*.AppImage) ;;
+            Windows) pkg=$(ls target/desktop/bundle/nsis/*.exe) ;;
+            macOS) pkg=$(ls target/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz) ;;
+          esac
+          python crates/mzlab-desktop/tests/e2e_selfupdate.py --package "$pkg"
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}

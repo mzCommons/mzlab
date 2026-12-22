@@ -20,6 +20,7 @@ mod quit_guard;
 mod recent_cmd;
 mod selfupdate_app;
 mod selfupdate_quit;
+mod selfupdate_try;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
@@ -446,7 +447,10 @@ fn main() {
         .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
-        open::run_event(handle, &event); quit_guard::run_event(handle, &event); window_keep::run_event(handle, &event);
+        open::run_event(handle, &event); window_keep::run_event(handle, &event);
+        if !quit_guard::run_event(handle, &event) {
+            selfupdate_quit::run_event(handle, &event);
+        }
         if let RunEvent::Exit = event {
             state.cleanup();
         }
