@@ -91,9 +91,14 @@ def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeo
     f.write_text(json.dumps(saved), encoding="utf-8")
     report.unlink()
     env = {k: v for k, v in env.items() if k not in ("MZLAB_OPEN_LOG", "MZLAB_SMOKE_WEB")} | {"MZLAB_SMOKE_FILES": "1"}
-    subprocess.run([str(app), str(lr)], env=env, capture_output=True, timeout=timeout + 60)
+    t0 = time.monotonic()
+    try:
+        p = subprocess.run([str(app), str(lr)], env=env, capture_output=True, timeout=timeout + 60)
+    except subprocess.TimeoutExpired as e:
+        return [f"the second start did not quit within {timeout + 60:.0f} s; stderr tail:\n{(e.stderr or b'')[-4000:].decode(errors='replace')}"]
     if not report.exists():
-        return ["no report from the second start"]
+        tail = p.stderr[-4000:].decode(errors="replace")
+        return [f"no report from the second start (exit code {p.returncode} after {time.monotonic() - t0:.1f} s); stderr tail:\n{tail}"]
     inner = json.loads(report.read_text(encoding="utf-8"))["state"]["inner"]
     print(f"page size at the second start: {inner}, asked {list(RESTORED)}", file=sys.stderr)
     if any(abs(a - b) > 2 for a, b in zip(inner, RESTORED)):
