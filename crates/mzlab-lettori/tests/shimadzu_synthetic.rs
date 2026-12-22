@@ -77,6 +77,17 @@ fn lcd_tlm_srm_chromatograms() {
 }
 
 #[test]
+fn the_mark_of_a_point_at_the_detector_ceiling_is_not_counts() {
+    let mut l = open("m.lcd", lcd_tlm_marked()).unwrap();
+    let c = l.chromatograms(0).unwrap();
+    let id = |k| c.iter().find(|v| v.tipo == k).unwrap().id.clone();
+    let tic = l.chromatogram(0, &id(ChromKind::Tic)).unwrap();
+    assert_eq!(tic.intensity, vec![907.0, 5007.0, 1107.0]);
+    let srm = l.chromatogram(0, &id(ChromKind::Srm)).unwrap();
+    assert_eq!(srm.intensity, vec![900.0, 5000.0, 1100.0]);
+}
+
+#[test]
 fn the_method_keeps_the_operator_apart() {
     let mut l = open("a.qgd", qgd(3)).unwrap();
     let m = l.method(0).unwrap();

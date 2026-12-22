@@ -49,7 +49,7 @@
   };
 
   /** the batch of a request: the groups of the engine @param {any} q */
-  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
+  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
   /** @param {any} b @param {string[]} written */
   const answer = async (b, written) => { const r = await room(), json = b.document(r.mb, r.workers, written.join("\n")); return { json, doc: JSON.parse(json) }; };
 
@@ -122,7 +122,7 @@
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
-      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples }, problems: [], redraw: () => {} };
+      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...(g.parent ? { "parent.json": g.parent } : {}) }, problems: [], redraw: () => {} };
       me.S = S;
       /** @type {any} */ let err = null;
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }

@@ -152,7 +152,7 @@ fn shifted(o: &mut Ints, i: usize, j: usize, s: f64, d: [f64; 3], q: [f64; 6], r
     }
 }
 
-/// D3 covalent radius (Pyykkö and Atsumi 2009, ×4/3) in bohr, for the elements of `mol3d`.
+/// D3 covalent radius (Pyykkö and Atsumi 2009, ×4/3) in bohr, for `ELEMENTS`.
 fn covalent_d3(z: u8) -> f64 {
     let r = match z {
         1 => 0.32,
@@ -160,14 +160,24 @@ fn covalent_d3(z: u8) -> f64 {
         7 => 0.71,
         8 => 0.63,
         9 => 0.64,
+        14 => 1.04,
         15 => 1.10,
         16 => 1.02,
         17 => 0.99,
         35 => 1.14,
         53 => 1.32,
-        _ => 1.20,
+        _ => f64::NAN, // not in ELEMENTS
     };
     4.0 / 3.0 * r * ANGSTROM_TO_BOHR
+}
+
+/// Atomic radius of the H0 polynomial (bohr): sci-form has 1.33 Å for I, xTB 6.8.0 and tad-mctc have 1.36 Å.
+fn atomic_rad(z: u8, sci_form: f64) -> f64 {
+    if z == 53 {
+        1.36 * ANGSTROM_TO_BOHR
+    } else {
+        sci_form
+    }
 }
 
 /// Coordination numbers with the double-exponential counting function of GFN2 (positions in bohr).
@@ -212,7 +222,9 @@ pub fn h0(el: &[u8], pos: &[[f64; 3]], b: &Basis, s: &DMatrix<f64>, cn: &[f64]) 
             let den = pa.pauling_en - pc.pauling_en;
             let enp = 1.0 + 0.02 * den * den;
             let k = gfn2_params::kshell_factor(la, lc);
-            let rr = (dist(&pos[a], &pos[c]) / (pa.atomic_rad + pc.atomic_rad)).sqrt();
+            let rr = (dist(&pos[a], &pos[c])
+                / (atomic_rad(el[a], pa.atomic_rad) + atomic_rad(el[c], pc.atomic_rad)))
+            .sqrt();
             let poly = (1.0 + pa.shpoly[sa] * rr) * (1.0 + pc.shpoly[sc] * rr);
             let v = 0.5 * (h[(i, i)] + h[(j, j)]) * s[(i, j)] * zij * k * enp * poly;
             h[(i, j)] = v;
@@ -242,4 +254,23 @@ pub fn gamma(pos: &[[f64; 3]], b: &Basis) -> DMatrix<f64> {
         }
     }
     g
+}
+
+/// GFN2 pair repulsion (Hartree, positions in bohr): exponent 1.5, 1 between two hydrogens.
+pub fn repulsion(el: &[u8], pos: &[[f64; 3]]) -> f64 {
+    let mut e = 0.0;
+    for i in 0..el.len() {
+        let a = par(el[i]);
+        for j in (i + 1)..el.len() {
+            let (b, r) = (par(el[j]), dist(&pos[i], &pos[j]));
+            let k = if el[i] > 2 || el[j] > 2 {
+                r * r.sqrt()
+            } else {
+                r
+            };
+            let alpha = (a.rep_alpha * b.rep_alpha).sqrt();
+            e += a.rep_zeff * b.rep_zeff * crate::fm::exp(-alpha * k) / r;
+        }
+    }
+    e
 }
