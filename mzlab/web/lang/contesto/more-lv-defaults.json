@@ -1,4 +1,5 @@
 {
+  "session.unmatchedRoles": "Shown when restoring a saved session. {list} names the files whose sample roles were skipped because their content changed or their names were ambiguous.",
   "methwarn.item": "Warning above the panels; {method} = name of the .dam, {expects} = experiment type of the method (Full Scan, MS2, MRM), {files} = types of the open files, already joined (e.g. \"Full Scan and MRM\").",
   "methwarn.and": "Joins two experiment names: \"Full Scan and MRM\".",
   "panel.title.ticMs2": "Title of the product TIC chromatogram with a single precursor; {ms} = level (MS², MS³).",
