@@ -18,12 +18,17 @@ Hover a peak to read its m/z and intensity; a click copies the m/z. Drag to zoom
 
 On an MS² spectrum the menu is shorter: "Formulas", "Losses" and the library search are at the top, the rest is under "More tools".
 
+## Direct infusion
+
+A file recorded by direct infusion (syringe, flow injection, nanospray) opens on the mean spectrum of the whole run. The XIC is off, because no compound is separated in time. mzLab recognises a run with MS1 scans only when the file name says so (for example "infusion" or "syringe") or when the method has no LC and the run is short. "Peak table" gives one row per ion, and the same table comes from the command line with [spectrum ions](../cli/ref-spectrum.md#spectrum-ions).
+
 ## Options
 
 - Overlay the files: the spectra of all visible files. By default the spectrum shows one file at a time, because many overlaid spectra are hard to read.
 - MS1 / MS² and precursor, for product ion and data-dependent files.
 - Correction: subtract a background spectrum, from another time range or from the blank.
 - Plot or List: the drawing, or the table of the peaks.
+- "Peak table": the peaks in a window, to copy or to download as CSV. For the mean of several scans it also says in how many scans each ion is, how much its intensity moves (RSD), its charge and its isotope.
 - "Options…" in the right-click menu: labels, decimals, the maximum of the intensity axis and the drawing style.
 
 ## Ion mobility

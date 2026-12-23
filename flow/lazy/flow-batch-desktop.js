@@ -109,5 +109,14 @@
     };
   };
 
-  F.batch = { ...web, preflight, start, retry, cancel, running: () => running, read, keep, tables };
+  /** as on the site, from the run folders of the last batch and the files open in Data @param {any} search @param {Map<string, Uint8Array>} files */
+  const libraryRows = async (search, files) => {
+    const members = [...files].map(([path, bytes]) => /** @type {[string, Uint8Array]} */ (["run/" + path, bytes]));
+    const body = G.QTOOLS.guided.package.pack([["prov.json", files.get("prov.json")], ...members]);
+    const r = await fetch(BASE + "flow/library-rows?step=" + encodeURIComponent(search.instance), { method: "POST", body });
+    if (r.status !== 200) { const e = await r.json().catch(() => ({})); throw oops(e.error_key || "err.flow.run", e.params); }
+    return r.text();
+  };
+
+  F.batch = { ...web, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
 })();
