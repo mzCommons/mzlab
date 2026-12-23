@@ -67,11 +67,8 @@ fn the_page_gets_the_line_that_measures_the_row() {
     let f = files(&trace(0.1, 40.0, false), false);
     let line = |w: &str| {
         let rows = parse(follow_text(&f, w).unwrap().as_bytes()).unwrap();
-        let l = rows.at(0).unwrap().get("line").map(|l| {
-            let v: Vec<f64> = l.arr().iter().filter_map(Value::f64).collect();
-            v
-        });
-        l
+        let l = rows.at(0).unwrap().get("line")?;
+        Some(l.arr().iter().filter_map(Value::f64).collect::<Vec<f64>>())
     };
     let l = line(&window(2.75, 3.25, "[2.75,900,3.25,900]")).unwrap();
     assert_eq!((l[0], l[2]), (2.75, 3.25));
