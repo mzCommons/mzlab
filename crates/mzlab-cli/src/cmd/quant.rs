@@ -15,7 +15,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 2, 3, 4, 5, 6]),
     Entry::new(
         "quant semi",
-        "mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate",
+        "mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation",
         crate::quant_semi_cmd::run,
     )
     .exits(&[0, 2, 3, 4, 6]),

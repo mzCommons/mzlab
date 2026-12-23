@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json peak`. Every command also has `--json`
 
 ## `peak auto`
 
-Every high-resolution peak.
+High-resolution peaks.
 
 ```
 mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]
@@ -32,7 +32,7 @@ See also: `features`, `features.detect`, [`peak auto-lr`](#peak-auto-lr).
 
 ## `peak auto-lr`
 
-Peaks of a SIM/MRM trace.
+SIM/MRM peaks.
 
 ```
 mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]
@@ -58,7 +58,7 @@ See also: `quant targets`, [`peak table`](#peak-table), `chrom.transitions`.
 
 ## `peak noise`
 
-One-ion noise floor, S/N.
+Noise floor, S/N.
 
 ```
 mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]
@@ -131,7 +131,7 @@ See also: [`peak area`](#peak-area), [`peak auto-lr`](#peak-auto-lr), [`peak tab
 
 ## `peak area`
 
-One peak; blanks ratio.
+One peak, blank ratio.
 
 ```
 mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
@@ -182,7 +182,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `peak split`
 
-Split a peak at valleys.
+Split at valleys.
 
 ```
 mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]

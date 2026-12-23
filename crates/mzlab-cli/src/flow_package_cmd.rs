@@ -14,6 +14,10 @@ use super::Entry;
 use crate::emit::write_whole;
 use crate::{extract, Outcome};
 
+#[path = "flow_import_cmd.rs"]
+mod flow_import_cmd;
+pub(super) use flow_import_cmd::IMPORT;
+
 const SAVE_HELP: &str = "mzlab-cli flow save: a finished run as one small file that opens again with its keys and decisions.
 
 usage: mzlab-cli flow save RUNDIR --out FILE.flowpkg [--samples FILE.json] [--dry-run] [--force] [--json]

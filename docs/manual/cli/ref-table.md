@@ -120,7 +120,7 @@ See also: [`table row`](#table-row), `dad spectrum`, `features.ms2_link`, `tp.pi
 
 ## `table card`
 
-A feature's HTML card.
+Feature HTML card.
 
 ```
 mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]

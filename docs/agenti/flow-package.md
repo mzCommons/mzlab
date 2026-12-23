@@ -37,6 +37,16 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 - One rule for which files go in and what comes back: `flowpkg/folder.rs` (`gather`, `save`, `unfold`). The caller only reads the files and builds the attribution (`Build`). The attribution of the final table also gets the names of the run (its one `annot/1` output); it is made without them when that sets fewer decisions aside.
 - `flowpkg-info/1` says what to open first: `shown` (the attribution of the final table) and `problem` (the first step that failed).
 
+## A table of another program
+`crates/mzlab-feat/src/import/flow.rs` (run folder), `import/loss.rs` (loss report); the readers are the ones of `import::build`. #6275.
+- `flow import FILE... --out FILE.flowpkg [--polarity P] [--dry-run] [--force] [--json]`: an mzMine full table, an FBMN quant table or an MS-DIAL alignment, with its MGF, annotations, IIN edges and GNPS2 files, told by their columns. The files in any order give the same bytes.
+- The result is a run folder: a plan with no step, a record with one activity `table.import@1`, `import.mzfeat`, `samples.json`, `import.identities.json` and `import.json`; `flowpkg` packs it like any other.
+- Row ids follow the order of every table (m/z, RT). `import.json` (`flow-import/1`) has the external id of each row (`rows`) and all that the reader took (`table`): MS2, scores, structures, edges, groups.
+- Nothing is made up: height, width and apex time stay empty, a name has no level, an analogue is never the name. mzMine states give detected or filled; MS-DIAL and FBMN do not say it, so an area is `detected` and the report says so (`cell_state`). MS-DIAL gives the roles, the class and the injection order.
+- `loss` is shown before saving (`--dry-run`, `report` of the route). Each item: `code` (stable), `count`, `kept` (true = in `import.json`, no column for it in the table; false = lost), `names` (the columns not read, the files not used).
+- Raw files have no SHA-256 in these tables: the traces do not open.
+- Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Not in the page yet. Not read yet: mzTab-M; SME is not written.
+
 ## In the page
 `flow/lazy/flow-button-package.js`, on demand; the work is in `worker-flow-package.js`. The app shows the same page with the same `.wasm`.
 - **Save result** (Export, one per group with a record) reads the run folder of the group in OPFS and calls `flow_package_save`, which asks the `table` `.wasm` for the attribution: the bytes are those of `flow save` on that folder.

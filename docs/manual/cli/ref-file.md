@@ -227,7 +227,7 @@ mzlab-cli file channels FILE [--sample LIST] [--out PATH]
 
 Output: JSON, schema `channels/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `trace chrom`, `peak table`.
 
@@ -369,7 +369,7 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 
 ## `file figure`
 
-Export a frozen figure.
+Frozen figure file.
 
 ```
 mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]

@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 
 ## `msn graph`
 
-MSn infusion fragment graph.
+MSn fragment graph.
 
 ```
 mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
@@ -32,7 +32,7 @@ See also: [`msn rules`](#msn-rules), `ion match`.
 
 ## `msn complete`
 
-Graph plus missing nodes.
+Adds missing nodes.
 
 ```
 mzlab-cli msn complete GRAPH.json ...
@@ -49,7 +49,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn compare`
 
-Two graphs side by side.
+Two graphs compared.
 
 ```
 mzlab-cli msn compare GRAPH.json GRAPH.json ...
@@ -67,7 +67,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn figure`
 
-Figure of a graph.
+Graph figure.
 
 ```
 mzlab-cli msn figure GRAPH.json ...
@@ -108,7 +108,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib build`
 
-Build the MSn library.
+Build a library.
 
 ```
 mzlab-cli msn lib build MANIFEST.tsv [--dry-run]
@@ -130,7 +130,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib export`
 
-Export library spectra.
+Library spectra.
 
 ```
 mzlab-cli msn lib export LIB.json
@@ -154,7 +154,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Search the tree library.
+Tree library search.
 
 ```
 mzlab-cli msn lib search ...
@@ -204,7 +204,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn rules sum`
 
-Msn-rules/1 documents summed.
+Sum of msn-rules/1.
 
 ```
 mzlab-cli msn rules sum DOC...
