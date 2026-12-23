@@ -7,8 +7,10 @@ fn frame(frame: usize, windows: &[(u32, u32, f64, f64)]) -> Vec<Desc> {
         frame,
         scan: vec![(a, b)],
         livello: 2,
-        id: format!("frame={} window={}", frame + 1, k + 1),
-        filter: String::new(),
+        names: Some(Box::new((
+            format!("frame={} window={}", frame + 1, k + 1),
+            String::new(),
+        ))),
         iso: Some(Window {
             scan: (a, b),
             mz,
@@ -32,9 +34,9 @@ fn neighbours_of_a_moving_window_are_joined_within_half_its_width() {
     let mut d = frame(0, &moving(30, 1.0));
     d.extend(frame(1, &moving(30, 1.0)));
     assert_eq!(join(&mut d), Some((60, 6)));
-    assert_eq!((d[0].id.as_str(), d[0].frame), ("frame=1 window=1-12", 0));
-    assert_eq!((d[3].id.as_str(), d[3].frame), ("frame=2 window=1-12", 1));
-    assert_eq!(d[2].id, "frame=1 window=25-30");
+    assert_eq!((d[0].id(), d[0].frame), ("frame=1 window=1-12", 0));
+    assert_eq!((d[3].id(), d[3].frame), ("frame=2 window=1-12", 1));
+    assert_eq!(d[2].id(), "frame=1 window=25-30");
     let w = d[0].iso.unwrap();
     // centres 889 to 900, 24 wide
     assert_eq!((w.mz, w.width, w.ce), (894.5, 35.0, 25.5));
@@ -53,9 +55,12 @@ fn neighbours_of_a_moving_window_are_joined_within_half_its_width() {
 fn other_windows_stay_as_they_are() {
     let plain = |windows: &[(u32, u32, f64, f64)]| {
         let mut d = frame(0, windows);
-        let ids: Vec<String> = d.iter().map(|x| x.id.clone()).collect();
+        let ids: Vec<String> = d.iter().map(|x| x.id().to_string()).collect();
         assert_eq!(join(&mut d), None);
-        assert_eq!(d.iter().map(|x| x.id.clone()).collect::<Vec<_>>(), ids);
+        assert_eq!(
+            d.iter().map(|x| x.id().to_string()).collect::<Vec<_>>(),
+            ids
+        );
     };
     // side by side, overlapping by half, with a gap on the ramp, of two widths
     plain(&[(0, 300, 900.0, 25.0), (300, 600, 875.0, 25.0)]);
@@ -65,7 +70,10 @@ fn other_windows_stay_as_they_are() {
     // the precursors of a DDA-PASEF frame can lie near by chance
     let mut d = frame(0, &moving(5, 1.0));
     for x in &mut d {
-        x.id = x.id.replace("window", "precursor");
+        x.names = Some(Box::new((
+            x.id().replace("window", "precursor"),
+            String::new(),
+        )));
     }
     assert_eq!(join(&mut d), None);
 }

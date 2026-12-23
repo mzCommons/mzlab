@@ -22,6 +22,13 @@ pub struct Desc {
     pub mz_prec: Option<f64>,
 }
 
+impl Desc {
+    /// The native id, while the names are here.
+    pub fn id(&self) -> &str {
+        self.names.as_ref().map_or("", |n| &n.0)
+    }
+}
+
 fn fmt_mz(x: f64) -> String {
     format!("{x:.4}")
 }

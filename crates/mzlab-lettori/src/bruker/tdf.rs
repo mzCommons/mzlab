@@ -331,11 +331,20 @@ impl Reader for BrukerReader {
 
     fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
         self.one(c)?;
+        // the joining reads the names, which the index holds, and gives new ones
+        for (d, e) in self.desc.iter_mut().zip(&mut self.indice) {
+            let names = (std::mem::take(&mut e.id), std::mem::take(&mut e.filtro));
+            d.names = Some(Box::new(names));
+        }
         let joined = super::sweep::join(&mut self.desc);
         if joined.is_some() {
             self.indice.clear();
             self.build_index();
             self.campioni[0].scansioni = self.desc.len();
+        } else {
+            for (d, e) in self.desc.iter_mut().zip(&mut self.indice) {
+                (e.id, e.filtro) = d.names.take().map_or_else(Default::default, |n| *n);
+            }
         }
         Ok(joined)
     }
