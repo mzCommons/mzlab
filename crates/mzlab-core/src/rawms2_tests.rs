@@ -322,3 +322,30 @@ fn a_chain_of_close_precursors_is_cut_into_groups() {
     }
     assert_eq!(n, 10);
 }
+
+/// `op=list` on the file of `mzidx` with the analyzer code `an` on every scan.
+fn list_on(an: &str) -> Value {
+    let idx = mzidx();
+    let n = idx.len() as u64;
+    let mut ix = Index::open(idx, n).unwrap();
+    for s in std::sync::Arc::make_mut(&mut ix.scans) {
+        s.an = Some(an.into());
+    }
+    let q = Query::parse("op=list");
+    let t = crate::rawinfo::handle(&mut Routes::new(ix), "/api/rawms2", &q);
+    parse(t.unwrap().unwrap().as_bytes()).unwrap()
+}
+
+#[test]
+fn every_high_resolution_code_of_the_index_groups_in_ppm() {
+    for an in ["FTMS", "TOFMS", "ASTMS", "HRMS"] {
+        let v = list_on(an);
+        let tol = v.get("tolerance").unwrap();
+        assert_eq!(tol.get("source").unwrap().str(), Some("analyzer"), "{an}");
+        // the two values of the wandering precursor are two ions here
+        assert_eq!(v.get("rows").unwrap().arr().len(), 3, "{an}");
+    }
+    for an in ["ITMS", "TQMS"] {
+        assert_eq!(list_on(an).get("rows").unwrap().arr().len(), 2, "{an}");
+    }
+}

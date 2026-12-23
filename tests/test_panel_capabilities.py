@@ -150,7 +150,7 @@ def test_identify_all_reads_the_matching_product_and_passes_its_sign_to_search()
     const empty = () => "", W_ = window, t = key => key, raw = empty, h = empty, head = empty;
     const dialog = () => ({open: true, querySelector: () => ({})});
     const thrHtml = empty, loadScript = empty, noLibrary = () => false, winOf = () => ({ppm: 5, frag: 0.01});
-    window.LIBALL = {query: q => q, pack: queries => ({queries}), intensities: empty, dockBtn: empty, is: empty};
+    window.LIBALL = {query: q => q, precursor: (f, dda, i, prec) => ({prec}), pack: queries => ({queries}), intensities: empty, dockBtn: empty, is: empty};
     const requests = [], queries = [], messages = [];
     const info = text => messages.push(text);
     const LIB = () => ({profOf: () => ({v: 5}), call(op, payload) {
@@ -205,7 +205,9 @@ def test_identify_all_searches_the_isolated_ion():
     check("""
     {
     const src = require("node:fs").readFileSync("libreria-finestra.js", "utf8");
-    const W_ = {LIBALL: {query: q => q}}, t = key => key;
+    const all = require("node:fs").readFileSync("libreria-tutti.js", "utf8");
+    const W_ = {LIBALL: {query: q => q}}, t = key => key, E = {files: [{}]};
+    W_.LIBALL.precursor = eval("(" + all.slice(all.indexOf("function precursor("), all.indexOf("/** The queries as the worker")) + ")");
     let dda;
     const J = url => url.startsWith("api/dda") ? dda :
         {n: 1, scans: [0, 1].map(i => ({sid: i + 1, rt: 1, mz: [23], y: [3]}))};

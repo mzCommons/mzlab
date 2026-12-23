@@ -2592,6 +2592,9 @@ dependencies = [
  "mzlab-llm",
  "mzlab-ops",
  "mzlab-rawsynth",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rayon",
  "serde",
  "serde_json",
@@ -2605,6 +2608,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "windows",
 ]
 
 [[package]]
@@ -2641,8 +2645,10 @@ dependencies = [
 name = "mzlab-feat-import-wasm"
 version = "1.2.0"
 dependencies = [
+ "js-sys",
  "mzlab-core",
  "mzlab-feat",
+ "mzlab-ops",
  "wasm-bindgen",
 ]
 

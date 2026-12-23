@@ -166,15 +166,6 @@ pub fn native_early_scan(
     k: i32,
     rt: f64,
 ) -> Result<Vec<u8>, JsValue> {
-    use mzlab_core::early_scan;
-    let (mut l, c) = (
-        Members::new(names, sizes, read)?.open(centroid)?,
-        c as usize,
-    );
-    let k = match usize::try_from(k) {
-        Ok(k) => k,
-        Err(_) => early_scan::nearest(l.index(c).map_err(|e| error_json(&e))?, rt)
-            .ok_or_else(|| error_json(&mzlab_core::Error::new("err.scan.outside")))?,
-    };
-    early_scan::bytes(&mut *l, c, k).map_err(|e| error_json(&e))
+    let mut l = Members::new(names, sizes, read)?.open(centroid)?;
+    crate::natives_xic::one(&mut *l, c as usize, k, rt)
 }

@@ -345,7 +345,9 @@ impl LiveRun {
         let plan = lock(&self.plan).clone();
         let g = lock(&self.shared.core);
         let ctx = g.ctx.clone().ok_or_else(|| Error::new("err.flow.sched"))?;
-        record(&plan, &self.shared.registry, ctx.ids(), g.results.clone())
+        let mut run = record(&plan, &self.shared.registry, ctx.ids(), g.results.clone())?;
+        self.shared.runner.label_inputs(&mut run);
+        Ok(run)
     }
 }
 
