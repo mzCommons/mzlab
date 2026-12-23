@@ -46,6 +46,7 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
   A quadrupole that moves while the ramp runs (synchro-PASEF) has a window per mobility scan: hundreds of MS2 spectra a frame, of a few points each. The list, the mzML and the index keep them.
   Flow asks `Reader::join_moving_windows` first (`sweep.rs`): consecutive windows of a frame whose centre moves by at most a quarter of the width are joined while the centres span at most half of it.
   An ion nearer to the middle of a joined window was then isolated in all of its scans. The window goes from the lowest to the highest edge, the energy is the mean, the id is `frame=2 window=1-12`; no point is lost.
+  `flow auto` and `flow batch` read the facts of the file on the joined windows too (`flow_pace::joining`), unless `--cache` is given: the cache keeps the index of the file.
   `prov.json` says `moving_windows` with the spectra before and after. Plain diaPASEF is not touched. Tests: `sweep_tests.rs`, `tests/bruker_sweep.rs`, `flow_centroid_sweep_tests.rs`.
 - 10 (PRM-PASEF): one spectrum per row of `PrmFrameMsMsInfo`.
 - Other types: one spectrum per frame, level 2 if `FrameMsMsInfo` exists.

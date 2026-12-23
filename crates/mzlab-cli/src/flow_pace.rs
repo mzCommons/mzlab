@@ -282,6 +282,7 @@ pub(crate) fn build_index_with(
 #[path = "flow_pace_reader.rs"]
 mod reader;
 use reader::index_reader;
+pub(crate) use reader::joining;
 
 /// A reader that tells `pace` how many scans of sample `c` it has decoded (as many as the sample has in pass 1; a later pass counts past the total and is clamped).
 pub struct Scans<'a, 'b> {
