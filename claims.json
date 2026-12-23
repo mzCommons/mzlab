@@ -16,6 +16,22 @@
     ],
     "seen": 1798063439
   },
+  "MSX-ISOLATION-WIDTH": {
+    "branch": "claude/msx-isolation-width",
+    "created": 1798063696,
+    "expires": 1798078096,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels/groups.rs",
+      "crates/mzlab-core/src/channels/target_tests.rs",
+      "docs/agenti/readers-thermo-precursors.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/reaction.rs"
+    ],
+    "seen": 1798063696
+  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
