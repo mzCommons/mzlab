@@ -1,1 +1,43 @@
-{}
+{
+  "FLOW-BOTH-POLARITIES": {
+    "branch": "claude/flow-both-polarities",
+    "created": 1798024752,
+    "expires": 1798028352,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_auto_edge_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-cli/src/flow_base.rs",
+      "crates/mzlab-cli/src/flow_batch_polarity_tests.rs",
+      "crates/mzlab-cli/src/flow_batch_tests.rs",
+      "crates/mzlab-cli/src/flow_ms2_dia_tests.rs",
+      "crates/mzlab-core/src/flow/auto.rs",
+      "crates/mzlab-core/src/flow/auto_facts.rs",
+      "crates/mzlab-core/src/flow/auto_input.rs",
+      "crates/mzlab-core/src/flow/auto_plan.rs",
+      "crates/mzlab-core/src/flow/batch_tests.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-feat-wasm/src/series_js.rs",
+      "crates/mzlab-feat/src/facts.rs",
+      "crates/mzlab-feat/src/nature.rs",
+      "crates/mzlab-flowplan-wasm/src/lib.rs",
+      "crates/mzlab-ops/src/run/feat/run.rs",
+      "crates/mzlab-ops/src/run/feat/run/par.rs",
+      "crates/mzlab-ops/src/run/feat/untargeted.rs",
+      "docs/agenti/flow-batch.md",
+      "docs/agenti/flow-button.md",
+      "docs/schemi/flowauto-1.json",
+      "docs/schemi/items-1.json",
+      "flow/lazy/flow-batch-desktop.js",
+      "flow/lazy/flow-button-canvas.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-web-batch.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests/test_flowplan_wasm.py"
+    ],
+    "seen": 1798024752
+  }
+}
