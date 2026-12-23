@@ -1,6 +1,7 @@
 {
   "FLOW-CENTROID-RACE": {
     "branch": "claude/flow-centroid-race-1798045432",
+    "checkout": "7c4f7813b9914efe82d38bdbdad942e2",
     "created": 1798052687,
     "expires": 1798067087,
     "lease": 14400,
