@@ -275,6 +275,17 @@ def until(what, limit: float, step: float = 0.5) -> bool:
     return bool(what())
 
 
+def unlocked(program: Path) -> bool:
+    """Windows: the installer can keep the new program open for a while after it is written, and starting it then fails (#7520)."""
+    if sys.platform != "win32":
+        return True
+    try:
+        with program.open("r+b"):
+            return True
+    except PermissionError:
+        return False
+
+
 def start(app, env: dict, *files: Path) -> subprocess.Popen:
     p = subprocess.Popen([str(app.program), *map(str, files)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # as the desktop does with a program it started: without it the ended app stays as a zombie, which `kill -0` of the guard takes for a running one
@@ -388,6 +399,8 @@ def at_close(app, kind: str, first: subprocess.Popen, answers: Path, env: dict, 
     # the program inside is the same build: without this it would find 99.0.0 again and, with no file open, relaunch in the middle of the check
     served = answers.parent / "pub" / "latest.json"
     served.write_text(json.dumps(json.loads(_read(served)) | {"version": "0.0.1"}))
+    if not until(lambda: unlocked(app.program), 120):
+        return fails + [f"{kind}: the installer still holds {app.program.name} after two minutes"]
     start(app, env)
     if kind == "dies":
         if not until(lambda: "guard started" in _read(log), timeout, 0.05):
