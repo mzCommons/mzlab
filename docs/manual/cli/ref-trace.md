@@ -136,7 +136,7 @@ See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 
 ## `trace cascade`
 
-Trace per strong m/z.
+Strong m/z traces.
 
 ```
 mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]

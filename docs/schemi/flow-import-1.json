@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flow-import/1",
+  "title": "flow-import/1: a table of another program taken into a Flow result",
+  "description": "The answer of `mzlab-cli flow import --json`, of `report` of the `import` .wasm and of the app route `flow/import`: what was read and what is lost, shown before saving. The member `outputs/import.json` of the package is the same document with `rows` and `table`. Code: crates/mzlab-feat/src/import/flow.rs, docs/agenti/flow-package.md.",
+  "type": "object",
+  "required": ["schema", "program", "polarity", "files", "features", "samples", "loss"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "flow-import/1"},
+    "program": {"enum": ["mzmine", "msdial", "mztab"], "description": "the program of the main table; GNPS2 results go with an mzMine table"},
+    "polarity": {"enum": ["positive", "negative", null]},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "bytes", "sha256", "used"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "kind": {"enum": ["mzmine-full", "mzmine-quant", "mzmine-annotations", "mzmine-edges", "msdial", "mztab", "gnps-library", "gnps-network", "mgf", ""]},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string"},
+          "used": {"type": "boolean"}
+        }
+      }
+    },
+    "features": {"type": "integer", "minimum": 1},
+    "samples": {"type": "array", "items": {"type": "string"}},
+    "loss": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "count", "kept", "text", "names"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {"type": "string", "description": "stable word of the loss"},
+          "count": {"type": "integer", "minimum": 1},
+          "kept": {"type": "boolean", "description": "true: the value is in import.json, the feature table has no column for it; false: it is lost"},
+          "text": {"type": "string", "description": "the loss in English, to read after the count"},
+          "names": {"type": "array", "items": {"type": "string"}, "description": "the columns, files or warnings, when there are any"}
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "description": "the row ids of the feature table with the id the other program gave",
+      "items": {
+        "type": "object",
+        "required": ["id", "external_id"],
+        "additionalProperties": false,
+        "properties": {"id": {"type": "integer", "minimum": 1}, "external_id": {"type": "string"}}
+      }
+    },
+    "table": {"type": "object", "description": "all that the reader took: features with areas, MS2, annotations, groups and ion identities, samples, edges, counts"}
+  }
+}

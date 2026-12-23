@@ -130,8 +130,8 @@ fn expand(
         })?;
         match Kind::of_xsd(&ty) {
             Some(k) => out.push((name, k)),
-            None if depth < 4 && elements_of_type(xsd, &ty).is_some() => {
-                expand(xsd, &ty, depth + 1, out, visits, unknown)?
+            None if depth < 4 && elements_of_type(xsd, local(&ty)).is_some() => {
+                expand(xsd, local(&ty), depth + 1, out, visits, unknown)?
             }
             None => {
                 unknown.push((out.len(), name.clone(), ty));
