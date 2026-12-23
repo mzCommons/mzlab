@@ -37,7 +37,7 @@ usage: mzlab-cli dad subtract A B [--view report|map|spectrum|trace] [--scale no
   ms-at       the spectrum of the MS scan nearest to the UV time + --offset (minutes, signed, default 0) and the TIC; `scan_rt`, `gap_min`, `ms_range` and
               `warnings` say which scan was taken; an empty spectrum or a time outside the scans is exit 1, never an empty answer
   delay       the offset the engine estimates by matching the UV peaks with the TIC (`delay`, `peaks`, `corr`): evidence to accept or not, never applied here
-              (`file convert --dad-delay auto|MIN` applies it at conversion); no matching peak, or traces too short to compare, is exit 1
+              (`file convert --dad-delay auto|MIN` applies it at conversion); too few matching peaks, or traces too short to compare, is exit 1
   peaks       the peaks of the UV trace (total, or the band --nm) with their lambda-max (the apex spectrum less the rows at the peak's edges) and, for each, the
               --top (default 5) strongest ions of the MS scan nearest to its time + the DAD-MS delay: --offset auto (default) is the engine's estimate, logged on
               stderr and kept in `offset`, a number is minutes; `rt_ms`, `scan_rt`, `gap_min` and `warnings` say which scan was taken; csv has a row per ion

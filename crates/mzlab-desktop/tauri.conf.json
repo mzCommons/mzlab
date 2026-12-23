@@ -43,6 +43,7 @@
       { "ext": ["mzMLb"], "name": "mzMLb", "description": "mzMLb mass spectrometry data", "mimeType": "application/x-mzmlb", "role": "Viewer", "rank": "Default" },
       { "ext": ["mz5"], "name": "mz5", "description": "mz5 mass spectrometry data", "mimeType": "application/x-mz5", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzpeak"], "name": "mzPeak", "description": "mzPeak mass spectrometry data (draft 0.9)", "mimeType": "application/x-mzpeak", "role": "Viewer", "rank": "Default" },
+      { "ext": ["uimf"], "name": "UIMF", "description": "UIMF ion mobility mass spectrometry data", "mimeType": "application/x-uimf", "role": "Viewer", "rank": "Default" },
       { "ext": ["raw"], "name": "raw", "description": "Thermo / Waters RAW mass spectrometry data", "mimeType": "application/x-thermo-raw", "role": "Editor", "rank": "Default" },
       { "ext": ["meth"], "name": "meth", "description": "Thermo instrument method", "mimeType": "application/x-thermo-meth", "role": "Editor", "rank": "Default" },
       { "ext": ["wiff"], "name": "wiff", "description": "SCIEX WIFF mass spectrometry data", "mimeType": "application/x-sciex-wiff", "role": "Editor", "rank": "Default" },

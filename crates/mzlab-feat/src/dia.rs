@@ -4,12 +4,15 @@ use crate::sortc::SortC;
 use std::ops::Range;
 
 /// One scan of the run. `iso` is the isolation window `(low, high)` of an MS2; `None` on an MS2 means all ions (MSE). Peaks sorted by m/z.
+#[derive(Clone, Copy)]
 pub struct DiaScan<'a> {
     pub rt_s: f64,
     pub level: u8,
     /// 1, -1, or 0 when the scan does not say: a window and the MS1 trace are read in one polarity.
     pub pol: i8,
     pub iso: Option<(f64, f64)>,
+    /// The collision energy, when the scan says it: `energies` reads the turns of a window that changes it.
+    pub ce: Option<f64>,
     pub mz: &'a [f64],
     pub int: &'a [f64],
 }
@@ -74,11 +77,16 @@ pub struct Pseudo {
 
 /// Highest intensity of the scan within `ppm` of `mz` (0 when none).
 fn max_near(s: &DiaScan, mz: f64, ppm: f64) -> f64 {
-    let tol = mz * ppm * 1e-6;
-    let from = s.mz.partition_point(|m| *m < mz - tol);
+    max_between(s, mz, (ppm, ppm))
+}
+
+/// Highest intensity of the scan from `below` ppm under `mz` to `above` ppm over it (0 when none).
+fn max_between(s: &DiaScan, mz: f64, (below, above): (f64, f64)) -> f64 {
+    let (lo, hi) = (mz - mz * below * 1e-6, mz + mz * above * 1e-6);
+    let from = s.mz.partition_point(|m| *m < lo);
     let mut best = 0.0f64;
     for k in from..s.mz.len() {
-        if s.mz[k] > mz + tol {
+        if s.mz[k] > hi {
             break;
         }
         best = best.max(s.int[k]);
@@ -127,8 +135,146 @@ fn apex(v: &[f64]) -> usize {
     at
 }
 
+/// A strong ion that saturates the detector of a time-of-flight instrument is written tens of ppm too heavy at the top of its peak only: the sides then
+/// fall out of the window around the m/z of the top. A fragment of at least `STRONG` of the base peak is looked for again `DRIFT` times as far below.
+const STRONG: f64 = 0.1;
+const DRIFT: f64 = 3.0;
+
+/// The trace of a fragment and its correlation with the precursor `xic`. `strong`: it can have saturated the detector.
+fn fragment_trace(
+    cycles: &[&DiaScan],
+    (xic, top): (&[f64], usize),
+    mz: f64,
+    strong: bool,
+    p: &DiaParams,
+) -> (Vec<f64>, f64) {
+    let read = |below: f64| {
+        let t: Vec<f64> = cycles
+            .iter()
+            .map(|s| max_between(s, mz, (below, p.frag_ppm)))
+            .collect();
+        let corr = pearson(&t, xic);
+        (t, corr)
+    };
+    let near = read(p.frag_ppm);
+    if near.1 >= p.min_corr || !strong {
+        return near;
+    }
+    let far = read(DRIFT * p.frag_ppm);
+    // a higher peak below it at the top is another ion
+    match far.0[top] > near.0[top] {
+        true => near,
+        false => far,
+    }
+}
+
 /// The isolation window of MS2 scans (none: every ion) and the scans in it.
 type Window<'a> = (Option<(f64, f64)>, Vec<&'a DiaScan<'a>>);
+
+/// A frame with more windows than this on one m/z has sliding windows. Fixed windows overlap at most two by two.
+const FIXED: usize = 2;
+
+/// The sum of several scans, with the time of the middle one.
+struct Cycle {
+    rt_s: f64,
+    mz: Vec<f64>,
+    int: Vec<f64>,
+}
+
+impl Cycle {
+    fn sum(scans: &[&DiaScan]) -> Cycle {
+        let mut all: Vec<(f64, f64)> = Vec::new();
+        for s in scans {
+            all.extend(s.mz.iter().copied().zip(s.int.iter().copied()));
+        }
+        all.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        let mut c = Cycle {
+            rt_s: scans[scans.len() / 2].rt_s,
+            mz: Vec::new(),
+            int: Vec::new(),
+        };
+        for (mz, y) in all {
+            match c.int.last_mut() {
+                Some(last) if c.mz.last() == Some(&mz) => *last += y,
+                _ => {
+                    c.mz.push(mz);
+                    c.int.push(y);
+                }
+            }
+        }
+        c
+    }
+
+    fn view(&self) -> DiaScan<'_> {
+        DiaScan {
+            rt_s: self.rt_s,
+            level: 2,
+            pol: 0,
+            iso: None,
+            ce: None,
+            mz: &self.mz,
+            int: &self.int,
+        }
+    }
+}
+
+/// The most energies a window can take in turn; more are the ramp of a run that sets one for each precursor.
+const MAX_ENERGIES: usize = 8;
+
+/// The cycles of `energies` with their polarity and window, and the scans left as they are.
+type Turns<'a> = (Vec<(i8, Option<(f64, f64)>, Cycle)>, Vec<DiaScan<'a>>);
+
+/// The turns of the windows scanned at several collision energies one after the other (All Ions at 10, 20 and 40 eV): the scans of one turn are one cycle, with
+/// each fragment at the energy that gives it the most. Read as they are, the trace of a fragment would jump at every scan. Returns the cycles of
+/// those windows with their polarity and window, and the other scans.
+fn energies<'a>(scans: &[DiaScan<'a>]) -> Turns<'a> {
+    let (mut turns, mut rest) = (Vec::new(), Vec::new());
+    let mut groups: Vec<Vec<&DiaScan<'a>>> = Vec::new();
+    // a run of thousands of windows (a frame each) states one energy: nothing to look for
+    let mut known: Vec<f64> = Vec::new();
+    for ce in scans.iter().filter(|s| s.level == 2).filter_map(|s| s.ce) {
+        if !known.contains(&ce) {
+            known.push(ce);
+        }
+        if known.len() > MAX_ENERGIES {
+            break;
+        }
+    }
+    if !(2..=MAX_ENERGIES).contains(&known.len()) {
+        return (turns, scans.to_vec());
+    }
+    for s in scans {
+        if s.level != 2 || s.ce.is_none() {
+            rest.push(*s);
+            continue;
+        }
+        let of = |g: &&mut Vec<&DiaScan>| g[0].iso == s.iso && g[0].pol == s.pol;
+        match groups.iter_mut().find(of) {
+            Some(g) => g.push(s),
+            None => groups.push(vec![s]),
+        }
+    }
+    for mut g in groups {
+        g.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
+        let mut cut = vec![0];
+        for k in 1..g.len() {
+            if g[cut[cut.len() - 1]..k].iter().any(|s| s.ce == g[k].ce) {
+                cut.push(k);
+            }
+        }
+        // the energy changes once in the run, or never
+        if 2 * g.len() < 3 * cut.len() {
+            rest.extend(g.into_iter().copied());
+            continue;
+        }
+        cut.push(g.len());
+        turns.extend(
+            cut.windows(2)
+                .map(|w| (g[0].pol, g[0].iso, Cycle::sum(&g[w[0]..w[1]]))),
+        );
+    }
+    (turns, rest)
+}
 
 /// The scans of one polarity in time order, sorted once for all the precursors of the run.
 struct Lane<'a> {
@@ -143,14 +289,22 @@ impl<'a> Lane<'a> {
             ms1: Vec::new(),
             windows: Vec::new(),
         };
+        let mut at = 0;
         for s in scans.iter().filter(|s| s.pol == pol) {
             if s.level == 1 {
                 lane.ms1.push(s);
             } else if s.level == 2 {
-                match lane.windows.iter_mut().find(|w| w.0 == s.iso) {
-                    Some(w) => w.1.push(s),
-                    None => lane.windows.push((s.iso, vec![s])),
-                }
+                // the windows come in the same order in every cycle: look first at the one after the last (a run can have thousands)
+                at = if lane.windows.get(at + 1).is_some_and(|w| w.0 == s.iso) {
+                    at + 1
+                } else {
+                    let known = lane.windows.iter().position(|w| w.0 == s.iso);
+                    known.unwrap_or_else(|| {
+                        lane.windows.push((s.iso, Vec::new()));
+                        lane.windows.len() - 1
+                    })
+                };
+                lane.windows[at].1.push(s);
             }
         }
         lane.ms1.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
@@ -174,6 +328,26 @@ impl<'a> Lane<'a> {
             }
         }
         best.map(|b| self.windows[b.1].1.as_slice())
+    }
+
+    /// The cycles of `prec` in a run whose windows slide with the mobility (Synchro-PASEF): one frame has a window for each mobility scan, and many of them hold
+    /// the precursor. A cycle is the sum of those windows in all the frames between two MS1 scans: only the frame that isolates the precursor at its own
+    /// mobility has its fragments, and the file does not say which one. `None` when no frame has more than `FIXED` windows on it.
+    fn sliding(&self, prec: &Prec) -> Option<Vec<Cycle>> {
+        let holds = |w: &&Window| w.0.is_some_and(|(lo, hi)| lo <= prec.mz && prec.mz <= hi);
+        let mut parts: Vec<&DiaScan> = Vec::new();
+        for (_, scans) in self.windows.iter().filter(holds) {
+            let from = scans.partition_point(|s| s.rt_s < prec.rt_lo_s);
+            let to = scans.partition_point(|s| s.rt_s <= prec.rt_hi_s);
+            parts.extend(scans.get(from..to)?);
+        }
+        parts.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
+        if !parts.windows(FIXED + 1).any(|w| w[0].rt_s == w[FIXED].rt_s) {
+            return None;
+        }
+        let turn = |s: &DiaScan| self.ms1.partition_point(|m| m.rt_s <= s.rt_s);
+        let sum = |c: &[&DiaScan]| Cycle::sum(c);
+        Some(parts.chunk_by(|a, b| turn(a) == turn(b)).map(sum).collect())
     }
 
     /// The trace of the precursor in the MS1 scans, interpolated linearly to the times of the cycles (in time order). Only the scans around them are read.
@@ -232,7 +406,13 @@ fn own_peak(times: &[f64], xic: &[f64], (lo, hi): (f64, f64)) -> (usize, Range<u
 
 /// The pseudo spectrum of `prec` in the scans of one polarity, with the height of the precursor at its apex.
 fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
-    let all = lane.window_of(prec.mz)?;
+    let summed = lane.sliding(prec).unwrap_or_default();
+    let views: Vec<DiaScan> = summed.iter().map(Cycle::view).collect();
+    let refs: Vec<&DiaScan> = views.iter().collect();
+    let all = match refs.is_empty() {
+        true => lane.window_of(prec.mz)?,
+        false => refs.as_slice(),
+    };
     let from = all.partition_point(|s| s.rt_s < prec.rt_lo_s);
     let to = all.partition_point(|s| s.rt_s <= prec.rt_hi_s);
     let mut cycles = all.get(from..to)?;
@@ -263,11 +443,8 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
         if at.int[k] <= 0.0 || at.int[k] < p.min_rel * base {
             continue;
         }
-        let trace: Vec<f64> = cycles
-            .iter()
-            .map(|s| max_near(s, *mz, p.frag_ppm))
-            .collect();
-        let corr = pearson(&trace, &xic);
+        let strong = at.int[k] >= STRONG * base;
+        let (trace, corr) = fragment_trace(cycles, (&xic, top), *mz, strong, p);
         if corr >= p.min_corr && apex(&trace).abs_diff(top) <= p.max_shift {
             peaks.push((*mz, trace[top], corr));
             heights.push(at.int[k]);
@@ -290,6 +467,13 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
 /// MS1 scans or no correlated fragment has none. Isomers that elute together share their fragments: the traces cannot tell them apart.
 /// Windows are grouped per polarity: in a run that switches, a precursor takes the polarity where its MS1 trace is the highest (the first on a tie).
 pub fn pseudo_ms2(scans: &[DiaScan], precs: &[Prec], p: &DiaParams) -> Vec<Pseudo> {
+    let (turns, mut all) = energies(scans);
+    all.extend(turns.iter().map(|(pol, iso, c)| DiaScan {
+        pol: *pol,
+        iso: *iso,
+        ..c.view()
+    }));
+    let scans = all.as_slice();
     let mut pols: Vec<i8> = Vec::new();
     for s in scans {
         if !pols.contains(&s.pol) {

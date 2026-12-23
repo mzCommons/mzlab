@@ -336,10 +336,11 @@ pub fn valleys_text(files: &str, window: &str, depth: f64) -> Result<String> {
     let (_, tr, a, b) = channel_of(&w, &samples)?;
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
     let line = drop_line(baseline_of(&w, 0.0)?, tr, lo, hi);
+    let z = crate::baseline::floor(&tr.y);
     let d: Vec<f64> =
         tr.t.iter()
             .zip(&tr.y)
-            .map(|(&t, &y)| y - line.at(t).unwrap_or(0.0))
+            .map(|(&t, &y)| y - line.at(t, z).unwrap_or(0.0))
             .collect();
     let at: Vec<String> = valley::valleys(&d, lo, hi, depth)
         .iter()

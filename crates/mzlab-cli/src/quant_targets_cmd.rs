@@ -13,6 +13,10 @@ use crate::extract;
 use crate::partial_read;
 use crate::Outcome;
 
+#[path = "quant_targets_read.rs"]
+mod list;
+use list::{read, read_targets};
+
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.
 
 usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS]
@@ -230,15 +234,6 @@ fn is_index(p: &Path) -> bool {
     name_of(p).to_lowercase().ends_with(".mzidx")
 }
 
-/// The bytes of the target list (`-`: the standard input).
-fn read(path: &Path) -> Result<Vec<u8>> {
-    if path.as_os_str() == "-" {
-        let input = crate::argv::read_input("-");
-        return input.map_err(|e| input_error(Path::new("- (standard input)"), e));
-    }
-    std::fs::read(path).map_err(|e| input_error(path, e))
-}
-
 /// Files at once when `--workers` is not given: one per core, at most `MAX_WORKERS` (past a few, one disk only seeks between the files) and at
 /// most one per file.
 fn default_workers(files: usize) -> usize {
@@ -341,7 +336,7 @@ fn told(
 }
 
 fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
-    let targets = read(&j.targets)?;
+    let targets = read_targets(&j.targets)?;
     let found = files(&j.inputs)?;
     let (items, members, notes) = items(&found, &j.sample)?;
     *said = notes;
@@ -430,7 +425,7 @@ pub(crate) fn ion_ratios(
     inputs: &[String],
     standard: Vec<bool>,
 ) -> Result<Option<Integrated>> {
-    let bytes = read(Path::new(targets))?;
+    let bytes = read_targets(Path::new(targets))?;
     let items: Vec<Item> = (inputs.iter())
         .map(|p| Item {
             path: p.into(),

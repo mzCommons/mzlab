@@ -26,6 +26,15 @@ fn time(k: usize) -> f64 {
     0.05 * k as f64
 }
 
+/// The time the index of the multi-channel detector gives to sample `k`: the detector hands its samples over in blocks of four, all at about the time of the first.
+fn handed_over(k: usize) -> f64 {
+    if k + 1 == N {
+        time(k)
+    } else {
+        time(k - k % 4) + 0.0003 * (k % 4) as f64
+    }
+}
+
 /// The counts at instant `k`, wavelength `j` (negative at the start, as an auto-zeroed detector gives).
 fn counts(k: usize, j: usize) -> i32 {
     1500 * (k as i32 - 2) * (j as i32 + 1)
@@ -55,7 +64,7 @@ fn raw(scans: u32, pda: bool, uv: bool) -> Vec<u8> {
     }
     if uv {
         let points: Vec<_> = (0..N)
-            .map(|k| (time(k), (0..3).map(|c| channel(k, c)).collect()))
+            .map(|k| (handed_over(k), (0..3).map(|c| channel(k, c)).collect()))
             .collect();
         f.uv_channels(&points).unwrap();
     }
@@ -143,7 +152,12 @@ fn the_total_is_the_first_uv_trace_and_the_channels_follow() {
     for (c, id) in channels.iter().enumerate() {
         let t = l.chromatogram(0, id).unwrap();
         assert_eq!(t.index, 2 + c);
-        assert_eq!(t.time, (0..N).map(time).collect::<Vec<_>>());
+        // at the sampling rate, the first after one interval, as msconvert gives them: not in the blocks of the index
+        let even = t.time.iter().enumerate();
+        assert!(
+            t.time.len() == N
+                && even.fold(true, |ok, (k, x)| ok && (x - time(k + 1)).abs() < 1e-12)
+        );
         for (k, y) in t.intensity.iter().enumerate() {
             assert_eq!(*y, channel(k, c) / 1000.0);
         }

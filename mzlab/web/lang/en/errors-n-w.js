@@ -112,7 +112,7 @@ I18N.add("en", {
   "err.dad.msRange": "No MS{level} scan near {rt} min: the scans of that level run from {start} to {end} min (check --rt and --offset).",
   "err.dad.msEmpty": "The nearest MS{level} scan, at {scan_rt} min, holds no peaks.",
   "err.dad.delayShort": "The UV trace and the TIC are too short or too few to compare, so no delay is estimated.",
-  "err.dad.delayNoPeaks": "No UV peak matches a peak of the TIC, so the delay found ({delay} min, correlation {corr}) has no peaks behind it: do not use it.",
+  "err.dad.delayNoPeaks": "Too few UV peaks match the peaks of the TIC, so the delay found ({delay} min, correlation {corr}) is not sure: do not use it.",
   "err.dad.purityParam": "Unknown purity parameter {name}: use min_rel, threshold_deg or noise_factor.",
   "err.dad.purityValue": "The purity parameter {name} is out of range (min_rel below 1, threshold_deg below 90, noise_factor 1 to 10).",
   "err.dad.purityRows": "The peak holds {n} DAD spectra: purity needs at least 3 (widen --rt).",

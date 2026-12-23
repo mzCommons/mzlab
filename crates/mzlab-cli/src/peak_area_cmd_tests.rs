@@ -271,19 +271,10 @@ fn edges_are_the_engines_line_on_a_positive_and_a_negative_trace() {
         assert_eq!(v["baseline"], "edges");
         assert!(v.get("below").is_none());
         let (area, height) = (v["area"].as_f64().unwrap(), v["height"].as_f64().unwrap());
-        if offset > 0.0 {
-            // the line is the offset: the Gaussian alone, 1000 x 0.05 x sqrt(2 pi) x 60 counts x s
-            let g = 1000.0 * 0.05 * (2.0 * std::f64::consts::PI).sqrt() * 60.0;
-            assert!((area - g).abs() < 3e-3 * g, "{area} {g}");
-            assert!((height - 1000.0).abs() < 1.0, "{height}");
-        } else {
-            // under zero the line is held at 0: the area is the trace above zero, the height the apex itself
-            let g = 1000.0 * 0.05 * (2.0 * std::f64::consts::PI).sqrt() * 60.0 - 50.0 * 0.4 * 60.0;
-            assert!((area - g).abs() < 3e-3 * g.abs(), "{area} {g}");
-            assert!((height - 950.0).abs() < 1e-6, "{height}");
-            assert_eq!(v["line"][1].as_f64().unwrap(), 0.0);
-            assert_eq!(v["line"][3].as_f64().unwrap(), 0.0);
-        }
+        // the line is the offset, above and below zero: the Gaussian alone, 1000 x 0.05 x sqrt(2 pi) x 60 counts x s
+        let g = 1000.0 * 0.05 * (2.0 * std::f64::consts::PI).sqrt() * 60.0;
+        assert!((area - g).abs() < 3e-3 * g, "{offset}: {area} {g}");
+        assert!((height - 1000.0).abs() < 1.0, "{offset}: {height}");
     }
 }
 
