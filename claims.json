@@ -138,20 +138,6 @@
     ],
     "seen": 1798058166
   },
-  "OVERLAY-NEAREST-RACE": {
-    "branch": "claude/overlay-nearest-7684",
-    "checkout": "d3427fa5bc2d4c09b499310871a0be10",
-    "created": 1798058493,
-    "expires": 1798087293,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/picchi.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_overlay_spectrum.py"
-    ],
-    "seen": 1798058493
-  },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
     "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
