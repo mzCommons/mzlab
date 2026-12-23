@@ -1,6 +1,6 @@
 # Bruker YEP reader (ion traps, `.d` with `analysis.yep`)
 
-`crates/mzlab-lettori/src/brukeryep/` (feature and `.wasm` module `brukeryep`, loaded at the first such run). Registry entry `bruker-yep`: esquire, HCT and amaZon (PSI-MS calls the format "Bruker/Agilent YEP": a trap sold by Agilent may write it too, none was seen). No open reader of this format was found: the layout below was worked out on public files and one reference of msconvert.
+`crates/mzlab-lettori/src/brukeryep/` (feature `brukeryep`; the site has it in the module `bruker`). Registry entry `bruker-yep`: esquire, HCT and amaZon (PSI-MS calls the format "Bruker/Agilent YEP": a trap sold by Agilent may write it too, none was seen). No open reader of this format was found: the layout below was worked out on public files and one reference of msconvert.
 
 ## File (`blocks.rs`)
 - The file starts with `Yellop`. Then a chain of blocks: marker `FA 0B DB DB`, eleven `u32` (compressed length, spare room, kind, number, two flags, five keys), zlib data. The tables that point at the blocks are not needed.
