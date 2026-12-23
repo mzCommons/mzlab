@@ -55,6 +55,7 @@
   },
   "FLOW-TP-NO-FORMULA": {
     "branch": "claude/flow-tp-no-formula-1798008445",
+    "checkout": "2669284a5de441ac8d73e82206caf2ee",
     "created": 1798016228,
     "expires": 1798030628,
     "lease": 14400,
