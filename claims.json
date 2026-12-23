@@ -145,6 +145,7 @@
   },
   "STARTUP-WEIGHT-3": {
     "branch": "claude/startup-weight-3",
+    "checkout": "a77043a888d746ff85b0759d2b9cf94a",
     "created": 1798050568,
     "expires": 1798057768,
     "lease": 7200,
