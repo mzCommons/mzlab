@@ -44,6 +44,7 @@ VERDICT = {
     "mzlab/web/reactivity-worker.js": ("worker", "reactivity.js answers with nativeRun in the app"),
     "mzlab/web/reactivity.js": ("native", "nativeRun", "MZLAB_DESKTOP"),
     "mzlab/web/rust-pack.js": ("worker", "`file pack` of the site in a worker; the app packs with the native engine and the command line"),
+    "mzlab/web/sw.js": ("absent", "the service worker of the site: prepare.py removes it from the package (a custom scheme registers none)"),
 }
 
 
@@ -95,6 +96,13 @@ def test_the_native_verdicts_show_their_branch():
     texts = scripts()
     without = [n for n, v in VERDICT.items() if v[0] == "native" and v[2] not in texts[n]]
     assert not without, f"said to answer natively and the branch is not in the file: {without}"
+
+
+def test_the_absent_scripts_are_removed_from_the_package():
+    gone = [n for n, v in VERDICT.items() if v[0] == "absent"]
+    prepare = (ROOT / "crates/mzlab-desktop/prepare.py").read_text(encoding="utf-8")
+    kept = [n for n in gone if n.rsplit("/", 1)[1] not in prepare]
+    assert not kept, f"said to be out of the package and prepare.py does not name them: {kept}"
 
 
 def test_every_gap_names_its_issue():
