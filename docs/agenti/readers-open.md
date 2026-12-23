@@ -70,3 +70,9 @@ Family `aperti` (`crates/mzlab-lettori/src/open/`, feature `aperti`, cap in `too
 
 ## mzML named `.xml` (`open/mzml_xml.rs`)
 - The PSI drafts (`tiny1.mzML0.93.xml`, the PDA sample) end in `.xml`. `ENTRY` `id "mzml-xml"` (no extension): `riconosci` wants an mzML or indexedmzML root in the first 4 KB and no `.mzML` member; `open` hands the file to `mzml_numpress::open`, which reads plain arrays too. A spectrum read alone gets the `<mzML version=...>` tag put back in front (`root_tag`), so a big-endian draft is swapped as in the engine. Draft chromatograms read alone do not get it yet.
+
+## A file that changes while it is read (`steady-source.js`)
+- On the site every copy into the browser storage (plain mzML, `.gz`, members read without a conversion) reads through `steadyReader`: a failed or short read, or a block that is no longer the same when the copy ends, throws `err.file.gone` with the name of the file chosen. A bare browser error would count as a fault of the engine and stop its worker, with the other files of the drop.
+- A browser refuses a File whose date or size changed, not one rewritten with its old date: the middle and the end of each piece are kept and read again before the copy takes its name.
+- A File read in place (no room for a copy) is watched by `lettura-sync.js` (`steady()`, asked by the index builder at the end). `lr.js` then removes what the file left. A file that changes after its copy is whole stays open: the copy is what was chosen; fingerprints hashed from the changed file are dropped and the builder takes those of the copy.
+- Test: `tests_e2e/e2e_source_changed.py`. The formats still converted keep the check of `lettori-worker.js`.
