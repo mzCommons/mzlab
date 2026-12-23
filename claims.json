@@ -78,5 +78,45 @@
       "crates/mzlab-cli/tests/quant_targets_bad_file.rs"
     ],
     "seen": 1798055296
+  },
+  "WASM-JOIN-BRUKER": {
+    "branch": "claude/wasm-join-bruker-1798035000",
+    "created": 1798055563,
+    "expires": 1798084363,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori-wasm/Cargo.toml",
+      "crates/mzlab-lettori/Cargo.toml",
+      "crates/mzlab-lettori/tests/robustness.rs",
+      "docs/agenti/INDICE.md",
+      "docs/agenti/bruker-baf.md",
+      "docs/agenti/bruker-flex.md",
+      "docs/agenti/bruker-yep.md",
+      "docs/agenti/map-loading.md",
+      "docs/agenti/parity.md",
+      "docs/agenti/readers-module.md",
+      "docs/agenti/uimf.md",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/wasm-join.md",
+      "docs/progressive-readers.md",
+      "mzlab/web/agilent-d.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/lettori-famiglie.js",
+      "tests/test_bruker_d.py",
+      "tests/test_lettori_parita.py",
+      "tests/test_lettori_wasm.py",
+      "tests_e2e/e2e_bruker_flex.py",
+      "tests_e2e/e2e_bruker_yep.py",
+      "tests_e2e/e2e_uimf.py",
+      "tools/ci_prebuilt.py",
+      "tools/moduli/lettori-bruker.toml",
+      "tools/moduli/lettori-brukerbaf.toml",
+      "tools/moduli/lettori-brukerflex.toml",
+      "tools/moduli/lettori-brukeryep.toml",
+      "tools/moduli/lettori-uimf.toml",
+      "tools/wasm_lanes.py"
+    ],
+    "seen": 1798055563
   }
 }
