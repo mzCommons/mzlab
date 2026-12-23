@@ -329,6 +329,17 @@ impl Reader for BrukerReader {
         Ok(&self.indice)
     }
 
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        self.one(c)?;
+        let joined = super::sweep::join(&mut self.desc);
+        if joined.is_some() {
+            self.indice.clear();
+            self.build_index();
+            self.campioni[0].scansioni = self.desc.len();
+        }
+        Ok(joined)
+    }
+
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.one(c)?;
         self.spectrum(k)
