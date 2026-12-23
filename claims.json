@@ -1,1 +1,23 @@
-{}
+{
+  "FLOW-TP-NO-TIMES": {
+    "branch": "claude/flow-tp-no-times",
+    "created": 1798019793,
+    "expires": 1798023393,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_link.rs",
+      "crates/mzlab-cli/src/flow_link_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-core/src/flow/run_web.rs",
+      "crates/mzlab-core/src/flow/run_web_tests.rs",
+      "crates/mzlab-feat/src/tp/mod.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "mzlab/web/lang/contesto/errors-flow.json",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1798019793
+  }
+}
