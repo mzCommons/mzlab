@@ -4,7 +4,7 @@
 // They are the panels of the open file (addPanel: same axes, units, labels, zoom and cursor) on the tab "pre". They draw through the usual code: provisional entries stand in
 // E.files (`_pre`) and `ask` answers the page's requests about them from the file, since the engine has not opened it yet. Only the tools wait (`inert`).
 // The first layout of the file takes the same panels over (tabs.js defaultLayoutTab → adopt) and spectrumAt finds the same scans in the index: nothing moves.
-// A blank, MS2, MRM or infusion file opened first leaves them (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
+// An MS2, MRM or infusion file opened first, or a blank that waits for a sample, leaves them (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
 import { createXicProv } from "./xic-provvisorio.js";
 const W = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
@@ -62,12 +62,12 @@ function parse(/** @type {ArrayBuffer} */ buf) {
   const v = new Float64Array(buf.slice(4 + n0));
   return { h, mz: Array.from(v.subarray(0, h.n)), y: Array.from(v.subarray(h.n, 2 * h.n)) };
 }
-/** the scan of the provisional TIC at `rt`; null when only the index can give it (an mzML has the one at the apex) */
+/** the scan of the provisional TIC at `rt`; null when only the index can give it */
 async function readScan(/** @type {number} */ rt) {
   if (seen && seen.rt === rt) return seen.d;
-  const lr = W.MZLAB_LR, name = shownKey, apex = lr?.earlyTic?.(name)?.apex;
+  const name = shownKey;
   try {
-    const buf = apex?.buf ? (apex.rt === rt ? apex.buf : null) : await lr?.earlyScan?.(name, { rt });
+    const buf = await W.MZLAB_LR?.earlyScan?.(name, { rt });
     if (!buf || name !== shownKey) return null;
     const d = parse(buf); seen = { rt, d };
     return d;
@@ -78,7 +78,7 @@ async function readChild(/** @type {any} */ p, /** @type {number | null} */ k = 
   if (p.level !== 1 || ![1, -1].includes(p.polarity) || !Number.isSafeInteger(p.k) || p.k < 0 || !Number.isSafeInteger(p.scans) || k != null && (k <= p.k || k >= p.scans)) return null;
   try {
     const raw = await W.MZLAB_LR.earlyScan(shownKey, k == null ? { parent: p.k } : { parent: p.k, k }), d = raw && parse(raw), h = d && d.h;
-    if (!h || h.level !== 2 || h.parent !== p.k || !(k == null ? h.k > p.k && h.k < p.scans : h.k === k) || h.scans !== p.scans || h.sample !== p.sample || !["master", "dependent"].includes(h.parentSource) ||
+    if (!h || h.level !== 2 || h.parent !== p.k || !(k == null ? h.k > p.k && h.k < p.scans : h.k === k) || h.scans !== p.scans || h.sample !== p.sample || !["master", "dependent", "table"].includes(h.parentSource) ||
         h.polarity !== p.polarity || !Number.isFinite(h.rt) || !(Number.isFinite(h.prec) && h.prec > 0) || !h.n) return null;
     if ((h.lo != null || h.hi != null) && !(Number.isFinite(h.lo) && Number.isFinite(h.hi) && h.lo > 0 && h.lo < h.hi)) return null;
     h.no0 = p.no; kids.set(h.k, d);
@@ -106,7 +106,10 @@ async function spectrum(/** @type {number} */ a, /** @type {number} */ b) {
   if (inside(a, b) !== 1) return none;
   const d = await readScan(t.rt[i]);
   if (!pre || t !== trace()) return none;
-  if (!d) { missing.add(t.rt[i]); FRAME.next(() => { if (sp) draw(sp); }); return none; }
+  if (!d) {
+    if (child) { seq++; survey = child = null; showChild(); }      // the MS² of the scan shown before is not of this one
+    missing.add(t.rt[i]); FRAME.next(() => { if (sp) draw(sp); }); return none;
+  }
   pair(d);
   return { ...points(d), scans: 1, i0: i, n: t.rt.length, sid: d.h.k };
 }
@@ -254,10 +257,10 @@ function sync() {
   busy = true;
   try {
     const loading = (typeof UPBUSY !== "undefined" && UPBUSY > 0) || OPENNOW.busy() > 0;
-    if (!loading) tics.clear();
-    if (S.sess) return;      // from here the first layout of the session takes the panels (adopt) or settle removes them
+    // the traces go after the panels that read them: leaving, a panel still asks its own
+    if (S.sess) { if (!loading && !shownKey) tics.clear(); return; }      // from here the first layout of the session takes the panels (adopt) or settle removes them
     const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q.tab !== "pre") ? pick() : null;      // its own panels are on the tab "pre"
-    if (!r) { drop(); return; }
+    if (!r) { drop(); if (!loading) tics.clear(); return; }
     if (shownKey === r.name) { XP.sync(); return; }
     drop();
     shownKey = r.name; begin();

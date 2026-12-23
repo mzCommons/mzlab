@@ -11,7 +11,7 @@
     {
       "id": "q1",
       "title": "QqQ Q1 scan (also EPI)",
-      "doc": "Full-scan or product-ion files of a triple quadrupole at unit resolution: nominal-mass feature table, no accurate-mass formulas, no row dropped.",
+      "doc": "Full-scan or product-ion files at unit resolution: nominal-mass feature table, no formulas, no row dropped.",
       "acquisition": ["full", "sim", "epi", "ms2-targeted"],
       "resolution": ["lr"],
       "steps": [
@@ -27,7 +27,7 @@
     {
       "id": "mrm",
       "title": "MRM / SRM",
-      "doc": "SRM chromatograms read directly: the transitions are the ones the files hold, their peaks are aligned by Q1, Q3 and retention time into one feature table. To integrate a list of your own, or SIM channels, use chrom.transitions.",
+      "doc": "SRM chromatograms: the transitions of the files, their peaks aligned by Q1, Q3 and retention time into one table. For a list of your own, or SIM channels, use chrom.transitions.",
       "acquisition": ["mrm"],
       "resolution": ["lr", "hr", ""],
       "steps": [
@@ -38,7 +38,7 @@
     {
       "id": "hrms",
       "title": "HRMS MS1 / DDA",
-      "doc": "High-resolution full-scan or data-dependent files: feature table with isotope and adduct groups; MS2 scans linked to their feature; library match, with the level each name reaches, only when a library is given. The noise floor, the minimum height and the m/z tolerances come from the files, never from a fixed instrument.",
+      "doc": "High-resolution full-scan or data-dependent files: feature table with isotope and adduct groups; MS2 scans linked to their feature; with a library, names and their level. Noise floor, minimum height and m/z tolerances come from the files.",
       "acquisition": ["full", "dda", "ms2-targeted"],
       "resolution": ["hr"],
       "steps": [
@@ -58,7 +58,7 @@
     {
       "id": "dia",
       "title": "DIA",
-      "doc": "Data-independent files with valid isolation windows: the HRMS feature table plus the MS2 scans read as spectra. Without valid windows a DIA file gets the HRMS preset and MS1 only.",
+      "doc": "Data-independent files with valid isolation windows: the HRMS feature table and one MS2 spectrum for each feature, made of the fragments that follow its trace; with a library, names and their level. Without valid windows: the HRMS preset, MS1 only.",
       "acquisition": ["dia"],
       "resolution": ["hr"],
       "needs": "windows",
@@ -70,8 +70,10 @@
         {"id": "ali", "step": "features.align@1", "in": {"peaks": "det.peaks"}},
         {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": "idx.index"}},
         {"id": "grp", "step": "features.group@1", "in": {"table": "gap.table"}},
-        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml"}},
-        {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "@samples"}}
+        {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "@samples"}},
+        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml", "features": "csv.report"}, "params": {"dia_pseudo": true}},
+        {"id": "mat", "step": "spectra.match@1", "when": "ms2+library", "in": {"query": "ms2.spectra", "library": "@libraries"}},
+        {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}}
       ]
     }
   ]

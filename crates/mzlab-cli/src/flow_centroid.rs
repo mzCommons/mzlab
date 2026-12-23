@@ -103,21 +103,24 @@ pub(crate) fn job_with(
     let src = read.path;
     let mut pace = Pace::new(step);
     let out = crate::flow_out::lock::part_of(&target);
-    let written = File::create(&out).map_err(io).and_then(|f| {
-        let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
-        let used = mzml_to_centroids_with(
-            || {
-                let f = File::open(&src).map_err(io)?;
-                Ok(BufReader::new(Stopping::new(f, stop.clone())))
-            },
-            &mut w,
-            &name,
-            over,
-            &mut |d, t| pace.at(d, t),
-        )?;
-        w.flush().map_err(io)?;
-        Ok(used)
-    });
+    let written = File::create(&out)
+        .map_err(|e| crate::emit::output_error(&target, e))
+        .and_then(|f| {
+            let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
+            let used = mzml_to_centroids_with(
+                || {
+                    let f = File::open(&src).map_err(io)?;
+                    Ok(BufReader::new(Stopping::new(f, stop.clone())))
+                },
+                &mut w,
+                &name,
+                over,
+                &mut |d, t| pace.at(d, t),
+            )?;
+            w.flush()
+                .map_err(|e| crate::emit::output_error(&target, e))?;
+            Ok(used)
+        });
     let written = written.and_then(|used| {
         if used.is_none() {
             std::fs::copy(&src, &out).map_err(io)?;
@@ -135,7 +138,13 @@ pub(crate) fn job_with(
         }
     };
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
-    made(r, job, target, name, used, read.lost)
+    let mut made = made(r, job, target, name, used, read.lost)?;
+    if let (Some((from, to)), Some(Value::Obj(file))) = (read.joined, &mut made.file) {
+        let n = |x: usize| Value::Num(x as f64);
+        let counts = vec![("spectra".into(), n(from)), ("joined_to".into(), n(to))];
+        file.push(("moving_windows".into(), Value::Obj(counts)));
+    }
+    Ok(made)
 }
 
 /// The record of the centroid mzML `out` of the file `name`.
@@ -193,7 +202,7 @@ fn vendor(
     if crate::flow_pace::reads_as_mzml(path) {
         return Ok(None);
     }
-    let (reader, sample) = crate::flow_base::open_label(path, label)?;
+    let (reader, sample, source) = crate::flow_base::open_label(path, label)?;
     if matches!(
         reader.format(),
         Format::Mzml | Format::Altro("mzml-numpress" | "mzxml" | "mzdata")
@@ -206,7 +215,7 @@ fn vendor(
     }
     let how = as_the_reader();
     let written =
-        crate::flow_base::write_reader(&mut reader, sample, path, target, how, step, stop)?;
+        crate::flow_base::write_reader(&mut reader, sample, source, target, how, step, stop)?;
     Ok(Some((reader.used(sample).cloned(), written.3)))
 }
 
@@ -214,6 +223,8 @@ fn vendor(
 struct Source {
     path: PathBuf,
     lost: Option<Losses>,
+    /// The spectra before and after `Reader::join_moving_windows`, when the isolation window of the file moves at every mobility scan.
+    joined: Option<(usize, usize)>,
 }
 
 /// `path` as mzML text. A dataset only the readers open (vendor file or folder, `.mzML.gz`, numpress) is written beside `target` with the points the file
@@ -229,16 +240,19 @@ fn as_mzml(
         return Ok(Source {
             path: path.to_path_buf(),
             lost: None,
+            joined: None,
         });
     }
     let copy = target.with_extension("source.mzML");
-    let (mut reader, sample) = crate::flow_base::open_label(path, label)?;
+    let (mut reader, sample, source) = crate::flow_base::open_label(path, label)?;
+    let joined = reader.join_moving_windows(sample)?;
     let how = as_the_reader();
     let written =
-        crate::flow_base::write_reader(&mut *reader, sample, path, &copy, how, step, stop)?;
+        crate::flow_base::write_reader(&mut *reader, sample, source, &copy, how, step, stop)?;
     Ok(Source {
         path: copy,
         lost: Some(written.3),
+        joined,
     })
 }
 

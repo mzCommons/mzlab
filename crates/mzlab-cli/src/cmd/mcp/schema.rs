@@ -1,11 +1,12 @@
 //! The input schema of a generated tool, read from the same catalog data as `commands --json` (type, enum, repeat, required of every flag and
 //! argument), never written by hand: `args` is the list of positional strings, `flags` has one typed property per flag. A tool with a required
-//! flag or argument says so, so a client sees `ion_mz --adduct A` before it calls.
+//! flag or argument says so, so a client sees `ion_mz --adduct A` before it calls. The flags that only the command's own `--help` names follow with their
+//! type alone, so that `tools/list` stays under its cap.
 
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
 
-use crate::catalog::full::form_usages;
+use crate::catalog::full::{self, form_usages};
 use crate::catalog::{help_of, usage_of, Flag, Usage};
 use crate::cmd::Entry;
 
@@ -40,15 +41,20 @@ fn described(o: Obj, note: &str) -> Value {
     }
 }
 
-/// `flags`: an object with one typed property per flag of the usage line, named without the dashes.
+/// `flags`: an object with one typed property per flag of the command, named without the dashes.
 fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
     let u = usage_of(e);
-    if u.flags.is_empty() {
+    let all = full::flags(e, &u);
+    if all.is_empty() {
         return None;
     }
     let (mut props, mut required) = (Obj::new(), Vec::new());
-    for f in &u.flags {
+    for (i, f) in all.iter().enumerate() {
         let name = f.name.trim_start_matches('-');
+        if i >= u.flags.len() {
+            props = props.put(name, flag_value(f, ""));
+            continue;
+        }
         let mut note = f
             .help
             .clone()
@@ -62,7 +68,7 @@ fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
             note += &format!(" [default {d}]");
         }
         if f.kind == "path" {
-            note += " [a path inside the root]";
+            note += " [path]";
         }
         props = props.put(name, flag_value(f, note.trim()));
         if f.required {
@@ -113,7 +119,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
         .put(
             "description",
             text(&format!(
-                "positional arguments, in this order: {} (a path stays inside the root)",
+                "positional arguments, in this order: {}",
                 names.join(" ")
             )),
         );

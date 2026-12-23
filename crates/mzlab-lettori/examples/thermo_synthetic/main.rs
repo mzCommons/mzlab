@@ -2,9 +2,9 @@
 //! centroid list, resolutions and noise nodes (`FTMS + p`), each followed by `--ms2` dependent HCD scans with centroids only (`FTMS + c`), a scan trailer
 //! of `--trailer` bytes per scan; with `--dda` the precursors are the most intense centroids of the survey scan (top N), else random m/z. The layout (uniform events of 288 bytes,
 //! the head checksum) is the one of `mzlab-rawsynth`; this example only makes the scans. Written as a stream (memory grows with the scan count only).
-//! `cargo run --profile cli -p mzlab-lettori --features thermo --example thermo_synthetic -- OUT.raw [--scans N] [--peaks P] [--bins B] [--ms2 K] [--ms2-peaks Q] [--trailer T] [--seed S] [--dda] [--all-ms2]` (`--all-ms2`: every scan an MS2, no MS1 at all)
+//! `cargo run --profile cli -p mzlab-lettori --features thermo --example thermo_synthetic -- OUT.raw [--scans N] [--peaks P] [--bins B] [--ms2 K] [--ms2-peaks Q] [--trailer T] [--seed S] [--dda] [--all-ms2] [--charges]` (`--all-ms2`: every scan an MS2, no MS1 at all; `--charges`: the peaks of an MS2 carry the charges 0, 1, 2, 3, 0, ... of the instrument)
 
-use mzlab_rawsynth::{Checksum, Event, IndexRow, Instrument, MsTail, RawWriter};
+use mzlab_rawsynth::{Checksum, Event, IndexRow, Instrument, MsTail, RawWriter, NO_METHOD_EVENT};
 use std::fs::OpenOptions;
 
 /// m/z = B / f² (Orbitrap coefficients 5: A, B, C at 2..4).
@@ -28,6 +28,7 @@ struct Opt {
     seed: u64,
     dda: bool,
     all_ms2: bool,
+    charges: bool,
 }
 
 fn args() -> Opt {
@@ -43,6 +44,7 @@ fn args() -> Opt {
         seed: 1,
         dda: false,
         all_ms2: false,
+        charges: false,
     };
     while let Some(x) = a.next() {
         let mut num = || {
@@ -60,6 +62,7 @@ fn args() -> Opt {
             "--seed" => o.seed = num(),
             "--dda" => o.dda = true,
             "--all-ms2" => o.all_ms2 = true,
+            "--charges" => o.charges = true,
             _ if !x.starts_with("--") => o.out = x,
             _ => panic!("unknown option {x}"),
         }
@@ -120,8 +123,6 @@ fn packets<W: std::io::Read + std::io::Write + std::io::Seek>(
             let p = LOW + 50.0 + (last_base - LOW - 50.0) * rng.unit();
             ms2(o, rng, p.max(LOW + 50.0))
         };
-        // event number in the cycle (1 = MS1)
-        let cycle = if o.all_ms2 { 1 } else { k % (o.ms2 + 1) };
         let row = IndexRow {
             rt: 0.002 * f64::from(k),
             tic: s.tic,
@@ -129,7 +130,7 @@ fn packets<W: std::io::Read + std::io::Write + std::io::Seek>(
             base_mz: s.base_mz,
             low: LOW,
             high: if s.ms2 { s.precursor + 10.0 } else { HIGH },
-            event_number: cycle as u16 + 1,
+            event_number: NO_METHOD_EVENT,
             index_offset: None,
         };
         ms.scan(&s.bytes, row)?;
