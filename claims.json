@@ -77,30 +77,6 @@
     ],
     "seen": 1798063439
   },
-  "FLOW-ALIGN-ROWS-PAGE": {
-    "branch": "claude/flow-align-ui",
-    "checkout": "3a9d4768815147e2951c30e54d68d6ce",
-    "created": 1798064044,
-    "expires": 1798085644,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "docs/users/flow-button.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button-rows.js",
-      "flow/lazy/flow-button-steps.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/contesto/flow-rows.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-rows.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_align_rows.py"
-    ],
-    "seen": 1798064044
-  },
   "FLOW-NO-SPACE-RETRY": {
     "branch": "claude/flow-no-space-retry",
     "checkout": "779c2dff4b76402bb628ddb3a1efbafe",
