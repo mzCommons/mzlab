@@ -1,19 +1,4 @@
 {
-  "FLOW-FILE-OPENING": {
-    "branch": "claude/flow-file-opening",
-    "checkout": "a3b4602fd1e643ab9e11908229cfc683",
-    "created": 1798025544,
-    "expires": 1798039944,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim_manners.py",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_plain_words.py"
-    ],
-    "seen": 1798025544
-  },
   "MZPEAK-MOBILITY": {
     "branch": "claude/mzpeak-mobility-1798007683",
     "checkout": "80da0d6efe084bc19f5b56465deff969",
