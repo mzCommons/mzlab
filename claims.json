@@ -239,22 +239,5 @@
       "docs/agenti/extending.md"
     ],
     "seen": 1797999948
-  },
-  "TOF-PRECURSOR-OFFSET": {
-    "branch": "claude/tof-precursor-offset",
-    "checkout": "98aaa3d9e27f4d23be79c936e8af992a",
-    "created": 1798000379,
-    "expires": 1798014779,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/ms2links/json.rs",
-      "crates/mzlab-feat/src/ms2links/mod.rs",
-      "crates/mzlab-feat/src/ms2own.rs",
-      "crates/mzlab-feat/tests/ms2links_edges.rs",
-      "crates/mzlab-feat/tests/ms2own.rs",
-      "docs/agenti/mzfeat.md"
-    ],
-    "seen": 1798000379
   }
 }
