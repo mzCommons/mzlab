@@ -148,6 +148,31 @@
     ],
     "seen": 1798000743
   },
+  "LIB-ZSTD-DELIVERY": {
+    "branch": "claude/lib-delivery-checks",
+    "created": 1798001391,
+    "expires": 1798015791,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/cloud-environment.md",
+      "docs/agenti/index/library-install.md",
+      "docs/agenti/libraries.md",
+      "docs/agenti/library-install.md",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-pick.js",
+      "mzlab/web/libreria-scarica.js",
+      "mzlab/web/libreria-worker.js",
+      "tests_e2e/e2e_library_coverage.py",
+      "tests_e2e/e2e_library_transport.py",
+      "tests_e2e/e2e_libreria_scarica.py",
+      "tests_e2e/lib_faults.py",
+      "tools/verifica.py",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798001391
+  },
   "READ-BRUKER-YEP": {
     "branch": "claude/bruker-yep",
     "checkout": "3b8a0b2d1f0440cb82a0519bd2c79ba0",
