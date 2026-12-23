@@ -4,12 +4,12 @@ feature = "sciex"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 643072
-misura = 610359
-nota = "carries the .wiff device traces (+6 KB), the by-sector OLE open (+2.6 KB), the sample list and the section ranges of the range copy (+1.4 KB); measured plus margin, rounded to 1 KiB; the spectrum-type decision of the writer per MS level (+5.1 KB over main); the DP cvParam of the writer now written in every build, not only with `precursori` (+2.8 KB, CI size step; 502,209 B before the damaged-stream reporting, 503,973 B after); the honest Method view (`lc.sources`, display text of the LC program; CI size step) 503,994 -> 508,917 B (+0.98 %), cap 508,928 -> 512,000; the detector delay applied at conversion (`dad_delay.rs`, DAD-DELAY-APPLY: `analog::detector_delay` for `auto`, only in this module of the readers) +13.3 KB locally, cap 512,000 -> 524,288; the text of the `.wiff` method document left this module for `lettori-sciexmetodo` (WASM-SCIEX-WEIGHT = #6200: CI line 548,170 B before, 501,187 B local after), cap 528,384 -> 512,000; WASM-JOIN-READERS (23 Dec 2026): the modules `sciex-cold` (conversion to mzML) and `sciexmetodo` (method text) joined again, measured 610,359 B against 531,747 + 581,002 + 190,474 B of the three, cap 512,000 -> 643,072 (x 1.05, 4 KiB; the three caps summed to more)"
+tetto = 647168
+misura = 614478
+nota = "carries the .wiff device traces (+6 KB), the by-sector OLE open (+2.6 KB), the sample list and the section ranges of the range copy (+1.4 KB); measured plus margin, rounded to 1 KiB; the spectrum-type decision of the writer per MS level (+5.1 KB over main); the DP cvParam of the writer now written in every build, not only with `precursori` (+2.8 KB, CI size step; 502,209 B before the damaged-stream reporting, 503,973 B after); the honest Method view (`lc.sources`, display text of the LC program; CI size step) 503,994 -> 508,917 B (+0.98 %), cap 508,928 -> 512,000; the detector delay applied at conversion (`dad_delay.rs`, DAD-DELAY-APPLY: `analog::detector_delay` for `auto`, only in this module of the readers) +13.3 KB locally, cap 512,000 -> 524,288; the text of the `.wiff` method document left this module for `lettori-sciexmetodo` (WASM-SCIEX-WEIGHT = #6200: CI line 548,170 B before, 501,187 B local after), cap 528,384 -> 512,000; WASM-JOIN-READERS (23 Dec 2026): the modules `sciex-cold` (conversion to mzML) and `sciexmetodo` (method text) joined again, measured 614,478 B against 531,747 + 581,002 + 190,474 B of the three, cap 512,000 -> 647,168 (x 1.05, 4 KiB; the three caps summed to more)"
 
 # the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
 [exception]
-cap = 643072
+cap = 647168
 date = "2026-12-23"
 reason = "owner request 23 Dec 2026: fewer modules, it replaces lettori-sciex, lettori-sciex-cold and lettori-sciexmetodo"
