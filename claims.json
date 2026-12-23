@@ -31,5 +31,23 @@
       "tools/build_site.py"
     ],
     "seen": 1798053382
+  },
+  "WATERS-POLARITY-BINARY": {
+    "branch": "claude/waters-polarity-binary-1798053998",
+    "created": 1798054630,
+    "expires": 1798058230,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/waters/functions.rs",
+      "crates/mzlab-lettori/src/waters/load.rs",
+      "crates/mzlab-lettori/tests/external_parity_waters.rs",
+      "crates/mzlab-lettori/tests/waters_counts.rs",
+      "crates/mzlab-lettori/tests/waters_polarity.rs",
+      "crates/mzlab-lettori/tests/waters_synthetic.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798054630
   }
 }
