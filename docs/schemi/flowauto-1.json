@@ -25,7 +25,7 @@
           "lc": {"type": "string"},
           "ok": {"type": "boolean", "description": "the plan passes the step check"},
           "files": {"type": "array", "items": {"type": "string"}},
-          "roles": {"type": "array", "items": {"type": "object", "required": ["file", "role", "doubtful"], "properties": {"file": {"type": "string"}, "role": {"type": "string"}, "doubtful": {"type": "boolean"}}}},
+          "roles": {"type": "array", "items": {"type": "object", "required": ["file", "role", "doubtful"], "properties": {"file": {"type": "string"}, "role": {"type": "string"}, "doubtful": {"type": "boolean"}, "from": {"const": "user", "description": "Only on a role the user gave; without it the file name gave the role."}}}},
           "decisions": {"type": "array", "items": {"type": "object", "required": ["instance", "param", "value", "unit", "origin", "reason"], "properties": {"instance": {"type": "string"}, "param": {"type": "string"}, "value": {"type": "string"}, "unit": {"type": "string"}, "origin": {"enum": ["recipe", "group", "estimate", "edit"]}, "reason": {"type": "string"}}}},
           "notes": {"type": "array", "items": {"type": "string"}},
           "tp": {"type": "object", "description": "Only with --tp: what the TP option does in this group", "required": ["status", "adduct", "expected_mz", "kinetics", "steps"], "properties": {"status": {"enum": ["planned", "weak", "not_acquired", "no_parent", "polarity"]}, "adduct": {"type": "string"}, "expected_mz": {"type": ["number", "null"]}, "kinetics": {"enum": ["off", "needs_confirmation", "no_times", "ready"]}, "steps": {"type": "array", "items": {"type": "string"}}}},
