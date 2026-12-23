@@ -102,7 +102,8 @@ try:
         step("axe: no serious violation in the opened view", axe)
 
         def after_reload():
-            pg.reload(); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.QTOOLS", timeout=120000)
+            pg.reload(); pg.wait_for_selector("#drop", state="attached", timeout=120000)      # the address is #/flow: the page opens on Flow, with the file area hidden
+            pg.wait_for_function("window.QTOOLS", timeout=120000)
             open_flow(pg)
             titles = pg.evaluate("[...document.querySelectorAll('.fln-t')].map(e => e.textContent)")
             assert "Build feature table" in titles, titles

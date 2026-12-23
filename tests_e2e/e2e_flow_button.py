@@ -11,6 +11,7 @@ import lib  # noqa: F401, E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-programs", "flow-traces"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -50,7 +51,8 @@ const F = {
       {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()},
   // an output of the last batch, by its path in the folder of the batch
-  read:async path=>(window.tableRead=path,new Uint8Array())
+  read:async path=>{ if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); },
+  tables:async()=>({pool:{},files:[]})      // no index: an open row says which file to open
  },
  planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
    {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
@@ -356,7 +358,7 @@ def check(browser, desktop, flag, width, height):
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};</script>
-    <script>window.I18N={{add:(_,d)=>window.labels=d,{TEXT}}};</script>
+    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
     <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):
@@ -364,7 +366,7 @@ def check(browser, desktop, flag, width, height):
         if not name:
             return route.fulfill(body=html, content_type="text/html")
         if route.request.url.endswith("?labels"):
-            return route.fulfill(path=WEB / "lang/en/flow-button.js")
+            return route.fulfill(body=LABELS, content_type="text/javascript")
         if name == "indice.json":
             return route.fulfill(json={"js": ["engine.js"]})
         if name == "manifest.json":
