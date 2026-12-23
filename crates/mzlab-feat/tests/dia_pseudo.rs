@@ -167,6 +167,7 @@ fn prec(id: usize, s: &Spec) -> Prec {
         mz: s.mz,
         rt_lo_s: s.apex - 5.0 * s.sigma,
         rt_hi_s: s.apex + 5.0 * s.sigma,
+        peak_s: None,
     }
 }
 
@@ -270,6 +271,7 @@ fn no_cycles_gives_nothing() {
         mz: 150.0,
         rt_lo_s: 0.0,
         rt_hi_s: 10.0,
+        peak_s: None,
     };
     assert!(pseudo_ms2(&none, &[p], &DiaParams::default()).is_empty());
 }
