@@ -3,6 +3,7 @@
 //! m/z, polarity and retention time after a per-campaign shift; each track is keyed by its
 //! smallest `row_uid`, so the key does not depend on row or file order. A join is never
 //! silent: two rows that both fit stay together as alternatives and the match is `ambiguous`.
+use super::emerging_spectra as spectra;
 use super::{array, bad, field, key, Result, Value};
 use mzlab_core::json::{parse, write_value};
 use mzlab_core::jsonb::{num, opt, text, Obj};
@@ -264,6 +265,8 @@ fn track(
                 .collect(),
         )
     };
+    let uids: Vec<&str> = g.iter().map(|&i| rows[i].uid).collect();
+    let verdict = spectra::check(s, &uids)?;
     let mut maps = Vec::new();
     for p in 0..order.len() {
         let hit: Vec<&Row> = g
@@ -284,11 +287,7 @@ fn track(
             if !r.adduct.is_empty() && same {
                 ev.push(text("adduct"));
             }
-            let given = s
-                .get("spectra")
-                .and_then(|x| x.get(r.uid))
-                .and_then(|x| x.get("spectrum"));
-            if given.is_some_and(|v| !v.is_null()) {
+            if verdict.verdict != "differ" && spectra::peaks(s, r.uid).is_some() {
                 ev.push(text("spectrum"));
             }
             m.set("match", text(if sure { "unique" } else { "ambiguous" }));
@@ -310,6 +309,8 @@ fn track(
         .put("match", text(if sure { "unique" } else { "ambiguous" }))
         .put("max_mz_ppm", num(dppm))
         .put("max_rt_min", num(drt))
+        .put("spectrum_check", text(verdict.verdict))
+        .put("spectrum_similarity", opt(verdict.similarity))
         .done();
     Ok((t, maps))
 }

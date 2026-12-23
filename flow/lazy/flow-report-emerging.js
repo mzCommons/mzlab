@@ -22,7 +22,7 @@
       const obs = k.observations, last = [...obs].reverse().find((/** @type {any} */ o) => o.signal === "detected") || obs[0], p = from.get(k.track_id);
       const campaigns = obs.filter((/** @type {any} */ o) => o.signal === "detected").map((/** @type {any} */ o) => o.campaign).join(", ");
       tracks.push({ row: last.row_uid, flagged: k.flags.length > 0, cells: [signal(c, p ? p.rows[0] : last.row_uid), word(k.status), k.first_detected ?? "—", campaigns || "—",
-        p ? word(p.match) : word(last.match ?? "unique"), p ? p.rows.length : "—", p ? p.max_mz_ppm : null, p ? p.max_rt_min : null, has(last.spectrum), whys(k.flags)] });
+        p ? word(p.match) : word(last.match ?? "unique"), p ? p.rows.length : "—", p ? p.max_mz_ppm : null, p ? p.max_rt_min : null, p?.spectrum_check === "agree" || p?.spectrum_check === "differ" ? `${word(p.spectrum_check)} (${shown(p.spectrum_similarity)})` : has(last.spectrum), whys(k.flags)] });
       for (const o of obs) seen.push({ row: o.row_uid, flagged: o.match !== "unique" || o.signal !== "detected" && o.signal !== "absent",
         cells: [signal(c, o.row_uid), o.campaign, { uid: o.file_uid, row: o.row_uid }, word(o.signal), o.area, word(o.match ?? "unique"), o.aligned_rt_min, o.mz,
           (o.evidence || []).map(word).join(", ") || "—", (o.alternatives || []).map((/** @type {string} */ u) => signal(c, u)).join("; ") || "—"] });

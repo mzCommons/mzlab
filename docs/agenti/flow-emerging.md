@@ -17,7 +17,7 @@
 - Two rows are one track when they have the same polarity, m/z within `mz_ppm`, aligned retention time within `rt_min` and were never detected in the same campaign. Closeness alone proposes, nothing is merged in the table.
 - `track_id` is `t:` and the smallest `row_uid` of the track, so the order of rows and files does not change it.
 - When two rows that fit each other overlap in a campaign the track stays together with `match` `ambiguous` and every other row as an alternative. The report then calls the track unassessable.
-- Evidence is only what was checked: `adduct` when all rows carry the same adduct label, `spectrum` when a spectrum was supplied. Isotope evidence and spectrum similarity between rows are not computed yet, so a track without an adduct label or a spectrum is `insufficient_evidence` in the report.
+- Evidence is only what was checked: `adduct` when all rows carry the same adduct label, `spectrum` when a spectrum was supplied. Spectra supplied for several rows of a track are compared (entropy similarity, `spectrum_similarity` default 0.7, `spectrum_mz_da` default 0.02): `spectrum` counts only when they agree, and the track says `spectrum_check` and `spectrum_similarity`. Isotope evidence between rows is not computed (attrib/1 carries no isotope pattern), so a track without an adduct label or a spectrum is `insufficient_evidence` in the report.
 - `background` comes from the blank ratio of the row; `drift` only from `settings.drift`. Without it the report names `missing_controls`.
 
 ## The page

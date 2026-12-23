@@ -249,3 +249,29 @@ fn the_fixtures_of_the_page_are_the_answers_of_the_engine() {
         );
     }
 }
+
+fn spectra_of(a: &str, b: &str) -> Value {
+    let peaks = |p: &str| format!(r#"{{"spectrum":{{"peaks":{p}}}}}"#);
+    let text = format!(r#"{{"spectra":{{"x1":{},"x2":{}}}}}"#, peaks(a), peaks(b));
+    parse(text.as_bytes()).unwrap()
+}
+
+#[test]
+fn spectra_that_agree_count_and_spectra_that_differ_do_not() {
+    use super::super::emerging_spectra::check;
+    let same = "[[100.0,50.0],[150.05,100.0],[200.1,20.0]]";
+    let other = "[[77.0,100.0],[120.3,40.0],[260.9,10.0]]";
+    let ok = check(&spectra_of(same, same), &["x1", "x2"]).unwrap();
+    assert_eq!(ok.verdict, "agree");
+    assert!(ok.similarity.unwrap() > 0.99);
+    let no = check(&spectra_of(same, other), &["x1", "x2"]).unwrap();
+    assert_eq!(no.verdict, "differ");
+    assert_eq!(
+        check(&spectra_of(same, same), &["x1"]).unwrap().verdict,
+        "single"
+    );
+    assert_eq!(
+        check(&spectra_of(same, same), &["y"]).unwrap().verdict,
+        "none"
+    );
+}
