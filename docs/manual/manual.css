@@ -1,6 +1,7 @@
 /* mzLab documentation: the Slate theme of the site (light) and its dark colours; no web font, no script. Built by tools/build_manual.py. */
 :root{color-scheme:light;--bg:#f2f5f9;--panel:#ffffff;--line:#dbe1ea;--ink:#14171c;--muted:#454c58;--accent:#2f4b7c;--sel:#e6edf8;--soft:#eef2f8;--tint:#dde8f8;--r:6px}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14171b;--panel:#1d2127;--line:#323944;--ink:#e4e7eb;--muted:#98a2b0;--accent:#a9c1ea;--sel:#2c313a;--soft:#252b33;--tint:#2f353e}}
+@media (prefers-color-scheme:dark){:root:not(.framed){color-scheme:dark;--bg:#14171b;--panel:#1d2127;--line:#323944;--ink:#e4e7eb;--muted:#98a2b0;--accent:#a9c1ea;--sel:#2c313a;--soft:#252b33;--tint:#2f353e}}
+.framed.dark{color-scheme:dark;--bg:#14171b;--panel:#1d2127;--line:#323944;--ink:#e4e7eb;--muted:#98a2b0;--accent:#a9c1ea;--sel:#2c313a;--soft:#252b33;--tint:#2f353e}
 *{box-sizing:border-box}
 html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -12,9 +13,13 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 .top a{text-decoration:none;font-size:14px}
 .top .brand{font-weight:700;font-size:17px;color:var(--ink)}
 .top .brand span{font-weight:400;color:var(--muted)}
+.top .contents{display:none}
 .top .open{padding:4px 12px;border:1px solid var(--accent);border-radius:var(--r);font-weight:600}
 .sp{flex:1}
 .wrap{display:grid;grid-template-columns:250px minmax(0,1fr) 210px;gap:28px;max-width:1360px;margin:0 auto;padding:0 20px}
+.side{grid-area:1/1}
+main{grid-area:1/2}
+.toc{grid-area:1/3}
 .side,.toc{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 58px);overflow:auto;padding:18px 0;font-size:14px}
 .side h2,.toc h2{margin:16px 0 4px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .side ul,.toc ul{list-style:none;margin:0;padding:0}
@@ -61,6 +66,8 @@ footer{margin-top:28px;font-size:13px;color:var(--muted)}
 .find li:hover,.find li[aria-selected]{background:var(--tint)}
 .find li.none{cursor:default;color:var(--muted)}
 .find li.none:hover{background:none}
-@media (max-width:760px){.wrap{display:block}.side{position:static;max-height:none;border-bottom:1px solid var(--line)}.top{flex-wrap:wrap;gap:10px}.find{flex:1 1 100%;order:9}}
+@media (max-width:760px){.wrap{display:block}.side{position:static;max-height:none;border-top:1px solid var(--line);scroll-margin-top:110px}.top .contents{display:inline}.top{flex-wrap:wrap;gap:10px}.find{flex:1 1 100%;order:9}}
+/* inside the side panel of mzLab (search.js): one row, contents and search */
+.framed .top{flex-wrap:nowrap;padding:8px 12px}.framed .top>:not(.contents,.find){display:none}.framed .top .contents{display:inline}.framed .find{flex:1;order:0}.framed main{padding-top:8px}.framed h1{font-size:26px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media print{.find,.top,.side,.toc,.pn,.skip{display:none}.wrap{display:block}body{background:#fff;color:#000}}
