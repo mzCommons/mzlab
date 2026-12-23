@@ -55,7 +55,7 @@ I18N.add("en", {
   "err.file.brukerNoBin": "The folder {name} does not contain {file}: the whole Bruker .d folder is needed.",
   "err.file.empty": "The file {name} is empty (0 bytes): the copy did not finish. Copy the whole file again.",
   "err.file.notThisFormat": "The start of {name} ({size} bytes) is not that of a {ext} file: the copy is probably cut short or damaged. Copy the whole file again, or export it again from the instrument software.",
-  "err.file.notAccepted": "File type not accepted: {name}. Accepted: .mzML (also as .mzML.gz), .mzXML, .mzData, .mzMLb, .mz5, .mzpeak (mzPeak draft 0.9), .xml files that hold mzML or mzData, .cdf, .wiff together with its .wiff.scan, .raw, .lcd, .d folders and .dam methods. Anything else: convert it to mzML with MSConvert first.",
+  "err.file.notAccepted": "File type not accepted: {name}. Accepted: .mzML (also as .mzML.gz), .mzXML, .mzData, .mzMLb, .mz5, .mzpeak (mzPeak draft 0.9), .xml files that hold mzML or mzData, .cdf, .wiff together with its .wiff.scan, .raw, .lcd, .qgd, .d folders and .dam methods. Anything else: convert it to mzML with MSConvert first.",
   "err.file.alreadyMzml": "{name} is already an mzML file: there is nothing to convert or to list by sample, use it as it is.",
   "err.file.nativeStopped": "{name} could not be read: the engine stopped before it finished ({detail}). Load the file again; if it happens again, close the other tabs to free memory and report it.",
   "err.file.nativeStopped.native": "{name} could not be read: the engine stopped before it finished ({detail}). Try again; if it happens again, close other programs to free memory and report it.",
