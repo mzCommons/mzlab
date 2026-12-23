@@ -12,6 +12,19 @@
     ],
     "seen": 1798028558
   },
+  "DIA-FRAGMENT-TWICE": {
+    "branch": "claude/dia-fragment-twice",
+    "created": 1798028803,
+    "expires": 1798043203,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/dia.rs",
+      "crates/mzlab-feat/tests/dia_pseudo.rs",
+      "docs/agenti/dia.md"
+    ],
+    "seen": 1798028803
+  },
   "LIB-PARSE-COMMA": {
     "branch": "ag/lib-parse-comma",
     "checkout": "b1b0ba2f066d48eaa05b3c896fd96dc7",
