@@ -126,6 +126,9 @@
       await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
+      const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
+      document.addEventListener("samples", named);
+      closed.then(() => document.removeEventListener("samples", named));
       const choice = await Promise.race([T.guided.configure(d, body, F, lists, q), closed.then(() => null)]);
       if (!choice) return;
       d.close();

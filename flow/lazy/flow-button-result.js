@@ -354,6 +354,15 @@
     box.append(b, document.createTextNode(" "), said);
     return box;
   }
+  /** An attrib/1 with the best rows first, put back in the order of its table. @param {any} doc */
+  function inTable({ order, ...doc }) {
+    if (order) for (const part of ["rows", "measures", "evidence"]) {
+      const sorted = doc[part];
+      doc[part] = [];
+      order.forEach((/** @type {number} */ at, /** @type {number} */ i) => { doc[part][at] = sorted[i]; });
+    }
+    return doc;
+  }
   /** The table of a group and what SIRIUS and GNPS2 said of its rows. Their results stay beside the table: in the run folder, or in the package of a saved result (`group.bytes`).
    * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed
    * @param {any[]} [libraries] the library files of the run; a result that is opened again has none */
@@ -363,7 +372,9 @@
     const bytes = async () => group?.table || await F.batch.read(path);
     // The plan predates any per-file failure. Use the final engine pass for both consumers.
     const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
-    const doc = group?.attrib || JSON.parse((await engine(F, await bytes(), samples)).attrib(annot ? { annot } : {}));
+    // The best rows are shown first. The document keeps the order of the table: the proposals and the reports count on it.
+    const best = group?.attrib && !group.table ? {} : JSON.parse((await engine(F, await bytes(), samples)).attrib({ order: "evidence", ...(annot ? { annot } : {}) }));
+    const doc = group?.attrib || inTable(best);
     U.proposals(doc, group?.files || []);
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
@@ -387,7 +398,7 @@
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
-      table(box, doc, annot, unit ? 1 : 4, other, find, evidence, samples);
+      table(box, best.order ? { ...doc, rows: best.order.map((/** @type {number} */ at) => doc.rows[at]) } : doc, annot, unit ? 1 : 4, other, find, evidence, samples);
     };
     /** @param {string | null} text */
     async function keep(text) {
