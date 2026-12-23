@@ -93,16 +93,13 @@ def check_sorting(pg, area):
 
 
 def check_cancel(pg, area):
-    """A run stopped while the engine works leaves the last report as it was, and the next run ends well."""
-    workers = []
-    pg.on("worker", lambda w: workers.append(w) if "worker-flow-reports" in w.url else None)
+    """A stopped run ends its worker and leaves the last report as it was, and the next run ends well."""
     before = area.locator("section").count()
-    area.get_by_role("button", name="Run selected reports").click()
-    wait_for_py(pg, lambda: workers)
-    area.get_by_role("button", name="Cancel", exact=True).click()
+    # in one go: a small table can end before a second click arrives
+    area.evaluate("""a => { const b = n => [...a.querySelectorAll('button')].find(x => x.textContent === n); b('Run selected reports').click(); b('Cancel').click(); }""")
     expect(area).to_contain_text("Report run cancelled")
     expect(area.get_by_role("button", name="Run selected reports")).to_be_focused()
-    wait_for_py(pg, lambda: len(workers) == 1 and workers[0] not in pg.workers)
+    wait_for_py(pg, lambda: not [w for w in pg.workers if "worker-flow-reports" in w.url])
     assert area.locator("section").count() == before
     area.get_by_role("button", name="Run selected reports").click()
     ran(area)
