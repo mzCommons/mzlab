@@ -94,26 +94,6 @@
     ],
     "seen": 1798004505
   },
-  "NOISE-BY-SCAN": {
-    "branch": "claude/noise-by-scan",
-    "checkout": "85b4cc955aa540b9b4ff59a9f5e6ddb6",
-    "created": 1798002370,
-    "expires": 1798016770,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/mzscatter.rs",
-      "crates/mzlab-feat/src/mzscatter_tests.rs",
-      "crates/mzlab-feat/src/params.rs",
-      "crates/mzlab-feat/src/params_height.rs",
-      "crates/mzlab-feat/src/params_height_tests.rs",
-      "crates/mzlab-feat/src/recipe_lr.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "crates/mzlab-ops/src/run/feat/run_estimate.rs",
-      "docs/agenti/flow-hr-levels.md"
-    ],
-    "seen": 1798002370
-  },
   "OPEN-READERS": {
     "branch": "claude/open-formats-measure-1797994854",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
