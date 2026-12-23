@@ -58,21 +58,6 @@
     ],
     "seen": 1798043808
   },
-  "SPEC-BG-LOST-IONS": {
-    "branch": "claude/spec-bg-lost-ions",
-    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
-    "created": 1798042572,
-    "expires": 1798056972,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/specdiff.rs",
-      "crates/mzlab-core/tests/specdiff_parity.rs",
-      "mzlab/explore.py",
-      "tests/test_differenza.py"
-    ],
-    "seen": 1798042572
-  },
   "THERMO-LEADING-EMPTY": {
     "branch": "claude/thermo-leading-empty",
     "checkout": "633fa7245e164a94995a6935ef89692e",
