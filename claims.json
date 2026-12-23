@@ -1,6 +1,7 @@
 {
   "FLOW-APP-HANDOFF": {
     "branch": "claude/flow-app-handoff",
+    "checkout": "ffc3ec620b4d4e1a828d8be549818600",
     "created": 1797991699,
     "expires": 1798002499,
     "lease": 10800,
