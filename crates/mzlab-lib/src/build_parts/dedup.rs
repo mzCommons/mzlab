@@ -41,11 +41,14 @@ mod native {
     use crate::util::{le_u16, le_u32};
     use std::collections::{HashMap, HashSet};
 
+    /// Compound, polarity, charge and precursor.
+    type Ion = (u64, i8, i8, i64);
+
     #[derive(Default)]
     pub(crate) struct Dedup {
-        seen: HashSet<(u64, i8, i8, i64, u64)>,
+        seen: HashSet<(Ion, u64)>,
         /// With `near_dup`: the spectra kept so far for each compound, polarity, charge and precursor.
-        near: Option<HashMap<(u64, i8, i8, i64), Vec<Spec>>>,
+        near: Option<HashMap<Ion, Vec<Spec>>>,
         mz: Vec<u32>,
         it: Vec<u16>,
     }
@@ -76,7 +79,7 @@ mod native {
             }
             let at = (who, s.pol, s.meta.charge, (s.prec * 1000.0).round() as i64);
             let Some(groups) = self.near.as_mut() else {
-                let key = (at.0, at.1, at.2, at.3, top_peaks_hash(&self.mz, &self.it));
+                let key = (at, top_peaks_hash(&self.mz, &self.it));
                 return !self.seen.insert(key);
             };
             let spec = Spec {
