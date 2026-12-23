@@ -112,7 +112,10 @@ fn scans() -> Vec<(FtPacket, Event)> {
 }
 
 fn file() -> Vec<u8> {
-    let scans = scans();
+    file_of(&scans(), Instrument::EXPLORIS)
+}
+
+fn file_of(scans: &[(FtPacket, Event)], instrument: Instrument<'_>) -> Vec<u8> {
     let mut f = RawWriter::memory(66, "synthetic");
     let mut ms = f.ms();
     for (k, (p, e)) in scans.iter().enumerate() {
@@ -120,7 +123,7 @@ fn file() -> Vec<u8> {
     }
     let tail = MsTail {
         schema: &[],
-        instrument: Instrument::EXPLORIS,
+        instrument,
         times: (0.0, 0.04),
         mass: (LOW, HIGH),
     };
@@ -185,4 +188,44 @@ fn every_packet_variant_reads_back_as_written() {
     let first = l.scan(0, 0).unwrap();
     assert_eq!(l.scan_extra(0, 0, &first).ic, 1);
     assert_eq!(l.scan_extra(0, 4, &astral).ic, 2);
+}
+
+/// The FT analyzer of an LTQ FT is an ion cyclotron resonance cell, though its filters start with FTMS as those of an Orbitrap do.
+#[test]
+fn an_ltq_ft_names_its_cyclotron_cell() {
+    let mut run = scans();
+    run.truncate(2);
+    let mut trap = Event::itms_msn(&[590.0], LOW, 600.0);
+    trap.analyzer = 0;
+    run[1].1 = trap;
+    let b = file_of(
+        &run,
+        // this layout has the three words real files write before the model
+        Instrument::Analog(["LTQ FT", "LTQ FT", "", "SN00000", "2.0", "1.0", "", "", ""]),
+    );
+    let set = FileSet {
+        members: vec![Member {
+            name: "ft.raw".into(),
+            dim: b.len() as u64,
+            data: Box::new(b),
+            sha1: None,
+        }],
+    };
+    let mut l = mzlab_lettori::open(set, &Limits::sito()).unwrap();
+    let h = l.mzml_header(0).unwrap().unwrap();
+    let kinds: Vec<Vec<&str>> = h
+        .configs
+        .iter()
+        .map(|c| c.iter().map(|t| t.1.as_str()).collect())
+        .collect();
+    assert_eq!(kinds.len(), 2);
+    assert!(
+        kinds[0].contains(&"MS:1000079") && kinds[0].contains(&"MS:1000624"),
+        "{kinds:?}"
+    );
+    assert!(kinds[1].contains(&"MS:1000264"));
+    let first = l.scan(0, 0).unwrap();
+    assert_eq!(l.scan_extra(0, 0, &first).ic, 1);
+    let second = l.scan(0, 1).unwrap();
+    assert_eq!(l.scan_extra(0, 1, &second).ic, 2);
 }

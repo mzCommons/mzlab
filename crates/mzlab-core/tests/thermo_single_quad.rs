@@ -71,6 +71,37 @@ fn the_early_tic_is_the_one_of_the_index() {
     }
 }
 
+/// The scan filters of these instruments name no analyzer: the header takes it from the model, and the scans say what read them.
+#[test]
+fn the_header_names_the_analyzer_of_the_model() {
+    let header = |name: &str| {
+        let mut r = readers::open(set(&run(name)), &Limits::sito()).expect("opens");
+        let h = r.mzml_header(0).expect("header").expect("a header");
+        assert!(h.configs.is_empty(), "{name}: one configuration");
+        h.components
+            .iter()
+            .filter(|c| c.0 != "source")
+            .map(|c| c.2.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(header("ISQ"), ["quadrupole", "electron multiplier"]);
+    assert_eq!(
+        header("TSQ Vantage"),
+        [
+            "quadrupole",
+            "quadrupole",
+            "quadrupole",
+            "electron multiplier"
+        ]
+    );
+    assert_eq!(
+        header("LCQ Deca"),
+        ["quadrupole ion trap", "electron multiplier"]
+    );
+    // no name: nothing is made up
+    assert!(header("").iter().all(|c| !c.contains("ion trap")));
+}
+
 /// A model the vocabulary has no term for is written as the generic term with its name in a `userParam`, and read back as that name.
 #[test]
 fn a_model_without_a_term_keeps_its_name_in_the_mzml() {
