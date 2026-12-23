@@ -94,7 +94,7 @@
       else await rb.flowCentroid(it.input, it.size || 0, "");
       // detection starts as soon as this job ends and must find the new index: without the Flow page (the map's «Feature table») `F.live.change` does not read the files again
       const made = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name), now = x.item(spec.item);
-      if (made && now) now.cen = made.cen;
+      if (made && now) { now.cen = made.cen; x.made.set(now.stem, made.cen); }      // `made`: for a list of the files being read right now
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
       F.live.change();
     });

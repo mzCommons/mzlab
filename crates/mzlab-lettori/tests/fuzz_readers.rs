@@ -2,7 +2,18 @@
 //! truncated inputs (the coverage-guided search is `.github/workflows/fuzz.yml`).
 #![cfg(feature = "tutte")]
 
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+mod agilent_synth;
 mod common;
+mod common_baf;
+mod common_flex;
+mod common_ims;
+mod common_seeds;
+mod common_sqlite;
+mod common_thermo_multi_uv;
+mod common_uimf;
+mod common_waters;
+mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
 mod ingressi_lettori;
@@ -23,7 +34,7 @@ fn random(n: usize, seed: u64) -> Vec<u8> {
 }
 
 /// A fuzz entry: its name and the function it runs on the bytes.
-type Entry = (&'static str, fn(&[u8]));
+type Entry = (&'static str, fn(&[u8]) -> Option<usize>);
 
 fn entries() -> Vec<Entry> {
     vec![
@@ -35,6 +46,12 @@ fn entries() -> Vec<Entry> {
         ("waters", ingressi_lettori::lettori_waters),
         ("shimadzu", ingressi_lettori::lettori_shimadzu),
         ("bruker", ingressi_lettori::lettori_bruker),
+        ("brukerbaf", ingressi_lettori::lettori_brukerbaf),
+        ("brukerflex", ingressi_lettori::lettori_brukerflex),
+        ("brukeryep", ingressi_lettori::lettori_brukeryep),
+        ("uimf", ingressi_lettori::lettori_uimf),
+        ("hdf5", ingressi_lettori::lettori_hdf5),
+        ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]
 }
 
@@ -71,6 +88,24 @@ fn a_real_numpress_mzml_and_its_truncations_return() {
         ingressi_lettori::lettori_aperti(&file[..file.len() * quarters / 4]);
     }
     ingressi_lettori::lettori_aperti(&file);
+}
+
+/// A seed that no reader opens would leave its target at the door of the parser.
+#[test]
+fn every_seed_opens_with_its_data() {
+    let entries = entries();
+    let mut closed = Vec::new();
+    for (family, name, b) in common_seeds::all() {
+        let f = entries.iter().find(|e| e.0 == family).unwrap().1;
+        let read = f(&b);
+        eprintln!("{family} {name}: {} bytes, read {read:?}", b.len());
+        // an instrument method opens without data
+        let least = usize::from(!name.ends_with(".meth"));
+        if read.is_none_or(|n| n < least) {
+            closed.push(format!("{family} {name}: {read:?}"));
+        }
+    }
+    assert!(closed.is_empty(), "{closed:#?}");
 }
 
 // the stored crashes of the coverage-guided runs (`fuzz/regressioni/lettori_<family>/*`) return too

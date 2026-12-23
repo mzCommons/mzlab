@@ -98,6 +98,9 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
                 a.d.wait(SHOWN % "#last-session button", 30)
                 a.reloaded("document.querySelector('#last-session button').click()")
                 a.d.wait("E.files.length === 1", 30)
+                end = time.monotonic() + 10          # the page lists the file first, then fills the panel
+                while a.d.js(GOT) != want and time.monotonic() < end:
+                    time.sleep(0.2)
                 check(turn, a.d.js(GOT), want)
                 if turn == "after the kill":
                     a.kill()

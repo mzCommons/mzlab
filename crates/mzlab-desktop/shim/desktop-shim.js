@@ -11,6 +11,13 @@
   if (win) document.documentElement.classList.add("desk-win");
   const R = window.MZRESET || window.QQRESET;
   if (R && R.cold()) return;
+  // A version installed before #7648 registered the service worker of the site in the Windows window (a trustworthy origin), which then served the program from
+  // its own cache and kept it after an update. Removing the file from the package does not undo a registration a user already has: it goes here, with its caches.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    // only the caches of the service worker of the site (nomi.js: CACHE_APP, CACHE_BIG); the app itself puts nothing in the cache storage
+    if (window.caches) caches.keys().then(ks => ks.filter(k => /^(mzlab|qqq)-(app|big)-/.test(k)).forEach(k => caches.delete(k))).catch(() => {});
+  }
   const BASE = win ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const tag = id => "application/x-mzlab-file;id=" + id;
 

@@ -154,6 +154,8 @@ pub struct Masses {
     one_sensor: bool,
     /// The calibration of `Calibrator.ami` and the first spectrum's, which it replaces.
     recalibration: Option<(Tof, Tof)>,
+    /// `Calibrator.ami` repeats the reference calibration of the first spectrum: nothing was recalibrated.
+    unchanged: bool,
     /// The calibration of each spectrum in `Calibrator.ami`, by number from 1; empty when it does not hold one for each.
     pub each: Vec<Tof>,
 }
@@ -187,12 +189,17 @@ impl Masses {
             references: a.references.iter().filter_map(|p| reference(p)).collect(),
             compensated: switch("TOF_SwitchTempCompensation"),
             one_sensor: switch("TOF_UseOnlyOneTemperature").unwrap_or(false),
+            unchanged: first.is_some_and(|f| repeats_reference(ami, &a.references, f)),
             recalibration: stored.into_iter().next().map(|x| x.1).zip(first.cloned()),
         }
     }
 
     pub fn recalibrated(&self) -> bool {
         self.recalibration.is_some()
+    }
+
+    pub fn unchanged(&self) -> bool {
+        self.unchanged
     }
 
     /// What `k` is multiplied and `q` divided by at the temperatures `t`.
@@ -267,6 +274,17 @@ fn stored(ami: &[u8], first: &Tof) -> Vec<(usize, Tof)> {
         }
     }
     out
+}
+
+/// Whether `ami` holds, byte for byte, the reference calibration that `first` comes from. The maker's program writes it there for a run it opened but did not recalibrate.
+fn repeats_reference(ami: &[u8], references: &[Vec<u8>], first: &Tof) -> bool {
+    references.iter().any(|p| {
+        // delay, step, t0, k, q
+        reference(p).is_some_and(|r| r.t0 == first.t0)
+            && f64_at(p, 4) == Some(first.delay)
+            && f64_at(p, 12) == Some(first.step)
+            && p.get(4..44).is_some_and(|c| find(ami, 0, c).is_some())
+    })
 }
 
 /// The run of `n` calibrations at one distance from each other: a lock mass gives each spectrum its own. Two could be a repeat of the one of the run.
