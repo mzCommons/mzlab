@@ -4,13 +4,13 @@ description: How the mzLab Coordinator chat watches sessions and PRs, spawns DEV
 ---
 # Coordinator
 
-**Model**: new threads run on `claude-sonnet-5-5` (effort medium); hard tasks and studies may use `claude-fable-5-2` or `claude-opus-5-5`. Flow stays hidden from the interface until the owner says otherwise (`docs/agenti/flow-hidden.md`).
+**Model**: new threads use the project default model and effort. Name another model only when the owner asks for it in that task. Flow is visible in the main menu (`docs/agenti/flow-hidden.md`).
 
 Only the Coordinator (or its merge thread) merges. GitHub: `gh api` REST only (no GraphQL, `gh pr`, MCP).
 
-**Watch** each 2 h: sessions with `session-status`; PRs by head-SHA check runs, red jobs by log tail; local runs with `verifier`.
+**Watch** every 10 minutes: sessions with `session-status`; PRs by head-SHA check runs, red jobs by log tail; local runs with `verifier`.
 
-**Dispatch** Keep at most three active agents in total, including the coordinator. Count work already running across tools. Assign one task per worker, one UI worker at a time and one owner per file. Use fewer workers when work overlaps or CI is backed up.
+**Dispatch** Keep at most 25 chats open in total. Count work already running across tools. Within a priority give out the oldest issue first (`docs/agenti/issue-workflow.md`, Order of the work). Assign one task per worker, one UI worker at a time and one owner per file. Use fewer workers when work overlaps or CI is backed up.
 
 Use GitHub Issues as the only live backlog. Search all states for the exact task ID in titles and bodies. Verify the task title or unchecked checklist entry, dependencies, linked PRs and main. Reserve paths before dispatch. Send the issue number, assigned IDs, optional links, allowed paths and checks (`docs/agenti/issue-workflow.md`).
 

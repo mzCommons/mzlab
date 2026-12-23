@@ -31,7 +31,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
-       mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
+       mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -230,7 +230,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
-       mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
+       mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -429,7 +429,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
-       mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
+       mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -1172,7 +1172,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
               The scan type of a full-scan file is read from its scans, with the factor `trace xic --ions` gives (ion_source = trace), of SIM / MRM channels it is sim, of a `trace xic --ions` trace the one it carries; --scan-type ems|epi|q1|sim|other names it. The method values are
               --set fill_ms=, dwell_ms=, scan_s=, step_da=, mass_lo=, mass_hi= (repeated or separated by commas); a --set value wins over the dwell read from the method of
-              the file. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
+              the file; fill_ms never changes the ions of an ems or epi scan, and scans of these types filled for different times get no ion cells. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
   --json      the table as JSON {"columns": [NAME], "rows": [{NAME: TEXT}]} (every cell the text of the CSV, so a number keeps its digits); with --shifts or --auto the
               answer is JSON already and --json changes nothing
   --out PATH  write there instead of the standard output

@@ -98,3 +98,73 @@ fn the_charge_of_the_precursor_is_exported() {
     assert!(get("sirius", "2").contains(">ionization [M+2H]2+\n"));
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// `--rt A,B`: the mean of the scans, named by their range, with the precursor and energy they share; a window of several precursors asks for one.
+#[test]
+fn a_window_is_exported_as_one_spectrum() {
+    let d = dir("spec_export_window");
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(6).unwrap();
+    for k in 0..6usize {
+        let prec = if k < 4 { 400.2 } else { 512.3 };
+        let s = Spectrum {
+            index: k,
+            id: format!("scan={}", k + 11),
+            level: 2,
+            rt: 1.0 + k as f64 * 0.01,
+            polarity: 1,
+            mz: vec![150.05, 250.1],
+            // the first ion is in one scan of four: 1 count over 4 scans
+            intensity: vec![if k == 0 { 1.0 } else { 0.0 }, 2000.0 + 100.0 * k as f32],
+            ..Default::default()
+        };
+        let extra = SpectrumExtra {
+            precursors: vec![Precursore {
+                selected_mz: Some(prec),
+                energy: Some(("MS:1000045".into(), 35.0)),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        w.spectrum_with(&s, &extra).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = d.join("z.mzML");
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    let f = f.to_string_lossy().into_owned();
+    let get = |more: &[&str]| {
+        let mut a = vec!["spectrum", "export", &f, "--format", "mgf"];
+        a.extend(more);
+        run(&a)
+    };
+    let o = get(&["--rt", "0.9,1.035"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert!(text.contains("TITLE=scan=11-14 rt=1.0150 "), "{text}");
+    assert!(text.contains("PEPMASS=400.2\n"), "{text}");
+    assert!(text.contains(" 2150"), "{text}");
+    let o = get(&["--rt", "0.9,2"]);
+    assert_eq!(o.code, 5, "{}", o.stderr);
+    assert!(o.stderr.contains("err.scan.precursors") && o.stderr.contains("512.3"));
+    let o = get(&["--rt", "0.9,2", "--precursor", "512.3"]);
+    assert!(String::from_utf8(o.stdout).unwrap().contains("scan=15-16"));
+    assert_eq!(get(&["--rt", "5,6"]).code, 5);
+    assert_eq!(get(&["--rt", "1", "--precursor", "512.3"]).code, 2);
+    let o = run(&["spectrum", "get", &f, "--rt", "0.9,2", "--ms-level", "2"]);
+    assert_eq!(o.code, 0);
+    assert!(o.stderr.contains("warn.scan.precursors"), "{}", o.stderr);
+    let a = [
+        "spectrum",
+        "get",
+        &f,
+        "--rt",
+        "0.9,2",
+        "--ms-level",
+        "2",
+        "--precursor",
+        "400.2",
+    ];
+    let o = run(&a);
+    assert!(o.stderr.is_empty(), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(d);
+}
