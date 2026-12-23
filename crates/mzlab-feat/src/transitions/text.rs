@@ -1,4 +1,4 @@
-//! The texts of `chrom.transitions@2`: for each sample and each row of the table, the chromatogram of the row (unit resolution: Q1 and Q3 within `mz_tol`,
+//! The texts of `chrom.transitions@3`: for each sample and each row of the table, the chromatogram of the row (unit resolution: Q1 and Q3 within `mz_tol`,
 //! the same polarity) integrated inside RT ± window (`peaks`, long; `table`, one row per transition with the area and apex RT of each sample), or, for the
 //! rows without an RT, the candidate peaks of their channel over all samples sorted by area (`candidates`). Isobaric rows share their candidates: which
 //! peak is which isomer is left to the user.
@@ -83,7 +83,8 @@ impl Settings {
             group_rt: num("group_rt", d.group_rt),
             baseline: match get("baseline").and_then(Value::str) {
                 Some("edges") => Baseline::Edges,
-                _ => Baseline::Zero,
+                Some("zero") => Baseline::Zero,
+                _ => d.baseline,
             },
             snr_basis: get("snr_basis")
                 .and_then(Value::str)
@@ -365,7 +366,7 @@ fn candidates_text(rows: &[Row], samples: &[(String, Vec<Channel>)], s: &Setting
     out
 }
 
-/// The text of `chrom.transitions@2` for the table `table` (its CSV) over the mzML `files` (name, bytes) in their order. Before each file is read its
+/// The text of `chrom.transitions@3` for the table `table` (its CSV) over the mzML `files` (name, bytes) in their order. Before each file is read its
 /// decoding (`mzml_estimate`, with every file, the copy the reader takes and the channels already read in memory) must fit in `cap` bytes, else
 /// `error.memoryBudget` (phase `read`).
 pub fn transitions_text(

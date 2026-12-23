@@ -4,6 +4,7 @@
 //! `mzlab-cli peak ratio` prints this JSON; the page reads the same text.
 
 use crate::baseline::{peak_area, Baseline};
+use crate::manint::edges_measure;
 
 /// A trace to compare: a name and its points (RT in min, intensity in counts).
 pub struct Named<'a> {
@@ -28,25 +29,31 @@ fn area_of(t: &Named, a: f64, b: f64, base: Baseline) -> Result<f64, &'static st
     if t.rt.is_empty() || t.y.is_empty() {
         return Err("empty");
     }
-    match peak_area(t.rt, t.y, a, b, base) {
-        Some([area, ..]) if area.is_finite() => Ok(area),
+    let area = match base {
+        Baseline::Edges => edges_measure(t.rt, t.y, a, b).map(|m| m.area),
+        _ => peak_area(t.rt, t.y, a, b, base).map(|m| m[0]),
+    };
+    match area {
+        Some(area) if area.is_finite() => Ok(area),
         _ => Err("invalid"),
     }
 }
 
-/// `{"schema":"blank-ratio/1","from","to","baseline","sample":{"name","area"|"reason"},"blanks":[{"name","area","ratio"|"reason"}],"note"}`. `Edges` is not a
-/// fixed line: the caller passes `zero` or a `line`, and `None` comes back for `Edges` or a bound that is not finite.
+/// `{"schema":"blank-ratio/1","from","to","baseline","sample":{"name","area"|"reason"},"blanks":[{"name","area","ratio"|"reason"}],"note"}`. With
+/// `edges` each trace has the line between its own edges: the background of the sample is not that of the blank. `own` is the line the sample is measured
+/// from in place of `base` (the automatic line of a high-resolution peak). `None` for a bound that is not finite.
 pub fn blank_ratio_json(
     sample: &Named,
     blanks: &[Named],
     a: f64,
     b: f64,
     base: Baseline,
+    own: Option<Baseline>,
 ) -> Option<String> {
-    if !a.is_finite() || !b.is_finite() || matches!(base, Baseline::Edges) {
+    if !a.is_finite() || !b.is_finite() {
         return None;
     }
-    let s = area_of(sample, a, b, base);
+    let s = area_of(sample, a, b, own.unwrap_or(base));
     let mut rows = Vec::new();
     for t in blanks {
         let r = area_of(t, a, b, base);

@@ -28,7 +28,8 @@ fn text(o: &crate::Outcome) -> String {
     String::from_utf8(o.stdout.clone()).unwrap()
 }
 
-const PAIR: [&str; 4] = ["file=2", "tr=2", "a=6.33", "b=7.05"];
+// from zero the valley keeps the counts the Hp/Hv is made of; over the edges it is on the baseline and there is none
+const PAIR: [&str; 5] = ["file=2", "tr=2", "a=6.33", "b=7.05", "baseline=zero"];
 
 /// The SIM `.wiff` in a fresh folder, or None (SKIP) without python3.
 fn sim(tag: &str) -> Option<std::path::PathBuf> {
@@ -107,7 +108,10 @@ fn the_isomer_pair_splits_once_and_its_parts_add_up() {
             .all(|r| r[11] == "drop" && r[12].parse::<f64>().unwrap() > 1.0),
         "{parts}"
     );
-    let whole = table(&d, r#"[{"file":2,"tr":2,"a":6.33,"b":7.05}]"#);
+    let whole = table(
+        &d,
+        r#"[{"file":2,"tr":2,"a":6.33,"b":7.05,"baseline":"zero"}]"#,
+    );
     let area = |r: &Vec<&str>| r[5].parse::<f64>().unwrap();
     let total: f64 = whole
         .lines()
@@ -117,7 +121,7 @@ fn the_isomer_pair_splits_once_and_its_parts_add_up() {
     let sum: f64 = rows.iter().map(area).sum();
     assert!((sum - total).abs() <= 1e-4 * total, "{sum} vs {total}");
     let split = format!(
-        r#"[{{"file":2,"tr":2,"a":6.33,"b":7.05,"splits":[{}]}}]"#,
+        r#"[{{"file":2,"tr":2,"a":6.33,"b":7.05,"baseline":"zero","splits":[{}]}}]"#,
         at[0]
     );
     assert_eq!(

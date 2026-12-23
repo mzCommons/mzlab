@@ -307,7 +307,7 @@ fn blank_ratio_is_the_core_text_and_refuses_lengths_that_do_not_add_up() {
         super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 3.0], names).is_empty()
     );
     assert!(
-        super::blank_ratio(&rt, &y, &[0.0, 1.5, 3.0], &brt, &by, &[4.0, 2.0], names).is_empty()
+        super::blank_ratio(&rt, &y, &[0.0, 1.5, 4.0], &brt, &by, &[4.0, 2.0], names).is_empty()
     );
     assert!(super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 2.0], "s").is_empty());
 }
