@@ -1,4 +1,18 @@
 {
+  "FLOW-FILE-OPENING": {
+    "branch": "claude/flow-file-opening",
+    "created": 1798025544,
+    "expires": 1798039944,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_shim_manners.py",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_plain_words.py"
+    ],
+    "seen": 1798025544
+  },
   "ROW-RANGE-RT-FRAME": {
     "branch": "claude/row-range-rt-frame",
     "checkout": "2faae1b1305140619891aa96d280e3f6",
