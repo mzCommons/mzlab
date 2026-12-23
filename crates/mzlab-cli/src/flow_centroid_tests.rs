@@ -481,3 +481,6 @@ fn a_gzip_mzml_gives_the_centroids_of_the_plain_file() {
 
 #[path = "flow_centroid_zeros_tests.rs"]
 mod zeros;
+
+#[path = "flow_centroid_sweep_tests.rs"]
+mod sweep;

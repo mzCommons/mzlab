@@ -6,6 +6,7 @@ use mzlab_core::readers::Limits;
 use mzlab_lettori::bruker::sqlite_min::Sqlite;
 
 pub mod pasef;
+pub mod sweep;
 
 pub const PAG: usize = 4096;
 
