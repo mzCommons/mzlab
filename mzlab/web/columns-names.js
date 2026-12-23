@@ -1,5 +1,5 @@
 // @ts-check
-// «From file names» in the Columns dialog (columns-samples.js, COLS): the `name_preview` op (docs/agenti/role-lexicon.md; the Rust of samples/name_preview.rs, on the site the lazy .wasm `rolewords`)
+// «From file names» in the Columns dialog (columns-samples.js, COLS): the `name_preview` op (docs/agenti/role-lexicon.md; the Rust of samples/name_preview.rs, on the site the lazy .wasm `search`)
 // says which fields of the file names it can read with the span that decided each. Only replicate, series, concentration and the identifiers a word labels (batch, plate, well, vial, run) are offered here: role and time have their own place in the table.
 // A field is a column offer with its coverage and two examples. «Add column» fills the EMPTY cells of the files that matched (a value typed by hand is never replaced); the cells filled are
 // dashed until edited (NB.sampleCols.src); «Not now» hides an offer (NB.sampleCols.dis) and «Show» brings it back; one «Undo» takes the last add back. No second parser. Lazy (loadScript("m:columns-names.js")).

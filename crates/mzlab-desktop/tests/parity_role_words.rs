@@ -1,5 +1,5 @@
 //! The role words of a lab in the app: the route `lr_samples` / `model` with a `roles` key (what the page posts to `api/samples/model`) answers the bytes
-//! of `tests/dati/role_words.json`, which the lazy `.wasm` `rolewords` and `mzlab-cli sample table --role` are held to as well (tests/test_rolewords_wasm.py);
+//! of `tests/dati/role_words.json`, which the lazy `.wasm` `search` and `mzlab-cli sample table --role` are held to as well (tests/test_rolewords_wasm.py);
 //! without `roles` the route is `apply_model` as before, and a bad role is `error.badRole`. Synthetic names only.
 
 use mzlab_core::json::{parse, write_value, Out};

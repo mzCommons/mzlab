@@ -1,4 +1,4 @@
-"""The pairing check of `mzlab-cli sample pair --json` in the site: the lazy .wasm `samplepair` (crates/mzlab-samplepair-wasm, `samples_pair`, the call
+"""The pairing check of `mzlab-cli sample pair --json` in the site: the lazy .wasm `search` (crates/mzlab-search-wasm, `samples_pair`, the call
 rust-rolewords.js makes for `api/samples/pair`, the «Check pairing» button of the Flow sample grid) answers tests/dati/sample_pair.json byte for byte,
 like the app (crates/mzlab-desktop/tests/parity_sample_pair.rs), and the CLI prints the same bytes and exit code over the same samples file. Skipped
 without cargo, wasm-bindgen or node on a machine, never in CI."""
@@ -17,7 +17,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("samplepair")
     build("-p", "mzlab-cli")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-samplepair-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-search-wasm")))
     return d / "pkg"
 
 
