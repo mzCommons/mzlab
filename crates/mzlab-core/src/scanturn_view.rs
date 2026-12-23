@@ -8,18 +8,18 @@ use crate::idxsample::OUT;
 use crate::routes::Routes;
 
 impl<R: ReadAt> Index<R> {
-    /// The scans of the section `si` with `keep[i]` true (`i`: their place in it) as a section of its own.
-    pub(crate) fn part_of(&mut self, si: usize, keep: &[bool]) -> usize {
+    /// The scans of the section `si` (of the turns `t`) that a question on the type `keep` reads, as a section of its own.
+    pub(crate) fn part_of(&mut self, si: usize, t: &[Turn], keep: Turn) -> usize {
         let mut left = 0;
         let mut place = |i: usize| {
-            if !keep.get(i).copied().unwrap_or(false) {
+            if !t.get(i).is_some_and(|k| *k == keep || *k == Turn::Alone) {
                 return OUT;
             }
             left += 1;
             left - 1
         };
         let view = match self.sections[si].view.as_deref() {
-            None => (0..keep.len()).map(place).collect(),
+            None => (0..t.len()).map(place).collect(),
             Some(v) => (v.iter())
                 .map(|&i| if i == OUT { OUT } else { place(i as usize) })
                 .collect(),
@@ -44,8 +44,7 @@ impl<R: ReadAt> Routes<R> {
         let to = match known {
             Some(v) => v.2,
             None => {
-                let of: Vec<bool> = t.iter().map(|k| *k == keep || *k == Turn::Alone).collect();
-                let to = self.idx.part_of(si, &of);
+                let to = self.idx.part_of(si, &t, keep);
                 self.typed.push((si, keep, to));
                 to
             }

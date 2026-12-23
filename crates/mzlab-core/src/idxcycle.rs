@@ -135,8 +135,8 @@ impl<R: ReadAt> Index<R> {
         if sim.len() != whole.n_scans {
             return None;
         }
-        let keep: Vec<bool> = turns(&sim)?.iter().map(|t| *t != Turn::Sim).collect();
-        Some(self.part_of(own, &keep))
+        let t = turns(&sim)?;
+        Some(self.part_of(own, &t, Turn::Full))
     }
 
     fn joined(&mut self, own: usize, pol: Option<i8>) -> Option<usize> {

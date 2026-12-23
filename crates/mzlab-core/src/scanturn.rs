@@ -32,9 +32,13 @@ pub fn turns(sim: &[bool]) -> Option<Vec<Turn>> {
         return None;
     }
     let runs = || sim.chunk_by(|a, b| a == b);
-    let mut long: Vec<usize> = runs().filter(|r| r[0]).map(<[bool]>::len).collect();
-    let mid = long.len() / 2;
-    let usual = *long.select_nth_unstable(mid).1;
+    let long = || runs().filter(|r| r[0]).map(<[bool]>::len);
+    // the median, from the shortest stretch up: a sort of the standard library weighs in every module that looks for features
+    let mid = long().count() / 2;
+    let mut usual = 0;
+    while long().filter(|n| *n <= usual).count() <= mid {
+        usual = long().filter(|n| *n > usual).min().unwrap_or(usize::MAX);
+    }
     let mut out = Vec::with_capacity(sim.len());
     for r in runs() {
         let turn = match r[0] {
