@@ -119,34 +119,6 @@
     ],
     "seen": 1798034831
   },
-  "QAQC-ONE-PEAK": {
-    "branch": "claude/qaqc-one-peak",
-    "checkout": "790c4088552b4711a8ef19d03e3a5c8a",
-    "created": 1798039993,
-    "expires": 1798050793,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/peak_qc_cmd.rs",
-      "crates/mzlab-cli/src/peak_qc_cmd_tests.rs",
-      "crates/mzlab-core/src/qaqc.rs",
-      "crates/mzlab-core/tests/qaqc_parity.rs",
-      "docs/agenti/data-tools.md",
-      "docs/manual/data/qaqc.md",
-      "docs/schemi/qaqc-1.json",
-      "mzlab/api.py",
-      "mzlab/app.py",
-      "mzlab/qaqc.py",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/qaqc-corpo.js",
-      "mzlab/web/rapporto-corpo.js",
-      "tests/test_qaqc.py",
-      "tests_e2e/e2e_lr.py",
-      "tests_e2e/e2e_qaqc.py",
-      "tools/qaqc_reference.py"
-    ],
-    "seen": 1798039993
-  },
   "RAW-COMPANIONS-SOURCE": {
     "branch": "claude/raw-companions-source",
     "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
