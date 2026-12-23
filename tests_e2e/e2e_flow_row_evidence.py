@@ -65,9 +65,9 @@ try:
                 pg.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": lib_bytes})
                 expect(pg.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(go).to_be_enabled(timeout=120000)
             go.click(); expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
-        def open_row(pg, k=0):
-            """Opens row `k` with the keyboard and waits for its evidence: the numbers of its closed row and the box of the evidence."""
-            tr = pg.locator("#flow-review tbody tr[data-uid]").nth(k); cells = tr.locator("td:first-child, td.num").all_inner_texts()   # name, m/z, retention time, area, detected
+        def open_row(pg, k=0, name=None):
+            """Opens row `k`, or the one called `name`, with the keyboard and waits for its evidence: the numbers of its closed row and the box of the evidence."""
+            tr = pg.locator("#flow-review tbody tr[data-uid]"); tr = tr.filter(has=pg.get_by_role("button", name=name, exact=True)) if name else tr.nth(k); cells = tr.locator("td:first-child, td.num").all_inner_texts()   # name, m/z, retention time, area, detected
             tr.locator("button").focus(); pg.keyboard.press("Enter")
             place = tr.locator("xpath=following-sibling::tr[1]"); expect(place.locator(".flow-traces")).to_be_attached(timeout=60000); expect(place.get_by_text("Reading the signal")).to_have_count(0, timeout=60000)
             return cells, place
@@ -79,9 +79,10 @@ try:
 
         def alone():
             facts = ran.locator("#flow-review .flow-files .flow-kind").first; expect(facts).to_contain_text("with MS2", timeout=120000)
-            start(ran)
+            start(ran); more = ran.locator("#flow-review").get_by_role("button", name="Show more", exact=True)
+            while more.is_visible(): more.click()   # the first rows of the table can stand below: the best ones come first
             for k in range(6):
-                cells, place = open_row(ran, k); apex, lo, hi = edges(place)
+                cells, place = open_row(ran, name=f"Signal {k + 1}"); apex, lo, hi = edges(place)
                 assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
                 assert place.locator("svg .band").count() == 1 and place.locator(".flow-mirror").count() == 0
             ran.get_by_role("tab", name="Identify").click()
@@ -96,7 +97,7 @@ try:
                 picks = place.get_by_role("group", name="Library spectrum to compare with").get_by_role("button"); names = picks.all_inner_texts()
                 assert name in names and picks.nth(names.index(name)).get_attribute("aria-pressed") == "true", (name, names)
                 lines = canvas.evaluate("c => JSON.parse(c.dataset.lines).length"); assert lines >= 6, lines
-                other = next(i for i, n in enumerate(names) if n != name); picks.nth(other).click()
+                other = names.index(name.replace(" all", " half")); picks.nth(other).click()   # the same spectrum with half of its peaks
                 fewer = place.locator("canvas.flow-mirror").evaluate("c => JSON.parse(c.dataset.lines).length"); assert 0 < fewer < lines, (lines, fewer)
                 assert place.locator("svg").count() == 1, "the MS2 spectrum is drawn twice"
         step("with a library: the spectrum of the row against its name and against the next candidate", against)
