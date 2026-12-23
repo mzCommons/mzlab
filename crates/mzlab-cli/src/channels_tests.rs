@@ -273,14 +273,12 @@ fn each_sample_of_a_wiff_has_the_channels_of_its_mzml() {
     let told = "3 transitions without masses (warn.wiff.noMasses)";
     assert_eq!(conv.code, 3, "{}", conv.stderr);
     assert!(conv.stderr.contains(told), "{}", conv.stderr);
-    for k in ["1", "2"] {
+    let lost = "warning: warn.wiff.noMasses: two.wiff: 0 of 0 spectra read, transitions without masses: 3\n";
+    for (k, code, said) in [("1", 0, ""), ("2", 3, lost)] {
         let o = fch("channels", &[&wiff, "--sample", k]);
         let want = fch("channels", &[&s(dir.join(format!("out/two-{k}.mzML")))]);
-        assert_eq!(
-            (o.code, &o.stdout, o.stderr.as_str()),
-            (0, &want.stdout, ""),
-            "sample {k}"
-        );
+        assert_eq!(o.stdout, want.stdout, "sample {k}");
+        assert_eq!((o.code, o.stderr.as_str()), (code, said), "sample {k}");
     }
     let mrm = String::from_utf8(fch("channels", &[&wiff, "--sample", "2"]).stdout).unwrap();
     assert!(
