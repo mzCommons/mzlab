@@ -342,7 +342,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       if (b.textContent !== label) b.textContent = label;      // Safari drops the click when the text under the finger is replaced, even by the same words
       b.onclick = () => downloadTicked([id || ""]);
     });
-    import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, busy: () => busy })).catch(() => {});
+    import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, contentText, busy: () => busy })).catch(() => {});
     import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, tipHtml, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
     import("./libreria-zip.js").then(m => m.mount(d.querySelector("#lib-zip"), { T, errText, refresh, reload: async () => { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } })).catch(() => {});      // «Install from file…» (app only)
     const xb = d.querySelector("#lib-ext");

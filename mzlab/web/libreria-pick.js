@@ -2,8 +2,6 @@
 // «For this file» line of the Libraries window: counts the MS2 scans of the open files by polarity, asks the engine which packages fit
 // (lib-default/1, mzlab_lib::pick) and offers one button for them. Nothing downloads, turns on or changes a method until the user clicks.
 
-import { contentText } from "./libreria-tip.js";
-
 /** MS2 scans of the open files by polarity, as the `counts` text of lib-default/1. */
 export async function countsOf() {
   const c = { files: 0, pos: 0, neg: 0, unknown: 0, gc_ei: false };
@@ -109,7 +107,7 @@ export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol
 
 const redraw = new WeakMap();
 /** @param {HTMLElement} box
- * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean}} o */
+ * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean, contentText?:(p:any)=>string}} o */
 export function coverage(box, o) {
   const all = coveragePlan(o.avail, 0).todo;
   const previous = box.querySelector("details");
@@ -130,7 +128,7 @@ export function coverage(box, o) {
     const text = document.createElement("span"), name = document.createElement("span");
     name.id = "lib-pk-" + p.id; name.textContent = p.name; text.append(name);
     // the name is the label of the box, what the package holds its description; one line for each fact, no dot next to an ion mode
-    const facts = [p.source, [p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−", I18N.t("lib.sum.tip", {spectra: (p.spectra || 0).toLocaleString(), mb: o.mb(p.full?.size || p.size)})].join(", "), contentText(p)];
+    const facts = [p.source, [p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−", I18N.t("lib.sum.tip", {spectra: (p.spectra || 0).toLocaleString(), mb: o.mb(p.full?.size || p.size)})].join(", "), o.contentText?.(p)];
     const ids = facts.map((fact, i) => {
       if (!fact) return "";
       const line = document.createElement("small");
