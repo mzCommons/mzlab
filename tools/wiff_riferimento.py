@@ -408,16 +408,16 @@ def variants(out: Path):
     w.sample(1, one, {"Experiment0/ExperimentHeader": header(15, 30.0), "Period1/Experiment0/ExperimentHeader": header(15, 30.0)}, log="QTRAP 6500+")
     w.save(out, "periods")
     refusals["periods"] = "periods=2"
-    w = Writer()  # one pair, three samples: read, acquired nothing (no Idx), refused (an enhanced-resolution experiment, a scan type no reader reads): the listing tells the refused one from the empty one
+    w = Writer()  # one pair, three samples: read, acquired nothing (no Idx), refused (an enhanced multi-charge experiment, a scan type no reader reads): the listing tells the refused one from the empty one
     w.sample(1, one, {"Experiment0/ExperimentHeader": header(15, 30.0)})
     w.sample(2, [])
     del w.streams["SampleSubtree/Sample2/Idx"]
-    w.sample(3, one, {"Experiment0/ExperimentHeader": header(12, 0.0)})
+    w.sample(3, one, {"Experiment0/ExperimentHeader": header(16, 0.0)})
     w.save(out, "rifiutato")
-    w = Writer()  # an enhanced-resolution experiment (scan type 12: named in the table, never seen in a file)
-    w.sample(1, one, {"Experiment0/ExperimentHeader": header(12, 0.0)}, log="QTRAP 5500")
-    w.save(out, "er")
-    refusals["er"] = "scan type code 12 (experiment 1)"
+    w = Writer()  # an enhanced multi-charge experiment (scan type 16: named in the table, never seen in a file)
+    w.sample(1, one, {"Experiment0/ExperimentHeader": header(16, 0.0)}, log="QTRAP 5500")
+    w.save(out, "emc")
+    refusals["emc"] = "scan type code 16 (experiment 1)"
     w = Writer()  # an unknown code
     w.sample(1, one, {"Experiment0/ExperimentHeader": header(21, 0.0)}, log="QTRAP 5500")
     w.save(out, "code")

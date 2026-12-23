@@ -121,6 +121,11 @@ impl Scan {
             .and_then(|i| KINDS.get(i).copied())
     }
 
+    /// A survey scan of a part of the range only, SIM or the enhanced resolution scan of a QTRAP: a trace never joins it with full scans (`scanturn`).
+    pub fn is_narrow(&self) -> bool {
+        crate::ionscale::has_sim(&self.filter) || self.kind_name() == Some("ER")
+    }
+
     /// A scan of the lock-mass function: a calibration of the instrument, never an MS2 spectrum of the sample.
     pub fn is_lock(&self) -> bool {
         usize::from(self.kind) == KINDS.len()
@@ -173,7 +178,11 @@ impl Scan {
         let f = self.filter.as_str();
         if self.level <= 1 {
             let t = strip_range(f);
-            return if t.is_empty() { "ms1".into() } else { t.into() };
+            return match self.kind_name() {
+                _ if !t.is_empty() => t.into(),
+                Some("ER") => "ms1 er".into(),
+                _ => "ms1".into(),
+            };
         }
         let pre = match key_prefix(f) {
             Some((a, b)) => format!("{a} {b} "),

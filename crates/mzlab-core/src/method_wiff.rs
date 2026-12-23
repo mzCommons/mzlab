@@ -195,9 +195,7 @@ pub fn run_facts_full(
 ) {
     let (log, _, _, props) = read_parts(ole, &format!("SampleSubtree/Sample{n}/"));
     let cfg = instrument_record(&log);
-    let model = cfg
-        .and_then(|r| field(r, "Component ID:"))
-        .map(str::to_string);
+    let model = cfg.and_then(|r| model_of(r)).map(str::to_string);
     let serial = cfg
         .and_then(|r| field(r, "Serial Number:"))
         .map(str::to_string);
@@ -416,6 +414,25 @@ fn instrument_record(log: &[String]) -> Option<&String> {
         .or_else(|| find("Component ID:"))
 }
 
+/// The model in the record of the instrument: its `Component ID`, or the name in `Mass Spectrometer:NAME:0:` where the component is only described
+/// («Quadrupole LC/MS/MS Mass Spectr», «5500+ MASS SPECTROMETER»), as some firmware does.
+fn model_of(rec: &str) -> Option<&str> {
+    let id = field(rec, "Component ID:");
+    let described = id.is_none_or(|m| find_ci(m.as_bytes(), b"mass spectr").is_some());
+    let named = || {
+        let name = rec
+            .strip_prefix("Mass Spectrometer:")?
+            .split([':', ','])
+            .next()?;
+        Some(name.trim()).filter(|n| !n.is_empty())
+    };
+    if described {
+        named().or(id)
+    } else {
+        id
+    }
+}
+
 /// The `instrument` section from the record of the instrument in the log, the acquisition software and its version (`CFR_INFO`).
 fn strumento(cfg: Option<&String>, software: &str, version: Option<&String>) -> Option<V> {
     let f = |k| cfg.and_then(|r| field(r, k)).and_then(text);
@@ -426,7 +443,7 @@ fn strumento(cfg: Option<&String>, software: &str, version: Option<&String>) -> 
     .map(|s| V::Arr(vec![s]));
     obj(vec![
         ("manufacturer", f("Manufacturer:")),
-        ("model", f("Component ID:")),
+        ("model", cfg.and_then(|r| model_of(r)).and_then(text)),
         ("series", f("Serial Number:")),
         ("firmware", f("Firmware Version:")),
         ("software", sw),
