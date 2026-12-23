@@ -387,6 +387,7 @@ I18N.add("en", {
   "qaqc.col.type": "Type",
   "qaqc.col.area": "Area",
   "qaqc.col.rel": "Area/median",
+  "qaqc.window.note": "* No peak limits found: area of the whole RT window.",
   "qaqc.sum.cv": "CV of the area in the files that are neither blanks nor dark: {v} %",
   "qaqc.sum.cvqc": "CV of the area in the QCs (replicates): {v} %",
   "qaqc.sum.drift": "RT drift: {v} min per file",

@@ -1,9 +1,11 @@
 """Reference answers of /api/qaqc for crates/mzlab-core/tests/qaqc_parity.rs.
 
-    python3 tools/qaqc_reference.py OUT
+    python3 tools/qaqc_reference.py OUT [LINES.json]
 
 Writes the synthetic files of tools/difference_reference.py in OUT/ and OUT/qaqc.json = [{query, status, body}] answered by
 `mzlab.api.dispatch`; prints "<mzML path>" lines in the order of the session. No data of the laboratory, no compound names.
+The limits of a peak come from the Rust engine alone: LINES.json holds one text for each query (the `lines` of `api/qaqc`), and the reference then
+measures between those limits. Without it every answer is that of the whole window.
 """
 import json
 import sys
@@ -36,8 +38,9 @@ def main(argv) -> int:
     out = Path(argv[0])
     paths, app = session(out)
     rows = []
-    for q in queries():
-        status, _ctype, body, _h = dispatch(app, "GET", "/api/qaqc", q)
+    lines = json.loads(Path(argv[1]).read_text(encoding="utf-8")) if len(argv) > 1 else [None] * len(queries())
+    for q, ln in zip(queries(), lines, strict=True):
+        status, _ctype, body, _h = dispatch(app, "GET", "/api/qaqc", q if ln is None else {**q, "lines": ln})
         rows.append({"query": q, "status": status, "body": json.loads(body)})
     (out / "qaqc.json").write_text(json.dumps(rows), encoding="utf-8")
     for f in paths:
