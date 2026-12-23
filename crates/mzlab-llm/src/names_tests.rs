@@ -17,7 +17,7 @@ fn names() -> Names {
     Names::new(&v(
         r#"{"files":["Quillfeather-7.mzML","Quillfeather-7-b.mzML","blank.raw","Quill_20260102.mzML.gz","Quill.wiff"],
         "inputs":["Quillfeather-7.mzML","quill list.csv","metadata","Quill.wiff@2"],"samples":["Patient Quill","A","12"],
-        "patterns":["quillfeather*","*blank*","t0*","*7-b","zz*"]}"#,
+        "params":[{"ref":"quillfeather*, *blank*,t0*"},{"any":"*7-b,zz*","n":3}]}"#,
     ))
 }
 
@@ -145,4 +145,26 @@ fn only_the_arguments_that_hold_a_name_come_back() {
     ] {
         assert_eq!(json(&n.show_args(tool, &v(args))), args);
     }
+}
+
+/// mzLab reads groups, series and conditions in the names of the files: they are names too. A label that no file name holds was typed by the user.
+#[test]
+fn a_group_read_from_the_file_names_is_an_alias() {
+    let page = r#"{"files":["QF_Quillan-uv_T10.mzML","TW_Quillan-uv_T10.mzML","blank_T0.mzML"],
+        "rows":[{"file":"QF_Quillan-uv_T10.mzML","sample_id":"QF_Quillan-uv","group":"QF-Quillan-uv","series":"Quillan-uv","matrix":"QF","batch":"day one",
+            "extra":{"lamp":"quillan","dose":3,"site":"river"}},{"group":"blank","series":"T0","extra":{}}],
+        "params":[{"condition":"Quillan-uv","blank":"blank","ref":"quillan","mode":"quill"}]}"#;
+    let mut n = Names::new(&v(page));
+    let text = "QF-Quillan-uv, Quillan-uv, quillan; day one, river, blank, T0, quill";
+    let hidden = n.hide_text(text);
+    assert_eq!(
+        hidden,
+        "group1, group2, group3; day one, river, blank, T0, quill"
+    );
+    assert_eq!(n.show_text(&hidden), text);
+    n.update(&v(
+        r#"{"rows":[{"group":"QF-Quillan-uv"},{"group":"UV Quillan"}]}"#,
+    ));
+    assert_eq!(n.hide_text(text), hidden);
+    assert_eq!(n.hide_text("UV Quillan"), "group4");
 }

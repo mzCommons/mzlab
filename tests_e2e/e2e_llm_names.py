@@ -43,8 +43,8 @@ SETUP = """() => {
   const index = add('index.mzidx'), detect = add('features.detect'), align = add('features.align'), cmp = add('table.compare');
   detect.in = { index: index.id + '.index' }; align.in = { peaks: detect.id + '.peaks' }; cmp.in = { table: align.id + '.table' };
   index.label = 'Quillfeather-lot7-t0 only'; index.in = { source: names.map(n => 'file:' + n) };
-  cmp.params = { ...(cmp.params || {}), ref: 'quillfeather-lot7*, Quillfeather (2) t0' };
-  S.samples = { 'quillfeather targets.csv': { schema: 'samples/1', columns: [], samples: names.map((file, i) => ({ file, sample_id: 'Quillfeather patient ' + (i + 1) })) } };
+  cmp.params = { ...(cmp.params || {}), ref: 'quillfeather-lot7*, Quillfeather (2) t0', blank: 'MQ-Quillfeather' };
+  S.samples = { 'quillfeather targets.csv': { schema: 'samples/1', columns: [], samples: names.map((file, i) => ({ file, sample_id: 'Quillfeather patient ' + (i + 1), group: 'MQ-Quillfeather', series: 'Quillfeather', matrix: 'MQ', extra: { site: 'riverbank' } })) } };
   FLOW.runners.web = { available: () => true, preflight: async () => null, run: async () => { throw { key: 'err.flow.run', params: { file: '/data/quillfeather/study 4/' + names[0], out: 'D:\\\\Work\\\\Quillfeather\\\\runs\\\\last', sample: 'Quillfeather patient 2', reason: "cannot read '" + names[1] + "': the index of Quillfeather_20260102_t0 is damaged" } }; } };
   if (FLOW.runners.desktop) FLOW.runners.desktop = { available: () => false };
   S.refresh(null);
@@ -137,6 +137,8 @@ try:
             seen = seen if isinstance(seen, str) else seen[0]["text"]
             got = json.loads(seen)["plan"]
             assert [i["name"] for i in got["inputs"]] == ["f1", "f2", "f3", "in1"], got["inputs"]
+            cmp = [s for s in got["steps"] if s["step"].startswith("table.compare")][0]
+            assert cmp["params"]["blank"].startswith("group"), cmp["params"]     # a group that mzLab read in the names of the files
             for s in got["steps"]:
                 if s["step"].startswith("table.compare"): s["params"]["blank"] = "f3_stem"
             script(pg, [["flow_check", {"plan": got}], ["flow_propose_plan", {"plan": got, "note": "f3 is the blank"}]])

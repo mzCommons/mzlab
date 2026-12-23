@@ -126,13 +126,12 @@
     return /** @type {Promise<{inspection: string, proposal: string}>} */ (cache.get(key));
   };
 
-  /** the names this page holds, for «Hide file names» (crates/mzlab-llm/src/names.rs): the open files with their aliases, the inputs of the plan, the files and the physical samples
-   * of its sample lists, and the words of its parameters that select files by a pattern @param {any} S */
+  /** the names this page holds, for «Hide file names» (crates/mzlab-llm/src/names.rs): the open files with their aliases, the inputs of the plan, the rows of its
+   * sample lists (files, samples, and the groups and series that mzLab reads in the names) and the parameters of its steps; Rust picks what is a name @param {any} S */
   const names = async S => {
-    const plan = S.plan || {}, text = (/** @type {any[]} */ a) => [...new Set(a.filter(x => typeof x === "string" && x))];
+    const plan = S.plan || {};
     const rows = Object.values(S.samples || {}).flatMap((/** @type {any} */ d) => (d && Array.isArray(d.samples) ? d.samples : []));
-    const words = (plan.steps || []).flatMap((/** @type {any} */ s) => Object.values(s.params || {})).filter((/** @type {any} */ v) => typeof v === "string").flatMap((/** @type {string} */ v) => v.split(",").map(w => w.trim()));
-    return { files: (await openFiles()).map(([name]) => ({ name, alias: aliasOf(name) })), inputs: text((plan.inputs || []).map((/** @type {any} */ f) => f.name)), samples: text(rows.flatMap((/** @type {any} */ r) => [r.file, r.sample_id])), patterns: text(words.filter((/** @type {string} */ w) => /[*?]/.test(w))) };
+    return { files: (await openFiles()).map(([name]) => ({ name, alias: aliasOf(name) })), inputs: (plan.inputs || []).map((/** @type {any} */ f) => f.name), rows, params: (plan.steps || []).map((/** @type {any} */ s) => s.params || {}) };
   };
 
   /** what a reader of the assistant may see, keyed by source; null when the page has none (the reader is skipped) @param {any} S @param {string} role @param {boolean} [hide] */

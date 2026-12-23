@@ -33,7 +33,7 @@ impl Agent {
         self.st.set_phase_prompt(phase_file).map_err(fail)
     }
 
-    /// «Hide file names»: the names of `names_json` (`{"files","inputs","samples","patterns"}`, `mzlab_llm::names`) leave as aliases from now on.
+    /// «Hide file names»: the names of `names_json` (`{"files","inputs","rows","params"}`, `mzlab_llm::names`) leave as aliases from now on.
     pub fn set_names(&mut self, names_json: &str) -> Result<(), String> {
         self.st
             .set_names(&parse(names_json.as_bytes()).map_err(fail)?);

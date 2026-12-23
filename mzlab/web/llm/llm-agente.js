@@ -16,7 +16,7 @@ import { conv, ownerLabels, pretty } from "./llm-sezione.js";
 /** @typedef {{show: (text: string) => void, log: (line: any) => void, sending: (request: any) => void, call: (id: string, name: string, args: any) => Promise<{ok: boolean, content: any}>,
  *   ask: (id: string, summary: string, name: string, args: any) => Promise<boolean>, done: (outcome: string) => void,
  *   names?: () => Promise<object> | object, readerInput?: (role: string) => Promise<object | null> | object | null, reader?: (info: {role: string, status: "accepted" | "dropped" | "failed" | "skipped", problems?: any[], summary?: any}) => void, readerStage?: (role: string, stage: "queued" | "running" | "cancelled") => void}} Host
- * `names()` gives the names the page holds now (`{files, inputs, samples, patterns}`), asked only with «Hide file names» and then required; `readerInput(role)` gives the sources a reader may see, keyed by source (`{"inspection/1": ...}`), or null when the page has none (the reader is skipped); `reader` hears how each one ended and `readerStage` where it is (queued, running, cancelled by a Stop). */
+ * `names()` gives the names the page holds now (`{files, inputs, rows, params}`), asked only with «Hide file names» and then required; `readerInput(role)` gives the sources a reader may see, keyed by source (`{"inspection/1": ...}`), or null when the page has none (the reader is skipped); `reader` hears how each one ended and `readerStage` where it is (queued, running, cancelled by a Stop). */
 
 /** a recording for tests: `MZLAB_LLM_AGENT.replay(text, strict)` answers the requests of the next conversation */
 /** @type {{text: string, strict: boolean} | null} */ let recording = null;

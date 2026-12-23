@@ -1,5 +1,5 @@
 //! «Hide file names»: the one place where a name leaves the text of a request. The page says which names it holds (open files, inputs of the plan, samples,
-//! name patterns written in the parameters); every text that enters the conversation or the input of a subagent goes through `Names::hide`, and the
+//! name patterns written in the parameters, groups and series that mzLab reads in the names); every text that enters the conversation or the input of a subagent goes through `Names::hide`, and the
 //! arguments of a call that carry a plan come back through `Names::show_args` before the page (or the plan checker) sees them. `f1`, `f2`, ... are the aliases
 //! of `context/1` and `inspection/1`. A folder of this computer becomes `dir1`, `dir2`, ...: a path often holds the name of its owner. Used by `agent`,
 //! `context` and the `.wasm` of the site.
@@ -10,6 +10,8 @@ use crate::inspect::clean;
 
 /// Words that name no file by themselves: a stem or a sample called so stays as it is, else the word would vanish from every sentence and role.
 const PLAIN: &[&str] = &[
+    "area",
+    "batch",
     "blank",
     "blanks",
     "control",
@@ -18,7 +20,10 @@ const PLAIN: &[&str] = &[
     "features",
     "file",
     "files",
+    "group",
+    "level",
     "library",
+    "matrix",
     "metadata",
     "mix",
     "mzml",
@@ -35,13 +40,20 @@ const PLAIN: &[&str] = &[
     "sample",
     "samples",
     "scan",
+    "series",
     "solvent",
     "standard",
     "std",
     "table",
     "test",
+    "time",
     "wash",
 ];
+
+/// The fields of a sample list that mzLab fills from the names of the files (`samples::propose`), besides the free columns.
+const ROW_LABELS: &[&str] = &["group", "series", "matrix", "batch", "sub_sample"];
+/// The free text parameters that name files, samples or groups of them.
+const PARAM_LABELS: &[&str] = &["blank", "ref", "rt_ref", "campaign", "condition"];
 
 /// What stands for what, longest name first. Nothing is ever taken out: the aliases are those of the whole conversation.
 #[derive(Debug, Clone, Default)]
@@ -49,8 +61,8 @@ pub struct Names {
     pairs: Vec<(String, String)>,
     files: Vec<String>,
     folders: Vec<String>,
-    /// How many inputs, samples and patterns have an alias.
-    given: [usize; 3],
+    /// How many inputs, samples, patterns and groups have an alias.
+    given: [usize; 4],
 }
 
 /// The alias of file `k` of a list: the one the page gives it (`fN`), so that it stays when another file opens, else its place in the list.
@@ -108,6 +120,12 @@ fn strings<'a>(v: &'a Value, key: &str) -> Vec<&'a str> {
     list.iter().filter_map(Value::str).collect()
 }
 
+/// A name without its separators and its case: `QF-uv` and `qf_UV` are the same.
+fn squeeze(s: &str) -> String {
+    let letters = s.chars().filter(|c| c.is_alphanumeric());
+    letters.flat_map(char::to_lowercase).collect()
+}
+
 /// The start of an absolute path at `i` (`/a/b`, `~/a`, `C:\a`, `\\host\a`), as the place of its first character.
 fn starts_path(s: &str, i: usize, prev: Option<char>) -> bool {
     let (b, rest) = (&s.as_bytes()[i..], &s[i..]);
@@ -134,7 +152,8 @@ fn starts_path(s: &str, i: usize, prev: Option<char>) -> bool {
 }
 
 impl Names {
-    /// The names of `{"files": [...], "inputs": [...], "samples": [...], "patterns": [...]}`; a file is its name or `{"name", "alias"}`.
+    /// The names of `{"files": [...], "inputs": [...], "samples": [...], "rows": [...], "params": [...]}`: a file is its name or `{"name", "alias"}`,
+    /// `rows` are those of the sample lists (`samples/1`), `params` the parameters of each step of the plan.
     pub fn new(v: &Value) -> Names {
         let mut n = Names::default();
         n.update(v);
@@ -153,14 +172,10 @@ impl Names {
             .get("plan")
             .and_then(|p| p.get("instances"))
             .map_or(&[][..], Value::arr);
-        let words = steps
-            .iter()
-            .filter_map(|s| s.get("params"))
-            .flat_map(|p| p.entries().iter().filter_map(|(_, v)| v.str()))
-            .flat_map(|t| t.split(',').map(|w| Value::Str(w.trim().to_string())));
+        let params = steps.iter().filter_map(|s| s.get("params").cloned());
         Names::new(&Value::Obj(vec![
             ("files".into(), Value::Arr(names("files").collect())),
-            ("patterns".into(), Value::Arr(words.collect())),
+            ("params".into(), Value::Arr(params.collect())),
         ]))
     }
 
@@ -192,7 +207,21 @@ impl Names {
         for s in strings(v, "samples") {
             self.add_new(s, 1);
         }
-        for p in strings(v, "patterns") {
+        let list = |k: &str| v.get(k).map_or(&[][..], Value::arr);
+        let mut labels = Vec::new();
+        for r in list("rows") {
+            for k in ["file", "sample_id"] {
+                if let Some(s) = r.get(k).and_then(Value::str) {
+                    self.add_new(s, 1);
+                }
+            }
+            labels.extend(ROW_LABELS.iter().filter_map(|k| r.get(k)?.str()));
+            let extra = r.get("extra").map_or(&[][..], Value::entries);
+            labels.extend(extra.iter().filter_map(|(_, x)| x.str()));
+        }
+        let params = || list("params").iter().flat_map(|p| p.entries());
+        let words = params().filter_map(|(_, x)| x.str());
+        for p in words.flat_map(|t| t.split(',')).map(str::trim) {
             let said = p
                 .split(['*', '?'])
                 .any(|w| !plain(w.trim_matches(['-', '_', ' ', '.'])));
@@ -204,17 +233,44 @@ impl Names {
                 self.add_new(p, 2);
             }
         }
+        let named = params().filter(|(k, _)| PARAM_LABELS.contains(&k.as_str()));
+        labels.extend(
+            named
+                .filter_map(|(_, x)| x.str())
+                .flat_map(|t| t.split(',')),
+        );
+        for l in labels.into_iter().map(str::trim) {
+            if self.in_a_name(l) {
+                self.add_new(l, 3);
+            }
+        }
         // a stable sort: of two aliases of one name the first given is the one that leaves
         self.pairs.sort_by_key(|p| std::cmp::Reverse(p.0.len()));
     }
 
-    /// A name that is not known yet gets the next alias of its kind (an input, a sample, a pattern).
+    /// True when the label `l`, or one of its words, is written in the name of a file, an input or a sample: mzLab reads the groups and the series there.
+    /// A label that is in no name was typed by the user and stays.
+    fn in_a_name(&self, l: &str) -> bool {
+        let words = l
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !plain(w));
+        let looked: Vec<String> = std::iter::once(l).chain(words).map(squeeze).collect();
+        let real = self.pairs.iter().filter(|p| !p.1.starts_with("group"));
+        real.map(|p| squeeze(&p.0))
+            .any(|n| looked.iter().any(|w| !plain(w) && n.contains(w.as_str())))
+    }
+
+    /// A name that is not known yet gets the next alias of its kind (an input, a sample, a pattern, a group).
     fn add_new(&mut self, name: &str, kind: usize) {
         if !plain(name) && !self.pairs.iter().any(|p| p.0 == name) {
             self.given[kind] += 1;
             self.add(
                 name,
-                &format!("{}{}", ["in", "sample", "pattern"][kind], self.given[kind]),
+                &format!(
+                    "{}{}",
+                    ["in", "sample", "pattern", "group"][kind],
+                    self.given[kind]
+                ),
             );
         }
     }

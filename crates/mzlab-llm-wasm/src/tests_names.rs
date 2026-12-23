@@ -2,7 +2,7 @@
 //! that failed. No request may hold the invented word; the page gets the real names back in the calls that carry a plan.
 use crate::agent::Agent;
 
-const NAMES: &str = r#"{"files":["Quillfeather-7.mzML"],"inputs":["Quillfeather-7.mzML","quillfeather list.csv"],"samples":["Quillfeather patient"],"patterns":["quillfeather*"]}"#;
+const NAMES: &str = r#"{"files":["Quillfeather-7.mzML"],"inputs":["Quillfeather-7.mzML","quillfeather list.csv"],"samples":["Quillfeather patient"],"params":[{"ref":"quillfeather*"}]}"#;
 
 fn read(rel: &str) -> String {
     std::fs::read_to_string(format!("{}/../../{rel}", env!("CARGO_MANIFEST_DIR"))).unwrap()
