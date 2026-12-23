@@ -46,6 +46,7 @@
   },
   "FLOW-LIB-SLIM-SHA": {
     "branch": "claude/lib-slim-sha",
+    "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
     "created": 1798040382,
     "expires": 1798054782,
     "lease": 14400,
