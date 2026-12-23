@@ -1,0 +1,8 @@
+uscita = "wasm-feat/reflist"
+pacchetto = "mzlab-reflist-wasm"
+chiavi = { reflist = 76 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 155648
+misura = 145311
+nota = "the lists of reference ions (`reflist::route`, `reflist::lookup::route`: api/reflist, api/reflist_match, `mzlab-cli db ref-list`); lazy, loaded by rust-lists.js at the first request; a module of its own because the engine went over its tolerated size and few sessions use a list (ENGINE-WASM-ROOM); NEW module: 145,311 B after wasm-opt (local build with the pinned binaryen), cap 155,648 = measurement x 1.05 rounded up to 4 KiB"

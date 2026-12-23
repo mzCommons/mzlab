@@ -44,6 +44,10 @@
     return [...by].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   };
 
+  /** the alias of each file seen by this page, `f1`, `f2`, ... in the order of the first list: it stays when another file opens or one closes, so the assistant never takes one file for another @type {Map<string, string>} */
+  const given = new Map();
+  const aliasOf = (/** @type {string} */ name) => { if (!given.has(name)) given.set(name, "f" + (given.size + 1)); return given.get(name); };
+
   /** the sources of `inspection/1`, in the order and with the keys of `mzlab-cli llm inspect` (crates/mzlab-cli/src/llm_facts.rs) @param {boolean} hide */
   const collect = async hide => {
     const files = await openFiles();
@@ -53,14 +57,14 @@
     for (let i = 0; i < files.length; i++) {
       const [name, parts] = files[i], k = parts[0].k;
       try {
-        /** @type {any} */ const o = { name, items: parts.map(p => p.item), scan_stats: await J("api/scan_stats?k=" + k) };
+        /** @type {any} */ const o = { name, alias: aliasOf(name), items: parts.map(p => p.item), scan_stats: await J("api/scan_stats?k=" + k) };
         const srm = parts.find(p => +p.item.srm > 0);
         if (srm) o.mrm = (await J("api/mrm?k=" + srm.k)).files[0].transitions;
         const doc = ((await J("api/metodo?k=" + k)) || {}).method;
         if (doc) o.method = doc;
         o.sample = { kind: (samples[i] && samples[i].kind) || "sample", injection_order: i + 1 };
         out.push(o);
-      } catch (e) { out.push({ name, error: { error_key: (/** @type {any} */ (e) && /** @type {any} */ (e).error_key) || "err.file.unreadable" } }); }
+      } catch (e) { out.push({ name, alias: aliasOf(name), error: { error_key: (/** @type {any} */ (e) && /** @type {any} */ (e).error_key) || "err.file.unreadable" } }); }
     }
     return { profile: "research", hide_names: hide, files: out };
   };
@@ -122,12 +126,20 @@
     return /** @type {Promise<{inspection: string, proposal: string}>} */ (cache.get(key));
   };
 
-  /** what a reader of the assistant may see, keyed by source; null when the page has none (the reader is skipped) @param {any} S @param {string} role */
-  const readerInput = async (S, role) => {
+  /** the names this page holds, for «Hide file names» (crates/mzlab-llm/src/names.rs): the open files with their aliases, the inputs of the plan, the rows of its
+   * sample lists (files, samples, and the groups and series that mzLab reads in the names) and the parameters of its steps; Rust picks what is a name @param {any} S */
+  const names = async S => {
+    const plan = S.plan || {};
+    const rows = Object.values(S.samples || {}).flatMap((/** @type {any} */ d) => (d && Array.isArray(d.samples) ? d.samples : []));
+    return { files: (await openFiles()).map(([name]) => ({ name, alias: aliasOf(name) })), inputs: (plan.inputs || []).map((/** @type {any} */ f) => f.name), rows, params: (plan.steps || []).map((/** @type {any} */ s) => s.params || {}) };
+  };
+
+  /** what a reader of the assistant may see, keyed by source; null when the page has none (the reader is skipped) @param {any} S @param {string} role @param {boolean} [hide] */
+  const readerInput = async (S, role, hide = hideNames()) => {
     if (role === "interprete") return typeof F.tabcheckSource === "function" ? F.tabcheckSource() : null;
     if (role !== "metadati" && role !== "cromatografia" && role !== "parametri") return null;
     let f;
-    try { f = await facts(S); } catch (_) { return null; }
+    try { f = await facts(S, hide); } catch (_) { return null; }
     const insp = JSON.parse(f.inspection);
     if (!insp.files || !insp.files.length) return null;
     return role === "parametri" ? { "param-proposal/1": JSON.parse(f.proposal) } : { "inspection/1": insp };
@@ -137,7 +149,7 @@
   const chartSources = async () => {
     const files = [];
     for (const [name, parts] of await openFiles()) {
-      const k = parts[0].k, o = /** @type {any} */ ({ name });
+      const k = parts[0].k, o = /** @type {any} */ ({ name, alias: aliasOf(name) });
       for (const kind of ["tic", "bpc"]) {
         try { const c = await J(`api/chrom?k=${k}&kind=${kind}&level=1`); if (c && c.rt) o[kind] = { rt: c.rt, i: c.y }; } catch (_) { /* no trace of this kind */ }
       }
@@ -232,9 +244,6 @@
     return { draw, box };
   };
 
-  /** [name, alias] of the open files, the aliases of the inspection (`f1`, `f2`, … in the order of `collect`) @returns {Promise<[string, string][]>} */
-  const aliases = async () => (await openFiles()).map(([n], i) => /** @type {[string, string]} */ ([n, "f" + (i + 1)]));
-
-  F.llmFacts = { collect, facts, mount, readerInput, chartSources, aliases };
+  F.llmFacts = { collect, facts, mount, names, readerInput, chartSources };
   F.chartSources = chartSources;
 })();

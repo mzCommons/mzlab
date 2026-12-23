@@ -131,14 +131,13 @@
   /** what the model may know of the page, the reference of a run in `prov/1` and the estimated cost @param {any} S @param {any} runs @param {any} st @param {HTMLElement} cost */
   const dataKit = (S, runs, st, cost) => {
     const sources = async () => ({
-      profile: "research", hide_names: hidden(),
+      profile: "research", hide_names: !!(st.agent && st.agent.hideNames),
       plan: { sha256: S.snap ? await sha256(S.snap) : "", instances: S.plan.steps.map((/** @type {any} */ i) => ({ id: i.id, step: i.step, params: i.params })), problems: S.problems.map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance, port: p.port })) },
       run: { steps: S.plan.steps.filter((/** @type {any} */ i) => runs.states[i.id]).map((/** @type {any} */ i) => ({ instance: i.id, step: i.step, status: runs.states[i.id] })) },
     });
     const context = async () => (st.agent ? st.agent.context(JSON.stringify(await sources())) : "{}");
-    const hidden = () => !!(st.agent && st.agent.hideNames);
     /** the summary of a CSV of the run (`features` of `context/1`: rows, range of each column, first rows); the caller cuts it, so the budget here is wide @param {string} text */
-    const csv = async text => JSON.parse(await (await st.ensure()).context(JSON.stringify({ profile: "research", hide_names: hidden(), features_csv: text }), 1e6)).features;
+    const csv = async text => JSON.parse(await (await st.ensure()).context(JSON.stringify({ profile: "research", features_csv: text }), 1e6)).features;
     /** what the charts can show: the TIC and BPC of the open files (`F.chartSources` of flow-llm-facts.js, a value or a promise) */
     const chartSources = async () => JSON.stringify(typeof F.chartSources === "function" ? await F.chartSources() : {});
     /** a specification of the model, checked by Rust: {ok, chart} or {ok: false, key, params} @param {any} spec */
@@ -154,7 +153,7 @@
       const tok = `${u[0]} in / ${u[1]} out tokens`;
       cost.textContent = st.price && st.price.in && st.price.out ? `Estimated cost: ${((u[0] * st.price.in + u[1] * st.price.out) / 1e6).toFixed(4)} ${st.price.currency || "USD"} (${tok})` : `Estimated cost: unknown (${tok})`;
     };
-    return { context, hidden, csv, llmRef, money, chart, chartViews, chartPresets };
+    return { context, csv, llmRef, money, chart, chartViews, chartPresets };
   };
 
   /** what the page does for the machine of the agent: show text, call a tool, ask for a confirmation, close the turn @param {any} kit @param {any} ui @param {any} st */
@@ -174,7 +173,8 @@
         ui.sent.textContent = `${r && r.url || ""}\n` + (typeof body === "string" ? body : JSON.stringify(body, null, 1)).slice(0, 8000);
         st.money();
       },
-      readerInput: (/** @type {string} */ role) => (F.llmFacts ? F.llmFacts.readerInput(st.S, role) : null),
+      names: async () => { const n = await F.llmFacts.names(st.S); return { ...n, inputs: [...n.inputs, ...(st.results ? st.results.names() : [])] }; },
+      readerInput: (/** @type {string} */ role) => (F.llmFacts ? F.llmFacts.readerInput(st.S, role, st.agent.hideNames) : null),
       readerStage: (/** @type {string} */ role, /** @type {string} */ stage) => { host.cur = null; if (stage === "queued") rd.queued(role); else rd.stage(role, stage); },
       reader: (/** @type {any} */ info) => { host.cur = null; rd.verdict(info); },
       call: async (/** @type {string} */ _id, /** @type {string} */ name, /** @type {any} */ args) => {
@@ -269,11 +269,11 @@
 
     const { edited, propose } = planKit(ctx, kit, regList, reg);
     /** the rest of the work is the tools */
-    const { context, hidden, csv, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
+    const { context, csv, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
     const showChart = (/** @type {any} */ c) => put(c.error === "no_view" ? F.llmChart.noView(c) : F.llmChart.figure(c));
-    const results = F.llmResults.make({ S, runs, hidden, csv });
+    const results = st.results = F.llmResults.make({ S, runs, csv });
     F.tabcheckSource = results.source;
-    st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S) });
+    st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);
 
     const { unavailable, onSpend } = demoKit({ panel, input, send, chips, spend }, kit, st, mod.DEMO_WORDS);

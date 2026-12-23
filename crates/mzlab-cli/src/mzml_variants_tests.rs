@@ -79,11 +79,12 @@ fn every_variant_opens_or_fails_with_its_key() {
         assert_ne!(o.code, 0, "{n}");
         assert!(o.stderr.contains(key), "{n}: {}", o.stderr);
     }
+    // a file read in part opens, with the exit code that says so
     let o = cli(&["file", "channels", p("truncated.mzML").to_str().unwrap()]);
-    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(o.code, 3, "{}", o.stderr);
     for n in DAMAGED {
         let o = cli(&["file", "channels", p(n).to_str().unwrap()]);
-        assert_eq!(o.code, 0, "{n}: {}", o.stderr);
+        assert_eq!(o.code, 3, "{n}: {}", o.stderr);
         // the index build says what it lost (the CLI writes it on stderr): one damaged spectrum or trace, the others read
         let idx = dir.join(format!("{n}.mzidx"));
         let l = crate::flow_pace::build_index_with(

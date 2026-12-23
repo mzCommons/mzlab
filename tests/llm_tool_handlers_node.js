@@ -12,16 +12,14 @@ const S = {
 G.FLOW = {
   ports: (/** @type {any} */ o) => o, instanceOf: (/** @type {any} */ p, /** @type {string} */ id) => p.steps.find((/** @type {any} */ i) => i.id === id), validate: () => [], exportText: () => "{}",
   runners: {}, webTableStep: () => null, featMeta: (/** @type {any} */ m) => m, samplesFor: () => ({ cs: null }), current: S,
-  llmFacts: { aliases: async () => [["blank run.mzML", "f1"], ["day 5.mzML", "f2"]] },
 };
 for (const f of ["flow-llm-tools.js", "flow-llm-results.js", "flow-llm-show.js"]) { const p = path.join(root, "flow", "lazy", f); if (fs.existsSync(p)) require(p); }
 const F = G.FLOW, ctx = /** @type {any} */ ({
   S, runs: { running: false, states: {} }, select() {}, propose: async () => true, edited() {}, context: async () => "{}", llmRef: async () => ({}), chart: async () => ({ ok: true, chart: { error: "no_view" } }), chartViews: async () => [], showChart() {},
   facts: async () => ({ inspection: '{"files":[]}', proposal: '{"proposals":[]}' }), askUser: async (/** @type {any} */ q) => ({ answers: { [q[0].id]: q[0].options[0] } }),
 });
-let hidden = false;
 const csv = async (/** @type {string} */ text) => { const l = text.trim().split("\n"); return { rows: l.length - 1, columns: { a: { filled: l.length - 1 } }, top: l.slice(1).map(x => ({ a: x })) }; };
-if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, hidden: () => hidden, csv });
+if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv });
 
 /** a table of three rows in two files; `null` = no peak */
 const SHEET = [["id", "mz", "rt", "charge", "blank run area", "blank run state", "day 5 area", "day 5 state"],
@@ -52,8 +50,7 @@ const withTable = () => {
       csv: await call("flow_read_result", { instance: "vars", port: "stats", rows: 60 }), log: await call("flow_read_result", { instance: "vars", port: "log" }), port: await call("flow_read_result", { instance: "vars", port: "nope" }),
       source: await ctx.results.source(), opened: opened(),
     };
-    hidden = true;
-    out.hidden = [await call("table_rows", { limit: 1 }), await call("table_check", {}), await call("flow_read_result", { instance: "vars", port: "stats", rows: 1 })];
+    out.read_names = ctx.results.names();
   }
   console.log(JSON.stringify({ errors, names: T.names || [], out }));
 })();

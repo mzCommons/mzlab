@@ -1,7 +1,7 @@
 // @ts-check
 // Flow (administrator mode): what the assistant may read of the last run (`table_check`, `table_rows`, `flow_read_result` of the catalog `tools/1`) and the source of the «Table check» reader.
 // The numbers are the engine's: the table session of the Feature table view (PIPEQC: `tabcheck/1`, the rows of the sheet) and `context/1` for a CSV. This file picks the table, cuts to at most
-// 50 rows and, when the names are hidden, puts the aliases of the inspection in place of the file names. Read only. Loaded with flow-llm-tools.js. English only.
+// 50 rows and says the file names it read, for «Hide file names» (the machine hides them, `names.rs`). Read only. Loaded with flow-llm-tools.js. English only.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (globalThis);
@@ -15,22 +15,6 @@
   const limitOf = (/** @type {any} */ n) => Math.min(MAX, Math.max(1, Math.round(+n || FEW)));
   const round = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" ? +v.toFixed(d) : v);
   const sig4 = (/** @type {any} */ v) => (typeof v === "number" ? +v.toPrecision(4) : v);
-
-  /** every string of `v` (keys too) with the file names in place of which an alias goes; a name is replaced only as a whole word @param {any} v @param {[RegExp, string][]} names @returns {any} */
-  const aliased = (v, names) => {
-    if (typeof v === "string") return names.reduce((t, [re, a]) => t.replace(re, (_, before) => before + a), v);
-    if (Array.isArray(v)) return v.map(x => aliased(x, names));
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [aliased(k, names), aliased(x, names)]));
-    return v;
-  };
-  const stem = (/** @type {string} */ n) => String(n || "").replace(/^.*[\\/]/, "").replace(/\.(mzidx|mzml|raw|wiff|d)$/i, "");
-  /** [pattern, alias] of the open files (the aliases of the inspection) and of the other files of the table (`t1`, …), the longest name first @param {[string, string][]} open @param {string[]} table */
-  const aliasesOf = (open, table) => {
-    const by = new Map(open.map(([n, a]) => [stem(n), a]));
-    table.forEach((n, i) => { if (!by.has(stem(n))) by.set(stem(n), "t" + (i + 1)); });
-    return [...by].filter(([n]) => n).sort((a, b) => b[0].length - a[0].length)
-      .map(([n, a]) => /** @type {[RegExp, string]} */ ([new RegExp("(^|[^\\p{L}\\p{N}])" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", "gu"), a]));
-  };
 
   /** the rows of the sheet of the engine (`[header, row, …]`) as the assistant reads them: the numbers of the row, in how many files it has a peak, its largest area and the area per file @param {any[][]} sheet @param {any[]} files */
   const reduced = (sheet, files) => {
@@ -55,10 +39,10 @@
     return [...out].sort((x, y) => (y.max_area || 0) - (x.max_area || 0));
   };
 
-  /** the tools of the results bound to one page; `ctx`: {S, runs, hidden(), csv(text)} (`hidden`: the names are hidden; `csv`: the `features` of `context/1` for a CSV text) @param {any} ctx */
+  /** the tools of the results bound to one page; `ctx`: {S, runs, csv(text)} (`csv`: the `features` of `context/1` for a CSV text) @param {any} ctx */
   const make = ctx => {
     const S = ctx.S;
-    const named = async (/** @type {string[]} */ table) => (ctx.hidden() ? aliasesOf(F.llmFacts ? await F.llmFacts.aliases().catch(() => []) : [], table) : []);
+    /** the files of every table read here, open or not @type {Set<string>} */ const read = new Set();
     /** the feature table of the last run: the one of the last step of the plan that made one, or the one this browser kept @returns {Promise<{id: string, item: any} | null>} */
     const lastTable = async () => {
       const res = S.results || {};
@@ -74,6 +58,7 @@
           if (!(G.PIPEV && G.PIPEQC && G.ATTRIBUTIO_CORE && F.featMeta)) throw { key: "err.llm.tool.unavailable", params: { tool: "table" } };
           if (!item.file) item.file = await item.load();
           const bytes = new Uint8Array(await item.file.arrayBuffer()), { inputs, names, pol } = F.featMeta(G.PIPEV.readFeat(bytes).meta), { cs } = F.samplesFor(S, names);
+          for (const n of names) read.add(n);
           const t = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: G.ATTRIBUTIO_CORE.pool });
           const files = JSON.parse(t.samples).samples.map((/** @type {any} */ f, /** @type {number} */ i) => ({ name: names[i], kind: f.kind }));
           return { t, names, files };
@@ -90,13 +75,13 @@
       if (!rows) return bad("err.llm.tool.args", { field: "where.column", columns: Object.keys(all[0]).filter(k => k !== "areas") });
       const cut = rows.slice(0, limitOf(a.limit)), wide = cut.length * files.length > CELLS;
       if (wide) for (const r of cut) delete r.areas;
-      return good(aliased({ instance: id, rows: all.length, matching: rows.length, ...(wide ? { left_out: "areas per file" } : { files }), top: cut }, await named(names)));
+      return good({ instance: id, rows: all.length, matching: rows.length, ...(wide ? { left_out: "areas per file" } : { files }), top: cut });
     };
     /** the checks of the table of the last run (`tabcheck/1`), all or those of `checks`; null without a table @param {string[]} [checks] */
     const checks = async checks => {
       const last = await lastTable(); if (!last) return null;
-      const { t, names } = await session(last.item), c = await t.check(""), want = checks && checks.length ? new Set(checks) : null;
-      return aliased({ instance: last.id, ...c, checks: want ? c.checks.filter((/** @type {any} */ x) => want.has(x.id)) : c.checks }, await named(names));
+      const { t } = await session(last.item), c = await t.check(""), want = checks && checks.length ? new Set(checks) : null;
+      return { instance: last.id, ...c, checks: want ? c.checks.filter((/** @type {any} */ x) => want.has(x.id)) : c.checks };
     };
     /** a CSV of the run: rows, the range of each column and its first rows, within BYTES @param {string} text @param {number} n */
     const csvOf = async (text, n) => {
@@ -108,6 +93,8 @@
     };
 
     return {
+      /** the names of the files of the tables read, for `host.names` */
+      names: () => [...read],
       /** the table of a step of the plan when the run left one, else the last table (`lastTable`) @param {string} [id] */
       tableOf: async id => { const item = id && ((S.results || {})[id] || []).findLast(isTable); return item ? { id, item } : lastTable(); },
       /** whether the table has this row; after it `item.file` is there @param {any} item @param {number} id */
@@ -126,11 +113,11 @@
           if (!status) return bad("err.llm.result.none", { instance: inst.id });
           const head = { instance: inst.id, port: port.name, type: port.type, status }, n = limitOf(a.rows), table = made.findLast(isTable), csv = made.findLast((/** @type {any} */ r) => /\.csv$/i.test(r.label || "") && r.text);
           if (table) { const r = await rowsOf(inst.id, table, { limit: n }); return r.ok ? good({ ...head, ...r.content }) : r; }
-          if (csv) return good({ ...head, ...aliased(await csvOf(await csv.text(), n), await named([])) });
+          if (csv) return good({ ...head, ...(await csvOf(await csv.text(), n)) });
           return good({ ...head, rows: null, note: made.length ? "This output is not a table: only its state is given." : "The page holds no file of this output." });
         },
       },
     };
   };
-  F.llmResults = { make, aliasesOf, aliased, reduced, chosen };
+  F.llmResults = { make, reduced, chosen };
 })();

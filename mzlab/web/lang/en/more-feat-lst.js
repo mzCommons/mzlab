@@ -455,7 +455,7 @@ I18N.add("en", {
   "llm.l2max": "Actions per request at L2",
   "llm.cap": "Token limit per conversation (0 = ask above 50 000)",
   "llm.hideNames": "Hide file names",
-  "llm.hideNames.title": "Replaces the file names with neutral labels",
+  "llm.hideNames.title": "Replaces file names, and the groups read from them, with neutral labels. Text and group names you type stay visible",
   "llm.consent.state": "Consents given: {n}",
   "llm.consenso.revoke": "Revoke consent and turn off",
   "llm.consenso.title": "Turn the assistant on?",

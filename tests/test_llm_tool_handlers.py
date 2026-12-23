@@ -1,5 +1,5 @@
 """Every tool of the two catalogs of the assistant (docs/schemi/tools-1.json, tools-demo-1.json) has a handler on the Flow page and the page has no other; the tools that read the last run give
-at most 50 rows of the engine's table, refuse a column or a port that does not exist, and send no file name when the names are hidden (stub page, invented numbers). Fails in CI without node."""
+at most 50 rows of the engine's table, refuse a column or a port that does not exist, and say the names of the files they read (stub page, invented numbers). Fails in CI without node."""
 import json
 import os
 import shutil
@@ -57,8 +57,6 @@ def test_a_result_is_read_by_its_port_within_the_rows_asked(page):
     assert o["port"]["bad"]["params"] == {"field": "port", "ports": ["stats", "log"]}
 
 
-def test_hidden_names_never_leave_the_page(page):
-    text = json.dumps(page["out"]["hidden"])
-    assert "blank run" not in text and "day 5" not in text
-    assert page["out"]["hidden"][0]["files"][0]["name"] == "f1" and page["out"]["hidden"][1]["checks"][0]["files"] == ["f1"]
-    assert page["out"]["hidden"][2]["top"] == [{"a": "f2 row 0"}]
+def test_the_files_of_a_table_are_said_for_hide_file_names(page):
+    """The machine hides the names (tests_e2e/e2e_llm_names.py); a file that is no longer open is known only from the table that was read."""
+    assert page["out"]["read_names"] == ["blank run", "day 5"]

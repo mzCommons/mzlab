@@ -141,7 +141,7 @@ try:
         def shows():
             """`ui_show` in the page as the user has it: the panels of Data and the table under the canvas, then the refusals with their reason."""
             show = """async calls => { let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement;
-              const S = n.__flow, results = FLOW.llmResults.make({ S, runs: { states: {} }, hidden: () => false }), T = FLOW.llmTools({ S, runs: { states: {} }, results, select() {} }), out = [];
+              const S = n.__flow, results = FLOW.llmResults.make({ S, runs: { states: {} } }), T = FLOW.llmTools({ S, runs: { states: {} }, results, select() {} }), out = [];
               for (const [show, args] of calls) { const r = await T.call('ui_show', { show, args }); out.push(r.ok ? r.content : [r.content.error_key, r.content.params]); }
               return out; }"""
             panels = "E.panels.map(p => ({type: p.type, id: p.id, link: p.link, mz: p.traces?.[0]?.mz, r0: p.r0, r1: p.r1, files: (p._a?.sr || []).map(s => E.files[s.k].file), drawn: !!p._a}))"
