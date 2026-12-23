@@ -91,6 +91,15 @@ def test_markdown_subset():
     assert "<ul><li>one more</li><li>two</li></ul>" in body
 
 
+def test_a_bar_inside_a_table_cell_does_not_open_a_column():
+    body = manual_md.render("# T\n\n| Flag | Type | Meaning |\n|---|---|---|\n| `--format` | csv\\|json | `a\\|b` |\n")[1]
+    assert "<td>csv|json</td><td><code>a|b</code></td></tr>" in body, body
+    for page in sorted((ROOT / "docs/manual").rglob("*.md")):
+        for table in re.findall(r"<table>.*?</table>", manual_md.render(page.read_text(encoding="utf-8"))[1], re.S):
+            widths = {len(re.findall(r"<t[hd]>", row)) for row in table.split("<tr>")[1:]}
+            assert len(widths) == 1, f"{page.name}: rows of {widths} cells in one table"
+
+
 def test_site_links_to_the_documentation():
     url = "https://mzcommons.github.io/mzlab/docs/"
     assert url in (ROOT / "mzlab" / "web" / "help-about.js").read_text(encoding="utf-8")
