@@ -62,12 +62,17 @@ pub struct Head {
 }
 
 impl Head {
-    /// The level (`MS:1000511`); without one 1, or 2 for a spectrum that says it is an MSn one (`msn`).
+    /// The level (`MS:1000511`); without one 1, or 2 for a spectrum that says it is an MSn one (`msn`). A level of 0 states no level
+    /// (some converted Shimadzu files carry it on ordinary scans): it reads as 2 when the spectrum has a precursor, else 1.
     #[inline(never)]
     pub fn level(&self) -> u8 {
         // a level is a small integer; `as` saturates
         let none = 1 + u8::from(self.msn());
-        self.terms.float("MS:1000511").map_or(none, |v| v as u8)
+        match self.terms.float("MS:1000511").map(|v| v as u8) {
+            Some(0) => 1 + u8::from(!self.precursors.is_empty()),
+            Some(l) => l,
+            None => none,
+        }
     }
     /// Whether something other than the level says that the spectrum is an MSn one: a precursor or the term.
     fn msn(&self) -> bool {

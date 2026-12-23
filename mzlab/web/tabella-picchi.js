@@ -17,6 +17,8 @@
   }
   /** @param {any} p */
   const st = p => p._tp || (p._tp = { ...filters(p.spectrumFilter), pop: null, tm: 0 });
+  /** `prec` of the panel is the fixed product of a precursor-ion scan: no shift from a precursor @param {any} p */
+  const product = p => window.TITOLI?.fixedScan(p._a.data[0].f) === "PREC";
   /** the facts of the spectrum shown: [label, value] @param {any} p */
   function facts(p) {
     const a = p._a, x = a.data[0], f = x.f || {}, d = x.d, i = p.si != null ? p.si : d.i0, ms2 = p.level >= 2;
@@ -24,7 +26,7 @@
     const ce = ms2 && p.prec != null ? ((f.ms2_exps || []).find((/** @type {any} */ e) => Math.abs(e.prec - p.prec) < 0.6) || {}).ce : null;
     /** @type {[string, string][]} */ const out = [[T("tabp.f.sample"), String(f.label || "")], [T("tabp.f.scan"), d.scans === 1 && i != null ? String(i + 1) + (d.n ? "/" + d.n : "") : T("spec.scanLine.avg", { n: d.scans })],
       [T("tabp.f.rt"), rt ? String(rt.textContent) : ""], [T("tabp.f.level"), "MS" + (ms2 ? p.level : 1)]];
-    if (ms2 && p.prec != null) out.push([T("tabp.f.prec"), I18N.num(p.prec, a.hrp ? a.dec : (p.dec ?? 2))]);
+    if (ms2 && p.prec != null) out.push([T(product(p) ? "tabp.f.prod" : "tabp.f.prec"), I18N.num(p.prec, a.hrp ? a.dec : (p.dec ?? 2))]);
     if (ce != null) out.push([T("tabp.f.ce"), I18N.num(ce, 1) + " eV"]);
     if (pol) out.push([T("tabp.f.pol"), pol === "+" ? T("tabp.pos") : T("tabp.neg")]);
     const z = zoomed(p); if (z) out.push([T("tabp.f.range"), I18N.num(z[0], 2) + " – " + I18N.num(z[1], 2)]);
@@ -34,7 +36,7 @@
   const zoomed = p => (p.zoom && p._a && p._a.x0 != null && p._a.x1 != null ? [p._a.x0, p._a.x1] : null);
   /** the rows to show (strings, already formatted) and the header; `digits` of the intensity (the list shows 3, clipboard and CSV keep 5) @param {any} p @param {number} [digits] */
   function indexedRows(p, digits = 5) {
-    const a = p._a, s = st(p), d = a.data[0].d, ms2 = p.level >= 2 && p.prec != null, dec = a.hrp ? a.dec : (p.dec ?? 2), y = d.y0 || d.y;
+    const a = p._a, s = st(p), d = a.data[0].d, ms2 = p.level >= 2 && p.prec != null && !product(p), dec = a.hrp ? a.dec : (p.dec ?? 2), y = d.y0 || d.y;
     const z = zoomed(p), inz = (/** @type {number} */ j) => !z || (d.mz[j] >= z[0] && d.mz[j] <= z[1]);   // zoomed: the peaks in view, the base peak of that window is 100
     const top = PEAKINFO.top(p);
     const lab = s.lab ? (a.lbls || []).filter((/** @type {any} */ b) => typeof b.m === "number" && !b.ann).map((/** @type {any} */ b) => b.m) : null;
@@ -46,10 +48,22 @@
     const body = ix.map(j => [I18N.num(d.mz[j], dec), I18N.sciE(y[j], digits), I18N.num(y[j] / top * 100, 1), ...(ms2 ? [I18N.num(PEAKINFO.dmz(d.mz[j], p.prec), dec), I18N.num(PEAKINFO.nl(d.mz[j], p.prec), dec)] : [])]);
     return { head, body, ix };
   }
-  /** Preserve the clipboard and export contract. @param {any} p */
+  /** What the scans of a mean spectrum say of each ion (spectrum-ions.js), read once per spectrum when the table opens or is saved. @param {any} p */
+  async function readIons(p) {
+    const s = st(p), d = p._a?.data?.[0]?.d; if (!d || !(d.scans > 1)) return;
+    try {
+      const mod = await import("./spectrum-ions.js"), thr = mod.floor(s.thr);
+      if (s.ions && s.ions.d === d && s.ions.thr === thr) return;
+      s.ions = { d, thr, at: null }; const q = await mod.ionsOf(p, s.thr);
+      if (q && s.ions.d === d && s.ions.thr === thr) { s.ions = { ...q, columns: mod.columns }; render(p); }
+    } catch (e) { console.info("peak table: ions", e); }          // the table keeps the columns of the drawn peaks
+  }
+  /** Preserve the clipboard and export contract: the columns of a mean spectrum come after the others. @param {any} p */
   function rows(p) {
-    const { head, body } = indexedRows(p);
-    return { head, body };
+    const { head, body, ix } = indexedRows(p), q = st(p).ions;
+    if (!q || !q.at || q.d !== p._a.data[0].d) return { head, body };
+    const more = q.columns(q, ix);
+    return { head: [...head, ...more.head], body: body.map((l, i) => [...l, ...more.body[i]]) };
   }
   /** @param {{ head: string[], body: string[][] }} r */
   const tsv = r => [r.head, ...r.body].map(l => l.join("\t")).join("\n");
@@ -57,7 +71,7 @@
   function save(p) {
     if (!p._a || !p._a.data || !p._a.data[0]) return false;
     (async () => {
-      await loadScript("xlsx.js");      // csvBuild is not in the start-up list
+      await Promise.all([loadScript("xlsx.js"), readIons(p)]);      // csvBuild is not in the start-up list
       let t = csvBuild({ head: rows(p).head, rows: rows(p).body });
       const w = await PROV.tsv(t, { p, table: "peaks" }), i = w.indexOf("\n");
       if (w !== t && i > 0) t += csvBuild({ rows: [[w.slice(0, i)]] });
@@ -78,6 +92,7 @@
     pop.querySelector(".tp-facts").innerHTML = facts(p).map(([k, v]) => h`<div><span class="muted">${k}</span> <b>${v}</b></div>`).join("");
     tb.innerHTML = h`<caption class="sr-only">${T("tabp.title")}</caption><thead><tr>${raw(r.head.map(x => h`<th scope="col">${x}</th>`).join(""))}</tr></thead><tbody>${raw(r.body.map(l => h`<tr>${raw(l.map(c => h`<td class="num">${c}</td>`).join(""))}</tr>`).join(""))}</tbody>`;
     pop.querySelector(".tp-n").textContent = T("tabp.rows", { n: r.body.length });
+    void readIons(p);
   }
   /** @param {any} p @param {boolean} [back] */
   function close(p, back) {
@@ -96,7 +111,7 @@
   function open(p) {
     const s = st(p); if (s.pop) { close(p, true); return; }
     if (!p._a || !p._a.data || !p._a.data[0]) return;
-    const pop = document.createElement("div"); pop.className = "sp-pop tp-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("tabp.title"));
+    const pop = document.createElement("div"); pop.className = "sp-pop tp-pop" + (p._a.data[0].d.scans > 1 && !p._a.data[0].d.diff && !p.uv ? " tp-wide" : ""); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("tabp.title"));
     pop.innerHTML = h`<div class="tp-facts"></div>
       <div class="tp-ctl"><label>${T("tabp.thr")} <input data-f="thr" data-num="0:100" value="${s.thr}"></label>
       <label>${T("tabp.max")} <input data-f="max" data-num="1:5000 i" value="${s.max}"></label>
