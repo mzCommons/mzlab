@@ -80,7 +80,7 @@ pub fn manual_auto(files: &str, params: &str) -> String {
 }
 
 /// The internal RT reference of the integrations table (`mzlab_core::manint_rtref`, `peak table --rt-ref`), here because `rtref::measure` already is:
-/// the evidence of each sample for `spec` = `MZ@RT[:SPAN]`, the windows moved by it, and the table of `rotte` / `manions` with the column `rt_shift_min`.
+/// the evidence of each sample for `spec` = `MZ@RT[:SPAN]`, the windows moved by it, and the table of `rotte` / `raw` with the column `rt_shift_min`.
 /// "E" + JSON = the user's error.
 #[wasm_bindgen]
 pub fn manual_rtref(files: &str, spec: &str) -> String {

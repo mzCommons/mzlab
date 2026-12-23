@@ -1,6 +1,6 @@
-"""`raw profile` in the site: the lazy .wasm `rawprofile` (mzlab-rawprofile-wasm, through Node: `raw_profile(answers, samples, query)`, the call rust-raw.js makes
-with the `/api/rawxic` answers of the files, here those of the lazy .wasm `rawxic` over each .mzidx) gives `quantity`, `shape_set`, `rows` and `series` byte for
-byte as `mzlab-cli raw profile` (and with `figure=1`, drawn by `raw_profile_figure` of the lazy .wasm `rawiso` as rust-raw.js does, the SVG that `--figure` writes) on a synthetic series of `tools/dati_sintetici.py` (a product that rises, the parent that decays) with the `samples/1` of
+"""`raw profile` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `raw_profile(answers, samples, query)`, the call rust-raw.js makes
+with the `/api/rawxic` answers of the files, here those of the same .wasm over each .mzidx) gives `quantity`, `shape_set`, `rows` and `series` byte for
+byte as `mzlab-cli raw profile` (and with `figure=1`, drawn by its `raw_profile_figure` as rust-raw.js does, the SVG that `--figure` writes) on a synthetic series of `tools/dati_sintetici.py` (a product that rises, the parent that decays) with the `samples/1` of
 `mzlab-cli sample table`; a value both refuse has the same `error_key`. The app leg is `crates/mzlab-desktop/tests/parity_rawprofile.rs`. Skipped on a machine
 without cargo, wasm-bindgen, node or numpy; in CI (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import json
@@ -18,11 +18,10 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 # argv: pkg dir, samples path, xic query, profile query, then name=idx pairs; the answers are passed as text, never re-serialised
 NODE = """const [dir, samplesPath, xq, pq, ...pairs] = process.argv.slice(2);
-const { raw_xic } = require(dir + '/mzlab_rawxic_wasm.js'), { raw_profile } = require(dir + '/mzlab_rawprofile_wasm.js'), fs = require('fs');
-const { raw_profile_figure } = require(dir + '/mzlab_rawiso_wasm.js');
+const { raw_xic, raw_profile, raw_profile_figure } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const parts = pairs.map(p => { const [name, idx] = p.split('='), b = fs.readFileSync(idx);
   return '{"file":' + JSON.stringify(name) + ',"answer":' + raw_xic(b.length, (off, len) => new Uint8Array(b.subarray(off, off + len)), 0, xq) + '}'; });
-// as rust-raw.js: with figure=1 the rawiso .wasm draws the profile document
+// as rust-raw.js: with figure=1 the same .wasm draws the profile document
 let out; try { const doc = raw_profile('[' + parts.join(',') + ']', fs.readFileSync(samplesPath, 'utf8'), pq);
   out = { s: new URLSearchParams(pq).get('figure') === '1' ? raw_profile_figure(doc) : doc }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
@@ -49,8 +48,7 @@ def work(tmp_path_factory):
     r = np.random.default_rng(7)
     for t, n in zip(TIMES, NAMES, strict=True):
         d.full_scan(w / n, float(t), r)
-    for pkg in ("mzlab-rawxic-wasm", "mzlab-rawprofile-wasm", "mzlab-rawiso-wasm"):
-        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", pkg)))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "samples.json").write_text(cli("sample", "table", *[str(w / n) for n in NAMES]).stdout, encoding="utf-8")
     (w / "run.js").write_text(NODE, encoding="utf-8")

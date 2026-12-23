@@ -1,6 +1,6 @@
 //! `raw scan` (`/api/rawscan`, `docs/agenti/raw-access.md`): what is in the mean spectrum of a time window that is not in the background beside it?
 //! Per bin the mean of the window's scans minus the mean of the scans on its two sides, with the ratio, the net ion counts, a z and a verdict. The CLI,
-//! the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawscan`) answer through here, so the bytes are one.
+//! the app (`rawinfo::handle`) and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 use std::collections::BTreeMap;
 

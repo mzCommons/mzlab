@@ -1,7 +1,7 @@
 //! `raw profile` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how one mass changes with time in each series. It reads the `raw xic` rows of the
 //! files (never measures again), orders them by the `samples/1` time of each file and names the shape of each series (absent, sporadic, flat,
 //! rise, decay, rise_fall, irregular) with the numbers and thresholds that decided it (`shape_rule`). The CLI, the app (op `rawprofile`) and
-//! the lazy `.wasm` `rawprofile` all call `profile`, so their bytes are one.
+//! the lazy `.wasm` `raw` all call `profile`, so their bytes are one.
 
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
@@ -297,7 +297,7 @@ pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
 
 /// The site and app entry: `answers` = `[{"file", "answer", "sha256"?}]` with each `answer` the `/api/rawxic` text of one sample (one mass), `samples` a
 /// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance`. `figure=1` is checked
-/// here and drawn by `route_text` (app) or by `figure_text` in the `.wasm` `rawiso` (site), so the `.wasm` `rawprofile` links no drawing code.
+/// here and drawn by `route_text` (app) or by `figure_text` (site).
 pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
     let ask = Ask::of(&Query::parse(query))?;
     let cs = crate::samples::from_json(samples.as_bytes())?;

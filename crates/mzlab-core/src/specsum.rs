@@ -1,7 +1,7 @@
 //! `/api/specsum` (`spectrum get --sum`): what a summed spectrum is made of, so that a reader can judge whether it is credible: the scans added, their
 //! total counts (cps summed over scans) per scan type, the ions (counts x fill time: the time `--fill-ms` states for every scan, else the one the file states
 //! for each scan (index version 4, `Scan::fill_ms`), only when every scan has one) and the ion quantum of the level
-//! (`ionstat::quantum`, the one of `raw info`). Read from the index only (the arrays of the section), so the site (the lazy `rawxic` `.wasm`), the app and
+//! (`ionstat::quantum`, the one of `raw info`). Read from the index only (the arrays of the section), so the site (the lazy `raw` `.wasm`), the app and
 //! the CLI answer the same bytes. Nothing is subtracted: the answer says so (`background.applied`). The scans are chosen here from the section's arrays
 //! (window, level, precursor within 0.6 Da), not by `select_scans`: its filters (`msn:` tree, channels) would add ~65 KB to the lazy `.wasm`. A channel comes as
 //! `scans=` ranges of the scan table, which the engine resolves (`/api/channel_scans`): the lazy `.wasm` carries a range parser, not the channel code.

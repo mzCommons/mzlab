@@ -1,6 +1,6 @@
 //! `raw isotopes` (`/api/rawiso`, `docs/agenti/raw-access.md`): do M+1 and M+2 fit a formula, within counting error? Net ion counts of the bins M, M+1 and
 //! M+2 over the peak region of M (the sides subtracted), the observed ratios with their delta-method sigma, the expected pattern of `ion pattern` with z
-//! scores, or without a formula the carbon range and the M+2 hint. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawiso`) answer
+//! scores, or without a formula the carbon range and the M+2 hint. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `raw`) answer
 //! through here, so the bytes are one.
 
 use crate::error::{Error, Result};

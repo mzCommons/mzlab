@@ -1,5 +1,5 @@
 //! Formulas in the MS2 fragment search (`frag C7H7+`, `nl CO2`, `product C7H7+ loss H2O`): the words that are formulas become numbers, so
-//! `op=find` of the `rawms2` module only ever reads numbers (the formula reader stays out of that module). The page asks `search/1` for the
+//! `op=find` of `/api/rawms2` only ever reads numbers. The page asks `search/1` for the
 //! rewritten text (`ms2`), the CLI calls `list` on `--product` and `--loss`; both come from here, so the numbers are the same.
 
 use crate::elements::{mass, ELECTRON};

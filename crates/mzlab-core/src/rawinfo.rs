@@ -65,7 +65,7 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
         return r.raw_companions_route(q);
     }
     if path == "/api/specsum" {
-        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `rawxic`
+        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `raw`
         if q.some("channel").is_none() {
             return r.spec_sum_route(q);
         }
