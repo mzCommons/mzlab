@@ -1,6 +1,6 @@
 //! The role words of a lab: a user list `role -> words` (`--role dark=dc,dk`, `"roles":{"dark":["dc","dk"]}`) whose whole tokens of a file name give
 //! that role, ahead of the built-in words. Each use is logged with the word and its place in the name, as the built-in words are. The `model` op
-//! with a `roles` key (`model_route`) is served by the app, the CLI and the lazy `.wasm` `rolewords`, never by `route_all` (the `rotte` module is full).
+//! with a `roles` key (`model_route`) is served by the app, the CLI and the lazy `.wasm` `search`, never by `route_all` (the `rotte` module is full).
 
 use super::json::role_alias;
 use super::{apply_model, table_from_value, table_to_json, Sample, Table};

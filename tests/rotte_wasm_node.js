@@ -16,16 +16,9 @@ let mobMod; const mob = () => mobMod || (mobMod = require(path.join(process.argv
 let rawMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
 const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2", "/api/rawiso": "raw_isotopes",
   "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions" };
-// api/search (search/1) lives in the lazy module `search` (crates/mzlab-search-wasm)
+// the routes that read a short text (search/1, mz-match/1, cmd-fuzzy/1, reflist/1) live in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
-// api/cmd_fuzzy (cmd-fuzzy/1) lives in the lazy module `cmdfuzzy` (crates/mzlab-cmdfuzzy-wasm)
-// the calculations of the search box live in the lazy module `calc` (crates/mzlab-calc-wasm); the light `search` module delegates to it
-let calcMod; const calc = () => calcMod || (calcMod = require(path.join(process.argv[2], "mzlab_calc_wasm.js")));
-// the SMILES and the free adducts live in the lazy module `ion` (crates/mzlab-ion-wasm)
-let ionMod; const ion = () => ionMod || (ionMod = require(path.join(process.argv[2], "mzlab_ion_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_cascadefig_wasm.js")));   // the cascade figure (crates/mzlab-cascadefig-wasm)
-let listMod; const lists = () => listMod || (listMod = require(path.join(process.argv[2], "mzlab_reflist_wasm.js")));   // the lists of reference ions (crates/mzlab-reflist-wasm)
-let fuzzyMod; const cmdfuzzy = () => fuzzyMod || (fuzzyMod = require(path.join(process.argv[2], "mzlab_cmdfuzzy_wasm.js")));
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_estimate_wasm.js")));   // estimate/1 of several files (crates/mzlab-estimate-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
@@ -68,10 +61,10 @@ const run = s => {
     case "layout_check": return { s: rotte().layout_check(s.body) };
     case "lr_ricerca": return { s: search().search_number(s.body) };
     case "lr_cascade_figure": return { s: cascadefig().cascade_figure(s.body) };
-    case "lr_cmd_fuzzy": return { s: cmdfuzzy().search_commands(s.body) };
-    case "lr_search": { const r = search().search_box(s.body); return { s: r.startsWith('{"schema":"search/1","delegate":"calc"') ? calc().search_calc(s.body) : r.startsWith('{"schema":"search/1","delegate":"ion"') ? ion().search_ion(s.body) : r }; }
-    case "lr_reflist": return { s: lists().reflist_parse(s.body) };
-    case "lr_reflist_match": return { s: lists().reflist_match(s.body) };
+    case "lr_cmd_fuzzy": return { s: search().search_commands(s.body) };
+    case "lr_search": return { s: search().search_box(s.body) };
+    case "lr_reflist": return { s: search().reflist_parse(s.body) };
+    case "lr_reflist_match": return { s: search().reflist_match(s.body) };
     case "lr_elements": return { s: wasm.elements() };
     case "lr_oplog": return { s: wasm.oplog_entry(s.body) };
     case "lr_formula": return { s: wasm.formula_mz(s.f, s.adduct) };
