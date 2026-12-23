@@ -138,6 +138,13 @@ fn only_the_arguments_that_hold_a_name_come_back() {
         )),
         r#"{"instance":"f1","name":"ref","value":"Quillfeather-7"}"#
     );
+    assert_eq!(
+        json(&n.show_args(
+            "ask_user",
+            &v(r#"{"questions":[{"id":"q","text":"Is f1 a blank?"}]}"#)
+        )),
+        r#"{"questions":[{"id":"q","text":"Is Quillfeather-7.mzML a blank?"}]}"#
+    );
     for (tool, args) in [
         ("data_inspect", r#"{"files":["f1"]}"#),
         ("chart_make", r#"{"spec":{"view":"tic:f1"}}"#),

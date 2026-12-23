@@ -20,11 +20,12 @@ if not (DIST / "index.html").exists():
     print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
 
 tmp = Path(tempfile.mkdtemp(prefix="mzlab-flow-drop-"))
-good, gone, data = tmp / "run.flowpkg", tmp / "gone.flowpkg", ROOT / "mzlab" / "web" / "esempi" / "HRMS-0min.mzML"
+good, gone, mol, data = tmp / "run.flowpkg", tmp / "gone.flowpkg", tmp / "drawn.mol", ROOT / "mzlab" / "web" / "esempi" / "HRMS-0min.mzML"
 good.write_bytes(bytes(range(256)) * 300); gone.write_bytes(b"x")
+mol.write_text("\n  t\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O   0  0\nM  END\n")
 subprocess.run(["cargo", "build", "-q", "-p", "mzlab-desktop", "--example", "serve"], cwd=ROOT, check=True)
 ENGINE, PAGE = lib.free_port(), lib.free_port()
-eng = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE), *map(str, (good, gone, data))], stdout=subprocess.PIPE, text=True,
+eng = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE), *map(str, (good, gone, mol, data))], stdout=subprocess.PIPE, text=True,
                        env={**os.environ, "MZLAB_LIBDIR": str(tmp / "libs"), "MZLAB_DATA": str(tmp / "data")})
 picked = {}
 for line in eng.stdout:
@@ -82,6 +83,13 @@ try:
         def recent():
             pg = window(); pg.evaluate("f => window.__LISTEN['recent-opened']({ payload: [f] })", picked["run.flowpkg"]); given(pg); pg.context.close()
         step("opened again from the Recent list, it goes to the Flow page too", recent)
+        def structure():
+            pg = window(); pg.evaluate("setView('draw')"); pg.wait_for_function("!!window.TPDraw")
+            pg.evaluate("() => { TPDraw.files = async files => { window.__MOL = [files[0].name, await files[0].text()]; }; }"); drop(pg, "drawn.mol")
+            pg.wait_for_function("!!window.__MOL"); assert pg.evaluate("window.__MOL") == ["drawn.mol", mol.read_text()]
+            assert pg.evaluate("S.view") == "draw", "the page stays on Draw"
+            pg.context.close()
+        step("a structure file dropped on the Draw page goes to the drawing", structure)
         def missing():
             pg = window(); pg.evaluate("() => { window.upload = files => { window.__UP = files.map(f => [f.name, f.mzlabZipError]); }; }"); drop(pg, "gone.flowpkg")
             pg.wait_for_function("!!window.__UP"); name, why = pg.evaluate("window.__UP[0]")

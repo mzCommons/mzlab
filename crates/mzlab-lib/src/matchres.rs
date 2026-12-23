@@ -82,6 +82,7 @@ pub struct SpectrumMatch {
     /// The shift of an analogue named as a formula difference (`+O`, `-CH2`), empty for an identity hit or a shift no rule names (`delta::annotate_delta`, 5 mDa).
     pub delta_formula: String,
     pub adduct: String,
+    pub charge: charge::Evidence,
     pub ce: String,
     pub instrument: String,
     pub licence: String,
@@ -239,6 +240,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         delta_mz: 0.0,
         delta_formula: String::new(),
         adduct: meta.adduct.clone(),
+        charge: charge::Evidence::of(meta),
         ce: meta.ce.clone(),
         instrument: meta.instrument.clone(),
         licence: meta.license.clone(),
@@ -266,7 +268,7 @@ fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
     m.reverse = h.reverse;
     m.explained = h.explained;
     m.matched = h.pairs.len();
-    m.of = q.spec.mz.len();
+    m.of = q.part(h.prec).map_or(q.spec.mz.len(), |p| p.mz.len());
     m.direct = h.pairs.len();
     m.delta_mz = q.prec - h.prec;
     m.delta_ppm = m.delta_mz / h.prec * 1e6;
@@ -390,6 +392,7 @@ fn lib_refs<S: Source>(set: &LibSet<S>, p: &MatchParams) -> Vec<LibRef> {
 #[cfg(feature = "flow")]
 pub mod adduct;
 mod analog;
+pub mod charge;
 pub(crate) mod compare;
 pub(crate) mod contam;
 pub(crate) mod delta;

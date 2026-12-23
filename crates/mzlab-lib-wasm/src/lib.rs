@@ -72,13 +72,19 @@ pub fn flow_lookup(
 
 /// `spectrum-compare/1` (`mzlab_lib::speccmp`, also `mzlab-cli spectrum compare`): the cosine of two `rebin=nominal` route answers; errors as `{"error_key", "params"}`.
 #[wasm_bindgen]
-pub fn spectrum_compare(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
+pub fn spectrum_compare(
+    params_json: &str,
+    sides_json: &str,
+) -> std::result::Result<String, JsValue> {
     mzlab_lib::speccmp::compare_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
 /// `residual/1` (`mzlab_lib::specresid`, also `mzlab-cli spectrum residual` and the app's `specresidual` op): A minus the scaled B, the sides of `spectrum_compare`.
 #[wasm_bindgen]
-pub fn spectrum_residual(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
+pub fn spectrum_residual(
+    params_json: &str,
+    sides_json: &str,
+) -> std::result::Result<String, JsValue> {
     mzlab_lib::specresid::residual_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
@@ -105,7 +111,8 @@ pub fn spectrum_export_options(analyzers_json: &str) -> std::result::Result<Stri
 /// The error is the JSON `{"error_key", "params"}` text.
 #[wasm_bindgen]
 pub fn lib_pick(catalog_json: &str, counts_json: &str) -> std::result::Result<String, JsValue> {
-    mzlab_lib::pick::pick_json(catalog_json, counts_json).map_err(|e| JsValue::from_str(&e.to_json()))
+    mzlab_lib::pick::pick_json(catalog_json, counts_json)
+        .map_err(|e| JsValue::from_str(&e.to_json()))
 }
 
 /// Total bytes of block cache for all the open libraries: 64 MB, 32 MB on iPad and phones (the one place is `mzlab_lib::read`).
@@ -267,7 +274,8 @@ impl Importer {
     #[wasm_bindgen(js_name = setChrom)]
     pub fn set_chrom(&mut self, chrom: &str) -> std::result::Result<(), JsValue> {
         let mut g = self.builder.borrow_mut();
-        g.as_mut().map_or(Ok(()), |b| b.set_chrom(chrom).map_err(js_err))
+        g.as_mut()
+            .map_or(Ok(()), |b| b.set_chrom(chrom).map_err(js_err))
     }
 
     /// Feeds the next bytes of the file.
@@ -360,11 +368,14 @@ fn merge(mut a: Value, b: Value) -> Value {
     a
 }
 
-fn hit_json(lib: &Library<JsIo>, h: &Hit) -> Value {
+fn hit_json(lib: &Library<JsIo>, h: &Hit, charge: f64, pol: i8) -> Value {
+    let z = mzlab_lib::matchres::charge::Evidence::of(&lib.meta(h.index).unwrap_or_default())
+        .against(charge, pol);
     merge(
         meta_json(lib, h.index),
         json!({
             "pos": h.index, "prec": h.prec, "polarity": h.pol, "lic": h.licence,
+            "query_charge": z.query, "library_charge": z.reference, "charge_check": z.status(),
             "ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "forward": h.forward, "reverse": h.reverse, "shared": h.shared, "explained": h.explained, "nlShared": h.nl_shared,
             "dprec": h.dprec, "pairs": h.pairs.iter().map(|p| json!([p.0, p.1])).collect::<Vec<_>>(), "mz": h.spec.mz, "it": h.spec.it,
         }),
@@ -424,9 +435,13 @@ impl Lib {
         frag: f64,
         top: u32,
         min_shared: u32,
+        charge: Option<f64>,
     ) -> std::result::Result<String, JsValue> {
-        let Some(q) = Query::new(prec, pol as i8, mz, it) else {
-            return Ok(json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string());
+        let w = tol_of(tol, ppm).window(prec);
+        let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
+            return Ok(
+                json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string(),
+            );
         };
         let hits = identity(
             &self.inner,
@@ -439,8 +454,10 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits.iter().partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
-        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits
+            .iter()
+            .partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
+        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, charge.unwrap_or_default(), pol as i8)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
     /// Best identity and its rivals (the next seven spectra and, when they are all the same compound, the first of another), without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
@@ -457,7 +474,8 @@ impl Lib {
         ppm: bool,
         frag: f64,
     ) -> std::result::Result<String, JsValue> {
-        let Some(q) = Query::new(prec, pol as i8, mz, it) else {
+        let w = tol_of(tol, ppm).window(prec);
+        let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
             return Ok("null".into());
         };
         let o = IdentityOpts {
