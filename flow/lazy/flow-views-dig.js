@@ -86,6 +86,7 @@
   };
 
   F.registerView({ id: "dig", get title() { return T("flow.dig.title"); }, types: ["report"], accepts: (/** @type {any} */ item) => /(^|\.)dig\.json$/i.test(item.label), open });
-  // the run report view takes any .json of the type: this one, which takes only a .dig.json, must be asked first
+  F.openDig = open;      // a run names the file after its step (`<id>.json`): the run report view knows the document by what it holds and hands it here
+  // the run report view takes any .json of the type: this one, which takes only a (.)dig.json, must be asked first
   F.VIEWS.unshift(/** @type {any} */ (F.VIEWS.pop()));
 })();

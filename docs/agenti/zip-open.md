@@ -3,8 +3,8 @@
 A `.zip` opens like the files inside it, on the site, in the app and on the command line, with ONE code: `crates/mzlab-core/src/zipread.rs` (central directory, plan, inflate, checks).
 
 ## What is kept
-- Files the readers know: `.mzML`, `.mzXML` (also `.gz`), `.raw`, `.wiff` + `.wiff.scan`, `.cdf`/`.nc`, `.lcd`/`.qgd`, `.dam`; and EVERY file inside a folder named `*.d` or `*.raw` (kept together). Everything else is left out and counted (`ignored`). `__MACOSX/` and `._*` are never kept.
-- Name shown (`display_name`): a file of a `.d`/`.raw` folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, like a picked folder); any other file is its own name. Two kept files with one name (case ignored) are `err.zip.duplicate`.
+- Files the readers know: `.mzML`, `.mzXML` (also `.gz`), `.raw`, `.wiff` + `.wiff.scan`, `.cdf`/`.nc`, `.lcd`/`.qgd`, `.dam`; and EVERY file inside a folder named `*.d` or `*.raw` (kept together); and the `fid` and `acqus` of a Bruker flex sample (`flexname.rs`). Everything else is left out and counted (`ignored`). `__MACOSX/` and `._*` are never kept.
+- Name shown (`display_name`): a file of a `.d`/`.raw`/flex sample folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, like a picked folder); any other file is its own name. Two kept files with one name (case ignored) are `err.zip.duplicate`.
 - No known file: `err.zip.noKnown` ("This .zip holds no mass-spectrometry file we know: a.txt, b.csv, c.pdf").
 
 ## Checks (all before or while writing; a file is kept only when whole)
@@ -19,6 +19,6 @@ A `.zip` opens like the files inside it, on the site, in the app and on the comm
 - CLI: `mzlab-cli file unzip FILE.zip --out DIR [--max-bytes SIZE] [--dry-run] [--force] [--json]` (`unzip_cmd.rs`; document `unzip-run/1`, `docs/schemi/unzip-run-1.json`; exit 0 done, 1 no known file or over the limit, 2 usage, 3 damaged or unsafe, 4 not found, 6 output exists or cannot be written). `--dry-run` lists what would be written. Files already written stay when a later entry fails.
 - App (`mzlab-desktop`): `State::pick_zip` (`zip_pick.rs`) inflates into `mzlab-zip-<pid>/` of the system temp folder (folders older than a day are removed at the first zip of a run) and registers the files like a picked folder. It sits in `register` (`pick.rs`): the file dialog, a drop on the window and the command line all pass it. A zip that fails comes back as a stand-in with `err`, which the shim turns into `mzlabZipError`.
 - Site: the lazy `.wasm` `zip` (`crates/mzlab-zip-wasm`, own module, cap in `tools/moduli/zip.toml`; approved by the owner 10 Dec 2026: inside `pack` it was +35 %). `zip-worker.js` reads the archive with FileReaderSync and writes into `conv/gz~<page>~<n>.zip` through sync handles; `zip-open.js` (`shell.js zipToFiles`, first step of `upload0`) turns them into Files with their folder (`CartCarica.setDir`) and a failure into one line of the batch notice. At most 1024 files per archive; the temporary files go when no load is running, and `gzClean` removes the ones of a closed page.
-- A `.d` or Waters `.raw` folder of the archive becomes one run, as a dropped folder does: `zip-open.js` on the site, `CartCarica.give` in the app.
+- A `.d` or Waters `.raw` folder of the archive, or a Bruker flex sample, becomes one run, as a dropped folder does: `zip-open.js` on the site, `CartCarica.give` in the app.
 - Tests: `zipread/tests.rs`, `tests/test_parita_zip.py` (wasm through Node = CLI, same document and same files, byte for byte), `crates/mzlab-desktop/tests/zip_pick.rs`.
 - Not done: `.zip` inside a `.zip`, `.7z`/`.tar`, encrypted archives; the e2e of the page drop (the worker needs a real browser: `tests_e2e`).

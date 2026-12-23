@@ -2,11 +2,11 @@
 //! `onCloseRequested`. While the page holds unsaved work (`quit_guard(true)`) the exit is held and the page is asked (`quit-requested`);
 //! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
 //! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as
-//! `quit-jobs`; «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
-use mzlab_desktop::busy::quit_hold::{must_hold, Hold};
+//! `quit-jobs`, also by the close button, while the window is still there (`WindowEvent::CloseRequested`); «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
+use mzlab_desktop::busy::quit_hold::{close_asks, must_hold, Hold};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 
 static GUARD: AtomicBool = AtomicBool::new(false);
 static CONFIRMED: AtomicBool = AtomicBool::new(false);
@@ -37,9 +37,42 @@ fn jobs_now(app: &AppHandle) -> mzlab_desktop::busy::Jobs {
         .unwrap_or_default()
 }
 
-pub fn run_event(app: &AppHandle, event: &RunEvent) {
+/// Asks about the running jobs when the last window is being closed; true = asked, the window stays.
+fn ask_on_close(app: &AppHandle) -> bool {
+    let jobs = jobs_now(app);
+    let ask = close_asks(
+        CONFIRMED.load(Ordering::SeqCst),
+        app.webview_windows().len(),
+        jobs.total(),
+        JOBS_OK.load(Ordering::SeqCst),
+    );
+    if ask {
+        let _ = app.emit("quit-jobs", jobs.json());
+    }
+    ask
+}
+
+/// The page is about to destroy the window after a close request (`dirty-registry.js`): true = the question about the jobs is open, it must not.
+#[tauri::command]
+pub fn quit_jobs_ask(app: AppHandle) -> bool {
+    ask_on_close(&app)
+}
+
+/// `true` when this event is a close or an exit held for a question.
+pub fn run_event(app: &AppHandle, event: &RunEvent) -> bool {
+    if let RunEvent::WindowEvent {
+        event: WindowEvent::CloseRequested { api, .. },
+        ..
+    } = event
+    {
+        let asked = ask_on_close(app);
+        if asked {
+            api.prevent_close();
+        }
+        return asked;
+    }
     let RunEvent::ExitRequested { code, api, .. } = event else {
-        return;
+        return false;
     };
     let jobs = jobs_now(app);
     let held = must_hold(
@@ -51,7 +84,7 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
         JOBS_OK.load(Ordering::SeqCst),
     );
     match held {
-        Hold::No => {}
+        Hold::No => return false,
         Hold::Jobs => {
             api.prevent_exit();
             let _ = app.emit("quit-jobs", jobs.json());
@@ -61,4 +94,5 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
             let _ = app.emit("quit-requested", ());
         }
     }
+    true
 }

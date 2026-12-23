@@ -14,7 +14,7 @@
     if (it && x.profileHeld(it)) { await x.call("block", { job: j, by: "input.profile" }); x.waitingProfile.add(x.jk(spec)); return {}; }
     const src = x.source(it);
     if (!src) { await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec)); return {}; }
-    const at = { id: inst.id, item: spec.item }, key = await J().sha(spec.key), hit = await J().recall(p, key);
+    const at = { id: inst.id, item: spec.item }, key = await J().sha(spec.key), hit = await J().recall(p, key, inst.id + "-" + spec.root);
     if (hit) { x.files.set(x.jk(spec), { ...at, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();

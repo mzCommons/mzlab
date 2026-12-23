@@ -25,7 +25,7 @@
 
   /** claims the job, runs `call` in the flowtab module and keeps the text under `name` @param {any} x @param {any} spec @param {any} inst @param {string} key @param {string} name @param {() => Promise<string>} call */
   const make = async (x, spec, inst, key, name, call) => {
-    const j = J().job(spec), p = await kit().getPool(), hit = await J().recall(p, key);
+    const j = J().job(spec), p = await kit().getPool(), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();

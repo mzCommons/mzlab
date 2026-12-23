@@ -223,9 +223,11 @@ pub struct ChromatogramEntry {
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
+pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
     cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
-    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, CHECKSUM, CYCLES, DAMAGED, EVENTS_REFUSED,
+    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CHECKSUM, CYCLES, DAMAGED,
+    EVENTS_REFUSED,
     HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED,
     WATERS_DAMAGED,
 };
@@ -299,6 +301,7 @@ pub trait Reader {
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }
     #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize) -> Result<()> { Ok(()) } // a scan of sample `c` decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here
     #[rustfmt::skip]    fn listing(&mut self) -> Listing { Listing::default() } // `unindexed`: data sections the index lacks (an incomplete copy): (recovered, left out); `listing`: what `list_samples` adds, from the index alone; a wrapper forwards it
+    #[rustfmt::skip]    fn centroids_note(&self, _c: usize) -> Option<String> { None } // `centroids::Note::json` of the profile scans of sample `c` this reader has reduced so far (`Centroidato`): its index keeps it
     #[rustfmt::skip]    fn missing(&mut self, _c: usize) -> usize { 0 } // scans of sample `c` the index lists beyond the end of the data file (a truncated copy): not in the index
     #[rustfmt::skip]    fn refused(&mut self, _c: usize) -> Option<Error> { None } // why sample `c` will not be read (its method, a damaged block): the listing carries it; a wrapper forwards it
     /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. Default: the rows of `index_without_tic` plus `missing`.

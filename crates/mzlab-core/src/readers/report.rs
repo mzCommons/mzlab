@@ -49,35 +49,26 @@ pub fn read_percent(l: &Losses) -> f64 {
     }
 }
 
-/// What was damaged beside the spectra: chromatograms, headers, members of an archive.
-fn push_damage(parts: &mut Vec<Value>, losses: &Losses) {
-    if losses.traces > 0 {
-        parts.push(part(
-            "chromatograms",
-            SKIPPED,
-            &format!("{} damaged, kept without points", losses.traces),
-            losses.cause,
-        ));
+/// The part of the scans whose header is damaged, or whose m/z are not those of the recalibration of the run.
+fn headers(l: &Losses) -> Option<Value> {
+    if l.cause == super::BRUKER_RECALIBRATION {
+        let used = "acquisition calibration: Calibrator.ami cannot be used";
+        return Some(part("m/z calibration", ASSUMED, used, l.cause));
     }
-    if losses.headers > 0 {
-        parts.push(part(
-            "headers",
-            NOT_DECODED,
-            &format!("damaged headers: {} scans", losses.headers),
-            losses.cause,
-        ));
-    }
-    if losses.members > 0 {
-        parts.push(part(
-            "archive",
-            NOT_DECODED,
-            &format!(
-                "parts of the archive missing or damaged: {}",
-                losses.members
-            ),
-            losses.cause,
-        ));
-    }
+    let detail = format!("damaged headers: {} scans", l.headers);
+    (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
+}
+
+/// The part of the detectors the file declares and that cannot be read.
+fn detectors(l: &Losses) -> Option<Value> {
+    let detail = format!("detectors not read: {}", l.detectors);
+    (l.detectors > 0).then(|| part("detectors", SKIPPED, &detail, l.cause))
+}
+
+/// The part of the archive members (mzPeak) that are missing or damaged.
+fn members(l: &Losses) -> Option<Value> {
+    let detail = format!("parts of the archive missing or damaged: {}", l.members);
+    (l.members > 0).then(|| part("archive", NOT_DECODED, &detail, l.cause))
 }
 
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
@@ -98,7 +89,17 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
             "",
         )
     }];
-    push_damage(&mut parts, losses);
+    if losses.traces > 0 {
+        parts.push(part(
+            "chromatograms",
+            SKIPPED,
+            &format!("{} damaged, kept without points", losses.traces),
+            losses.cause,
+        ));
+    }
+    parts.extend(headers(losses));
+    parts.extend(detectors(losses));
+    parts.extend(members(losses));
     if let Some(v) = version.filter(|v| !v.verified) {
         parts.push(part(
             "version",

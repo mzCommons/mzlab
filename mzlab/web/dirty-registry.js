@@ -64,6 +64,7 @@ export function mountQuit(tau, many = askMany) {
   if (!w || typeof w.onCloseRequested !== "function") return;
   mounted = true;
   const out = async () => { await tau.core.invoke("quit_confirmed"); await w.destroy(); };       // the permission to destroy the window is in capabilities/default.json
-  w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (asking) { ev.preventDefault(); return; } for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty)); if (dirtyIds().length) { ev.preventDefault(); if (await decide(many)) await out(); } });
+  w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (asking || await tau.core.invoke("quit_jobs_ask").catch(() => false) === true) { ev.preventDefault(); return; }      /* jobs running: their question comes first (quit-jobs.js) */
+    for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty)); if (dirtyIds().length) { ev.preventDefault(); if (await decide(many)) await out(); } });
   if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", async () => { if (await decide(many)) await out(); });
 }

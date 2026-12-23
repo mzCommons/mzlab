@@ -1,0 +1,22 @@
+// @ts-check
+// One saved Flow result (`flowpkg/1`), written or read off the UI thread. The package and its rules are the `flowpkg` .wasm; the attribution table comes from `table`.
+//   { op: "save", body }        the packed files of a run folder: answers { bytes }
+//   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
+import { load } from "./worker-flow-wasm.js";
+
+self.onmessage = async ({ data }) => {
+  try {
+    const pack = await load("flowpkg");
+    if (data.op === "save") {
+      const table = await load("table");
+      const attrib = (/** @type {Uint8Array} */ t, /** @type {string} */ samples, /** @type {string} */ request) =>
+        table.table_attrib((/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => t.subarray(off, off + len), t.length, samples, request);
+      const bytes = pack.flow_package_save(data.body, attrib);
+      self.postMessage({ bytes }, [bytes.buffer]);
+      return;
+    }
+    const info = new TextDecoder().decode(pack.flow_package("info", JSON.stringify({ have: data.have }), data.body));
+    const bytes = pack.flow_package("read", "{}", data.body);
+    self.postMessage({ info, bytes }, [bytes.buffer]);
+  } catch (e) { self.postMessage({ error: String(/** @type {any} */ (e)?.message ?? e) }); }
+};

@@ -167,7 +167,7 @@ pub fn fill_purity_with<R: ReadAt>(
     scans: &mut [Ms2Scan],
     p: &LinkParams,
 ) -> Result<()> {
-    let Some(si) = ix.section_of(1, Some(polarity)) else {
+    let Some(si) = ix.survey_of(Some(polarity)) else {
         return Ok(());
     };
     let rt = ix.arrays(si)?.rt.clone();

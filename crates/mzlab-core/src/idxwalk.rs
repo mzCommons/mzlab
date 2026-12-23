@@ -2,6 +2,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::{index_bytes, Index, ReadAt};
+use crate::idxsample::OUT;
 
 impl<R: ReadAt> Index<R> {
     /// `pos`, m/z and `inten` of the peaks `a..b`, handed to `f` in pieces of at most 64 K peaks, in table order.
@@ -12,7 +13,7 @@ impl<R: ReadAt> Index<R> {
         b: u64,
         f: impl FnMut(usize, f64, f64),
     ) -> Result<()> {
-        self.walk::<true, true>(si, a, b, f)
+        self.seen::<true, true>(si, a, b, f)
     }
 
     /// Like `each_peak` without the m/z: the array is not read (about 40% fewer bytes), for the sums and maxima of an XIC.
@@ -23,7 +24,7 @@ impl<R: ReadAt> Index<R> {
         b: u64,
         mut f: impl FnMut(usize, f64),
     ) -> Result<()> {
-        self.walk::<false, true>(si, a, b, |p, _, y| f(p, y))
+        self.seen::<false, true>(si, a, b, |p, _, y| f(p, y))
     }
 
     /// Like `each_peak` without the intensity: the array is not read (about 40% fewer bytes), for the m/z spacing of profile scans.
@@ -34,7 +35,7 @@ impl<R: ReadAt> Index<R> {
         b: u64,
         mut f: impl FnMut(usize, f64),
     ) -> Result<()> {
-        self.walk::<true, false>(si, a, b, |p, mz, _| f(p, mz))
+        self.seen::<true, false>(si, a, b, |p, mz, _| f(p, mz))
     }
 
     /// Like `each_peak` over the whole section, but only for scans with `lut[pos] != u32::MAX`, passing `(lut[pos], mz, inten)` to `f`.
@@ -46,9 +47,16 @@ impl<R: ReadAt> Index<R> {
         mut f: impl FnMut(usize, f64, f64),
     ) -> Result<()> {
         const STEP: u64 = 1 << 14;
+        // the table of a view, by the scans of the file
+        let view = self.sections.get(si).and_then(|s| s.view.clone());
+        let through = view.map(|v| -> Vec<u32> {
+            let at = |k: &u32| lut.get(*k as usize).copied().unwrap_or(u32::MAX);
+            v.iter().map(at).collect()
+        });
+        let lut = through.as_deref().unwrap_or(lut);
         let (off, f4, n_scans, b) = {
             let s = &self.sections[si];
-            (s.off, s.f4, s.n_scans as u64, s.n_peaks)
+            (s.off, s.f4, s.stored() as u64, s.n_peaks)
         };
         if lut.len() < n_scans as usize {
             return Err(Error::new("error.badIndex"));
@@ -88,6 +96,25 @@ impl<R: ReadAt> Index<R> {
         Ok(())
     }
 
+    /// `walk` with the peaks of the scans of a view alone, at their place in it.
+    fn seen<const MZ: bool, const INTEN: bool>(
+        &mut self,
+        si: usize,
+        a: u64,
+        b: u64,
+        mut f: impl FnMut(usize, f64, f64),
+    ) -> Result<()> {
+        let view = self.sections.get(si).and_then(|s| s.view.clone());
+        let Some(view) = view else {
+            return self.walk::<MZ, INTEN>(si, a, b, f);
+        };
+        self.walk::<MZ, INTEN>(si, a, b, |p, mz, y| {
+            if let Some(&k) = view.get(p).filter(|k| **k != OUT) {
+                f(k as usize, mz, y);
+            }
+        })
+    }
+
     /// The reading behind `each_peak` / `each_inten` / `each_mz`; unused arrays are left alone and `f` gets 0 for them. A `pos` outside the section's scans is a damaged index.
     fn walk<const MZ: bool, const INTEN: bool>(
         &mut self,
@@ -99,7 +126,7 @@ impl<R: ReadAt> Index<R> {
         const STEP: u64 = 1 << 16;
         let (off, f4, n_scans, n_peaks) = {
             let s = &self.sections[si];
-            (s.off, s.f4, s.n_scans as u64, s.n_peaks)
+            (s.off, s.f4, s.stored() as u64, s.n_peaks)
         };
         // a window past the table holds no peaks (the bytes there belong to other arrays)
         let b = b.min(n_peaks);

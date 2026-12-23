@@ -248,3 +248,135 @@ fn the_route_of_the_site_and_the_app_is_the_same_code() {
     assert_eq!(key(route("write", "{}", &stray)), "err.pack.path");
     assert_eq!(key(route("list", "{}", &zip)), "err.run.input");
 }
+
+/// The files of a run folder that made `ali.mzfeat`, then `gap.mzfeat`; `more` adds or replaces files.
+fn run(more: &[(&str, &str)]) -> Files {
+    let sha = |b: &str| sha256_hex(b.as_bytes());
+    let entity = |key: &str, name: &str, kind: &str, b: &str| {
+        let sha = sha(b);
+        format!(r#""{key}":{{"label":"{name}","sha256":"{sha}","type":"{kind}"}}"#)
+    };
+    let annot = r#"{"format":"annot/1","rows":[]}"#;
+    let list = r#"{"schema":"samples/1","columns":[],"samples":[]}"#;
+    let entities = [
+        entity("file:a.mzML", "a.mzML", "mzml", "scans"),
+        entity("file:samples.json", "samples.json", "samples", list),
+        entity("det.features", "det.mzfeatf", "peaks", "peaks"),
+        entity("ali.table", "ali.mzfeat", "table", "first"),
+        entity("gap.table", "gap.mzfeat", "table", "second"),
+        entity("lev.annotations", "lev.json", "annot", annot),
+        entity("mrk.table", "mrk.json", "table", "{}"),
+    ];
+    let prov = format!(
+        r#"{{"schema":"prov/1","plan_sha256":"{}","entity":{{{}}}}}"#,
+        sha(PLAN),
+        entities.join(",")
+    );
+    let report = r#"{"schema":"run-report/2","steps":[{"instance":"ali","status":"ok"},{"instance":"mrk","status":"error","error_key":"err.cli.out"}]}"#;
+    let mut files: Files = [
+        ("plan.json", PLAN),
+        ("prov.json", &prov),
+        ("report.json", report),
+        ("../samples.json", list),
+        ("det.mzfeatf", "peaks"),
+        ("ali.mzfeat", "first"),
+        ("gap.mzfeat", "second"),
+        ("lev.json", annot),
+        ("mrk.json", "{}"),
+    ]
+    .iter()
+    .map(|(n, b)| (n.to_string(), b.as_bytes().to_vec()))
+    .collect();
+    for (n, b) in more {
+        files.retain(|f| f.0 != *n);
+        files.push((n.to_string(), b.as_bytes().to_vec()));
+    }
+    files
+}
+
+/// Saves `files` with a table engine that notes what it is asked and answers `ATTRIB`, or a document that sets `dropped(request)` decisions aside.
+fn saved(files: &Files, dropped: fn(&str) -> usize) -> (Result<Vec<u8>>, Vec<String>) {
+    let list: Vec<(&str, &[u8])> = files.iter().map(|f| (f.0.as_str(), &f.1[..])).collect();
+    let mut asked = Vec::new();
+    let mut build = |table: &[u8], samples: Option<&str>, request: &str| {
+        assert!(samples.is_some_and(|s| s.contains("samples/1")));
+        asked.push(format!("{} {request}", String::from_utf8_lossy(table)));
+        let notice = vec![r#"{"code":"decision.dropped"}"#; dropped(request)].join(",");
+        Ok(ATTRIB.replacen('{', &format!(r#"{{"notices":[{notice}],"#), 1))
+    };
+    let out = folder::save(&mzlab_core::zip::pack(&list), &mut build);
+    (out, asked)
+}
+
+#[test]
+fn a_run_folder_gives_the_members_the_record_names_and_the_table_to_show() {
+    let (zip, asked) = saved(&run(&[]), |_| 0);
+    let got = read(&zip.unwrap()).unwrap();
+    let paths: Vec<String> = got.parts.iter().map(Part::path).collect();
+    let want = [
+        "attrib/gap.json",
+        "outputs/lev.json",
+        "outputs/mrk.json",
+        "plan.json",
+        "prov.json",
+        "report.json",
+        "samples.json",
+        "tables/ali.mzfeat",
+        "tables/gap.mzfeat",
+    ];
+    assert_eq!(paths, want);
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].starts_with("second {") && asked[0].contains("annot/1"));
+    let info = got.info(&[]);
+    let end = r#""traces":"none","shown":"attrib/gap.json","problem":{"instance":"mrk","error_key":"err.cli.out"}}"#;
+    assert!(info.trim_end().ends_with(end), "{info}");
+    // a table with decisions of its own has its attribution too, without the names the run gave to the last one
+    let own = [
+        ("ali.attrib.json", "{}"),
+        ("gap.tags.json", r#"{"schema":"tags/1"}"#),
+    ];
+    let (zip, asked) = saved(&run(&own), |_| 0);
+    let got = read(&zip.unwrap()).unwrap();
+    assert!(got.parts.iter().any(|p| p.path() == "attrib/ali.json"));
+    assert!(got.parts.iter().any(|p| p.path() == "tags/gap.json"));
+    assert!(asked[0].starts_with("first {") && !asked[0].contains("annot/1"));
+}
+
+#[test]
+fn a_changed_file_and_samples_of_another_run_do_not_go_in() {
+    let (zip, _) = saved(&run(&[("ali.mzfeat", "other")]), |_| 0);
+    assert_eq!(key(zip), "err.pack.flowChanged");
+    let mut files = run(&[]);
+    files.retain(|f| f.0 != "prov.json");
+    assert_eq!(key(saved(&files, |_| 0).0), "err.cli.file");
+}
+
+#[test]
+fn decisions_made_without_the_names_of_the_run_are_kept() {
+    let named = |r: &str| usize::from(r.contains("annot/1"));
+    let (zip, asked) = saved(&run(&[("gap.attrib.json", "{}")]), named);
+    assert_eq!(asked.len(), 2);
+    let got = read(&zip.unwrap()).unwrap();
+    let doc = got.parts.iter().find(|p| p.role == Role::Attrib).unwrap();
+    assert!(!String::from_utf8_lossy(&doc.bytes).contains("decision.dropped"));
+}
+
+#[test]
+fn a_package_gives_the_run_folder_back_and_the_names_of_the_run_stay_with_their_step() {
+    let rivals = ATTRIB.replacen(
+        '{',
+        r#"{"evidence":[{"id":1,"rivals":[{"name":"Beta"}]}],"#,
+        1,
+    );
+    for (doc, names) in [(ATTRIB, true), (&rivals, false)] {
+        let got = read(&write(with(Role::Attrib, doc.as_bytes())).unwrap()).unwrap();
+        let files = folder::unfold(&got).unwrap();
+        let find = |n: &str| files.iter().find(|f| f.0 == n).map(|f| f.1.clone());
+        assert_eq!(find("ali.mzfeat").unwrap(), [0, 1, 2, 255]);
+        assert!(String::from_utf8(find("ali.attrib.json").unwrap())
+            .unwrap()
+            .contains("r1-2"));
+        assert!(find("ali.tags.json").is_some() && find("samples.json").is_some());
+        assert_eq!(find("ali.identities.json").is_some(), names);
+    }
+}

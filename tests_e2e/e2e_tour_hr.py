@@ -40,7 +40,9 @@ try:
                 pg.mouse.click(b["x"] + b["width"] * 0.3, b["y"] + b["height"] * 0.5)
             elif ttl.startswith("Extract one ion"):
                 b = pg.locator(".pnl.spec canvas").first.bounding_box()
-                pg.mouse.click(b["x"] + b["width"] * 0.45, b["y"] + b["height"] * 0.5, button="right")
+                # on the highest peak: the axis covers the scan window of the instrument, wider than the peaks of this file
+                x = pg.evaluate("(() => { const a = E.panels.find(p => p.type === 'spec')._a, d = a.data[0].d; return a.X(d.mz[d.y.indexOf(Math.max(...d.y))]); })()")
+                pg.mouse.click(b["x"] + x, b["y"] + b["height"] * 0.5, button="right")
                 pg.click("text=/Extract XIC of m\\/z/")
             else:
                 pg.click("#tour-btn-next")
