@@ -1,4 +1,18 @@
 {
+  "FLOW-PRM-REFUSED": {
+    "branch": "claude/flow-prm",
+    "created": 1798048783,
+    "expires": 1798063183,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_facts_tests.rs",
+      "crates/mzlab-core/data/flow-presets-1.json",
+      "crates/mzlab-core/src/flow/auto_facts.rs",
+      "docs/agenti/cli-flow.md"
+    ],
+    "seen": 1798048783
+  },
   "NOVELTY-ONE": {
     "branch": "claude/version-guess-7590",
     "checkout": "aea969947a694224ad3153d66af2ca69",
