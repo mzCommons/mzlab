@@ -15,6 +15,15 @@ pub(super) fn read(p: &Option<PathBuf>) -> Result<Option<Value>> {
     Ok(Some(mzlab_core::json::parse(text.as_bytes())?))
 }
 
+/// The `source` key of a sample listed under another name than its file or folder `p` (a maker's file: `Example.D` is the sample `Example.mzML`), with the leading comma.
+pub(super) fn source(o: &mut Out, p: &std::path::Path, name: &str) {
+    if let Some(file) = p.file_name().map(|f| f.to_string_lossy())
+        && file != name
+    {
+        o.raw(",\"source\":").str(&file);
+    }
+}
+
 /// The `time` (minutes or null) and `kind` keys of the sample `name` in a file entry, with the leading commas.
 pub(super) fn put(o: &mut Out, name: &str, (times, roles): Meta) {
     let sample = mzlab_core::manint::sample_of(name);

@@ -85,8 +85,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
   --out PATH  write there instead of the standard output
 
 Columns, in this order: {head}.
-sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file name of
-the sample as the engine was given it (Sample.mzML), shift_min = for a followed window the shift (min) its apex search found against the source's apex (empty otherwise).
+sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file or
+folder given (Run.D, Batch.wiff: several samples can share it), shift_min = for a followed window the shift (min) its apex search found against the source's apex (empty otherwise).
 channel = m/z of a SIM ion, q1>q3 of a transition, ion N without Q1; time_min = the time point of the sample in minutes, read from its name
 (t0, 3h, 1 h 30, 90 s; none for a blank or when ambiguous), empty when unknown; label = the name of the window; area in counts x s; snr = peak1d around
 the window. Rows grouped by channel, then by sample. Areas and heights in scientific notation with a decimal point (7.84077E+04), read as numbers by a
@@ -276,6 +276,7 @@ fn files_json_timed(
             }
             o.raw(if first { "{\"name\":" } else { ",{\"name\":" })
                 .str(name);
+            meta::source(&mut o, p, name);
             meta::put(&mut o, name, meta);
             s.put(&mut o);
             o.raw("}");

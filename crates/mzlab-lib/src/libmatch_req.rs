@@ -88,7 +88,62 @@ fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<(f64, i8)> 
 
 /// Runs the request over the libraries of `set` and returns the `libmatch/1` document; a query with no usable peak gives an empty one.
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
-    let v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
+    let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
+    let isolation = isolation_query(&mut v)?;
+    let mut doc = search_text(set, v)?;
+    if let Some(evidence) = isolation {
+        doc.pop();
+        doc.push_str(",\"isolation\":");
+        doc.push_str(&evidence.to_string());
+        doc.push('}');
+    }
+    Ok(doc)
+}
+
+// A file target need not be the midpoint of an asymmetric isolation interval.
+fn isolation_query(v: &mut Value) -> Result<Option<Value>> {
+    let chosen = num(v, "ms1_mz", f64::NAN)?;
+    let dia = v["acquisition"] == "DIA";
+    if !dia && chosen.is_finite() {
+        return Err(bad("ms1_mz"));
+    }
+    if !dia && v["acquisition"] != "DDA" {
+        return Ok(None);
+    }
+    let (lo, hi) = (num(v, "window_lo", 0.0)?, num(v, "window_hi", 0.0)?);
+    if lo <= 0.0 || hi <= lo {
+        return Err(bad("window_lo"));
+    }
+    let source = if !dia {
+        "file"
+    } else if chosen.is_finite() {
+        if !(lo..=hi).contains(&chosen) {
+            return Err(bad("ms1_mz"));
+        }
+        v["prec"] = chosen.into();
+        "ms1_peak"
+    } else {
+        // an ion or a shifted mass needs a precursor, the window gives none
+        if v.get("adduct").is_some() {
+            return Err(bad("adduct"));
+        }
+        if v["mode"] == "analog" {
+            return Err(bad("mode"));
+        }
+        v["analogs"] = false.into();
+        v["prec"] = (lo + (hi - lo) / 2.0).into();
+        v["tol"] = ((hi - lo) / 2.0).into();
+        v["tol_unit"] = "da".into();
+        v["charge"] = Value::Null;
+        v["window_only"] = true.into();
+        "window_center"
+    };
+    Ok(Some(
+        serde_json::json!({"acquisition":v["acquisition"],"lo":lo,"hi":hi,"source":source,"search_mz":v["prec"]}),
+    ))
+}
+
+fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     let ei = v.get("ei").and_then(Value::as_bool).unwrap_or(false);
     // electron ionisation has no precursor: the entries with none are searched by fragments and retention index
     let prec = if ei { 0.0 } else { num(&v, "prec", f64::NAN)? };
@@ -159,10 +214,14 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         Some(_) => return Err(bad("mode")),
     }
     p.lib_names = lib_names(&v);
-    let Some(q) = Query::new(prec, pol, &mz, &it) else {
+    let Some(q) = Query::within(prec, exact.window(prec), pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
+    r.check_charge(num(&v, "charge", 0.0)?, pol);
+    if v["window_only"] == true {
+        r.no_delta();
+    }
     extras(&mut r, &v, p.identity, frag, (ion, pol, exact))?;
     Ok(r.to_json())
 }

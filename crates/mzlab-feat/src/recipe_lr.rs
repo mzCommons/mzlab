@@ -195,7 +195,9 @@ impl Recipe {
     ) -> Result<()> {
         if let Some((sigma, n)) = crate::mzscatter::measure(index, si, self.detect.min_height)? {
             let tol = libm::ceil(crate::mzscatter::SIGMAS * sigma * 10.0) / 10.0;
-            if tol > crate::recipe::MZ_TOL {
+            let crowded =
+                tol > crate::mzscatter::FOURIER_MAX && crate::post::is_fourier(index, None);
+            if tol > crate::recipe::MZ_TOL && !crowded {
                 self.set_mz_tol(tol.min(crate::mzscatter::TOL_MAX));
                 self.mz_tol_basis = Some((sigma, n));
             }

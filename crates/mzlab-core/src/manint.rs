@@ -119,6 +119,12 @@ fn time_of(f: &Value, name: &str) -> Option<f64> {
     }
 }
 
+/// What the `file` column says of the file `f`: its `source` (the file or folder the user opened, when `name` is the mzML name its sample is listed under), else `name`.
+pub(crate) fn source_of<'a>(f: &'a Value, name: &'a str) -> &'a str {
+    let given = f.get("source").and_then(Value::str);
+    given.filter(|s| !s.is_empty()).unwrap_or(name)
+}
+
 /// Minutes as written in the table: three decimals at most, no trailing zeros (`90`, `1.5`), empty when unknown.
 fn minutes_text(m: Option<f64>) -> String {
     m.map_or(String::new(), |v| {
@@ -160,7 +166,7 @@ fn samples_and_keys_of(list: &Value) -> Result<(Vec<Sample>, Vec<Channel>)> {
             sample_of(name).to_string(),
             traces(channels, conc, unit),
             time_of(f, name),
-            name.to_string(),
+            source_of(f, name).to_string(),
             f.get("kind").and_then(Value::str).map_or_else(
                 || crate::samples::table_kind_of_name(name).to_string(),
                 str::to_string,
@@ -348,7 +354,7 @@ use trace::{key_of, label_of, nums, traces, Key, Trace};
 #[path = "manint_doc.rs"]
 mod doc;
 pub use doc::{windows_doc, windows_list};
-/// The table for `files` (JSON `[{"name", "transitions"}]`, `transitions` as `/api/mrm` gives them) and `windows` (JSON `[{"file", "tr", "a", "b",
+/// The table for `files` (JSON `[{"name", "source"?, "transitions"}]`, `source` as in `source_of`, `transitions` as `/api/mrm` gives them) and `windows` (JSON `[{"file", "tr", "a", "b",
 /// "baseline"?, "line"?, "label"?, "splits"?}]`: index of the file, index of its transition, the edges in min, the name the user gave the window, last
 /// column, the times of its drop lines; `follow` windows may carry `max_shift`, min). `windows` may also be `{"windows": [...], "columns": [...],
 /// "max_shift": MIN}`: `max_shift` is then the default of every `follow` window that has none of its own.

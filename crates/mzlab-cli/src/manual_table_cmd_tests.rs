@@ -367,10 +367,15 @@ fn the_wiff_and_its_mzml_give_the_same_bytes() {
     let refs: Vec<&Path> = files.iter().map(PathBuf::as_path).collect();
     let set = windows(&d, WINDOWS);
     for extra in [&["--windows", &set][..], &["--windows", &set, "--sums"][..]] {
-        assert_eq!(
-            text(&table(&refs, extra)),
-            text(&table(&[&d.join("sim3.wiff")], extra))
-        );
+        // the same bytes, except that `file` names what was opened: the .wiff, or each mzML
+        let of_mzml = ["Blank", "Sample_A", "Sample_B", "Sample_C"]
+            .iter()
+            .fold(text(&table(&refs, extra)), |t, name| {
+                t.replace(&format!(",{name}.mzML,"), ",sim3.wiff,")
+            });
+        let of_wiff = text(&table(&[&d.join("sim3.wiff")], extra));
+        assert_eq!(of_mzml, of_wiff);
+        assert!(of_wiff.contains(",sim3.wiff,") && !of_wiff.contains(".mzML"));
     }
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -394,7 +399,10 @@ fn a_scan_file_cut_short_gives_the_points_before_the_cut_and_a_warning() {
     // a partial read: the table is whole on stdout, the exit code is 3
     assert_eq!(o.code, crate::exit::INTEGRITY, "{}", o.stderr);
     assert_eq!(
-        String::from_utf8(o.stdout).unwrap(),
+        // the exit code is 3 here (a partial read), so the bytes are read without `text`, which wants a 0; the name of the source file is the cut one
+        String::from_utf8(o.stdout.clone())
+            .unwrap()
+            .replace("sim3_cut.wiff", "sim3.wiff"),
         text(&table(&[&d.join("sim3.wiff")], &["--windows", &set]))
     );
     let c = windows(&d, r#"[{"file":3,"tr":0,"a":1.97,"b":2.27}]"#);

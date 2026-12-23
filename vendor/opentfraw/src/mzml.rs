@@ -19,7 +19,7 @@ use crate::error::Result;
 use crate::extra::{scan_extras_with, ExtraFields};
 use crate::scan_event::ScanEvent;
 use crate::types::{Activation, MsPower, Polarity, ScanType};
-use crate::RawFileReader;
+use crate::{DeviceFamily, RawFileReader};
 
 // -- Structured spectrum record (vendor-neutral, no mzML) --
 
@@ -198,9 +198,10 @@ pub fn scan_metadata_with(
     let event = event.as_ref();
 
     let (is_srm, level) = scan_level(raw.flat_peaks, raw.srm_run(), event);
-    // an SRM run without scan events (older TSQ layouts) does not say its polarity: unknown, not positive
+    // an SRM run without scan events says its polarity in the transition table (v66) or not at all: unknown then, not positive
     let polarity = event
         .and_then(|e| e.preamble.polarity())
+        .or_else(|| raw.srm_polarity_by_event.get(&entry.scan_event).copied())
         .or(raw.method_scan.as_ref().map(|m| m.polarity));
     let scan_mode = if is_srm {
         Some(crate::ScanMode::Centroid)
@@ -214,7 +215,8 @@ pub fn scan_metadata_with(
             .or_else(|| raw.method_scan_filter(entry)),
     };
     let is_ms1 = !is_srm && level == Some(1);
-    let is_dia = event.is_some_and(|e| e.preamble.is_dia());
+    // a transition is not an acquisition window, though the event of an older TSQ is not marked dependent
+    let is_dia = !is_srm && event.is_some_and(|e| e.preamble.is_dia());
     let is_wideband = event.is_some_and(|e| e.preamble.is_wideband());
     // the reaction of the final step: the last one with a precursor (an MS3 names its MS2 precursor first)
     let final_reaction =
@@ -244,7 +246,10 @@ pub fn scan_metadata_with(
                 collision_energy: srm_ce,
                 ce_is_nce: false,
                 master_scan_number: None,
-                activation: event.and_then(|e| e.activation()),
+                // the reactions of a run without scan events are those of a triple quadrupole, whose cell only does CID
+                activation: event
+                    .and_then(|e| e.activation())
+                    .or(srm_from_table.then_some(Activation::CID)),
                 analyzer: event.and_then(|e| e.preamble.analyzer()),
                 reactions: Vec::new(),
                 sps_mz: Vec::new(),
@@ -1232,7 +1237,7 @@ impl<'a, R: Read + Seek> OpenTfRawSource<'a, R> {
     }
 }
 
-/// Distinct analyzers across the file's scan events, in first-seen order.
+/// Distinct analyzers across the file's scan events, in first-seen order; when none names one (TSQ, ISQ and LCQ files), the one of the family.
 fn run_analyzer_kinds(raw: &RawFileReader) -> Vec<crate::Analyzer> {
     let mut out = Vec::new();
     for event in raw.scan_events.iter() {
@@ -1241,6 +1246,14 @@ fn run_analyzer_kinds(raw: &RawFileReader) -> Vec<crate::Analyzer> {
                 out.push(a);
             }
         }
+    }
+    if out.is_empty() {
+        out.extend(match raw.device_family {
+            DeviceFamily::TripleQuad => Some(crate::Analyzer::TQMS),
+            DeviceFamily::SingleQuad => Some(crate::Analyzer::SQMS),
+            DeviceFamily::LcqIonTrap => Some(crate::Analyzer::ITMS),
+            _ => None,
+        });
     }
     out
 }
@@ -1341,6 +1354,8 @@ pub struct RunTerms {
     pub start_timestamp: Option<String>,
     /// (accession, name) of each analyzer the scan events use, in first-seen order.
     pub analyzers: Vec<(&'static str, &'static str)>,
+    /// How many analyzers of its one kind the instrument has in a row: 3 for a triple quadrupole, else 1.
+    pub stages: usize,
     /// The `opentfraw.*` values of the run.
     pub extra: Vec<(String, String)>,
 }
@@ -1351,9 +1366,17 @@ pub fn run_terms(raw: &RawFileReader) -> RunTerms {
     let mut analyzers: Vec<(&'static str, &'static str)> = Vec::new();
     for a in run_analyzer_kinds(raw) {
         let t = match a {
+            // the LCQ is the three-dimensional trap; the others are linear, named by the general term
+            crate::Analyzer::ITMS if raw.device_family == DeviceFamily::LcqIonTrap => {
+                ("MS:1000082", "quadrupole ion trap")
+            }
             crate::Analyzer::ITMS => ("MS:1000264", "ion trap"),
             crate::Analyzer::TQMS | crate::Analyzer::SQMS => ("MS:1000081", "quadrupole"),
             crate::Analyzer::TOFMS => ("MS:1000084", "time-of-flight"),
+            // the FT of an LTQ FT is an ion cyclotron resonance cell, not an Orbitrap
+            crate::Analyzer::FTMS if raw.device_family == DeviceFamily::LtqFt => {
+                ("MS:1000079", "fourier transform ion cyclotron resonance")
+            }
             crate::Analyzer::FTMS => ("MS:1000484", "orbitrap"),
             crate::Analyzer::Sector => ("MS:1000080", "magnetic sector"),
             crate::Analyzer::ASTMS => (
@@ -1369,6 +1392,11 @@ pub fn run_terms(raw: &RawFileReader) -> RunTerms {
     RunTerms {
         instrument: (cv.accession.to_string(), cv.name),
         start_timestamp: start_timestamp(raw),
+        stages: if raw.device_family == DeviceFamily::TripleQuad {
+            3
+        } else {
+            1
+        },
         analyzers,
         extra: run_extra(raw).into_iter().collect(),
     }
