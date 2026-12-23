@@ -115,5 +115,22 @@
       "tools/moduli/table.toml"
     ],
     "seen": 1798019089
+  },
+  "WATERS-DRIFT-NOTICE": {
+    "branch": "claude/waters-drift-notice",
+    "created": 1798019154,
+    "expires": 1798033554,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/inf.rs",
+      "crates/mzlab-lettori/src/waters/inf_tests.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/tests/waters_mobility.rs",
+      "docs/agenti/raw-not-extracted.md",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798019154
   }
 }
