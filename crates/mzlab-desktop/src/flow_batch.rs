@@ -12,14 +12,19 @@ use std::time::Duration;
 use mzlab_cli::flow::batch_page as page;
 use mzlab_core::flow::auto::{Facts, Skipped};
 use mzlab_core::flow::auto_input as input;
+use mzlab_core::flow::{parse, FileInput};
 use mzlab_core::{Error, Result};
 use serde_json::{json, Value};
 
 use crate::engine::State;
+use crate::flow_stage::stage_inputs;
+use crate::libraries::Folder;
 use crate::rpc::{io_error, text, Answer};
 
 /// The bytes one call of `read` gives at most.
 const PIECE: u64 = 8 << 20;
+/// The end of the name of what SIRIUS or GNPS2 said of a table.
+const HITS: &str = ".hits.json";
 
 /// The batch that runs, or the last one.
 #[derive(Default)]
@@ -45,9 +50,10 @@ impl Drop for Ends {
 }
 
 impl State {
-    /// `room {}` answers `{mb, workers}`; `start {files, preset, sets, libraries: [{name, text}], tp?, unreadable}` runs the batch and answers `flowbatch/1`
-    /// (`files`: the facts the page keeps); `events {since}` the `flowlive/1` events after the first `since`, each `{group, event}`; `cancel {}` starts no other
-    /// job; `read {path, at}` the bytes of an output from `at`, `PIECE` at most, its size in the first 8.
+    /// `room {}` answers `{mb, workers}`; `start {files, preset, sets, libraries: [{name, sha256, text}], plans: [{group, plan, texts}], tp?, unreadable}` runs the
+    /// batch and answers `flowbatch/1` (`files`: the facts the page keeps; a `text` can be `installed:ID`); `events {since}` the `flowlive/1` events after the first `since`, each `{group, event}`; `cancel {}` starts no other
+    /// job; `read {path, at}` the bytes of an output from `at`, `PIECE` at most, its size in the first 8; `keep {path, text}` writes what another program said of
+    /// a table beside it (`TABLE.hits.json`), or takes it away without a text.
     pub(crate) fn flow_batch(&self, op: &str, p: &Value) -> Result<Answer> {
         match op {
             "room" => {
@@ -74,6 +80,7 @@ impl State {
                 text("{}")
             }
             "read" => read(&self.batch_root(), p),
+            "keep" => keep(&self.batch_root(), p),
             _ => Err(Error::new("err.route.unavailable")),
         }
     }
@@ -97,7 +104,10 @@ impl State {
         };
         let _end = Ends;
         let _busy = crate::busy::hold(crate::busy::Kind::Flow);
-        let libs = libraries(&self.flow_root().join("batch-lib"), &p["libraries"])?;
+        let root = self.flow_root();
+        let libs = libraries(&root.join("batch-lib"), &p["libraries"], &self.libs)?;
+        let plans = plans(&root.join("batch-plans"), &p["plans"], &self.libs)?;
+        forget_hits(&out);
         let sets: Vec<&str> = p["sets"]
             .as_array()
             .into_iter()
@@ -110,7 +120,7 @@ impl State {
             opts.tp = Some(input::tp_request(&p["tp"].to_string())?);
         }
         let mut unreadable = input::unread(&list_text(&p["unreadable"]))?;
-        let names = fresh(&self.flow_root().join("batch-files"))?;
+        let names = fresh(&root.join("batch-files"))?;
         let files = self.held_files(
             input::facts_list(&list_text(&p["files"]))?,
             &stop,
@@ -122,6 +132,7 @@ impl State {
             unreadable,
             opts,
             libs,
+            plans,
             out,
         };
         let tell: page::Tell = Box::new(move |group, line| {
@@ -212,30 +223,88 @@ fn named((path, f): (PathBuf, Facts), dir: &Path) -> Result<(PathBuf, Facts)> {
     Ok((to, f))
 }
 
-/// Writes the libraries of the page in `dir`, which holds nothing else.
-fn libraries(dir: &Path, list: &Value) -> Result<Vec<PathBuf>> {
+/// Puts the libraries of the page in `dir`, which holds nothing else: the text of a file, or a link to an installed one.
+fn libraries(dir: &Path, list: &Value, installed: &Folder) -> Result<Vec<PathBuf>> {
     fresh(dir)?;
     let mut out = Vec::new();
     for l in list.as_array().into_iter().flatten() {
-        let to = dir.join(crate::store::clean(l["name"].as_str().unwrap_or(""))?);
-        let body = l["text"].as_str().unwrap_or("");
-        std::fs::write(&to, body).map_err(|e| io_error(&e))?;
-        out.push(to);
+        let name = l["name"].as_str().unwrap_or("");
+        let file = FileInput {
+            name: name.into(),
+            sha256: l["sha256"].as_str().unwrap_or("").into(),
+            ..FileInput::default()
+        };
+        stage_inputs(
+            &[&file],
+            &json!({ name: l["text"] }),
+            &|_| None,
+            installed,
+            dir,
+        )?;
+        out.push(dir.join(crate::store::clean(name)?));
     }
     Ok(out)
 }
 
-/// A piece of the output `path` of the last batch: the size of the file (8 bytes, little endian) and the bytes from `at`.
-fn read(root: &Path, p: &Value) -> Result<Answer> {
+/// Writes the plans the user made in Advanced as the files `flow batch --plan` takes, each in the folder of its group with the inputs the page holds beside it.
+fn plans(dir: &Path, list: &Value, installed: &Folder) -> Result<Vec<(String, PathBuf)>> {
+    fresh(dir)?;
+    let mut out = Vec::new();
+    for p in list.as_array().into_iter().flatten() {
+        let (group, text) = (p["group"].as_str(), p["plan"].as_str().unwrap_or(""));
+        let group = group.unwrap_or("").to_string();
+        let at = fresh(&dir.join(crate::store::clean(&group)?))?;
+        let plan = parse(text.as_bytes())?;
+        let mine = |f: &&FileInput| p["texts"][&f.name].is_string();
+        let beside: Vec<_> = plan.inputs.iter().filter(mine).collect();
+        stage_inputs(&beside, &p["texts"], &|_| None, installed, &at)?;
+        std::fs::write(at.join("mzflow.json"), text).map_err(|e| io_error(&e))?;
+        out.push((group, at.join("mzflow.json")));
+    }
+    Ok(out)
+}
+
+/// Takes away what other programs said of the tables of the last batch: the rows can be others now.
+fn forget_hits(out: &Path) {
+    let list = |d: PathBuf| std::fs::read_dir(d).into_iter().flatten().flatten();
+    for g in list(out.to_path_buf()) {
+        for f in list(g.path().join("run")) {
+            if f.file_name().to_string_lossy().ends_with(HITS) {
+                let _ = std::fs::remove_file(f.path());
+            }
+        }
+    }
+}
+
+/// The path of an output under the folder of the batch, never outside it.
+fn inside(root: &Path, p: &Value) -> Result<PathBuf> {
     let name = Path::new(p["path"].as_str().unwrap_or(""));
-    if name.components().count() == 0
-        || name
-            .components()
-            .any(|c| !matches!(c, Component::Normal(_)))
-    {
+    let normal = |c| matches!(c, Component::Normal(_));
+    if name.components().count() == 0 || !name.components().all(normal) {
         return Err(Error::new("err.file.unreadable").with("name", name.display()));
     }
-    let mut f = std::fs::File::open(root.join(name)).map_err(|e| io_error(&e))?;
+    Ok(root.join(name))
+}
+
+/// Writes `TABLE.hits.json` beside a table of the batch, or removes it (`text` null). No other file can be written.
+fn keep(root: &Path, p: &Value) -> Result<Answer> {
+    let to = inside(root, p)?;
+    let table = to.to_str().and_then(|t| t.strip_suffix(HITS));
+    if !table.is_some_and(|t| Path::new(&format!("{t}.mzfeat")).is_file()) {
+        return Err(Error::new("err.file.unreadable").with("name", to.display()));
+    }
+    match p["text"].as_str() {
+        Some(t) => std::fs::write(&to, t),
+        None if to.exists() => std::fs::remove_file(&to),
+        None => Ok(()),
+    }
+    .map_err(|e| io_error(&e))?;
+    text("{}")
+}
+
+/// A piece of the output `path` of the last batch: the size of the file (8 bytes, little endian) and the bytes from `at`.
+fn read(root: &Path, p: &Value) -> Result<Answer> {
+    let mut f = std::fs::File::open(inside(root, p)?).map_err(|e| io_error(&e))?;
     let size = f.metadata().map_err(|e| io_error(&e))?.len();
     let mut out = size.to_le_bytes().to_vec();
     f.seek(SeekFrom::Start(p["at"].as_u64().unwrap_or(0)))
