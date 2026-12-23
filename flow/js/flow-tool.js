@@ -18,18 +18,17 @@
   /** the four descriptor lists, fetched once @param {any} ctx */
   const getLists = ctx => listsP || (listsP = Promise.all(LISTS.map(async n => { const r = await fetch(new URL("mzfinder/" + n, ctx.base)); if (!r.ok) throw new Error(n); return r.json(); })).catch(e => { listsP = null; throw e; }));
 
-  // the skeleton has the size of the real shell (bar, tabs, canvas, side box) so nothing jumps when it is replaced; colours come from the page variables
-  const SK_CSS = ".flx-sk{display:flex;flex-direction:column;gap:8px;min-width:0}.flx-sk *{box-sizing:border-box}.flx-sk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.flx-sk-bar h2{margin:0 4px 0 0;font-size:16px}"
+  // the skeleton has the size of the real shell (bar, canvas, side box) so nothing jumps when it is replaced; colours come from the page variables
+  const SK_CSS = ".flx-sk{display:flex;flex-direction:column;gap:8px;min-width:0}.flx-sk *{box-sizing:border-box}.flx-sk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}"
     + ".flx-sk-bar button{min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);font:inherit}"
-    + ".flx-sk-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}.flx-sk-cv{border:1px solid var(--line);border-radius:10px;background:var(--panel);height:min(70vh,640px);min-height:340px}.flx-sk-side{border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:120px}"
+    + ".flx-sk-body{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,30%,440px);gap:32px;align-items:start}.flx-sk-cv{border:1px solid var(--line);border-radius:10px;background:var(--panel);height:min(70vh,640px);min-height:340px}.flx-sk-side{border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:120px}"
     + "@media (max-width:900px){.flx-sk-body{grid-template-columns:minmax(0,1fr)}}";
   /** @param {HTMLElement} sec */
   const skeleton = sec => {
     if (!document.getElementById("flx-sk-css")) { const st = document.createElement("style"); st.id = "flx-sk-css"; st.textContent = SK_CSS; document.head.append(st); }
     const mk = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
     const bar = mk("div", "flx-sk-bar", "");
-    bar.append(mk("h2", "", "Flow"));
-    for (const t of ["Canvas", "List", "Templates", "Add step", "Main steps", "All steps", "Undo", "Redo", "Fit", "Auto-run", "Run", "Terminal"]) { const b = /** @type {HTMLButtonElement} */ (mk("button", "", t)); b.type = "button"; b.disabled = true; bar.append(b); }
+    for (const t of ["Undo", "Redo", "Open plan", "Save plan", "More", "Auto-run", "Run"]) { const b = /** @type {HTMLButtonElement} */ (mk("button", "", t)); b.type = "button"; b.disabled = true; bar.append(b); }
     const body = mk("div", "flx-sk-body", ""); body.append(mk("div", "flx-sk-cv", ""), mk("div", "flx-sk-side", ""));
     const root = mk("div", "flx-sk", ""); root.id = "flx-sk"; root.setAttribute("aria-busy", "true"); root.append(bar, body);
     sec.replaceChildren(root);

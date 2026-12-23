@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js; PORT = free_port()
+from lib_flow import more
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -28,7 +29,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector(TAB, timeout=120000); pg.evaluate(FAKE)
         pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000)
-        pg.click('[data-tab="list"]'); pg.click('button:is([title="Start new plan"],[data-tip="Start new plan"])'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        more(pg, "List of steps"); pg.click('button:is([title="Start new plan"],[data-tip="Start new plan"])')
         pg.click('.fl-it[data-step="features.union"]')
         plan = lambda: pg.evaluate(f"JSON.parse(JSON.stringify({PLAN}.steps))")
         def split():

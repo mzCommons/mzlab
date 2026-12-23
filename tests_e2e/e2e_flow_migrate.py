@@ -20,7 +20,7 @@ try:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1400, "height": 1000}); ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{PORT}")
         pg = ctx.new_page(); pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
-        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
         old = json.loads((ROOT / "crates/mzlab-cli/tests/data/flow_migrate_case.json").read_text(encoding="utf-8"))["old"]
         pg.set_input_files("#fl-file", files=[{"name": "old.mzflow.json", "mimeType": "application/json", "buffer": json.dumps(old).encode()}])
         wait_for_js(pg, "/Opened old.mzflow.json/.test(document.body.textContent)")

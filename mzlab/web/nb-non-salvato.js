@@ -3,7 +3,7 @@
 // reopen the old notebook. While that holds, the page says so: the shared registry (dirty-registry.js) arms the browser prompt and the app's quit question,
 // and a notice offers «Try again». The edit stays in the page (NB) and nothing is promised. Loaded with errori.js; nb-pendiente.js (a classic script) calls it
 // through `window.NBL`. Page only: no CLI route, nothing in the engine.
-import { register, setDirty } from "./dirty-registry.js";
+import { register, setDirty, mountQuit } from "./dirty-registry.js";
 
 const W = /** @type {any} */ (window);
 const t = (/** @type {string} */ k) => W.I18N.t(k);
@@ -45,7 +45,7 @@ function show() {
 /** Neither store holds `body`: arm the guard and, if it lasts, show the notice. */
 export function lost(/** @type {string} */ body) {
   if (stamp(body) >= lostAt) { snapshot = body; lostAt = stamp(body); }
-  if (!registered) { registered = true; register({ id: "notebook", label: t("nb.lost.area"), refresh: async () => lostAt > 0, save: retry }); }
+  if (!registered) { registered = true; register({ id: "notebook", label: t("nb.lost.area"), refresh: async () => lostAt > 0, save: retry }); mountQuit(W.__TAURI__); }
   setDirty("notebook", true);
   if (!timer && !box) timer = setTimeout(show, config.delay);
 }

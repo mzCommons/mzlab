@@ -50,19 +50,39 @@ if (!fp.MZLAB_PHONE) {
   const fr = /** @type {HTMLIFrameElement | null} */ (document.getElementById("kframe"));
   let warmed = false;
   const light = () => !!(/** @type {any} */ (window).LEGGERA && /** @type {any} */ (window).LEGGERA.on());
+  const idle = (/** @type {() => void} */ f) => (window.requestIdleCallback || setTimeout)(f);
   const warm = () => {
     if (warmed || navigator.onLine === false) return;
     warmed = true;
     fetch(base + "index.html", { priority: "low" }).then(r => r.text()).then(html => {
+      const seen = new Set();
       new DOMParser().parseFromString(html, "text/html").querySelectorAll("script[src], link[rel=stylesheet][href], link[rel=prefetch][href]").forEach(el => {
         const link = document.createElement("link");
         link.rel = "prefetch";
         link.setAttribute("fetchpriority", "low");
         const cors = el.getAttribute("crossorigin");
         if (cors !== null) link.crossOrigin = cors;
-        link.href = new URL(el.getAttribute("src") || el.getAttribute("href") || "", new URL(base, location.href)).href;
+        const href = new URL(el.getAttribute("src") || el.getAttribute("href") || "", new URL(base, location.href)).href;
+        seen.add(href);
+        link.href = href;
         document.head.appendChild(link);
       });
+      // Warm dynamically imported chunks (not listed in index.html) after the others, only while idle and no file is loading.
+      const busy = () => typeof UPBUSY !== "undefined" && UPBUSY > 0;
+      const extra = () => {
+        if (navigator.onLine === false) return;
+        if (busy()) { setTimeout(extra, 3000); return; }
+        fetch("static/ketcher-files.json", { priority: "low" }).then(r => (r.ok ? r.json() : [])).then((/** @type {string[]} */ list) => {
+          const rest = (Array.isArray(list) ? list : []).map(p => new URL(p, new URL(base, location.href)).href).filter(u => !seen.has(u));
+          const step = (/** @type {number} */ i) => {
+            if (i >= rest.length || navigator.onLine === false) return;
+            if (busy()) { setTimeout(() => step(i), 3000); return; }
+            fetch(rest[i], { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {}).finally(() => idle(() => step(i + 1)));
+          };
+          step(0);
+        }).catch(() => { /* raw checkout without build manifest */ });
+      };
+      idle(extra);
     }).catch(() => { warmed = false; /* a failed hint changes nothing: the editor loads its own files; the next trigger may retry */ });
   };
   fp.MZLAB_WARM_KETCHER = warm;
@@ -113,7 +133,6 @@ if (!fp.MZLAB_PHONE) {
     if (!(nav && nav.saveData)) {
       let loadedAt = 0, lastIndex = 0;
       addEventListener("mzlab-index", () => { lastIndex = Date.now(); });
-      const idle = (/** @type {() => void} */ f) => (window.requestIdleCallback || setTimeout)(f);
       // UPBUSY (shell.js): the loads under way. A load tells nothing while the reader downloads: on a slow line the bundle would take the line from it
       const when = () => { if (typeof UPBUSY !== "undefined" && UPBUSY > 0) lastIndex = Date.now(); return Math.max(loadedAt, lastIndex) + QUIET - Date.now(); };
       const attempt = () => {

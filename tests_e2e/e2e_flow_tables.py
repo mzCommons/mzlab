@@ -148,7 +148,7 @@ try:
             got = pg.evaluate("({ name: __files[0].name, size: __files[0].file.size, path: __files[0].path ?? null })"); assert got == {"name": "web.mzfeat", "size": 32, "path": None}, got
         step("this browser: a disk file goes to the table wasm as a File and its facts fill the button", browser_disk)
         def phone():
-            # a phone: the column is under the scheme, and the inspector (the whole column height there) must not push the list away; the list is first and Space opens a row
+            # a phone: under the steps come the settings of the one chosen, then the tables; a card tapped changes the settings, not their place; Space opens a row
             ph = b.new_context(viewport={"width": 390, "height": 844}).new_page()
             ph.on("pageerror", lambda e: errs.append(str(e)))
             ph.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
@@ -159,14 +159,14 @@ try:
             before = ph.evaluate(where)
             ph.click('.fln:has-text("Import data")'); wait_for_js(ph, "document.querySelector('.fl-insp h3')")
             after = ph.evaluate(where)
-            assert abs(after["top"] - before["top"]) <= 4, (before, after)
-            assert after["insp"] > after["bottom"], ("the inspector is under the list", after)
-            assert after["bottom"] < 2 * after["vh"], ("the list is within one scroll of the top", after)
+            assert abs(after["insp"] - before["insp"]) <= 4, (before, after)
+            assert after["insp"] < after["top"], ("the settings are right under the steps, the tables after them", after)
+            assert after["bottom"] < 2 * after["vh"], ("the tables are within one scroll of the top", after)
             ph.evaluate(STUB, DOC); wait_for_js(ph, "document.querySelectorAll('.flx-tab').length === 2")
             ph.locator(".flx-tab").nth(1).scroll_into_view_if_needed(); ph.locator(".flx-tab").nth(1).focus(); ph.keyboard.press("Space")
             wait_for_js(ph, "window.__opened.length === 1"); got = ph.evaluate("window.__opened[0]"); assert got["label"] == "neg.mzfeat" and got["type"] == "table", got
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
-        step("phone width: the list is under the scheme, above the inspector, with or without a step selected; Space opens a row", phone)
+        step("phone width: the settings are right under the steps, the tables after them; Space opens a row", phone)
         b.close()
 finally:
     srv.terminate()

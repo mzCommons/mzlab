@@ -1093,7 +1093,7 @@ impl RawFileReader {
             if addr == 0 || self.unread_header(addr) {
                 continue;
             }
-            match self.uv_channels(r, controller, addr) {
+            match self.many_channels(r, controller, addr) {
                 Ok(v) if !v.is_empty() => {
                     out.extend(v);
                     continue;
@@ -1164,13 +1164,12 @@ impl RawFileReader {
             ));
         }
         // the channel label, or the title of the value axis on the pumps that leave the label empty
-        let unit = [8, 7]
-            .iter()
-            .filter_map(|&i| strings.get(i))
-            .map(|t| pda::label_unit(t, &name))
-            .find(|u| !u.is_empty())
-            .unwrap_or_default()
-            .to_string();
+        let label = |i: usize| strings.get(i).map_or("", String::as_str);
+        let unit = match pda::channel_unit(label(8), &name) {
+            "" => pda::label_unit(label(7), &name),
+            u => u,
+        }
+        .to_string();
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let mut values = Vec::with_capacity(n as usize);

@@ -1,6 +1,6 @@
 """Spectrum panel: the % axis ends at 100, the XIC button in the bar is there on MS1 and on MS2 (the trace of a fragment), and the peak table (threshold, max rows, sort, only labelled,
 Copy = TSV + html on the clipboard, Ctrl+C on the table, IT/EN, axe, target sizes)."""
-# covers: mzlab/web/tabella-picchi.js
+# covers: mzlab/web/tabella-picchi.js, mzlab/web/peak-table.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 AXE = axe_path()

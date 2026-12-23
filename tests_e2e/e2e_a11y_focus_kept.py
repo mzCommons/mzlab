@@ -1,11 +1,12 @@
 """The keyboard focus never falls on the page body when the control in use goes grey, is drawn again or closes its panel; no wrong mass on a narrow periodic table.
 - Undo and Redo of the panel bar: when the last step is used up the focus goes to the other button;
-- Flow, view List: Move, Disconnect and Remove keep the focus in the list; Terminal: Run here keeps it, Close gives it back to the Terminal button;
+- Flow, view List: Move, Disconnect and Remove keep the focus in the list; Terminal: Run here keeps it, Close gives it back to the menu «More»;
 - periodic table at 820, 720 and 640 px (tablet in portrait, 200 % zoom): the mass is whole or not shown, never cut;
 - the «ok» green is readable (4.5:1) on every tint of the light theme."""
 # covers: mzlab/web/history.js, mzlab/web/tavola-periodica.js, flow/lazy/flow-page.js, flow/lazy/flow-run-ui.js, flow/lazy/flow-terminal.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_flow import more, template
 
 steps = []
 def step(name, fn):
@@ -47,25 +48,24 @@ try:
         step("the green of «ok» has 4.5:1 on every light tint", green)
 
         def flow():
-            pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector("#flx-add"); choose()
-            pg.click('[data-mode=advanced]'); pg.click('[data-tab=list]'); pg.wait_for_selector(".fl-chain .fl-card")
+            pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector(".fl-add"); choose()
+            more(pg, "List of steps"); pg.wait_for_selector(".fl-chain .fl-card")
             for name in ("Move .* down", "Move .* up", "Disconnect ", "Remove input ", "Remove "):
                 btn = pg.get_by_role("button", name=re.compile("^" + name)).locator("visible=true").first
                 label = btn.get_attribute("aria-label") or btn.inner_text(); btn.focus(); pg.keyboard.press("Enter"); frames(pg)
                 now = pg.evaluate(ACTIVE); assert pg.evaluate(IN_LIST), (label, "->", now)
                 if name.startswith("Move"): assert now == label or "Move" in now, (label, "->", now)
         def choose():
-            if not pg.locator(".flx-tpl.show").count(): pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')
-            pg.click('.flx-tc[data-tpl="table"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+            template(pg, "table"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
         step("Flow list: Move, Disconnect and Remove keep the focus in the list", flow)
 
         def terminal():
-            pg.focus("#flx-cli-show"); pg.keyboard.press("Enter"); pg.wait_for_selector(".fl-term .fl-line")
+            pg.focus("#flx-more"); pg.keyboard.press("Enter"); pg.focus('.flx-pop [role=menuitem]:has-text("Terminal command")'); pg.keyboard.press("Enter"); pg.wait_for_selector(".fl-term .fl-line")
             go = pg.locator('.fl-term button:has-text("Run here")'); go.focus(); pg.keyboard.press("Enter")
             wait_for_js(pg, "!!document.querySelector('.fl-term pre, .fl-term [role=log], .fl-term .fl-out')?.textContent && [...document.querySelectorAll('.fl-term button')].every(b => !b.disabled)")
             assert "Run" in pg.evaluate(ACTIVE), pg.evaluate(ACTIVE)
             pg.locator('.fl-term button:has-text("Close")').focus(); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.fl-term')")
-            assert pg.evaluate(ACTIVE) == "flx-cli-show", pg.evaluate(ACTIVE)
+            assert pg.evaluate(ACTIVE) == "flx-more", pg.evaluate(ACTIVE)
         step("Flow terminal: Run here keeps the focus, Close gives it back", terminal)
 
         def undo():
