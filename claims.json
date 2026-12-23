@@ -19,6 +19,7 @@
   },
   "FAIMS-FEATURE-CYCLE": {
     "branch": "claude/faims-feature-cycle",
+    "checkout": "f65bfe38c589461ebc32685e8be88500",
     "created": 1797997381,
     "expires": 1798011781,
     "lease": 14400,
