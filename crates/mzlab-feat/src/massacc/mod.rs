@@ -138,7 +138,7 @@ fn sort_warnings(w: &mut Vec<&'static str>) {
     *w = WARNINGS.iter().copied().filter(|k| w.contains(k)).collect();
 }
 
-/// `run` from what a caller has: the (name, SHA-256) of each file, the `method/1` text of each file (`""` or a missing entry when the caller has none), the samples document,
+/// `run` from what a caller has: the (name, SHA-256) of each file (empty: the one its index has; for an index of a copy, the one of the file before it), the `method/1` text of each file (`""` or a missing entry when the caller has none), the samples document,
 /// the lab list, the CSV of the user. The native command and the browser both call this one.
 #[allow(clippy::too_many_arguments)]
 pub fn check<R: ReadAt, T: ReadAt>(
@@ -152,10 +152,12 @@ pub fn check<R: ReadAt, T: ReadAt>(
     p: &Params,
 ) -> Result<Outcome> {
     // refused before the long reading, not after it
-    samples.map(mzlab_core::samples::from_json).transpose()?;
+    let rows = samples.map(mzlab_core::samples::from_json).transpose()?;
+    let listed = |sha: &str| rows.iter().flatten().any(|r| r.sha256 == sha);
     let refs = refs::prepare(refs::references(contaminants, csv)?, p.search_ppm);
     let measured = measure_all(open, names.len(), &refs, p)?;
-    // a caller that gives no SHA-256 (Flow) gets the one of the index: by name alone, two exchanged names would exchange the flag too
+    // a file goes by the SHA-256 of its index when the samples list it or the caller gives no other (the one of the file before `spectra.centroid`): by name
+    // alone, two exchanged names would exchange the flag too
     let known: Vec<(String, String)> = names
         .iter()
         .zip(&measured)
@@ -163,7 +165,12 @@ pub fn check<R: ReadAt, T: ReadAt>(
             let own = m.first().map_or("", |m| m.sha256.as_str());
             (
                 name.clone(),
-                if sha.is_empty() { own } else { sha }.to_string(),
+                if sha.is_empty() || (!own.is_empty() && listed(own)) {
+                    own
+                } else {
+                    sha
+                }
+                .to_string(),
             )
         })
         .collect();
