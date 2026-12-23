@@ -121,17 +121,20 @@ fn record_reports(plan_text: &[u8], registry: &[Step], reports: &Value) -> Resul
     Ok((record(&plan, registry, &ids, results)?, plan_json(&plan)))
 }
 
-/// The warnings `tp.link` records of the roles of its samples: treated files with no t0 to compare with (`warn.flow.link.noT0`), as a JSON array of keys.
+/// The warnings `tp.link` records of the roles of its samples, as a JSON array of keys: treated files with no t0 to compare with (`warn.flow.link.noT0`) or with
+/// no time (`warn.flow.link.noTimes`, `TpRoles::untimed`).
 /// `samples` is the `samples/1` text and `names` the files of the table, in its order.
 fn link_warnings(samples: &str, names: &[String]) -> Result<String> {
     let paired = crate::samples::order_for_roles(samples, names)?;
     let roles = crate::samples::per_tp(&crate::samples::from_json(paired.text.as_bytes())?);
-    let lacks = !roles.treated.is_empty() && roles.t0.is_empty();
-    Ok(if lacks {
-        "[\"warn.flow.link.noT0\"]".to_string()
-    } else {
-        "[]".to_string()
-    })
+    let untimed = roles.treated.is_empty() && !roles.untimed.is_empty();
+    let no_t0 = (untimed || !roles.treated.is_empty()) && roles.t0.is_empty();
+    let said = [
+        (no_t0, "\"warn.flow.link.noT0\""),
+        (untimed, "\"warn.flow.link.noTimes\""),
+    ];
+    let keys: Vec<&str> = said.iter().filter(|s| s.0).map(|s| s.1).collect();
+    Ok(format!("[{}]", keys.join(",")))
 }
 
 /// `op` `prov`: `{"plan": text, "registry": [step/1], "jobs": [...]}` gives the `prov/1` text; `plan`: `{"plan": text}` gives the `plan.json` whose SHA-256 the

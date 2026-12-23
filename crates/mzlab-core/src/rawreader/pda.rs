@@ -1,7 +1,7 @@
 //! The diode-array field of a `.raw` (one UV spectrum per instant): its total trace and its matrix, as the optical matrix of the other readers (`DadData`).
 
 use super::RawReader;
-#[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
 use crate::error::Result;
 use crate::mzml::{ChromKind, Chromatogram};
 
@@ -33,7 +33,7 @@ pub(super) fn total(l: &mut RawReader) -> Option<Chromatogram> {
 }
 
 /// The whole matrix, read from the file at each call: it can be the largest block of the run, so it is not kept.
-#[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
 pub(super) fn matrix(l: &mut RawReader) -> Result<Option<crate::wiff::dad::DadData>> {
     if field(l).is_none() {
         return Ok(None);

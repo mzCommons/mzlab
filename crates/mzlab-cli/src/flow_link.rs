@@ -185,11 +185,17 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     if no_t0(&roles) {
         made.warnings.push(WARN_NO_T0.into());
     }
+    if roles.untimed {
+        made.warnings.push(WARN_NO_TIMES.into());
+    }
     Ok(made)
 }
 
 /// The key the run records when the treated files have no t0 to compare with.
 pub(crate) const WARN_NO_T0: &str = "warn.flow.link.noT0";
+
+/// The key the run records when no treated file has a time: the products come from gate 1 alone, without kinetics.
+pub(crate) const WARN_NO_TIMES: &str = "warn.flow.link.noTimes";
 
 /// Treated files and no t0: the gate of the formation then runs on blank and dark only.
 pub(crate) fn no_t0(roles: &TpRoles) -> bool {

@@ -25,7 +25,7 @@ pub use table::{role_of, table_json, table_json_cond, table_json_with, Role, TAB
 /// The old path of the block and its codes, which live in `tp_block` so that the aligned table does not depend on `tp`.
 pub use crate::tp_block::{FitCandidate, NetworkLink, RoleCounts, TpBlock, TpParams, KIN_CERTAIN, KIN_DOUBTFUL, KIN_NONE, KIN_POSSIBLE, KIN_PROBABLE, NOTE_BLANK, NOTE_CHIMERIC_MS2, NOTE_DARK, NOTE_ISF_COELUTES, NOTE_ISF_OF_PRODUCT, NOTE_NO_T0, NOTE_T0, NOTE_T0_PRESENT, NO_PARENT, OFFSET_MAX, ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED, VIA_CLEAVAGE, VIA_IMPORTED, VIA_MS2, VIA_NETWORK, VIA_RULE};
 
-use mzlab_core::error::Result;
+use mzlab_core::error::{Error, Result};
 
 use crate::aligned::Aligned;
 use crate::evid::rowproofs::Signs;
@@ -54,10 +54,12 @@ pub struct TpInputs<'a> {
 }
 
 /// The roles of the files (`samples/1`, `mzlab_core::samples::per_tp`): gate 1 reads them instead of guessing from the minutes. The infusion is
-/// never a reference nor a treated file; standards, QC and files without a time take no part.
+/// never a reference nor a treated file; standards and QC take no part, and a sample without a time takes part only when no sample has one (`untimed`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TpRoles {
     pub treated: Vec<usize>,
+    /// No sample has a time (a series by voltage, pH or dose): all are treated files for gate 1, and nothing that reads the times runs on them.
+    pub untimed: bool,
     pub t0: Vec<usize>,
     pub blank: Vec<usize>,
     pub dark: Vec<usize>,
@@ -76,10 +78,12 @@ pub struct TpRoles {
 impl TpRoles {
     pub fn of(cs: &[mzlab_core::samples::Sample]) -> TpRoles {
         let p = mzlab_core::samples::per_tp(cs);
+        let untimed = p.treated.is_empty() && !p.untimed.is_empty();
         TpRoles {
+            untimed,
             blank_kinds: p.blank.iter().map(|&i| cs[i].blank_kind.clone().unwrap_or_default()).collect(),
             minutes: p.minutes.iter().map(|m| m.unwrap_or(f64::NAN)).collect(),
-            treated: p.treated,
+            treated: if untimed { p.untimed } else { p.treated },
             t0: p.t0,
             blank: p.blank,
             dark: p.dark,
@@ -87,6 +91,17 @@ impl TpRoles {
             conditions: groups::treated_by_condition(cs),
             notes: Vec::new(),
         }
+    }
+
+    /// Whether gate 1 can be read: it needs a treated file and one to compare it with. The error names the role that is missing.
+    pub fn check(&self) -> Result<()> {
+        if self.treated.is_empty() {
+            return Err(Error::new("err.flow.link.noTreated"));
+        }
+        if self.t0.is_empty() && self.blank.is_empty() && self.dark.is_empty() {
+            return Err(Error::new("err.flow.link.noControl"));
+        }
+        Ok(())
     }
 
     /// The roles of the files from a `samples/1` document (`error.badSamples` when it is not one).

@@ -202,7 +202,7 @@ function syncT(p) {
 }
 function toggleTl(p) {
   p.tl = !p.tl; AZIONI.refresh({ view: p.type, p });
-  if (p.tl) { const o = tabPanels().find(q => q !== p && q.tl && q.type !== "spec" && q.type !== "map"); if (o) { p.zoom = o.zoom ? [...o.zoom] : null; p._zs = JSON.stringify(p.zoom || null); draw(p); } }
+  if (p.tl) { const o = tabPanels().find(q => q !== p && q.tl && q.type !== "spec" && q.type !== "map"); if (o) { p.zoom = o.zoom ? [...o.zoom] : null; p._zs = JSON.stringify(p.zoom || null); takeDelay(p); if (window.DISP && DISP.pdaHere(p)) ctl(p); draw(p); } }
   uiSave();
 }
 

@@ -328,7 +328,7 @@ pub fn fields(
     raw: &RawFileReader,
     trailer: Vec<Field>,
     tune: &[opentfraw::generic_data::GenericRecord],
-    traces: &[opentfraw::AnalogTrace],
+    (traces, devices): (&[opentfraw::AnalogTrace], &[opentfraw::DeviceLog]),
     pairs: &[super::script::Pair],
     xml: &[Item],
     ident: &Ident,
@@ -340,7 +340,11 @@ pub fn fields(
     all.extend(trailer);
     all.extend(tune::fields(tune));
     if let Some(log) = &raw.status_log {
-        all.extend(status::fields(log));
+        all.extend(status::fields(log, status::MS));
+    }
+    for d in devices {
+        let from = format!("thermo-raw:DeviceLog/{}", d.controller);
+        all.extend(status::fields(&d.log, &from));
     }
     for (t, k, v, u) in pairs {
         let from = t.map_or("thermo-raw:InstrumentMethod/Script".to_string(), |t| {
