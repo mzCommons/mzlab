@@ -1,16 +1,18 @@
-//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra) the ones of `analysis.baf` and `analysis.yep` and the one of the flex samples against the mutations of the shared bench of `mzlab-core`: no panic, hang or
+//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra), the ones of `analysis.baf` and `analysis.yep`, the one of the flex samples and the one of `.uimf` files (the same SQLite reader) against the mutations of the shared bench of `mzlab-core`: no panic, hang or
 //! allocation out of proportion to the folder, and every error a key of the catalogue whose text does not show the reader's raw detail (it stays after the key
 //! for scripts). Synthetic folders only.
 #![cfg(all(
     feature = "bruker",
     feature = "brukerbaf",
     feature = "brukerflex",
-    feature = "brukeryep"
+    feature = "brukeryep",
+    feature = "uimf"
 ))]
 
 mod common_baf;
 mod common_flex;
 mod common_sqlite;
+mod common_uimf;
 mod common_yep;
 #[path = "../../mzlab-core/tests/robustness/mod.rs"]
 mod robustness;
@@ -117,6 +119,18 @@ fn hunt(name: &str, seed: &Members) {
     }
     eprintln!("{name}: keys met {met:?}");
     verify(name, cases, &failures);
+}
+
+#[test]
+fn uimf_runs_in_both_layouts() {
+    for old in [false, true] {
+        let mut run = common_uimf::run();
+        run.old = old;
+        // long enough for the pages its scan overflows to, short enough for the bench
+        run.scans[2].points.truncate(1200);
+        let seed = vec![("x.uimf".to_string(), common_uimf::file(&run))];
+        hunt(if old { "uimf columns" } else { "uimf rows" }, &seed);
+    }
 }
 
 fn tdf_seed() -> Members {

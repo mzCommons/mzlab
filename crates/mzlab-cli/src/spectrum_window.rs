@@ -115,8 +115,11 @@ pub(super) fn document(
     o.raw(",\"it\":").floats(&nums("y"));
     let prec = prec.first().copied().filter(|_| level > 1);
     o.raw(",\"prec\":").opt(prec);
-    o.raw(",\"rt\":")
-        .num((round(first.1.rt, 4) + round(last.1.rt, 4)) / 2.0);
+    o.raw(",\"rt\":").num(
+        s.routes
+            .idx
+            .stated((round(first.1.rt, 4) + round(last.1.rt, 4)) / 2.0),
+    );
     let (a, b) = (first.1.number(first.0), last.1.number(last.0));
     let range = if a == b {
         a.to_string()

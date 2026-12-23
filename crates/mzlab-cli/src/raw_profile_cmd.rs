@@ -1,6 +1,6 @@
 //! `mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height]` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how a mass
 //! changes with time in each series. The rows are those of `raw xic` (its `gather`, never measured again); the order, the series and the shape
-//! class come from `mzlab_core::rawprofile::profile`, the function the app (op `rawprofile`) and the lazy `.wasm` `rawprofile` call.
+//! class come from `mzlab_core::rawprofile::profile`, the function the app (op `rawprofile`) and the lazy `.wasm` `raw` call.
 
 use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Out};

@@ -103,7 +103,8 @@ def _r_ms2tr(app, q):      # precursor > fragment pairs of the MS2 scans (the MS
 def _r_qaqc(app, q):      # QA/QC measures of one ion over the series (standards, blanks, mass accuracy, sample / blank): numbers only
     return _json(app.qaqc_ion([int(x) for x in q["k"].split(",") if x], [x for x in q.get("roles", "").split(",")],
                               float(q["mz"]), float(q["rt"]), float(q.get("win", 0.5)), float(q.get("tol", 0.5)), q.get("unit", "da"),
-                              int(q.get("level", 1)), float(q.get("thr", 3)), q.get("ratio") == "1"))
+                              int(q.get("level", 1)), float(q.get("thr", 3)), q.get("ratio") == "1",
+                              [[float(v) for v in x.split(",")] if x else None for x in q["lines"].split(";")] if "lines" in q else None))   # `lines`: only of the reference
 
 
 @_get("/api/filters")

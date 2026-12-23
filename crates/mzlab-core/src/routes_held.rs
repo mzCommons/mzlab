@@ -1,4 +1,4 @@
-//! One `Routes` kept open between the calls of a lazy `.wasm` of the site (`mzlab-raw*-wasm`, `mzlab-specpeak-wasm`): each request used to open the `.mzidx`
+//! One `Routes` kept open between the calls of the lazy `.wasm` `raw` of the site (`mzlab-raw-wasm`): each request used to open the `.mzidx`
 //! again, and parsing its scan table was most of a request on a DDA file (RAW-SIDECAR-INDEX). The app and the CLI hold their index already.
 //! The page names the index by what changes when it is rebuilt (name, size, build stamp); a module keeps at most one.
 

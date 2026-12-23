@@ -51,6 +51,8 @@ try:
             rows = pg.evaluate("QAQC.results.ions[0].r.rows.map(x=>x&&[x.rt,x.area])")
             assert abs(rows[1][0] - 14.3) < 0.1 and rows[1][1] > 1e5 and (rows[0] is None or rows[0][1] < 0.01 * rows[1][1]), rows        # the blank (first by name) has only noise
             assert pg.evaluate("QAQC.results.ions[0].r.mass_accuracy") is None
+            assert pg.evaluate("QAQC.results.ions[0].r.rows.slice(1).every(x => x.limits === 'peak' && x.line[2] - x.line[0] < 0.8)"), "the area is that of the peak, not of the window of 1 min"
+            assert ("*" in pg.inner_text("#qq-res table")) == pg.evaluate("QAQC.results.ions[0].r.rows.some(x => x && x.limits === 'window')"), "a star says where the whole window was measured"
             assert pg.locator("#qq-res svg.qq-chart").count() == 2
         step("LR: RT, area and relative area of a standard along the series; the blank empty; two charts", lr_std)
         def lr_ratio():

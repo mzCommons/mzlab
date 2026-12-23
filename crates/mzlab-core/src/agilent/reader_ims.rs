@@ -1,0 +1,85 @@
+//! The ion-mobility part of the Agilent reader: the files of the frames, taken from the folder for `ims.rs`.
+
+use super::super::ims::{self, Ims};
+use super::*;
+use crate::readers::{Losses, AGILENT_DAMAGED};
+
+/// The frames of the run.
+pub(super) const FRAMES: &str = "AcqData/IMSFrame.bin";
+pub(super) const FRAMES_XSD: &str = "AcqData/IMSFrame.xsd";
+pub(super) const FRAME_METHODS: &str = "AcqData/IMSFrameMeth.xml";
+
+fn lack(name: &str) -> Error {
+    Error::new("err.file.agilent").with("detail", format!("{name} is missing"))
+}
+
+/// `MSScan.bin` of an ion-mobility run with its size, taken out of the folder: it holds a record for every drift bin and is not read whole.
+pub(super) fn take_ims(fs: &mut FileSet) -> Option<(Box<dyn ReadAt>, u64)> {
+    let x = find(fs, XSD).filter(|&x| fs.members[x].dim <= 1 << 20)?;
+    let xsd = fs.testa(x, fs.members[x].dim as usize);
+    let m = find(fs, SCAN).filter(|_| ims::is_ims(&xsd))?;
+    let m = &mut fs.members[m];
+    let len = std::mem::take(&mut m.dim);
+    Some((
+        std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new())),
+        len,
+    ))
+}
+
+/// The run of the frames in `scan` (`take_ims`), with the small files of the folder that `get` has.
+pub(super) fn open_run<'a>(
+    name: &str,
+    scan: (Box<dyn ReadAt>, u64),
+    fs: &FileSet,
+    get: impl Fn(&str) -> Option<&'a [u8]>,
+    files: &Files,
+) -> Result<(AgilentD, Ims)> {
+    find(fs, PROFILE).ok_or_else(|| lack(PROFILE))?;
+    let need = |n: &str| get(n).ok_or_else(|| lack(n));
+    let own = ims::FrameFiles {
+        xsd: need(XSD)?,
+        frames: need(FRAMES)?,
+        frames_xsd: need(FRAMES_XSD)?,
+        methods: need(FRAME_METHODS)?,
+    };
+    Ims::open(name, scan, &own, files, files.ms_profile_len)
+}
+
+/// Names `MSPeak.bin` as not decoded: the peaks the maker's program found over the whole run.
+pub(super) fn note_peaks(d: &mut AgilentD, fs: &FileSet) {
+    let bytes = find(fs, PEAK).map_or(0, |i| fs.members[i].dim);
+    if bytes > 0 {
+        d.metadata.push(super::super::meta::Item {
+            origin: PEAK.into(),
+            name: "undecoded bytes".into(),
+            value: bytes.to_string(),
+        });
+    }
+}
+
+/// The points of frame `i` with their drift time. A frame whose bins do not decode is written as its sum `s` and counted (`losses`).
+#[cfg(feature = "mobility")]
+pub(super) fn frame(
+    ims: &mut Ims,
+    d: &AgilentD,
+    i: usize,
+    data: &mut dyn ReadAt,
+    s: &Spectrum,
+) -> Option<crate::mzmlwrite::Frame> {
+    ims.frame(d, i, data).unwrap_or_else(|_| {
+        // one without its sum is already counted among the damaged spectra
+        if !s.mz.is_empty() {
+            ims.flat.insert(i);
+        }
+        None
+    })
+}
+
+/// `l` with the frames that lost their drift times.
+pub(super) fn losses(ims: &Option<Ims>, l: Losses) -> Losses {
+    let flat = ims.as_ref().map_or(0, |i| i.flat.len());
+    if flat == 0 {
+        return l;
+    }
+    Losses::of(l.declared, l.read.saturating_sub(flat), AGILENT_DAMAGED)
+}

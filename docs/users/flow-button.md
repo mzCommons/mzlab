@@ -1,6 +1,6 @@
 # Run Flow
 
-Open files in Data. Check the files to include in the Data table. With no file open, **Try example files** on the Flow page opens the list of the examples. A hidden trace stays in the batch if its file is checked.
+Open files in Data or on the Flow page. With no file open, **Try example files** on the Flow page opens the list of the examples. A hidden trace stays in the batch if its file is checked.
 
 The page shows the run as five steps: Files, Find signals, Align, Identify and Export. Select a step to see its settings below. Each step also says what it will do.
 
@@ -18,8 +18,9 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
-   Open **Export** to save the batch report and the outputs before you select New run. **Save the table (csv.csv)** gives the table for a spreadsheet. The files that each step wrote are under **Files of the single steps**. **Save g1 as mzTab-M** gives the table of a group in the open format mzTab-M 2.0, with the areas and without the names. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
-   After a search for products the table has a TP column: the molecule, its products, signals also in the controls and signals not explained. The TP filter shows the products only.
+   Open **Export** to save the batch report and the outputs before you select New run. **Save the table (CSV)** gives the table for a spreadsheet. The files that each step wrote are under **Files of the single steps**. **Save g1 as mzTab-M** gives the table of a group in the open format mzTab-M 2.0, with the areas and without the names. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
+   **Trend** is a small curve of the areas over the time of the samples, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
+   After a search for products a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained. The TP filter shows the products only.
    **With a name** shows only the signals that Flow could name.
    Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
 
