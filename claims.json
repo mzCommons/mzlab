@@ -60,23 +60,6 @@
     ],
     "seen": 1798064079
   },
-  "FILELIST-ON2": {
-    "branch": "claude/filelist-on2-7661",
-    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
-    "created": 1798063439,
-    "expires": 1798077839,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/open-now.js",
-      "tests_e2e/e2e_filelist_scale.py",
-      "tests_e2e/e2e_press_redraw.py"
-    ],
-    "seen": 1798063439
-  },
   "FLOW-NO-SPACE-RETRY": {
     "branch": "claude/flow-no-space-retry",
     "checkout": "779c2dff4b76402bb628ddb3a1efbafe",
