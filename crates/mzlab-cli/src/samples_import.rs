@@ -74,8 +74,8 @@ fn files(paths: &[String]) -> Result<Vec<(String, String)>, Outcome> {
             let name = q
                 .file_name()
                 .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-            let sha = if q.is_file() {
-                crate::flow_hash::file_sha256(q)
+            let sha = if q.is_file() || crate::flow_set::is_set_folder(q) {
+                crate::flow_set::digest_for(q, false)
                     .map(|(_, s)| s)
                     .map_err(|e| Outcome::fail(&format!("{}: {e}", q.display())))?
             } else {

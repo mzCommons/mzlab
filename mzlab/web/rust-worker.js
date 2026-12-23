@@ -51,9 +51,25 @@ async function tilesSave(/** @type {{ slot: number, level: number, name: string 
   try {
     const bytes = engine.tiles_export(t.slot, t.level);
     if (!bytes.length) return;
-    const h = await (await tilesDir()).getFileHandle(tilesFile(t.name, t.level), { create: true }), ah = await h.createSyncAccessHandle();
-    try { ah.truncate(0); if (ah.write(bytes, { at: 0 }) < bytes.length) { ah.close(); await (await tilesDir()).removeEntry(tilesFile(t.name, t.level)); return; } ah.flush(); } finally { try { ah.close(); } catch (_) { /* closed */ } }
-  } catch (_) { /* no OPFS or no room: the pyramid is built again next time */ }
+    const dir = await tilesDir(), name = tilesFile(t.name, t.level);
+    const h = await dir.getFileHandle(name, { create: true }), ah = await h.createSyncAccessHandle();
+    let at = 0, complete = false;
+    try {
+      ah.truncate(0);
+      at = ARCH.writeFull(ah, bytes, 0);
+      ah.flush();
+      complete = at === bytes.length && ah.getSize() === bytes.length;
+    } catch (e) {
+      if (/** @type {Lanciato} */ (e).name !== "QuotaExceededError") throw e;
+    } finally {
+      try { ah.close(); } catch (_) { complete = false; }
+      if (!complete) await dir.removeEntry(name).catch(() => {});
+    }
+    if (!complete) {
+      const err = JSON.parse(await ARCH.quotaError(bytes.length, at));
+      postMessage({ op: "notice", key: err.error_key, params: err.params });
+    }
+  } catch (_) { /* no OPFS: keep the map in memory */ }
 }
 async function mapOp(/** @type {any} */ m) {                                                // the map routes of the session; maptiles loads its saved pyramid first and saves a new one after
   const tl = m.path === "/api/maptiles" ? await tilesEnsure(m.query) : null;

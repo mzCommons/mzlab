@@ -161,6 +161,30 @@ fn a_neighbour_in_the_window_gets_no_spectrum() {
     assert!(!other.get("mz").unwrap().arr().is_empty(), "still shown");
 }
 
+/// The survey scans of `ix` as a time-of-flight analyzer took them.
+fn tof(mut ix: Index<Vec<u8>>) -> Index<Vec<u8>> {
+    for s in std::sync::Arc::make_mut(&mut ix.scans) {
+        s.an = Some("TOFMS".into());
+    }
+    ix
+}
+
+#[test]
+fn a_time_of_flight_pick_that_is_off_is_still_the_ion_of_the_row() {
+    let off = ION - 0.012;
+    let scans = [(5.0, off, around(off, 0.8), 110.0, 1e5)];
+    let t = table(&[ION, NEAR[1]], 1);
+    let got = |f: Files| run(&t, f, false).0;
+    assert_eq!(
+        got(&|_| tof(file("a", true, &scans))),
+        [Some(110.0), Some(110.0)]
+    );
+    assert_eq!(got(&|_| file("a", true, &scans)), [None, None]);
+    // a pick that agrees comes before one that is only close
+    let both = [scans[0], (5.02, ION, around(ION, 0.8), 120.0, 1e4)];
+    assert_eq!(got(&|_| tof(file("a", true, &both)))[0], Some(120.0));
+}
+
 #[test]
 fn of_two_ions_in_one_window_each_takes_its_own_scan() {
     let b = NEAR[2];

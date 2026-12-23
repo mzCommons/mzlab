@@ -67,3 +67,16 @@ def test_an_ida_sample_keeps_every_scan_in_the_engine_and_the_app(work):
     eng, app = indexes(work, "ida")
     assert sum(s["n_scans"] for s in parts(eng)[1]["sections"]) == 9
     assert parts(eng) == parts(app)
+
+
+def test_the_first_spectrum_leaves_before_the_pass_and_the_index_is_the_same(work, monkeypatch):
+    """The page asks how far the index is (`step`): the scan at the top of the TIC is sent before a scan is counted, once, and the index holds the same bytes."""
+    plain, _ = indexes(work, "totale")
+    before, told = plain.read_bytes(), work / "steps.json"
+    monkeypatch.setenv("MZIDX_STEPS", str(told))
+    asked, _ = indexes(work, "totale")
+    assert asked.read_bytes() == before
+    steps, top = json.loads(told.read_text()), tic(asked)
+    shown = [i for i, s in enumerate(steps) if s[3]]
+    assert len(shown) == 1 and all(s[0] == 0 for s in steps[:shown[0] + 1]), steps
+    assert steps[-1][0] == len(top), steps

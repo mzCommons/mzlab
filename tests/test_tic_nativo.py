@@ -66,3 +66,33 @@ def test_the_tic_its_apex_and_a_click_come_from_the_worker_that_keeps_the_raw_op
     assert (out["apex"], out["warm"], out["long"]) == ([5], [9], [7])
     assert out["cancelled"] == ["warm\0a"]
     assert out["gone"] is None
+
+
+LATER = r"""
+import { createTicNativo } from "%s";
+const jobs = [], cancelled = [], asked = []; let stop = null;
+const build = async job => {
+  jobs.push(job.name.replace("\0", "~") + " " + job.msg.op + (job.side ? ":side" : ""));
+  job.msg.port.onmessage = ev => { asked.push(ev.data.rt ?? ev.data.k); job.msg.port.postMessage({ id: ev.data.id, buf: new Uint8Array([9]).buffer }); };
+  return new Promise(r => { stop = r; });
+};
+const t = createTicNativo(() => ({ build, cancel: n => { cancelled.push(n); if (stop) stop({ ok: false, reason: "cancelled" }); } }), () => {});
+const one = async q => { const b = await t.scan("d", q); return b ? [...new Uint8Array(b)] : null; }, out = {};
+t.start({ id: 1, name: "d", nat: { c: 0, members: [{ name: "d.wiff", blob: new Blob([]) }, { name: "d.wiff.scan", blob: new Blob([]) }] } });
+out.noTic = await one({ rt: 2 });
+t.tell("d", 1, { frac: 0.1, phase: "scans", early_tic: { rt: [1, 2, 3], tic: [5, 9, 9] } }); t.tell("d", 1, { frac: 0.2, phase: "scans" });
+out.apex = await one({ rt: 2 }); out.child = await one({ parent: 1 }); out.before = jobs.length;
+out.click = await one({ rt: 3 }); out.again = await one({ rt: 1 });
+t.drop("d"); out.gone = await one({ rt: 3 });
+console.log(JSON.stringify({ ...out, jobs, asked, cancelled }));
+"""
+
+
+def test_another_maker_opens_a_second_reader_at_the_first_click_only_and_it_goes_with_the_sample(tmp_path):
+    r = subprocess.run(["node", "--input-type=module", "-e", LATER % (ROOT / "mzlab" / "web" / "tic-nativo.js").as_uri()], capture_output=True, text=True, check=False, timeout=60)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = json.loads(r.stdout)
+    # the scan at the apex is on its way from the builder and an MS2 comes with the index: neither opens the file again
+    assert (out["noTic"], out["apex"], out["child"], out["before"]) == (None, None, None, 0)
+    assert (out["click"], out["again"], out["gone"]) == ([9], [9], None)
+    assert out["jobs"] == ["warm~d scans:side"] and out["asked"] == [3, 1] and out["cancelled"] == ["warm\0d"]

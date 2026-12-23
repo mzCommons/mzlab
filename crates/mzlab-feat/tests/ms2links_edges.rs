@@ -14,8 +14,8 @@ use mzlab_feat::table::{Aligned, RowQ, CELL_DETECTED};
 
 const MZ: f64 = 300.1;
 
-/// A survey scan at 1 min and an MS2 of `MZ` at each time (scans 2, 3, ...).
-fn index(times: &[f64]) -> Vec<u8> {
+/// A survey scan at 1 min and an MS2 of `pick` at each time (scans 2, 3, ...).
+fn index(filter: &str, pick: f64, times: &[f64]) -> Vec<u8> {
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     w.open_spectra(times.len() + 1).unwrap();
     for (k, rt) in std::iter::once(&1.0).chain(times).enumerate() {
@@ -25,7 +25,8 @@ fn index(times: &[f64]) -> Vec<u8> {
             level: if k == 0 { 1 } else { 2 },
             rt: *rt,
             polarity: 1,
-            precursor: (k > 0).then_some(MZ),
+            filter: filter.into(),
+            precursor: (k > 0).then_some(pick),
             mz: vec![150.0, MZ],
             intensity: vec![1e5, 1e6],
             ..Default::default()
@@ -68,18 +69,27 @@ fn links(
     rows: &[(f64, f64, f32, f32)],
     decisions: Option<&str>,
 ) -> Vec<(i64, Vec<i64>)> {
-    let bytes = index(times);
+    links_of(index("", MZ, times), rows, decisions, "{}").0
+}
+
+/// `links` of an index with the parameters `params`, and the window of the file with its unit.
+fn links_of(
+    bytes: Vec<u8>,
+    rows: &[(f64, f64, f32, f32)],
+    decisions: Option<&str>,
+    params: &str,
+) -> (Vec<(i64, Vec<i64>)>, String) {
     let size = bytes.len() as u64;
     let mut open =
         |_: usize| -> Result<(Box<dyn ReadAt>, u64)> { Ok((Box::new(bytes.clone()), size)) };
     let names = ["dda.mzML".to_string()];
-    let empty = parse(b"{}").unwrap();
+    let params = parse(params.as_bytes()).unwrap();
     let text = link_text(
         &names,
         &mut open,
         &table(rows),
         decisions.map(str::as_bytes),
-        &empty,
+        &params,
     )
     .unwrap();
     let v = parse(text.as_bytes()).unwrap();
@@ -88,7 +98,29 @@ fn links(
         let scans = l.get("scans").unwrap().arr().iter().map(int).collect();
         (int(l.get("row").unwrap()), scans)
     };
-    v.get("links").unwrap().arr().iter().map(of).collect()
+    let f = &v.get("files").unwrap().arr()[0];
+    let window = format!(
+        "{} {}",
+        f.get("tol").unwrap().f64().unwrap(),
+        f.get("tol_unit").unwrap().str().unwrap()
+    );
+    (
+        v.get("links").unwrap().arr().iter().map(of).collect(),
+        window,
+    )
+}
+
+/// A time-of-flight instrument writes the ion it picked before the last calibration.
+#[test]
+fn a_time_of_flight_file_links_a_pick_that_is_off() {
+    let rows = [(MZ, 5.0, 4.9, 5.1), (MZ + 0.05, 5.0, 4.9, 5.1)];
+    let run = |filter: &str, params: &str| {
+        links_of(index(filter, MZ - 0.012, &[5.0]), &rows, None, params)
+    };
+    let tof = "TOFMS + p ESI Full ms";
+    assert_eq!(run(tof, "{}"), (vec![(1, vec![2])], "0.02 Da".into()));
+    assert_eq!(run(tof, r#"{"tol_ppm":10}"#), (vec![], "10 ppm".into()));
+    assert_eq!(run("FTMS + p ESI Full ms", "{}"), (vec![], "6 ppm".into()));
 }
 
 #[test]

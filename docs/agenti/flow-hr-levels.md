@@ -1,6 +1,6 @@
 # Levels and m/z tolerances of a high-resolution Flow run
 
-The steps `features.detect`, `features.align` and `features.gapfill` of a plan take from the files every value the plan leaves out. A written value wins. Outside Flow (`mzlab-cli features`, the panel of the site) the constants of an Orbitrap stay.
+The steps `features.detect`, `features.align` and `features.gapfill` of a plan take from the files every value the plan leaves out. A written value wins. Outside Flow (`mzlab-cli features`, the panel of the site) the constants of an Orbitrap stay; a file whose own minimum height is 10 times lower or more gets the notice `warn.features.levelsHigh` with its numbers (#7367).
 
 | Value | From | Bounds |
 |---|---|---|

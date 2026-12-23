@@ -63,10 +63,10 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, XICs, MS1, MS2.
+Row, ions by mass, XICs, MS1, MS2.
 
 ```
-mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -76,6 +76,8 @@ mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
+| `--mz` | string | m/z |
+| `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
 | `--traces` | bool | JSON |
@@ -235,6 +237,33 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 Output: JSON, schema `attrib/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `table spectra`
+
+MS2 for GNPS2, SIRIUS.
+
+```
+mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--index` | path | .mzidx folder |
+| `--format` | mgf\|unit\|sirius | format |
+| `--samples` | path | samples/1 file |
+| `--set` | set | NAME=VALUE |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `table-spectra/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table attrib`](#table-attrib), `spectrum export`, [`table row`](#table-row).
 
 ## `table long`
 
