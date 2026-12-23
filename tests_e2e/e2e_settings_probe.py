@@ -11,6 +11,8 @@ WORK_STATE = {
     "#kmd-unit": "field of the Kendrick form: kept when the calculation runs (kmd.js save)",
     "#pfas-ion": "field of the PFAS form: kept when the calculation runs (pfas.js save)",
     " · Type": "the role of one file (sample, blank, standard): the work of this session on that file, kept with the session list",
+    "Type of file ": "the same role in the QA/QC panel (samples.js): it belongs to the sample table of this session, like \" · Type\"",
+    "#qq-kind": "field of the QA/QC form that adds a control ion: read when the ion is added, then the form is reset, like its name and time fields",
     " · Concentration unit": "the unit of one file's concentration: the work of this session on that file",
 }
 CASES = [("LR", "FullScan-10min", "full"), ("HR", "HRMS-10min", "hr")]
