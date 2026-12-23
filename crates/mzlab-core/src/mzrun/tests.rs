@@ -258,7 +258,7 @@ fn a_preset_at_msn_graph_1_applies_as_2_with_migrated_changes() {
 #[test]
 fn a_preset_with_nothing_to_migrate_keeps_its_content() {
     // the example preset at the current version of its step (it is saved at features.detect@1, which migrates)
-    let current = PRESET.replace("features.detect@1", "features.detect@2");
+    let current = PRESET.replace("features.detect@1", "features.detect@3");
     let text = migrate(current.as_bytes()).unwrap();
     assert_eq!(
         text,

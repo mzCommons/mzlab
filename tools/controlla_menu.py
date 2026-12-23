@@ -41,7 +41,7 @@ MENU_ARTICLE_OK = {
     "draw.quick.label": "label of an input field, a sentence",
     "draw.sub.ev.label": "describes what the evidence shows, not a command",
     "draw.sub.source.cat": "name of a source in a dialog, not a command",
-    "flow.card.pil.slotChoose": "quotes the step name «Three pillars of the link»",
+    "flow.card.pil.slotChoose": "quotes the step name «Pillars of the link»",
 }
 # Flow buttons: the helpers that draw one (every literal argument is a label or an accessible name), `el("button", …)` and names set later
 FLOW_BUTTON_RE = re.compile(r"""((?<![\w.$])(?:F\.btn|btn|act|tb|(?:F\.)?el(?=\(\s*["']button["']))|\.setAttribute(?=\(\s*["']aria-label["']))\(""")

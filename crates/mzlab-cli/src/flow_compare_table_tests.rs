@@ -151,7 +151,7 @@ fn run_dir_job(dir: &std::path::Path, da: std::path::PathBuf, db: std::path::Pat
             algorithm: None,
             preset: None,
             params: vec![
-                ("step".into(), Value::Str("features.detect@2".into())),
+                ("step".into(), Value::Str("features.detect@3".into())),
                 ("labels".into(), Value::Str("A,B".into())),
             ],
             noresult: Vec::new(),
@@ -324,7 +324,7 @@ fn empty_and_mismatched_table_or_peaks_inputs() {
     let pgb: &[(&str, &[u8])] = &[("", &p1), ("", &p2)];
     let vp = parse(
         crate::flow_compare::compare_groups(
-            "features.detect@2",
+            "features.detect@3",
             &["A", "B"],
             &[pga, pgb],
             crate::flow_compare::Tol::default(),
@@ -368,8 +368,8 @@ fn meta_compare_runs_features_detect_and_align_end_to_end() {
     }
     let flow = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"raw"},{"name":"b.mzML","type":"raw"}],"steps":[
         {"id":"idx","step":"index.mzidx@1","in":{"source":["file:a.mzML","file:b.mzML"]}},
-        {"id":"cmp_det","step":"meta.compare@1","in":{"index":["idx.index"]},"params":{"step":"features.detect@2","variants":[{"algorithm":"masstrace","params":{"min_height":50000}},{"label":"hi","algorithm":"masstrace","params":{"min_height":200000}}]}},
-        {"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+        {"id":"cmp_det","step":"meta.compare@1","in":{"index":["idx.index"]},"params":{"step":"features.detect@3","variants":[{"algorithm":"masstrace","params":{"min_height":50000}},{"label":"hi","algorithm":"masstrace","params":{"min_height":200000}}]}},
+        {"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
         {"id":"cmp_aln","step":"meta.compare@1","in":{"peaks":["det.peaks"]},"params":{"step":"features.align@1","mz_tolerance_ppm":5,"rt_tolerance_min":0.2,"variants":[{"algorithm":"groups"},{"algorithm":"join"}]}}
     ]}"#;
     crate::flow::run_plan(flow.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();

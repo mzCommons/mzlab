@@ -108,7 +108,7 @@ try:
             # the Flow page keeps the same edits as `--set` lines: a number is a line, an empty field takes the line away
             lines = pg.evaluate("""async value => {
               await TPLAZY.load("flow-button.js", "flow-button-steps.js");
-              const step = FLOW.current.reg.steps.find(s => s.id === "features.detect"), sets = new Map(), out = [], bare = { id: "det", step: "features.detect@2" };
+              const step = FLOW.current.reg.steps.find(s => s.id === "features.detect"), sets = new Map(), out = [], bare = { id: "det", step: "features.detect@3" };
               for (const [was, now] of [[bare, { ...bare, params: { floor: value } }], [{ ...bare, params: { floor: value } }, bare]]) { QTOOLS.guided.steps.record(FLOW, step, was, now, sets); out.push([...sets].join()); }
               return out; }""", 20000)
             assert lines == ["det.floor,20000", ""], lines

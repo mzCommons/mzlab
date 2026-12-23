@@ -13,7 +13,7 @@ use crate::tests::layered_table;
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"n0.mzML","type":"raw"},{"name":"n1.mzML","type":"raw"},{"name":"n2.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:n0.mzML","file:n1.mzML","file:n2.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
 

@@ -83,7 +83,7 @@ fn plan(tail: &str) -> String {
     format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}},{{"name":"parent.json","type":"structure"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}{levels}}},
+        {{"id":"det","step":"features.detect@3","in":{{"index":["idx.index"]}}{levels}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
         {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}},"params":{{"floor":3000}}}}{tail}]}}"#,
         raw.join(","),

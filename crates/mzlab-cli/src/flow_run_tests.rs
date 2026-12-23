@@ -10,7 +10,7 @@ use crate::tests::{layered_table, mzml, page_table};
 
 const BASE: &str = r#"{"format":"mzflow/2","inputs":[{"name":"s_t000.mzML","type":"raw"},{"name":"s_t010.mzML","type":"raw"},{"name":"s_t030.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:s_t000.mzML","file:s_t010.mzML","file:s_t030.mzML"]}},
-{"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
 
@@ -271,7 +271,7 @@ fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
     let text = String::from_utf8(o.stdout).unwrap();
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(
-        text.contains("[2/4] features.detect@2 (det)") && text.contains("s_t030.mzML"),
+        text.contains("[2/4] features.detect@3 (det)") && text.contains("s_t030.mzML"),
         "{text}"
     );
     assert!(!dry.exists());

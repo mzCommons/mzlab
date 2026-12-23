@@ -56,6 +56,7 @@
               "unit": {"type": "string"},
               "algorithm": {"type": "string"},
               "area_from": {"type": "string"},
+              "area_base": {"type": "string", "enum": ["foot", "zero"]},
               "bounds": {"type": "string"},
               "states": {"type": "array", "items": {"type": "string"}}
             }

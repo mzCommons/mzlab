@@ -145,6 +145,7 @@ pub mod params_bands;
 pub mod params_drift;
 pub mod params_height;
 pub mod params_unit;
+pub(crate) mod peak_base;
 #[cfg(feature = "chem")]
 pub mod parent;
 pub mod parent_formula;

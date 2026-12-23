@@ -82,7 +82,7 @@ pub(crate) fn profile_mzml(seed: u64, noise: f64, weak: f64) -> Vec<u8> {
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"p0.mzML","type":"raw"},{"name":"p1.mzML","type":"raw"},{"name":"p2.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:p0.mzML","file:p1.mzML","file:p2.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
 

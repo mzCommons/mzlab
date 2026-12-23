@@ -45,6 +45,18 @@ fn set_trace_choice(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()
     Ok(())
 }
 
+/// `area_base` of `features.detect`: `foot`, from the base of each peak; `zero`, down to zero. The detected rows and the filled cells take the same.
+fn set_area_base(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
+    let foot = match v.str() {
+        Some("foot") => true,
+        Some("zero") => false,
+        _ => return Err(bad(step, k, v)),
+    };
+    r.steps.quality.area_foot = foot;
+    r.fill.foot = foot;
+    Ok(())
+}
+
 fn area_from(q: &crate::quality::QParams) -> &'static str {
     match (q.area_window, q.area_xic) {
         (_, true) => "xic",
@@ -317,6 +329,7 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.detect", "long_trace") => r.detect.long_trace = num()? as u32,
         ("features.detect", "merge_overlap") => r.detect.merge_overlap = num()?,
         ("features.detect", "area_from" | "stitch") => set_trace_choice(r, step, k, v)?,
+        ("features.detect", "area_base") => set_area_base(r, step, k, v)?,
         ("features.detect", "min_width" | "min_snr" | "min_sigma") => {
             set_gate(&mut r.detect, k, num()?)
         }
@@ -468,6 +481,10 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
                 ("long_trace", n(f64::from(r.detect.long_trace))),
                 ("merge_overlap", n(r.detect.merge_overlap)),
                 ("area_from", Value::Str(area_from(&r.steps.quality).into())),
+                (
+                    "area_base",
+                    choice(r.steps.quality.area_foot, "foot", "zero"),
+                ),
                 ("stitch", choice(r.detect.stitch_wide, "wide", "strict")),
                 ("min_width", n(r.detect.min_width)),
                 ("min_snr", n(r.detect.min_snr)),

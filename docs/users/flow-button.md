@@ -47,7 +47,7 @@ Files are chosen on the page. A file that the custom plan does not read is left 
 
 The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. Unit-resolution files give proposals only, saved as a file of their own.
 
-The table shows the largest area of each signal among the files. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+The table shows the largest area of each signal among the files. An area is the peak alone: the background beside it is taken out, in measured and in filled values. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
 
 ## Optional reports
 
