@@ -155,24 +155,6 @@
     ],
     "seen": 1798035451
   },
-  "THERMO-TRACE-TIMES": {
-    "branch": "claude/thermo-traces-no-scans-1798030250",
-    "checkout": "4c6d080aae3745d7b26e7d37f647c3a4",
-    "created": 1798034759,
-    "expires": 1798041959,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "crates/mzlab-lettori/tests/thermo_analog_times.rs",
-      "crates/mzlab-lettori/tests/thermo_data.rs",
-      "docs/agenti/readers-thermo-precursors.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/reader/pda.rs"
-    ],
-    "seen": 1798034759
-  },
   "WIFF-PUBLIC-GAPS": {
     "branch": "claude/sciex-public-files-1798030556",
     "checkout": "ee13d82a6fd74d7488e018cf9fc192b7",
