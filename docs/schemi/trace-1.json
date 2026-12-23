@@ -60,7 +60,7 @@
       "items": {
         "type": "number"
       },
-      "description": "Only with `trace xic --ions` and a factor: the trace in ions, one number per point of `points` (the same --rt window). With the factor of evidence.ion_scale: ions = round(round(cps, 1) x ions_per_cps, 3). A CSV gets the column `ions` (a list of ions: `ions:<mz>` after each `xic:<mz>`)."
+      "description": "Only with `trace xic --ions` and a factor: the trace in ions, one number per point of `points` (the same --rt window). With the factor of evidence.ion_scale (of each scan when it has `fill_ref_ms`): ions = round(round(cps, 1) x ions_per_cps, 3). A CSV gets the column `ions` (a list of ions: `ions:<mz>` after each `xic:<mz>`)."
     },
     "evidence": {
       "type": "object",

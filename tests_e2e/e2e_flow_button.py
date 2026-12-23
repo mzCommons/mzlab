@@ -39,7 +39,7 @@ const F = {
     const n = q.tp?.candidates.length, {name, formula} = q.tp?.candidates[0] || {};
     const tp = q.tp && (n === 1 ? {state:"found",name,formula} : n ? {state:"ambiguous",candidates:q.tp.candidates} : {state:"unknown"});
     const group = n === 1 ? {...g,tp:{status:"planned",adduct:q.tp.adduct || "[M+H]+",expected_mz:123.45678,kinetics:"no_times"}} : g;
-    return {doc:{tp,groups:q.files.length?[group]:[],left_out:[]},groups:[]};
+    return {doc:{tp,groups:q.files.length?[group]:[],left_out:[]},groups:window.most?[{group:"one",input_mb:900,budget_mb:1000,detect:window.most,high_mb:2000}]:[]};
   },
   start:async(q,o)=>{
     if (window.full) throw new DOMException(window.full, "QuotaExceededError");
@@ -48,12 +48,14 @@ const F = {
     return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
       {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
       {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
-  },cancel(){window.finish()}
+  },cancel(){window.finish()},
+  // an output of the last batch, by its path in the folder of the batch
+  read:async path=>(window.tableRead=path,new Uint8Array())
  },
  planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
    {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
- tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{getPool:async()=>({fs:{exists:async()=>true,read:async path=>(window.tableRead=path,new Uint8Array())}})}}}
+ tpCtx:async()=>QTOOLS.ctx
 };
 QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
@@ -250,17 +252,32 @@ def check_kept(pg, modal):
     pg.wait_for_function("!window.asked.sets.length && !window.asked.libraries.length && !('tp' in window.asked)")
 
 
-def check_full_disk(pg, modal, start):
+def check_handoff(pg, modal, start):
+    """A file over the most memory the browser can give is named before Start, with the way out; Start stays on."""
+    pg.evaluate("Object.assign(window.labels, {'warn.flow.handoff.memory': '{file}: {need} of {high} MB.', 'warn.flow.handoff.app': 'Use the desktop app.'})")
+    note = modal.locator(".flow-handoff")
+    for most, count in [("{file:'large.mzML',mb:2000,via:'x'}", 0), ("{file:'large.mzML',mb:2000.5,via:'x'}", 1), ("null", 0)]:
+        pg.evaluate(f"window.most = {most}; window.asked = null")
+        modal.get_by_text("Reset", exact=True).click()
+        pg.wait_for_function("window.asked")
+        expect(start).to_be_enabled()
+        expect(note).to_have_count(count)
+        if count:
+            expect(note).to_have_text("large.mzML: 2001 of 2000 MB. Use the desktop app.")
+
+
+def check_full_disk(pg, modal, start, desktop):
     """The text of the browser for a full disk becomes a sentence that says what to do."""
     pg.evaluate("window.full = \"Failed to execute 'write' on 'FileSystemSyncAccessHandle': No space available for this operation\"")
     start.click()
     expect(modal).to_contain_text("The browser has no space left. Free space from the settings menu")
     expect(modal).not_to_contain_text("Failed to execute")
+    expect(modal.get_by_text("Use the desktop app.")).to_have_count(0 if desktop else 1)
     pg.evaluate("window.full = ''")
     modal.get_by_role("button", name="New run").click()
 
 
-def check_run(pg, page, modal, start):
+def check_run(pg, page, modal, start, desktop):
     tab(modal, "Find signals").click()
     modal.get_by_label("Noise floor").fill("7")
     modal.get_by_label("Noise floor").press("Tab")
@@ -303,7 +320,7 @@ def check_run(pg, page, modal, start):
     study(modal)
     start.click()
     expect(tab(modal, "Identify")).to_contain_text("1 product")
-    assert pg.evaluate("window.tableRead") == "mzlab/flow/batch/one/run/tpl.mzfeat"
+    assert pg.evaluate("window.tableRead") == "one/run/tpl.mzfeat"
     # A molecule that is not in the files: the reason, with its values, and the table stay.
     modal.get_by_role("button", name="New run").click()
     pg.evaluate("window.labels['err.demo'] = 'No feature at m/z {mz}, {other}'")
@@ -313,7 +330,8 @@ def check_run(pg, page, modal, start):
     expect(modal.locator(".flow-problem")).to_have_text("tp.link · No feature at m/z 123.4568, …")
     expect(modal.locator("tbody tr")).to_have_count(100)
     modal.get_by_role("button", name="New run").click()
-    check_full_disk(pg, modal, start)
+    check_handoff(pg, modal, start)
+    check_full_disk(pg, modal, start, desktop)
 
 
 def check_slow_download(pg, modal):
@@ -408,7 +426,7 @@ def check(browser, desktop, flag, width, height):
         start.scroll_into_view_if_needed()
         expect(start).to_be_in_viewport(ratio=0.99)
         assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
-    check_run(pg, page, modal, start)
+    check_run(pg, page, modal, start, desktop)
     assert not errors, errors
     pg.close()
 

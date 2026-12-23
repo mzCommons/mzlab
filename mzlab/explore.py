@@ -14,6 +14,7 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_spectrum
 from .i18n import UserError
+from .peaks import join_lines, mean_digits, precursor_tol
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, mass_profile
@@ -364,7 +365,7 @@ class Item:
     def ptol(self, level: int, precursor, hr: bool = True) -> float:
         """Half width (Da) used to say that a scan has THIS precursor: 0.6 for unit resolution, the profile tolerance in ppm (at least 1 mDa) for high resolution."""
         if level > 1 and precursor and self.hr_on(level, hr):
-            return max(float(precursor) * self.profile(level)["tol"] * 1e-6, 1e-3)
+            return precursor_tol(float(precursor), self.profile(level)["tol"])
         return 0.6
 
     @staticmethod
@@ -441,7 +442,7 @@ class Item:
             t, y = self.run.chromatogram(c["index"])
             unit = self.run.chromatogram_unit(c["index"])
             out.append({"id": c["index"], "q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""),
-                        "dwell": c.get("dwell"), **({"intensity_unit": unit} if unit else {}),
+                        "dwell": c.get("dwell"), **({"polarity": p[0]} if (p := re.findall(r"\bpolarity=(positive|negative)\b", c["id"]) or [{"- S": "negative", "+ S": "positive"}[s] for s in (c["id"][:3],) if s in ("- S", "+ S")]) else {}), **({"intensity_unit": unit} if unit else {}),
                         "rt": [round(float(v), 4) for v in t], "y": [round(float(v), 1) for v in y]})
         return out
 
@@ -778,8 +779,8 @@ class Item:
         n = int(ok.sum())
         if n == 0:
             return (*e, 0)
-        parts = [(mz[m], y[m]) for mz, y, pos in t.iter_chunks() for m in (ok[pos],)]
-        mz, y = (np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])) if parts else (np.zeros(0), np.zeros(0))
+        parts = [(mz[m], y[m], pos[m]) for mz, y, pos in t.iter_chunks() for m in (ok[pos],)]
+        mz, y, scan = (np.concatenate([p[i] for p in parts]) for i in range(3)) if parts else (np.zeros(0),) * 3
         if len(mz) == 0:
             return (*e, n)
         mz, y = mz.astype(np.float64, copy=False), y.astype(np.float64, copy=False)      # the peak table of a high-resolution survey is single precision: cells and weighted means in double precision
@@ -790,6 +791,8 @@ class Item:
         u, inv = np.unique(b, return_inverse=True)
         sy = np.bincount(inv, weights=y)
         smz = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny)
+        if hr:
+            smz, sy = join_lines(inv, scan, smz, sy, self.profile(level)["tol"]); u = self._cells(smz, bin_da, level, hr)
         return u, smz, sy / n, n
 
     # ------------------------------------------------------------------ DDA and single scans as they are in the file
@@ -847,9 +850,10 @@ class Item:
             u, inv = np.unique(cell, return_inverse=True)
             sy = np.bincount(inv, weights=y)
             mz, y = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), sy / len(sids)
+            mz, y = join_lines(inv, np.repeat(np.arange(len(parts)), [len(p[0]) for p in parts]), mz, y, prof["tol"]) if prof["hr"] and len(sids) > 1 else (mz, y)
         d = prof["dec"] + 1
         return {"sids": sids, "level": level, "n": len(sids), "rt": round(float(np.mean([r.scans[i].rt for i in sids])), 4),
-                "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y]}
+                "mz": [round(float(v), d) for v in mz], "y": [mean_digits(v) for v in y]}
 
     def scan_count(self, level: int = 1, precursor: float | None = None, prec_tol: float = 0.6, filt: str | None = None) -> int:
         """Number of scans of that level (and precursor) = the length of the chromatogram of the same selection."""

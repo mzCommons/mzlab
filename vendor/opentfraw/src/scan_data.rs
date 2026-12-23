@@ -87,9 +87,14 @@ fn ascending_order(mz: &dyn Fn(usize) -> f64, n: usize) -> Option<Vec<usize>> {
     if (1..n).all(|i| !(mz(i) < mz(i - 1))) {
         return None;
     }
-    let mut p: Vec<usize> = (0..n).collect();
-    p.sort_by(|&a, &b| mz(a).total_cmp(&mz(b)));
-    Some(p)
+    Some(sorted_order(&(0..n).map(mz).collect::<Vec<f64>>()))
+}
+
+/// The stable order of `mz`; apart from `ascending_order`, so that the sort is compiled once for every kind of peak list (size of the `.wasm`).
+fn sorted_order(mz: &[f64]) -> Vec<usize> {
+    let mut p: Vec<usize> = (0..mz.len()).collect();
+    p.sort_by(|&a, &b| mz[a].total_cmp(&mz[b]));
+    p
 }
 
 /// `v` rearranged as `p` says (`v[i]` becomes the old `v[p[i]]`).
