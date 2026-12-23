@@ -41,3 +41,10 @@ Eleven modules opened the same `.mzidx` with the same code, one route each. Now 
 - Same answers on 48 private files, 12,528 requests over ten routes and three polarities, the refusals too.
 - Same time per request, each route alone within 5 % (one process, Node). Routes called in turn share one held index: `raw info`, `raw ms2`, the checks and the ions of a spectrum take 25-45 % less, `raw xic` and `raw isotopes` 20 % more.
 - The first use downloads 325 kB instead of 54 to 156 kB: about 0.4 s more at 4 Mbps, 20 ms at 100 Mbps. From the third or fourth function on, the total is lower.
+
+## Flow steps on tables (WASM-JOIN-FLOW)
+Eleven modules of `mzlab-feat-wasm` repeated the same table, statistics and serde code, one step or report each. Now `flowtab` holds them all: `flowtab`, `flowstat`, `flowcompare`, `flowkinclass`, `flowpillars`, `flowtrend`, `flowpkg`, `flowreports`, `flowemerging`, `quanttargets` and `quantions`. The ion scale of the quant targets is no longer a build feature (`ions` is gone, and with it the error `err.quant.targets.noIonBuild`). `flowkin` moved into `flowcal`.
+- Size: 3,088,021 -> 1,489,196 B, gzip 1,465,224 -> 656,966 B. `flowcal` + `flowkin`: 379 kB -> 281,097 B, gzip 132,192 B. Tried: two codegen units 1,479,689 B (same gzip), `mzlab-core` at `s` (bigger), `@estesi` 1,468,157 B (bigger gzip). One unit and `@motore` stay.
+- The JS keeps its old keys: `feat-worker.js` loads one instance per file (`alias` of the keys that name the same `wasmUrl`), so the callers did not change.
+- Same answers: the parity tests of every joined step (wasm = native, 139 tests) and four Flow end-to-end tests (`e2e_flow_web_stat`, `_web_quant`, `_quant_targets`, `_button_reports`) pass on the joined module. Not run: the old-against-new comparison on private files.
+- The first use downloads 657 kB (gzip) instead of 60 to 280 kB: by size alone about 45 ms more at 100 Mbps, 0.3 s at 20 Mbps and 1.0 s at 4 Mbps. From the third step on, the total is lower. A computed figure, not a timed one.
