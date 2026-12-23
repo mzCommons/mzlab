@@ -158,7 +158,6 @@ pub(super) fn kmd() -> Step {
             .tip("Width of the KMD window; inside it a series keeps only ions that differ by whole units."),
         Param::integer("min_members", "Minimum members")
             .min(2.0)
-            .max(u32::MAX as f64)
             .default_num(3.0)
             .doc("Distinct nominal Kendrick masses a series needs"),
     ];

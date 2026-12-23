@@ -3569,7 +3569,6 @@
                   {
                     "type":"integer",
                     "minimum":2,
-                    "maximum":4294967295,
                     "default":3,
                     "description":"Distinct nominal Kendrick masses a series needs"
                   }
