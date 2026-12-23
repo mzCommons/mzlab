@@ -5,7 +5,7 @@
 use crate::flow::FileRunner;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{
-    check as check_core, Artifact, Instance, Job, Plan, Platform, Problem, Ref,
+    check as check_core, param_problems, Artifact, Instance, Job, Plan, Platform, Problem, Ref,
 };
 use mzlab_core::json::{parse, round, Out, Value};
 use mzlab_core::sortc::slice_by;
@@ -71,7 +71,7 @@ fn problem(inst: &Instance, key: &'static str, params: &[(&'static str, &str)]) 
 type VariantKey<'a> = (Option<&'a str>, &'a str, Vec<(String, Value)>);
 
 /// The problems of one `meta.compare` as the page reports them (`F.validateExtra`): unknown step or version, fewer than two variants, an algorithm that is
-/// unknown or not available, a variant written twice. Ports and the other parameters of the instance are not looked at.
+/// unknown or not available, a variant written twice, a tolerance (or any other parameter) that does not fit the descriptor. Ports are not looked at.
 fn compare_problems(inst: &Instance, registry: &[Step]) -> Vec<Problem> {
     let get = |name: &str| inst.params.iter().find(|(k, _)| k == name).map(|(_, v)| v);
     let written = get("step").and_then(Value::str).unwrap_or("");
@@ -127,6 +127,13 @@ fn compare_problems(inst: &Instance, registry: &[Step]) -> Vec<Problem> {
         }
         seen.push(key);
     }
+    // `step` and `variants` are read above: the descriptor is the one of the expanded instance, which has no `variants`
+    let own = |p: &Problem| !p.params.iter().any(|(_, v)| v == "step" || v == "variants");
+    out.extend(
+        param_problems(inst, &compare_step())
+            .into_iter()
+            .filter(own),
+    );
     out
 }
 

@@ -7,7 +7,7 @@ use std::path::Path;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::molecules::{from_csv, search};
-use mzlab_core::msngraph::{Options, RuleParams};
+use mzlab_core::msngraph::{with_adduct, Options, RuleParams};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
 use crate::flow::{one_input, write_made, FileRunner};
@@ -72,9 +72,9 @@ fn root_params(d: &Options) -> Vec<Param> {
     vec![
             Param::text("formula", "Ion of the root")
                 .label("Root ion")
-                .tip("Formula of the root ion, e.g. C13H24N4O3S+H; leave empty for masses only.")
+                .tip("Neutral formula, completed by the adduct, or the ion itself, e.g. C13H25N4O3S+; leave empty for masses only.")
                 .default_str("")
-                .doc("C13H25N4O3S+, C13H24N4O3S+H or \"C13H24N4O3S [M+H]+\"; empty = masses only, no sub-formulas"),
+                .doc("A neutral formula (C13H24N4O3S) takes `adduct`; an ion (C13H25N4O3S+, C13H24N4O3S+H or \"C13H24N4O3S [M+H]+\") is used as written; empty = masses only, no sub-formulas"),
             Param::text("molecule", "Name of the molecule")
                 .label("Molecule")
                 .tip("Name, synonym, id or formula to look up in the molecules list.")
@@ -82,9 +82,9 @@ fn root_params(d: &Options) -> Vec<Param> {
                 .doc("Name, synonym, id or formula looked up in the molecules list of the port `molecules`; it gives the formula (and the SMILES) of the root with `adduct`. `formula` wins when both are given"),
             Param::text("adduct", "Adduct of the root")
                 .label("Adduct")
-                .tip("Adduct of the root ion, e.g. [M+H]+ or [M-H]-.")
+                .tip("Adduct added to a neutral formula, e.g. [M+H]+ or [M-H]-; an ion keeps its own.")
                 .default_str("[M+H]+")
-                .doc("Adduct written after the formula of `molecule`, e.g. [M+H]+ or [M-H]-"),
+                .doc("Adduct written after a neutral `formula` or the formula of `molecule`, e.g. [M+H]+ or [M-H]-; an ion keeps its own; empty = `formula` is the ion as written. One the graph cannot read gives the warning `warn.msngrafo.badFormula`"),
             Param::text("smiles", "Structure (SMILES)")
                 .label("Structure (SMILES)")
                 .tip("SMILES of the molecule, stored in the graph for the drawings.")
@@ -235,13 +235,16 @@ fn molecule(
         )));
     }
     let m = &ms[k];
-    Ok((format!("{} {adduct}", m.formula), m.smiles.clone()))
+    Ok((with_adduct(&m.formula, adduct), m.smiles.clone()))
 }
 
 /// The options of the command from the resolved parameters; `molecules` is the text of the list the port gives, if any.
 fn options(job: &Job, molecules: Option<&str>) -> Result<Options> {
+    let adduct = text(job, "adduct");
     let mut o = Options {
-        formula: text(job, "formula"),
+        formula: text(job, "formula")
+            .map(|f| with_adduct(&f, adduct.as_deref().unwrap_or("")))
+            .filter(|f| !f.is_empty()),
         smiles: text(job, "smiles"),
         molfile: text(job, "molfile"),
         activation: text(job, "activation"),
@@ -250,7 +253,7 @@ fn options(job: &Job, molecules: Option<&str>) -> Result<Options> {
     if let (Some(name), None) = (text(job, "molecule"), &o.formula) {
         let list = molecules
             .ok_or_else(|| Error::new("err.flow.port.missing").with("port", "molecules"))?;
-        let adduct = text(job, "adduct").unwrap_or_else(|| "[M+H]+".into());
+        let adduct = adduct.unwrap_or_else(|| "[M+H]+".into());
         let (ion, smiles) = molecule(&name, &adduct, list, &job.instance.id)?;
         o.formula = Some(ion);
         o.smiles = o.smiles.or(smiles);

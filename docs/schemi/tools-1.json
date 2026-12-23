@@ -2905,7 +2905,7 @@
                   {
                     "type":"string",
                     "default":"",
-                    "description":"C13H25N4O3S+, C13H24N4O3S+H or \"C13H24N4O3S [M+H]+\"; empty = masses only, no sub-formulas"
+                    "description":"A neutral formula (C13H24N4O3S) takes `adduct`; an ion (C13H25N4O3S+, C13H24N4O3S+H or \"C13H24N4O3S [M+H]+\") is used as written; empty = masses only, no sub-formulas"
                   },
                   {
                     "type":"string",
@@ -2915,7 +2915,7 @@
                   {
                     "type":"string",
                     "default":"[M+H]+",
-                    "description":"Adduct written after the formula of `molecule`, e.g. [M+H]+ or [M-H]-"
+                    "description":"Adduct written after a neutral `formula` or the formula of `molecule`, e.g. [M+H]+ or [M-H]-; an ion keeps its own; empty = `formula` is the ion as written. One the graph cannot read gives the warning `warn.msngrafo.badFormula`"
                   },
                   {
                     "type":"string",

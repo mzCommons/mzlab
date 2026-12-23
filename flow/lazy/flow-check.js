@@ -149,6 +149,15 @@
     return null;
   };
 
+  /** the problems of the parameters an instance writes, in their order (check_params.rs param_problems) @param {{ id: string, params: [string, any][] }} i @param {any} step */
+  F.paramProblems = (i, step) => {
+    const known = F.declared(step, F.effective(i, step).algorithm);
+    return i.params.flatMap(([name, v]) => {
+      const p = known.find((/** @type {any} */ x) => x[0] === name), key = p ? paramError(p[1], v) : "err.flow.param.unknown";
+      return key ? [{ instance: i.id, port: "", key, params: { param: name } }] : [];
+    });
+  };
+
   /** the facets of the data an instance reads, from its input files and the instances before it */
   function observedBy(/** @type {any} */ plan, /** @type {any} */ i, /** @type {any[]} */ seen) {
     const o = { resolution: /** @type {any[]} */ ([]), polarity: /** @type {any[]} */ ([]), ms_levels: /** @type {any[]} */ ([]) };
@@ -209,13 +218,7 @@
       return known;
     };
     const paramsOf = (/** @type {any} */ i, /** @type {any} */ step) => {
-      const known = F.declared(step, F.effective(i, step).algorithm);
-      for (const [name, v] of i.params) {
-        const p = known.find((/** @type {any} */ x) => x[0] === name);
-        if (!p) { add(i, "", "err.flow.param.unknown", { param: name }); continue; }
-        const key = paramError(p[1], v);
-        if (key) add(i, "", key, { param: name });
-      }
+      for (const p of F.paramProblems(i, step)) add(i, "", p.key, p.params);
     };
     /** the type a reference gives: of an input file or of an output of another instance; null when it cannot be known */
     const sourceType = (/** @type {any} */ i, /** @type {FlowPort} */ port, /** @type {any} */ r) => {
