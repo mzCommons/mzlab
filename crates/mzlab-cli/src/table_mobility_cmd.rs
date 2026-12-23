@@ -149,12 +149,12 @@ fn answer(
                 notes += &format!(
                     "note.table.mobility.file: {name} was not given: its rows have no mobility\n"
                 );
-                Err("err.cli.file".into())
+                Err("err.cli.file")
             }
         };
         match got {
             Ok(t) => req.raw(",\"answer\":").str(&t),
-            Err(key) => req.raw(",\"error\":").str(&key),
+            Err(key) => req.raw(",\"error\":").str(key),
         };
         req.raw("}");
     }

@@ -110,10 +110,10 @@ fn ask_of(t: &Aligned, row: usize, z0: u32) -> Option<Ask> {
     let rank = |k: usize| area(k).map(|a| (t.state[t.cell(row, k)] == CELL_DETECTED, a));
     let mut best: Option<(usize, (bool, f64))> = None;
     for k in 0..t.n_files {
-        if let Some(r) = rank(k) {
-            if best.is_none_or(|(_, b)| r.0 > b.0 || (r.0 == b.0 && r.1 > b.1)) {
-                best = Some((k, r));
-            }
+        if let Some(r) = rank(k)
+            && best.is_none_or(|(_, b)| (r.0 && !b.0) || (r.0 == b.0 && r.1 > b.1))
+        {
+            best = Some((k, r));
         }
     }
     let (file, _) = best?;
@@ -163,19 +163,23 @@ fn ask(t: &Aligned, samples: &[Sample], z0: u32) -> String {
     j.0
 }
 
-/// The document from the answers of the files. A row of a file that could not be read, or with no signal in its window, has no values and is counted.
-fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<String> {
-    let bad = || {
-        Error::new("err.request.badValue")
-            .with("name", "answers")
-            .with("value", "")
-    };
+fn bad_answers() -> Error {
+    Error::new("err.request.badValue")
+        .with("name", "answers")
+        .with("value", "")
+}
+
+/// The answers by file, and why a file has none.
+type Answers = (BTreeMap<usize, Vec<Value>>, BTreeMap<usize, String>);
+
+fn by_file(n_files: usize, answers: &[Value]) -> Result<Answers> {
+    let bad = bad_answers;
     // a file can answer in parts
     let mut got: BTreeMap<usize, Vec<Value>> = BTreeMap::new();
     let mut missing: BTreeMap<usize, String> = BTreeMap::new();
     for a in answers {
         let k = a.get("file").and_then(Value::f64).ok_or_else(bad)? as usize;
-        if k >= t.n_files {
+        if k >= n_files {
             return Err(bad());
         }
         match a.get("answer").and_then(Value::str) {
@@ -192,9 +196,15 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
             }
         }
     }
+    missing.retain(|k, _| !got.contains_key(k));
+    Ok((got, missing))
+}
+
+/// The document from the answers of the files. A row of a file that could not be read, or with no signal in its window, has no values and is counted.
+fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<String> {
+    let (got, mut missing) = by_file(t.n_files, answers)?;
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
     // the unit of the document is that of the first file, whatever the order of the answers
-    missing.retain(|k, _| !got.contains_key(k));
     let Some(first) = got.values().flatten().next() else {
         return Err(Error::new("err.mobility.none"));
     };
@@ -211,7 +221,7 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
             let c = r.arr();
             let at = |i: usize| c.get(i).and_then(Value::f64);
             let (Some(id), Some(mob)) = (at(0), at(1)) else {
-                return Err(bad());
+                return Err(bad_answers());
             };
             found.insert(
                 id as u32,
@@ -244,6 +254,13 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
             .str(why);
     }
     j.raw("},\"rows\":{");
+    let empty = write_rows(&mut j, t, z0, &found);
+    j.raw("},\"empty\":").int(empty).raw("}");
+    Ok(j.0)
+}
+
+/// The rows that have a mobility; answers how many have none.
+fn write_rows(j: &mut Out, t: &Aligned, z0: u32, found: &BTreeMap<u32, Row>) -> i64 {
     let (mut n, mut empty) = (0, 0);
     for row in 0..t.len() {
         let (a, r) = (ask_of(t, row, z0), found.get(&t.id(row)));
@@ -255,7 +272,7 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
             .raw(&t.id(row).to_string())
             .raw("\":");
         n += 1;
-        write_row(&mut j, r);
+        write_row(j, r);
         j.raw(",\"z\":").int(i64::from(a.z));
         j.raw(",\"file\":").int(a.file as i64);
         if r.ccs.is_none() {
@@ -265,8 +282,7 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
         }
         j.raw("}");
     }
-    j.raw("},\"empty\":").int(empty).raw("}");
-    Ok(j.0)
+    empty
 }
 
 /// The route of the site (`table_mobility`), the app (`feat/table` `mobility`) and `mzlab-cli table mobility`: `req` is `{"op":"ask","z":N}`, or

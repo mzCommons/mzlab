@@ -207,6 +207,20 @@ fn mobility<'a>(c: &Ctx<'a>) -> Option<&'a crate::row_mobility::Mobility> {
     c.view.map(|v| &v.mobility).filter(|m| !m.is_empty())
 }
 
+/// The last columns of a row: the mobility and the CCS, then the tags.
+fn write_last(out: &mut String, c: &Ctx, id: u32) {
+    for v in mobility(c).into_iter().flat_map(|m| m.cells(id)) {
+        out.push(',');
+        if let Some(v) = v {
+            write_sig8(out, v);
+        }
+    }
+    if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
+        out.push(',');
+        write_quoted(out, &text_cell(&v.tags.of(id).join(";")), ',');
+    }
+}
+
 /// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
 /// last column: the fold of the first blank rule of the view (sample level over blank level, `Rule::BlankWith`); empty with no blank rule or no blank level.
 fn csv_rows(
@@ -278,17 +292,7 @@ fn csv_rows(
                 }
             }
         }
-        for v in mobility(c).into_iter().flat_map(|m| m.cells(t.id(r))) {
-            out.push(',');
-            if let Some(v) = v {
-                write_sig8(&mut out, v);
-            }
-        }
-        if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
-            out.push(',');
-            let tags = v.tags.of(t.id(r)).join(";");
-            write_quoted(&mut out, &text_cell(&tags), ',');
-        }
+        write_last(&mut out, c, t.id(r));
         out.push('\n');
         flush(&mut out, emit);
     }
