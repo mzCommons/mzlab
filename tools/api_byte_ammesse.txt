@@ -54,3 +54,6 @@ mzlab-wasm/items.rs::item_pda_matrix
 mzlab-feat-wasm/run_package.rs::flow_package
 # the same package, built from the run folder in OPFS (Save result): the same single download
 mzlab-feat-wasm/run_package.rs::flow_package_save
+# first window on an mzML: ONE scan (at most 250,000 points, 4 MB; usually some KB), handed by the worker to the page as it is
+mzlab-wasm/first_mzml.rs::scan
+mzlab-wasm/first_mzml.rs::child

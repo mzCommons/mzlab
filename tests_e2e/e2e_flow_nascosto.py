@@ -47,8 +47,9 @@ try:
 
         def indirizzo():
             visit(pg, r.port, "?flow=0#/flow", reqs)
-            assert pg.evaluate("S.view") == "data" and pg.locator("#v-flow").is_hidden()
-        step("off: the address #/flow stays on Data", indirizzo)
+            assert pg.evaluate("S.view") == "flow" and pg.locator("#flow-page h1").is_visible() and pg.locator("#flow-advanced").is_hidden()
+            assert not any("/static/mzfinder/" in url for url in reqs), [u for u in reqs if "/static/mzfinder/" in u][:3]
+        step("off: the address #/flow opens the page, still without the canvas and its download", indirizzo)
 
         def menu():
             visit(pg, r.port, "", reqs)
