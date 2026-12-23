@@ -161,7 +161,7 @@ impl<R: ReadAt> Routes<R> {
         let mut o = Out::default();
         o.raw("{");
         let (mz, y, n) = b.as_ref().map_or((vec![], vec![], 0), |b| (b.mz.clone(), b.y.clone(), b.n));
-        spec_json(&mut o, &mz, &y, step, line_decimals(&hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"))));
+        spec_json(&mut o, &mz, &y, step, line_decimals(&hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"))), true);
         o.raw(",\"scans\":").int(n as i64);
         match &b {
             Some(b) => window_tail(&mut o, b),
@@ -278,7 +278,7 @@ impl Picks {
                 self.lines.json(&mut o, mz, y);
             } else {
                 let (mz, y) = merge_cells(mz, y, self.step);
-                spec_json(&mut o, &mz, &y, self.step, self.lines.nd);
+                spec_json(&mut o, &mz, &y, self.step, self.lines.nd, false);
             }
             o.raw("}");
         }
@@ -324,7 +324,7 @@ pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, div: f64, nd: usi
     let (mz, mut y) = merge_cells(mz, y, step);
     y.iter_mut().for_each(|v| *v /= div);
     let mut o = Out::default();
-    spec_json(&mut o, &mz, &y, step, nd);
+    spec_json(&mut o, &mz, &y, step, nd, div > 1.0);
     o.0
 }
 
@@ -351,12 +351,17 @@ pub(crate) fn rint(step: f64) -> impl Fn(f64) -> i64 {
     move |m| (m / step).round_ties_even() as i64
 }
 
-/// `"mode":"profile","mz":..,"y":..,"pmz":..,"py":..` of `_spec_json`: peaks (m/z to `nd` decimals, height to 1) and the padded profile line.
-fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, nd: usize) {
+/// `"mode":"profile","mz":..,"y":..,"pmz":..,"py":..` of `_spec_json`: peaks (m/z to `nd` decimals, height to 1, or as a `mean` needs) and the padded profile line.
+fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, nd: usize, mean: bool) {
     let (pm, py) = profile_peaks(mz, y, 0.002);
     let (lm, ly) = pad_zeros(mz, y, step);
-    o.raw("\"mode\":\"profile\",\"mz\":").rounded(&pm, nd).raw(",\"y\":").rounded(&py, 1);
-    o.raw(",\"pmz\":").rounded(&lm, nd).raw(",\"py\":").rounded(&ly, 1);
+    let height = |o: &mut Out, v: &[f64]| {
+        if mean { o.means(v) } else { o.rounded(v, 1) };
+    };
+    o.raw("\"mode\":\"profile\",\"mz\":").rounded(&pm, nd).raw(",\"y\":");
+    height(o, &py);
+    o.raw(",\"pmz\":").rounded(&lm, nd).raw(",\"py\":");
+    height(o, &ly);
 }
 
 /// The decimals of m/z a level is written with, centroid or profile: one more than its resolution needs, 3 when it is not high resolution.
@@ -438,6 +443,16 @@ mod tests {
         assert_eq!(y, vec![0.0, 5.0]);
         assert!((mz[0] - 100.01).abs() < 1e-9, "{mz:?}");
         assert_eq!(mz[1], 101.0);
+    }
+
+    // an ion of 5 counts in one of 200 profile scans is not 0 in their mean; one scan keeps one decimal
+    #[test]
+    fn a_weak_ion_stays_in_the_mean_of_profile_scans() {
+        let (mz, y) = ([300.0, 300.1, 300.2], [2.0, 5.0, 2.0]);
+        let mean = super::peaks_and_line(&mz, &y, 0.1, 200.0, 3);
+        assert!(mean.contains("0.025") && mean.contains("0.01"), "{mean}");
+        let one = super::peaks_and_line(&mz, &[2.04, 5.04, 2.04], 0.1, 1.0, 3);
+        assert!(one.contains("[2,5,2]"), "{one}");
     }
 
     // intensities normalized to a tiny scale weigh the m/z as any other
