@@ -388,6 +388,50 @@ fn a_fragment_split_over_neighbour_bins_is_written_once() {
     assert_eq!(mz, [120.0, 120.0040, 180.0]);
 }
 
+/// A strong fragment that saturates the detector is written up to 30 ppm too heavy at the top of the peak: it stays in the spectrum. The same drift on a weak
+/// peak is no saturation, and an ion that is higher below the fragment is another one.
+#[test]
+fn a_saturated_fragment_is_kept() {
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![(120.0, 1.0), (150.0, 0.05), (180.0, 0.3)],
+    };
+    let run = |other: f64| {
+        let mut scans: Vec<RawScan> = Vec::new();
+        for t in 0..200 {
+            let t = f64::from(t);
+            let y = gauss(&ion, t);
+            scans.push((t, 1, None, vec![ion.mz], vec![1e3 + ion.h * y]));
+            let y = gauss(&ion, t + 0.5);
+            let drift = 1.0 + 28e-6 * y.powi(3);
+            // an ion with a trace of its own, 20 ppm under the third fragment at the top
+            let (mut mz, mut int) = (vec![120.0 * drift, 150.0 * drift], vec![0.0; 2]);
+            for (i, f) in int.iter_mut().zip(&ion.frags) {
+                *i = 1e2 + ion.h * f.1 * y;
+            }
+            if other > 0.0 {
+                mz.push(180.0 * (1.0 + 8e-6 * y.powi(3)));
+                int.push(other);
+            }
+            mz.push(180.0 * drift);
+            int.push(1e2 + ion.h * 0.3 * y);
+            scans.push((t + 0.5, 2, Some(WINDOWS[1]), mz, int));
+        }
+        let out = pseudo_ms2(
+            &view(&Run { scans }),
+            &[prec(0, &ion)],
+            &DiaParams::default(),
+        );
+        out[0].peaks.iter().map(|k| k.0.round()).collect::<Vec<_>>()
+    };
+    assert_eq!(run(0.0), [120.0, 180.0]);
+    assert_eq!(run(6e4), [120.0]);
+}
+
 /// Windows that slide with the mobility (Synchro-PASEF): two frames a cycle, 60 mobility scans each, windows 25 wide that move by 1. The precursor lies in 26 windows
 /// of each frame, but its fragments are only in four mobility scans of the second one, a quarter of the ions in each.
 #[test]

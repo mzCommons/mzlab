@@ -74,11 +74,16 @@ pub struct Pseudo {
 
 /// Highest intensity of the scan within `ppm` of `mz` (0 when none).
 fn max_near(s: &DiaScan, mz: f64, ppm: f64) -> f64 {
-    let tol = mz * ppm * 1e-6;
-    let from = s.mz.partition_point(|m| *m < mz - tol);
+    max_between(s, mz, (ppm, ppm))
+}
+
+/// Highest intensity of the scan from `below` ppm under `mz` to `above` ppm over it (0 when none).
+fn max_between(s: &DiaScan, mz: f64, (below, above): (f64, f64)) -> f64 {
+    let (lo, hi) = (mz - mz * below * 1e-6, mz + mz * above * 1e-6);
+    let from = s.mz.partition_point(|m| *m < lo);
     let mut best = 0.0f64;
     for k in from..s.mz.len() {
-        if s.mz[k] > mz + tol {
+        if s.mz[k] > hi {
             break;
         }
         best = best.max(s.int[k]);
@@ -125,6 +130,39 @@ fn apex(v: &[f64]) -> usize {
         }
     }
     at
+}
+
+/// A strong ion that saturates the detector of a time-of-flight instrument is written tens of ppm too heavy at the top of its peak only: the sides then
+/// fall out of the window around the m/z of the top. A fragment of at least `STRONG` of the base peak is looked for again `DRIFT` times as far below.
+const STRONG: f64 = 0.1;
+const DRIFT: f64 = 3.0;
+
+/// The trace of a fragment and its correlation with the precursor `xic`. `strong`: it can have saturated the detector.
+fn fragment_trace(
+    cycles: &[&DiaScan],
+    (xic, top): (&[f64], usize),
+    mz: f64,
+    strong: bool,
+    p: &DiaParams,
+) -> (Vec<f64>, f64) {
+    let read = |below: f64| {
+        let t: Vec<f64> = cycles
+            .iter()
+            .map(|s| max_between(s, mz, (below, p.frag_ppm)))
+            .collect();
+        let corr = pearson(&t, xic);
+        (t, corr)
+    };
+    let near = read(p.frag_ppm);
+    if near.1 >= p.min_corr || !strong {
+        return near;
+    }
+    let far = read(DRIFT * p.frag_ppm);
+    // a higher peak below it at the top is another ion
+    match far.0[top] > near.0[top] {
+        true => near,
+        false => far,
+    }
 }
 
 /// The isolation window of MS2 scans (none: every ion) and the scans in it.
@@ -343,11 +381,8 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
         if at.int[k] <= 0.0 || at.int[k] < p.min_rel * base {
             continue;
         }
-        let trace: Vec<f64> = cycles
-            .iter()
-            .map(|s| max_near(s, *mz, p.frag_ppm))
-            .collect();
-        let corr = pearson(&trace, &xic);
+        let strong = at.int[k] >= STRONG * base;
+        let (trace, corr) = fragment_trace(cycles, (&xic, top), *mz, strong, p);
         if corr >= p.min_corr && apex(&trace).abs_diff(top) <= p.max_shift {
             peaks.push((*mz, trace[top], corr));
             heights.push(at.int[k]);
