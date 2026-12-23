@@ -12,5 +12,25 @@
       "docs/agenti/data-channels.md"
     ],
     "seen": 1798010191
+  },
+  "RAW-EVENT-LAYOUTS": {
+    "branch": "claude/ptr-isolation",
+    "created": 1798010621,
+    "expires": 1798014221,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/activations.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/src/rawreader_reactions.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_events.rs",
+      "docs/agenti/readers-thermo-precursors.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/reaction.rs",
+      "vendor/opentfraw/src/scan_filter.rs",
+      "vendor/opentfraw/src/types.rs"
+    ],
+    "seen": 1798010621
   }
 }
