@@ -26,8 +26,9 @@ def cli_text():
     if _cli.returncode: raise AssertionError("msn graph reference failed (exit %d): %s" % (_cli.returncode, err[-3000:]))
     return out
 mask = lambda t: re.sub(r'"sha256_idx":"[0-9a-f]*"', '"sha256_idx":""', t)
+# the live session may still report the last steps of the default plan (index, centroid) while the template replaces it: the runner keeps only the steps of the plan too
 RUN = """async (patch) => {
-  const S = document.querySelector('.flx-list').__flow, ev = [], on = e => ev.push(e.detail);
+  const S = document.querySelector('.flx-list').__flow, ev = [], ids = new Set(S.plan.steps.map(i => i.id)), on = e => { if (ids.has(e.detail.passo)) ev.push(e.detail); };
   for (const inst of S.plan.steps) if (inst.step.startsWith('spectra.msn_graph')) inst.params = Object.assign({}, inst.params, patch);
   document.addEventListener('flow:web-step', on);
   let err = null, res = null;
