@@ -10,22 +10,6 @@
     ],
     "seen": 1798017528
   },
-  "MS2-ISOMER-ROW": {
-    "branch": "claude/ms2-isomer-row",
-    "checkout": "aedd1ca3d7b94b67ae036dc9692c2a06",
-    "created": 1798017187,
-    "expires": 1798031587,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_ms2_index.rs",
-      "crates/mzlab-feat/src/ms2links/mod.rs",
-      "crates/mzlab-feat/src/ms2own.rs",
-      "crates/mzlab-feat/tests/ms2_feature_lookup.rs",
-      "crates/mzlab-feat/tests/ms2links_edges.rs"
-    ],
-    "seen": 1798017187
-  },
   "REF-MANIFEST-DRIFT": {
     "branch": "claude/reference-manifest-7433",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
