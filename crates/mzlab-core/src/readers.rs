@@ -135,6 +135,12 @@ pub struct Member {
     pub sha1: Option<String>,
 }
 
+/// Is `name` a `._NAME`, which macOS writes beside NAME on a disk that is not its own (exFAT, network shares)? It holds no data of the run.
+pub fn is_mac_companion(name: &str) -> bool {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    file.starts_with("._")
+}
+
 /// The files that make one dataset: `X.wiff` + `X.wiff.scan`, the members of a `.raw` or `.D` folder, or a single file. The names are logical (relative to the dataset).
 #[derive(Default)]
 pub struct FileSet {
@@ -151,12 +157,12 @@ impl FileSet {
             .unwrap_or_default();
         Error::new("err.file.notAccepted").with("name", name)
     }
-    /// Index of the member whose name ends with `suffisso`, ignoring case.
+    /// Index of the member whose name ends with `suffisso`, ignoring case; never a companion file of macOS.
     pub fn find(&self, suffisso: &str) -> Option<usize> {
         let s = suffisso.to_ascii_lowercase();
         self.members
             .iter()
-            .position(|m| m.name.to_ascii_lowercase().ends_with(&s))
+            .position(|m| m.name.to_ascii_lowercase().ends_with(&s) && !is_mac_companion(&m.name))
     }
     /// The first `n` bytes of member `i` (fewer when it is shorter): what `riconosci` looks at, never the extension alone.
     pub fn testa(&mut self, i: usize, n: usize) -> Vec<u8> {

@@ -20,7 +20,7 @@ pub fn is_run(dir: &Path) -> bool {
 
 /// A folder of spots, one spot, or the folder of one spectrum.
 pub fn is_flex(dir: &Path) -> bool {
-    has_spots(dir) || (dir.join("fid").is_file() && !maker_name(dir) && flex_spectrum(dir))
+    has_spots(dir) || (file_in(dir, "fid").is_some() && !maker_name(dir) && flex_spectrum(dir))
 }
 
 fn maker_name(dir: &Path) -> bool {
@@ -50,6 +50,16 @@ fn folders(dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The file `name` of `dir` in any case (a disk may tell `fid` from `FID`).
+fn file_in(dir: &Path, name: &str) -> Option<PathBuf> {
+    let exact = dir.join(name);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    let list = std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path());
+    list.filter(|p| lower(p) == name).find(|p| p.is_file())
+}
+
 fn is_number(p: &Path) -> bool {
     let n = lower(p);
     !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
@@ -57,7 +67,7 @@ fn is_number(p: &Path) -> bool {
 
 /// A `fid` at most `depth` folders below `dir`.
 fn holds_spectrum(dir: &Path, depth: usize) -> bool {
-    dir.join("fid").is_file()
+    file_in(dir, "fid").is_some()
         || (depth > 0 && folders(dir).iter().any(|p| holds_spectrum(p, depth - 1)))
 }
 
@@ -65,7 +75,7 @@ fn holds_spectrum(dir: &Path, depth: usize) -> bool {
 fn flex_spectrum(dir: &Path) -> bool {
     let names = |file: &str| {
         let mut head = Vec::new();
-        let read = std::fs::File::open(dir.join(file))
+        let read = std::fs::File::open(file_in(dir, file).unwrap_or_default())
             .and_then(|f| std::io::Read::read_to_end(&mut std::io::Read::take(f, 2048), &mut head));
         read.is_ok() && String::from_utf8_lossy(&head).contains("Bruker Flex")
     };
