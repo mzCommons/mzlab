@@ -22,6 +22,8 @@ mod pick;
 mod quit_guard;
 mod recent_cmd;
 mod selfupdate_app;
+mod selfupdate_here;
+mod selfupdate_procs;
 mod selfupdate_quit;
 mod selfupdate_try;
 mod selfupdate_wait;
@@ -319,7 +321,8 @@ async fn lib_download(
     ids: Vec<String>,
 ) -> Result<String, String> {
     let (st, flag) = (state.inner().clone(), cancel.0.clone());
-    tauri::async_runtime::spawn_blocking(move || do_download(&app, &st, &flag, ids))
+    let hold = mzlab_desktop::busy::downloading();
+    tauri::async_runtime::spawn_blocking(move || { let _hold = hold; do_download(&app, &st, &flag, ids) })
         .await
         .map_err(|e| e.to_string())
 }
@@ -332,8 +335,9 @@ async fn lib_download_external(
     cancel: tauri::State<'_, Cancel>,
     id: String,
 ) -> Result<String, String> {
-    let (st, flag) = (state.inner().clone(), cancel.0.clone());
+    let (st, flag, hold) = (state.inner().clone(), cancel.0.clone(), mzlab_desktop::busy::downloading());
     tauri::async_runtime::spawn_blocking(move || {
+        let _hold = hold;
         if !data_dir(&app)
             .map(|d| libraries::read_config(&d).esterne)
             .unwrap_or(false)
@@ -386,7 +390,7 @@ fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: t
 fn main() {
     mzlab_desktop::panic_exit::install();
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
-    if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
+    if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_procs::watch_mode) {
         std::process::exit(code);
     }
     // portable on Windows: a `webview2` folder beside the program is the web view (for a PC without one); set before any thread starts
@@ -421,7 +425,7 @@ fn main() {
             release_check,
             build_check,
             selfupdate_app::selfupdate_check,
-            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
+            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_install_alone, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
             selfupdate_app::selfupdate_ok,
             data_cmd::data_choose_dir,
             data_cmd::data_get_dir,

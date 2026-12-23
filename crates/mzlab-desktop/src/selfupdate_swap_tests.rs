@@ -263,3 +263,26 @@ fn failed_rollback_retains_the_only_copy_and_names_it() {
     assert_eq!(binary(&unit), "old");
     fs::remove_dir(old.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn a_new_app_goes_where_there_is_none_and_over_the_one_already_there() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dest = tmp.path().join("Applications").join("mzlab.app");
+    install_new(&dest, &archive("org.mzlab", "2", &[]), &mut no_note).unwrap();
+    assert_eq!(binary(&dest), "2");
+    let id = dir_id(&dest);
+    install_new(&dest, &archive("org.mzlab", "3", &[]), &mut no_note).unwrap();
+    assert_eq!((binary(&dest), dir_id(&dest)), ("3".into(), id));
+    assert_eq!(fs::read_dir(dest.parent().unwrap()).unwrap().count(), 1);
+    // another program under the same name is left alone
+    assert!(install_new(&dest, &archive("org.other", "4", &[]), &mut no_note).is_err());
+    assert_eq!(binary(&dest), "3");
+}
+
+#[test]
+fn an_archive_with_no_app_leaves_no_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dest = tmp.path().join("mzlab.app");
+    assert!(install_new(&dest, b"no archive", &mut no_note).is_err());
+    assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 0);
+}

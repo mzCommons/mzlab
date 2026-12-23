@@ -22,7 +22,7 @@
   /** one live session: the plan sent, the items (one per .mzidx), the keys and the states the scheduler reported @param {any} S */
   const session = S => ({
     S, plan: S.plan, items: /** @type {any[]} */ ([]), ok: false, q: Promise.resolve(), seq: 0, sent: "", keys: new Map(), nodes: new Map(), info: new Map(), errors: new Map(), notes: new Map(), last: new Map(),
-    running: new Map(), observing: new Map(), waitingInput: new Set(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
+    running: new Map(), observing: new Map(), waitingInput: new Set(), made: new Map(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
     waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), turn: Promise.resolve(), tick: new Map(), registry: null, drainSoon: 0,
   });
 
@@ -234,6 +234,8 @@
 
   /** @param {any} x @param {{ plan: any, items: any[], ids: Record<string, string> }} b */
   const send = async (x, b) => {
+    // a centroid copy made while the list of the files was being read is not in the list: without it the detection of that file would wait for a file that is there
+    for (const it of b.items) it.cen ||= x.made.get(it.stem) || null;
     x.plan = b.plan; x.items = b.items;
     const text = JSON.stringify(F.exportPlan(b.plan));
     // one `new` per session: a second replan while the first `new` is in flight (Run and the debounced change of opening Flow) would start a second scheduler
@@ -260,6 +262,7 @@
   /** reads the plan again and tells the scheduler what changed @param {any} x */
   const replan = async x => {
     await alone(x, async () => {
+      x.made.clear();
       await send(x, await build(x.S, x));
       await settleIndex(x);
       await drain(x);
@@ -322,7 +325,7 @@
   const answerAsks = async (x, o) => {
     /** @type {Map<string, boolean>} */ const answers = new Map();   // one answer per phase for the jobs blocked together (the detections of several files)
     for (const [key, a] of [...x.memAsk]) {
-      const high = kit().highMb(), q = a.err.params || {}, budget = Number(q.budget_mb) || budgetMb(), job = jobOf(key), fase = a.fase || q.fase || "align";
+      const high = kit().highMb(), q = a.err.params || {}, budget = Number(q.budget_mb) || kit().safeMb(), job = jobOf(key), fase = a.fase || q.fase || "align";
       if (!answers.has(fase)) answers.set(fase, o.askMore ? !!await o.askMore({ fase, stima_mb: a.est.mb, budget_mb: budget, libero_mb: Number(q.libero_mb) || budget, high_mb: high }) : false);
       const ok = answers.get(fase);
       x.memAsk.delete(key);

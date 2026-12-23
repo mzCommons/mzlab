@@ -32,7 +32,7 @@ VERDICT = {
     "flow/lazy/flow-web-run.js": ("worker", "the runner of the browser: `available` asks for !MZLAB_DESKTOP"),
     "flow/lazy/flow-web-tp.js": ("worker", "the TP steps of that runner; in the app the engine of `mzlab-cli flow batch` runs them"),
     "flow/lazy/flowplan-wasm.js": ("package", ["flowplan", "flowtp"]),
-    "flow/lazy/flow-button-result.js": ("gap", "the table engine of the result: route `feat/table` (feat.rs) answers it in the app, #7518"),
+    "flow/lazy/flow-button-result.js": ("native", "the table of the result is held in the app and read over `feat/table`", "MZLAB_DESKTOP"),
     "flow/lazy/worker-flow-wasm.js": ("worker", "the modules of the reports in the browser; in the app every caller of this worker takes a native route"),
     "mzlab/web/disegno-frammenti.js": ("native", "nativo() on the first cut", "MZLAB_DESKTOP"),
     "mzlab/web/disegno-verifica.js": ("native", "the routes of the app for the checks of Draw", "MZLAB_DESKTOP"),

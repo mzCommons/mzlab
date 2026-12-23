@@ -40,6 +40,8 @@ fn a_lost_scan_and_an_undecoded_part_are_two_parts_and_a_percent() {
 #[test]
 fn a_version_that_was_not_checked_is_an_assumed_part() {
     let v = Version {
+        format: "thermo-raw",
+        mark: "version",
         found: "70",
         read_as: "66",
         verified: false,
@@ -63,6 +65,31 @@ fn a_version_that_was_not_checked_is_an_assumed_part() {
             .bool(),
         Some(true)
     );
+}
+
+#[test]
+fn the_version_of_the_notes_is_one_part_and_not_two() {
+    let guess = |mark, found: &str| crate::version_guess::Guess {
+        format: "bruker-tdf",
+        mark,
+        found: found.into(),
+        read_as: "3.8".into(),
+        place: "a sentence".into(),
+    };
+    let doc = |g: &[crate::version_guess::Guess]| -> Vec<Value> {
+        let text = |g: &crate::version_guess::Guess| g.note().unwrap().json();
+        g.iter()
+            .map(|g| crate::json::parse(text(g).as_bytes()).unwrap())
+            .collect()
+    };
+    assert_eq!(version_in(&doc(&[])), None);
+    let notes = doc(&[guess("schema", "9.0"), guess("compression", "7")]);
+    let v = version_in(&notes).unwrap();
+    assert_eq!((v.mark, v.found, v.verified), ("schema", "9.0", false));
+    let r = build(&Losses::complete(3), &notes, Some(v));
+    let parts = r.get("parts").unwrap().arr();
+    assert_eq!(parts.len(), 2);
+    assert_eq!(parts[1].get("part").unwrap().str(), Some("version"));
 }
 
 #[test]

@@ -7,8 +7,8 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
-  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js";
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js", emerging: EMERGING });
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js", COUNTS = "flow-report-counts.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, occurrence: COUNTS, mixtures: COUNTS, follow_up: "flow-report-follow.js", emerging: EMERGING });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -123,8 +123,13 @@
   function because(error) {
     let e = null;
     try { e = JSON.parse(error || ""); } catch (_) { /* not an error of the engine */ }
+    // the browser stops a request or an engine that does not fit in its memory with an error of its own
+    if (!e && /RangeError|unreachable|memory/i.test(error || "")) e = { error_key: "error.memoryBudget" };
     return e?.error_key ? t("failed") + ": " + U.reason({ key: e.error_key, params: e.params, message: "" }) : t("failed");
   }
+
+  /** the words of the reason of a report that did not run @param {string} code */
+  const stopped = code => ["engine_error", "invalid_settings"].includes(code) ? t(code) : /^err/.test(code) ? U.reason({ key: code, message: code }) : code;
 
   // Report payloads vary by method. Preserve the engine's labels, units and denominators.
   /** @param {HTMLElement} host @param {any} value */
@@ -186,7 +191,7 @@
         block.append(help);
       }
       if (report.no_measurements) block.append(node("p", t("empty")));
-      if (report.reason) block.append(node("p", report.reason));
+      if (report.reason) block.append(node("p", stopped(report.reason)));
       const payload = report.result ?? report.payload ?? report.data;
       if (payload != null && VIEWS[report.id]) {
         const place = node("div");
@@ -194,7 +199,7 @@
         part(place, [...new Set(["flow-evidence.js", TABLES, VIEWS[report.id]])], () => U.reportTables(place, report.id, payload, result.inputs, doc));
       }
       // without its analytes the engine has nothing to compare and gives no payload
-      if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
+      if (payload == null && ["campaigns", "agreement", "occurrence", "mixtures"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
       if (payload != null && !revision) {
         const evidence = node("details"), text = node("div");
         evidence.append(node("summary", t("method")), text);

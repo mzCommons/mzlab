@@ -6,7 +6,7 @@
 //! - C, long blocks: >= 80 % of the MSn scans lie in consecutive runs of the same key at least 5 long (the MS1 scans are a key of their own), with at least
 //!   two distinct keys (segments of time): a single key over the whole run is a targeted MS2 of an LC run.
 //!
-//! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`, unless it is a PRM: a cycling MS2 precursor list over >= 5 min), or B and a name with
+//! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`, unless it is a PRM: an MS2 precursor list cycling, or measured in turns, over >= 5 min), or B and a name with
 //! `infus`/`fia`/`direct`/`syringe` (`name`). A targeted LC run (PRM) has B but cycles its precursors (no C); a DDA run has neither.
 //! The isolation windows of a DIA cycle have B too: over a gradient only `infus` and `syringe` make an infusion of them (`fia` and `direct` are found in ordinary names).
 //!
@@ -228,7 +228,7 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
     }
 }
 
-/// A fixed MS2 precursor list cycling over a gradient (PRM): a method without an LC part only means the pump was not Thermo's, so it does not
+/// A fixed MS2 precursor list cycling over a gradient, or measured in turns inside the time window of each precursor (PRM): a method without an LC part only means the pump was not Thermo's, so it does not
 /// make an infusion of a run at least `MIN_GRADIENT` minutes long.
 fn gradient_prm(msn: &[&Scan]) -> bool {
     let (lo, hi) = msn
@@ -236,7 +236,8 @@ fn gradient_prm(msn: &[&Scan]) -> bool {
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
             (a.min(s.rt), b.max(s.rt))
         });
-    hi - lo >= MIN_GRADIENT && crate::acquisition::cycling(msn)
+    let in_turns = || msn.iter().all(|s| s.level == 2) && crate::acquisition::in_turns(msn);
+    hi - lo >= MIN_GRADIENT && (crate::acquisition::cycling(msn) || in_turns())
 }
 
 /// How many of `NAME_WORDS` count for these scans: a cycle of isolation windows over a gradient is a DIA run, and only the sure words say otherwise.

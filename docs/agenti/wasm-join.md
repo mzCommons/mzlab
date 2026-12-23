@@ -41,3 +41,9 @@ Eleven modules opened the same `.mzidx` with the same code, one route each. Now 
 - Same answers on 48 private files, 12,528 requests over ten routes and three polarities, the refusals too.
 - Same time per request, each route alone within 5 % (one process, Node). Routes called in turn share one held index: `raw info`, `raw ms2`, the checks and the ions of a spectrum take 25-45 % less, `raw xic` and `raw isotopes` 20 % more.
 - The first use downloads 333 kB instead of 54 to 164 kB: about 0.4 s more at 4 Mbps, 20 ms at 100 Mbps. From the third or fourth function on, the total is lower.
+
+## Open formats (WASM-JOIN-OPEN)
+Five modules repeated the mzML reader and the writer of the indexed mzML. Now `aperti` reads mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF, mzMLb, mz5 and mzPeak. The zstd decoder stays apart: few files need it.
+- Size: 2,663,133 -> 887,018 B, gzip 1,238,424 -> 405,840 B (`mzlab-core` at `s` takes 4 % off).
+- Same answers on 45 files (33 of the open formats, private and synthetic, and 12 plain mzML), whole and cut at 60 %: 1,948 answers, 615 of them refusals. Open and conversion to mzML take the same time, within the spread of the runs.
+- The first file downloads 400 kB instead of 162 to 326 kB: at most 0.5 s more at 4 Mbps, 20 ms at 100 Mbps. A second format downloads nothing.

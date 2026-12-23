@@ -142,12 +142,8 @@ pub fn to_mzml_with(
     let losses = l.losses(c as usize).map_err(|e| error_json(&e))?;
     let lacking = losses.shown();
     // the account of this read for the page, asked with `last_report` right after (the same document as `read_report` of a session)
-    let mut o = mzlab_core::json::Out::default();
-    mzlab_core::json::write_value(
-        &mut o,
-        &mzlab_core::readers::report::build(&losses, &[], None),
-    );
-    LAST_REPORT.with(|r| *r.borrow_mut() = o.0);
+    let text = mzlab_core::readers::report::of_reader(&mut *l, c as usize, &losses);
+    LAST_REPORT.with(|r| *r.borrow_mut() = text);
     Ok(lacking as f64)
 }
 
