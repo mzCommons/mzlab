@@ -1,6 +1,7 @@
 {
   "MS2-ISOMER-ROW": {
     "branch": "claude/ms2-isomer-row",
+    "checkout": "aedd1ca3d7b94b67ae036dc9692c2a06",
     "created": 1798017066,
     "expires": 1798031466,
     "lease": 14400,
