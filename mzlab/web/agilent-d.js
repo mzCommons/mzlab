@@ -5,17 +5,17 @@
 // The other files directly under AcqData (module traces, DAD data...) go along under the key «x:» + path: the readers module of the LC/MS variants keeps them as size and SHA-1 (docs/agenti/agilent-lcms.md).
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_agilent_d.py).
 
-// A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers modules `bruker`, `brukerbaf` and `brukeryep` read it; the engine does not.
+// A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers module `bruker` reads it; the engine does not.
 const BrukerD = {
   BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", yep: "analysis.yep", ser: "ser", fid: "fid" },
   /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
   LEGACY: ["ser", "fid"],
   is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
-  /** the members of each module: the timsTOF files, `analysis.baf` with its recalibration, `analysis.yep` */
-  MEMBERS: /** @type {Record<string, string[]>} */ ({ bruker: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal"], brukerbaf: ["baf", "ami"], brukeryep: ["yep"] }),
+  /** the members of each kind of run: the timsTOF files, `analysis.baf` with its recalibration, `analysis.yep` */
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal"], baf: ["baf", "ami"], yep: ["yep"] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
-  taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.family(r)].filter(k => r.files[k]),
-  family: (/** @type {any} */ r) => r.flex ? "brukerflex" : r.files.tdf || r.files.tsf ? "bruker" : r.files.yep && !r.files.baf ? "brukeryep" : "brukerbaf",
+  taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.kind(r)].filter(k => r.files[k]),
+  kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : "baf",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
   /** a Bruker run: an error with a key, or a sample the module writes as mzML (shell.js moduloToMzml) */
@@ -33,7 +33,7 @@ const BrukerD = {
       } catch (e_) { const e = /** @type {Lanciato} */ (e_); out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }
     }
     else if (NATIVO.cachedModulo(mem, ST.files || [])) return;      // the same folder again: its sample stays the one of the list
-    else out.files.push(M.stand(nm, mem, 0, BrukerD.family(r)));
+    else out.files.push(M.stand(nm, mem, 0, "bruker"));
   },
 };
 

@@ -21,8 +21,8 @@
 - A multiplexed gate that nothing has taken apart (`ImsGateMode` 2, `ImsMuxProcessing` 1): a bin is not a drift time, so the spectra are written without it and `meta.notDecoded` says so.
 
 ## Damaged and cut copies
-- The files repeat their totals: `TIC` of a record is the sum of the counts in its block, and `FrameTic` of `IMSFrame.bin` is the sum of the bins of the frame. Both hold exactly in every run seen, and they are the only sign of a cut or overwritten file.
-- `FrameTic` that differs from the bins, or a block past the end of `MSProfile.bin`: the frame is counted as missing. A block with other counts: `err.file.agilent` for its spectrum.
+- The files repeat their totals: `TIC` of a record is the sum of the counts in its block, and `FrameTic` of `IMSFrame.bin` is the sum of the bins of the frame. Both hold exactly in every run as acquired, and they are the only sign of a cut or overwritten file. The PNNL PreProcessor drops the weak points and rewrites the bins and the stored sum (drift bin 0) but leaves `FrameTic` as it was.
+- `FrameTic` and the stored sum that both differ from the bins, or a block past the end of `MSProfile.bin`: the frame is counted as missing. A block with other counts: `err.file.agilent` for its spectrum.
 
 ## Checks
 - `crates/mzlab-lettori/tests/agilent_ims.rs` and `robustness_agilent_ims.rs` on `tests/common_ims` (a writer of frames with invented numbers). `tests/test_lettori_parita_ims.py` compares module and CLI byte for byte. Browser: `tests_e2e/e2e_agilent_ims.py`.

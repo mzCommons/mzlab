@@ -30,11 +30,12 @@ impl Cf {
         let c = CString::new(s).ok()?;
         // SAFETY: `c` is a valid NUL-terminated string for the duration of the call; the result is owned (Create rule) and null on failure
         let r = unsafe { CFStringCreateWithCString(std::ptr::null(), c.as_ptr(), UTF8) };
-        (!r.is_null()).then_some(Cf(r))
+        Cf::owned(r)
     }
 
+    /// Null (no program opens the type) makes no `Cf`: `then_some(Cf(r))` built one and dropped it, and releasing null ends the app.
     fn owned(r: CfRef) -> Option<Cf> {
-        (!r.is_null()).then_some(Cf(r))
+        (!r.is_null()).then(|| Cf(r))
     }
 
     fn text(&self) -> Option<String> {

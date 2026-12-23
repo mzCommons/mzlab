@@ -7,7 +7,7 @@ Put an empty file named `portable` next to the program. Start the program. mzLab
 
 You can also set `MZLAB_PORTABLE=1` for one run. `MZLAB_PORTABLE=0` turns portable mode off, even with the file present.
 
-In portable mode the app does not update itself, because an update would replace the program on the stick. To update, copy the new version over the old one and keep the `data` folder.
+The portable app updates itself like the installed one: the new program takes the place of the old one on the stick and the `data` folder stays. Keep the stick plugged in until the app has opened again. A stick locked against writing cannot be updated: the app says so and gives the link to the download.
 
 If the stick is read-only, mzLab uses the normal folders of the PC.
 
