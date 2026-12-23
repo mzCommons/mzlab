@@ -1,6 +1,7 @@
 {
   "AGILENT-RECENT-MASSHUNTER": {
     "branch": "claude/agilent-xsd-prefix",
+    "checkout": "39872bc3dc574d7782f2d0c74dd92656",
     "created": 1798044738,
     "expires": 1798059138,
     "lease": 14400,
