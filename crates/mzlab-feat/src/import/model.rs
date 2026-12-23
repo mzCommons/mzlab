@@ -125,6 +125,27 @@ pub struct Table {
     pub stats: Vec<(&'static str, f64)>,
     pub used: Vec<String>,
     pub ignored: Vec<String>,
+    /// What the readers saw and did not take, for the loss report (`flow`); not in the JSON of the page.
+    pub left: Left,
+    /// The samples as the program describes them (MS-DIAL), by name.
+    pub about: Vec<(String, SampleInfo)>,
+}
+
+/// What stays out of the model.
+#[derive(Clone, Debug, Default)]
+pub struct Left {
+    /// `(file, columns)` the reader has no place for.
+    pub columns: Vec<(String, Vec<String>)>,
+    /// Lines of the main table without an id, an m/z or a retention time.
+    pub lines: usize,
+}
+
+/// A sample as MS-DIAL describes it above the header.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SampleInfo {
+    pub class: String,
+    pub kind: String,
+    pub order: Option<f64>,
 }
 
 /// `keyOf`: «POS:12», «NEG:12» or «UNK:12».
@@ -165,6 +186,8 @@ impl Table {
             stats: vec![],
             used: vec![],
             ignored: vec![],
+            left: Left::default(),
+            about: vec![],
         }
     }
     pub fn add_feature(&mut self, id: &str, mz: f64, rt: f64) -> &mut Feature {
@@ -187,6 +210,12 @@ impl Table {
         self.by_id.insert(id.into(), self.features.len());
         self.features.push(f);
         self.features.last_mut().unwrap()
+    }
+    /// The columns of the file being read that have no place in the model (`join` puts the name of the file).
+    pub fn leave(&mut self, columns: Vec<String>) {
+        if !columns.is_empty() {
+            self.left.columns.push((String::new(), columns));
+        }
     }
     pub fn warn(&mut self, msg: String) {
         if self.warnings.len() < 50 {

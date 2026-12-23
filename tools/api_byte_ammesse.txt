@@ -54,3 +54,5 @@ mzlab-wasm/items.rs::item_pda_matrix
 mzlab-feat-wasm/run_package.rs::flow_package
 # the same package, built from the run folder in OPFS (Save result): the same single download
 mzlab-feat-wasm/run_package.rs::flow_package_save
+# a table of another program as a run folder (one series' table, no raw data): `flow_package_save` takes it whole, so the page hands it from one module to the other
+mzlab-feat-import-wasm/lib.rs::flow_import

@@ -44,6 +44,7 @@ const JSON_FLAG: &[&str] = &[
     "flow archive",
     "flow save",
     "flow open",
+    "flow import",
     "flow command",
     "flow recipe",
     "flow steps",

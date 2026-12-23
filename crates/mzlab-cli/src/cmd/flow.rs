@@ -73,6 +73,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
     flow_package_cmd::SAVE,
     flow_package_cmd::OPEN,
+    flow_package_cmd::IMPORT,
     Entry::new("flow verify", "mzlab-cli flow verify RECORD [OTHER]   check hashes", crate::flow_mzrun::check).schema("verify/1"),
     Entry::new("flow recipe", "mzlab-cli flow recipe [FILE] [--json]   worked plans", recipe_cmd::run).schema("recipes/1").exits(&[0, 2, 5]),
     Entry::new("flow command", "mzlab-cli flow command PLAN.json [--json]   rerun script", command).schema("flowcommand/1").exits(&[0, 2, 3, 4]),

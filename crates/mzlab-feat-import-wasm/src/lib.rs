@@ -56,6 +56,14 @@ pub fn build(pol: i32, max_features: u32) -> std::result::Result<String, JsValue
         .map_err(js_err)
 }
 
+/// The table in `body` (its files packed as `zip::unpack` reads them) for a Flow result (`import::flow::route`, the function of the app's `flow/import`): `op`
+/// `report` = what would be lost (`flow-import/1`), `folder` = the run folder, packed, that `flow_package_save` of the `flowpkg` `.wasm` makes a package of.
+/// `polarity`: `positive`, `negative` or empty.
+#[wasm_bindgen]
+pub fn flow_import(op: &str, polarity: &str, body: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+    import::flow::route(op, polarity, body).map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
 /// Drops the staged files without building (the user closed the dialog).
 #[wasm_bindgen]
 pub fn clear() {
