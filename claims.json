@@ -1,4 +1,24 @@
 {
+  "FILE-COLORS-PARTS": {
+    "branch": "claude/file-colors",
+    "created": 1798067834,
+    "expires": 1798082234,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/colori.md",
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/explore.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/session-away.js",
+      "mzlab/web/sfumature.js",
+      "tests_e2e/e2e_file_colors.py",
+      "tools/tipi/modello.d.ts"
+    ],
+    "seen": 1798067834
+  },
   "FLOW-CONTROL-BEFORE-START": {
     "branch": "claude/flow-control-before-start",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
