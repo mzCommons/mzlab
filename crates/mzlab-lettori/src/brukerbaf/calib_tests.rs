@@ -99,6 +99,26 @@ fn the_recalibration_replaces_the_constants_and_keeps_the_drift() {
 }
 
 #[test]
+fn a_repeated_reference_is_not_a_recalibration() {
+    let first = parse(&tof10(EASY, 0.0, Some((33.0, 25.0))));
+    let block = reference_block(EASY, (30.0, 20.0), (10.0, 2.0));
+    let (a, s) = acquisition(Some(0), vec![block.clone()]);
+    let with = |b: &[u8]| {
+        let mut ami = b"some text before it".to_vec();
+        ami.extend(b);
+        Masses::new(&a, &s, first.as_ref(), &ami, 1)
+    };
+    let m = with(&block);
+    assert!(m.unchanged() && !m.recalibrated());
+    close(m.of(first.clone().unwrap(), 1).mz(0.0), 100.0);
+    // other constants are a recalibration this program does not apply: it has to say so
+    let mut other = EASY;
+    other[3] *= 1.0 + 20e-6;
+    assert!(!with(&reference_block(other, (30.0, 20.0), (10.0, 2.0))).unchanged());
+    assert!(!with(&[]).unchanged());
+}
+
+#[test]
 fn a_lock_mass_gives_each_spectrum_its_own_constants() {
     let first = parse(&tof10(EASY, 0.0, None));
     let one = |ppm: f64| {

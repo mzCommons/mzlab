@@ -237,6 +237,9 @@ mod edge_tests;
 #[path = "flow_auto_roles_tests.rs"]
 mod roles_tests;
 #[cfg(test)]
+#[path = "flow_auto_rows_tests.rs"]
+mod rows_tests;
+#[cfg(test)]
 #[path = "flow_auto_tests.rs"]
 mod tests;
 #[cfg(test)]

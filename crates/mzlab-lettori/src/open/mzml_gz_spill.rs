@@ -1,4 +1,5 @@
-//! Native inflate of a gzip member to a temp file read by offset (app and CLI), so memory stays flat and the inflated size is bounded by free disk only.
+//! Native inflate of a gzip member to a temp file read by offset (app and CLI), so memory stays flat and the inflated size is bounded by free disk
+//! and by `gunzip::most` of the packed size, as on the page.
 //! The file is removed when its `ReadAt` is dropped, on error too; a cut stream keeps what it inflated. The site streams to OPFS instead (`gz-flusso.js`).
 
 use std::fs::{File, OpenOptions};
@@ -7,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::gunzip::Members;
+use mzlab_core::gunzip::{huge, most, Members};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Member;
 
@@ -105,15 +106,21 @@ pub fn room(dir: &Path, need: u64) -> Result<()> {
 /// A stopped download has no trailer. Its last four bytes can be compressed
 /// data, so charge the actual inflated bytes against the available space.
 pub(super) fn inflate_in(m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, u64)> {
-    inflate_with_room(m, dir, free_bytes(dir))
+    let cap = most(m.dim);
+    inflate_with_room(m, dir, free_bytes(dir), cap)
 }
 
-fn inflate_with_room(m: Member, dir: &Path, free: Option<u64>) -> Result<(Box<dyn ReadAt>, u64)> {
+fn inflate_with_room(
+    m: Member,
+    dir: &Path,
+    free: Option<u64>,
+    cap: u64,
+) -> Result<(Box<dyn ReadAt>, u64)> {
     let mut src = Members::new(std::io::BufReader::with_capacity(
         1 << 16,
         super::mzml_gz::Stream::new(m),
     ));
-    write_spill(&mut src, create(0, dir)?, free, |file, bytes| {
+    write_spill(&mut src, create(0, dir)?, free, cap, |file, bytes| {
         file.write_all(bytes)
     })
 }
@@ -143,22 +150,28 @@ pub(super) fn create(need: u64, dir: &Path) -> Result<Spill> {
     Ok(Spill { file, path })
 }
 
-/// What `src` yields, written into a temp file of `dir` (`need` bytes asked of the disk); a cut stream keeps what it gave.
+/// What `src` yields, written into a temp file of `dir` (`need` bytes asked of the disk, at most `cap` written); a cut stream keeps what it gave.
 #[cfg(feature = "wrapped")]
 pub(super) fn spill_in(
     src: &mut dyn Read,
     need: u64,
+    cap: u64,
     dir: &Path,
 ) -> Result<(Box<dyn ReadAt>, u64)> {
-    write_spill(src, create(need, dir)?, None, |file, bytes| {
-        file.write_all(bytes)
-    })
+    write_spill(
+        src,
+        create(need, dir)?,
+        free_bytes(dir),
+        cap,
+        |file, bytes| file.write_all(bytes),
+    )
 }
 
 fn write_spill(
     src: &mut dyn Read,
     mut spill: Spill,
     free: Option<u64>,
+    cap: u64,
     mut write: impl FnMut(&mut File, &[u8]) -> std::io::Result<()>,
 ) -> Result<(Box<dyn ReadAt>, u64)> {
     let mut block = vec![0u8; 1 << 20];
@@ -167,6 +180,9 @@ fn write_spill(
         match src.read(&mut block) {
             Ok(0) => break,
             Ok(n) => {
+                if n as u64 > cap.saturating_sub(total) {
+                    return Err(huge(cap));
+                }
                 if let Some(limit) = free
                     && n as u64 > limit.saturating_sub(total)
                 {

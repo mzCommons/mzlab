@@ -18,7 +18,8 @@ usage: mzlab-cli file info FILE... [--sample LIST] [--out PATH]
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...); several files give one entry each, in order
   --sample LIST the samples of a file with several (.wiff) to read in full, by their ids (1,3,5 or 2-4); default the first. Every sample is listed with
               its id, name and scans; only the ones read carry `items` (items/1), `channels` (channels/1) and `kind`; an id the file does not have: exit 5
-  --out PATH  write there instead of the standard output";
+  --out PATH  write there instead of the standard output
+exit 1: with several files, one or more failed (the rest are read and written, `failed` lists each with its reason); a single unreadable file keeps exit 4";
 
 fn size_of(p: &Path) -> String {
     std::fs::metadata(p)
@@ -183,35 +184,113 @@ fn args_of(args: Vec<String>) -> std::result::Result<Option<Args>, String> {
     Ok(Some((p, files, want)))
 }
 
+/// True when `err` is not about a single file (usage 2, unknown sample 5, unwritable output/cache 6) and must stop a batch at once.
+pub(crate) fn fatal_in_batch(err: &mzlab_core::error::Error) -> Option<Outcome> {
+    let o = crate::sample_select::fail(err);
+    matches!(o.code, 2 | 5 | 6).then_some(o)
+}
+
+/// Builds the exit-1 outcome when a multi-file command finishes good entries and records failed ones (matching `convert_report.rs`).
+pub(crate) fn batch_failed(
+    body_without_close: String,
+    notes: String,
+    failed: &[(String, mzlab_core::error::Error)],
+    ok: usize,
+    total: usize,
+    verb: &str,
+    out: &Option<PathBuf>,
+) -> Outcome {
+    let mut stderr = notes;
+    let mut bad = Vec::with_capacity(failed.len());
+    for (path, err) in failed {
+        let msg = crate::error_text::human_error(err);
+        stderr += &format!("error: {path}: {msg}\n");
+        bad.push(format!(
+            "{{\"file\":{},\"error_key\":{},\"message\":{}}}",
+            extract::jstr(path),
+            extract::jstr(err.key),
+            extract::jstr(&msg)
+        ));
+    }
+    let summary = format!("{} of {total} failed ({ok} {verb})", failed.len());
+    stderr += &format!("error: {summary}\n");
+    let hint = if ok == 0 {
+        "no file succeeded; the lines above say why for each file"
+    } else {
+        "the other files succeeded; check the failed files listed above"
+    };
+    let text = format!("{body_without_close},\"failed\":[{}]}}\n", bad.join(","));
+    let emitted = crate::emit(text, out);
+    if emitted.code != 0 {
+        return emitted;
+    }
+    let error = Some(Box::new(crate::Failure {
+        key: crate::exit::generic_key(1).to_string(),
+        params: vec![
+            ("failed".into(), failed.len().to_string()),
+            ("total".into(), total.to_string()),
+            ("ok".into(), ok.to_string()),
+        ],
+        hint: hint.into(),
+        message: summary,
+        ..crate::Failure::default()
+    }));
+    Outcome {
+        code: 1,
+        stdout: emitted.stdout,
+        stderr,
+        error,
+    }
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let (p, files, want) = match args_of(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let r: Result<(Vec<String>, String)> =
-        files
-            .iter()
-            .try_fold((Vec::new(), String::new()), |(mut docs, mut notes), f| {
-                let (d, n) = file_doc(f, &want)?;
+    let (mut docs, mut notes, mut failed) = (Vec::new(), String::new(), Vec::new());
+    for f in &files {
+        match file_doc(f, &want) {
+            Ok((d, n)) => {
                 docs.push(d);
                 notes += &n;
-                Ok((docs, notes))
-            });
-    match r {
-        Err(e) => crate::sample_select::fail(&e),
-        Ok((docs, notes)) => {
-            let text = format!(
-                "{{\"schema\":\"file_info/1\",\"files\":[{}]}}\n",
-                docs.join(",")
-            );
-            let mut o = crate::emit(text, &p.out());
-            if o.code == 0 {
-                o.stderr = notes;
             }
-            o
+            Err(e) => {
+                if let Some(fatal) = fatal_in_batch(&e) {
+                    return fatal;
+                }
+                failed.push((f.display().to_string(), e));
+            }
         }
     }
+    if failed.is_empty() {
+        let text = format!(
+            "{{\"schema\":\"file_info/1\",\"files\":[{}]}}\n",
+            docs.join(",")
+        );
+        let mut o = crate::emit(text, &p.out());
+        if o.code == 0 {
+            o.stderr = notes;
+        }
+        return o;
+    }
+    if files.len() == 1 {
+        return crate::sample_select::fail(&failed[0].1);
+    }
+    let body = format!(
+        "{{\"schema\":\"file_info/1\",\"files\":[{}]",
+        docs.join(",")
+    );
+    batch_failed(
+        body,
+        notes,
+        &failed,
+        docs.len(),
+        files.len(),
+        "read",
+        &p.out(),
+    )
 }
 
 #[cfg(test)]

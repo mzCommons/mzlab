@@ -22,6 +22,7 @@ use stream::Stream;
 use stream::{SKIP_WINDOW, WINDOW};
 
 mod chroms;
+mod damage;
 mod early;
 mod extra;
 use extra::field;

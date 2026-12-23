@@ -28,6 +28,10 @@ try:
             tic = pg.evaluate("(async () => (await (await fetch('api/chrom?k=0&level=1')).json()))()")
             assert tic["y"] == [400, 400, 400] and [round(x, 3) for x in tic["rt"]] == [0.5, 1, 1.5], tic
         step("its trace is the ion current of the frames", opens)
+        def mobility():
+            m = pg.evaluate("(async () => { const r = await fetch('api/mobility?k=0&level=1'); return [r.status, await r.json()]; })()")
+            assert m[0] == 200 and m[1]["unit"] == "ms", m
+        step("its ion mobility is read from the folder in place, in ms", mobility)
         def missed(): assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
         step("no route missed", missed)
 finally:
