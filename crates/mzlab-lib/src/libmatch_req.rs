@@ -2,7 +2,7 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
@@ -43,7 +43,7 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
 /// The fragment window of an EI search. Most EI libraries hold integer masses, and a hydrogen-rich ion above m/z 270 weighs over 0.3 more than its integer.
 const EI_FRAG_DA: f64 = 0.5;
 
-/// The EI search settings of a request (`top`, `ri`, `ri_window`, `names`).
+/// The EI search settings of a request (`top`, `ri`, `ri_sigma`, `ri_window`, `names`).
 fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
     Ok(EiParams {
         frag,
@@ -53,6 +53,7 @@ fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
             None | Some(Value::Null) => None,
             Some(_) => Some(num(v, "ri", 0.0)?),
         },
+        ri_sigma: num(v, "ri_sigma", crate::stein::RI_SIGMA)?.max(0.0),
         ri_window: num(v, "ri_window", 0.0)?.max(0.0),
         pol,
         lib_names: lib_names(v),

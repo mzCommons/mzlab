@@ -144,6 +144,13 @@
                         "type": "integer",
                         "minimum": 0
                       },
+                      "fill_ref_ms": {
+                        "description": "The fill time (ms) `cps` holds for, only when the fill time of trap scans changes; null: the ions cannot be counted",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "median_ions": {
                         "type": [
                           "number",

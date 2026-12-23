@@ -8,6 +8,7 @@ use mzlab_core::iteminfo::hr_profile;
 use mzlab_core::json::{parse, round, Out, Value};
 
 use crate::extract::Sample;
+use crate::Outcome;
 
 /// The distance under which two stated precursors are the same one: isolation centres of a unit-resolution file, or of a high-resolution one.
 fn same(s: &Sample) -> f64 {
@@ -139,5 +140,41 @@ pub(super) fn document(
     o.raw(",\"act\":")
         .str(&agreed(&list, |c| c.act.clone()).unwrap_or_default());
     o.raw(super::export_cmd::ei_member(s));
+    Ok(o.raw("}").0.clone())
+}
+
+/// The document of `--spectrum` with its peaks as `mz` and `it`. The one `spectrum get` writes (`points`) is rewritten, with the scan time and the precursor its
+/// evidence names; a JSON with no peak list is refused, because an empty spectrum would answer «no compound».
+pub(super) fn peak_doc(text: String) -> std::result::Result<String, Outcome> {
+    let Ok(v) = parse(text.as_bytes()) else {
+        return Ok(text); // the caller names the JSON error
+    };
+    let list = |k: &str| matches!(v.get(k), Some(Value::Arr(_)));
+    if list("mz") && list("it") {
+        return Ok(text);
+    }
+    let Some(peaks) = crate::plain::peaks_in::of_doc(&v) else {
+        return Err(Outcome::fail(
+            "--spectrum: this JSON is not a mass spectrum: it needs `mz` and `it`, or `points`",
+        )
+        .with_hint("`mzlab-cli spectrum get FILE --scan N` writes one"));
+    };
+    let (mz, it): (Vec<f64>, Vec<f64>) = peaks.into_iter().unzip();
+    let evidence = v.get("evidence");
+    let asked = |k: &str| -> Option<f64> {
+        let q = evidence?.get("query")?.str()?;
+        let mut pairs = q.split('&').filter_map(|p| p.split_once('='));
+        pairs.find(|(n, _)| *n == k)?.1.parse().ok()
+    };
+    let scan_rt = || evidence?.get("scan")?.get("rt_min")?.f64();
+    let middle = || Some((asked("rt0")? + asked("rt1")?) / 2.0);
+    let stated = |k: &str| v.get(k).and_then(Value::f64);
+    let mut o = Out::default();
+    o.raw("{\"mz\":").floats(&mz).raw(",\"it\":").floats(&it);
+    o.raw(",\"prec\":")
+        .opt(stated("prec").or_else(|| asked("precursor")));
+    o.raw(",\"rt\":")
+        .opt(stated("rt").or_else(scan_rt).or_else(middle));
+    o.raw(",\"polarity\":").opt(stated("polarity"));
     Ok(o.raw("}").0.clone())
 }

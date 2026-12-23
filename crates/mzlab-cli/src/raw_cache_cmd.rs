@@ -54,12 +54,15 @@ fn held(entry: &Path) -> Result<String> {
         .map(|s| s.level)
         .filter(|l| *l >= 1)
         .min();
-    let p = match level {
-        Some(l) => Some(r.probe(l, mzlab_core::rawinfo::PROBE)?),
-        None => None,
+    let n = mzlab_core::rawinfo::PROBE;
+    let quantum = match level {
+        Some(l) => {
+            let p = r.probe(l, n)?;
+            r.counting(&p, n)?.json
+        }
+        None => mzlab_core::rawinfo::quantum_json(None),
     };
-    o.raw("],\"ion_quantum\":")
-        .raw(&mzlab_core::rawinfo::quantum_json(p.as_ref()));
+    o.raw("],\"ion_quantum\":").raw(&quantum);
     Ok(o.0)
 }
 
