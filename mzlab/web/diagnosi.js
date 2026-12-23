@@ -88,7 +88,7 @@ const DIAG = {
   // Only for a layout, version or scan type not read yet (the same keys as OFFER_KEYS of error_text.rs, the CLI's hint) and for a partial read: a cut copy or a full disk is no file to donate.
   OFFER: "https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml&labels=file-offer",
   OFFER_KEYS: ["err.file.wiff", "err.file.wiffScanType", "err.file.wiffPeriods", "err.file.wiffMassRange", "err.file.recordVariant", "err.file.folderDamaged",
-    "err.file.rawVersion", "err.file.rawDamaged", "err.file.brukerDamaged", "err.file.shimadzu", "err.file.notAccepted", "err.load.failed"],
+    "err.file.rawVersion", "err.file.rawDamaged", "err.file.brukerDamaged", "err.file.uimfDamaged", "err.file.shimadzu", "err.file.notAccepted", "err.load.failed"],
   offerta(d, version, outcome = "refused") {
     if (!d || (outcome !== "partial" && !this.OFFER_KEYS.includes(d.codice)) || ["quota", "read", "memory"].includes(d.causa)) return "";
     const x = d.dettagli || {}, mb = x.size ? `, ${(x.size / 1e6).toFixed(1)} MB` : "";

@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- **Feature tables of unit-resolution full scans** (Flow, the table under the 2D map, `features`) no longer fill with noise. The preset for triple quadrupoles used a fixed threshold in place of the one measured on each file, and the S/N let single spikes through. A row must now also stand 5 sigmas above the background beside it without its highest scan (`min_sigma` of `features.detect`, 0 = off). On the demo series the rows go from 10057 to 345. Very weak peaks can leave the table: a lower `floor` and `min_height` bring them back.
 - Alignment per family (`features.align`, the default of Flow): an ion that only elutes with another one now keeps its own row and its own areas when some files show one without the other, or when fewer than half of the files that hold both link them. A transformation product under a constant contaminant is found again. Adducts and dimers that a file proves are joined as before.
 - **Areas and S/N change** in «Integrate every peak shown» and `peak auto-lr` (SIM/MRM). A tall peak no longer lifts the baseline under itself: its area is higher, by about 1 % on long quiet traces and up to about 20 % where the old baseline stood far above an empty background. A peak made of few ions is no longer cut into pieces, and a tall peak no longer hides or invents small ones. Traces whose background moves (UV, analog, pressure) keep the old rules. Integrate a whole series again with one version before you compare its areas.
 - S/N of a peak on a trace that is zero between its peaks no longer falls when a taller peak is in the same trace. `sn_zone` with the baseline at zero counts the height from the mean of the noise stretch, so a constant background is no longer read as signal.
@@ -27,6 +28,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
 ### Added
+- `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.
 - «Load a .m folder» in the Method window (site and app) and `mzlab-cli method check X.m FILE`: an Agilent method folder is checked against the run. When the run records that method file name, each compound's ions are compared with the run's SIM ions or mass range; with another name one `na` row says so.
 - `cell_snr` on `features.align` (off by default): keeps the S/N of the peak behind every detected cell, in the `.mzfeat` (format 3, older files still open) and as `datafile:F:snr` columns in the full CSV. Off, every output keeps its bytes.
 

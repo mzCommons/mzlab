@@ -11,16 +11,11 @@ let rotteMod; const rotte = () => rotteMod || (rotteMod = require(path.join(proc
 let ticMod; const tic = () => ticMod || (ticMod = require(path.join(process.argv[2], "mzlab_ticfondo_wasm.js")));
 // api/mobility lives in the lazy module `mobility` (crates/mzlab-mobility-wasm), which opens the index and the mzML itself
 let mobMod; const mob = () => mobMod || (mobMod = require(path.join(process.argv[2], "mzlab_mobility_wasm.js")));
-// api/rawinfo lives in the lazy module `raw` (crates/mzlab-raw-wasm), api/rawxic and api/xicions in `rawxic` (crates/mzlab-rawxic-wasm), api/rawscan in `rawscan` (crates/mzlab-rawscan-wasm), api/rawiso in `rawiso` (crates/mzlab-rawiso-wasm), api/rawms2 in `rawms2` (crates/mzlab-rawms2-wasm), api/rawcomp in `rawcomp` (crates/mzlab-rawcomp-wasm), api/specpeak in `specpeak` (crates/mzlab-specpeak-wasm): rust-worker.js sends each route to its module, so does this runner
-let rawMod, xicMod, scanMod, ms2Mod, isoMod, checksMod, compMod, peakMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
-const xic = () => xicMod || (xicMod = require(path.join(process.argv[2], "mzlab_rawxic_wasm.js")));
-const peak = () => peakMod || (peakMod = require(path.join(process.argv[2], "mzlab_specpeak_wasm.js")));   // api/specpeak: the lazy module `specpeak` (crates/mzlab-specpeak-wasm)
-let ionsMod; const ions = () => ionsMod || (ionsMod = require(path.join(process.argv[2], "mzlab_specions_wasm.js")));   // api/specions: the lazy module `specions` (crates/mzlab-specions-wasm)
-const checks = () => checksMod || (checksMod = require(path.join(process.argv[2], "mzlab_rawchecks_wasm.js")));
-const iso = () => isoMod || (isoMod = require(path.join(process.argv[2], "mzlab_rawiso_wasm.js")));
-const comp = () => compMod || (compMod = require(path.join(process.argv[2], "mzlab_rawcomp_wasm.js")));
-const scan = () => scanMod || (scanMod = require(path.join(process.argv[2], "mzlab_rawscan_wasm.js")));
-const ms2 = () => ms2Mod || (ms2Mod = require(path.join(process.argv[2], "mzlab_rawms2_wasm.js")));
+// the reads of a raw file (api/rawinfo, api/rawxic, ... api/specions) live in the lazy module `raw` (crates/mzlab-raw-wasm), which opens the index itself: rust-raw.js sends each route
+// to its function, so does this runner
+let rawMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
+const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2", "/api/rawiso": "raw_isotopes",
+  "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions" };
 // api/search (search/1) lives in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
 // api/cmd_fuzzy (cmd-fuzzy/1) lives in the lazy module `cmdfuzzy` (crates/mzlab-cmdfuzzy-wasm)
@@ -33,11 +28,11 @@ let listMod; const lists = () => listMod || (listMod = require(path.join(process
 let fuzzyMod; const cmdfuzzy = () => fuzzyMod || (fuzzyMod = require(path.join(process.argv[2], "mzlab_cmdfuzzy_wasm.js")));
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_estimate_wasm.js")));   // estimate/1 of several files (crates/mzlab-estimate-wasm)
 let slotPol = 0;
-// as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `rawxic`; "" = a channel with no scans
+// as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
 const specSum = s => {
   let q = s.query || "";
   if (new URLSearchParams(q).get("channel")) { const r = e.route(s.slot, "/api/channel_scans", q); if (!r) return ""; q = JSON.parse(r).query; }
-  return xic().spec_sum(idx.length, rdIdx, slotPol, q);
+  return raw().spec_sum(idx.length, rdIdx, slotPol, q);
 };
 const idx = fs.readFileSync(process.argv[3]), mzml = fs.readFileSync(process.argv[4]);
 const plan = JSON.parse(fs.readFileSync(process.argv[5], "utf8"));
@@ -52,7 +47,7 @@ const run = s => {
   switch (s.op) {
     // the polarity of the slot (0 = every section) is the step's `pol`, as the app's `idxopen`: the engine and the raw modules read the same section
     case "idxopen": { slotPol = s.pol || 0; const r = e.open_index(s.slot, idx.length, rdIdx); e.set_polarity(s.slot, slotPol); return { s: r }; }
-    case "route": return { s: s.path === "/api/rawinfo" ? raw().raw_info(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawxic" ? xic().raw_xic(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/xicions" ? xic().xic_ions(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/mdf" ? xic().mdf_trace(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : s.path === "/api/rawscan" ? scan().raw_scan(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawms2" ? ms2().raw_ms2(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawiso" ? iso().raw_isotopes(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawchecks" ? checks().raw_checks(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/rawcomp" ? comp().raw_companions(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specpeak" ? peak().spec_peak(idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specions" ? ions().spec_ions(idx.length, rdIdx, slotPol, s.query || "") : e.route(s.slot, s.path, s.query || "") };
+    case "route": return { s: RAW[s.path] ? raw()[RAW[s.path]](idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : e.route(s.slot, s.path, s.query || "") };
     case "specbg": return { s: e.spectrum_bg(s.slot, s.query || "") };
     case "fileinfo": return { s: e.fileinfo(s.slot, s.name, mzml.length, rdMzml) };
     case "canali": return { s: e.canali(s.slot, s.name, mzml.length, rdMzml) };

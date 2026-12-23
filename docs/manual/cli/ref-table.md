@@ -231,6 +231,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--return` | path | SIRIUS or GNPS2 table |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
+| `--order` | table\|evidence | the order of the rows: table (default) or evidence (the rows detected in two or more files first, then the others; the highest first in both) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 

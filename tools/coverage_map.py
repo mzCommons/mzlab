@@ -22,7 +22,7 @@ AREAS = [
     ("Desktop app", r"crates/mzlab-desktop/"),
     ("CLI and MCP", r"crates/mzlab-(cli|ops)/"),
     ("Libraries and identification", r"crates/mzlab-(lib|lib-wasm|msn\w*-wasm|ms2annot-wasm|querychk-wasm|normative-wasm|parent-wasm)/|crates/mzlab-feat/src/(attrib|interp|ident|insilico|msn|lib)"),
-    ("Molecules", r"crates/mzlab-(mol|chem|calc|ion|manions)[-/]|crates/mzlab-feat/src/chem"),
+    ("Molecules", r"crates/mzlab-(mol|chem|calc|ion)[-/]|crates/mzlab-feat/src/chem"),
     ("Assistant", r"crates/mzlab-llm"),
     ("Features, statistics, Flow", r"crates/mzlab-(feat|target|finder|flow|attributio|picchi|isofit|specdeconv|samplepair)"),
     ("Engine: spectra, peaks, figures", r"crates/"),

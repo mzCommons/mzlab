@@ -1,7 +1,7 @@
 //! `raw companions` (`/api/rawcomp`, `docs/agenti/raw-access.md`): which other whole masses rise and fall with M? The trace of every bin of a range is
 //! correlated with the trace of M over M's peak region (pointwise Pearson), its apex compared with M's, its net counts tested against the Currie L_D,
 //! and each kept bin named by every relation of the mass-difference table that fits (`massdiff`, shared with `features.companions`). Nothing is merged
-//! or removed. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawcomp`) answer through here, so the bytes are one.
+//! or removed. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;

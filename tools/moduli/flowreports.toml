@@ -2,7 +2,7 @@ uscita = "wasm-feat/flowreports"
 pacchetto = "mzlab-feat-wasm"
 feature = "flow_reports"
 senza_default = true
-chiavi = { flowreports = 70 }
+chiavi = { flowreports = 36 }
 wasm_opt = "@estesi"
 parte = "a"
 tetto = 307200

@@ -64,6 +64,16 @@ pub struct Stats {
     pub broken: u64,
     /// spectra kept with only their first `MAX_RAW_PEAKS` peaks (the import summary names them: `lib.cutN`)
     pub cut: u64,
+    /// ambiguous single-comma values (`250,123`) read as decimals because nothing in the file decided
+    pub comma_ambig: u64,
+    /// the file held both unambiguous decimal-comma and thousands-comma numbers
+    pub comma_mixed: bool,
+    /// spectra whose peak count differed from `Num Peaks` / `PK$NUM_PEAK` (peaks kept)
+    pub count_mismatch: u64,
+    /// peak segments with a single number and no intensity (cut mid-peak; earlier peaks kept)
+    pub half_peak: u64,
+    /// spectra whose explicit charge sign contradicted their explicit polarity
+    pub charge_conflict: u64,
 }
 
 /// Format by extension, otherwise by the first bytes. `lib.err.unsupported`: commercial binary libraries; `lib.err.unknown`: anything else.
@@ -113,102 +123,6 @@ fn starts_with_ci(t: &str, p: &str) -> bool {
         .is_some_and(|h| h.eq_ignore_ascii_case(p.as_bytes()))
 }
 
-// ---------------------------------------------------------------- numbers
-
-/// The next number (the JS regex `[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?`) at or after `*pos`.
-fn next_number(s: &[u8], pos: &mut usize) -> Option<f64> {
-    find_number(s, pos).map(|(_, v)| v)
-}
-
-/// Like `next_number`, also giving the start of the match.
-fn find_number(s: &[u8], pos: &mut usize) -> Option<(usize, f64)> {
-    find_number_c(s, pos, false)
-}
-
-/// Whether a text writes its decimals with a comma: it has a comma between digits and no point at all (`300,1 5000`, `100,5 10,2`).
-pub(crate) fn decimal_comma(t: &[u8]) -> bool {
-    !t.contains(&b'.')
-        && t.windows(3)
-            .any(|w| matches!(w, [a, b',', c] if a.is_ascii_digit() && c.is_ascii_digit()))
-}
-
-/// `find_number`; with `comma` a «,» counts as the decimal point (the text is read as if every comma were a point).
-fn find_number_c(s: &[u8], pos: &mut usize, comma: bool) -> Option<(usize, f64)> {
-    // Out-of-range reads give 0, which matches none of the characters tested below.
-    let at = |k: usize| match s.get(k).copied().unwrap_or(0) {
-        b',' if comma => b'.',
-        c => c,
-    };
-    let n = s.len();
-    let mut i = *pos;
-    while i < n {
-        let start = i;
-        let mut j = i;
-        if at(j) == b'+' || at(j) == b'-' {
-            j += 1;
-        }
-        let d0 = j;
-        while at(j).is_ascii_digit() {
-            j += 1;
-        }
-        let mut ok = j > d0;
-        if ok {
-            if at(j) == b'.' {
-                j += 1;
-                while at(j).is_ascii_digit() {
-                    j += 1;
-                }
-            }
-        } else if at(j) == b'.' && at(j + 1).is_ascii_digit() {
-            j += 1;
-            while at(j).is_ascii_digit() {
-                j += 1;
-            }
-            ok = true;
-        }
-        if ok {
-            if at(j) == b'e' || at(j) == b'E' {
-                let mut k = j + 1;
-                if at(k) == b'+' || at(k) == b'-' {
-                    k += 1;
-                }
-                let e0 = k;
-                while at(k).is_ascii_digit() {
-                    k += 1;
-                }
-                if k > e0 {
-                    j = k;
-                }
-            }
-            *pos = j;
-            let text = s.get(start..j).and_then(|b| std::str::from_utf8(b).ok());
-            return match text {
-                Some(t) if comma && t.contains(',') => t.replace(',', ".").parse().ok(),
-                Some(t) => t.parse().ok(),
-                None => None,
-            }
-            .map(|v| (start, v));
-        }
-        i += 1;
-    }
-    None
-}
-
-/// JS `parseFloat` after turning a comma into a point: a numeric prefix, else NaN.
-fn parse_float(s: &str) -> f64 {
-    let b = s.trim_start().as_bytes();
-    let mut pos = 0;
-    match find_number_c(b, &mut pos, true) {
-        Some((_, v))
-            if b.first()
-                .is_some_and(|c| matches!(c, b'+' | b'-' | b'.' | b',' | b'0'..=b'9')) =>
-        {
-            v
-        }
-        _ => f64::NAN,
-    }
-}
-
 // ---------------------------------------------------------------- one record
 
 /// Normalised key: lower case without spaces, underscores and hyphens.
@@ -232,11 +146,17 @@ fn limit(s: &str) -> String {
 }
 
 mod ident;
+mod num;
 mod pol;
 mod rec;
+mod scan;
 mod text;
-use pol::pol_from;
+use num::{
+    comma_peak_pair, decimal_comma, find_number_c, next_number, parse_float_noted,
+    parse_float_with, CommaEvidence, CommaMode,
+};
 use rec::{finish, norm_key, Rec, K};
+use scan::{scan_comma_evidence, CommaScanner};
 
 // ---------------------------------------------------------------- the parser
 
@@ -244,6 +164,9 @@ pub struct Parser<F: FnMut(Spectrum)> {
     fmt: Format,
     cb: F,
     pub stats: Stats,
+    ev: CommaEvidence,
+    scanner: Option<CommaScanner>,
+    forced_mode: Option<CommaMode>,
     line: Vec<u8>,
     skipping: bool,
     cur: Option<Rec>,
@@ -264,6 +187,9 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             fmt,
             cb,
             stats: Stats::default(),
+            ev: CommaEvidence::default(),
+            scanner: None,
+            forced_mode: None,
             line: Vec::new(),
             skipping: false,
             cur: None,
@@ -279,6 +205,32 @@ impl<F: FnMut(Spectrum)> Parser<F> {
 
     pub fn format(&self) -> Format {
         self.fmt
+    }
+
+    /// Feeds bytes to the optional file-wide comma pre-scan before the first `push`.
+    pub fn scan_chunk(&mut self, data: &[u8]) {
+        self.scanner
+            .get_or_insert_with(|| CommaScanner::new(self.fmt))
+            .push(data);
+    }
+
+    /// Locks file-wide comma interpretation from `scan_chunk` calls before `push`.
+    pub fn finish_scan(&mut self) {
+        if let Some(sc) = self.scanner.take() {
+            let ev = sc.finish();
+            self.forced_mode = Some(ev.resolve());
+            self.stats.comma_mixed = ev.saw_dec && ev.saw_thou;
+            self.ev = ev;
+        }
+    }
+
+    /// The first ambiguous single-comma value (`250,123`) seen when nothing in the file decided.
+    pub fn first_comma_ambig(&self) -> Option<&str> {
+        self.ev.first_ambig.as_deref()
+    }
+
+    fn comma_mode(&self) -> CommaMode {
+        self.forced_mode.unwrap_or_else(|| self.ev.resolve())
     }
 
     pub fn push(&mut self, data: &[u8]) {
@@ -343,10 +295,10 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             self.end_line();
         }
         if self.cur.is_some() {
-            match self.fmt {
-                Format::Mgf => self.drop_broken(),
-                _ => self.emit(),
+            if self.fmt == Format::Mgf {
+                self.stats.broken += 1;
             }
+            self.emit();
         }
     }
 
@@ -359,8 +311,15 @@ impl<F: FnMut(Spectrum)> Parser<F> {
 
     fn emit(&mut self) {
         self.in_peaks = false;
+        let mode = self.comma_mode();
         if let Some(mut c) = self.cur.take() {
-            let s = finish(&mut c, &mut self.stats, self.fmt == Format::Msp);
+            let s = finish(
+                &mut c,
+                &mut self.stats,
+                self.fmt == Format::Msp,
+                mode,
+                &mut self.ev,
+            );
             c.reset();
             self.spare = Some(c);
             if let Some(s) = s {
@@ -421,8 +380,9 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             self.cur = Some(self.new_rec());
         }
         self.in_peaks = true;
+        let mode = self.comma_mode();
         if let Some(c) = self.cur.as_mut() {
-            c.peaks_text(t);
+            c.peaks_text(t, mode, &mut self.ev, &mut self.stats);
         }
     }
 
@@ -449,6 +409,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             }
             return;
         }
+        let mode = self.comma_mode();
         let Some(c) = self.cur.as_mut() else { return };
         if !starts_number(t)
             && let Some((k, v)) = split_key(t, '=')
@@ -456,14 +417,15 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             let mut kb = [0u8; 32];
             let key = norm_key(k, &mut kb);
             if key == "pepmass" {
-                // the first number only (the second is the intensity of the precursor)
+                // the first token only (the second is the intensity of the precursor)
                 let vt = v.trim();
-                let mut pos = 0;
-                let first = find_number_c(vt.as_bytes(), &mut pos, decimal_comma(vt.as_bytes()))
-                    .map(|(st, _)| &vt[st..pos])
-                    .unwrap_or(vt);
+                let first = vt.split_whitespace().next().unwrap_or(vt);
                 // «PEPMASS=0.0» states nothing: PRECURSOR_MZ may
-                if parse_float(first) != 0.0 {
+                let (p, ambig) = parse_float_with(first, mode);
+                if ambig {
+                    self.ev.note_token(first);
+                }
+                if p.is_finite() && p != 0.0 {
                     c.field(K::PrecursorMz, first);
                 }
             } else {
@@ -475,7 +437,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             return;
         }
         self.in_peaks = true;
-        c.peaks_text(t);
+        c.peaks_text(t, mode, &mut self.ev, &mut self.stats);
     }
 
     // ------------------------------------------------ MassBank record
@@ -490,8 +452,9 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         }
         let is_key_line = !l.starts_with([' ', '\t']) && split_key_mb(t).is_some();
         if self.in_peaks && !is_key_line {
+            let mode = self.comma_mode();
             if let Some(c) = self.cur.as_mut() {
-                c.peaks_text(t);
+                c.peaks_text(t, mode, &mut self.ev, &mut self.stats);
             }
             return;
         }
@@ -509,6 +472,8 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         let v = v.trim();
         if k == "PK$PEAK" {
             self.in_peaks = true;
+        } else if k == "PK$NUM_PEAK" {
+            c.stated = v.parse().unwrap_or(0);
         } else if let Some((_, key)) = MASSBANK.iter().find(|(line, _)| *line == k) {
             c.field(*key, v);
         } else if let Some((sub, x)) = v.split_once(char::is_whitespace) {
@@ -586,7 +551,13 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         };
         let mut rec = self.new_rec();
         flatten(&v, &mut rec, 0);
-        let s = finish(&mut rec, &mut self.stats, false);
+        let s = finish(
+            &mut rec,
+            &mut self.stats,
+            false,
+            CommaMode::Undecided,
+            &mut self.ev,
+        );
         rec.reset();
         self.spare = Some(rec);
         if let Some(s) = s {
@@ -669,7 +640,10 @@ fn peaks_from(v: &Value, rec: &mut Rec) {
                     peaks_from(&j, rec);
                 }
             } else if t.contains([';', '\n']) {
-                t.split('\n').for_each(|l| rec.peaks_text(l));
+                let mut ev = CommaEvidence::default();
+                let mut st = Stats::default();
+                t.split('\n')
+                    .for_each(|l| rec.peaks_text(l, CommaMode::Undecided, &mut ev, &mut st));
             } else {
                 for seg in t.split([' ', ';', '\n', '\t']).filter(|x| !x.is_empty()) {
                     let b = seg.as_bytes();
@@ -774,11 +748,72 @@ fn flatten(v: &Value, rec: &mut Rec, depth: u32) {
 }
 
 /// Reads a whole text in memory (tests, small files): all the spectra and the statistics.
+/// Pre-scans comma usage across numeric fields and peak lines so record 1 sees later evidence.
 pub fn parse_all(fmt: Format, data: &[u8]) -> (Vec<Spectrum>, Stats) {
+    let ev = scan_comma_evidence(fmt, data);
+    let mode = ev.resolve();
     let mut out = Vec::new();
     let mut p = Parser::new(fmt, |s| out.push(s));
+    p.forced_mode = Some(mode);
+    p.stats.comma_mixed = ev.saw_dec && ev.saw_thou;
+    p.ev = ev;
     p.push(data);
     p.end();
     let st = p.stats;
     (out, st)
+}
+
+/// Concise warning messages for parser anomalies in `st`.
+pub fn warnings_of(st: &Stats, first_ambig: Option<&str>) -> Vec<String> {
+    let mut out = Vec::new();
+    if st.comma_mixed {
+        out.push(
+            "mixed decimal-comma and thousands-comma numbers found; clear values parsed by their own form"
+                .to_string(),
+        );
+    } else if st.comma_ambig > 0 {
+        let sample = first_ambig.unwrap_or("?");
+        out.push(format!(
+            "{} ambiguous single-comma number(s) read as decimal (first: {sample})",
+            st.comma_ambig
+        ));
+    }
+    if st.charge_conflict > 0 {
+        out.push(format!(
+            "{} record(s) with contradictory polarity and charge sign",
+            st.charge_conflict
+        ));
+    }
+    if st.count_mismatch > 0 {
+        out.push(format!(
+            "{} record(s) with peak count differing from declared count (peaks kept)",
+            st.count_mismatch
+        ));
+    }
+    if st.half_peak > 0 {
+        out.push(format!(
+            "{} peak line(s) cut mid-peak without intensity",
+            st.half_peak
+        ));
+    }
+    if st.broken > 0 {
+        out.push(format!(
+            "{} incomplete or broken record(s) encountered",
+            st.broken
+        ));
+    }
+    out
+}
+
+/// Parses a whole text library and returns any human-readable warning lines (used by CLI stderr).
+pub fn parse_warnings(fmt: Format, data: &[u8]) -> Vec<String> {
+    let ev = scan_comma_evidence(fmt, data);
+    let mode = ev.resolve();
+    let mut p = Parser::new(fmt, |_| {});
+    p.forced_mode = Some(mode);
+    p.stats.comma_mixed = ev.saw_dec && ev.saw_thou;
+    p.ev = ev;
+    p.push(data);
+    p.end();
+    warnings_of(&p.stats, p.first_comma_ambig())
 }
