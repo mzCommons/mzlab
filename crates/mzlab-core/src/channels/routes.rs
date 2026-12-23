@@ -38,7 +38,9 @@ impl<R: ReadAt> Routes<R> {
             return c.clone();
         }
         let s = &self.msn.channels;
-        let c = Arc::new(Channels::da(&self.idx.scans, &s.chroms, &s.facts, &s.name));
+        let mut c = Channels::da(&self.idx.scans, &s.chroms, &s.facts, &s.name);
+        c.no_times = self.idx.no_times();
+        let c = Arc::new(c);
         self.msn.channels.cache = Some(c.clone());
         c
     }
