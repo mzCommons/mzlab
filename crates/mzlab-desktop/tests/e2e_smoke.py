@@ -72,7 +72,8 @@ def check_flow(f: dict | None) -> list[str]:
     if f is None:
         return ["the report carries no Flow run"]
     if f.get("error"):
-        return [f"Flow did not finish: {f['error']}"]
+        # the probe of the engine route goes with it: a route that already answers the page says where the fault is
+        return [f"Flow did not finish: {f['error']} | engine route: {json.dumps(f.get('route'))}"]
     if f.get("schema") != "flowbatch/1":
         return [f"the Flow answer is not flowbatch/1: {json.dumps(f)}"]
     groups = f.get("groups") or []

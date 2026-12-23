@@ -15,6 +15,10 @@ pub const RUN: &str = r#"
     window.__smokeFlow = 1;
     (async () => {
       const t0 = performance.now();
+      // what the engine route answers the page: a check that fails here, and not in the batch, is the route of the web view and not Flow
+      const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+      window.__smokeFlowRoute = await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/room" }) })
+        .then(async r => ({ status: r.status, head: (await r.text()).slice(0, 60) }), e => ({ error: String((e && e.message) || e) }));
       await window.QTOOLS.ensure();
       const { F } = await window.QTOOLS.flowBoot(window.QTOOLS.ctx);
       F.goLate(); await F.whenLate;
@@ -29,8 +33,8 @@ pub const RUN: &str = r#"
           rows: table ? table.text.trimEnd().split("\n").length - 1 : 0,
           bytes: table ? (await F.batch.read(g.run + "/" + table.name)).length : 0 });
       }
-      return { schema: r.doc.schema, planned, groups, inputs: q.files.length, unreadable: q.unreadable.length, ms: Math.round(performance.now() - t0) };
-    })().then(v => { window.__smokeFlowOut = v; }, e => { window.__smokeFlowOut = { error: String((e && (e.key || e.message)) || e) }; });
+      return { schema: r.doc.schema, planned, groups, route: window.__smokeFlowRoute, inputs: q.files.length, unreadable: q.unreadable.length, ms: Math.round(performance.now() - t0) };
+    })().then(v => { window.__smokeFlowOut = v; }, e => { window.__smokeFlowOut = { error: String((e && (e.key || e.message)) || e), route: window.__smokeFlowRoute }; });
   }
   if (opened && !final && !window.__smokeFlowOut) return;
 "#;
