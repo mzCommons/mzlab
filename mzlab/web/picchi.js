@@ -241,7 +241,7 @@ async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** 
   // inside its original interval, even if a previous cursor request finishes late.
   const { r0, r1 } = p;
   const selected = () => p.averageWindow?.[0] === r0 && p.averageWindow?.[1] === r1;
-  if (selected()) return false;
+  if (selected() || !stillOpen(f)) return false;
   try {
     const pr = p.prec != null && p.prec !== "" ? `&precursor=${p.prec}` : "", ft = p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "";
     const n = await J(`api/nearest_scan?k=${f.k}&rt=${(p.r0 + p.r1) / 2}&level=${p.level || 1}${pr}${ft}`);
