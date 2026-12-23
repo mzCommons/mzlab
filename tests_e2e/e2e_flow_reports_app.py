@@ -10,7 +10,7 @@ ENGINE = """() => {
   window.FLOW = Object.assign(window.FLOW || {}, { desktopRaw: async (route, body) => {
     const request = JSON.parse(new TextDecoder().decode(body));
     window.sent.push([route, request]);
-    if (request.op) throw Error("no op of the progress or of the map is expected here");
+    if (route !== "flow/reports") throw Error("the route of a report run is flow/reports, with op in the query: " + route);
     const files = [{ file: "a", file_uid: "file-0", method: "A", sample_exclusion: "" }];
     const rows = request.attrib.rows.map(r => ({ row_uid: r.row_uid, name: r.name,
       cells: [{ file_uid: "file-0", signal: "detected", area: 0, detection_exclusion: "" }] }));

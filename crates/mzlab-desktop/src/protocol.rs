@@ -172,6 +172,22 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             &decode(q.get("params").unwrap_or(&"{}")),
             body,
         )),
+        // the reports of a run: `rpc` reads its whole body as JSON, and the body here is the report input itself, so `op` (run, progress, cancel, map) and
+        // `run` travel in the query (the page of the app: flow-reports-desktop.js)
+        "flow/reports" => {
+            let mut p = serde_json::Map::new();
+            if let Some(op) = q.get("op") {
+                p.insert("op".into(), serde_json::Value::String(decode(op)));
+            }
+            if let Some(run) = q.get("run").and_then(|r| r.parse::<u64>().ok()) {
+                p.insert("run".into(), serde_json::Value::from(run));
+            }
+            match state.rpc("flow/reports", &serde_json::Value::Object(p), body) {
+                Ok(crate::rpc::Answer::Text(t)) => raw(Ok(t.into_bytes())),
+                Ok(crate::rpc::Answer::Bytes(b)) => raw(Ok(b)),
+                Err(e) => error(&e),
+            }
+        }
         "flow/library-revision" => raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes)),
         "flow/library-needs" => raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes)),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
