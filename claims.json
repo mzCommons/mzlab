@@ -87,6 +87,24 @@
     ],
     "seen": 1798050342
   },
+  "QUANT-DAILY": {
+    "branch": "claude/quant-daily",
+    "created": 1798051107,
+    "expires": 1798058307,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-integration.md",
+      "mzlab/web/integra-estremi.js",
+      "mzlab/web/integra-tutti.js",
+      "mzlab/web/open-now.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_annulla_tabelle.py",
+      "tests_e2e/e2e_integra_tutti.py"
+    ],
+    "seen": 1798051107
+  },
   "RAW-EMPTY-NAN": {
     "branch": "claude/raw-empty-nan",
     "checkout": "089e184a3ea341c9952df43d94ed9bc7",
