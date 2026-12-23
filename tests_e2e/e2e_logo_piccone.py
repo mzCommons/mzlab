@@ -1,7 +1,7 @@
 """Logo easter egg (logo-piccone.js): 5 hits (click or Enter): the logo turns gold and stays gold after a reload; the next five hits
 give the original logo back and leave the administrator mode (alternation, two rounds, light and dark theme); the cracks close if the hits stop; with and without reduced motion.
 Run from the repo root: python3 tests_e2e/e2e_logo_piccone.py"""
-# covers: mzlab/web/tpmine-loader.js, mzlab/web/logo-piccone.js
+# covers: mzlab/web/tpmine-loader.js, mzlab/web/logo-piccone.js, mzlab/web/help-about.js
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,7 +63,7 @@ def run(p, reduced):
         assert pg.evaluate("localStorage.getItem('mzlab.admin')") == "1"      # the same gesture switches the administrator mode on
     step(tag + "5 clicks: logo gold", five)
     def reload():
-        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first
+        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "!!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first
         g = gold(pg); assert g[0] and g[2] != "none", g
     step(tag + "gold after reload", reload)
     def bright(): return pg.evaluate("parseFloat((getComputedStyle(document.querySelector('#helppop img.logo')).filter.match(/brightness\\(([\\d.]+)\\)/)||[0,0])[1])")
@@ -77,12 +77,12 @@ def run(p, reduced):
         pg.evaluate("window.__noReload = 1"); pg.focus(LOGO)
         for _ in range(5): pg.keyboard.press("Enter"); pg.wait_for_timeout(80)
         pg.wait_for_function("!window.__noReload", timeout=15000)      # the same gesture leaves the administrator mode and reloads the page (which closes the Info box)
-        pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)
+        pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "!!window.NOMI", 60000); info(pg)
         g = gold(pg); assert g[0] is False and g[1] is None and g[2] == "none", g
         assert pg.evaluate("localStorage.getItem('mzlab.admin')") is None
     step(tag + "second round (Enter x5): original logo back, administrator mode off", keyboard)
     def reload2():
-        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "document.documentElement.hasAttribute('data-logo-gold') === (localStorage.getItem('mzlab.logo.gold') === '1') && !!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first
+        pg.reload(); pg.wait_for_selector("#drop", timeout=60000); wait_for_js(pg, "!!window.NOMI", 60000); info(pg)      # logo-piccone.js loads after the drop zone shows: the stored gold must be applied first
         g = gold(pg); assert g[0] is False and g[2] == "none" and not tab(pg), g
     step(tag + "original logo after a reload", reload2)
     def third():
