@@ -5,7 +5,7 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 757760
-misura = 720358
+misura = 721479
 nota = "every Bruker run: timsTOF (TDF, TSF), BAF, YEP and the flex series, joined on 23 Dec 2026 (WASM-JOIN-BRUKER, docs/agenti/wasm-join.md). Local build, binaryen as CI; measured plus 5 %, rounded up to 4 KiB."
 
 [exception]

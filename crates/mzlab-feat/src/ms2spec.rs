@@ -96,14 +96,13 @@ pub struct SpecInfo {
     pub coisolated: usize,
 }
 
-/// Row `r` of the table as `Ms2Scans` asks for it.
-pub(crate) fn ion_of(t: &Aligned, r: usize, polarity: i8) -> Ion {
-    let q = t.meta.get(r);
+/// Row `r` of the table as `Ms2Scans` of file `k` asks for it.
+pub(crate) fn ion_of(t: &Aligned, r: usize, k: usize, polarity: i8) -> Ion {
     Ion {
         mz: t.mz[r],
-        charge: q.charge,
+        charge: t.meta.charge[r],
         polarity,
-        rt: (f64::from(q.rt_lo), f64::from(q.rt_hi)),
+        rt: t.range_in(r, k),
     }
 }
 
@@ -181,7 +180,7 @@ fn best_spectra<R: ReadAt>(
             let scans = Ms2Scans::of(&index);
             let mut chosen: Vec<(usize, u32)> = Vec::new();
             for i in mine {
-                let found = scans.of_ion(&index, &ion_of(t, rows[i], c.polarity));
+                let found = scans.of_ion(&index, &ion_of(t, rows[i], k, c.polarity));
                 let found = isomers.own(&index, rows[i], k, found);
                 let Some(g) = found.of_the_row().and_then(|f| f.best(&index)) else {
                     continue;
@@ -259,7 +258,7 @@ fn consensus_spectra<R: ReadAt>(
         let sets: Vec<(usize, Vec<u32>)> = mine
             .into_iter()
             .filter_map(|i| {
-                let found = scans.of_ion(&index, &ion_of(t, rows[i], c.polarity));
+                let found = scans.of_ion(&index, &ion_of(t, rows[i], k, c.polarity));
                 let found = isomers.own(&index, rows[i], k, found);
                 Some((i, found.of_the_row()?.scans))
             })
