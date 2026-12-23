@@ -135,7 +135,13 @@ pub(crate) fn job_with(
         }
     };
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
-    made(r, job, target, name, used, read.lost)
+    let mut made = made(r, job, target, name, used, read.lost)?;
+    if let (Some((from, to)), Some(Value::Obj(file))) = (read.joined, &mut made.file) {
+        let n = |x: usize| Value::Num(x as f64);
+        let counts = vec![("spectra".into(), n(from)), ("joined_to".into(), n(to))];
+        file.push(("moving_windows".into(), Value::Obj(counts)));
+    }
+    Ok(made)
 }
 
 /// The record of the centroid mzML `out` of the file `name`.
@@ -214,6 +220,8 @@ fn vendor(
 struct Source {
     path: PathBuf,
     lost: Option<Losses>,
+    /// The spectra before and after `Reader::join_moving_windows`, when the isolation window of the file moves at every mobility scan.
+    joined: Option<(usize, usize)>,
 }
 
 /// `path` as mzML text. A dataset only the readers open (vendor file or folder, `.mzML.gz`, numpress) is written beside `target` with the points the file
@@ -229,16 +237,19 @@ fn as_mzml(
         return Ok(Source {
             path: path.to_path_buf(),
             lost: None,
+            joined: None,
         });
     }
     let copy = target.with_extension("source.mzML");
     let (mut reader, sample) = crate::flow_base::open_label(path, label)?;
+    let joined = reader.join_moving_windows(sample)?;
     let how = as_the_reader();
     let written =
         crate::flow_base::write_reader(&mut *reader, sample, path, &copy, how, step, stop)?;
     Ok(Source {
         path: copy,
         lost: Some(written.3),
+        joined,
     })
 }
 

@@ -189,6 +189,17 @@ impl Reader for Finished {
             _ => self.inner.index_without_tic(c),
         }
     }
+    // the rows change: the check of the old ones is worth nothing
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        let joined = self.inner.join_moving_windows(c)?;
+        if joined.is_some() {
+            self.seen.clear();
+            self.fixed.clear();
+            self.bad_rows.clear();
+            self.damaged.clear();
+        }
+        Ok(joined)
+    }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
     }

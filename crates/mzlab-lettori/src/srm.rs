@@ -275,6 +275,9 @@ impl Reader for SrmFromScans {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.inner.losses(c)
     }
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        self.inner.join_moving_windows(c)
+    }
     // The account `conversion/1` gives of the mzML is the reader's own: the wrapper adds traces, not gaps.
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         self.inner.not_carried()
