@@ -224,6 +224,7 @@ pub mod shape_gates;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod rawxic_mdf;
+pub(crate) mod ionfill;
 pub mod ionscale;
 pub mod quant_ions;
 pub mod ionfacts;
