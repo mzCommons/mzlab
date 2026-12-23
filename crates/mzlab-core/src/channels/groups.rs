@@ -85,7 +85,7 @@ pub(super) fn id_ms(s: &Scan, path: &[i64]) -> String {
 }
 
 pub(super) fn code_of(s: &Scan) -> Option<&'static str> {
-    if s.level <= 1 && s.filter.to_ascii_lowercase().contains(" sim ") {
+    if s.level <= 1 && crate::ionscale::has_sim(&s.filter) {
         return Some("SIM");
     }
     s.kind_name().or_else(|| wiff::sigla(s))
