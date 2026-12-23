@@ -182,6 +182,7 @@
   },
   "UV-CHANNEL-SIGNAL": {
     "branch": "claude/uv-channel-site",
+    "checkout": "24a69b8af71e4824ae108c4f5a8628b6",
     "created": 1798053078,
     "expires": 1798060278,
     "lease": 7200,
