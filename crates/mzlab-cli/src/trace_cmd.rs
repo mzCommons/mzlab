@@ -418,7 +418,7 @@ pub(crate) fn xic_answers(
 }
 
 fn xic_wrap(
-    s: &Sample,
+    s: &mut Sample,
     text: String,
     mz: f64,
     tol: f64,
@@ -436,7 +436,7 @@ fn xic_wrap(
     let ev = match smooth {
         Some(k) => format!("{ev},\"smooth\":{k}"),
         None => ev,
-    };
+    } + &s.routes.idx.trace_adds(level, pol);
     Answer {
         text,
         y_unit: "counts".into(),
