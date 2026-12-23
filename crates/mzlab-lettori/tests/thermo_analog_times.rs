@@ -139,6 +139,54 @@ fn a_unit_in_brackets_makes_a_pressure() {
     assert_eq!((c.unit.as_str(), c.intensity[0]), ("", 300.0));
 }
 
+/// Chromeleon writes the unit alone in the channel label.
+#[test]
+fn a_label_that_is_only_a_unit_gives_the_unit() {
+    let unit = |name: &'static str, label: &'static str| {
+        let mut f = RawWriter::memory(66, "synthetic");
+        ms_run(&mut f, 3);
+        f.analog(&Analog {
+            points: &UNEVEN,
+            with_times: true,
+            instrument: Instrument::analog(name, "Link", "Master Device", "", label),
+            mass: (100.0, 200.0),
+        })
+        .unwrap();
+        let raw = f.bytes_with(None, Checksum::Right);
+        reader(&raw)
+            .unwrap()
+            .chromatogram(0, name)
+            .unwrap()
+            .unit
+    };
+    assert_eq!(unit("Emission_1", "counts"), "counts");
+    assert_eq!(unit("Oven_Temp", "°C"), "°C");
+    assert_eq!(unit("Pump_Pressure", "bar"), "pascal");
+    // the name, or a sentence, is no unit
+    assert_eq!(unit("Fan", "Fan"), "");
+    assert_eq!(unit("Fan", "left side"), "");
+}
+
+/// The inputs for an external detector: two values per sample, both in volts.
+#[test]
+fn both_analog_inputs_of_the_mass_spectrometer_are_traces_in_volts() {
+    let points: Vec<(f64, Vec<f64>)> = (0..4)
+        .map(|k| f64::from(k))
+        .map(|k| (0.01 + 0.2 * k * k, vec![0.0012 * k, 5.0 - k]))
+        .collect();
+    let mut f = RawWriter::memory(66, "synthetic");
+    ms_run(&mut f, 3);
+    f.analog_inputs(&points).unwrap();
+    let raw = f.bytes_with(None, Checksum::Right);
+    let mut r = reader(&raw).unwrap();
+    for (i, id) in ["Analog Input 1", "Analog Input 2"].iter().enumerate() {
+        let c = r.chromatogram(0, id).unwrap();
+        assert_eq!(c.unit, "V");
+        assert_eq!(c.time, points.iter().map(|p| p.0).collect::<Vec<_>>());
+        assert_eq!(c.intensity, points.iter().map(|p| p.1[i]).collect::<Vec<_>>());
+    }
+}
+
 #[test]
 fn a_file_whose_ms_run_has_no_scan_opens_with_its_traces() {
     let specs = [spec("Sampler_Pressure", "bar"), spec("Pump_A", "bar")];

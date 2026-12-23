@@ -31,7 +31,8 @@ pub struct Pda<'a> {
 /// An index entry of a channel.
 struct Row {
     kind: u32,
-    channels: u32,
+    /// Values per sample: of a detector, then of an A/D converter.
+    channels: [u32; 2],
     even: bool,
     rate: f64,
     t: f64,
@@ -48,8 +49,15 @@ impl Row {
         let mut b = Vec::with_capacity(72);
         let wide = version >= 64;
         let old = if wide { 0 } else { self.offset as u32 };
-        let n = self.channels;
-        for x in [old, i as u32 + 1, self.kind, n, n, u32::from(self.even)] {
+        let [n, inputs] = self.channels;
+        for x in [
+            old,
+            i as u32 + 1,
+            self.kind,
+            n,
+            inputs,
+            u32::from(self.even),
+        ] {
             put_u32(&mut b, x);
         }
         for x in [self.rate, self.t, self.nm.0, self.nm.1, self.total] {
@@ -116,7 +124,7 @@ impl<'a> Analog<'a> {
         for &(t, y) in self.points {
             rows.push(Row {
                 kind: if self.with_times { TIMED } else { EVEN },
-                channels: 1,
+                channels: [1, 1],
                 even: !self.with_times,
                 rate: 0.0,
                 t,
@@ -155,7 +163,7 @@ impl Pda<'_> {
             }
             rows.push(Row {
                 kind: SPECTRUM,
-                channels: 1,
+                channels: [1, 1],
                 even: true,
                 rate: 1.0,
                 t,
@@ -189,7 +197,7 @@ pub(crate) fn uv_channels(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
     for (t, values) in points {
         rows.push(Row {
             kind: TIMED,
-            channels: values.len() as u32,
+            channels: [values.len() as u32; 2],
             even: true,
             rate: 10.0,
             t: *t,
@@ -208,4 +216,26 @@ pub(crate) fn uv_channels(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
         instrument: Instrument::Ms(["Thermo", "Accela PDA Detector", "", "", ""]),
         range: (520.0, 520.0),
     }
+}
+
+/// The A/D converter of the mass spectrometer: the volts of its inputs at the time of each scan, under the name of the instrument.
+pub(crate) fn analog_inputs(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
+    let mut c = uv_channels(points);
+    for r in &mut c.rows {
+        (r.kind, r.channels[0], r.even, r.rate) = (EVEN, 1, false, 0.0);
+    }
+    let strings = [
+        "Synthetic Orbitrap",
+        "Orbitrap",
+        "slot 1",
+        "1.0",
+        "rev. 1",
+        "",
+        "time",
+        "volts",
+        "",
+    ];
+    c.device = Device::Analog;
+    c.instrument = Instrument::Analog(strings);
+    c
 }

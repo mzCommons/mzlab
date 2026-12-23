@@ -502,7 +502,7 @@ class Item:
             if bar is not None:
                 y, unit = bar, "bar"
         t, y = reduce_minmax(t, y, n)
-        res = {"i": i, "kind": meta["kind"], "id": meta["id"], "unit": unit, "t": [round(float(v), 4) for v in t], "y": [round(float(v), 3) for v in y]}
+        res = {"i": i, "kind": meta["kind"], "id": meta["id"], "unit": unit, "t": [round(float(v), 4) for v in t], "y": [round(float(v), 6 if abs(v) < 10 else 3) for v in y]}
         if len(cache) >= 8:
             cache.pop(next(iter(cache)))
         cache[key] = res

@@ -54,6 +54,14 @@ fn the_blocks_of_every_file_follow_one_another() {
         "uv_channels.raw".into(),
         optical.bytes_with(None, Checksum::Right),
     ));
+    let mut inputs = RawWriter::memory(66, "synthetic");
+    inputs
+        .analog_inputs(&[(0.0, vec![0.1; 2]), (0.1, vec![0.2; 2])])
+        .unwrap();
+    all.push((
+        "analog_inputs.raw".into(),
+        inputs.bytes_with(None, Checksum::Right),
+    ));
     let files = write("rawsynth-layout", all);
     let (ok, text) = check(&files);
     assert!(ok, "{text}");

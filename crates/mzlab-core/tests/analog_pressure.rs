@@ -127,3 +127,10 @@ fn the_displayed_pressure_keeps_its_magnitude_and_its_ripple() {
         assert!(hi - lo > 2.9, "{unit}: ripple {lo}..{hi}");
     }
 }
+
+#[test]
+fn the_volts_of_an_external_detector_keep_their_small_steps() {
+    let (t, y) = ([0.0, 0.1, 0.2], [0.001_234_5, -0.000_4, 12.345_678]);
+    let j = analog_json(1, "analog", "Analog Input 1", "V", &t, &y, 2000);
+    assert!(j.contains("\"y\":[0.001235,-0.0004,12.346]") || j.contains("\"y\":[0.001234,-0.0004,12.346]"), "{j}");
+}
