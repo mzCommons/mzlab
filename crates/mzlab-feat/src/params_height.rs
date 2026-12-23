@@ -11,13 +11,16 @@ use crate::trace_base::filled;
 /// The minimum height of a feature is this many times the mode of the noise lump (the weak tier goes down to 3 times, `recipe::WEAK_RATIO`).
 pub const MIN_HEIGHT_FACTOR: f64 = 10.0;
 
+/// The same for a unit-resolution file: lower, because `evidence` drops the rows that noise makes and a higher one costs weak products.
+pub const UNIT_HEIGHT_FACTOR: f64 = 5.0;
+
 /// The highest floor of a high-resolution file, times the mode of its noise lump: the weak tier starts there (`recipe::WEAK_RATIO` of the minimum height).
 pub const FLOOR_FACTOR: f64 = 3.0;
 
 /// The minimum height of a high-resolution file from its noise lump: `MIN_HEIGHT_FACTOR` times its mode, to two figures. It goes below the constant too: the
 /// counts of a time-of-flight file are thousands of times smaller than the ones of an Orbitrap.
 pub fn min_height_from_noise(n: &Noise) -> f64 {
-    min_height_above(n, 0.0)
+    two_figures(MIN_HEIGHT_FACTOR * n.mode)
 }
 
 /// The floor of a high-resolution file from its noise lump, to four figures, and the sigmas above the mode where it lies: `FLOOR_SIGMAS`, or fewer when the
@@ -31,11 +34,14 @@ pub fn floor_from_noise(n: &Noise) -> (f64, f64) {
     (four_figures(top), libm::round(sigmas * 100.0) / 100.0)
 }
 
-/// `min_height_from_noise` with a lower bound: the unit axis never goes below its default (`LR_MIN_HEIGHT`).
-pub fn min_height_above(n: &Noise, lowest: f64) -> f64 {
-    let raw = MIN_HEIGHT_FACTOR * n.mode;
+/// The minimum height of a unit-resolution file: `UNIT_HEIGHT_FACTOR` times the mode of its noise lump, never below the default (`LR_MIN_HEIGHT`).
+pub fn unit_min_height(n: &Noise) -> f64 {
+    two_figures(UNIT_HEIGHT_FACTOR * n.mode).max(crate::recipe_lr::LR_MIN_HEIGHT)
+}
+
+fn two_figures(raw: f64) -> f64 {
     let unit = libm::pow(10.0, libm::floor(libm::log10(raw.max(1.0))) - 1.0);
-    (libm::round(raw / unit) * unit).max(lowest)
+    libm::round(raw / unit) * unit
 }
 
 /// A lump wider than this (decades) on a Fourier-transform file is no noise of one scan: it pools scans of different levels.
@@ -129,18 +135,15 @@ pub fn unit_levels<R: ReadAt>(
 ) -> Result<Option<UnitLevels>> {
     let h = intensity_hist(index, si)?;
     Ok(noise_from_hist(&h).map(|noise| {
-        let sigmas = if profile {
-            0.0
+        // a centroid floor above the minimum height would cut every weak product: capped as at high resolution
+        let (floor, sigmas) = if profile {
+            (noise.mode, 0.0)
         } else {
-            crate::params::FLOOR_SIGMAS
+            floor_from_noise(&noise)
         };
         UnitLevels {
-            floor: if profile {
-                noise.mode
-            } else {
-                four_figures(noise.floor)
-            },
-            min_height: min_height_above(&noise, crate::recipe_lr::LR_MIN_HEIGHT),
+            floor,
+            min_height: unit_min_height(&noise),
             noise,
             sigmas,
         }
@@ -166,17 +169,15 @@ pub fn min_height_json(o: &mut Out, noise: Option<&Noise>, unit: bool) {
     o.raw(",\"min_height\":");
     match noise {
         Some(n) => {
+            let (value, factor) = if unit {
+                (unit_min_height(n), UNIT_HEIGHT_FACTOR)
+            } else {
+                (min_height_from_noise(n), MIN_HEIGHT_FACTOR)
+            };
             o.raw("{\"value\":")
-                .num(min_height_above(
-                    n,
-                    if unit {
-                        crate::recipe_lr::LR_MIN_HEIGHT
-                    } else {
-                        0.0
-                    },
-                ))
+                .num(value)
                 .raw(",\"factor\":")
-                .num(MIN_HEIGHT_FACTOR);
+                .num(factor);
             o.raw(",\"mode\":").num(n.mode).raw("}");
         }
         None => {

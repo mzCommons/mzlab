@@ -27,6 +27,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| uimf | uimf | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | aperti | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |

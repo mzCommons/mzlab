@@ -126,7 +126,7 @@ I18N.add("en", {
   "conv.dad.src.auto": "estimated",
   "conv.dad.src.none": "no estimate",
   "conv.dad.w.no_uv_trace": "The file has no UV trace to move.",
-  "conv.dad.w.delay_unmatched": "No UV peak matches the TIC, so 0 min was applied.",
+  "conv.dad.w.delay_unmatched": "Too few UV peaks match the TIC, so 0 min was applied.",
   "conv.dad.w.delay_short": "The traces are too short to compare, so 0 min was applied.",
   "conv.dl.needsApp": "Update the desktop app to save the mzML"
 });

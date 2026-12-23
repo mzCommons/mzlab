@@ -1,7 +1,7 @@
 //! The points of a spectrum with an ion mobility array, for the mzML that is written and for the mobility map (`SpectrumExtra::frame`): the parser adds
 //! the points of equal m/z, as the readers of the makers' files do, and keeps the points of the file beside them.
 use mzlab_core::mzml::{add_equal_mz, Extra, Mobility, Spectrum};
-use mzlab_core::mzmlwrite::{Column, Frame, MOBILITY_ARRAYS};
+use mzlab_core::mzmlwrite::{Column, Frame, DRIFT_ARRAY, MOBILITY_ARRAYS};
 
 /// The frame of `s`, whose bytes are `xml`, from its mobility `m`; `None` when `m` has no value for each point. A file that orders its points by
 /// mobility gives one m/z in several places: `s` and its `extras` come out ascending with each m/z once.
@@ -51,8 +51,21 @@ pub(super) fn take(
 fn array_of(xml: &[u8]) -> u8 {
     let text = String::from_utf8_lossy(xml);
     let list = text.find("<binaryDataArrayList").map_or("", |a| &text[a..]);
-    let named = |t: &(&str, &str)| list.contains(&format!("accession=\"{}\"", t.0));
-    MOBILITY_ARRAYS.iter().position(named).unwrap_or(0) as u8
+    let place = |t: &(&str, &str)| list.find(&format!("accession=\"{}\"", t.0));
+    let Some((k, at)) = (0..)
+        .zip(MOBILITY_ARRAYS.iter().map(place))
+        .find_map(|(k, at)| Some((k, at?)))
+    else {
+        return 0;
+    };
+    // the generic term in ms is a drift time: its unit stays
+    let from = list[..at].rfind('<').unwrap_or(0);
+    let tag = list[from..].split('>').next().unwrap_or("");
+    let drift = usize::from(DRIFT_ARRAY);
+    match MOBILITY_ARRAYS[k].0 == MOBILITY_ARRAYS[drift].0 && tag.contains("\"UO:0000028\"") {
+        true => DRIFT_ARRAY,
+        false => k as u8,
+    }
 }
 
 #[cfg(test)]
@@ -83,6 +96,20 @@ mod tests {
         assert_eq!(s.mz, [100.0, 150.0, 200.0]);
         assert_eq!(s.intensity, [5.0, 8.0, 2.0]);
         assert_eq!(extras[0].values, [5.0, 8.0, 6.0]);
+    }
+
+    #[test]
+    fn the_generic_array_in_ms_keeps_its_unit() {
+        let of = |unit: &str| {
+            array_of(format!("<spectrum><binaryDataArrayList><cvParam accession=\"MS:1003007\" value=\"\"{unit}/>").as_bytes())
+        };
+        let frame = |array| Frame {
+            array,
+            ..Frame::default()
+        };
+        let (ms, none) = (frame(of(" unitAccession=\"UO:0000028\"")), frame(of("")));
+        assert_eq!((ms.term().0, ms.unit()), ("MS:1003007", "ms"));
+        assert_eq!((none.term().0, none.unit()), ("MS:1003007", ""));
     }
 
     #[test]
