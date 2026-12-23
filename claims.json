@@ -209,18 +209,5 @@
       "tests_e2e/e2e_integra_barre.py"
     ],
     "seen": 1798027859
-  },
-  "WARM-AFTER-OPEN": {
-    "branch": "claude/warm-after-open-1798027200",
-    "checkout": "50e851eb273943bfa96d368d052e07bc",
-    "created": 1798027783,
-    "expires": 1798056583,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/first-paint.js",
-      "tests/test_ketcher_warm.py"
-    ],
-    "seen": 1798027783
   }
 }
