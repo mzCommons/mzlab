@@ -18,5 +18,24 @@
       "docs/agenti/mzfeat-tp.md"
     ],
     "seen": 1798006371
+  },
+  "MRM-METHOD-NAMES-AGILENT": {
+    "branch": "claude/agilent-mrm-names-1798005748",
+    "created": 1798008766,
+    "expires": 1798012366,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/datams.rs",
+      "crates/mzlab-core/src/agilent/lcdoc.rs",
+      "crates/mzlab-core/src/agilent/lcmethod.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent/srm.rs",
+      "crates/mzlab-core/src/agilent/srm_method.rs",
+      "crates/mzlab-core/src/agilent/srm_method_tests.rs",
+      "crates/mzlab-core/src/agilent/srm_tests.rs",
+      "docs/agenti/agilent-lcms.md"
+    ],
+    "seen": 1798008766
   }
 }
