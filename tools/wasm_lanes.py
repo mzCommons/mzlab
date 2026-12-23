@@ -17,7 +17,7 @@ LANES = {
         # mzlab-feat with the chemistry
         "chem flowcal flowkin querychk slots table normative",
         # mzlab-feat without it; ms2annot is a variant of its own
-        "flowcompare flowkinclass flowpillars flowpkg flowreports flowtab flowtrend quanttargets import llm msnfigura ms2annot flowplan",
+        "flowcompare flowemerging flowkinclass flowpillars flowpkg flowreports flowtab flowtrend quanttargets import llm msnfigura ms2annot flowplan",
         # the viewer's modules (one variant of mzlab-core) at one and at two codegen units
         "agilentm calc estimate figure filemethod ion ionfacts isofit manions methodview rawcomp rawiso rawms2 rawprofile rawscan rawxic reflist rolewords rotte samplepair search sequence "
         "specdeconv specpeak specions textread ticfondo mobility cmdfuzzy raw rawchecks dad",

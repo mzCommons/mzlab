@@ -16,7 +16,7 @@ const CONV = {
   busy: /** @type {Promise<void> | null} */ (null),
   // rough size of the mzML as a fraction of the maker's file, by kind of compression (shown as an estimate before the conversion; the real size is shown after)
   RATIO: /** @type {Record<string, number>} */ ({ standard: 1, smallest: 0.55, none: 1.6 }),
-  key(/** @type {string} */ name) { const d = this.delayOf(name); return this.compression + (d ? "@" + d : "") + ":" + name; }, dad: "", delayOf(/** @type {string} */ n) { return this.dad ? /** @type {any} */ (window).CONVDAD.delayOf(this, n) : ""; }, told(/** @type {string} */ n, /** @type {Blob} */ b) { if (this.delayOf(n)) /** @type {any} */ (window).CONVDAD.note(n, b); },      // conv-dad.js
+  key(/** @type {string} */ name) { const d = this.delayOf(name); return this.compression + (d ? "@" + d : "") + (this.uvSpectra ? "+uv" : "") + ":" + name; }, uvSpectra: false, dad: "", delayOf(/** @type {string} */ n) { return this.dad ? /** @type {any} */ (window).CONVDAD.delayOf(this, n) : ""; }, told(/** @type {string} */ n, /** @type {Blob} */ b) { if (this.delayOf(n)) /** @type {any} */ (window).CONVDAD.note(n, b); },      // conv-dad.js
   // the estimate of the mzML files still to be written, "" when there is nothing to write
   estimate() {
     const todo = (typeof ST !== "undefined" && ST.files || []).filter((/** @type {Bag} */ x) => this.writes(x.name) && !this.made.has(this.key(x.name)));
@@ -64,11 +64,11 @@ const CONV = {
     const rb = window.MZLAB_RUST, box = document.getElementById("up");
     if (!rb || !rb.nativeToMzml || !rb.isNative(name) || !box) return null;
     const f = (typeof ST !== "undefined" && ST.files || []).find((/** @type {Bag} */ x) => x.name === name), g = await ConvUI.card(box, [1]), ui = g.start(1, name);
-    try { const blob = await rb.nativeToMzml(name, f ? f.size : 0, (/** @type {Bag} */ p) => ui.update(p), g.signal, this.compression, this.delayOf(name)); ui.done(); g.end(); this.made.set(this.key(name), blob); this.told(name, blob); this.paintSizes(); return blob; }
+    try { const blob = await rb.nativeToMzml(name, f ? f.size : 0, (/** @type {Bag} */ p) => ui.update(p), g.signal, this.compression, this.delayOf(name), false, this.uvSpectra); ui.done(); g.end(); this.made.set(this.key(name), blob); this.told(name, blob); this.paintSizes(); return blob; }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
   },
-  // a sample the readers module converted at the loading, written again in the chosen compression without the optical matrix: the file of
-  // `mzlab-cli file convert --compression C` (conv.dad false), as the download of a sample the engine reads; null if it was cancelled or failed
+  // a sample the readers module converted at the loading, written again in the chosen compression, with the UV spectra when they are asked for: the file of
+  // `mzlab-cli file convert --compression C` (conv.dad as the choice), as the download of a sample the engine reads; null if it was cancelled or failed
   async again(/** @type {string} */ name, /** @type {{ fam: string, mem: { name: string, blob: Blob }[], c: number, gz?: File }} */ src) {
     const M = window.LETTORI_MOD, box = document.getElementById("up");
     if (!M || !box) return null;
@@ -77,7 +77,7 @@ const CONV = {
     try {
       let mem = src.mem;
       if (src.gz) { const x = await window.GZFLUSSO.mzxml(src.gz, () => {}, g.signal); temp = x.mzlabTemp; mem = [{ name: x.name, blob: x }]; }
-      const blob = await M.toMzml(src.fam, mem, src.c, dest, (/** @type {Bag} */ p) => ui.update(p), g.signal, { dad: false, compression: this.compression, ...src.fam === "sciex" && this.delayOf(name) && { dadDelay: this.delayOf(name) } });
+      const blob = await M.toMzml(src.fam, mem, src.c, dest, (/** @type {Bag} */ p) => ui.update(p), g.signal, { dad: this.uvSpectra, compression: this.compression, .../^(sciex|thermo)$/.test(src.fam) && this.delayOf(name) && { dadDelay: this.delayOf(name) } });
       ui.done(); g.end(); this.made.set(this.key(name), blob); this.told(name, blob); this.paintSizes(); return blob;
     }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }

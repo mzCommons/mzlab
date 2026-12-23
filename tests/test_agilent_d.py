@@ -77,3 +77,10 @@ def test_uppercase_d_folders_with_acqdata_are_runs():
     rest, runs = run(code)
     assert rest == 0
     assert runs == [["dichloromethane.D", ["acqmeth", "peak", "scan"], []], ["blank m6en3.D", ["peak", "scan"], []]]
+
+
+def test_the_notice_of_a_folder_that_is_not_whole_names_the_one_missing_file():
+    code = """(()=>{const k=ns=>{const r=a.group(ns.map(n=>F(n,'x/s.D/AcqData/'))).runs[0];return r.missing.length?a.lackKey(r):''};
+      return [k(['MSPeak.bin','MSProfile.bin']),k(['MSScan.bin']),k(['Contents.xml']),k(['MSScan.bin','MSProfile.bin'])]})()"""
+    # with a profile file the engine tells what is missing: it knows which scans need MSPeak.bin
+    assert run(code) == ["err.file.agilentNoScan", "err.file.agilentNoPeaks", "err.file.notAgilentDList", ""]
