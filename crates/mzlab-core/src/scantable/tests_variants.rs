@@ -297,11 +297,11 @@ fn a_sim_scan_without_a_filter_is_named_sim_in_the_table() {
 /// mzML does not require a time: a file that states none is whole and says `no_times`; a time that only some scans lack is a gap, and those are damaged.
 #[test]
 fn a_file_without_times_is_told_from_a_gap() {
-    let read = |times: [Option<&str>; 3]| {
+    let read = |times: [Option<&str>; 3], points: &str| {
         let level = r#"<cvParam accession="MS:1000511" value="1"/>"#;
         let bodies = times.map(|t| {
             let time = t.map_or(String::new(), |v| rt(v, r#"unitName="minute""#));
-            format!(r#"<spectrum id="s" defaultArrayLength="0">{level}{time}</spectrum>"#)
+            format!(r#"<spectrum id="s"{points}>{level}{time}</spectrum>"#)
         });
         let mut data = format!(
             r#"{HEAD}<run id="r"><spectrumList count="3">{}</spectrumList></run></mzML>"#,
@@ -321,13 +321,16 @@ fn a_file_without_times_is_told_from_a_gap() {
             rts,
         )
     };
-    let (none, said, losses, rts) = read([None; 3]);
+    let (none, said, losses, rts) = read([None; 3], "");
     assert!(none && said && losses.no_times && !losses.partial());
     assert_eq!(rts, [0.0; 3]);
-    let (none, said, losses, rts) = read([Some("1"), None, Some("2")]);
+    let (none, said, losses, rts) = read([Some("1"), None, Some("2")], "");
     assert!(!none && !said && !losses.no_times);
     assert_eq!((losses.damaged(), rts), (1, vec![1.0, 0.0, 2.0]));
     // a stated 0 is a measured time
-    let (none, said, losses, _) = read([Some("0"); 3]);
+    let (none, said, losses, _) = read([Some("0"); 3], "");
     assert!(!none && !said && !losses.no_times && !losses.partial());
+    // a spectrum with no data and no time loses nothing (the official `tiny.pwiz` sample has one)
+    let (none, _, losses, _) = read([Some("1"), None, Some("2")], r#" defaultArrayLength="0""#);
+    assert!(!none && !losses.partial());
 }
