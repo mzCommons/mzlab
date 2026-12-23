@@ -4,7 +4,7 @@
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
-use crate::ionscale::Factor;
+use crate::ionscale::{Factor, ScanKind};
 use crate::ionstat::{
     quantum, Quantum, QUANTUM_MAX_IONS, QUANTUM_MIN_N, QUANTUM_SUPPORT, QUANTUM_TOL,
 };
@@ -46,6 +46,47 @@ impl Counting {
     /// The weight of scan `i` of the level.
     pub(crate) fn weight(&self, i: usize) -> f64 {
         self.weights.as_ref().map_or(1.0, |w| w[i])
+    }
+}
+
+/// How long each scan of a level was filled, over the fill time its factor holds for (`Factor::fill_ref_ms`): a point of `x` cps in a scan of weight `w`
+/// holds `x` x the factor x `w` ions.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Exposure {
+    /// Times of the scans (min), in order.
+    pub rt: Vec<f64>,
+    pub weight: Vec<f64>,
+}
+
+impl Exposure {
+    /// The weight of the scan nearest to `t`; 1 without scans.
+    fn at(&self, t: f64) -> f64 {
+        let k = self.rt.partition_point(|&x| x < t);
+        let near = match k {
+            0 => 0,
+            _ if k == self.rt.len() || t - self.rt[k - 1] <= self.rt[k] - t => k - 1,
+            _ => k,
+        };
+        self.weight.get(near).copied().unwrap_or(1.0)
+    }
+
+    /// For the peak of the trace (`rt`, `y`) between `a` and `b`: the weight its area has (the mean of the scans, each as much as its intensity) and
+    /// the weight of the scan of its apex.
+    pub fn of_peak(&self, rt: &[f64], y: &[f64], (a, b): (f64, f64)) -> (f64, f64) {
+        let (mut sum, mut all, mut top) = (0.0, 0.0, (0.0, 1.0));
+        for (&t, &y) in rt
+            .iter()
+            .zip(y)
+            .filter(|p| *p.0 >= a && *p.0 <= b && *p.1 > 0.0)
+        {
+            let w = self.at(t);
+            sum += y * w;
+            all += y;
+            if y > top.0 {
+                top = (y, w);
+            }
+        }
+        (if all > 0.0 { sum / all } else { 1.0 }, top.1)
     }
 }
 
@@ -138,6 +179,28 @@ impl<R: ReadAt> Routes<R> {
         (factor.and_then(|f| f.fill_ref_ms))
             .map(|t| self.fill_weights(level, t))
             .transpose()
+    }
+
+    /// The exposure of the scans of `level` for `factor`, `None` when it holds for every scan as it is.
+    pub fn exposure(&mut self, level: u8, factor: Option<&Factor>) -> Result<Option<Exposure>> {
+        let Some(weight) = self.weights_of(level, factor)? else {
+            return Ok(None);
+        };
+        let rt = match self.idx.section_of(level, self.pol) {
+            Some(si) => self.idx.arrays(si)?.rt.clone(),
+            None => Vec::new(),
+        };
+        Ok(Some(Exposure { rt, weight }))
+    }
+
+    /// Whether the ions of trap scans of `level` cannot be counted at all: they were filled for different times and `factor` is none.
+    pub fn uncounted(
+        &mut self,
+        level: u8,
+        kind: ScanKind,
+        factor: Option<&Factor>,
+    ) -> Result<bool> {
+        Ok(factor.is_none() && kind.trap() && self.fills(level)? != Fills::One)
     }
 
     /// The accepted ion quantum (cps per ion) of `level` at the fill time `reference`, from at most `n` scans equally spaced. The quantum of each scan

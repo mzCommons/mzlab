@@ -17,7 +17,7 @@ usage: mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level
               min_sn=3 and min_points=3 (the apex must reach them), tol_ppm (a high-resolution line takes off the strongest side line within it; the level's own
               5 or 10 ppm, printed in `evidence.peak.params`), min_net (least net of a line, counts per scan of the window; default at a profile or high-resolution level 3 x the sides' median line, in `evidence.peak.net_floor`; 0 keeps every line); repeatable or comma separated
   --precursor MZ the product-ion scans of this precursor only (with --peak auto)
-  --fill-ms T the fill time of a scan in ms for --sum and --peak auto when the file does not give it (the ions are null without it; the user states it, it is never guessed)
+  --fill-ms T the fill time of a scan in ms for --sum and --peak auto when the file does not give it (the ions are null without it; the user states it, it is never guessed; the ions of ems and epi scans never follow it, see ions_by_quantum)
   --scan NO   the scan with that number (`spectrum list` prints it as scan_no); its level and precursor are used; no such scan: exit 5
   --ms-level N the level (default: the level of --scan; the file's only level; else 1, and a file without level 1 names its levels: exit 5)
   --id CHANNEL only the scans of an ms:<key> or dd:<level> channel `file channels` lists

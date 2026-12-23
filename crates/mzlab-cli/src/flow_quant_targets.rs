@@ -26,18 +26,18 @@ fn with_ion_params(mut params: Vec<Param>) -> Vec<Param> {
             .tip("Scan type that sets the time of a point; auto reads it from the scans of each file.")
             .advanced(),
         Param::number("fill_ms", "Fill time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
-            .doc("Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used")
-            .tip("Fill time of an ems or epi scan; 0 means not given, so the file's ion quantum is used."),
+            .doc("Fill time of an ems or epi scan (ions on). It does not change the ions: these scans count over the time of a mass step")
+            .tip("Fill time of an ems or epi scan. It does not change the ions: these scans count over a mass step."),
         Param::number("dwell_ms", "Dwell time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
             .doc("Dwell time of a sim scan (ions on); 0 = not given"),
         Param::number("scan_s", "Q1 scan time (ions)").min(0.0).default_num(0.0).unit("s").advanced()
-            .doc("Scan time of a q1 scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"),
+            .doc("Scan time of a q1, ems or epi scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"),
         Param::number("step_da", "Q1 step (ions)").min(0.0).default_num(0.0).unit("Da").advanced()
-            .doc("Step of a q1 scan (ions on); 0 = not given"),
+            .doc("Step of a q1, ems or epi scan (ions on); 0 = not given"),
         Param::number("mass_lo", "Q1 range start (ions)").min(0.0).default_num(0.0).unit("Da").advanced()
-            .doc("Lowest mass of a q1 scan (ions on); 0 = not given"),
+            .doc("Lowest mass of a q1, ems or epi scan (ions on); 0 = not given"),
         Param::number("mass_hi", "Q1 range end (ions)").min(0.0).default_num(0.0).unit("Da").advanced()
-            .doc("Highest mass of a q1 scan (ions on); 0 = not given"),
+            .doc("Highest mass of a q1, ems or epi scan (ions on); 0 = not given"),
     ];
     params.splice(at..at, ion);
     params
