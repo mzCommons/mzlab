@@ -16,7 +16,7 @@ From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compar
 
 ## GC-MS (EI) spectra
 
-An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum search with the libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab GC-EI" or open your own library.
+An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum search with the libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower, down to half. Candidates with no measured index lose a quarter. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab GC-EI" or open your own library.
 
 ## Where the mzLab libraries come from
 
