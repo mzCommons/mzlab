@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::idxread::Index;
 use mzlab_feat::evid::producers::{FeatIndex, Peaks};
-use mzlab_feat::evid::rowfacts::{row_facts, row_near};
+use mzlab_feat::evid::rowfacts::{parent_near, row_facts};
 use mzlab_feat::evid::*;
 use mzlab_feat::family::{analyse_families, FamParams, Families};
 use mzlab_feat::hypo::{generate, HypoParams, Inputs as HypoInputs, Registry, Rules};
@@ -250,7 +250,7 @@ fn facts_of(
 ) -> (Vec<Facts>, Vec<Option<(Peaks, f32)>>) {
     let idx: Vec<FeatIndex> = s.feats.iter().map(FeatIndex::new).collect();
     let spec = row_spectra(files, s, aligned, &idx, r.detect.polarity);
-    let (facts, _) = row_facts(aligned, reg, parent, &spec, &idx, false);
+    let (facts, _) = row_facts(aligned, reg, parent, &spec, &idx, false, &[]);
     (facts, spec)
 }
 
@@ -274,7 +274,7 @@ fn parent_series(
     n: usize,
 ) -> Vec<f64> {
     parent
-        .and_then(|(mz, rt)| row_near(aligned, mz, rt, 0.3))
+        .and_then(|p| parent_near(aligned, p, &[]))
         .map(|row| {
             treated
                 .iter()
@@ -364,7 +364,9 @@ fn report(aligned: &Aligned, ids: &[Identity], truth: &Truth) {
         |list: &[u32], row: usize| list.iter().position(|&x| x as usize == row).map(|p| p + 1);
     let (mut found, mut ra, mut rg) = (0, vec![], vec![]);
     for (id, mz, rts) in &truth.tps {
-        let row = rts.iter().find_map(|&rt| row_near(aligned, *mz, rt, 0.3));
+        let row = rts
+            .iter()
+            .find_map(|&rt| parent_near(aligned, (*mz, rt), &[]));
         let (a, g) = row.map_or((None, None), |r| (pos(&by_area, r), pos(&by_graph, r)));
         let why = row
             .and_then(|r| ids.iter().find(|i| i.id as usize == r))

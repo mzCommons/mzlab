@@ -21,4 +21,14 @@ Check roles, units, methods and exclusions in the attribution table. Readiness l
 
 Select an injection to open its trace. Its file must be open in Data. In the run chart a ring marks a control with a reason, a cross one without a value. Add limits, pairs and aliquots with a report inputs file (JSON).
 
+## Save an inclusion list from the follow-up plan
+
+Follow-up lists the injections that answer the most open questions. A second table lists the other candidates, each with its reason.
+
+1. Open an MS2 action and read its targets. Check the m/z, the charge and the time window.
+2. Tick "I reviewed these targets".
+3. Select "Save inclusion list (CSV)".
+
+Each action has its own list, for one injection. mzLab sends nothing to the instrument. Import the file in the software of your instrument.
+
 Save the plan, settings, file and row IDs. Check exclusions in partial results. See [Export and report](export.md) and [Quantify with MRM](quantify-mrm.md).

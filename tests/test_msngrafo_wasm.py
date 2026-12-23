@@ -1,6 +1,7 @@
 """The msngrafo .wasm gives the same bytes as `mzlab-cli msn graph` (the same core functions) on the public synthetic infusion, through Node.
 Skipped without cargo, wasm-bindgen or node."""
 import json
+import shutil
 import subprocess
 import urllib.parse
 from pathlib import Path
@@ -11,6 +12,8 @@ from cargo_util import build, build_example, cli, cli_argv, example, run, wasm_l
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_WARNINGS = ("warn.msngrafo.badFormula", "warn.msngrafo.polarity", "warn.msngrafo.rootMissing")   # about the ion of the root, the only ones the cases list
 ROOT_CASES = json.loads((ROOT / "tests" / "data" / "msn_root" / "cases.json").read_text(encoding="utf-8"))
+OPTION_CASES = json.loads((ROOT / "tests" / "data" / "msn_root" / "options.json").read_text(encoding="utf-8"))
+SEARCH_CASES = json.loads((ROOT / "tests" / "data" / "msn_root" / "search.json").read_text(encoding="utf-8"))
 MZML = ROOT / "tests" / "golden" / "ref" / "msntree_rotta" / "msn.mzML"
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
@@ -48,6 +51,76 @@ def test_the_page_and_the_command_line_make_the_same_root_from_a_formula_and_an_
     assert got + "\n" == cli("msn", "graph", str(MZML), *(["--formula", case["ion"]] if case["ion"] else [])).stdout
     assert [w["key"] for w in json.loads(got)["warnings"] if w["key"] in ROOT_WARNINGS] == case["warnings"]
 
+
+@pytest.fixture(scope="module")
+def flow_run(tmp_path_factory):
+    """One plan with the graph, the table and the library of every case: the folder of its results by the command line and the URLs the page asks for."""
+    d = tmp_path_factory.mktemp("msnflow")
+    shutil.copy(MZML, d / "msn.mzML")
+    steps = []
+    for i, c in enumerate(OPTION_CASES):
+        steps += [{"id": f"g{i}", "step": "spectra.msn_graph@2", "in": {"source": "file:msn.mzML"}, "params": c["params"]},
+                  {"id": f"m{i}", "step": "msn.table_export@1", "in": {"graph": f"g{i}.graph"}, "params": {"view": "modifications"}},
+                  {"id": f"n{i}", "step": "msn.table_export@1", "in": {"graph": f"g{i}.graph"}, "params": {"view": "nodes"}},
+                  {"id": f"l{i}", "step": "msn.library_export@1", "in": {"graph": f"g{i}.graph"}, "params": {}}]
+    plan = d / "plan.json"
+    plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "msn.mzML", "type": "mzml"}], "steps": steps}), encoding="utf-8")
+    cli("flow", "run", str(plan), "--in", str(d), "--out", str(d / "run"))
+    return d / "run", json.loads(run("node", str(ROOT / "tests" / "flow_msn_root_node.js"), "plan", str(plan)).stdout)
+
+
+@pytest.mark.parametrize("i", range(len(OPTION_CASES)), ids=[c["name"] for c in OPTION_CASES])
+def test_the_page_and_the_command_line_run_the_same_plan_with_every_option(pkg, flow_run, i):
+    out, asked = flow_run
+    for step, ext in (("g", ".json"), ("m", ".csv"), ("n", ".csv"), ("l", ".msp")):
+        path, _, query = asked[f"{step}{i}"].partition("?")
+        got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), query, *(["export"] if path.endswith("/export") else [])).stdout
+        want = next(out.rglob(f"{step}{i}{ext}")).read_bytes().decode("utf-8")
+        assert got + ("\n" if step == "g" else "") == want, step
+
+
+@pytest.fixture(scope="module")
+def tree_search(pkg, tmp_path_factory):
+    """One plan with a search of the MSn library for every case, after two graphs: the texts of the command line and the queries of the page. Invented library: the
+    infusion itself, the same with its peaks 0.015 Da away, and the same with the precursor away too."""
+    d = tmp_path_factory.mktemp("msnsearch")
+    shutil.copy(MZML, d / "msn.mzML")
+    ion = "C14H15N3O5+"
+    lib = json.loads(lib_call(pkg, "formula=" + urllib.parse.quote(ion), "-")["library"])
+    first = json.dumps(lib["entries"][0])
+    for name, moved in (("STD-0002", 0.0), ("STD-0003", 0.015)):
+        e = json.loads(first)
+        e["id"], g = name, e["graph"]
+        for n in g["nodes"]:
+            n["mz"] = round(n["mz"] + (moved if n["id"] in g["roots"] else 0.015), 5)
+        for s in g["spectra"]:
+            for p in s["peaks"]:
+                p["mz"] = round(p["mz"] + 0.015, 5)
+        lib["entries"].append(e)
+    (d / "lib.json").write_text(json.dumps(lib), encoding="utf-8")
+    steps = [{"id": "other", "step": "spectra.msn_graph@2", "in": {"source": "file:msn.mzML"}, "params": {"formula": ion, "low_mz": 150}},
+             {"id": "g", "step": "spectra.msn_graph@2", "in": {"source": "file:msn.mzML"}, "params": {"formula": ion}}]
+    steps += [{"id": f"s{i}", "step": "spectra.match@1", "algorithm": "tree", "in": {"query": "g.graph", "library": "file:lib.json"}, "params": c["params"]} for i, c in enumerate(SEARCH_CASES)]
+    plan = d / "plan.json"
+    plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "msn.mzML", "type": "mzml"}, {"name": "lib.json", "type": "library"}], "steps": steps}), encoding="utf-8")
+    cli("flow", "run", str(plan), "--in", str(d), "--out", str(d / "run"))
+    asked = json.loads(run("node", str(ROOT / "tests" / "flow_msn_root_node.js"), "search", str(plan), str(d / "lib.json")).stdout)
+    return d / "lib.json", [next((d / "run").rglob(f"s{i}.json")).read_bytes().decode("utf-8") for i in range(len(SEARCH_CASES))], asked
+
+
+@pytest.mark.parametrize("i", range(len(SEARCH_CASES)), ids=[c["name"] for c in SEARCH_CASES])
+def test_the_page_and_the_command_line_search_the_library_with_every_option(pkg, tree_search, i):
+    lib, want, asked = tree_search
+    got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), asked[f"s{i}"], "search", str(lib)).stdout
+    assert got == want[i]
+
+
+def test_every_option_of_the_library_search_changes_its_answer(tree_search):
+    texts = dict(zip([c["name"] for c in SEARCH_CASES], tree_search[1], strict=True))
+    assert texts["a peak window of zero is the default one"] == texts["no parameter: the defaults of the step"]
+    assert len(set(texts.values())) == len(texts) - 1
+    options = json.loads(texts["no parameter: the defaults of the step"])["options"]
+    assert (options["tol_mz"], options["min_evidence"], options["top"], options["precursor_ppm"]) == (0.02, 1, 5, 10)
 
 
 def test_the_whole_structure_and_the_molfile_are_the_same_in_cli_and_wasm(pkg, tmp_path):

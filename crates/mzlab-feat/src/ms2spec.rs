@@ -199,6 +199,7 @@ fn best_spectra<R: ReadAt>(
                         it,
                         files: 1,
                         charge,
+                        from: vec![(k as u32, index.scans[g as usize].native.clone())],
                     });
                 }
             }
@@ -238,6 +239,7 @@ fn consensus_spectra<R: ReadAt>(
     let t = c.table;
     let mut per_row: Vec<Vec<(Vec<f64>, Vec<f64>)>> = vec![Vec::new(); rows.len()];
     let mut charges: Vec<Vec<u64>> = vec![Vec::new(); rows.len()];
+    let mut from: Vec<Vec<(u32, String)>> = vec![Vec::new(); rows.len()];
     for k in 0..t.n_files {
         let mine: Vec<usize> = (0..rows.len())
             .filter(|&i| {
@@ -269,13 +271,16 @@ fn consensus_spectra<R: ReadAt>(
             if !mz.is_empty() {
                 per_row[i].push((mz, rel));
                 charges[i].push(declared(&index, &g));
+                let read = g.iter().filter(|x| peaks.contains_key(*x));
+                from[i].extend(read.map(|x| (k as u32, index.scans[*x as usize].native.clone())));
             }
         }
     }
     Ok(per_row
         .into_iter()
         .zip(charges)
-        .map(|(files, charges)| {
+        .zip(from)
+        .map(|((files, charges), from)| {
             let n = files.len() as u32;
             let (mz, rel) = match files.len() {
                 0 => return None,
@@ -295,6 +300,7 @@ fn consensus_spectra<R: ReadAt>(
                 it,
                 files: n,
                 charge: agreed(charges.into_iter()),
+                from,
             })
         })
         .collect())

@@ -327,6 +327,7 @@ fn script_map(key: &str) -> Option<&'static str> {
 pub fn fields(
     raw: &RawFileReader,
     trailer: Vec<Field>,
+    tune: &[opentfraw::generic_data::GenericRecord],
     traces: &[opentfraw::AnalogTrace],
     pairs: &[super::script::Pair],
     xml: &[Item],
@@ -337,6 +338,7 @@ pub fn fields(
     all.extend(run_header(raw));
     all.extend(analog(traces));
     all.extend(trailer);
+    all.extend(tune::fields(tune));
     if let Some(log) = &raw.status_log {
         all.extend(status::fields(log));
     }
@@ -369,3 +371,4 @@ pub fn fields(
 mod status;
 #[cfg(test)]
 mod tests;
+mod tune;

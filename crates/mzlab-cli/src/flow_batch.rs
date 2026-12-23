@@ -19,10 +19,14 @@ use crate::flow_json::Style;
 use crate::flow_out::limit::{self, Limit};
 use crate::Outcome;
 
+#[path = "flow_batch_plan.rs"]
+mod own;
+
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
-usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--workers N] [--budget-mb N]
-                            [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME] [--fresh] [--dry-run] [--json]
+usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]...
+                            [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME]
+                            [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
   --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
@@ -30,6 +34,8 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --preset P       auto (default), q1, mrm, hrms or dia
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
+  --plan G=FILE    group G runs your plan (mzflow/2) as it is, not the automatic one; its other inputs (samples.json, parent.json, libraries) are read beside it,
+                   as `flow auto --out DIR` writes them. --set does not change it. A file of the group that the plan does not read is left out
   --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
   --tp-max N       formulas kept per generation (default 100)
@@ -52,6 +58,7 @@ struct Args {
     sample: Option<Vec<u32>>,
     libs: Vec<PathBuf>,
     opts: Options,
+    plans: Vec<own::Pick>,
     out: Option<PathBuf>,
     workers: usize,
     budget_mb: Option<f64>,
@@ -76,6 +83,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
             preset: "auto".into(),
             ..Options::default()
         },
+        plans: vec![],
         out: None,
         workers: crate::flow::live::default_workers(),
         budget_mb: None,
@@ -101,6 +109,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
             "--preset" => a.opts.preset = value("a preset")?,
             "--lib" => a.libs.push(PathBuf::from(value("a file")?)),
             "--set" => a.opts.sets.push(value("INSTANCE.NAME=VALUE")?),
+            "--plan" => a.plans.push(own::pick(&value("GROUP=FILE")?)?),
             "--out" => a.out = Some(PathBuf::from(value("a folder")?)),
             "--workers" => {
                 let n = value("a number")?;
@@ -197,6 +206,9 @@ fn ready_plan(
     if parent.is_some() {
         found.insert("parent.json".into(), dir.join("parent.json"));
     }
+    if let Some((_, file)) = ctx.a.plans.iter().find(|(id, _)| *id == g.id) {
+        own::find(&g.plan, file, dir, &mut found)?;
+    }
     let mut plan = g.plan.clone();
     crate::flow_run::fill_inputs(&mut plan, |n| found[n].clone()).map_err(|e| e.key.to_string())?;
     match crate::flow_run::prepare(plan.clone(), reg) {
@@ -210,7 +222,7 @@ fn ready_plan(
 }
 
 /// What a run left: the inputs whose job failed, the first failure that is not about a file, the memory of the alignment.
-fn pass_of(g: &Group, run: &Run) -> Pass {
+fn pass_of(batch: &Batch, k: usize, g: &Group, run: &Run) -> Pass {
     let mut p = Pass {
         stopped: limit::stopped(run).is_some(),
         align: run.activities.iter().find_map(|a| a.mem.clone()),
@@ -240,7 +252,7 @@ fn pass_of(g: &Group, run: &Run) -> Pass {
                 error_key: e.error_key.clone(),
                 params: e.params.clone(),
             };
-            p.failed(g, problem);
+            batch.failed(k, &mut p, problem);
         }
     }
     p
@@ -274,7 +286,8 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
         let Some(run) = ran else {
             return batch.refuse(k, false, "err.cli.out");
         };
-        if !batch.report(k, pass_of(&g, &run)) {
+        let pass = pass_of(batch, k, &g, &run);
+        if !batch.report(k, pass) {
             return;
         }
     }
@@ -322,6 +335,9 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         Ok(x) => x,
         Err(e) => return Outcome::fail_error(&e),
     };
+    if let Err(answer) = own::apply(&mut batch, &a.plans) {
+        return answer;
+    }
     let ctx = Ctx {
         out: a.out.clone().unwrap_or_default(),
         a: &a,

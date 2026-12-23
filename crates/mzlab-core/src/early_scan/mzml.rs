@@ -9,7 +9,9 @@ use crate::idxread::{ReadAt, Scan};
 use crate::json;
 use crate::mzml::{self, Item, Spectrum};
 use crate::readers::ScanEntry;
+use crate::source::Scansioni;
 use crate::spechead::tags;
+use crate::{Error, Result};
 
 /// Bytes of the longest table read here. A caller that copies the table checks it first.
 pub const MAX_TABLE: usize = 32 << 20;
@@ -30,6 +32,11 @@ impl Table {
         if rows.len() > MAX_TABLE {
             return None;
         }
+        Self::whole(size, rows)
+    }
+
+    /// [`Table::new`] of a table of any length, for a caller that keeps no copy of it.
+    pub fn whole(size: u64, rows: &[u8]) -> Option<Table> {
         let mut scans = Vec::new();
         json::each_element(rows, |r| {
             scans.push(
@@ -62,6 +69,42 @@ impl Table {
     pub fn scan(&self, read: &mut impl ReadAt, k: usize) -> Option<Vec<u8>> {
         self.scans.get(k).filter(|s| s.level == 1)?;
         self.read(read, k, None)
+    }
+
+    /// Scan `k` of any level as `early_scan/1`, whatever its size: what `scan` leaves to the index is read by its offsets, as the index route reads it.
+    pub fn row(&self, read: &mut impl ReadAt, k: usize) -> Result<Vec<u8>> {
+        let r = self
+            .scans
+            .get(k)
+            .ok_or_else(|| Error::new("err.scan.outside"))?;
+        if let Some(b) = self.read(read, k, None) {
+            return Ok(b);
+        }
+        let (mz, y) = read.spettro(r)?;
+        let id = tags::unescape(&r.native, true).to_string();
+        let s = Spectrum {
+            id: id.clone(),
+            rt: r.rt,
+            level: r.level,
+            polarity: r.polarity,
+            profile: r.profile,
+            mz,
+            intensity: y.iter().map(|&v| v as f32).collect(),
+            wide: Some(y),
+            ..Default::default()
+        };
+        let entry = ScanEntry {
+            id,
+            rt: r.rt,
+            livello: r.level,
+            polarita: r.polarity,
+            tic: r.tic,
+            base_peak: None,
+            filtro: r.filter.clone(),
+            precursore: r.precursor,
+            position: None,
+        };
+        Ok(super::bytes_of(&entry, k, self.scans.len(), &s))
     }
 
     /// The first MS2 of survey `parent`, or its MS2 number `k`, as `early_scan/1`.
