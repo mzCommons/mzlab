@@ -68,12 +68,15 @@ if (!fp.MZLAB_PHONE) {
         document.head.appendChild(link);
       });
       // Warm dynamically imported chunks (not listed in index.html) after the others, only while idle and no file is loading.
+      const busy = () => typeof UPBUSY !== "undefined" && UPBUSY > 0;
       const extra = () => {
-        if (navigator.onLine === false || (typeof UPBUSY !== "undefined" && UPBUSY > 0)) return;
+        if (navigator.onLine === false) return;
+        if (busy()) { setTimeout(extra, 3000); return; }
         fetch("static/ketcher-files.json", { priority: "low" }).then(r => (r.ok ? r.json() : [])).then((/** @type {string[]} */ list) => {
           const rest = (Array.isArray(list) ? list : []).map(p => new URL(p, new URL(base, location.href)).href).filter(u => !seen.has(u));
           const step = (/** @type {number} */ i) => {
-            if (i >= rest.length || navigator.onLine === false || (typeof UPBUSY !== "undefined" && UPBUSY > 0)) return;
+            if (i >= rest.length || navigator.onLine === false) return;
+            if (busy()) { setTimeout(() => step(i), 3000); return; }
             fetch(rest[i], { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {}).finally(() => idle(() => step(i + 1)));
           };
           step(0);
