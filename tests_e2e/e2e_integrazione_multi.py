@@ -2,10 +2,11 @@
 three samples whose peaks drift 0.04 min from one to the next; no laboratory data): the area label «A = …» above the peak of each sample, one row of the card
 «Manual integrations» per sample (columns Channel, Sample, Name, Area, Start, End, Apex, Height, S/N, Baseline, Origin), the engine's decision per sample
 (applied inside the window, shifted to the apex that drifted out of it, no peak) in the Origin column, a name typed on one row for the whole group (Enter) or
-for that sample alone (Alt+Enter), a live status line «Integration applied to N files», no notice about a cap of files; the card is the bytes of `mzlab-cli
+for that sample alone (Alt+Enter), a live status line «Integration applied to N files», no notice about a cap of files; a line at levels
+in counts placed again on each sample; the card is the bytes of `mzlab-cli
 peak table` for the same windows (`follow`, `names`), and the shift of a window is `mzlab-cli peak table --shifts`. Needs the site and the .wasm
 (python3 tools/prepara_sito.py) and cargo for the CLI. Run from the repo root: python3 tests_e2e/e2e_integrazione_multi.py"""
-# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-segue.js, crates/mzlab-core/src/manint.rs, tools/wiff_sim.py
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-segue.js, crates/mzlab-core/src/manint.rs, crates/mzlab-core/src/manint_level.rs, tools/wiff_sim.py
 import json, shutil, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
