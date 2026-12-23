@@ -409,3 +409,31 @@ fn incomplete_identities_do_not_prove_the_same_files() {
         assert!(doc.contains(r#""same_files":false"#));
     }
 }
+
+/// The tables of centroid copies take the blank from the samples of the files before them (`Origin::originals`, #7113), and stay tables of the same files.
+#[test]
+fn the_samples_of_the_originals_give_the_blank_of_a_table_of_copies() {
+    let (a, b) = tables(&"9".repeat(64));
+    let original = |k: usize| format!("{:064x}", k + 700);
+    let of_copies = |bytes: &[u8]| {
+        let (t, meta) = mzlab_feat::store::read_table(bytes).unwrap();
+        let mut o = mzlab_feat::store::origin_from_meta(&meta);
+        o.originals = (0..FILES).map(original).collect();
+        write_table(&t, &Recipe::default(), &o)
+    };
+    let mut s = mzlab_feat::samples::from_json(samples().as_bytes()).unwrap();
+    for (k, x) in s.iter_mut().enumerate() {
+        x.sha256 = original(k);
+    }
+    let doc = mzlab_feat::samples::to_json(&s);
+    let used = |a: &[u8], b: &[u8]| {
+        !diff(a, b, "", &doc, false)
+            .unwrap()
+            .contains("blank_changed not looked at")
+    };
+    assert!(used(&of_copies(&a), &of_copies(&b)));
+    assert!(
+        !used(&a, &b),
+        "an older table says nothing of its originals"
+    );
+}

@@ -21,12 +21,40 @@ pub(crate) fn bad() -> Error {
 pub struct Origin {
     /// `(name, SHA-256)` of every input file, in the order of the files of the table.
     pub inputs: Vec<(String, String)>,
+    /// SHA-256 of the file each input is a copy of (`spectra.centroid`), same order as `inputs`; empty for an input that is no copy. A shorter list stands for
+    /// empty ones, and the meta names only the others: a table with no copy has the bytes it always had.
+    pub originals: Vec<String>,
     /// How each input was acquired (meta `columns`, same order as `inputs`); empty when not read.
     pub facts: Vec<FileFacts>,
     /// SHA-256 of the `samples/1` document of the series (meta `samples`), when there is one.
     pub samples: Option<String>,
     /// `(step, seconds)`; leave empty to get the same bytes in two runs.
     pub times: Vec<(String, f64)>,
+}
+
+impl Origin {
+    /// The origin of the table of one file: its name, its SHA-256 and the one of the file it is a copy of (empty when it is none).
+    pub fn of_file(name: &str, sha256: String, original: &str) -> Origin {
+        Origin {
+            inputs: vec![(name.to_string(), sha256)],
+            originals: vec![original.to_string()],
+            ..Origin::default()
+        }
+    }
+
+    /// Adds the inputs of `other`, with their originals, after the ones of this origin.
+    pub fn add_inputs(&mut self, other: Origin) {
+        self.originals.resize(self.inputs.len(), String::new());
+        self.inputs.extend(other.inputs);
+        self.originals.extend(other.originals);
+    }
+
+    /// The SHA-256 of the file input `k` is a copy of; `None` when it is no copy, or an older table that does not say.
+    pub fn original(&self, k: usize) -> Option<&str> {
+        let copy = &self.inputs.get(k)?.1;
+        let original = self.originals.get(k)?;
+        (!original.is_empty() && original != copy).then_some(original)
+    }
 }
 
 /// Elements converted and written at a time (the buffer of a write is at most `PIECE * 8` bytes).

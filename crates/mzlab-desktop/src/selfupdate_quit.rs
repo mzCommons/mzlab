@@ -17,9 +17,12 @@ fn is_on(dir: &Path) -> bool {
     !dir.join(OFF).exists()
 }
 
-/// Called with every run event: on the first request to exit it installs a waiting update, if the switch is on and no job runs.
+/// Called with every run event whose exit is not held (`quit_guard`: a question about unsaved work comes first, and its answer can be «stay»): on a
+/// request to exit it installs a waiting update, if the switch is on and no job runs. Not when the app restarts itself (new web part): on
+/// Windows the installer ends the process, so the app would close instead; the next close installs.
 pub fn run_event(app: &AppHandle, event: &RunEvent) {
-    if !matches!(event, RunEvent::ExitRequested { .. }) {
+    if !matches!(event, RunEvent::ExitRequested { code, .. } if *code != Some(tauri::RESTART_EXIT_CODE))
+    {
         return;
     }
     let Some(d) = super::selfupdate_app::dir(app).filter(|d| is_on(d) && pending::any(d)) else {

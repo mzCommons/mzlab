@@ -19,7 +19,7 @@ import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { mobility } from "./rust-mobility.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -375,7 +375,7 @@ async function lrOp(m) {
 const memNow = () => { try { if (engine) engine.trim_cache(); } catch (_) { /* the answer goes out anyway */ } return wasmMem ? wasmMem.buffer.byteLength : 0; };
 let active = 0;                                                                   // requests in flight: the read handles are exclusive, so they are released when the worker is idle
 // A request the user waits for (map, route, xic) is served before the lab ops (the read-only per-item lr_* ops, background): those wait while one is in flight, at most LAB_WAIT_MS so a stream of them never starves the lab.
-const FG_OPS = new Set(["map", "route", "idxxic", "subxic", "ticbg", "specexact", "idxopen"]), LAB_WAIT_MS = 1500, LAB_BG = /^lr_(metodo|method|method_warnings|gradient|analog|pda\w*|delay)$/;
+const FG_OPS = new Set(["map", "route", "idxxic", "subxic", "ticbg", "mobility", "specexact", "idxopen"]), LAB_WAIT_MS = 1500, LAB_BG = /^lr_(metodo|method|method_warnings|gradient|analog|pda\w*|delay)$/;
 let fgActive = 0, fgIdle = /** @type {Array<() => void>} */ ([]);
 const fgDone = () => { if (--fgActive === 0) { const w = fgIdle; fgIdle = []; w.forEach(f => f()); } };
 const labTurn = () => fgActive === 0 ? null : new Promise(r => { const go = () => r(null); fgIdle.push(go); setTimeout(go, LAB_WAIT_MS); });
@@ -438,13 +438,13 @@ async function handle(ev) {
       case "open": blobs.set(m.slot, m.blob); info = engine.open(m.slot, m.blob.size, readerFor(m.blob)); break;
       case "mzml2cen": {                                                              // a profile mzML of the archive -> a copy with one point per peak on OPFS (centroids/convert.rs; read twice, never held)
         const f = await fileOf(m.name), rd = readerFor(f), sink = await rawSink(m.dest, BUDGET_MB);
-        let written = 0, last = 0, scans = 0, scansTotal = null, did = false;
+        let written = 0, last = 0, scans = 0, scansTotal = null, did = "";
         const tick = force => { const t = performance.now(); if (force || t - last > 150) { last = t; postMessage({ op: "progress", id, total: f.size, written, scans, scansTotal }); } };
         try { did = engine.mzml_to_centroids(m.name, f.size, rd, piece => { sink.write(piece); written += piece.length; tick(false); }, (d, t) => { scans = d; scansTotal = t; tick(d === 0 || d === t); }); }
         catch (e) { const q = await sink.error(); await sink.abort(); throw q || e; }
         if (!did) { await sink.abort(); postMessage({ id, op: m.op, none: true }); return; }     // no profile spectrum: nothing to reduce
         const r = await sink.finish();
-        postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null }, r.parts ? r.parts.map(a => a.buffer) : []);
+        postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null, note: did }, r.parts ? r.parts.map(a => a.buffer) : []);
         return;
       }
       case "natsamples": info = await nativo.samples(m.members, m.listing); break; case "natstats": info = JSON.stringify({ ...nativo.ahead, openIndex: aheadSlots.stats.opens, checked: nativo.counts.checked, ready: nativo.counts.ready }); break; case "natplan": info = await nativo.plan(m.members, m.text); break; case "natlabels": info = sample_labels(JSON.stringify({ members: m.members })); break; case "natdefault": info = sample_default(Uint32Array.from(m.ids), Float64Array.from(m.sizes), Uint32Array.from(m.empty || []), BUDGET_MB); break; case "natsame": info = await natSame(m); break; case "natprefetch": case "natunprefetch": info = (await nativo.pre(m, copies, cancelled, postMessage)).info; break;   // a ticked sample copied while the dialog is open (rust-prefetch.js) · the samples of a maker's dataset (a .wiff holds several), from its members; those already loaded from the same files, whose index is in OPFS · the chooser: first ticks and «1,3,5» are the engine's
@@ -468,6 +468,7 @@ async function handle(ev) {
       }
       case "route": info = (m.path === "/api/rawinfo" || m.path === "/api/rawxic" || m.path === "/api/xicions" || m.path === "/api/mdf" || m.path === "/api/specsum" || m.path === "/api/rawscan" || m.path === "/api/rawms2" || m.path === "/api/rawiso" || m.path === "/api/rawchecks" || m.path === "/api/rawcomp" || m.path === "/api/specpeak") ? await rawInfo(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, methodOf: n => labOp({ op: "lr_metodo", name: n }), channelOf: (s, q) => engine.route(s, "/api/channel_scans", q) }) : engine.route(m.slot, m.path, m.query || ""); break;       // "" = not answered by the index; api/rawinfo, api/rawxic, api/specsum and api/rawscan and api/specpeak: the lazy modules `raw`, `rawxic` and `rawscan`
       case "scaninfo": info = engine.scaninfo(m.slot, m.sid, m.blob.size, readerFor(m.blob)); break;     // header of one scan: the index row + a slice of the mzML
+      case "mobility": info = await mobility(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor }); break;      // api/mobility: the lazy module `mobility` reads the index and the mzML itself
       case "mzmlroute": case "specbg": case "scanbin": return scanOp(m);                            // api/spectra, scan, scanavg, scanbin, spectrum with a background: see scanOp
       case "specexact": info = engine.spectrum_exact(m.slot, m.query || "", readerFor(m.blob)); break;   case "parentms2": info = m.members ? await nativo.parentMs2(m) : parent_ms2(m.blob.size, readerFor(m.blob), m.file, m.scan, m.sha || undefined); break;   // parentms2/1: the reference MS2 of the Flow parent card, read in blocks (a vendor file: its members)   // api/spectrum of ONE scan of a centroid HR file: exact peaks from the mzML
       case "mrm": info = engine.mrm(m.slot, m.blob.size, readerFor(m.blob)); break;                       // SRM transitions from the chromatograms of the mzML
@@ -493,7 +494,9 @@ async function handle(ev) {
       default: throw new Error("unknown operation " + m.op);
     }
     postMessage({ id, op: m.op, n, info, buf: out ? out.buffer : null, len: out ? out.length : 0, mem: memNow(), rd: opDone(m) }, out ? [out.buffer] : []);
-  } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
+  } catch (e_) {
+    // no room in the browser is not a fault of the engine: as plain text it would stop this worker, and twice in a minute switches the engine off for the page
+    const e = /** @type {Lanciato|string} */ (await ARCH.quotaOf(e_, m.nat ? m.nat.members?.reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.blob.size, 0) : m.blob?.size).catch(() => null) || e_);
     const text = typeof e === "string" ? e : String(e && e.message || e);
     // a JSON string {"error_key", "params"} is an error of the engine itself (the file is not readable, memory budget); anything else
     const fatal = !(typeof e === "string" && e.startsWith("{"));

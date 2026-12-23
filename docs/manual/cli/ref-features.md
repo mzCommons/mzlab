@@ -27,7 +27,7 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 | `--out` | path | output file |
 | `--notes` | path | features-notes/1 |
 | `--preset` | auto\|pos\|neg | preset (default auto) |
-| `--params` | path | Pipeline numbers |
+| `--params` | path | numbers |
 
 Output: Csv.
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "folder/1",
   "title": "folder/1: what \"Open folder\" lists in a folder",
-  "description": "The answer of `mzlab-cli file list DIR`: items in the order of their paths; a bundle (Agilent .D, Bruker .d, Waters .raw) is one row. mtime is in ms since 1970 (latest member). Code: crates/mzlab-cli/src/folder_cmd.rs.",
+  "description": "The answer of `mzlab-cli file list DIR`: items in the order of their paths; a bundle (Agilent .D, Bruker .d, Waters .raw, a Bruker flex sample) is one row. mtime is in ms since 1970 (latest member). Code: crates/mzlab-cli/src/folder_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -65,6 +65,7 @@
             "enum": [
               "d",
               "waters-raw",
+              "bruker-flex",
               null
             ]
           },
