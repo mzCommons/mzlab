@@ -44,6 +44,22 @@
     ],
     "seen": 1798039663
   },
+  "FLOW-LIB-SLIM-SHA": {
+    "branch": "claude/lib-slim-sha",
+    "created": 1798040382,
+    "expires": 1798054782,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/archive_gather.rs",
+      "crates/mzlab-cli/src/flow_inputs.rs",
+      "crates/mzlab-cli/src/flow_inputs_tests.rs",
+      "crates/mzlab-cli/src/flow_live.rs",
+      "crates/mzlab-cli/src/flow_set.rs",
+      "docs/agenti/libraries.md"
+    ],
+    "seen": 1798040382
+  },
   "FLOW-WEB-RECORD-COST": {
     "branch": "claude/flow-web-record-cost-1798036290",
     "checkout": "dcd337453f4f43319440bde9f0bce4df",
