@@ -29,19 +29,6 @@
     ],
     "seen": 1798048783
   },
-  "RAW-EMPTY-NAN": {
-    "branch": "claude/raw-empty-nan",
-    "checkout": "089e184a3ea341c9952df43d94ed9bc7",
-    "created": 1798048875,
-    "expires": 1798056075,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs"
-    ],
-    "seen": 1798048875
-  },
   "RAW-XIC-HR-WINDOW": {
     "branch": "claude/raw-xic-hr-window",
     "checkout": "d994171f6c70467ab47034e529fca50d",
