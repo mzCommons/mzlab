@@ -400,7 +400,7 @@ I18N.add("en", {
   "kmd.pin.note": "Marked point: m/z {mz} · KM {km} · KMD {kmd} ({unit})", "kmd.pin.clear": "Clear marker",
   "logo.gold.live": "The logo has turned gold",
   "logo.normal.live": "The logo is back to normal",
-  "inf.name": "MSn infusion",
+  "inf.name": "Direct infusion",
   "inf.frag": "Fragment ion",
   "inf.frag.tip": "Go to the child node whose precursor is this ion",
   "inf.frag.none": "This ion was not fragmented in the file",

@@ -181,7 +181,8 @@ impl Collector {
 /// Joins each group with the group of the root it follows most often. An ion that is mostly the base of its own family joins only when it follows
 /// one root and was a dependent in `min_dependent` files: a fragment shared by two compounds would otherwise join their families. Without the proof of an
 /// adduct, a dimer or a fragment, the link is a guess from the co-elution: it needs half of the files that hold both ions (`in_few`) and none that
-/// contradicts it (`contradicts`).
+/// contradicts it (`contradicts`). An ion that is mostly a base and that some file proves to be a fragment stays out too when another file shows it without the
+/// root where the root should be seen: it is a compound of its own that the root also gives as a fragment.
 fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
     let (votes, links) = c.done();
     let mut sets = Sets::new(&ions.rt);
@@ -201,11 +202,12 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
                 best = (run.len(), run[0].1);
             }
         }
+        let alone = contradicts(ions, &floor, g, best.1);
+        // a compound can have the mass of a fragment of another one: the loss that one file proves does not hold for the series. An adduct is no such case
+        let fragment = base && v[ROLE_ADDUCT as usize] + v[ROLE_DIMER as usize] == 0;
         let guess = (base || role == ROLE_UNDETERMINED) && !votes.derives(g, best.1);
-        if guess
-            && (in_few(ions, g, best)
-                || contradicts(ions, &floor, g, best.1)
-                || contradicts(ions, &floor, best.1, g))
+        if (fragment && alone)
+            || (guess && (in_few(ions, g, best) || alone || contradicts(ions, &floor, best.1, g)))
         {
             continue;
         }
