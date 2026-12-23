@@ -301,6 +301,7 @@
   },
   "READ-STRAY-NAMES": {
     "branch": "claude/flex-partial-copy",
+    "checkout": "7a4a81e1755d4512bc54422c72bd5c81",
     "created": 1798002056,
     "expires": 1798030856,
     "lease": 28800,
