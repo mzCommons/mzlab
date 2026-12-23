@@ -130,6 +130,7 @@
      "tolerance_ppm",
      "model",
      "coef",
+     "mz_range",
      "corrected",
      "warnings",
      "lock_mass",
@@ -196,6 +197,15 @@
        "null"
       ],
       "additionalProperties": {
+       "type": "number"
+      }
+     },
+     "mz_range": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
        "type": "number"
       }
      },

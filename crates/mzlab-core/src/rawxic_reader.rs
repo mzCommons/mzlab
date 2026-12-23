@@ -111,7 +111,7 @@ pub fn direct(
         return Ok(None);
     };
     let q = quantum_of(Some(&probe)).filter(|q| q.accepted).map(|q| q.q);
-    let rt: Vec<f64> = t.raw(0).0.iter().map(|&x| round(x, 4)).collect();
+    let rt: Vec<f64> = t.one(0).0.iter().map(|&x| round(x, 4)).collect();
     // no mass, no sweep: the index route leaves the scan time at 0
     let dt_s = if ask.mz.is_empty() {
         0.0
@@ -124,7 +124,7 @@ pub fn direct(
             let j = if rt.is_empty() {
                 no_level(ask.level)
             } else {
-                let y = crate::smallint::rounded(&t.raw(i).1);
+                let y = crate::smallint::rounded(&t.one(i).1);
                 judge(&rt, &y, ask.rt, q, &ask.t)
             };
             row_json(
@@ -141,11 +141,12 @@ pub fn direct(
     Ok(Some(XicOut {
         members: members_json(
             ask,
-            t.len(),
+            rt.len(),
             dt_s,
             &quantum_json(Some(&probe)),
             off.as_ref(),
             None,
+            &t.adds(),
         ),
         rows,
     }))

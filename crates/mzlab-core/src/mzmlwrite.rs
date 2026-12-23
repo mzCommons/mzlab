@@ -110,8 +110,7 @@ impl<W: Write> MzmlWriter<W> {
         }
         s += "<binaryDataArrayList count=\"2\">\n";
         self.enc.array(&mut s, "time", "time", Data::F64(&c.time))?;
-        // a pressure in pascal is a `pressure array` with its unit (the term PSI-MS gives the unit to); every other trace keeps the counts and its unit in `unit`
-        let (kind, unit) = if c.kind == ChromKind::Pressure && c.unit == "pascal" { ("pressure", "pascal") } else { ("intensity", "counts") };
+        let (kind, unit) = content::values(c.kind, &c.unit);
         self.enc.array(&mut s, kind, unit, Data::F64(&c.intensity))?;
         s += "</binaryDataArrayList></chromatogram>\n";
         self.chroms += 1;
@@ -244,6 +243,8 @@ pub struct SpectrumExtra {
     pub declustering: Option<f64>,
     /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
     pub fill_ms: Option<f64>,
+    /// `MS:1000616` preset scan configuration: the number of the experiment of a `.wiff` scan, written in `<scan>` in every build like `declustering`.
+    pub preset: Option<u32>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
@@ -422,6 +423,10 @@ pub fn combination_name(n: u16) -> Option<&'static str> {
 fn scan_into(s: &mut String, extra: &SpectrumExtra) {
     #[cfg(feature = "precursori")]
     params_into(s, &extra.scan_params);
+    if let Some(v) = extra.preset {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000616\" name=\"preset scan configuration\" value=\"{v}\"/>");
+    }
     if let Some(v) = extra.declustering {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
@@ -469,3 +474,5 @@ mod tests_xmlchar;
 mod tests_head_terms;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests_pool;
+#[cfg(test)]
+mod tests_units;

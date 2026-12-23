@@ -373,6 +373,14 @@ impl Job {
     pub fn files(&self) -> usize {
         self.names.len()
     }
+    /// Whether `name` matches `blank_pattern` (`Params::is_blank`).
+    pub fn is_blank(&self, name: &str) -> bool {
+        self.p.is_blank(name)
+    }
+    /// Whether `name` matches `standards` (`Params::is_standard`).
+    pub fn is_standard(&self, name: &str) -> bool {
+        self.p.is_standard(name)
+    }
 
     /// The pass over file `k` (its index `idx`): the offset of every polarity group, then one sweep per group.
     pub fn file<R: ReadAt>(&self, k: usize, mut idx: Index<R>) -> Result<FilePass> {

@@ -14,6 +14,7 @@ mod lcdoc;
 mod lcmethod;
 mod lcmodules;
 pub mod lcms;
+mod lcmsd;
 mod lcprofile;
 pub mod meta;
 pub mod method;
@@ -394,12 +395,15 @@ impl AgilentD {
     }
 
     /// Acquisition time as the instrument wrote it, with its UTC offset and without fractions of a second (`2025-05-15T16:00:45+01:00`).
-    /// Without `Contents.xml` the date text of `data.ms`, which has no zone.
+    /// Without `Contents.xml` the date text of the ChemStation file, which has no zone.
     pub fn acquired(&self) -> Option<String> {
         self.contents
             .as_ref()
             .and_then(|c| acquired_text(&c.acquired))
-            .or_else(|| info::chemstation_date(self.field("data.ms", "date")?))
+            .or_else(|| {
+                let mut files = std::iter::once("data.ms").chain(lcmsd::FILES);
+                info::chemstation_date(files.find_map(|f| self.field(f, "date"))?)
+            })
     }
 
     /// `Blank`, `Sample`, ... from `sequence.xml`.

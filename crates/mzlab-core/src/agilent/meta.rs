@@ -226,7 +226,7 @@ pub fn collect(files: &[(&str, &[u8])]) -> Vec<Item> {
             if let Some(t) = tree(&text_of(bytes)) {
                 emit(&t, "", name, &mut out);
             }
-        } else if lower.ends_with(".ini") {
+        } else if lower.ends_with(".ini") || lower.ends_with("acq.ms") {
             ini(&text_of(bytes), name, &mut out);
         } else if lower.ends_with(".txt") || lower.ends_with(".xsd") {
             let t = super::method::decode(bytes);

@@ -135,7 +135,7 @@
       sec.dispatchEvent(new CustomEvent("flow:changed", { bubbles: true }));
       F.learnFacets(() => refresh(null, true));
     }
-    S.refresh = refresh; S.undo = doUndo; S.redo = doRedo; S.download = download;
+    S.refresh = refresh; S.undo = doUndo; S.redo = doRedo; S.download = download; S.open = () => fileInput.click();
     /** @type {any} */ (sec).__flow = S;
     refresh(null);
   };

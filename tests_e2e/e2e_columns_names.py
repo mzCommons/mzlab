@@ -1,4 +1,4 @@
-"""«From file names» in the Columns dialog of the loading table: the fold asks the `name_preview` op (lazy .wasm `rolewords`), offers the fields the file names carry as columns with
+"""«From file names» in the Columns dialog of the loading table: the fold asks the `name_preview` op (lazy .wasm `search`), offers the fields the file names carry as columns with
 their coverage and examples (the span marked), writes nothing before «Add column», fills only EMPTY cells (a typed value stays), marks the cells it filled until they are edited,
 hides an offer with «Not now» and brings it back, and one «Undo» takes the last add back. Synthetic files with invented names."""
 # covers: mzlab/web/columns-names.js, mzlab/web/columns-samples.js, mzlab/web/app-dialogs.css

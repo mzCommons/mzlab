@@ -335,8 +335,10 @@ pub fn scan_metadata_with(
             // an MSn chain (two or more steps, not simultaneous): the trailer's charge is the final step's (in MS3 runs it differs from the charge the
             // MS2 of the first step has), unless its monoisotopic m/z fits only the first step
             let msn_chain = reactions.len() >= 2 && !reactions.iter().any(|r| r.multiple);
+            // of several steps or several precursors, the width of the last one's own window
+            let of_last = reactions.len() >= 2;
             // the selected ion is the trailer's monoisotopic m/z when it lies where the window could have taken it from, else the target
-            let width = if msn_chain {
+            let width = if of_last {
                 reactions.last().and_then(|r| r.isolation_width)
             } else {
                 iw
@@ -347,7 +349,7 @@ pub fn scan_metadata_with(
             PrecursorInfo {
                 target_mz: tm,
                 selected_mz: sm,
-                isolation_width: if msn_chain { width } else { iw_shown },
+                isolation_width: if of_last { width } else { iw_shown },
                 charge: final_charge,
                 collision_energy: ae,
                 ce_is_nce: ae_is_nce,

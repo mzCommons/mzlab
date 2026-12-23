@@ -3,11 +3,13 @@
 //! (MRM files, parts of mixed files, unknown parameters): never a wrong answer.
 
 use crate::error::{Error, Result};
+use crate::idxcycle::join_points;
 use crate::idxread::{Index, ReadAt};
 use crate::json::Out;
 
 pub(crate) mod chrom;
 mod exact_scan;
+mod nearest_scan;
 
 /// `a=1&b=x%20y` as a list of pairs.
 #[derive(Debug, Default)]
@@ -168,9 +170,13 @@ impl<R: ReadAt> Routes<R> {
         Ok(trace(&rt, &y))
     }
 
-    /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these. One type of scan (`scanturn`).
+    /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these. One type of scan (`scanturn`), one
+    /// point for each cycle of FAIMS voltages (`idxcycle`).
     pub fn xic_raw(&mut self, mz: f64, tol: f64, level: u8) -> Result<(Vec<f64>, Vec<f64>)> {
         let (rt, y) = self.xic_own(mz, tol, level)?;
+        if let Some(c) = self.idx.trace_joins(level, self.pol) {
+            return Ok((join_points(&c, &rt, true), join_points(&c, &y, false)));
+        }
         let turns = self.turns(level)?;
         Ok(crate::scanturn::one_type(
             turns.as_deref().map(|t| &t[..]),
@@ -317,54 +323,6 @@ impl<R: ReadAt> Routes<R> {
         o.raw(",\"bpint\":");
         o.levels(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>());
         o.raw("}");
-        Ok(Some(o.0))
-    }
-
-    fn nearest_scan(&mut self, q: &Query) -> Result<Option<String>> {
-        // an exact lookup by identity never falls back to the nearest scan
-        if q.some("exact").is_some() {
-            return self.exact_scan(q);
-        }
-        let Some(rt) = q.num("rt")? else {
-            return Ok(None);
-        };
-        let level = q.level();
-        let filter = q.get("filter");
-        let precursor = q.num("precursor")?;
-        let si = match filter.filter(|f| !f.is_empty()) {
-            Some(_) => self.idx.section_of(level, self.pol),
-            None => self.idx.trace_section(level, self.pol),
-        };
-        let Some(si) = si else {
-            return Ok(None);
-        };
-        let fl = self.filtro(filter)?;
-        let (ar, scans) = self.idx.arrays_scans(si)?;
-        let mut best: Option<(f64, usize)> = None;
-        for &id in &ar.scan_ids {
-            let s = &scans[id as usize];
-            let ok = match (&fl, precursor) {
-                (Some(f), _) => f.passes(id as usize, s),
-                (None, Some(p)) => (s.prec(-100.0) - p).abs() <= 0.6,
-                (None, None) => true,
-            };
-            if ok {
-                let d = (s.rt - rt).abs();
-                if best.is_none_or(|(b, _)| d < b) {
-                    best = Some((d, id as usize));
-                }
-            }
-        }
-        let Some((_, id)) = best else { return Ok(None) };
-        let s = &self.idx.scans[id];
-        let mut o = Out::default();
-        o.raw("{\"rt\":")
-            .num(s.rt)
-            .raw(",\"sid\":")
-            .int(id as i64)
-            .raw(",\"filter\":")
-            .str(&s.filter)
-            .raw("}");
         Ok(Some(o.0))
     }
 }

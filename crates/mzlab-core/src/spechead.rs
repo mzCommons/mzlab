@@ -104,7 +104,7 @@ impl Head {
                 .and_then(|a| a.length)
         };
         own(&["MS:1000514", "MS:1000595"])
-            .filter(|n| own(&["MS:1000515", "MS:1000821"]) == Some(*n))
+            .filter(|n| own(&["MS:1000515", "MS:1000820", "MS:1000821", "MS:1000822"]) == Some(*n))
             .or(self.length)
     }
     /// +1, -1 or 0 (not said).

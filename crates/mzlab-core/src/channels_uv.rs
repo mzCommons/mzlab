@@ -5,9 +5,7 @@ use crate::channels::{Channel, Famiglia, Source};
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::Facts;
-use crate::itemroutes::{
-    analog as analog_route, pda_propose, pda_spectrum, pda_trace, pda_wavelength,
-};
+use crate::itemroutes::{analog_points, pda_propose, pda_spectrum, pda_trace, pda_wavelength};
 use crate::json::fmt_g;
 use crate::mzmlhead::{Chrom, Mzml};
 
@@ -63,7 +61,8 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
         });
     }
     for a in &facts.analog {
-        let unit = if a.unit.is_empty() {
+        // an mzML must name a unit: counts say that the file has none
+        let unit = if a.unit.is_empty() || a.unit == "number of detector counts" {
             String::new()
         } else {
             format!(" ({})", a.unit)
@@ -95,13 +94,13 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
 }
 
 /// The trace of the channel `id` (`{rt, y}`; an analog one as `api/analog`, `n` points at most per extreme); `uv:auto` answers the proposed band.
-pub fn trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], id: &str, n: i64) -> Result<String> {
+pub fn trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], id: &str, n: usize) -> Result<String> {
     let unknown = || Error::new("err.channel.unknown").with("id", id);
     match read_id(id).ok_or_else(unknown)? {
         Reading::Twc => pda_trace(m, chroms),
         Reading::Nm(nm, bw) => pda_wavelength(m, nm - bw, nm + bw),
         Reading::Auto => pda_propose(m, f64::NAN, f64::NAN),
-        Reading::Analog(i) => analog_route(m, chroms, i, n),
+        Reading::Analog(i) => analog_points(m, chroms, i, n),
     }
 }
 

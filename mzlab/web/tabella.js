@@ -48,10 +48,10 @@ const TABELLA = (() => {
   // CSV / TSV of an mzmine feature table -> {features: [{key, id, mz, rt, areas: {name: area}}], columns: [sample names found]}; `names` = the names of the open
   // files: a column is a sample when its header (without «datafile:», «:area», « Peak area», «.mzML») matches one of them
   function parseTable(/** @type {unknown} */ text, /** @type {string[]} */ names) {
-    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter((/** @type {string} */ l) => l.trim() !== "");
+    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter((/** @type {string} */ l) => l.trim() !== "" && !/^"?# mzLab /.test(l));
     if (lines.length < 2) return { features: [], columns: [], error: "empty" };
     const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-    const split = (/** @type {string} */ l) => { const /** @type {string[]} */ o = []; let cur = "", q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { o.push(cur); cur = ""; } else cur += ch; } o.push(cur); return o; };
+    const split = (/** @type {string} */ l) => tableCells(l, sep);
     const head = split(lines[0]), low = head.map((/** @type {string} */ h) => h.trim().toLowerCase());
     const find = (/** @type {RegExp} */ re) => low.findIndex((/** @type {string} */ h) => re.test(h));
     const cMz = find(/^(row )?(m\/z|mz|average m\/z|row m\/z)$/), cRt = find(/^(row )?(retention time|rt|average rt|row retention time|average retention time)$/), cId = find(/^(row )?(id|row id|feature id)$/);

@@ -1,4 +1,4 @@
-"""The reader of typed text in the site: the lazy .wasm `textread` (crates/mzlab-textread-wasm, `read`, the call rust-textread.js makes for `api/read`) answers
+"""The reader of typed text in the site: the lazy .wasm `search` (crates/mzlab-search-wasm, `read`, the call rust-textread.js makes for `api/read`) answers
 tests/dati/text_read.json byte for byte, the file that the app and the core are held to (crates/mzlab-desktop/tests/parity_read.rs). The wasm leg must fail, not
 skip, in CI when its tools are missing (the canary below); a machine without cargo, wasm-bindgen or node skips it."""
 import json
@@ -16,7 +16,7 @@ FIXTURE = ROOT / "tests" / "dati" / "text_read.json"
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("textread")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-textread-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-search-wasm")))
     return d / "pkg"
 
 

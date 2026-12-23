@@ -14,7 +14,7 @@ use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 use crate::scanturn::Turn;
-use crate::smallint::rounded_one;
+use crate::smallint::{rounded, rounded_one};
 
 use crate::rawxic_judge::{judge_filled, step_seconds};
 
@@ -481,9 +481,7 @@ impl<R: ReadAt> Routes<R> {
                 dt_s = step_seconds(&rt);
             }
             for (c, &i) in chunk.iter().enumerate() {
-                let y = m
-                    .as_ref()
-                    .map_or(Vec::new(), |m| crate::smallint::rounded(&m.y[c]));
+                let y = m.as_ref().map_or(Vec::new(), |m| rounded(&m.y[c]));
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {
@@ -509,6 +507,7 @@ impl<R: ReadAt> Routes<R> {
                 &counting.json,
                 off.as_ref(),
                 scale.as_ref().map(|s| (s.0.as_ref(), s.1, s.2)),
+                &self.idx.trace_adds(ask.level, self.pol),
             ),
             rows: rows.into_iter().flatten().collect(),
         })

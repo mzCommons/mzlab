@@ -196,7 +196,7 @@ const reply = {params: {half: 2, half_auto: true, valley: 0.1, split: "drop", sn
     end1: "edge", clamp0: "none", clamp1: "trace", state: "detected"}]};
 const frames = [];
 Object.assign(globalThis, {
-  E: {files: [file], seq: 1}, ESP: {mrm: () => true}, PK: {bmode: 0}, intClash: clash,
+  E: {files: [file], seq: 1}, ESP: {mrm: () => true}, CANALI: {isSignal: () => false, areaUnitOf: () => "counts x s"}, PK: {bmode: 0}, intClash: clash,
   QUALITA: {lrAuto: async () => JSON.stringify(reply)}, I18N: {t: k => k, sciE: String},
   guardInt: () => true, hrTrace: () => false, isHid: () => false, iLo: i => i.a, iHi: i => i.b,
   nearMsg() {}, uiSave() {}, draw() {}, pushIh: panel => frames.push(intSnap(panel)),

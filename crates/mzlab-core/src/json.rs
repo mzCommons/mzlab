@@ -321,6 +321,19 @@ impl Out {
         self.rounded(a, crate::smallint::decimals(a))
     }
 
+    /// The values of a detector trace: three decimals, six under 10 (the volts of an external detector change by less than a thousandth).
+    pub(crate) fn signal(&mut self, a: &[f64]) -> &mut Self {
+        self.0.push('[');
+        for (i, &v) in a.iter().enumerate() {
+            if i > 0 {
+                self.0.push(',');
+            }
+            self.num(round(v, if v.abs() < 10.0 { 6 } else { 3 }));
+        }
+        self.0.push(']');
+        self
+    }
+
     /// The intensities of a mean spectrum: one decimal, four under 10 (an ion of a few counts averaged over many scans is far below 1), or six figures when all are small.
     pub(crate) fn means(&mut self, a: &[f64]) -> &mut Self {
         let least = crate::smallint::shown_decimals(a);

@@ -2,6 +2,7 @@
 //! trace of the precursor (or of the ion the question names, for a DIA window) and, with `points=1`, the points the page draws.
 
 use crate::error::Result;
+use crate::idxcycle::{cycles_of, join_points, joined_scans};
 use crate::idxread::ReadAt;
 use crate::json::{round, Out};
 use crate::rawms2::{members_head, Ask};
@@ -123,6 +124,31 @@ impl<R: ReadAt> Routes<R> {
         }))
     }
 
+    /// The traces of the scans `pos` with one point for each cycle of FAIMS voltages, as an MS1 trace has it, and the voltages each point adds up: a
+    /// precursor measured at two voltages in turn gives a saw otherwise.
+    fn per_cycle(
+        &mut self,
+        si: usize,
+        pos: &[usize],
+        rt: Vec<f64>,
+        ys: Vec<Vec<f64>>,
+    ) -> Result<(Vec<f64>, Vec<Vec<f64>>, String)> {
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let of: Vec<(&str, i8)> = (pos.iter())
+            .map(|&j| &scans[ar.scan_ids[j] as usize])
+            .map(|s| (s.filter.as_str(), s.polarity))
+            .collect();
+        let Some(c) = cycles_of(crate::rawms2::LEVEL, &of) else {
+            return Ok((rt, ys, String::new()));
+        };
+        let rt = join_points(&c, &rt, true);
+        Ok((
+            rt.iter().map(|&t| round(t, 4)).collect(),
+            ys.iter().map(|y| join_points(&c, y, false)).collect(),
+            joined_scans(of.iter().map(|s| s.0)),
+        ))
+    }
+
     pub(crate) fn ms2_xic(&mut self, ask: &Ask) -> Result<ScanOut> {
         let x = ask
             .xic
@@ -143,6 +169,7 @@ impl<R: ReadAt> Routes<R> {
             grp.pos.iter().map(|&j| round(ar.rt[j], 4)).collect()
         };
         let ys = self.traces(si, &grp.pos, &x.windows(0.0))?;
+        let (rt, ys, added) = self.per_cycle(si, &grp.pos, rt, ys)?;
         // the centre of a DIA window is no ion: only the ion the question names has an MS1 trace to compare with
         let ion = match ask.mz {
             Some(m) => Some(m),
@@ -171,6 +198,7 @@ impl<R: ReadAt> Routes<R> {
         let mut m = Out::default();
         m.raw(&members_head(ask, &g));
         match_json(&mut m, p, grp);
+        m.raw(&added);
         xic_members(&mut m, x, &counting.json);
         m.raw(",\"ion\":").opt(ion.map(|v| round(v, 4)));
         if ask.points {

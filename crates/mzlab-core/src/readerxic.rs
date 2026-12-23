@@ -5,6 +5,7 @@
 //! The scans are read in pieces (`piece`) that any number of readers may work on; `Trace` joins them in file order, so a partial answer is a prefix.
 
 use crate::error::Result;
+use crate::idxcycle::{cycles_of, join_points, joined_scans, Cycles};
 use crate::mzidx_reader::{cut, row, rows_of_header};
 use crate::mzml::Spectrum;
 use crate::readers::{Reader, Skips};
@@ -20,6 +21,8 @@ pub(crate) struct Facts {
     pub profile: bool,
     pub lock: bool,
     pub sim: bool,
+    /// The filter: it says the voltage and the mass range of the scan (`idxcycle`).
+    pub filter: String,
 }
 
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
@@ -43,6 +46,8 @@ struct Points {
     profile: usize,
     /// Which scans are SIM scans (`scanturn`).
     sim: Vec<bool>,
+    /// The filter (empty without a FAIMS voltage) and the polarity of each scan (`idxcycle`).
+    kinds: Vec<(String, i8)>,
 }
 
 impl Points {
@@ -53,6 +58,7 @@ impl Points {
         self.at.extend(p.at);
         self.profile += p.profile;
         self.sim.extend(p.sim);
+        self.kinds.extend(p.kinds);
     }
 }
 
@@ -226,6 +232,7 @@ impl Walker {
             to.at.push(k as u32);
             to.profile += usize::from(f.profile);
             to.sim.push(f.sim);
+            to.kinds.push((f.filter, f.pol));
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 to.wide.push(sum(&s, w, false, sorted));
@@ -328,10 +335,30 @@ impl Trace {
             .flatten()
     }
 
-    /// The trace of window `w` in one type of scan, not rounded: `Routes::xic_raw` of the scans covered.
+    /// The cycles of the scans of the trace, when it joins them (`Index::trace_joins`).
+    fn joins(&self) -> Option<Cycles> {
+        let of: Vec<(&str, i8)> = (self.points().kinds.iter())
+            .map(|(f, p)| (f.as_str(), *p))
+            .collect();
+        (self.level == 1 && !self.own.rt.is_empty())
+            .then(|| cycles_of(1, &of))
+            .flatten()
+    }
+
+    /// The scans each point adds up (`idxcycle::joined_scans`).
+    pub(crate) fn adds(&self) -> String {
+        self.joins().map_or(String::new(), |_| {
+            joined_scans(self.points().kinds.iter().map(|c| c.0.as_str()))
+        })
+    }
+
+    /// The trace of window `w` in one type of scan and with one point for each cycle, not rounded: `Routes::xic_raw` of the scans covered.
     pub fn one(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
         let (rt, y) = self.raw(w);
         let turns = self.turns();
+        if let Some(c) = self.joins().filter(|_| turns.is_none()) {
+            return (join_points(&c, &rt, true), join_points(&c, &y, false));
+        }
         crate::scanturn::one_type(turns.as_deref(), rt, y)
     }
 

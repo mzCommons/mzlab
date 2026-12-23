@@ -19,8 +19,8 @@ LANES = {
         # mzlab-feat without it; ms2annot is a variant of its own
         "flowcompare flowemerging flowkinclass flowpillars flowpkg flowreports flowtab flowtrend quanttargets import llm msnfigura ms2annot flowplan",
         # the viewer's modules (one variant of mzlab-core) at one and at two codegen units
-        "agilentm calc estimate figure filemethod ion ionfacts isofit methodview reflist rolewords rotte samplepair search sequence "
-        "specdeconv textread ticfondo mobility cmdfuzzy raw dad",
+        "figure filemethod isofit rotte search "
+        "specdeconv ticfondo mobility raw dad",
         "flowstat formula msngrafo msnregole flowtp cascadefig",
     ),
     "b": (
