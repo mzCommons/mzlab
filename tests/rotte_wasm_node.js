@@ -19,7 +19,7 @@ const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicion
 // the routes that read a short text (search/1, mz-match/1, cmd-fuzzy/1, reflist/1) live in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_cascadefig_wasm.js")));   // the cascade figure (crates/mzlab-cascadefig-wasm)
-let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_estimate_wasm.js")));   // estimate/1 of several files (crates/mzlab-estimate-wasm)
+let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_filemethod_wasm.js")));   // estimate/1 of several files (crates/mzlab-filemethod-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
 const specSum = s => {

@@ -6,7 +6,9 @@
 //! values of `MSPeak.bin` (up to 0.05 apart; abundances differ by calibration too), the times and TICs are equal. Checked on three real runs (`tests/agilent_real.rs`).
 //! A record that does not frame ends the read: the scans before it are read, the rest counted (`AgilentD::damaged`); whole records past the declared count are read.
 
-use super::{hashes, info, meta, metadata, method, AgilentD, Files, ScanRec, SCAN_FULL, SCAN_SIM};
+use super::{
+    hashes, info, lcmsd, meta, metadata, method, AgilentD, Files, ScanRec, SCAN_FULL, SCAN_SIM,
+};
 use crate::error::{Error, Result};
 
 fn bad(detail: String) -> Error {
@@ -31,7 +33,7 @@ pub struct DmScan {
 pub const KIND_SIM: u8 = 3;
 
 /// Scans a `data.ms` that does not parse declares in its header: they are lost with it, and counted.
-fn declared_lost(b: &[u8]) -> usize {
+pub(super) fn declared_lost(b: &[u8]) -> usize {
     if b.get(..2) != Some(&[0x01, 0x32]) {
         return 0;
     }
@@ -386,12 +388,11 @@ impl AgilentD {
             }
             Err(e) => return Err(e),
         };
-        // an LC/MSD file (`MSD1.MS`) does not say its polarity yet: code 2 reads as "not said", where the GC `data.ms` keeps code 0 (positive)
-        let polarity = if main_file(f).eq_ignore_ascii_case("MSD1.MS") {
-            2
-        } else {
-            0
-        };
+        // an LC/MSD signal has the polarity its method says, the GC `data.ms` is positive
+        let side = |n: &str| f.others.iter().find(|o| o.0 == n).map(|o| o.1);
+        let signal = lcmsd::number(main_file(f));
+        let polarity = signal.map_or(0, |n| lcmsd::signal(side(lcmsd::ACQ), n).polarity);
+        let model = signal.and_then(|_| lcmsd::model(side(lcmsd::INFO)?));
         let (records, inline) = in_time_order(d.as_ref(), sim.as_ref(), sim_method, polarity);
         let mut metadata = metadata(f);
         if let Some(d) = &d {
@@ -408,6 +409,13 @@ impl AgilentD {
             device: f
                 .devices
                 .and_then(|d| info::devices(d).into_iter().next())
+                .or_else(|| {
+                    Some(info::Device {
+                        model: model?,
+                        name: "LC/MSD".into(),
+                        ..Default::default()
+                    })
+                })
                 .or_else(|| d.as_ref().and_then(header_device)),
             contents: f.contents.and_then(info::contents),
             tree: None,

@@ -1,5 +1,5 @@
 """Probe of page-load and click latency of the published site: first visit (cold), repeat visit (warm), first example file, typical clicks,
-«New session → Full reset» and the reloads that follow. Measures, never asserts.
+«New session → Delete everything» and the reloads that follow. Measures, never asserts.
 Targets: the live GitHub Pages site (--url) or a local mirror of it with GitHub-Pages-like headers (--mirror DIR: files missing from DIR are fetched
 from --url once and kept). Profiles: none, fast4g (9 Mbps down, --rtt ms added), cpu4 (CPU x4), slow (both); throttling is applied over CDP to the page,
 its workers and the service worker. Output: one JSON per run (--out) with per-navigation marks, resources, long tasks and event timings.
@@ -47,7 +47,7 @@ PROBE = r"""(() => {
 })();"""
 
 USABLE = "!!(window.__v && __v.marks.ready && __v.marks.drop && window.crossOriginIsolated)"
-# after «Full reset» the page may stay without cross-origin isolation (the reload of browser.js isolateOnce does not come): usable without it
+# after «Delete everything» the page may stay without cross-origin isolation (the reload of browser.js isolateOnce does not come): usable without it
 USABLE_ANY = "!!(window.__v && __v.marks.ready && __v.marks.drop)"
 
 
@@ -298,7 +298,7 @@ def clicks(self: Run) -> None:
     self.out["clicks"] = res
 
 def reset(self: Run) -> None:
-    """«New session → Full reset», as the user does it."""
+    """«New session → Delete everything», as the user does it."""
     self.pg.evaluate("QQRESET.ask()")
     self.pg.click("#resetdlg button[data-reset=all]")
 
