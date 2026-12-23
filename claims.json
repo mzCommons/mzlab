@@ -202,6 +202,7 @@
   },
   "LIB-SOURCE-RECOVERY": {
     "branch": "claude/lib-source-recovery",
+    "checkout": "4f22bde416b848a4b00c55a75c2a4316",
     "created": 1797988822,
     "expires": 1798010422,
     "lease": 21600,
