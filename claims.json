@@ -244,6 +244,7 @@
   },
   "WIFF-PUBLIC-GAPS": {
     "branch": "claude/sciex-public-files-1798030556",
+    "checkout": "ee13d82a6fd74d7488e018cf9fc192b7",
     "created": 1798035521,
     "expires": 1798046321,
     "lease": 10800,
