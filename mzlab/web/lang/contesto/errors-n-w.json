@@ -90,6 +90,7 @@
   "warn.spectrum.ceMixed": "Warning of spectrum compare: {side} = a or b, {ce_values} = the collision energies found, separated by slashes.",
   "warn.spectrum.ceUnknown": "Warning of spectrum compare: {side} = a or b.",
   "warn.spectrum.precursorDiffer": "Warning of spectrum compare: {a} and {b} = the precursor m/z of each spectrum.",
+  "warn.shimadzu.profile": "Calm partial-read notice (CLI, flow, loading row): a Shimadzu single quadrupole .lcd with profile scans, whose m/z axis is not decoded. The file is whole.",
   "warn.wiff.unindexed": "Calm warning, one per file (site, CLI and app): the .wiff.scan of a SCIEX pair contains data sections that the .wiff index does not list (copy made during acquisition). {n} = sections found, {recovered} = recovered as samples (name and method inferred, the name is <file>_s<N>), {skipped} = left out because they cannot be verified.",
   "warn.wiff.emptySample": "Reason shown for a .wiff sample with no scans or chromatograms (sample row, CLI progress line): calm, one line.",
   "warn.wiff.inferredSample": "Reason shown for a sample rebuilt from a section that the .wiff index does not list (next to the file note warn.wiff.unindexed).",

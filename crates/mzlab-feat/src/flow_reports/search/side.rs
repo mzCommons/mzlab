@@ -19,6 +19,7 @@ pub(super) type Found = BTreeMap<String, Vec<Compound>>;
 pub(super) struct Compound {
     id: Id,
     key: String,
+    name: String,
     score: f64,
     spectrum: String,
     evidence: String,
@@ -70,6 +71,7 @@ pub(super) fn compounds(hits: &str, known: &Found) -> Result<Found> {
         }
         mine.push(Compound {
             key,
+            name: word(h, "name").to_string(),
             score: h.get("score").and_then(Value::f64).unwrap_or(0.0),
             spectrum: match word(h, "id") {
                 "" => word(h, "name").to_string(),
@@ -92,6 +94,7 @@ pub(super) fn candidates(list: &[Compound]) -> Value {
     let one = |c: &Compound| {
         object(vec![
             ("key", text(&c.key)),
+            ("name", text(&c.name)),
             ("score", Value::Num(c.score)),
             ("rank", Value::Num(rank(c.score) as f64)),
             (

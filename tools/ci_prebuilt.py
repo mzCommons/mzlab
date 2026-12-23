@@ -68,7 +68,7 @@ LANES = {
         _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm",
               "mzlab-cascadefig-wasm", "mzlab-lib-wasm", "mzlab-msnfigura-wasm"),
         # Attributio and the regulatory lists, then the package module (a variant no other lane has)
-        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula"),
+        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula", "flow_emerging"),
               "mzlab-zip-wasm"),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane

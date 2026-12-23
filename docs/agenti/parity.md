@@ -44,7 +44,7 @@ Rule (`AGENTS.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | Flow step `formula.ms1@1` on a charge above 1 (the ion searched is `[M]+` or `[M]-` of the written ion's polarity; `ion_searched` in `formula_id/1`) | `.wasm` `formula` (`flow_ms1_rows`, `flow_ms1_join`) | `flow run` | `flow run` | `test_formula_neg_multi_wasm.py` (`.wasm` = CLI), `flow_formula_neg_multi_tests.rs` (page functions = CLI) |
 | Estimated parameters, `estimate/1` (`lr_estimate`; ships: the `.wasm` export and the app op, no page caller, the site has no command line; its per-file part is `features.estimate` of Flow) | `.wasm` `estimate` (`estimate_set`) | `rpc_lr.rs` | `estimate` | `parity_estimate.rs` (the `.wasm` leg runs in `test_parita_rotte_app.py`) |
 | mzML validation (`api/mzml_valida`) | `valida` module | `lr_valida` | `validate` | `test_valida_wasm.py`, `crates/mzlab-desktop/tests/rpc.rs` |
-| Site-only by nature | `module`, `policy`, `budget`, `down`, `lr_gunzip`, `lr_cen_have`, `lr_cen_adopt`; `lr_flow_line`/`lr_flow_sched` (the app uses `flow/line`, `flow/live/*`) | - | - | `SOLO_SITO` |
+| Site-only by nature | `module`, `policy`, `budget`, `down`, `lr_cen_have`, `lr_cen_adopt`; `lr_flow_line`/`lr_flow_sched` (the app uses `flow/line`, `flow/live/*`) | - | - | `SOLO_SITO` |
 | Load "Cancel" (`lr_cancel`) | stops copies and indexes | `IdxBuilder::cancel`: the file's index builds stop at the next read or write and leave no files (neither `.part` nor index); `lr_remove` also removes the file's indexes | - | `crates/mzlab-desktop/tests/cancel.rs`, `idxbuild_tests.rs` (app); `e2e_annulla_orfani.py` (site) |
 
 ## Flow steps (`mzlab-cli flow steps`, site executors in `F.liveJobs`)

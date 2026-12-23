@@ -412,6 +412,7 @@ impl AgilentD {
             devices_all: Vec::new(),
             data_file: "AcqData/MSPeak.bin",
             visits_lost: 0,
+            no_file: None,
             two_files: false,
             notes,
             rules: Vec::new(),
