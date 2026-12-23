@@ -47,7 +47,7 @@ What this check corrected (23 December 2026):
 | NIST DIMSpec PFAS, MoNA sets (NIST glycans, EMBL-MCF 2.0) | NIST open licence; MoNA per record | host not reachable | - | link; not measured |
 
 The GNPS libraries are not equal:
-- Half of the new structures are products of combinatorial synthesis measured in mixtures (alkylamines, acyl amides and esters). `GNPS-ION-MOBILITY-LIBRARY` was measured in mixtures too, and `MCE-DRUG` holds pseudo-MS2.
+- About 40 % of the new structures are products of combinatorial synthesis measured in mixtures (alkylamines, acyl amides and esters). `GNPS-ION-MOBILITY-LIBRARY` was measured in mixtures too, and `MCE-DRUG` holds pseudo-MS2.
 - The two PNNL lipid libraries (46,724 spectra) have names and no structure. `GNPS-NIST14-MATCHES` comes from NIST: never.
 - About 50,000 of the 207,000 records have a SMILES and no InChI. mzLab cannot make a key from a SMILES, so without a key made at build time these compounds stand twice in the results.
 
