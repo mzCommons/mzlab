@@ -155,6 +155,7 @@
   },
   "LIB-MGF-CHARGE": {
     "branch": "claude/lib-charge-roundtrip",
+    "checkout": "b8bc74d123a048018dd78aa76b283bb4",
     "created": 1797993653,
     "expires": 1798008053,
     "lease": 14400,
