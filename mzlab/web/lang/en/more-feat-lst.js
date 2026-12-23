@@ -129,6 +129,7 @@ I18N.add("en", {
   "int.atrt.note": "{n} of {m} channels integrated; no peak here: {names}",
   "int.sameall.note": "Same window on {n} of {m} other channels; overlapping window: {names}",
   "int.autoNone": "No peak in the stretch shown with the detection parameters",
+  "int.autoStale": "The list of files changed during the integration: no peak was added. Run it again",
   "int.autoOff": "The peak engine is not available: integrate the peaks one at a time from the menu or by hand",
   "int.copy.done": "Copied!",
   "int.history.menu": "Download peak history (JSON)",
