@@ -9,8 +9,8 @@ let away = /** @type {Away | null} */ (null), box = /** @type {HTMLElement | nul
 let known = /** @type {Set<string>} */ (new Set());
 const ident = (/** @type {any} */ f) => `${f.file}|${f.sha256 || ""}`;
 const isHere = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && !f.gone);
-/** The panel can open: its file is here, and so is a file of its tab. @param {Bag} sp */
-const canOpen = sp => (!sp.k || isHere(sp.k)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
+/** The panel can open: its file is here (for a chromatogram, which names none: a file of its own work), and so is a file of its tab. @param {Bag} sp */
+const canOpen = sp => (sp.k ? isHere(sp.k) : !sp.names || sp.names.some(isHere)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
 
 const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHere(f.file));
 
