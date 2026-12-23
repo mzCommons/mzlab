@@ -153,6 +153,17 @@ fn num(v: &Value, k: &str) -> Option<f64> {
     v.get(k).and_then(|x| x.f64())
 }
 
+/// The area of one ion: the quantum over one scan. With `fill_ref_ms` (trap scans filled for different times) an ion of each scan has its own cps,
+/// so it is the area of the row over its ions; none without ions.
+fn area_per_count(row: &Value, members: &Value) -> Option<f64> {
+    let q = members.get("ion_quantum")?;
+    if q.get("fill_ref_ms").is_some() {
+        let per = num(row, "area")? / num(row, "counts_net").filter(|&n| n > 0.0)?;
+        return Some(per).filter(|&p| p > 0.0);
+    }
+    Some(num(q, "cps")? * num(members, "scan_time_s")?)
+}
+
 /// One row of a series: where the file sits, its verdict and value, the counting sigma and the upper limit (area only).
 fn row_json(x: &In, s: &Sample, (role, name): (&str, &str), ask: &Ask) -> (String, f64, bool) {
     let (row, m) = (x.row, x.members);
@@ -162,12 +173,10 @@ fn row_json(x: &In, s: &Sample, (role, name): (&str, &str), ask: &Ask) -> (Strin
         .and_then(|v| v.str())
         .unwrap_or("no_data");
     let value = num(row, qk);
-    let q = m.get("ion_quantum").and_then(|v| num(v, "cps"));
     let sigma = num(row, "counts_sigma")
-        .zip(q)
-        .zip(num(m, "scan_time_s"))
+        .zip(area_per_count(row, m))
         .filter(|_| ask.area)
-        .map(|((c, q), dt)| round(c * q * dt, 3));
+        .map(|(c, a)| round(c * a, 3));
     let ul = num(row, "ul_area").filter(|_| ask.area && verdict == "nothing");
     let mut o = Out::default();
     o.raw("{\"series\":").str(name).raw(",\"role\":").str(role);

@@ -113,6 +113,18 @@ pub(crate) fn mgf(p: &Value, spectra: &[Spec]) -> Written {
     done(join(&blocks), blocks.len(), Vec::new(), adduct)
 }
 
+/// The compound fields of an MSP record, by parameter name.
+const COMPOUND: [(&str, &str); 3] = [
+    ("formula", "FORMULA"),
+    ("inchikey", "INCHIKEY"),
+    ("smiles", "SMILES"),
+];
+
+/// A parameter as one line of text, `None` when it is missing or empty.
+pub(crate) fn given(p: &Value, key: &str) -> Option<String> {
+    Some(one(&pstr(p, key))).filter(|v| !v.is_empty())
+}
+
 pub(crate) fn msp(p: &Value, spectra: &[Spec]) -> Written {
     let low = lr(p);
     let default = p
@@ -126,7 +138,13 @@ pub(crate) fn msp(p: &Value, spectra: &[Spec]) -> Written {
             name.push('_');
             name.push_str(&s.name_extra);
         }
-        let mut l = vec![format!("NAME: {name}")];
+        // a library is searched by the names of its records: the one given with the parameters comes first
+        let mut l = vec![format!("NAME: {}", given(p, "name").unwrap_or(name))];
+        for (key, field) in COMPOUND {
+            if let Some(v) = given(p, key) {
+                l.push(format!("{field}: {v}"));
+            }
+        }
         if let Some(m) = s.prec {
             l.push(format!("PRECURSORMZ: {}", js_num(m)));
         }

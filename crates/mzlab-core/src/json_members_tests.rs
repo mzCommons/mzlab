@@ -88,3 +88,50 @@ fn elements_match_the_whole_parse() {
     });
     assert!(matches!(e, Err(x) if x.key == "stop"));
 }
+
+/// `count_rows` is the number of rows of a table, brackets and quotes in its texts included, and `each_row` gives the rows of `each_element` but for
+/// the column nobody reads.
+#[test]
+fn rows_match_the_whole_parse() {
+    for t in [
+        r#" [ [1,"a]\\",[{"k":"[\"["}],2] , [3,"\"",null,[4,[5]]],[],[6], [7,8,"x"] ] "#,
+        "[]",
+        " [ [ ] ] ",
+        "[[1,2,3]]",
+    ] {
+        let Ok(Value::Arr(mut whole)) = parse(t.as_bytes()) else {
+            panic!("not an array: {t}");
+        };
+        assert_eq!(count_rows(t.as_bytes()), whole.len(), "{t}");
+        for row in &mut whole {
+            if let Value::Arr(cells) = row
+                && let Some(c) = cells.get_mut(2)
+            {
+                *c = Value::Null;
+            }
+        }
+        let mut each = Vec::new();
+        let walked = each_row(t.as_bytes(), 2, |v| {
+            each.push(v.clone());
+            Ok(())
+        });
+        assert!(walked.is_ok(), "{t}");
+        assert_eq!(each, whole, "{t}");
+    }
+    let bad = [
+        "",
+        "{}",
+        "[[1,]]",
+        "[[1 2]]",
+        "[[1]]x",
+        "[[1]",
+        "[[1,2,[3]",
+        "[[1,2,x]]",
+        "[[1,2,\"\\u\"]]",
+        "1",
+    ];
+    for t in bad {
+        assert!(each_row(t.as_bytes(), 2, |_| Ok(())).is_err(), "{t:?}");
+        count_rows(t.as_bytes());
+    }
+}

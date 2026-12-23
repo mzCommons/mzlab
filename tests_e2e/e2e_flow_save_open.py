@@ -20,7 +20,7 @@ if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
 tmp = Path(tempfile.mkdtemp(prefix="flow_save_open_"))
 site = tmp / "site"
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
-from lib_sito import add_wasm; add_wasm(site)
+from lib_sito import add_lib, add_wasm; add_wasm(site); add_lib(site)
 from lib import build_feat; build_feat(site / "static", dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
 
 RAW = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")]
