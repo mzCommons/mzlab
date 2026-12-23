@@ -54,14 +54,13 @@ fn preset_lr() -> Preset {
             ..Facets::default()
         },
         params: vec![
+            // floor and minimum height stay out: they are measured on each file, and fixed ones fill the table of an ion-counting file with noise
             ("axis", text("Da")),
-            ("floor", num(3_000.0)),
-            ("min_height", num(7_000.0)),
             ("min_snr", num(3.0)),
             ("area_from", text("channel")),
             ("stitch", text("strict")),
         ],
-        evidence: "LR_FLOOR, LR_MIN_HEIGHT and LR_MIN_SNR of recipe_lr.rs; the preview proposes the values of each file; on profile scans the floor is the mode of the noise lump",
+        evidence: "LR_MIN_SNR of recipe_lr.rs; the floor and the minimum height are the ones measured on each file (params_height::unit_levels)",
         algorithm: Some("masstrace"),
     }
 }
@@ -78,6 +77,7 @@ fn preset_nominal() -> Preset {
             ("floor", num(NOMINAL_FLOOR)),
             ("min_height", num(NOMINAL_MIN_HEIGHT)),
             ("min_snr", num(3.0)),
+            ("min_sigma", num(0.0)),
             ("area_from", text("channel")),
             ("stitch", text("strict")),
             ("grid_touch", num(NOMINAL_GRID_TOUCH)),

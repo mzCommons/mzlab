@@ -6,7 +6,12 @@ use mzlab_core::budget::sha256_hex;
 use crate::flow_run_tests::{fixture, flow_run, folder, p};
 
 /// The floor and the minimum height of the unit profile as plan values.
-const LEVELS: &[&str] = &["det.floor=3000", "det.min_height=7000", "gap.floor=3000"];
+const LEVELS: &[&str] = &[
+    "det.floor=3000",
+    "det.min_height=7000",
+    "det.min_sigma=0",
+    "gap.floor=3000",
+];
 
 fn run(tag: &str, set: &[&str]) -> Vec<(String, Vec<u8>)> {
     let (dir, _) = fixture(tag);
@@ -60,7 +65,7 @@ fn the_default_detection_is_byte_identical_to_the_one_before_the_scope_moved() {
     }
 }
 
-/// With the two noise gates set to 0 the unit recipe writes the bytes it wrote before them: the gates drop no row of this fixture and the recipe text
+/// With the noise gates set to 0 the unit recipe writes the bytes it wrote before them: the gates drop no row of this fixture and the recipe text
 /// has no field for a gate that is off.
 #[test]
 fn the_noise_gates_off_write_the_bytes_of_the_recipe_without_them() {
@@ -69,6 +74,7 @@ fn the_noise_gates_off_write_the_bytes_of_the_recipe_without_them() {
         &[
             "det.min_width=0",
             "det.min_snr=0",
+            "det.min_sigma=0",
             "det.floor=3000",
             "det.min_height=7000",
             "gap.floor=3000",

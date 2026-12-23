@@ -405,6 +405,7 @@ fn dia_scans<'a>(run: &'a Run, extra: &[Extra], ints: &'a [Vec<f64>]) -> Vec<Dia
             level: s.level,
             pol: s.polarity.signum(),
             iso: if s.level == 2 { e.iso } else { None },
+            ce: e.ce,
             mz: &s.mz,
             int,
         })

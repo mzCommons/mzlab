@@ -317,7 +317,9 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.detect", "long_trace") => r.detect.long_trace = num()? as u32,
         ("features.detect", "merge_overlap") => r.detect.merge_overlap = num()?,
         ("features.detect", "area_from" | "stitch") => set_trace_choice(r, step, k, v)?,
-        ("features.detect", "min_width" | "min_snr") => set_gate(&mut r.detect, k, num()?),
+        ("features.detect", "min_width" | "min_snr" | "min_sigma") => {
+            set_gate(&mut r.detect, k, num()?)
+        }
         ("features.detect", "grid_touch") => r.detect.grid_touch = num()?,
         ("features.detect", _) if recipe_iso::owns(k) => recipe_iso::set(r, step, k, v)?,
         ("features.detect", _) if PEAK_KEYS.contains(&k) => set_peak(r, step, k, v)?,
@@ -469,6 +471,7 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
                 ("stitch", choice(r.detect.stitch_wide, "wide", "strict")),
                 ("min_width", n(r.detect.min_width)),
                 ("min_snr", n(r.detect.min_snr)),
+                ("min_sigma", n(r.detect.min_sigma)),
                 ("grid_touch", n(r.detect.grid_touch)),
                 ("centroid", Value::Str(r.screen.centroid.name().into())),
             ];
