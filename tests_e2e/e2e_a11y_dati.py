@@ -18,6 +18,16 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_a11y_dati.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " ")[:900]))
+    state(name)
+DIAG = """(() => { const D = window.__diag = [], T = performance.now(), say = (w, x) => D.push([Math.round(performance.now() - T), w, x, String(new Error().stack).split('\\n').slice(2, 9).map(l => l.replace(/https?:[^ ]*static\\//, '')).join(' < ')]);
+  for (const k of ['files', 'panels']) { let v = E[k]; Object.defineProperty(E, k, { configurable: true, enumerable: true, get: () => v, set: n => { say('E.' + k, n && n.length); v = n; } }); }
+  window.addEventListener('storage', e => say('storage', e.key)); addEventListener('pagehide', () => say('pagehide', 0)); document.addEventListener('visibilitychange', () => say('visibility', document.visibilityState)); })()"""
+def state(name):
+    try: LOG.append("STATE " + name[:40] + " | " + MAIN[0].evaluate("""() => JSON.stringify({diag: (window.__diag || ['none']).splice(0), files: E.files.map(f => [f.file, f.vis, f.gone]), panels: E.panels.map(p => p.type), tab: E.tab, view: document.body.className, url: location.href, up: Math.round(performance.now()), land: !!document.querySelector('#drop')?.offsetParent, open: BARRA.isOpen(), calc: BARRA.isOpen('calc'), dlg: [...document.querySelectorAll('dialog[open]')].map(d => d.id), focus: document.activeElement?.id})"""))
+    except Exception as e: LOG.append("STATE " + name[:40] + " none " + str(e)[:200])
+MAIN = [None]
+LOG = []
+import atexit; atexit.register(lambda: print("\n".join(LOG), flush=True))
 r = Run(port=8868, wd="/tmp/wd_a11y")
 RUN = """(sel) => axe.run(document.querySelector(sel) || document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
   .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))"""
@@ -31,7 +41,7 @@ VISIBLE = """() => [...document.querySelectorAll('button, select, input:not([typ
   .filter(e => e.offsetParent !== null && !e.disabled && e.tabIndex >= 0 && !e.closest('[hidden], [inert], dialog:not([open])') && getComputedStyle(e).visibility !== 'hidden')"""
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p); MAIN[0] = pg
         pg.add_script_tag(path=AXE)
         step("axe: start screen (no file)", lambda: axe_ok(pg))
         # Before the main page loads files: WebKit on macOS shares the origin's stored files and session between profiles, and a restored session keeps the MSn file from opening
@@ -59,6 +69,7 @@ try:
         pg.set_input_files("#pick", [mz("B_FullMass-t0"), mz("B_FullMass-t15"), mz("B_MRM-t0")]); pg.wait_for_timeout(1000)
         pg.click("text=Load data"); ready(pg); pg.wait_for_timeout(1200)
         pg.add_script_tag(path=AXE)
+        pg.evaluate(DIAG)
         step("axe: file loaded (Full Scan panels)", lambda: axe_ok(pg))
         def mrm():
             pg.evaluate("setTab('mrm')"); pg.wait_for_timeout(2500); ready(pg); axe_ok(pg)
