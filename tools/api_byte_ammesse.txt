@@ -52,3 +52,5 @@ mzlab-lettori-wasm/zstd_decoder.rs::zstd_decode
 mzlab-wasm/items.rs::item_pda_matrix
 # the Flow package (tables and texts of one result, no raw data) is one download the user asks for: the ZIP is made whole, with the hash of each member in the manifest that opens it
 mzlab-feat-wasm/run_package.rs::flow_package
+# the same package, built from the run folder in OPFS (Save result): the same single download
+mzlab-feat-wasm/run_package.rs::flow_package_save

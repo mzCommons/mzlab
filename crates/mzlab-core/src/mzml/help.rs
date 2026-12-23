@@ -59,11 +59,12 @@ pub(crate) mod courier;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod pool;
 
-/// `parse` with the decoding done by `out`.
+/// `parse` with the decoding done by `out`; `whole`: `Item::Header` too.
 pub(super) fn parse_with<R: Read, D: Decode>(
     reader: R,
     f: &mut dyn FnMut(Item),
     out: &mut D,
+    whole: bool,
 ) -> Result<crate::readers::Losses> {
     // the damage markers are counted here and never reach `f`
     let (mut spectra, mut traces, mut rewidth) = (0usize, 0usize, 0usize);
@@ -78,7 +79,7 @@ pub(super) fn parse_with<R: Read, D: Decode>(
         Item::Rewidth => rewidth += 1,
         it => f(it),
     };
-    let r = super::events::parse_loop(reader, &mut g, out);
+    let r = super::events::parse_loop(reader, &mut g, out, whole);
     // what is in flight goes to `f` before an error is told, as without helpers
     let r = out.finish(&mut g).and(r);
     r.map(|l| l.with_damaged(spectra, traces).with_rewidth(rewidth))

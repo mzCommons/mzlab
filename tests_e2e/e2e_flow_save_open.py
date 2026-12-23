@@ -1,0 +1,138 @@
+"""A result of the Flow page as one file (`flowpkg/1`; flow/lazy/flow-button-package.js, worker-flow-package.js). A high-resolution run of two demo files with a library: Save result gives the bytes of `mzlab-cli flow save` on
+the same run folder; Last results after a reload and Open a result in a browser that never ran it show the same rows and keys; without the raw files the page says so; a decision of `table attrib` comes back; a damaged file and one dropped on Data.
+Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_save_open.py"""
+# covers: flow/lazy/flow-button-package.js, flow/lazy/worker-flow-package.js, flow/lazy/worker-flow-wasm.js, flow/lazy/flow-button-result.js, mzlab/web/tpmine-loader.js
+import base64, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from cli_cmd import cli_command
+
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
+
+if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
+    print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm"); sys.exit(0)
+
+tmp = Path(tempfile.mkdtemp(prefix="flow_save_open_"))
+site = tmp / "site"
+subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
+from lib_sito import add_wasm; add_wasm(site)
+from lib import build_feat; build_feat(site / "static", dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
+
+RAW = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")]
+LIB = b"NAME: Invented A\nPRECURSORMZ: 315.1483\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: 3\n120.05 100\n200.10 60\n315.1483 20\n\n"
+# the folder of the group in OPFS, as `flow batch` lays it out: { path: base64 }
+FOLDER = """async () => {
+  let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "flow", "batch", "g1"]) d = await d.getDirectoryHandle(n);
+  const out = {}, b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+  const read = async (at, dir) => { for await (const [n, h] of at.entries()) if (h.kind === "file") out[dir + n] = b64(new Uint8Array(await (await h.getFile()).arrayBuffer())); else await read(h, dir + n + "/"); };
+  await read(d, ""); return out;
+}"""
+DROP = """b64 => { const t = new DataTransfer(); t.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], "again.flowpkg"));
+  document.body.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: t })); }"""
+
+def cli(*args): return subprocess.run([*cli_command(), *map(str, args)], cwd=ROOT, capture_output=True, encoding="utf-8")
+
+PORT = lib.free_port()
+srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+errs = []
+URL = f"http://127.0.0.1:{PORT}/"
+for _ in range(100):
+    try: urllib.request.urlopen(URL, timeout=2); break
+    except OSError: threading.Event().wait(0.2)
+
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        def page(files=(), **more):
+            """A browser with a storage of its own, on the Flow page, with `files` open in Data."""
+            pg = b.new_context(**{"viewport": {"width": 1280, "height": 800}, "reduced_motion": "reduce", **more}).new_page(); pg.set_default_timeout(120000)
+            pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
+            pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
+            pg.goto(URL); pg.wait_for_selector("#drop", state="attached")
+            if files:
+                pg.set_input_files("#pick", [str(f) for f in files])
+                pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(files))
+            pg.locator("#flow-start").click()
+            return pg
+        def rows(pg):
+            """Every row of the table: its key and what the user reads."""
+            expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
+            more = pg.get_by_role("button", name="Show more")
+            while more.is_visible(): more.click()
+            return pg.locator("#flow-review tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].map(c => c.innerText + '|' + c.title)])")
+        def save(pg):
+            pg.get_by_role("tab", name="Export").click()
+            with pg.expect_download() as d: pg.get_by_role("button", name="Save result").click()
+            expect(pg.get_by_role("button", name="Save result")).to_be_enabled()
+            return d.value.suggested_filename, Path(d.value.path()).read_bytes()
+        def pick(pg, name, data): pg.locator("#flow-open-file").set_input_files({"name": name, "mimeType": "application/octet-stream", "buffer": data})
+        ran, made = page(RAW), {}
+
+        def saved():
+            start = ran.locator("#flow-review").get_by_role("button", name="Start", exact=True)
+            expect(start).to_be_enabled(timeout=120000); expect(ran.locator("#flow-last")).to_be_hidden()
+            ran.get_by_role("tab", name="Identify").click()
+            ran.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
+            expect(ran.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(start).to_be_enabled(timeout=120000)
+            start.click()
+            made["rows"] = rows(ran); assert len(made["rows"]) > 5 and all(r[0] for r in made["rows"]), made["rows"][:3]
+            name, made["pkg"] = save(ran); assert name == "flow-g1.flowpkg", name
+            for path, text in ran.evaluate(FOLDER).items():
+                to = tmp / "g1" / path; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(base64.b64decode(text))
+            o = cli("flow", "save", tmp / "g1" / "run", "--out", tmp / "cli.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
+            assert made["pkg"] == (tmp / "cli.flowpkg").read_bytes(), "Save result does not give the file of flow save"
+            info = json.loads(o.stdout); assert info["shown"] == "attrib/gap.json" and info["problem"] is None, info
+        step("Save result gives the bytes of `flow save` on the same run", saved)
+
+        def with_files():
+            pick(ran, "kept.flowpkg", made["pkg"])
+            expect(ran.locator("#flow-review-title")).to_have_text("Flow results · kept.flowpkg"); assert rows(ran) == made["rows"]
+            expect(ran.get_by_text("The raw files are not open")).to_have_count(0)
+        step("opened beside its raw files: the same rows, and no word about the traces", with_files)
+
+        def reload():
+            ran.reload(); ran.wait_for_selector("#drop", state="attached"); ran.locator("#flow-start").click()
+            last = ran.get_by_role("button", name="Last results"); expect(last).to_be_visible(); last.press("Enter")
+            assert rows(ran) == made["rows"]; expect(ran.locator("#flow-review-title")).to_be_focused(); expect(last).to_be_hidden()
+            assert save(ran)[1] == made["pkg"], "the package of the reopened results is another one"
+            ran.get_by_role("button", name="New run").click(); expect(last).to_be_visible(); expect(ran.locator("#flow-review-title")).to_have_text("Files and settings")   # the session opens its files again
+        step("after a reload Last results shows them again, and saves the same file", reload)
+
+        def elsewhere():
+            for size in ({"width": 1440, "height": 900}, {"width": 1024, "height": 768}, {"width": 768, "height": 1024}):
+                pg = page(viewport=size, has_touch=size["width"] < 1400)
+                expect(pg.locator("#flow-last")).to_be_hidden()
+                pick(pg, "kept.flowpkg", made["pkg"]); assert rows(pg) == made["rows"]
+                expect(pg.get_by_text("The raw files are not open")).to_contain_text("HRMS-0min.mzML, HRMS-10min.mzML")
+                assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), size
+                assert save(pg) == ("flow-kept.flowpkg", made["pkg"])
+                pg.context.close()
+        step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
+
+        def decided():
+            run = tmp / "g1" / "run"; key = made["rows"][0][0]; row = json.loads(cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--json").stdout)
+            one = next(r["id"] for r in row["rows"] if r["row_uid"] == key)
+            o = cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--decide", one, "--level", "L3", "--reason", "checked", "--date", "2026-12-22"); assert o.returncode == 0, o.stderr[-900:]
+            o = cli("flow", "save", run, "--out", tmp / "decided.flowpkg", "--json"); assert o.returncode == 0 and json.loads(o.stdout)["decisions"] == 1, (o.stdout[-600:], o.stderr[-600:])
+            pg = page(); pick(pg, "decided.flowpkg", (tmp / "decided.flowpkg").read_bytes())
+            got = {r[0]: r for r in rows(pg)}; assert got[key][2].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
+            pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review tbody tr")).to_have_count(1)
+            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review td[colspan]")).to_contain_text("Decision: L3 · checked · 2026-12-22")
+            # dropped on Data, and a file with a changed byte
+            pg.evaluate("setView('data')"); pg.evaluate(DROP, base64.b64encode(made["pkg"]).decode())
+            expect(pg.locator("#flow-review-title")).to_have_text("Flow results · again.flowpkg"); assert rows(pg) == made["rows"]
+            bad = bytearray(made["pkg"]); bad[len(bad) // 2] ^= 1; pick(pg, "bad.flowpkg", bytes(bad))
+            expect(pg.locator("#flow-review")).to_contain_text("The result could not be opened."); expect(pg.locator("#flow-review")).not_to_contain_text("err.")
+            pg.context.close()
+        step("a decision comes back, a dropped file opens, a damaged one says why it does not", decided)
+        b.close()
+finally:
+    srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
+for s in steps: print(s)
+print("page errors:", errs)
+sys.exit(1 if any(s[1] != "ok" for s in steps) or errs else 0)
