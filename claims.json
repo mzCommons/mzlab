@@ -51,6 +51,28 @@
     ],
     "seen": 1798044385
   },
+  "KNOWN-FORMATS": {
+    "branch": "claude/known-formats-7590",
+    "created": 1798044474,
+    "expires": 1798058874,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/data/known-formats.json",
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-lettori/src/bruker/guess.rs",
+      "crates/mzlab-lettori/src/bruker/header.rs",
+      "crates/mzlab-lettori/src/bruker/mod.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/tests/known_formats.rs",
+      "docs/agenti/bruker.md",
+      "docs/agenti/index/known-formats.md",
+      "docs/agenti/known-formats.md",
+      "tests/test_known_formats.py",
+      "tools/known_formats.py"
+    ],
+    "seen": 1798044474
+  },
   "WASM-CAPS-ROUND": {
     "branch": "claude/wasm-caps-round-1798022900",
     "checkout": "a2cb81c81624414e81ab00d7728ed63f",
