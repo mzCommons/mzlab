@@ -180,7 +180,9 @@ try:
                     names = pg.evaluate("[...document.querySelectorAll('#stbar .tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.getAttribute('aria-label'))"); assert all(names), (w, names)
                     if f["dropped"]:
                         txt = open_search(pg)
-                        for d in f["dropped"].split(","): assert pg.evaluate(f"BARRA.name(BARRA.byId('{d}'))") in txt, (w, d, txt)
+                        for d in f["dropped"].split(","):      # a menu (Scan) is listed by its items
+                            names = pg.evaluate("d => (BARRA.byId(d).items ? BARRA.notInBar().filter(c => c.item === d) : [BARRA.byId(d)]).map(c => BARRA.name(c))", d)
+                            assert names and all(n in txt for n in names), (w, d, names, txt)
                         pg.keyboard.press("Escape")
             pg.evaluate("BARRA.close(false)"); pg.set_viewport_size({"width": 1500, "height": 1000})
         step("measured labels: words on every button from 1280 px, fewer words then fewer groups below, nothing wrapped or cut (with and without the panel, iPad included); the rest is in Search", widths)
