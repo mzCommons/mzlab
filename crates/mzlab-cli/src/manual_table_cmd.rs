@@ -3,15 +3,11 @@
 //! it is, a vendor file through the chromatograms of `readers_mzml::guscio`, as the site reads it), so the CSV is the bytes of the page's export. A
 //! `.wiff` gives one sample per sample of the file, named as the site names its mzML (`conversione.js::wiffName`).
 
-use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::fileroutes::mrm_transitions;
 use mzlab_core::json::Out;
 use mzlab_core::manint::windows_doc;
-use mzlab_core::mzmlhead::Mzml;
-use mzlab_core::readers::Limits;
 
 #[path = "manual_table_ions.rs"]
 mod ions_cmd;
@@ -19,9 +15,11 @@ mod ions_cmd;
 mod meta;
 #[path = "manual_table_one.rs"]
 mod one;
+#[path = "manual_table_read.rs"]
+mod read;
 #[path = "manual_table_rtref.rs"]
 mod rt;
-use crate::sample_label::wiff_names::{wiff_labels, wiff_name};
+use crate::sample_label::wiff_names::wiff_labels;
 use crate::{error_text::params_path, Outcome};
 use ions_cmd::IonAsk;
 use one::csv_to_json;
@@ -64,7 +62,9 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\"}}] (the bytes of the page's api/manfollow);
               found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
-              {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed
+              {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed.
+              A file that is damaged or cannot be read is never a sample without peaks: \"partial\" (only then) lists it as {{\"file\", \"name\", \"cause\", \"channels\"}},
+              stderr names it and the exit code is 3; the other files are in the answer. The only file, when it cannot be read: exit 4
   --with-table  with --auto: one answer, the same keys plus \"schema\": \"peak-table-auto/1\" and \"table\" (the --json table of those windows, --columns state by default)
   --params PATH   with --auto: a JSON file {{\"rt_tol_min\", \"half\", \"valley\", \"sn\", \"min_pts\", \"despike\", \"split\", \"min_half\", \"max_fwhm\", \"max_asym\"}}; a missing key keeps its default (shape gates as in peak auto-lr, 0 = off: a window that misses one is state forced, flag bad_shape, with shape_checks)
   --traces PATH   instead of FILEs: a JSON list [{{\"name\", \"conc\"?, \"conc_unit\"?, \"transitions\": [{{\"rt\": [MIN], \"y\": [..], \"panel\"?, \"label\"?, \"unit\"?, \"q1\"?, \"q3\"?, \"name\"?}}]}}] of
@@ -79,14 +79,14 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
               The scan type of a full-scan file is read from its scans, with the factor `trace xic --ions` gives (ion_source = trace), of SIM / MRM channels it is sim, of a `trace xic --ions` trace the one it carries; --scan-type ems|epi|q1|sim|other names it. The method values are
               --set fill_ms=, dwell_ms=, scan_s=, step_da=, mass_lo=, mass_hi= (repeated or separated by commas); a --set value wins over the dwell read from the method of
-              the file. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
+              the file; fill_ms never changes the ions of an ems or epi scan, and scans of these types filled for different times get no ion cells. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
   --json      the table as JSON {{\"columns\": [NAME], \"rows\": [{{NAME: TEXT}}]}} (every cell the text of the CSV, so a number keeps its digits); with --shifts or --auto the
               answer is JSON already and --json changes nothing
   --out PATH  write there instead of the standard output
 
 Columns, in this order: {head}.
-sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file name of
-the sample as the engine was given it (Sample.mzML), shift_min = for a followed window the shift (min) its apex search found against the source's apex (empty otherwise).
+sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file or
+folder given (Run.D, Batch.wiff: several samples can share it), shift_min = for a followed window the shift (min) its apex search found against the source's apex (empty otherwise).
 channel = m/z of a SIM ion, q1>q3 of a transition, ion N without Q1; time_min = the time point of the sample in minutes, read from its name
 (t0, 3h, 1 h 30, 90 s; none for a blank or when ambiguous), empty when unknown; label = the name of the window; area in counts x s; snr = peak1d around
 the window. Rows grouped by channel, then by sample. Areas and heights in scientific notation with a decimal point (7.84077E+04), read as numbers by a
@@ -236,73 +236,19 @@ fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
 }
 
-/// One sample read from a file: its name, its `/api/mrm` transitions and, when the ion scale was asked, the `method/1` of the sample.
-type Read = (String, String, Option<ions_cmd::Read>);
-
-/// (name, `/api/mrm` transitions) of every sample of the file `p`; a sample whose records lie past the end of its file (a copy cut short) adds a line
-/// to `warn`, the table keeps what was read before the cut.
-fn samples_of(
-    p: &Path,
-    taken: &mut Vec<String>,
-    warn: &mut String,
-    ions: Option<&IonAsk>,
-    labels: &[String],
-) -> Result<Vec<Read>> {
-    let name = p
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let lower = name.to_lowercase();
-    if lower.ends_with(".mzml") {
-        let f = File::open(p).map_err(io)?;
-        let size = f.metadata().map_err(io)?.len();
-        let mut m = Mzml::new(f, size);
-        let chroms = m.chromatograms(0)?;
-        taken.push(name.clone());
-        let tr = mrm_transitions(&mut m, &chroms)?;
-        let read = ions.map(|a| ions_cmd::read(a, p, None, &mut m, &chroms, &name, warn));
-        return Ok(vec![(name, tr, read)]);
-    }
-    let mut l = mzlab_lettori::open(crate::flow_set::file_set(p)?, &Limits::desktop())?;
-    let stem = name
-        .rsplit_once('.')
-        .map_or(name.as_str(), |s| s.0)
-        .to_string();
-    let wiff = lower.ends_with(".wiff");
-    let list: Vec<(u32, String)> = l.samples().iter().map(|c| (c.id, c.name.clone())).collect();
-    let mut out = Vec::new();
-    for (c, (id, given)) in list.iter().enumerate() {
-        let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), c)?;
-        let size = shell.len() as u64;
-        let mut m = Mzml::new(shell, size);
-        let chroms = m.chromatograms(0)?;
-        let n = if wiff {
-            wiff_name(&stem, given, labels.get(c).map(String::as_str), taken)
-        } else {
-            format!("{stem}.mzML")
-        };
-        let missing = l.missing(c);
-        if missing > 0 {
-            *warn += &format!("warning: {n}: {missing} records past the end of the file (cut short?): only the points before the cut are integrated\n");
-        }
-        taken.push(n.clone());
-        let tr = mrm_transitions(&mut m, &chroms)?;
-        let read = ions.map(|a| ions_cmd::read(a, p, Some(*id), &mut m, &chroms, &n, warn));
-        out.push((n, tr, read));
-    }
-    Ok(out)
-}
-
 /// The `files` of `manint` (`[{"name", "transitions"}]`) for the files given, in order; the time point is the engine's, from each name.
 pub(crate) fn files_json(files: &[PathBuf], warn: &mut String) -> Result<String> {
-    Ok(files_json_timed(files, warn, (None, None), None)?.0)
+    Ok(files_json_timed(files, warn, (None, None), None, false)?.0)
 }
 
 /// `files_json` with the time points of `times` (`{"<sample>": minutes | null}`, the sample as the table writes it) in place of the ones of the names.
+/// With `skip` a file that cannot be read keeps its place among the others (`read::unread`); windows name a sample by its place, so without it the call stops.
 fn files_json_timed(
     files: &[PathBuf],
     warn: &mut String,
     meta: meta::Meta,
     ions: Option<&IonAsk>,
+    skip: bool,
 ) -> Result<(String, Vec<ions_cmd::Scale>)> {
     let mut taken = Vec::new();
     let mut scales = Vec::new();
@@ -310,17 +256,35 @@ fn files_json_timed(
     o.raw("[");
     let mut first = true;
     let labels = wiff_labels(files);
+    let (mut held, mut refused) = (false, None);
     for (p, labels) in files.iter().zip(&labels) {
-        for (name, tr, read) in samples_of(p, &mut taken, warn, ions, labels)? {
-            if let (Some(a), Some(r)) = (ions, &read) {
-                scales.push(ions_cmd::of_file(a, r, &name));
+        let list = match read::samples_of(p, &mut taken, warn, ions, labels) {
+            Err(e) if skip => {
+                let list = read::unread(p, files, e.clone())?;
+                refused.get_or_insert(e);
+                list
+            }
+            list => {
+                held = true;
+                list?
+            }
+        };
+        for s in list {
+            let name = &s.name;
+            if let (Some(a), Some(r)) = (ions, &s.ions) {
+                scales.push(ions_cmd::of_file(a, r, name));
             }
             o.raw(if first { "{\"name\":" } else { ",{\"name\":" })
-                .str(&name);
-            meta::put(&mut o, &name, meta);
-            o.raw(",\"transitions\":").raw(&tr).raw("}");
+                .str(name);
+            meta::source(&mut o, p, name);
+            meta::put(&mut o, name, meta);
+            s.put(&mut o);
+            o.raw("}");
             first = false;
         }
+    }
+    if let (false, Some(e)) = (held, refused) {
+        return Err(e);
     }
     o.raw("]");
     Ok((o.0, scales))
@@ -335,6 +299,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
             warn,
             (times.as_ref(), roles.as_ref()),
             c.ions.as_ref(),
+            c.auto.is_some(),
         )?
     } else {
         (
@@ -434,6 +399,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
 }
 
+#[cfg(test)]
+#[path = "manual_table_damaged_tests.rs"]
+mod damaged_tests;
 #[cfg(test)]
 #[path = "manual_table_fullscan_tests.rs"]
 mod fullscan_tests;

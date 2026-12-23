@@ -309,3 +309,17 @@ fn what_a_command_says_beside_its_answer_reaches_the_client() {
         assert!(after_first(&bad).is_empty(), "{bad:?}");
     }
 }
+
+#[test]
+fn a_command_gets_the_everyday_form_of_a_windows_path() {
+    use super::paths::everyday;
+    for (path, want) in [
+        (r"\\?\C:\runs\out", r"C:\runs\out"),
+        (r"\\?\UNC\server\share\out", r"\\server\share\out"),
+        (r"C:\runs\out", r"C:\runs\out"),
+        ("/runs/out", "/runs/out"),
+        ("C/C=C/C", "C/C=C/C"),
+    ] {
+        assert_eq!(everyday(path), want);
+    }
+}

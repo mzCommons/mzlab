@@ -7,8 +7,8 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
-  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js";
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES });
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js", emerging: EMERGING });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -21,8 +21,33 @@
       label.append(box, node("span", t(id)));
       area.append(label);
     }
-    if (data) actions(area, selected, data);
+    const output = node("div"), reopen = saved(output);
+    if (data) actions(area, selected, data, output, reopen);
+    else area.append(reopen.label, reopen.status, output);
   };
+
+  /** A report saved with "Full report JSON" shows again as it was, without the run: nothing is computed. @param {HTMLElement} output */
+  function saved(output) {
+    const label = node("label", t("reopen")), pick = document.createElement("input"), status = node("p");
+    pick.type = "file";
+    pick.accept = ".json";
+    label.append(pick);
+    status.setAttribute("role", "status");
+    pick.onchange = async () => {
+      const file = pick.files?.[0];
+      pick.value = "";      // the same file can be chosen again
+      if (!file) return;
+      const doc = await file.text().then(JSON.parse).catch(() => null);
+      if (!savedReport(doc)) { status.textContent = t("notReport"); return; }
+      const { places, ...result } = doc;
+      show(output, result, null, null, "", { rows: Array.isArray(places) ? places : [] });
+      status.textContent = t("reopened") + file.name;
+    };
+    return { label, pick, status };
+  }
+  /** @param {any} doc */
+  const savedReport = doc => doc?.schema === "flow-reports/1" && Array.isArray(doc.nodes) && doc.nodes.every((/** @type {any} */ n) => n && names.includes(n.id))
+    && [doc.inputs?.rows, doc.inputs?.files].every(Array.isArray) && doc.inputs.rows.every((/** @type {any} */ r) => Array.isArray(r?.cells));
 
   /** A local supplement cannot replace the table or the run record. @param {HTMLElement} area */
   function supplement(area) {
@@ -34,16 +59,15 @@
     return file;
   }
 
-  /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
-  function actions(area, selected, data) {
-    const status = node("p"), output = node("div"), run = button(t("run"), start);
+  /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data @param {HTMLElement} output @param {ReturnType<typeof saved>} reopen */
+  function actions(area, selected, data, output, reopen) {
+    const status = reopen.status, run = button(t("run"), start);
     const cancel = button(I18N.t("flow.start.cancel"), () => { abort(t("cancelled")); run.focus(); });
     const record = data.group?.record, provenance = record?.run_report || record?.prov;
     const file = supplement(area);
     let worker = /** @type {Worker | null} */ (null);
     let idle = 0;
-    status.setAttribute("role", "status");
-    area.append(run, cancel, status, output);
+    area.append(reopen.label, run, cancel, status, output);
     cancel.hidden = true;
     area.closest("dialog")?.addEventListener("close", stop, { once: true });
     function stop() {
@@ -57,7 +81,7 @@
     }
     function finish(/** @type {string} */ message) {
       if (worker) idle = window.setTimeout(stop, 60000);
-      run.disabled = false;
+      run.disabled = reopen.pick.disabled = false;
       cancel.hidden = true;
       status.textContent = message;
     }
@@ -66,7 +90,7 @@
       if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
-      run.disabled = true;
+      run.disabled = reopen.pick.disabled = true;
       cancel.hidden = false;
       try {
         clearTimeout(idle);
@@ -76,7 +100,11 @@
         w.onmessage = e => {
           if (worker !== w) return;
           const result = e.data.result;
-          if (!result?.nodes || !result.inputs) { abort(t("failed")); return; }
+          // the tracks the worker proposed travel with the payload: they are saved with the report and shown beside it
+          const emerging = result?.nodes?.find((/** @type {any} */ n) => n.id === "emerging");
+          const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
+          if (e.data.map && kept) kept.proposal = e.data.map;
+          if (!result?.nodes || !result.inputs) { abort(because(e.data.failed)); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
           show(output, result, provenance, file, data.prefix, { rows: [...(e.data.places || []), ...(data.doc?.rows || [])] });
@@ -86,6 +114,13 @@
       } catch (_) { abort(t("failed")); }
     }
     if (selected.size) start();
+  }
+
+  /** why a run gave no report: the words of the engine's error when there is one @param {string} [error] */
+  function because(error) {
+    let e = null;
+    try { e = JSON.parse(error || ""); } catch (_) { /* not an error of the engine */ }
+    return e?.error_key ? t("failed") + ": " + U.reason({ key: e.error_key, params: e.params, message: "" }) : t("failed");
   }
 
   // Report payloads vary by method. Preserve the engine's labels, units and denominators.
@@ -112,10 +147,12 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file @param {string} prefix @param {any} [doc] the rows of the tables: m/z and RT of each */
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {string} prefix @param {any} [doc] the rows of the tables: m/z and RT of each */
   function show(out, result, provenance, file, prefix = "", doc = null) {
-    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify(result))),
-      button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
+    // the engine's result with the m/z and the RT of its rows, so that the evidence opens also from the saved file
+    const places = (doc?.rows || []).map((/** @type {any} */ { row_uid, mz, q3, rt, adduct }) => ({ row_uid, mz, q3, rt, adduct }));
+    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places }))));
+    if (provenance) out.append(button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
     for (const report of result.nodes) {
       const block = node("section");
       const summary = report.summary, level = summary?.evidence;
@@ -133,7 +170,8 @@
       }
       for (const need of report.missing || []) {
         const help = node("details");
-        help.append(node("summary", t("missing") + need), node("p", t("supply." + need)), button(t("supply"), () => file.click()));
+        help.append(node("summary", t("missing") + need), node("p", t("supply." + need)));
+        if (file) help.append(button(t("supply"), () => file.click()));
         block.append(help);
       }
       if (report.no_measurements) block.append(node("p", t("empty")));
@@ -142,8 +180,7 @@
       if (payload != null && VIEWS[report.id]) {
         const place = node("div");
         block.append(place);
-        G.TPLAZY.load(...new Set(["flow-evidence.js", TABLES, VIEWS[report.id]])).then(() => U.reportTables(place, report.id, payload, result.inputs, doc))
-          .catch(() => { place.textContent = t("failed"); });
+        part(place, [...new Set(["flow-evidence.js", TABLES, VIEWS[report.id]])], () => U.reportTables(place, report.id, payload, result.inputs, doc));
       }
       // without its analytes the engine has nothing to compare and gives no payload
       if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
@@ -158,12 +195,26 @@
     rows(out, result, prefix, new Map((doc?.rows || []).map((/** @type {any} */ r) => [r.row_uid, r])));
   }
 
+  /** A part of the page that needs scripts not loaded yet: it says so while they come, and offers another try when the network fails.
+   * @param {HTMLElement} host @param {string[]} files @param {() => void} fill */
+  async function part(host, files, fill) {
+    host.replaceChildren(node("p", t("loading")));
+    try { await G.TPLAZY.load(...files); } catch (_) {
+      const said = node("p", t("noNetwork"));
+      said.setAttribute("role", "alert");
+      host.replaceChildren(said, button(t("retry"), () => part(host, files, fill)));
+      return;
+    }
+    host.replaceChildren();
+    try { fill(); } catch (e) { console.error(e); host.textContent = t("failed"); }
+  }
+
   /** @param {HTMLElement} out @param {any} result @param {string} prefix @param {Map<string, any>} at the attrib row of each row key */
   function rows(out, result, prefix, at) {
     const search = document.createElement("input"), list = node("div"), count = node("p");
     const back = button(t("previous"), () => { offset -= size; draw(); });
     const next = button(t("next"), () => { offset += size; draw(); });
-    const sort = button(t("order"), () => { reversed = !reversed; sort.setAttribute("aria-pressed", String(reversed)); draw(); });
+    const sort = button(t("order"), () => { reversed = !reversed; toSelected(); draw(); });
     const size = 25, all = result.inputs.rows;
     let offset = 0, reversed = false, selected = "", shown = all;
     search.type = "search";
@@ -173,9 +224,14 @@
     search.oninput = () => {
       const q = search.value.toLowerCase().trim();
       shown = all.filter((/** @type {any} */ r) => [r.name, r.row_uid].some(v => String(v ?? "").toLowerCase().includes(q)));
-      offset = 0;
+      toSelected();
       draw();
     };
+    /** the page of the selected row, or the first one: a new order or filter does not lose the open row */
+    function toSelected() {
+      const i = selected ? shown.findIndex((/** @type {any} */ r) => r.row_uid === selected) : -1;
+      offset = i < 0 ? 0 : Math.floor((reversed ? shown.length - 1 - i : i) / size) * size;
+    }
     const exportRows = button(t("export"), () => save(prefix + "flow-evidence.json", JSON.stringify({
       schema: result.schema, scope: { filter: search.value, total: all.length, included: shown.length, reversed },
       provenance: result.inputs.provenance, files: result.inputs.files, rows: reversed ? shown.slice().reverse() : shown
@@ -197,7 +253,7 @@
         pick.dataset.row = r.row_uid;
         pick.setAttribute("aria-expanded", String(selected === r.row_uid));
         list.append(pick, detail);
-        if (selected === r.row_uid) G.TPLAZY.load("flow-evidence.js").then(() => injections(detail, r, result.inputs.files, at.get(r.row_uid))).catch(() => { detail.textContent = t("failed"); });
+        if (selected === r.row_uid) part(detail, ["flow-evidence.js"], () => injections(detail, r, result.inputs.files, at.get(r.row_uid)));
       }
     }
     draw();

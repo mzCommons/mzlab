@@ -9,6 +9,7 @@ mod curve_route_tests;
 mod curve_write;
 mod feature;
 pub mod filterspec;
+pub mod find_mass;
 pub mod iso;
 pub mod kinetics;
 mod kinetics_formation;
@@ -18,6 +19,7 @@ pub mod kinetics_read;
 #[cfg(test)]
 mod kinetics_tests;
 mod kinetics_write;
+pub mod mztab;
 pub mod pol;
 pub mod quant;
 mod rows_ions;

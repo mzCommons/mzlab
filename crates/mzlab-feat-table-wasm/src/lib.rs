@@ -372,6 +372,19 @@ pub fn cross_polarity(
     .map_err(js_err)
 }
 
+/// Search the reference and member ions of a table without loading sample metadata.
+#[wasm_bindgen]
+pub fn table_find_mass(
+    read: Function,
+    size: f64,
+    mz: f64,
+    ppm: f64,
+    rt: Option<f64>,
+) -> std::result::Result<String, JsValue> {
+    use mzlab_ops::run::table::find_mass::{search, Query};
+    search(&mut table_reader(read), size as u64, Query { mz, ppm, rt }).map_err(js_err)
+}
+
 /// The `row/2` of the row with `id`: summaries, identity and one cell per file. An id the table does not have is `error.rowNotFound`. `links` is the
 /// `ms2links/1` of `features.ms2_link` (absent: none): `ms2` then lists the links of the row.
 #[wasm_bindgen]
@@ -447,41 +460,4 @@ pub fn table_row_traces_set(
 #[wasm_bindgen]
 pub fn samples(op: &str, input: &str) -> std::result::Result<String, JsValue> {
     core::samples_route(op, input).map_err(js_err)
-}
-
-/// `screen.suspects` in the browser: the `screen/1` text `flow run` writes (`mzlab_feat::flow_screen_suspects::screen_text`). `params_json` is the parameters of the step merged with its
-/// defaults, `table` the alignment `.mzfeat`, `names_json` the names of the suspect files (a JSON list) and `lists` their bytes joined as `u64 length (little-endian) + bytes` per file,
-/// `names_json` may also be `{"suspects":[...],"imported":[...]}`: `lists` then holds the suspect files followed by the imported lists (`.mzsus`), `mgf` the spectra (empty: none) and `formulas` a `formulas/1` text (empty: none).
-/// Errors are JSON `{"error_key","params"}` texts.
-#[wasm_bindgen]
-pub fn flow_screen_suspects(
-    params_json: &str,
-    table: &[u8],
-    names_json: &str,
-    lists: &[u8],
-    mgf: &[u8],
-    formulas: &[u8],
-) -> std::result::Result<String, JsValue> {
-    use mzlab_core::json::{self, Value};
-    fn opt(b: &[u8]) -> Option<&[u8]> {
-        (!b.is_empty()).then_some(b)
-    }
-    let params = match json::parse(params_json.as_bytes()).map_err(js_err)? {
-        Value::Obj(o) => o,
-        _ => Vec::new(),
-    };
-    let (named, imp) =
-        mzlab_feat::flow_screen_suspects::unpack_split(names_json, lists).map_err(js_err)?;
-    fn view<'a>(v: &'a [(String, &'a [u8])]) -> Vec<(&'a str, &'a [u8])> {
-        v.iter().map(|(n, b)| (n.as_str(), *b)).collect()
-    }
-    let formulas: Vec<&[u8]> = opt(formulas).into_iter().collect();
-    mzlab_feat::flow_screen_suspects::screen_text(
-        &mzlab_feat::flow_screen_suspects::Params::from_params(&params),
-        table,
-        (&view(&named), &view(&imp)),
-        opt(mgf),
-        &formulas,
-    )
-    .map_err(js_err)
 }

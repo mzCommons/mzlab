@@ -135,7 +135,7 @@ impl State {
                 let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
                 let entry = mzlab_core::lr::file_entry(&mut r.idx, &mut m, name, size)?;
                 match self.store.lock().unwrap_or_else(|e| e.into_inner()).get(name) {
-                    Some(e) if e.nat.is_some() => text(native_entry(&entry, e.size)),             // the size of a sample of a maker's file is the one of its members
+                    Some(e) if e.nat.is_some() => text(native_entry(&entry, &e)),             // the size of a sample of a maker's file is the one of its members
                     _ => text(entry),
                 }
             }
@@ -369,12 +369,15 @@ impl State {
     }
 }
 
-/// The entry of a native sample as the page lists it: the size of the members and `nat`.
-fn native_entry(entry: &str, size: u64) -> String {
+/// The entry of a native sample as the page lists it: the size of the members, `nat` and `source`, the file or folder the user opened (`sourceOf` of rust-nativo.js).
+fn native_entry(entry: &str, e: &crate::store::Entry) -> String {
     match serde_json::from_str::<Value>(entry) {
         Ok(mut v) => {
-            v["size"] = json!(size);
+            v["size"] = json!(e.size);
             v["nat"] = json!(true);
+            if let Some((first, _)) = e.nat.as_ref().and_then(|n| n.members.first()) {
+                v["source"] = json!(first.split('/').next());
+            }
             v.to_string()
         }
         Err(_) => entry.to_string(),

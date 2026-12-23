@@ -15,7 +15,7 @@ pub trait Spill {
 }
 
 fn io_error(e: std::io::Error) -> Error {
-    Error::new("err.file.index").with("detail", e)
+    Error::io("err.file.index", e)
 }
 
 impl<T: Read + Write + Seek> Spill for T {

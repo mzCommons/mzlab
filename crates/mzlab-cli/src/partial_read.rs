@@ -17,6 +17,8 @@ pub(crate) const PARTIAL: &[&str] = &[
     "spectrum get",
     "spectrum list",
     "lib default",
+    "peak table",
+    "quant targets",
 ];
 
 /// What one read left out, with the stderr line that says it and whether that line was already printed.
@@ -52,6 +54,23 @@ pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
     }
 }
 
+/// Records a file of several that gave nothing: `cause` is the key of its error, `text` its sentence.
+pub(crate) fn record_unread(name: &str, cause: &str, text: &str) {
+    let text = if text.contains(name) {
+        text.to_string()
+    } else {
+        format!("{name}: {text}")
+    };
+    add(Partial {
+        declared: 0,
+        read: 0,
+        cause: cause.to_string(),
+        losses: Losses::complete(0),
+        message: text,
+        printed: false,
+    });
+}
+
 fn add(p: Partial) {
     SEEN.with(|s| s.borrow_mut().push(p));
 }
@@ -66,10 +85,29 @@ pub(crate) fn since(n: usize) -> Vec<Partial> {
     SEEN.with(|s| s.borrow().iter().skip(n).cloned().collect())
 }
 
+/// Takes the partial reads recorded after the first `n` out of this thread: a pass on a pool gives them back to the thread that answers.
+pub(crate) fn take(n: usize) -> Vec<Partial> {
+    SEEN.with(|s| {
+        let mut s = s.borrow_mut();
+        let n = n.min(s.len());
+        s.split_off(n)
+    })
+}
+
+/// Records partial reads that another thread took (`take`).
+pub(crate) fn give(list: Vec<Partial>) {
+    SEEN.with(|s| s.borrow_mut().extend(list));
+}
+
 /// The `partial` member of a sample of `file_info/1`: `{declared, read, cause}`.
 pub(crate) fn json(p: &Partial) -> String {
+    format!("\"partial\":{{{}}}", fields(p))
+}
+
+/// What a partial read left out, as JSON members.
+pub(crate) fn fields(p: &Partial) -> String {
     format!(
-        "\"partial\":{{\"declared\":{},\"read\":{},\"cause\":{}}}",
+        "\"declared\":{},\"read\":{},\"cause\":{}",
         p.declared,
         p.read,
         crate::extract::jstr(&p.cause)
@@ -156,6 +194,9 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
 
 /// `l` with its `headers` damaged headers, for the cause the read named (a run header made again and a recalibration not used keep their own when no item is missing).
 pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
+    if cause == mzlab_core::readers::WIFF_NO_MASSES {
+        return l.with_unnamed(headers);
+    }
     l.with_headers(headers)
         .with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
         .with_lost_recalibration(cause == mzlab_core::readers::BRUKER_RECALIBRATION)

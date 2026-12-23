@@ -5,11 +5,13 @@ mod build;
 mod decisions;
 mod migrate;
 mod verify;
+mod who;
 
-pub use build::{build, Parts};
+pub use build::{build, is_scan, Parts};
 pub use decisions::decisions;
 pub use migrate::migrate;
 pub use verify::{verify, Verdict};
+pub use who::ScanName;
 
 use crate::budget::sha256_hex;
 use crate::error::{Error, Result};
@@ -58,3 +60,5 @@ pub(crate) fn self_sha256(entries: &[(String, Value)]) -> String {
 mod decisions_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod who_tests;

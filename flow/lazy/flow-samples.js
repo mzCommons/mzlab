@@ -53,9 +53,9 @@
     if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) (s.params ||= {}).functions = list;
     return plan;
   };
-  /** the readings a step gives for one file: the ones with its name first @param {string} text `[FILE:]N=lock|ms2`, comma separated @param {string} name */
+  /** the readings a step gives for one file: the ones with its name first @param {string} text `[FILE:]N=lock|ms1|ms2`, comma separated @param {string} name */
   F.readingsOf = (text, name) => {
-    const all = [...String(text || "").matchAll(/(?:^|,)\s*(?:(.+?):)?\s*(\d+)\s*=\s*(lock|ms2)\s*(?=,|$)/g)], out = /** @type {Map<string, string>} */ (new Map());
+    const all = [...String(text || "").matchAll(/(?:^|,)\s*(?:(.+?):)?\s*(\d+)\s*=\s*(lock|ms1|ms2)\s*(?=,|$)/g)], out = /** @type {Map<string, string>} */ (new Map());
     for (const own of [true, false]) for (const [, file, n, r] of all) if ((own ? file === name : !file) && !out.has(n)) out.set(n, r);
     return [...out].map(([n, r]) => `${n}=${r}`).join(",");
   };

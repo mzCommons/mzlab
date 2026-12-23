@@ -123,6 +123,7 @@ impl Raw {
             events: 0,
             trailers: self.trailer.len() as u32,
             status: 0,
+            errors: 0,
             largest: 1e9,
             mass: (100.0, 900.0),
             decimals: filter_decimals(&self.model),

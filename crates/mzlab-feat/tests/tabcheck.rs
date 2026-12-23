@@ -359,3 +359,13 @@ fn a_text_over_the_cap_loses_examples_not_checks() {
     assert_eq!(v.get("truncated").and_then(Value::bool), Some(true));
     assert_eq!(v.get("checks").unwrap().arr().len(), 15);
 }
+
+#[test]
+fn the_recipe_of_the_table_says_the_resolution() {
+    let hr = Options::of_recipe("detect: ppm { 5.0 }");
+    assert_eq!(hr, Options::default());
+    let unit =
+        "axis: Da { 0.35 } align=FamAlignParams { ion: AlignParams { ppm: -0.35, rt: 0.2 } }";
+    assert_eq!(Options::of_recipe(unit).mz_tol_da, 0.35);
+    assert_eq!(Options::of_recipe("axis: Da { 0.35 }").mz_tol_da, 0.3);
+}

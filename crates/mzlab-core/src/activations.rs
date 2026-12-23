@@ -2,7 +2,7 @@
 //! the scan table reader (`scantable::precursor_element`) share this one table, so that what the writer can write the reader names back.
 
 /// In the order the reader looks them up: the first whose accession is in the activation wins.
-pub const ACTIVATIONS: [(&str, &str, &str); 10] = [
+pub const ACTIVATIONS: [(&str, &str, &str); 11] = [
     (
         "HCD",
         "MS:1000422",
@@ -10,6 +10,11 @@ pub const ACTIVATIONS: [(&str, &str, &str); 10] = [
     ),
     ("CID", "MS:1000133", "collision-induced dissociation"),
     ("ETD", "MS:1000598", "electron transfer dissociation"),
+    (
+        "NETD",
+        "MS:1003247",
+        "negative electron transfer dissociation",
+    ),
     ("ECD", "MS:1000250", "electron capture dissociation"),
     ("PQD", "MS:1000599", "pulsed q dissociation"),
     ("IRMPD", "MS:1000262", "infrared multiphoton dissociation"),

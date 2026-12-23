@@ -39,10 +39,10 @@ def index(file: Path, folder: Path, *flags: str) -> Path:
     return next(folder.rglob("*.mzidx"))
 
 
-@pytest.mark.parametrize("reference", [True, False])
-def test_the_wasm_writes_the_correction_as_the_engine(work, tmp_path, reference):
+@pytest.mark.parametrize("flags, change", [(["--reference"], "2=ms2"), ([], "2=lock"), (["--ms1"], "3=ms1")])
+def test_the_wasm_writes_the_correction_as_the_engine(work, tmp_path, flags, change):
     file = tmp_path / "waters.mzML"
-    subprocess.run([sys.executable, str(ROOT / "tools" / "waters_mzml.py"), str(file), *(["--reference"] if reference else [])], check=True)
+    subprocess.run([sys.executable, str(ROOT / "tools" / "waters_mzml.py"), str(file), *flags], check=True)
     idx = index(file, tmp_path / "cache")
     auto = idx.read_bytes()
 
@@ -51,8 +51,7 @@ def test_the_wasm_writes_the_correction_as_the_engine(work, tmp_path, reference)
         return json.loads(p.stdout)
 
     assert wasm()["s"] + "\n" == cli("file", "functions", str(file)).stdout
-    word = "ms2" if reference else "lock"
-    assert wasm(f"2={word}")["s"] + "\n" == cli("file", "functions", str(file), "--function", f"2={word}").stdout
+    assert wasm(change)["s"] + "\n" == cli("file", "functions", str(file), "--function", change).stdout
     assert idx.read_bytes() != auto
     assert json.loads(wasm("9=ms2")["e"])["error_key"] == "err.function.unknown"
     wasm("")

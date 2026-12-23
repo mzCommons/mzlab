@@ -25,11 +25,14 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        polarity_from: String::new(),
     }
 }
 
 #[path = "flow_batch_mrm_tests.rs"]
 mod mrm;
+#[path = "flow_batch_plan_tests.rs"]
+mod own;
 #[path = "flow_batch_tp_tests.rs"]
 mod tp;
 

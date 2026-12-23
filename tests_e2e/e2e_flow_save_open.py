@@ -1,8 +1,8 @@
 """A result of the Flow page as one file (`flowpkg/1`; flow/lazy/flow-button-package.js, worker-flow-package.js). A high-resolution run of two demo files with a library: Save result gives the bytes of `mzlab-cli flow save` on
-the same run folder; Last results after a reload and Open a result in a browser that never ran it show the same rows and keys; without the raw files the page says so; a decision of `table attrib` comes back; a damaged file and one dropped on Data.
+the same run folder; Last results after a reload and Open a result in a browser that never ran it show the same rows and keys; without the raw files the page says so; a decision of `table attrib` comes back; a damaged file and one dropped on Data. The spectra for SIRIUS and GNPS2 carry the row IDs of the table and are the files of `mzlab-cli table spectra`, and their result tables (invented) come back on those rows, in the saved file too.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_save_open.py"""
-# covers: flow/lazy/flow-button-package.js, flow/lazy/worker-flow-package.js, flow/lazy/worker-flow-wasm.js, flow/lazy/flow-button-result.js, mzlab/web/tpmine-loader.js
-import base64, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+# covers: flow/lazy/flow-button-package.js, flow/lazy/flow-button-programs.js, flow/lazy/worker-flow-package.js, flow/lazy/worker-flow-wasm.js, flow/lazy/flow-button-result.js, mzlab/web/tpmine-loader.js
+import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -20,7 +20,7 @@ if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
 tmp = Path(tempfile.mkdtemp(prefix="flow_save_open_"))
 site = tmp / "site"
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
-from lib_sito import add_wasm; add_wasm(site)
+from lib_sito import add_lib, add_wasm; add_wasm(site); add_lib(site)
 from lib import build_feat; build_feat(site / "static", dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
 
 RAW = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")]
@@ -114,6 +114,20 @@ try:
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
 
+        def by_mass():
+            """The engine finds the first ion, in the run and in its saved file, by the m/z the CLI finds it with."""
+            table = tmp / "g1" / "run" / "gap.mzfeat"; first = json.loads(cli("table", "attrib", table, "--samples", tmp / "g1" / "samples.json", "--json").stdout)["rows"][0]
+            want = json.loads(cli("table", "row", table, "--mz", first["mz"], "--json").stdout)["rows"]; assert want
+            ran.get_by_role("button", name="Last results").click(); rows(ran)
+            other = page(); pick(other, "kept.flowpkg", made["pkg"]); rows(other)
+            for pg in (ran, other):
+                pg.get_by_label("Ion m/z").fill(str(first["mz"])); pg.get_by_label("Ion m/z").press("Enter")
+                expect(pg.locator("#flow-review")).to_contain_text(f"Matching rows: {len(want)}")
+                assert first["row_uid"] in [r[0] for r in rows(pg)]
+            other.context.close()
+            ran.get_by_role("button", name="New run").click()                    # Last results is hidden while a result is open: the steps below start from it
+        step("a search by mass finds the same rows in the run, in its saved file and in the CLI", by_mass)
+
         def decided():
             run = tmp / "g1" / "run"; key = made["rows"][0][0]; row = json.loads(cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--json").stdout)
             one = next(r["id"] for r in row["rows"] if r["row_uid"] == key)
@@ -130,6 +144,65 @@ try:
             expect(pg.locator("#flow-review")).to_contain_text("The result could not be opened."); expect(pg.locator("#flow-review")).not_to_contain_text("err.")
             pg.context.close()
         step("a decision comes back, a dropped file opens, a damaged one says why it does not", decided)
+
+        def programs():
+            """The run is in view (Last results). Two spectra go out; an invented name of each program comes back for them."""
+            ran.get_by_role("button", name="Last results").click(); before = rows(ran)
+            ran.get_by_role("tab", name="Identify").click(); panel = ran.locator("#flow-panel-identify")
+            with ran.expect_download() as d: panel.get_by_role("button", name="Save MS2 spectra (.mgf)").click()
+            mgf = Path(d.value.path()).read_bytes().decode(); ids = re.findall(r"^FEATURE_ID=(\d+)$", mgf, re.M); mz = re.findall(r"^PEPMASS=([\d.]+)", mgf, re.M)
+            assert d.value.suggested_filename == "g1.mgf" and len(ids) >= 2, mgf[:400]
+            with ran.expect_download() as d: panel.get_by_role("button", name="Save areas for GNPS2 (.csv)").click()
+            quant = Path(d.value.path()).read_text(); assert quant.startswith("row ID,") and len(quant.splitlines()) == len(before) + 1, quant[:300]
+            with ran.expect_download() as d: panel.get_by_role("button", name="Save for SIRIUS (.ms)").click()
+            ms = Path(d.value.path()).read_bytes().decode(); assert d.value.suggested_filename == "g1.ms" and ms.count(">compound ") == len(ids), ms[:400]
+            # both are the files of `table spectra` on the table of the run
+            named = tmp / "named"; named.mkdir(); o = cli("--cache", tmp / "cache", "file", "index", *RAW); assert o.returncode == 0, o.stderr[-900:]
+            for raw, one in zip(RAW, json.loads(o.stdout)["files"]): shutil.copy2(tmp / "cache" / one["key"], named / f"{raw.stem}.mzidx")
+            for kind, page_file in (("mgf", mgf), ("sirius", ms)):
+                to = tmp / f"cli.{kind}"; o = cli("table", "spectra", tmp / "g1" / "run" / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--index", named, "--format", kind, "--out", to); assert o.returncode == 0, o.stderr[-900:]
+                assert page_file.encode() == to.read_bytes(), f"the {kind} file of the page is not the one of table spectra"
+            sirius = "mappingFeatureId\tname\tmolecularFormula\tsmiles\tInChIkey2D\tConfidenceScoreExact\tConfidenceScoreApproximate\n" + f"{ids[0]}\tInvented S\tC9H9\tC\tAAAAAAAAAAAAAA\t-Infinity\t0.71\n999999\tNobody\tC\tC\tB\t0.1\t0.1\n"
+            gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n" + f"{ids[1]}\tInvented G\t0.93\t8\t0.0001\t{mz[1]}\n"
+            files = [{"name": n, "mimeType": "text/plain", "buffer": t.encode()} for n, t in (("structure_identifications.tsv", sirius), ("merged_results_with_gnps.tsv", gnps))]
+            panel.locator("section input[type=file]").set_input_files(files)
+            expect(panel).to_contain_text("structure_identifications: 1 of 2 results are on a row"); expect(panel).to_contain_text("Left out: 1 with a row ID that this table does not have (999999)")
+            def back(pg):
+                pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review tbody tr"); expect(shown).to_have_count(2)
+                assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
+                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review td[colspan]")).to_contain_text("Invented S · SIRIUS · predicted structure · Score 0.71")
+            back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
+            ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
+            assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"
+            # the same file as the CLI: table attrib --return beside the table, then flow save
+            run = tmp / "g1" / "run"; (run / "gap.attrib.json").unlink(missing_ok=True); asked = []
+            for f in files: to = tmp / f["name"]; to.write_bytes(f["buffer"]); asked += ["--return", to]
+            o = cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", *asked, "--out", run / "gap.hits.json"); assert o.returncode == 0, o.stderr[-900:]
+            o = cli("flow", "save", run, "--out", tmp / "hits.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
+            whole = save(ran)[1]
+            assert whole == (tmp / "hits.flowpkg").read_bytes(), "Save result does not give the file of flow save with the results of the other programs"
+            # a saved result: they are there again, go away, and can be added to it
+            pg = page(viewport={"width": 768, "height": 1024}); pick(pg, "hits.flowpkg", whole); rows(pg); back(pg)
+            pg.get_by_role("tab", name="Identify").click(); box = pg.locator("#flow-panel-identify section").filter(has=pg.locator("input[type=file]"))
+            box.get_by_role("button", name="Save MS2 spectra (.mgf)").click(); expect(box).to_contain_text("Open them in Data first: HRMS-0min.mzML, HRMS-10min.mzML")
+            box.get_by_role("button", name="Remove these results").click(); expect(pg.get_by_role("button", name="SIRIUS and GNPS2 (2)")).to_have_count(0); assert save(pg)[1] == made["pkg"]
+            pg.get_by_role("tab", name="Identify").click(); box.locator("input").set_input_files(files); back(pg); assert save(pg)[1] == whole
+            pg.get_by_role("tab", name="Identify").click(); box.locator("input").set_input_files({"name": "x.tsv", "mimeType": "text/plain", "buffer": b"a\tb\n1\t2\n"})
+            expect(box.get_by_role("status")).to_have_text(re.compile("^This file is not a result table")); expect(pg.get_by_role("button", name="SIRIUS and GNPS2 (2)")).to_have_count(1)
+            assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"); pg.context.close()
+        step("SIRIUS and GNPS2: spectra out with the row IDs, their names back on the rows, in the saved file too", programs)
+
+        def mztab():
+            """The table of the run as mzTab-M: the bytes of the step `export.mztab` of the CLI. A saved result without its raw files says which to open."""
+            ran.get_by_role("tab", name="Export").click()
+            with ran.expect_download() as d: ran.get_by_role("button", name="Save g1 as mzTab-M").click()
+            plan = tmp / "mztab.json"; refs = {"table": "file:gap.mzfeat", "samples": "file:samples.json"}
+            plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "gap.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}], "steps": [{"id": "mz", "step": "export.mztab@1", "in": refs}]}))
+            o = cli("flow", "run", plan, "--in", tmp / "g1" / "run" / "gap.mzfeat", tmp / "g1" / "samples.json", "--out", tmp / "mztab"); assert o.returncode == 0, o.stderr[-900:]
+            assert d.value.suggested_filename == "g1.mzTab" and Path(d.value.path()).read_bytes() == (tmp / "mztab" / "mz.mzTab").read_bytes()
+            pg = page(); pick(pg, "other.flowpkg", made["pkg"]); rows(pg); pg.get_by_role("tab", name="Export").click(); pg.get_by_role("button", name="Save other as mzTab-M").click()
+            expect(pg.locator("#flow-panel-export")).to_contain_text("This file needs the raw files. Open them in Data first: HRMS-0min.mzML, HRMS-10min.mzML"); pg.context.close()
+        step("mzTab-M: the bytes of the export step of the CLI, and which raw files it needs", mztab)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

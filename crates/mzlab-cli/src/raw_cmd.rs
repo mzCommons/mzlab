@@ -33,10 +33,11 @@ usage: mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT
   --sample ID one sample of a file with several (.wiff); default the first; an id the file does not have: exit 5
   --probe N   scans looked at for the grid, the quantum and the spectrum type, equally spaced over the lowest MS level (default 64, at most 4096)
   --offset-ion MZ[@RT] measure the m/z offset on this known ion (near RT min): `mass_offset` carries the evidence; default not measured
-  --tic       only the TIC each file declares (raw-tic/1), without an index or a hash: a Thermo .raw from its scan index and events alone
+  --tic       only the TIC each file declares (raw-tic/1), without an index or a hash: a Thermo .raw from its scan index and events alone,
+              an mzML from its scan table
   --scan W    with --tic, also one scan of each file (`scan`: the early_scan/1 head, `mz`, `intensity`), still without an index: apex (the first
-              highest point of the TIC), K (number in the index) or @RT (nearest in the trace, minutes); a .raw reads that scan alone
-              child:apex|child:K|child:@RT also requests the first verified adjacent Thermo MS2 in child. K is zero-based.
+              highest point of the TIC), K (number in the index) or @RT (nearest in the trace, minutes); a .raw and an mzML read that scan alone
+              child:apex|child:K|child:@RT also requests the first MS2 of that scan in child (Thermo .raw, mzML). K is zero-based.
               Exit 5 if unavailable (child null, raw-tic/1 in error/1.report or --out).
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
   --out PATH  write there instead of the standard output

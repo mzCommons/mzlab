@@ -25,9 +25,11 @@ fn starts_like_formula(f: &str) -> bool {
 }
 
 /// The skeleton block of the key of `inchi` (`InChI=1S/...` or `InChI=1/...`); `None` when the text is not an InChI.
+/// GNPS records also have it between quotes, and some without `InChI=`.
 /// Only the formula, `/c`, `/h` and `/q` layers go into the first block: charge by protons, stereo and isotopes belong to the second.
 pub fn skeleton_from_inchi(inchi: &str) -> Option<String> {
-    let t = inchi.trim().strip_prefix("InChI=")?;
+    let t = inchi.trim().trim_matches('"').trim();
+    let t = t.strip_prefix("InChI=").unwrap_or(t);
     let mut parts = t.split('/');
     let version = parts.next()?;
     if !matches!(version, "1S" | "1") {

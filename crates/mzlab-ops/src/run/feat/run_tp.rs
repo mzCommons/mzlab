@@ -9,6 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
+use mzlab_feat::evid::parent_at::{places, t0_files};
 use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{
     biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure, ADDUCTS,
@@ -231,23 +232,25 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
     Ok(parent.mz)
 }
 
-/// The retention time of the parent when the file does not say it: the strongest row of the table within 5 ppm of its ion (on a unit-resolution
-/// table, within the offset the low-resolution Dig accepts for the parent, `OFFSET_MAX` Da).
-fn parent_rt(table: &[u8], mz: f64) -> Result<f64> {
+/// The retention time of the parent when the file does not say it: the strongest row of the table with its ion within 5 ppm (on a unit-resolution
+/// table, within the offset the low-resolution Dig accepts for the parent, `OFFSET_MAX` Da) among the best places (`parent_at::places`: in the files `t0`
+/// first, and as a member of the row of its own fragment when no row has it as reference ion).
+fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
     let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
     let unit = meta
         .get("recipe")
         .and_then(Value::str)
         .is_some_and(mzlab_feat::recipe::is_unit_text);
     let tol = if unit { OFFSET_MAX } else { mz * 5e-6 };
-    let near = (0..t.len()).filter(|&r| (t.mz[r] - mz).abs() <= tol);
     let total = |r: usize| {
         t.area[r * t.n_files..(r + 1) * t.n_files]
             .iter()
             .sum::<f64>()
     };
-    let best = near.max_by(|&a, &b| total(a).total_cmp(&total(b)));
-    best.map(|r| t.rt[r])
+    let best = places(&t, mz, tol, None, t0)
+        .into_iter()
+        .max_by(|a, b| total(a.row).total_cmp(&total(b.row)));
+    best.map(|p| p.rt)
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
@@ -410,6 +413,7 @@ pub fn link_evidence<I: ReadAt>(
     budget: &MemBudget,
     lap: &mut dyn FnMut(&str),
 ) -> Result<LinkRun> {
+    roles.check()?;
     // a plan that does not write the polarity over a detection that took both: the files decide (`mzlab_feat::nature`, as `flow run`)
     let open = mzlab_feat::nature::open_polarity(
         recipe.detect.polarity,
@@ -423,7 +427,8 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let rt = p.rt.map_or_else(|| parent_rt(table, mz), Ok)?;
+    let rt =
+        p.rt.map_or_else(|| parent_rt(table, mz, &t0_files(&roles.minutes)), Ok)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,

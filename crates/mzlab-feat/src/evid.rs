@@ -6,6 +6,7 @@
 
 mod arcs;
 mod graph;
+pub mod parent_at;
 pub mod msntree;
 mod out;
 pub mod points;
