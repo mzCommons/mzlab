@@ -196,5 +196,18 @@
       "tests/test_read_text_bom.py"
     ],
     "seen": 1798037299
+  },
+  "WASM-ONE-DOWNLOAD": {
+    "branch": "claude/wasm-one-download-1798036000",
+    "created": 1798038694,
+    "expires": 1798067494,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/service-worker.md",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs"
+    ],
+    "seen": 1798038694
   }
 }
