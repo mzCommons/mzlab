@@ -264,6 +264,7 @@
   },
   "WIFF-QSTAR-CALIBRATION": {
     "branch": "claude/wiff-qstar-calibration",
+    "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
     "created": 1798046920,
     "expires": 1798057720,
     "lease": 10800,
