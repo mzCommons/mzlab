@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use mzlab_core::centroids::{mzml_to_centroids_with, Estimate, Over};
+use mzlab_core::centroids::{mzml_to_centroids_with, Estimate, Note, Over};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
@@ -148,10 +148,13 @@ fn made(
     lost: Option<Losses>,
 ) -> Result<Made> {
     let a = r.keep(out, DataType::Mzml)?;
+    let input = &job.inputs[0].1[0];
     r.trace(
         &a,
         Lineage {
             name,
+            // the first file of a chain of copies; a file of centroids goes on with the same bytes, so it is no copy
+            original: r.original_of(input).unwrap_or_else(|| input.sha256.clone()),
             instance: job.instance.id.clone(),
             item: job.item,
             ..Lineage::default()
@@ -239,18 +242,7 @@ fn as_mzml(
     })
 }
 
-/// Where the width used comes from: given in the plan, measured on the file, or the fallback (too few isolated peaks).
-fn width_basis(given: bool, e: &Estimate) -> &'static str {
-    match (given, e.peaks) {
-        (true, _) => "given",
-        (false, 0) => "fallback",
-        _ => "measured",
-    }
-}
-
-/// The file made and what the record says of it: `centroided` (with the values used, where the width comes from, the FWHM(m) model or `single` when one
-/// width holds for every m/z, and the centroids flagged merged or saturated), or `passthrough` when the file had no profile scan. Only a measured width is an
-/// estimate; a fallback width is never called estimated and raises `warn.centroid.widthFallback`; a merged centroid raises `warn.centroid.merged` (a notice).
+/// The file made and what the record says of it: the note of its centroids (`centroids::Note`), or `passthrough` when the file had no profile scan.
 fn made_of(job: &Job, a: Artifact, used: Option<Estimate>) -> Made {
     let mut made = Made::new("mzml", a);
     let Some(e) = used else {
@@ -260,37 +252,10 @@ fn made_of(job: &Job, a: Artifact, used: Option<Estimate>) -> Made {
         )]));
         return made;
     };
-    let basis = width_basis(number(job, "fwhm").is_some(), &e);
-    match basis {
-        "measured" => made.estimates.push((
-            "fwhm".into(),
-            Value::Num(e.params.w),
-            Value::Str(format!(
-                "median FWHM of {} isolated peaks of the profile scans of the file",
-                e.peaks
-            )),
-        )),
-        "fallback" => made.warnings.push("warn.centroid.widthFallback".into()),
-        _ => {}
-    }
-    if e.merged > 0 {
-        made.warnings.push("warn.centroid.merged".into());
-    }
-    let model = match e.params.wm {
-        Some((a, b)) => Value::Obj(vec![
-            ("a".into(), Value::Num(a)),
-            ("b".into(), Value::Num(b)),
-        ]),
-        None => Value::Str("single".into()),
-    };
-    made.file = Some(Value::Obj(vec![
-        ("via".into(), Value::Str("centroided".into())),
-        ("fwhm".into(), Value::Num(e.params.w)),
-        ("fwhm_basis".into(), Value::Str(basis.into())),
-        ("fwhm_model".into(), model),
-        ("threshold".into(), Value::Num(e.params.k)),
-        ("merged".into(), Value::Num(e.merged as f64)),
-        ("saturated".into(), Value::Num(e.saturated as f64)),
-    ]));
+    let note = Note::of(&e, number(job, "fwhm").is_some());
+    made.estimates = note.estimates;
+    made.warnings
+        .extend(note.warnings.into_iter().map(String::from));
+    made.file = Some(note.file);
     made
 }

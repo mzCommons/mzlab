@@ -385,6 +385,7 @@ pub fn origin_from_meta(meta: &Value) -> Origin {
             .iter()
             .map(|i| (text(i, "name"), text(i, "sha256")))
             .collect(),
+        originals: list("inputs").iter().map(|i| text(i, "original")).collect(),
         facts: list("columns").iter().map(FileFacts::from_json).collect(),
         samples: meta.get("samples").and_then(|v| v.str()).map(String::from),
         times: Vec::new(),

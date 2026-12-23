@@ -17,7 +17,9 @@ HAS = "!!document.querySelector('#np-qaqc,#sb-panel-qaqc,[data-cmd=qaqc]')"
 
 def palette(pg, q):
     pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
-    pg.keyboard.press("Control+a"); pg.keyboard.type(q); pg.wait_for_timeout(250)
+    pg.keyboard.press("Control+a"); pg.keyboard.type(q)
+    # each key empties the list and asks the engine: the answer is a row or «Nothing found», whatever the load of the machine
+    wait_for_js(pg, "document.querySelector('#pal-l [role=option]') || document.getElementById('paletta').innerText.includes('Nothing found')", 20000); pg.wait_for_timeout(250)
     t = pg.inner_text("#paletta"); pg.keyboard.press("Escape"); pg.wait_for_selector("#paletta", state="hidden"); return t
 
 r = Run(port=8958, wd="/tmp/wd_qaqc_dorm")
