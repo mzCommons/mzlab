@@ -113,3 +113,11 @@ result under `nodes[].payload`. The sixth request uses synthetic blanks,
 quality controls and a calibrated sample. It requires actual blank rows,
 a quality series and a coverage decision. Use matching CLI and browser
 builds with these three engines enabled.
+
+## Opening the evidence of a result
+
+`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, rt})` opens it in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that apex, `qc` the QC trace of the file (its TIC view).
+
+The injections table of the evidence list shows these buttons for each injection. A file that is not open, or open twice, offers nothing: it is never guessed. Without an m/z only the QC trace is offered.
+
+The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).

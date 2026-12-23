@@ -146,6 +146,7 @@ fn after_build(
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
     crate::update_watch::start(win);
     crate::selfupdate_app::probe(app.handle(), win);
+    crate::selfupdate_try::start(app.handle(), win);
     smoke::start(win);
     crate::menu::install(app.handle())?;
     #[cfg(target_os = "linux")]
