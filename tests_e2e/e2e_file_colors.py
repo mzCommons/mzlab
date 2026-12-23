@@ -41,23 +41,23 @@ try:
         def remove_add():
             pg.locator("#flst .fl", has_text="sample-c").first.hover(); pg.locator("#flst .fl", has_text="sample-c").first.locator("[data-rm]").click()
             left = rows(pg, 7); assert left == {k: v for k, v in seen.items() if k != "c"}, left
-            pg.set_input_files("#pick", FILES[8:9]); pg.wait_for_timeout(500)
+            pg.set_input_files("#pick", FILES[8:9])
             now = rows(pg, 8); assert {k: v for k, v in now.items() if k != "i"} == left, now
             assert now["i"]["list"] == seen["c"]["list"] and now["i"]["w"] == 1, ("the new file takes the free colour", now["i"])
         step("a file removed or added changes no other colour; the new one takes the free colour", remove_add)
         def ninth():
-            before = pg.evaluate(ROWS); pg.set_input_files("#pick", FILES[9:]); pg.wait_for_timeout(500); now = rows(pg, 9); j = now["j"]
+            before = pg.evaluate(ROWS); pg.set_input_files("#pick", FILES[9:]); now = rows(pg, 9); j = now["j"]
             assert all(now[k]["list"] == before[k]["list"] and now[k]["w"] == 1 for k in before), now
             assert j["list"] == pg.evaluate("PAL[0]") and j["w"] > 1, j
             assert all(x["mark"] > 0 for x in now.values()) and j["mark"] > max(now[k]["mark"] for k in before), now
             seen.clear(); seen.update(now)
             if SHOTS:
-                pg.evaluate("(() => { E.files.forEach(f => { f.vis = f.kind === 'full' && !f.gone; }); renderFileList(); redrawAll(); })()"); pg.wait_for_timeout(1500); pg.screenshot(path=f"{SHOTS}/nine.png")
-                pg.evaluate("UIP.theme = 'dark'; uipApply(); paintFiles(); renderFileList(); redrawAll()"); pg.wait_for_timeout(1500); pg.screenshot(path=f"{SHOTS}/nine-dark.png")
+                pg.evaluate("(() => { E.files.forEach(f => { f.vis = f.kind === 'full' && !f.gone; }); renderFileList(); redrawAll(); })()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine.png")
+                pg.evaluate("UIP.theme = 'dark'; uipApply(); paintFiles(); renderFileList(); redrawAll()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine-dark.png")
                 pg.evaluate("UIP.theme = 'light'; uipApply(); paintFiles(); renderFileList(); redrawAll()")
         step("the ninth file: the first colour again, a thicker line, shown in the list too", ninth)
         def reload():
-            pg.evaluate("uiSave(true)"); pg.wait_for_timeout(1500); pg.reload(); ready(pg)
+            pg.evaluate("async () => { uiSave(true); await nbSave(true); }"); pg.reload(); ready(pg)
             assert rows(pg, 9) == seen, pg.evaluate(ROWS)
         step("after a reload every file has the same colour and line", reload)
 finally:

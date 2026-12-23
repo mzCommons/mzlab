@@ -84,7 +84,7 @@ function paintFiles() {
   const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
   const stdCol = dark && P.stdDark ? P.stdDark : P.std;
   E.files.forEach((/** @type {FileAperto} */ f) => { f.rank = null; });
-  const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === "mrm" && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.conc - b.conc || a.k - b.k), inCal = new Set(cal);
+  const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && ESP.voce(f.kind)?.spettri === false && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.conc - b.conc || a.k - b.k), inCal = new Set(cal);
   PLAIN = !!P.plain || (UIP.pal === "time" && !inScale.size && !cal.length);
   const units = placeFiles();
   if (!PLAIN) {
@@ -96,7 +96,7 @@ function paintFiles() {
     u.forEach(f => {
       if (!PLAIN && (inScale.has(f) || inCal.has(f)) || f.colorSet) return;
       if (f.type === "blank") f.color = blankCol;
-      else if (!PLAIN && f.type === "standard" && f.kind === "full") f.color = stdCol;
+      else if (!PLAIN && f.type === "standard" && f.kind === ESP.full) f.color = stdCol;
       else if (onScale) { f.color = onScale.color; f.rank = onScale.rank; }      // the MS2 part of a file on the time scale: the colour of its Full Scan
       else f.color = PAL[(f.place || 0) % PAL.length];
     });
