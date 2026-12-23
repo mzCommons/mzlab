@@ -1,6 +1,7 @@
 {
   "FEATURE-AREA-FROM-BASE": {
     "branch": "claude/feature-area-base",
+    "checkout": "86f4df05dab846c8b20da7d6d290ef5f",
     "created": 1798057247,
     "expires": 1798060847,
     "lease": 3600,
