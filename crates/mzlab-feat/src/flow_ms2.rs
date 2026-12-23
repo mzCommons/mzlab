@@ -392,6 +392,25 @@ fn lock_scans(run: &Run, extra: &[Extra]) -> Vec<bool> {
     run.spectra.iter().map(is_lock).collect()
 }
 
+/// The MS1 and MS2 scans of the run without its lock mass; `ints` are the intensities of every scan.
+fn dia_scans<'a>(run: &'a Run, extra: &[Extra], ints: &'a [Vec<f64>]) -> Vec<DiaScan<'a>> {
+    run.spectra
+        .iter()
+        .zip(extra)
+        .zip(ints)
+        .zip(lock_scans(run, extra))
+        .filter(|(((s, _), _), lock)| (s.level == 1 || s.level == 2) && !*lock)
+        .map(|(((s, e), int), _)| DiaScan {
+            rt_s: s.rt * 60.0,
+            level: s.level,
+            pol: s.polarity.signum(),
+            iso: if s.level == 2 { e.iso } else { None },
+            mz: &s.mz,
+            int,
+        })
+        .collect()
+}
+
 /// With `dia_pseudo`: one record per feature with a pseudo spectrum (`dia::pseudo_ms2`), `TITLE` `<file>.<id>.pseudo`, `PEPMASS` the m/z of the feature,
 /// `RTINSECONDS` the apex. A feature takes part for a file where its area is above zero.
 fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Result<String> {
@@ -415,23 +434,7 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
             .iter()
             .map(|s| (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect())
             .collect();
-        let lock = lock_scans(&run, &extra);
-        let scans: Vec<DiaScan> = run
-            .spectra
-            .iter()
-            .zip(&extra)
-            .zip(&ints)
-            .zip(&lock)
-            .filter(|(((s, _), _), lock)| (s.level == 1 || s.level == 2) && !**lock)
-            .map(|(((s, e), int), _)| DiaScan {
-                rt_s: s.rt * 60.0,
-                level: s.level,
-                pol: s.polarity.signum(),
-                iso: if s.level == 2 { e.iso } else { None },
-                mz: &s.mz,
-                int,
-            })
-            .collect();
+        let scans = dia_scans(&run, &extra, &ints);
         let (precs, known) = precursors(t, stem(name), rt_tol);
         for ps in pseudo_ms2(&scans, &precs, &p) {
             let Some(k) = precs.iter().position(|q| q.id == ps.id) else {
