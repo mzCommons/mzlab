@@ -165,7 +165,9 @@ pub(crate) fn run_cmd(args: Vec<String>) -> Outcome {
         text(&v, "csv").to_string()
     };
     let mut done = crate::emit(body, &out);
-    done.stderr = lines(&v);
+    if done.code == 0 {
+        done.stderr = lines(&v);
+    }
     done
 }
 
