@@ -33,7 +33,7 @@
   const rawFiles = (x, inst) => {
     const ids = F.refs(inst, "raw").map((/** @type {any} */ r) => String(r)).filter((/** @type {string} */ r) => !r.startsWith("file:")).map((/** @type {string} */ r) => r.split(".")[0]);
     if (!ids.length || ids.some((/** @type {string} */ id) => { const up = x.inst(id); return !up || base(up) !== "index.mzidx"; })) return [];
-    return x.items.map((/** @type {any} */ it) => ({ name: it.input, src: x.source(it) })).filter((/** @type {any} */ f) => f.src);
+    return x.items.map((/** @type {any} */ it) => ({ name: it.input, it, src: x.source(it) })).filter((/** @type {any} */ f) => f.src);
   };
 
   /** qc.mass_accuracy @param {any} x @param {any} spec @param {any} inst */
@@ -56,7 +56,7 @@
       const params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
       let out;
       try {
-        out = await p.ident("proofs", "mass_accuracy", { paths: files.map((/** @type {any} */ f) => f.src.path), names: JSON.stringify(files.map((/** @type {any} */ f) => [f.name, ""])), samples: samples === null ? null : enc(samples), csv: csv === null ? null : enc(csv),
+        out = await p.ident("proofs", "mass_accuracy", { paths: files.map((/** @type {any} */ f) => f.src.path), names: JSON.stringify(await Promise.all(files.map(async (/** @type {any} */ f) => [f.name, await kit().originalOf(f.it, f.src)]))), samples: samples === null ? null : enc(samples), csv: csv === null ? null : enc(csv),
           contaminants: await contaminants(), table: wired ? await p.fs.read(J().DIR + alKey + ".mzfeat") : null, params }, true);
       } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text: out.text };
