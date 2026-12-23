@@ -66,10 +66,11 @@ try:
         step("the points of the first row with a forced point show each shape check, the missed one named", forced)
 
         def other_row():
-            pg.locator(".flx-res [data-dig=rows] tbody tr").nth(1).locator("button").click()
-            assert pg.evaluate(PRESSED) == [GOLD["rows"][1]["tp_name"]], pg.evaluate(PRESSED)
+            at = next(i for i, r in enumerate(GOLD["rows"]) if i and any(q["state"] == "absent" for q in r["points"])); name = GOLD["rows"][at]["tp_name"]
+            pg.locator(".flx-res [data-dig=rows] tbody tr").nth(at).locator("button").click()
+            assert pg.evaluate(PRESSED) == [name], pg.evaluate(PRESSED)
             pts = pg.locator(".flx-res [data-dig=points]")
-            assert pts.locator("caption").inner_text() == f"Points of {GOLD['rows'][1]['tp_name']}: 5"
+            assert pts.locator("caption").inner_text() == f"Points of {name}: 5"
             assert pts.locator("tbody tr[data-shape=missed]").count() == 0
             assert "not checked" in pts.locator("tbody tr[data-state=absent]").first.inner_text()
         step("another row's button shows its points; a cell the checks did not reach says so", other_row)
