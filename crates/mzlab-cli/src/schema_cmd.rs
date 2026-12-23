@@ -209,6 +209,7 @@ embed!(
     "cmd-fuzzy-1.json",
     "selection-1.json",
     "spectrum-1.json",
+    "spectrum-ions-1.json",
     "spectrum-bins-1.json",
     "spectrum-compare-1.json",
     "spectrum-export-1.json",
