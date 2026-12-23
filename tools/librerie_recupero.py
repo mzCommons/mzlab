@@ -72,3 +72,10 @@ def collect(zpath: Path, work: Path) -> dict[str, tuple[Path, dict]]:
                 (pos if got[0] == "pos" else neg).write(got[1] if got[1].endswith("\n") else got[1] + "\n")
     text = f"{pack.ATTRIBUTION} {NOTE}"
     return {p: (files[p], {"source": "MassBank Europe (completed records)", "records": n, "attribution": text}) for p, n in counts.items() if n}
+
+
+def add(inputs: list, parts: list, completed: tuple[Path, dict] | None) -> None:
+    """Appends the completed records of a polarity, after the other sources: a repeat of another record then keeps the other one."""
+    if completed:
+        inputs.append((completed[0], None))
+        parts.append(completed[1])

@@ -38,6 +38,7 @@ from pathlib import Path
 
 import librerie_ei as ei
 import librerie_extra as extra
+import librerie_recupero as recovery
 import librerie_trasporto as wire
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -400,7 +401,6 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 print(f"::warning::spectral-library packages not built: the download failed ({e})")
                 return None
         stats = filter_zip(zip_path, work)
-        import librerie_recupero as recovery
         completed = recovery.collect(zip_path, work)
         builder = builder or default_builder()
         completer = completer or default_completer()
@@ -429,9 +429,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 if lib_id.endswith("-" + pol) and p and p["records"]:
                     inputs.append((extra_cache / p["file"], GNPS_TOP_PEAKS if src == "GNPS" else None))
                     parts.append({"source": src, "records": p["records"], "attribution": attribution})
-            if pol in completed:                                   # last: a repeat of another record then keeps the other one
-                inputs.append((completed[pol][0], None))
-                parts.append(completed[pol][1])
+            recovery.add(inputs, parts, completed.get(pol))
             if not inputs:
                 continue
             lib_id = f"mzlab-{pol}"
