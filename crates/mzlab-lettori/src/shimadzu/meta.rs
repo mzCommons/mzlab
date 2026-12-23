@@ -91,6 +91,36 @@ fn model_name(t: &str, prefix: &str) -> Option<String> {
     (r.len() >= 3).then(|| format!("{prefix}{r}"))
 }
 
+/// The model in a text of `GCMS Configuration`: `GCMS-TQ8040`, or `TQ-8050` where the name was written without its family.
+fn gc_model(t: &str) -> Option<String> {
+    let short = || {
+        let digits = t.strip_prefix("TQ-")?;
+        let four = digits.len() == 4 && digits.bytes().all(|c| c.is_ascii_digit());
+        four.then(|| format!("GCMS-TQ{digits}"))
+    };
+    model_name(t, "GCMS-").or_else(short)
+}
+
+/// What the firmware in `GCMS Raw Data/Status` says of an instrument the configuration does not name: `TQ8030` stands there for every triple quadrupole, `GCMS-QP2010` for every single one, newer models too.
+fn gc_family(firmware: &str) -> Option<&'static str> {
+    if firmware.starts_with("TQ8030") {
+        Some("Shimadzu GC-MS, triple quadrupole")
+    } else {
+        firmware
+            .starts_with("GCMS-QP2010")
+            .then_some("Shimadzu GC-MS, single quadrupole")
+    }
+}
+
+/// The PSI-MS term of a model: only for the names whose term was asked for, the others stay a text beside the parent term.
+fn model_term(model: Option<&str>) -> (String, String) {
+    let (accession, name) = match model {
+        Some("LCMS-IT-TOF") => ("MS:1000604", "LCMS-IT-TOF"),
+        other => ("MS:1000031", other.unwrap_or("Shimadzu")),
+    };
+    (accession.into(), name.into())
+}
+
 fn field(m: &mut Meta, origin: &str, k: &str, v: &str) {
     if v.is_empty() {
         return;
@@ -102,10 +132,13 @@ fn field(m: &mut Meta, origin: &str, k: &str, v: &str) {
 /// The metadata of `ole`.
 pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
     let mut m = Meta::default();
-    if fam == Fam::Gc {
-        gc(ole, &mut m);
-    } else {
-        lc(ole, &mut m);
+    match fam {
+        Fam::Gc => gc(ole, &mut m),
+        Fam::ItTof => {
+            properties(ole, prop::lcmssolution, &mut m);
+            m.model = Some("LCMS-IT-TOF".into());
+        }
+        _ => lc(ole, &mut m),
     }
     for g in [
         "GC-2010 Instrument Parameters",
@@ -141,17 +174,19 @@ pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
     m
 }
 
-fn gc(ole: &Ole, m: &mut Meta) {
+/// The binary `File Property`, whose fields `read` knows.
+fn properties(ole: &Ole, read: fn(&[u8]) -> Vec<(String, String)>, m: &mut Meta) {
     let o = "shimadzu:File Property";
     for (k, v) in ole
         .read("File Property")
-        .map(|b| prop::qgd(&b))
+        .map(|b| read(&b))
         .unwrap_or_default()
     {
         match k.as_str() {
             "softwareVersion" => m.software = Some(v.clone()),
             "generatedTime" => m.created = Some(v.clone()),
             "sampleName" => m.campione = Some(v.clone()),
+            "vial" => m.vial = Some(v.clone()),
             "sampleId" => m.id = Some(v.clone()),
             "operator" => m.operatore = Some(v.clone()),
             "methodFile" => m.method_file = Some(last_one(&v).to_string()),
@@ -159,6 +194,10 @@ fn gc(ole: &Ole, m: &mut Meta) {
         }
         field(m, o, &k, &v);
     }
+}
+
+fn gc(ole: &Ole, m: &mut Meta) {
+    properties(ole, prop::qgd, m);
     for s in ["System", "DetectorMS", "GC", "Available Modules"] {
         let n = format!("GCMS Configuration/{s}");
         for (i, t) in ole
@@ -169,7 +208,7 @@ fn gc(ole: &Ole, m: &mut Meta) {
             .enumerate()
         {
             if m.model.is_none() {
-                m.model = model_name(&t, "GCMS-");
+                m.model = gc_model(&t);
             }
             // an instrument serial is a string with digits and letters, no more than a name
             let series = t.len() >= 8 && t.chars().any(|c| c.is_ascii_digit());
@@ -177,19 +216,11 @@ fn gc(ole: &Ole, m: &mut Meta) {
             m.fields.push(if series { c.id() } else { c });
         }
     }
-    if m.model.is_none() {
-        let st = ole
-            .read("GCMS Raw Data/Status")
-            .map(|b| texts(&b))
-            .unwrap_or_default();
-        // the name is followed by the number of the instrument (GCMS-QP2010 + 1)
-        m.model = st.iter().find_map(|t| model_name(t, "GCMS-")).map(|n| {
-            if n.len() == 12 && n.ends_with(|c: char| c.is_ascii_digit()) {
-                n[..11].to_string()
-            } else {
-                n
-            }
-        });
+    let status = ole.read("GCMS Raw Data/Status").map(|b| texts(&b));
+    let known = |t: &String| gc_family(t).map(|f| (f, t.clone()));
+    if let Some((family, firmware)) = status.unwrap_or_default().iter().find_map(known) {
+        field(m, "shimadzu:GCMS Raw Data/Status", "firmware", &firmware);
+        m.model.get_or_insert_with(|| family.into());
     }
 }
 
@@ -391,10 +422,10 @@ pub(super) fn document(
 }
 
 fn software(fam: Fam) -> &'static str {
-    if fam == Fam::Gc {
-        "GCMSsolution"
-    } else {
-        "LabSolutions"
+    match fam {
+        Fam::Gc => "GCMSsolution",
+        Fam::ItTof => "LCMSsolution",
+        _ => "LabSolutions",
     }
 }
 
@@ -404,10 +435,7 @@ pub(super) fn header(id: (&str, u64, &str), fam: Fam, d: &Data, m: &Meta) -> Hea
     let mut h = Header {
         run: name.rsplit_once('.').map_or(name, |(s, _)| s).to_string(),
         software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
-        instrument: Some((
-            "MS:1000031".to_string(),
-            m.model.clone().unwrap_or_else(|| "Shimadzu".to_string()),
-        )),
+        instrument: Some(model_term(m.model.as_deref())),
         acquired: m.created.clone(),
         ..Header::default()
     };
@@ -418,9 +446,14 @@ pub(super) fn header(id: (&str, u64, &str), fam: Fam, d: &Data, m: &Meta) -> Hea
             "electron ionization".into(),
         ));
     }
+    let first = if fam == Fam::ItTof {
+        ("MS:1000264", "ion trap")
+    } else {
+        ("MS:1000081", "quadrupole")
+    };
     h.components
-        .push(("analyzer".into(), "MS:1000081".into(), "quadrupole".into()));
-    if fam == Fam::QTof {
+        .push(("analyzer".into(), first.0.into(), first.1.into()));
+    if matches!(fam, Fam::QTof | Fam::ItTof) {
         h.components.push((
             "analyzer".into(),
             "MS:1000084".into(),

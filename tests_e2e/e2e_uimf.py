@@ -1,4 +1,4 @@
-"""An ion-mobility run of PNNL, one `.uimf` file (a SQLite database with invented numbers, written here by Python's own SQLite), is dropped on the site: the module `uimf` alone is
+"""An ion-mobility run of PNNL, one `.uimf` file (a SQLite database with invented numbers, written here by Python's own SQLite), is dropped on the site: the module `bruker` alone is
 downloaded, converts it, and the trace has one point for each MS frame (lettori-famiglie.js; docs/agenti/uimf.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/uimf
 import os, shutil, sqlite3, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -56,11 +56,15 @@ try:
             tic = pg.evaluate("(async () => (await (await fetch('api/chrom?k=0&level=1')).json()))()")
             assert tic["y"] == [550, 950, 750] and [round(x, 3) for x in tic["rt"]] == [0.5, 1, 1.5], tic
         step("its trace adds the scans of each frame", opens)
+        def mobility():
+            m = pg.evaluate("(async () => { const r = await fetch('api/mobility?k=0&level=1'); return [r.status, await r.json()]; })()")
+            assert m[0] == 200 and m[1]["unit"] == "ms", m
+        step("its ion mobility is read from the file in place, in ms", mobility)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"uimf"}, fams
+            fams.discard("manifest"); assert fams == {"bruker"}, fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
-        step("only the module uimf was downloaded and no route missed", module)
+        step("only the module bruker was downloaded and no route missed", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

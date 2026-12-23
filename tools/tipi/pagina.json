@@ -177,6 +177,7 @@
     "../../mzlab/web/aggiorna-indietro.js",
     "../../mzlab/web/aggiorna-lavori.js",
     "../../mzlab/web/aggiorna-app.js",
+    "../../mzlab/web/aggiorna-auto.js",
     "../../mzlab/web/predefinito.js",
     "../../mzlab/web/predefinito-disegno.js",
     "../../mzlab/web/predefinito-dialogo.js",

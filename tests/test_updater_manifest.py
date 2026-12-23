@@ -15,7 +15,8 @@ def _dist(tmp: Path, which: list[str]) -> Path:
 
 def test_every_platform_points_at_its_release_file(tmp_path, capsys):
     v = "2.5.0"
-    names = [f"mzLab-{v}-Mac.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage", f"mzLab-{v}-Windows-ARM64.exe"]
+    names = [f"mzLab-{v}-Mac.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage", f"mzLab-{v}-Windows-ARM64.exe", f"mzLab-{v}-Linux.deb",
+             f"mzLab-{v}-Windows-portable.zip"]
     _dist(tmp_path, names)
     assert um.main(["--tag", "v2.5.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 0
     m = json.loads(capsys.readouterr().out)
@@ -25,7 +26,16 @@ def test_every_platform_points_at_its_release_file(tmp_path, capsys):
     assert m["platforms"]["windows-x86_64"]["url"] == base + names[1]
     assert m["platforms"]["linux-x86_64"]["signature"] == f"sig-of-{names[2]}"
     assert m["platforms"]["windows-aarch64"]["url"] == base + names[3]
-    assert sorted(m["platforms"]) == ["darwin-aarch64", "darwin-x86_64", "linux-x86_64", "windows-aarch64", "windows-x86_64"]
+    assert m["platforms"]["linux-x86_64-deb"] == {"url": base + names[4], "signature": f"sig-of-{names[4]}"}
+    assert m["platforms"]["windows-x86_64-portable"]["url"] == base + names[5]
+    assert sorted(m["platforms"]) == ["darwin-aarch64", "darwin-x86_64", "linux-x86_64", "linux-x86_64-deb", "windows-aarch64", "windows-x86_64", "windows-x86_64-portable"]
+
+
+def test_the_app_asks_for_the_names_of_the_manifest():
+    """A package with its own entry: the name built by the app must be a line of latest.json."""
+    rust = (Path(__file__).resolve().parents[1] / "crates/mzlab-desktop/src/selfupdate_place.rs").read_text(encoding="utf-8")
+    assert 'format!("linux-{arch}-deb")' in rust and 'format!("windows-{arch}-portable")' in rust
+    assert {"linux-x86_64-deb", "windows-x86_64-portable"} <= set(um.PLATFORMS)
 
 
 def test_no_signature_means_no_manifest(tmp_path):

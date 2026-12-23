@@ -129,13 +129,21 @@
             "object",
             "null"
           ],
-          "description": "The format version found, the one it was read as, and whether that one was checked against real files; null when the format has no version.",
+          "description": "The version of the format no real file verified yet, the one it was read as, and whether it was checked; null when the version is a known one or the format has none. `format` and `mark` are names of known-formats.json.",
           "required": [
+            "format",
+            "mark",
             "found",
             "read_as",
             "verified"
           ],
           "properties": {
+            "format": {
+              "type": "string"
+            },
+            "mark": {
+              "type": "string"
+            },
             "found": {
               "type": "string"
             },

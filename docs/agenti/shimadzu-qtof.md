@@ -1,7 +1,7 @@
 # Shimadzu Q-TOF `.lcd` (LCMS-9030, folder `qtof/` of the module `shimadzu`)
 
 Code: `crates/mzlab-lettori/src/shimadzu/qtof/`. It gives MS1 and dependent MS2 as profiles, or as centroids when the file has no profile. The container, the other families and the method fields are in `shimadzu.md`.
-A real file also has the empty `Mass Raw Data` and `TLM Raw Data` storages of every `.lcd`; it is told as Q-TOF when `QTFL RawData/Profile Data` or `Centroid Data` holds bytes. No LCMS-IT-TOF file has been tried.
+A real file also has the empty `Mass Raw Data` and `TLM Raw Data` storages of every `.lcd`; it is told as Q-TOF when `QTFL RawData/Profile Data` or `Centroid Data` holds bytes. The LCMS-IT-TOF has another layout: `shimadzu-ittof.md`.
 
 ## Layout and rules
 The layout comes from the Apache-2.0 crate `sage-plus-shimadzu` of rawbridge (`THIRD-PARTY-LICENSES.md`), read as a description and written anew. The parameter streams are protocol-buffer messages (`pb.rs`); m/z are stored x 1e9, times of flight x 1e12.

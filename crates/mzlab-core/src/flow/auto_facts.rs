@@ -59,6 +59,8 @@ fn facts_of_sample(
     let text = |k: &str| at(k).and_then(|v| v.str()).unwrap_or("").to_string();
     let acquisition = match text("mode").as_str() {
         "ms2" | "scan" => "epi".to_string(),
+        // a list of precursors beside the survey scans: the feature table of the survey, with the MS2 scans linked to their rows
+        "prm" if at("ms1").and_then(Value::f64).is_some_and(|n| n > 0.0) => "ms2-targeted".into(),
         other => other.to_string(),
     };
     let (mut polarity, mixed) = polarities(items);
