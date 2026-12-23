@@ -43,6 +43,16 @@ impl Function {
         self.scanning() && self.below & 0x80 != 0
     }
 
+    /// The sign of the ion mode, bits 5 to 9 of the first word: 1 EI-, 2/3 CI, 4/5 FAB, 6/7 thermospray (DART too), 8/9 electrospray, 10/11 atmospheric
+    /// pressure, 12/13 laser; the odd ones are negative. 0 is EI+ and also what an unset record holds, so it says nothing.
+    pub(super) fn polarity(&self) -> Option<i8> {
+        let mode = (u16::from_le_bytes([self.kind, self.below]) >> 5) & 0x1F;
+        match mode {
+            1..=13 if !self.optical() => Some(if mode.is_multiple_of(2) { 1 } else { -1 }),
+            _ => None,
+        }
+    }
+
     /// Acquisition range of a scanning function.
     pub(super) fn interval(&self) -> Option<(f64, f64)> {
         let (a, b) = (*self.q1.first()?, *self.q3.first()?);

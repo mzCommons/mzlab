@@ -100,6 +100,22 @@ try:
             d = run_doc(); d["steps"][0]["instance"] = "a_step_with_a_long_instance_name_of_forty"; pg.evaluate(R % json.dumps(d))
             assert pg.evaluate("(()=>{const s=document.querySelector('#rf-timing svg').getBoundingClientRect(),x=document.querySelector('#rf-timing .tx').getBoundingClientRect();return x.left>=s.left-1})()"); pg.evaluate(R % json.dumps(run_doc()))
         step("the longest step name fits beside its bar", names_fit)
+        def paper_fit():
+            # A4 with 10 mm of margin is 718 px wide: a long file name or parameter value goes to a new line, it does not push the last columns off the page
+            d = run_doc(); d["inputs"][0]["name"] = "a_long_file_name_with_no_space_" * 5 + ".mzML"; d["steps"][0]["params"].append({"name": "long_value", "value": "x" * 400, "state": "fixed"})
+            d["engine"]["modules"] = {"mzlab-cli": "ab" * 32}
+            size = pg.viewport_size; pg.set_viewport_size({"width": 718, "height": 1000}); pg.evaluate(R % json.dumps(d))
+            pg.emulate_media(media="print"); pg.evaluate("dispatchEvent(new Event('beforeprint'))")
+            wide = pg.evaluate("[...document.querySelectorAll('#rf-print table')].filter(t => t.getBoundingClientRect().right > innerWidth + 1).map(t => t.caption.textContent)")
+            text = pg.inner_text("#rf-print"); pg.evaluate("dispatchEvent(new Event('afterprint'))"); pg.emulate_media(media="screen"); pg.set_viewport_size(size); pg.evaluate(R % json.dumps(run_doc()))
+            assert not wide and "[object Object]" not in text and "abab" in text, (wide, text[:300])
+        step("long names stay inside a printed page and the modules of the engine are written out", paper_fit)
+        def forced():
+            # Windows contrast themes leave the colours of an SVG alone: the report gives it the colours of the system
+            pg.emulate_media(forced_colors="active", color_scheme="dark")
+            lum = pg.evaluate("[...document.querySelectorAll('.rf .tx')].map(e => getComputedStyle(e).fill.match(/\\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0))")
+            pg.emulate_media(forced_colors="none", color_scheme="light"); assert lum and min(lum) > 600, lum[:4]
+        step("a contrast theme with a black page writes the step names in white", forced)
         AXE = axe_path()
         def axe():
             pg.add_script_tag(path=AXE)

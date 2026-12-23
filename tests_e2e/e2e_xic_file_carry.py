@@ -1,5 +1,5 @@
 """A window integrated on an XIC follows the file chosen in the bar (‹ ›, the chooser): the next file gets the same minutes, measured on its own trace, and
-«Manual integrations» keeps one row per file (the file no longer shown keeps its row). Going back does not add a second window. One undo removes the carried one.
+«Integrations» keeps one row per file (the file no longer shown keeps its row). Going back does not add a second window. One undo removes the carried one.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/integra-base, mzlab/web/integrazioni-tracce, mzlab/web/lista-file, mzlab/web/grafici
 import sys, os
@@ -59,7 +59,7 @@ try:
             if SHOT:
                 pg.locator("#manint").scroll_into_view_if_needed()
                 pg.screenshot(path=os.path.join(SHOT, "xic-file-carry.png"), full_page=False)
-        step("«Manual integrations» has one row per file, the hidden file's row kept", table)
+        step("«Integrations» has one row per file, the hidden file's row kept", table)
         def back():
             pg.click("#fprev")
             pg.wait_for_function(f"E.cur === E.files[0].k && {XP}._a.sr[0].k === E.files[0].k && !{XP}._carry", timeout=30000)

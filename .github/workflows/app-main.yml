@@ -53,6 +53,7 @@ jobs:
     uses: ./.github/workflows/desktop.yml
     with:
       published: true
+      main_build: true
     secrets: inherit                  # the updater key, when the owner has set it (docs/agenti/rust-desktop-selfupdate.md)
 
   # The only job with write access: it runs on main or a version tag only, executes no binary of the build and uses the job's own GITHUB_TOKEN.
@@ -81,17 +82,24 @@ jobs:
           path: parts
       - name: Give the files their fixed names (tools/note_app_main.py is the one list), add the build asset and write SHA256SUMS
         run: |
-          mkdir out
+          mkdir out sigs
           python3 tools/note_app_main.py --names | while IFS='|' read -r art glob name; do
             # a single upload path is flat, two paths (Linux) keep their folders: search the whole artifact
             f=$(find parts/"$art" -type f -name "$glob" | sort | head -n 1)
             [ -n "$f" ] || { echo "::error::no $glob in the artifact $art"; exit 1; }
             cp "$f" "out/$name"
+            [ ! -f "$f.sig" ] || cp "$f.sig" "sigs/$name.sig"
           done
           # the commit of this build for the installed app's opt-in notice "a newer build exists" (crates/mzlab-desktop/src/release.rs)
           python3 tools/note_app_main.py --build-json --sha "$GITHUB_SHA" --commit-date "$(git show -s --format=%cs "$GITHUB_SHA")" \
             > "out/$(python3 tools/note_app_main.py --build-asset)"
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - name: The list that the app installs from (none without the updater key)
+        run: |
+          python3 tools/updater_manifest.py --build-of-main "$(python3 tools/note_app_main.py --build-version)" --repo "$GITHUB_REPOSITORY" --dist sigs > update.json || {
+            [ $? = 3 ] || exit 1
+            rm update.json
+          }
       - name: Notes (commit, dates, how to open an unsigned app)
         run: |
           python3 tools/note_app_main.py --repo "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" \
@@ -102,9 +110,13 @@ jobs:
           title="mzLab app built from main (NOT a release)"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --latest=false --title "$title" --notes-file NOTES.md
+      # The list of the app goes first and comes back last: in between its signatures would not match the files, and an app would call a good build a forged one
       - name: Upload the new files (the old ones of the same name are replaced), then remove any other asset, then write the notes
         run: |
+          list=$(python3 tools/note_app_main.py --update-asset)
+          gh release delete-asset "$TAG" "$list" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"
+          if [ -f update.json ]; then cp update.json "out/$list"; gh release upload "$TAG" "out/$list" --clobber --repo "$GITHUB_REPOSITORY"; fi
           keep=$(ls out)
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while read -r n; do
             echo "$keep" | grep -qxF "$n" || { echo "delete $n"; gh release delete-asset "$TAG" "$n" --yes --repo "$GITHUB_REPOSITORY"; }

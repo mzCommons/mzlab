@@ -19,6 +19,7 @@ In the settings (gear icon) there is **"Check for updates"**; the app also check
   - If the new version does not start, the previous one comes back by itself. Settings, the list of recent files and "Reopen last session" stay as they were.
   - The computer asks for your password when mzLab was installed from the `.deb` or is in a folder of the administrator. A Mac app opened inside its disk image installs the new version in the Applications folder: from then on open that one.
   - On battery saving (Light mode) nothing is downloaded until you click.
+  - **"Test builds"** in the settings (off at the start) also installs the builds made between two releases, up to three a day: the newest changes, less tested. The next release takes their place.
   - If the notice has only a download link (a program built by yourself, a disk locked against writing), it says why: install the new version from the Releases page by hand.
   - During lessons the [version freeze](teachers.md#version-freeze-during-lessons) applies.
 

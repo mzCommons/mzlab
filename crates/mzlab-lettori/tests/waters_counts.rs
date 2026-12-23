@@ -61,7 +61,11 @@ fn a_negative_function_says_so_and_the_targets_are_the_label_decimals() {
 
 #[test]
 fn an_unknown_polarity_adds_no_word() {
-    let mut l = open(folder_file());
+    let mut f = folder_file();
+    // function 2 with no ion mode in its record (0), and no text
+    let list = &mut f.iter_mut().find(|(n, _)| n == "_FUNCTNS.INF").unwrap().1;
+    list[416..418].copy_from_slice(&[0x09, 0x00]);
+    let mut l = open(f);
     let ids: Vec<String> = l
         .chromatograms(0)
         .unwrap()

@@ -372,7 +372,7 @@ pub fn table_text(files: &str, windows: &str, sums: bool) -> Result<String> {
 }
 
 /// `table_text` with the ion scale of `ions` (`manint_ions`: `{"samples":[{"scan_type"?, method values?, "traces"?}]}`): the columns `IONS_HEAD` are
-/// appended after every other column; the cps columns are the bytes of `table_text`. Lives in its own `.wasm` (`mzlab-manions-wasm`).
+/// appended after every other column; the cps columns are the bytes of `table_text`. In the site it is in the `.wasm` `raw` (`mzlab-raw-wasm`).
 pub fn table_text_ions(files: &str, windows: &str, sums: bool, ions: &str) -> Result<String> {
     table_with(files, windows, sums, &ions::Ions::parse(ions)?)
 }

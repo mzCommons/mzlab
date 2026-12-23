@@ -5,11 +5,14 @@
 // (docs/agenti/libraries.md). `make` takes the worker's own `root`, `probeOpfs` and `postMessage`.
 const PULIZIA = {
   make(/** @type {() => Promise<FileSystemDirectoryHandle>} */ root, /** @type {() => Promise<boolean>} */ probeOpfs, /** @type {(m: any) => void} */ postMessage) {
-  const isFull = (/** @type {any} */ e) => !!e && (e.name === "QuotaExceededError" || /storage full|QuotaExceeded/i.test(String(e && e.message || e)));
-  // the full-storage answer is the page's `error.quota` (room needed and left), never a raw exception
+  // the last form: the engine's `lib.err.io` when the write it asked for found no room (JsIo of mzlab-lib-wasm)
+  const isFull = (/** @type {any} */ e) => !!e && (e.name === "QuotaExceededError" || /storage full|QuotaExceeded|"detail":\s*"quota"/i.test(String(e && e.message || e)));
+  // the full-storage answer is the page's `error.quota` (room needed and left), never a raw exception; when the browser claims
+  // enough room (nearly full disk, or a fixed estimate) it is `error.quotaWrite`, as in archivio.js: "1 MB needed, 10240 MB left" explains nothing
   async function fullError(/** @type {number} */ need) {
     let free = 0; try { const s = await navigator.storage.estimate(); free = Math.max(0, (s.quota || 0) - (s.usage || 0)); } catch (e) { /* unknown: reported as 0 */ }
-    return Object.assign(new Error("storage full"), { key: "error.quota", params: { serve_mb: Math.ceil(need / 1048576), libero_mb: Math.floor(free / 1048576) } });
+    const serve_mb = Math.ceil(need / 1048576), libero_mb = Math.floor(free / 1048576), claims = free >= need;
+    return Object.assign(new Error("storage full"), { key: claims ? "error.quotaWrite" : "error.quota", params: claims ? { serve_mb, scritti_mb: 0, libero_mb } : { serve_mb, libero_mb } });
   }
   // the new bytes go to `<name>.new` first (handle closed in `finally`, a short write is storage full, the partial file removed); the old file is replaced only when they are all there
   const writeSmall = async (/** @type {string} */ name, /** @type {string | ArrayBuffer} */ data) => {

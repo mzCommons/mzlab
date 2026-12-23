@@ -32,6 +32,9 @@ def check(pg, touch):
     pg.keyboard.press("Enter")
     fields = pg.locator(".pnl.chrom .cpop input.mzf")
     fields.first.wait_for(state="visible")
+    # a file opens with an MS² shown: the panel is emptied by hand, as after a scan with nothing fragmented nearby
+    wait_for_js(pg, "E.panels.some(p => p.dda != null && p.sid != null)")
+    pg.evaluate("(() => { const s = E.panels.find(p => p.dda != null); Object.assign(s, { sid: null, auto: false, r0: null, r1: null }); draw(s); })()")
     for theme in ("light", "dark"):
         pg.evaluate(f"document.documentElement.dataset.theme = '{theme}'")
         wait_for_js(pg, "!document.getAnimations().some(a => a.playState === 'running')")      # the colours change in a short transition

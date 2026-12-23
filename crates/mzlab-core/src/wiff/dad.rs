@@ -2,20 +2,20 @@
 //! plus high-resolution TOF / SCIEX OS sample streams (`Wiff2SampleInfo`, `DDERealTimeData`, `TDCInfo`, `TDCStatistics`, `TOFCalibrationData`, `Itc`, and `.wiff.scan`
 //! `0xffffffff` TDC blocks). Spec: `docs/agenti/wiff-full-spec.md`.
 
-use super::{bad, span};
-use crate::error::Result;
+use super::span;
+pub use super::tof_tokens::{decode_old_tof_block, decode_tof_block};
 use crate::mzml::{ChromKind, Chromatogram};
 use crate::ole::Ole;
 
-fn u8_at(b: &[u8], at: usize) -> Option<u8> {
+pub(super) fn u8_at(b: &[u8], at: usize) -> Option<u8> {
     b.get(at).copied()
 }
 
-fn u16_at(b: &[u8], at: usize) -> Option<u16> {
+pub(super) fn u16_at(b: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?))
 }
 
-fn u32_at(b: &[u8], at: usize) -> Option<u32> {
+pub(super) fn u32_at(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
 }
 
@@ -391,11 +391,17 @@ pub struct TofSampleData {
     pub tdc_statistics_count: usize,
 }
 
+/// The tick of the first QSTAR files, which do not state it: the resolution of their time-to-digital converter.
+const OLD_TICK_NS: f64 = 0.625;
+
 impl TofSampleData {
     pub fn read(ole: &Ole, sample: u32) -> Option<TofSampleData> {
         let base = format!("SampleSubtree/Sample{sample}/");
-        let tdc = ole.read(&format!("{base}TDCInfo"))?;
-        let tdc_bin_time_ns = f64_at(&tdc, 32)?;
+        let tdc_bin_time_ns = match ole.read(&format!("{base}TDCInfo")) {
+            Some(tdc) => f64_at(&tdc, 32)?,
+            None if ole.long_heads() => OLD_TICK_NS,
+            None => return None,
+        };
         let cal = ole.read(&format!("{base}TOFCalibrationData"))?;
         let (initial_a, initial_t0, n_scans) = (
             f64_at(&cal, 32)?,
@@ -436,6 +442,18 @@ impl TofSampleData {
         })
     }
 
+    /// The `(a, t0)` that scan `scan_idx` is read with: its own row, or the calibration of the run when the stream keeps no row at all (QSTAR, which has
+    /// one calibration for the whole run). With rows, a scan that has none, or one that is not finite, gives `None`: never a guess.
+    pub fn calibration_of(&self, scan_idx: usize) -> Option<(f64, f64)> {
+        let (a, t0) = if self.scan_calibration.is_empty() {
+            (self.initial_a, self.initial_t0)
+        } else {
+            let &(a, t0, _) = self.scan_calibration.get(scan_idx)?;
+            (a, t0)
+        };
+        (a.is_finite() && t0.is_finite() && a > 0.0).then_some((a, t0))
+    }
+
     /// Converts a TDC tick index `bin` into $m/z$ using scan `scan_idx`'s `(a, t0)` calibration: $m/z = ((\text{bin} \times \Delta t_{\text{TDC}} - t_0) \times a)^2$; a bin before `t0` has no m/z (0.0).
     pub fn bin_to_mz(&self, scan_idx: usize, bin: u32) -> f64 {
         let (a, t0) = self
@@ -457,49 +475,6 @@ pub fn tof_bin_step(ole: &Ole, sample: u32, experiment: usize) -> Option<u32> {
     u32_at(&ole.read(&path)?, 56).filter(|&v| v > 0)
 }
 
-/// Decodes a `.wiff.scan` TOF `0xffffffff` TDC block (`size` bytes starting at `block`), returning `(tick, count)` pairs for the non-empty bins.
-/// Verifies the `0xffffffff` marker. A bin is `step` TDC ticks wide (`tof_bin_step`); the point `k` of the block (empty bins counted) sits at
-/// `first_bin + step * (k + 1)` ticks, the time ProteoWizard converts to m/z with `TofSampleData::bin_to_mz`.
-pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
-    if block.len() < 9 || block.get(..4) != Some(&[0xff; 4][..]) {
-        return Err(bad("not a TOF 0xffffffff block"));
-    }
-    let first = u32_at(block, 4).unwrap_or(0);
-    let tick = |k: u32| first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)));
-    let mut k = 0u32;
-    let mut pos = 9usize;
-    let mut pts = Vec::new();
-    while let Some(b) = u8_at(block, pos) {
-        let cut = || bad("truncated TOF token");
-        let (skip, count, len) = match b {
-            0xff => break,
-            0x81..=0xfb => (u32::from(b - 0x80), None, 1),
-            0xfc => (u32::from(u8_at(block, pos + 1).ok_or_else(cut)?), None, 2),
-            0xfd => (u32::from(u16_at(block, pos + 1).ok_or_else(cut)?), None, 3),
-            0xfe => (u32_at(block, pos + 1).ok_or_else(cut)?, None, 5),
-            0x01..=0x7b => (0, Some(u32::from(b)), 1),
-            0x7c => (
-                0,
-                Some(u32::from(u8_at(block, pos + 1).ok_or_else(cut)?)),
-                2,
-            ),
-            0x7d => (
-                0,
-                Some(u32::from(u16_at(block, pos + 1).ok_or_else(cut)?)),
-                3,
-            ),
-            0x7e => (0, Some(u32_at(block, pos + 1).ok_or_else(cut)?), 5),
-            _ => return Err(bad("invalid TOF TDC token")),
-        };
-        k = k.wrapping_add(skip);
-        if let Some(c) = count {
-            pts.push((tick(k), c));
-            k = k.wrapping_add(1);
-        }
-        pos += len;
-    }
-    Ok(pts)
-}
 #[cfg(test)]
 #[path = "dad_tests.rs"]
 mod tests;

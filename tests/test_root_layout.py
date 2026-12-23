@@ -124,6 +124,13 @@ def test_the_root_holds_only_listed_files_and_folders():
     assert not bad, "\n" + "\n".join(bad)
 
 
+def test_the_build_output_of_the_root_is_ignored_as_a_symlink_too():
+    """A session that puts the build output elsewhere leaves `target` in the root as a symlink. `target/` ignores a directory alone, so without this
+    a `git add -A` commits that symlink, and on a runner it is dangling: every cargo build of the branch dies on `target/`."""
+    assert subprocess.run(["git", "check-ignore", "-q", "target"], cwd=ROOT).returncode == 0, \
+        "the root entry `target` is not ignored: add `/target` to .gitignore, next to `target/`"
+
+
 def test_no_listed_root_entry_is_gone():
     stale = stale_entries(root_entries(tracked_paths()))
     assert not stale, f"{stale}: no longer in the root; delete the line from tests/test_root_layout.py (the list only shrinks)"

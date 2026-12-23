@@ -5,11 +5,14 @@ The one place that names the files, so the workflow and the notes cannot drift a
     python3 tools/note_app_main.py --repo mzCommons/mzlab --sha <40 hex> --commit-date 2026-11-26 --built 2026-11-26T10:00Z > NOTES.md
     python3 tools/note_app_main.py --names     # one "<artifact>|<glob>|<final name>" per line, for the workflow
     python3 tools/note_app_main.py --build-json --sha <40 hex> --commit-date 2026-11-26   # the tiny asset BUILD_ASSET (the app's opt-in build notice)
+    python3 tools/note_app_main.py --stamp       # numbers the build of the checked out commit in tauri.conf.json (desktop.yml), and prints the number
+    python3 tools/note_app_main.py --build-version             # the same number, only printed
     python3 tools/note_app_main.py --plan --event schedule --head <sha> --last <published sha|none>   # prints build=true|false
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import subprocess
@@ -28,6 +31,17 @@ FILES = [
     ("mzlab-desktop-Linux", "*.AppImage", "mzLab-latest-Linux.AppImage"),
     ("mzlab-desktop-Linux", "*.deb", "mzLab-latest-Linux.deb"),
 ]
+# Read only by the app that installs a build by itself (selfupdate_channel.rs), with UPDATE_ASSET as their list: not in the table of the notes
+UPDATE_FILES = [
+    ("mzlab-desktop-macOS", "*.app.tar.gz", "mzLab-latest-Mac.app.tar.gz"),
+    ("mzlab-desktop-Windows", "mzlab-portable.zip", "mzLab-latest-Windows-portable.zip"),
+]
+UPDATE_ASSET = "mzLab-latest-update.json"
+# key of tools/updater_manifest.py -> file of the pre-release
+UPDATE_NAMES = {
+    "mac_update": UPDATE_FILES[0][2], "windows": FILES[1][2], "windows_arm": FILES[2][2], "appimage": FILES[3][2], "deb": FILES[4][2], "windows_portable": UPDATE_FILES[1][2],
+}
+CONF = "crates/mzlab-desktop/tauri.conf.json"
 
 # Tiny asset with the commit of the build, read by the installed app's opt-in notice (crates/mzlab-desktop/src/release.rs, BUILD_API)
 BUILD_ASSET = "mzLab-latest-build.json"
@@ -69,6 +83,28 @@ def build_json(sha: str, commit_date: str) -> str:
     return json.dumps({"commit": sha, "date": commit_date}) + "\n"
 
 
+def build_version(code: str, commit_time: int) -> str:
+    """The number of a build of main: the patch after the version in the code, `-main.`, the time of the commit (UTC). So a build is newer than the release it
+    follows and than the builds before it, and older than the next release (crates/mzlab-desktop/src/selfupdate_channel.rs)."""
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", code)
+    if not m:
+        raise ValueError(f"not X.Y.Z: {code!r}")
+    at = datetime.datetime.fromtimestamp(commit_time, datetime.timezone.utc)
+    return f"{m[1]}.{m[2]}.{int(m[3]) + 1}-main.{at:%Y%m%d%H%M}"
+
+
+def numbered(root: Path = ROOT) -> tuple[str, str]:
+    """(text of tauri.conf.json with the number of this build, the number), for the commit checked out in `root`."""
+    text = (root / CONF).read_text(encoding="utf-8")
+    code = json.loads(text)["version"]
+    ct = subprocess.run(["git", "show", "-s", "--format=%ct", "HEAD"], capture_output=True, text=True, check=True, cwd=root).stdout
+    v = build_version(code, int(ct))
+    out = text.replace(f'"version": "{code}"', f'"version": "{v}"', 1)
+    if json.loads(out)["version"] != v:
+        raise ValueError(f"{CONF}: the version is not where it was")
+    return out, v
+
+
 def steps() -> str:
     """The sections of DOWNLOAD.md from "Check the download" up to "Source and license" (the notes have their own file table)."""
     t = (ROOT / "DOWNLOAD.md").read_text(encoding="utf-8")
@@ -103,6 +139,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--names", action="store_true")
     p.add_argument("--build-asset", action="store_true", help="print the fixed name of the build asset")
     p.add_argument("--build-json", action="store_true", help="print the build asset for --sha and --commit-date")
+    p.add_argument("--build-version", action="store_true", help="print the number of the build of the checked out commit")
+    p.add_argument("--stamp", action="store_true", help="write that number in tauri.conf.json as well")
+    p.add_argument("--update-asset", action="store_true", help="print the fixed name of the list that the app installs from")
     p.add_argument("--plan", action="store_true", help="print build=true|false for --event, --head and --last (stdout), the reason on stderr")
     p.add_argument("--event")
     p.add_argument("--head")
@@ -113,7 +152,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--built", default="unknown")
     a = p.parse_args(argv)
     if a.names:
-        print("\n".join("|".join(f) for f in FILES))
+        print("\n".join("|".join(f) for f in FILES + UPDATE_FILES))
+        return 0
+    if a.build_version or a.stamp:
+        text, version = numbered()
+        if a.stamp:
+            (ROOT / CONF).write_text(text, encoding="utf-8")
+        print(version)
+        return 0
+    if a.update_asset:
+        print(UPDATE_ASSET)
         return 0
     if a.plan:
         if not (a.event and a.head and re.fullmatch(r"[0-9a-f]{40}", a.head)):

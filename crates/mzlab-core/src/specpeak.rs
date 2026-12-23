@@ -115,7 +115,7 @@ fn rd(v: f64) -> f64 {
 impl<R: ReadAt> Routes<R> {
     /// The chromatogram of the product-ion (or survey) scans of a level: time and summed intensity of each scan, for the precursor when the level has one.
     fn level_trace(&mut self, level: u8, precursor: Option<f64>) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.trace_section(level, self.pol) else {
+        let Some(si) = self.idx.trace_cycles(level, self.pol) else {
             return Ok((Vec::new(), Vec::new()));
         };
         let want = if level > 1 { precursor } else { None };
@@ -146,9 +146,10 @@ impl<R: ReadAt> Routes<R> {
             return Ok((Vec::new(), Vec::new(), 0));
         };
         let want = if level > 1 { precursor } else { None };
+        let joins = self.idx.trace_joins(level, self.pol);
         let (ar, scans) = self.idx.arrays_scans(si)?;
         let mut ok = vec![false; ar.rt.len()];
-        let mut n = 0;
+        let (mut n, mut last) = (0, None);
         for (j, hit) in ok.iter_mut().enumerate() {
             let s = &scans[ar.scan_ids[j] as usize];
             if ar.rt[j] >= lo
@@ -156,7 +157,10 @@ impl<R: ReadAt> Routes<R> {
                 && want.is_none_or(|p| (s.prec(-1.0) - p).abs() <= 0.6)
             {
                 *hit = true;
-                n += 1;
+                // the scans of one cycle of voltages are one point of the trace
+                let at = joins.as_ref().map(|c| c.0[j]);
+                n += usize::from(at.is_none() || at != last);
+                last = at;
             }
         }
         if n == 0 {

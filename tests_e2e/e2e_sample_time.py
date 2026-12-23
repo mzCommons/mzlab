@@ -94,7 +94,7 @@ try:
             drawer(pg, "stat"); wait_for_js(pg, "[...document.querySelectorAll('#cmp-tab input[data-m=time]')].some(i => i.offsetWidth > 0)", 8000)
             pg.locator("#cmp-tab input[data-m=time][data-f='H20 demi.mzML']").fill("30"); pg.keyboard.press("Tab")
             wait_for_js(pg, "[...document.querySelectorAll('#manint tbody tr[data-org=manual]')].some(r => r.children[1].textContent === 'H20 demi' && r.children[2].textContent === '30min')", 30000)
-        step("the Manual-integrations table shows the time of each sample, in minutes in the CSV, and follows an edit of the sample table", manint)
+        step("the Integrations table shows the time of each sample, in minutes in the CSV, and follows an edit of the sample table", manint)
         def views():
             # the Files panel, the sample table and the loading table are painted from the same state: every edit shows in all of them at once
             pg.evaluate("document.activeElement && document.activeElement.blur()")
