@@ -7,6 +7,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- MCP server: a folder argument that holds a link to a place outside `--root` is refused, and the answer names the link. Before, `file convert`, `llm inspect` and `flow batch` on that folder read the linked files.
+- A text of thousands of letters or open parentheses in the formula and m/z reader (site, app, `ion read`) gets an answer. It stopped the program, and with it the MCP server.
+- CLI: Tab completes the options of every command in bash, zsh and fish, and the zsh script works from the first Tab. Links between folders that go round no longer make `file convert` and `quant targets` read the same files many times. `--` ends the options. `file pack` with nothing to pack, `file list` on a folder it cannot read and an output on a full disk are errors with their own exit code.
 - Agilent 6560 ion-mobility runs reduced with the PNNL PreProcessor now open. They were refused as cut short.
 - **Feature tables of unit-resolution full scans** (Flow, the table under the 2D map, `features`) no longer fill with noise. The preset for triple quadrupoles used a fixed threshold in place of the one measured on each file, and the S/N let single spikes through. A row must now also stand 5 sigmas above the background beside it without its highest scan (`min_sigma` of `features.detect`, 0 = off). On the demo series the rows go from 10057 to 345. Very weak peaks can leave the table: a lower `floor` and `min_height` bring them back.
 - Alignment per family (`features.align`, the default of Flow): an ion that only elutes with another one now keeps its own row and its own areas when some files show one without the other, or when fewer than half of the files that hold both link them. A transformation product under a constant contaminant is found again. Adducts and dimers that a file proves are joined as before.

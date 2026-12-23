@@ -30,6 +30,21 @@ impl Read for Stdin {
     }
 }
 
+/// `args` without the `--` that ends the options in a shell script (`file info -- "$f"`): a file after it whose name starts with `-` gets `./` in
+/// front, so every command takes it for a file.
+pub(crate) fn after_dashes(args: &[String]) -> Vec<String> {
+    let Some(at) = args.iter().position(|a| a == "--") else {
+        return args.to_vec();
+    };
+    let file = |a: &String| a.starts_with('-') && std::path::Path::new(a).exists();
+    let tail = args[at + 1..].iter();
+    args[..at]
+        .iter()
+        .cloned()
+        .chain(tail.map(|a| if file(a) { format!("./{a}") } else { a.clone() }))
+        .collect()
+}
+
 /// `args` unchanged when none is an unknown option (a bare `-` is stdin and stays); otherwise `err.cli.usage` naming the first.
 pub(crate) fn no_options(args: &[String]) -> Result<(), Error> {
     match args.iter().find(|a| a.len() > 1 && a.starts_with('-')) {
@@ -62,7 +77,21 @@ pub(crate) fn names(src: &str) -> Result<Vec<String>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::no_options;
+    use super::{after_dashes, no_options};
+
+    #[test]
+    fn two_dashes_end_the_options() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(after_dashes(&v(&["a", "--b"])), v(&["a", "--b"]));
+        assert_eq!(
+            after_dashes(&v(&["a", "--b", "--", "c"])),
+            v(&["a", "--b", "c"])
+        );
+        // no such file: the word stays, so the error names what was typed
+        assert_eq!(after_dashes(&v(&["a", "--", "--x"])), v(&["a", "--x"]));
+        let o = crate::execute(&v(&["file", "info", "--", "none.mzML"]));
+        assert_eq!(o.code, 4, "{}", o.stderr);
+    }
 
     #[test]
     fn options_are_rejected_and_stdin_is_not() {

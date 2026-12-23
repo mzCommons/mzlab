@@ -6,6 +6,9 @@ use super::Fail;
 /// Stands for `Ans` once the text is tokenised (a typed `A` stays a letter).
 const ANS: char = '\u{E000}';
 
+/// Parentheses and signs that may stand inside each other: each one is a call, and a long row of `(` would fill the stack.
+const MAX_DEPTH: usize = 200;
+
 /// The characters an expression may hold (the `calcIsExpr` set, `Ans` aside).
 fn is_op(c: char) -> bool {
     matches!(
@@ -49,6 +52,7 @@ struct P<'a> {
     ans: f64,
     len: usize,
     used: bool,
+    depth: usize,
 }
 
 impl P<'_> {
@@ -82,6 +86,16 @@ impl P<'_> {
         Ok(s.parse().unwrap_or(f64::NAN))
     }
     fn factor(&mut self) -> Result<f64, Fail> {
+        if self.depth >= MAX_DEPTH {
+            return Err(self.here("err.read.exprSign"));
+        }
+        self.depth += 1;
+        let v = self.signed();
+        self.depth -= 1;
+        v
+    }
+    /// A factor with its signs, a group in parentheses, `Ans` or a number.
+    fn signed(&mut self) -> Result<f64, Fail> {
         match self.peek() {
             Some('-' | '−' | '–' | '—') => {
                 self.i += 1;
@@ -168,6 +182,7 @@ pub(super) fn eval(text: &str, ans: f64) -> Result<(f64, bool), Fail> {
         ans,
         len: text.chars().count(),
         used: false,
+        depth: 0,
     };
     let v = p.expr()?;
     if p.i < t.len() {
