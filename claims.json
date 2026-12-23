@@ -14,6 +14,27 @@
     ],
     "seen": 1798046534
   },
+  "CACHE-GZ-LIMITS": {
+    "branch": "claude/cache-paths-gz",
+    "created": 1798047257,
+    "expires": 1798058057,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/archive_vendor.rs",
+      "crates/mzlab-cli/src/fence_tests.rs",
+      "crates/mzlab-cli/src/flow_cache.rs",
+      "crates/mzlab-core/src/gunzip.rs",
+      "crates/mzlab-core/src/gunzip_tests.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz_spill.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz_spill_tests.rs",
+      "crates/mzlab-lettori/src/open/mzml_wrapped.rs",
+      "docs/agenti/readers-open.md",
+      "mzlab/web/pannelli.js"
+    ],
+    "seen": 1798047257
+  },
   "FLOW-ALIGN-SWITCHES": {
     "branch": "claude/flow-align-switches-1798039608",
     "checkout": "2669284a5de441ac8d73e82206caf2ee",
