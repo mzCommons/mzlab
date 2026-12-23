@@ -49,7 +49,7 @@ try:
             assert q.locator("#nav button.on").get_attribute("data-v") == "flow"
             q.wait_for_function("window.qqReady===true", timeout=60000)
             assert q.title().startswith("Flow") and q.url.endswith("#/flow"), (q.title(), q.url)
-            assert q.is_visible("#flow-page h1") and q.is_hidden("#v-data") and q.is_hidden("#v-draw")
+            assert q.is_visible("#flow-page h1") and q.is_hidden("#v-workspace") and q.is_hidden("#v-draw")
             assert q.evaluate("history.length") == 2, "the address itself adds no step to the history (about:blank, #/flow)"
             shut(c, q)
         step("cold #/flow: Flow page, title, no extra history entry", flow_view)
