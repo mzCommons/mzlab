@@ -45,7 +45,7 @@ def test_measures_known_values(app):
     r = app.qaqc_ion([0, 1, 2, 3, 4], ROLES, MZ, RT, 1.0, 10, "ppm", ratio=True, thr=3)
     rows = r["rows"]
     assert rows[0] is None                                           # the blank has no standard
-    area = AMPS[1] * SIG * math.sqrt(2 * math.pi)
+    area = AMPS[1] * SIG * math.sqrt(2 * math.pi) * 60              # counts x s
     assert rows[1]["area"] == pytest.approx(area, rel=0.02)
     assert rows[2]["rt"] - rows[2]["drt"] == pytest.approx(RT)
     assert r["rt_drift_per_file"] == pytest.approx(STEP, abs=0.005)  # known drift
