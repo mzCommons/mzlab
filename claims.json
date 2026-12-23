@@ -70,6 +70,7 @@
   },
   "FLOW-LATER": {
     "branch": "claude/flow-mztab-names-179799799027623",
+    "checkout": "e78192880f1f40e7a799f6b159d889fd",
     "created": 1798003163,
     "expires": 1798046363,
     "lease": 43200,
