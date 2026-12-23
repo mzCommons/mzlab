@@ -65,6 +65,10 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     nat, wasm = outs["nat"][1], outs["wasm"][1]
     for f in sorted(p.name for p in nat.iterdir()):
         assert (nat / f).read_bytes() == (wasm / f).read_bytes(), f
+    if spec == "-":  # `table spectra` of the CLI writes the two MS2 files the site and the app give for the whole table
+        for name, kind in (("ms2.mgf", "mgf"), ("sirius.ms", "sirius")):
+            made = subprocess.run(cli_argv("table", "spectra", str(table), "--index", str(Path(idx[0]).parent), "--samples", str(root / "samples.json"), "--format", kind), cwd=ROOT, capture_output=True)
+            assert made.returncode == 0 and made.stdout == (nat / name).read_bytes(), (kind, made.stderr[-600:])
     full = (nat / "full.csv").read_text().splitlines()
     assert full[0].startswith("id,mz,rt,") and len(full) > 10
     assert (nat / "quant.csv").read_text().splitlines()[0].startswith("row ID,row m/z,row retention time")

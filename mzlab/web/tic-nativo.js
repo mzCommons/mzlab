@@ -20,17 +20,39 @@ function line() {
   };
 }
 
+/** the time of the first highest point of a TIC: the page asks its scan first (tic-provvisorio.js apex) */
+function top(/** @type {{ rt: ArrayLike<number>, tic: ArrayLike<number> }} */ t) { let b = 0; for (let i = 1; i < t.tic.length; i++) if (t.tic[i] > t.tic[b]) b = i; return t.rt[b]; }
+
 /** @param {() => { build: (job: any) => Promise<any>, cancel: (name: string) => void }} pool @param {(m: any) => void} post */
 export function createTicNativo(pool, post) {
   const xic = createXicNativo(pool);      // an XIC asked while the sample loads is read from the same dropped files (xic-nativo.js)
-  /** @type {Map<string, { id: number, p: any, tic: any, nat: any, done?: Promise<void>, apex?: { rt: number, buf: ArrayBuffer }, ask?: (q: Ask) => Promise<ArrayBuffer | null> }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read, the scan at its apex read with it, the worker that keeps its file open */
+  /** @type {Map<string, { id: number, p: any, tic: any, nat: any, on: boolean, done?: Promise<void>, apex?: { rt: number, buf: ArrayBuffer }, ask?: (q: Ask) => Promise<ArrayBuffer | null> }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read, the scan at its apex read with it, the worker that keeps its file open and whether it was started (`on`) */
   const by = new Map();
+  /** a sample whose scans come from a worker (`msg`) beside its builder, started at the first one asked */
+  const later = (/** @type {string} */ name, /** @type {any} */ msg, /** @type {Transferable[]} */ give) => {
+    const e = { id: 0, p: {}, tic: /** @type {any} */ (null), nat: null, on: false, ask: (/** @type {Ask} */ q) => {
+      const l = line(); e.ask = l.ask; e.on = true;
+      pool().build({ name: WARM + name, msg: { ...msg, port: l.port }, transfer: [l.port, ...give], side: true }).catch(() => {}).finally(l.end);
+      return l.ask(q);
+    } };
+    by.set(name, e);
+    return e;
+  };
   return {
-    /** starts the read for the lr_put `m` of a sample of a .raw (nothing for the other makers: their open reads more than the scan index) */
+    /** starts the read for the lr_put `m` of a sample of a .raw. The other makers: their TIC comes from the builder with the scan at its apex, only another scan asked opens them here */
     start(/** @type {any} */ m) {
       const nat = m.nat; xic.start(m);
-      if (!nat || !nat.members.some((/** @type {{ name: string }} */ x) => /\.raw$/i.test(x.name))) return;
-      const e = { id: m.id, p: { frac: 0, phase: "read" }, tic: null, nat };
+      if (!nat) return;
+      const names = nat.members.map((/** @type {{ name: string }} */ x) => x.name), files = nat.members.map((/** @type {{ blob: Blob }} */ x) => x.blob), centroid = !!nat.centroid;
+      if (!names.some((/** @type {string} */ x) => /\.raw$/i.test(x))) {
+        const o = later(m.name, { op: "scans", names, files, c: nat.c, centroid }, []), open = o.ask;
+        o.ask = q => {
+          const t = o.tic;
+          return q.parent != null || !t || q.rt === top(t) ? Promise.resolve(null) : open(q);      // an MS2, or the scan the builder is about to send: not worth a second reader
+        };
+        return;
+      }
+      const e = { id: m.id, p: { frac: 0, phase: "read" }, tic: null, nat, on: true };
       by.set(m.name, e);
       const show = (/** @type {any} */ t) => {
         if (by.get(m.name) !== e || e.tic || !t || t.rt.length < 2) return;      // loaded again, cancelled, shown already, or not read: the real TIC comes with the index
@@ -44,25 +66,20 @@ export function createTicNativo(pool, post) {
       const end = () => { l.end(); seen(); };
       e.ask = l.ask;
       // the page asks first the scan at the time of the TIC's first highest point (tic-provvisorio.js apex): kept, it answers at once
-      const apex = (/** @type {any} */ tic, /** @type {ArrayBuffer | null} */ scan) => { if (scan && tic && by.get(m.name) === e) { let b = 0; for (let i = 1; i < tic.tic.length; i++) if (tic.tic[i] > tic.tic[b]) b = i; e.apex = { rt: tic.rt[b], buf: scan }; } seen(); };
+      const apex = (/** @type {any} */ tic, /** @type {ArrayBuffer | null} */ scan) => { if (scan && tic && by.get(m.name) === e) e.apex = { rt: top(tic), buf: scan }; seen(); };
       e.done = new Promise(r => { seen = r; });
-      const msg = { op: "warm", port: l.port, names: nat.members.map((/** @type {{ name: string }} */ x) => x.name), files: nat.members.map((/** @type {{ blob: Blob }} */ x) => x.blob), c: nat.c, centroid: !!nat.centroid };
+      const msg = { op: "warm", port: l.port, names, files, c: nat.c, centroid };
       pool().build({ name: WARM + m.name, msg, transfer: [l.port], onProgress: (/** @type {any} */ p) => { show(p.tic); if ("apex" in p) apex(e.tic, p.apex); } }).then(r => {
         if (r.ok && r.stats) { const { scan, ...tic } = r.stats; show(tic); apex(tic, scan); }
       }).catch(() => {}).finally(end);                                                     // a failed read shows nothing early: the real TIC comes with the index
     },
     /** the scan table `rows` of the mzML `blob` that the pool indexes now: the scans under its TIC are read with it; the worker starts at the first one asked */
     table(/** @type {string} */ name, /** @type {Blob} */ blob, /** @type {ArrayBuffer} */ rows) {
-      const e = { id: 0, p: {}, tic: null, nat: null, ask: (/** @type {Ask} */ q) => {
-        const l = line(); e.ask = l.ask;
-        pool().build({ name: WARM + name, msg: { op: "table", port: l.port, blob, rows }, transfer: [l.port, rows], side: true }).catch(() => {}).finally(l.end);
-        return l.ask(q);
-      } };
-      by.set(name, e);
+      later(name, { op: "table", blob, rows }, [rows]);
     },
     /** the progress `p` of the rpc `id` that loads `name` now: a TIC read later goes with it */
-    tell(/** @type {string} */ name, /** @type {number} */ id, /** @type {any} */ p) { const e = by.get(name); if (e) { e.id = id; e.p = p; } },
-    drop: (/** @type {string} */ name) => { const e = by.get(name); by.delete(name); xic.drop(name); if (e) pool().cancel(WARM + name); },
+    tell(/** @type {string} */ name, /** @type {number} */ id, /** @type {any} */ p) { const e = by.get(name); if (e) { e.id = id; e.p = p; if (!e.nat && p.early_tic) e.tic = p.early_tic; } },
+    drop: (/** @type {string} */ name) => { const e = by.get(name); by.delete(name); xic.drop(name); if (e?.on) pool().cancel(WARM + name); },
     xic: xic.ask,
     /** one scan of the sample being loaded, read from the dropped files before the index (`early_scan/1` bytes; null once the sample is loaded, or when it cannot be read) */
     async scan(/** @type {string} */ name, /** @type {Ask} */ q) {
