@@ -11,7 +11,9 @@
   // set by a reset (reset.js): this page follows a wipe, so a guard left in sessionStorage by the page before it must not count (read now, the engine start removes it from the address)
   const RESET_NONCE = new URLSearchParams(location.search).get("ripn") || "";
   const modern = !!(window.Worker && window.WebAssembly && window.indexedDB && window.Promise && window.Response && navigator.storage && navigator.storage.getDirectory);
-  try { if ("serviceWorker" in navigator && !window.QQ_RESETTING) navigator.serviceWorker.register(new URL("../sw.js", SRC)).then(isolateOnce).catch(() => {}); } catch (_) { /* offline copy is optional */ }
+  // the app is already on the disk and has no service worker (desktop-shim.js unregisters one an older version left): its Windows window serves the page on
+  // http://mzlab.localhost/, a trustworthy origin, so without this the registration would succeed there and cache the program a second time (#7648)
+  try { if ("serviceWorker" in navigator && !window.QQ_RESETTING && !window.MZLAB_DESKTOP) navigator.serviceWorker.register(new URL("../sw.js", SRC)).then(isolateOnce).catch(() => {}); } catch (_) { /* offline copy is optional */ }
   // ?nav=cache (sw.js): a newer version is complete in its cache and comes with the next load; the line that says so is lazy (sw-avviso.js)
   try { navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.op === "sw-nuova") import(new URL("sw-avviso.js", SRC).href).then(m => m.mostra()); }); } catch (_) { /* no worker */ }
   // the first visit starts not isolated (everything works as before); once the service worker (which adds COOP/COEP) is active the page reloads ONCE,
