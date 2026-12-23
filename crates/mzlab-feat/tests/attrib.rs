@@ -498,3 +498,50 @@ fn a_table_of_the_other_polarity_is_not_put_on_the_rows() {
     assert_eq!(rep.get("mismatch").unwrap().f64(), Some(1.0));
     assert_eq!(rep.get("mismatch_ids").unwrap().arr()[0].f64(), Some(1.0));
 }
+
+/// `"order":"evidence"`: a row seen in two files goes before a higher row seen in one, in all the views; ids and keys stay with their row.
+#[test]
+fn the_rows_come_with_the_best_evidence_first_when_asked() {
+    let mut t = table(&[
+        (
+            200.1,
+            5.0,
+            vec![(CELL_DETECTED, 9e6, 5.0), (CELL_ABSENT, 0.0, f32::NAN)],
+        ),
+        (
+            300.2,
+            6.0,
+            vec![(CELL_DETECTED, 1e6, 6.0), (CELL_DETECTED, 1e6, 6.0)],
+        ),
+        (
+            400.3,
+            7.0,
+            vec![(CELL_DETECTED, 2e6, 7.0), (CELL_DETECTED, 2e6, 7.0)],
+        ),
+    ]);
+    t.height = vec![9e5, 0.0, 1e4, 1e4, 1e4, 2e4];
+    let ids = |v: &Value, k: &str| -> Vec<f64> {
+        let rows = v.get(k).unwrap().arr().iter();
+        rows.map(|r| r.get("id").and_then(Value::f64).unwrap())
+            .collect()
+    };
+    let (plain, best) = (
+        doc(&t, &FILES, "{}"),
+        doc(&t, &FILES, r#"{"order":"evidence"}"#),
+    );
+    for view in ["rows", "measures", "evidence"] {
+        assert_eq!(ids(&plain, view), [1.0, 2.0, 3.0], "{view}");
+        assert_eq!(ids(&best, view), [3.0, 2.0, 1.0], "{view}");
+    }
+    let at = best.get("order").unwrap().arr().iter();
+    assert_eq!(
+        at.filter_map(Value::f64).collect::<Vec<_>>(),
+        [2.0, 1.0, 0.0]
+    );
+    assert!(plain.get("order").is_none());
+    let uid = |v: &Value, i: usize| v.get("rows").unwrap().arr()[i].get("row_uid").cloned();
+    assert_eq!(uid(&plain, 2), uid(&best, 0));
+    let table = doc(&t, &FILES, r#"{"order":"table"}"#);
+    assert_eq!(ids(&table, "rows"), ids(&plain, "rows"));
+    assert!(attrib::route(&t, &samples(&FILES), r#"{"order":"mz"}"#).is_err());
+}
