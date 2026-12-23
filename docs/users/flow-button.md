@@ -8,7 +8,9 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 2. Keep Automatic or choose a preset. Check the groups, roles and excluded files.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
    An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
-4. To supply a local library, open **Identify** and select an MSP or MGF file. A plan can omit the match step for incompatible data.
+4. Open **Identify** to choose the libraries. **Installed libraries** lists the ones on your computer that fit the ion mode of the files, with their size. All of them are searched: clear a box to leave one out.
+   **Download libraries…** opens the Libraries window, which shows the size of each download. A new library appears in the list when it is ready.
+   To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
    To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
    Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
 5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.
@@ -20,6 +22,18 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    After a search for products the table has a TP column: the molecule, its products, signals also in the controls and signals not explained. The TP filter shows the products only.
    **With a name** shows only the signals that Flow could name.
    Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
+
+## The signal behind a row
+
+Open a row to see what its numbers and its name rest on.
+
+- **XIC** draws the signal in every file on one scale. The shaded band is the integrated peak and the dashed line its apex. Blanks are dashed and grey, so you can compare them with the samples.
+- **MS2** is the spectrum that Flow searched in the library. A row without one says so.
+- **MS2 against the library** replaces it when the run had a library: your spectrum above, the library spectrum below, the shared peaks in colour. Choose another candidate to see how well it fits.
+
+The drawings come from the indexes of your files. If they are missing, the row names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
+
+Before you start, each file says whether it has MS2 spectra. A library search needs them.
 
 ## Every step and setting
 

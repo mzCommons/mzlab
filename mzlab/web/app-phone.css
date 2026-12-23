@@ -132,6 +132,8 @@ html:not(.flow-canvas) #flow-back{display:none}
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-review .num{text-align:right}
 #flow-review td small{display:block;margin-inline-start:.25rem}
+#flow-review .flow-traces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.5rem 1rem;align-items:start}
+#flow-review .flow-mirror{display:block;width:100%;height:240px}
 /* words and numbers stay whole: the table scrolls in its box when they do not fit; the evidence of a row keeps the width of the screen */
 #flow-review .flow-table{overflow-x:auto}
 #flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}

@@ -15,15 +15,18 @@
     const path = link && g.run + "/" + link.id + ".mzfeat", pool = await F.runners.web.kit.getPool();
     return path && await pool.fs.exists(DIR + path) ? path : g.table.file;
   }
-  /** One request to the table engine (`table_attrib`). @param {any} F @param {Uint8Array} data @param {string} samples @param {any} request */
-  async function engine(F, data, samples, request) {
+  /** The table engine on the bytes of one table. @param {any} F @param {Uint8Array} data @param {string} samples */
+  async function engine(F, data, samples) {
     const ctx = await F.tpCtx("feat-worker.js");
     const url = (/** @type {string} */ name) => new URL("wasm-feat/" + name, ctx.base).href;
     const { table } = await (await fetch(url("manifest.json"))).json();
     const mod = await import(/* webpackIgnore: true */ url(table.js));
     await mod.default({ module_or_path: url(table.wasm) });
     const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
-    return mod.table_attrib(read, data.length, samples, JSON.stringify(request));
+    return {
+      attrib: (/** @type {any} */ request) => mod.table_attrib(read, data.length, samples, JSON.stringify(request)),
+      row: (/** @type {number} */ id) => JSON.parse(mod.table_row(read, data.length, samples, id, "")),
+    };
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
   /** @param {any[]} files */
@@ -97,8 +100,9 @@
     cell.append(box);
     return box;
   }
-  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row */
-  function table(host, doc, annot, digits, other) {
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
+   * @param {(cell: HTMLElement, row: any, rivals: any[]) => void} evidence draws the signal and the spectrum of an open row */
+  function table(host, doc, annot, digits, other, evidence) {
     const byId = new Map();
     for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
     if (annot) for (const row of JSON.parse(annot).rows || []) {
@@ -144,6 +148,7 @@
             if (decision) cell.append(node("p", [I18N.t("flow.start.decision") + decision.decided, decision.reason, decision.date].filter(Boolean).join(" · ")));
             detail(cell, r, status, info?.rivals || []);
             if (said) U.programs.detail(cell, said);
+            evidence(cell, r, info?.rivals || []);
             measured(cell, r, doc.files, measures.get(r.id));
           });
           show.setAttribute("aria-expanded", "false");
@@ -205,20 +210,30 @@
     return box;
   }
   /** The table of a group and what SIRIUS and GNPS2 said of its rows. Their results stay beside the table: in the run folder, or in the package of a saved result (`group.bytes`).
-   * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed */
-  async function shown(host, panel, F, g, group, plan, prefix, changed) {
+   * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed
+   * @param {any[]} [libraries] the library files of the run; a result that is opened again has none */
+  async function shown(host, panel, F, g, group, plan, prefix, changed, libraries) {
     const { fs } = await F.runners.web.kit.getPool(), box = node("div"), annot = annotation(group?.files || []);
     const path = group?.attrib ? "" : DIR + await tableOf(F, g, plan), beside = path.replace(/\.mzfeat$/, ".hits.json");
     const bytes = async () => group?.table || await fs.read(path);
     // The plan predates any per-file failure. Use the final engine pass for both consumers.
     const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
-    const doc = group?.attrib || JSON.parse(await engine(F, await bytes(), samples, annot ? { annot } : {}));
+    const doc = group?.attrib || JSON.parse((await engine(F, await bytes(), samples)).attrib(annot ? { annot } : {}));
     let hits = group?.hits || (path && await fs.exists(beside) ? new TextDecoder().decode(await fs.read(beside)) : null);
+    const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
+    const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
+    /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals */
+    async function evidence(cell, r, rivals) {
+      const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
+      cell.append(place);
+      await G.TPLAZY.load("flow-button-traces.js");
+      await U.traces(place, F, { files, samples, unit, table: bytes, row, libraries, search: searched }, r, names);
+    }
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren();
-      table(box, doc, annot, unit ? 1 : 4, other);
+      table(box, doc, annot, unit ? 1 : 4, other, evidence);
     };
     /** @param {string | null} text */
     async function keep(text) {
@@ -231,7 +246,7 @@
     draw();
     host.append(box);
     // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
-    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files: doc.files.map((/** @type {any} */ f) => f.file), samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => engine(F, await bytes(), samples, request), keep });
+    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples };
   }
   /** `group.attrib` is the table of a saved result: it is shown as it is.
@@ -267,7 +282,7 @@
       for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text)));
       if (!g.table) continue;
       try {
-        const { doc, samples } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found);
+        const { doc, samples } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });

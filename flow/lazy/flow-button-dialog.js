@@ -11,11 +11,15 @@
     const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
     return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
   }
+  /** Whether the scans of an acquisition hold MS2 spectra to search; a list of transitions has none and needs none. @type {Record<string, string>} */
+  const MS2 = { full: "flow.file.no.ms2", sim: "flow.file.no.ms2", dda: "flow.file.ms2", dia: "flow.file.ms2", epi: "flow.file.ms2", "ms2-targeted": "flow.file.ms2" };
+  /** Whether a file has spectra for a library search @param {any} f */
+  U.hasMs2 = f => MS2[f.acquisition] === "flow.file.ms2";
   /** What the engine read in a file, in words @param {any} f */
   function facts(f) {
     const resolution = f.resolution === "hr" ? I18N.t("flow.file.high") : f.resolution === "lr" ? I18N.t("flow.file.unit") : f.resolution;
     const kind = f.acquisition === "full" ? I18N.t("flow.file.full") : String(f.acquisition || "").toUpperCase();
-    return [kind, resolution, ...f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive"))].filter(Boolean).join(" · ");
+    return [kind, resolution, ...f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive")), MS2[f.acquisition] && I18N.t(MS2[f.acquisition])].filter(Boolean).join(" · ");
   }
   /** @param {any} q */
   function controls(q) {
@@ -77,7 +81,7 @@
   function describe(status, plansBox, preview, plans, libraries) {
     status.replaceChildren();
     plansBox.replaceChildren();
-    for (const lib of libraries) status.append(node("p", lib.name + " · " + lib.bytes + I18N.t("flow.start.bytes")));
+    for (const lib of libraries) status.append(node("p", lib.name + " · " + U.megabytes(lib.bytes)));
     for (const g of preview.doc.groups) {
       const plan = plans.find(p => p.id === g.group);
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
@@ -94,14 +98,14 @@
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, checks, settings, sets, libs, molecule, dialog }) {
+  function keep(q, { preset, checks, settings, sets, libs, installed, molecule, dialog }) {
     last = {
       files: same(q), preset: preset.value, checks: checks.map((/** @type {any} */ c) => c.checked), settings: settings.value, sets: [...sets],
-      libs: [...libs.files], molecule: molecule.keep(), reports: [...choices.get(dialog)],
+      libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)],
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, checks, settings, sets, libs, molecule, dialog }) {
+  function recall(q, { preset, checks, settings, sets, libs, installed, molecule, dialog }) {
     if (last?.files !== same(q)) return;
     preset.value = last.preset;
     checks.forEach((/** @type {any} */ c, /** @type {number} */ i) => { c.checked = last.checks[i]; });
@@ -110,6 +114,7 @@
     const files = new DataTransfer();
     for (const f of last.libs) files.items.add(f);
     libs.files = files.files;
+    installed.restore(last.installed);
     molecule.restore(last.molecule);
     choices.set(dialog, new Set(last.reports));
   }
@@ -134,6 +139,7 @@
         resetReports?.();
         sets.clear();
         settings.value = libs.value = "";
+        installed.reset();
         molecule.reset();
         preset.value = "auto";
         for (const c of checks) c.checked = true;
@@ -144,11 +150,12 @@
         for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
         update();
       });
-      view.panel("identify").append(label, molecule.box);
+      const installed = U.libraries(() => update());
+      view.panel("identify").append(installed.box, label, molecule.box);
       const plansBox = node("div");
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
-      const form = { preset, checks, settings, sets, libs, molecule, dialog };
+      const form = { preset, checks, settings, sets, libs, installed, molecule, dialog };
       recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = node("div");
@@ -163,7 +170,7 @@
         try {
           const files = q.files.filter((/** @type {any} */ _, /** @type {number} */ i) => checks[i].checked);
           const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
-          const libraries = await Promise.all(Array.from(libs.files || [], library));
+          const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length)];
           const tp = await molecule.ask();
           const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}) };
           if (turn !== revision || !dialog.open) return;

@@ -21,6 +21,9 @@ An edit becomes a `--set` line (`INSTANCE.NAME=VALUE`), so the engine makes and 
 Before the run the plan has only automatic values and these lines: Reset drops the lines.
 Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
 
+The installed libraries of Identify (`flow-button-libraries.js`) are the ones the engine chooses for each ion mode of the files with MS2 (`installed-libs/1`, `flow_installed_choose`), at most 16 with the files of the user.
+All are on by default. In the request an installed library has the text `installed:ID`, its SHA-256 and its size: the plan names it as `flow batch --lib` does, and its bytes leave the library worker only when a step or an open row reads them. `mzlab-libs` and the closing of the Libraries window read the list again.
+
 The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
 After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
@@ -34,6 +37,8 @@ The engine supplies file facts, roles, exclusions, steps, values and keys.
 See [batch](flow-batch.md) and [attribution](attrib.md).
 The UI reads the group table in OPFS using the existing table module. No new Wasm module.
 The result keeps engine order and displays one expanded signal at a time.
+The open row draws its evidence with `flow-button-traces.js`: `row_traces/2` from the indexes in OPFS, the charts of the feature table (`TPRIGA.parts`), and `LIB.mirror` for the library
+spectrum. `worker-flow-mirror.js` holds the libraries of the run in memory and answers with a `libmatch/1`; the page shows its pairs and no second score. Test: `tests_e2e/e2e_flow_row_evidence.py`.
 In a narrow window the result table scrolls sideways in its own focusable region (`.flow-table`) and its numbers and headers stay whole. The open row stays in view (`.flow-detail`).
 "Back to default" is shown only beside a value that the user changed: `flow-form.js` gets this from `own` (`edited`, `reset`), because the plan of the engine writes every value.
 
