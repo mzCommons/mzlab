@@ -221,35 +221,5 @@
       "docs/agenti/xic-before-index.md"
     ],
     "seen": 1797997226
-  },
-  "WORKBOOK-FILE-ALIAS": {
-    "branch": "claude/workbook-file-alias-1797986678",
-    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
-    "created": 1797998537,
-    "expires": 1798005737,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/manual_table_cmd.rs",
-      "crates/mzlab-cli/src/manual_table_cmd_tests.rs",
-      "crates/mzlab-cli/src/manual_table_guard_tests.rs",
-      "crates/mzlab-cli/src/manual_table_meta.rs",
-      "crates/mzlab-cli/src/traces_in.rs",
-      "crates/mzlab-cli/src/traces_in_tests.rs",
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_rtref.rs",
-      "crates/mzlab-core/src/manint_shift_tests.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/transitions.md",
-      "mzlab/web/integrazioni-tracce.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/rust-bridge-info.js",
-      "mzlab/web/rust-nativo.js",
-      "mzlab/web/rust-worker.js",
-      "tests_e2e/e2e_integra_source.py"
-    ],
-    "seen": 1797998537
   }
 }
