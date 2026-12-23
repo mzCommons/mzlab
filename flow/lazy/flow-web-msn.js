@@ -6,8 +6,8 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
   const STEPS = ["spectra.msn_graph", "msn.library_export", "msn.table_export", "spectra.match"], DIR = "mzlab/flow/";
-  // the library the Fragmentation graph card keeps in OPFS (msn-lib/1), and the defaults of spectra.match that the command applies
-  const LIB_FILE = "msnlib.json", MATCH = { precursor_ppm: 10, tol_da: 0.02, top_n: 5, min_evidence: 3 };
+  // the library the Fragmentation graph card keeps in OPFS (msn-lib/1)
+  const LIB_FILE = "msnlib.json";
   // the default of `adduct` of spectra.msn_graph: a plan does not write a parameter left at its default (the descriptor and this line are compared by tests/test_flow_msn_root.py)
   const ADDUCT = "[M+H]+";
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
@@ -49,9 +49,9 @@
     return q;
   };
 
-  /** the query of the graph a step of `plan` reads: the one its port `graph` names, else the first of the plan (none: the graph with the defaults) @param {any} plan @param {any} inst @param {number} k */
+  /** the query of the graph a step of `plan` reads: the one its port `graph` (`query` for the search) names, else the first of the plan (none: the graph with the defaults) @param {any} plan @param {any} inst @param {number} k */
   const sourceQuery = (plan, inst, k) => {
-    const graphs = plan.steps.filter((/** @type {any} */ i) => base(i) === "spectra.msn_graph"), from = String((inst.in || {}).graph || "").split(".")[0];
+    const graphs = plan.steps.filter((/** @type {any} */ i) => base(i) === "spectra.msn_graph"), links = inst.in || {}, from = String(links.graph || links.query || "").split(".")[0];
     return graphQuery(graphs.find((/** @type {any} */ i) => i.id === from) || graphs[0] || { params: {} }, k);
   };
 
@@ -73,15 +73,14 @@
     try { return await (await (await (await navigator.storage.getDirectory()).getFileHandle(LIB_FILE)).getFile()).text(); } catch (_) { return ""; }
   };
 
-  /** the candidates (msn-search/1) of the library for the graph of `q`, with the options of the step; `phase` hears the part of the job done once the library is read @param {URLSearchParams} q @param {any} p @param {((frac: number) => void) | undefined} [phase] */
+  /** the candidates of the library for the graph of `q`, from the parameters `p` of the step with its defaults: the engine reads them all (msngraph::step_search, the function of the command); `phase` hears the part of the job done once the library is read @param {URLSearchParams} q @param {any} p @param {((frac: number) => void) | undefined} [phase] */
   const search = async (q, p, phase) => {
     const lib = await library();
     if (!lib) throw fail("err.flow.msn.library");
     phase?.(0.2);
     const body = /** @type {Record<string, any>} */ ({ library: lib });
     for (const [n, v] of q) if (!EVIDENCE.includes(n)) body[n] = n === "k" ? Number(v) : v;
-    const o = (/** @type {string} */ n) => (typeof p[n] === "number" ? p[n] : /** @type {Record<string, number>} */ (MATCH)[n]);
-    Object.assign(body, { precursor_ppm: o("precursor_ppm"), tol_mz: o("tol_da"), top: o("top_n"), min_evidence: o("min_evidence") });
+    body.step = p;
     let t;
     try { t = await (await fetch("api/msnlib/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).text(); } catch (_) { throw fail("error.engineFallback"); }
     if (/^\s*\{\s*"error/.test(t)) { const j = JSON.parse(t), key = j.error_key || "err.flow.run"; throw /memory/i.test(key) ? fail("err.flow.msn.desktop") : fail(key, j.params || {}); }
@@ -106,7 +105,7 @@
     return k;
   };
 
-  /** one MSn step: its text, kept in OPFS as `name`; `st` = { plan, k }; `st.phase(frac)` hears the real stages of the job (library read 0.2, engine answered 0.8; the engine call itself reports nothing) @param {any} inst @param {{ plan: any, k: number, phase?: (frac: number) => void }} st */
+  /** one MSn step: its text, kept in OPFS as `name`; `st` = { plan, k, reg } (`reg`: the step registry, for the defaults of the search); `st.phase(frac)` hears the real stages of the job (library read 0.2, engine answered 0.8; the engine call itself reports nothing) @param {any} inst @param {{ plan: any, k: number, reg?: any, phase?: (frac: number) => void }} st */
   const one = async (inst, st) => {
     const id = base(inst), p = inst.params || {}, k = st.k, plan = st.plan;
     let name, text;
@@ -117,7 +116,7 @@
       const j = JSON.parse(text);
       if (!Array.isArray(j.nodes) || !j.nodes.length) throw fail("err.flow.msn.empty");
     } else if (id === "spectra.match") {
-      name = inst.id + ".json"; text = await search(sourceQuery(plan, inst, k), p, st.phase);
+      name = inst.id + ".json"; text = await search(sourceQuery(plan, inst, k), { ...F.defaults(inst, F.stepOf(st.reg, inst), true), ...p }, st.phase);
       st.phase?.(0.8);
     } else {
       // the table has columns for the losses and the bond breaks (`interpret`, `breaks`), the library file has not
@@ -140,7 +139,7 @@
 
   /** runs the MSn steps of S in order, outside the scheduler: the reference the tests compare the live session with; resolves with { steps, files: [{ id, name, text }] } @param {any} S @param {{ onEvent?: (e: any) => void }} [opts] */
   const run = async (S, opts = {}) => {
-    const o = opts, plan = S.plan, st = { plan, k: infusion(S) };
+    const o = opts, plan = S.plan, st = { plan, k: infusion(S), reg: S.reg };
     const steps = /** @type {string[]} */ ([]), files = /** @type {{ id: string, name: string, text: string }[]} */ ([]);
     for (const inst of plan.steps) emit(o, { passo: inst.id, stato: "waiting", via: "browser", parte: 0, di: 0, mb: null, modo: null });
     for (const inst of plan.steps) {

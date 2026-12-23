@@ -115,7 +115,9 @@ try:
               try { const r = await FLOW.runners.web.run(S); return { text: r.files.find(f => f.id === 'srch').text } } catch (e) { return { key: e.key } } finally { S.plan.steps.pop(); S.plan.inputs.pop() } }""")
             assert "text" in x, x
             j = json.loads(x["text"])
-            assert j["schema"] == "msn-search/1" and j["options"]["min_evidence"] == 3 and j["candidates"], x["text"][:300]
+            assert j["schema"] == "msn-search/1" and j["candidates"], x["text"][:300]
+            o = j["options"]     # the defaults of the step, those of the command line
+            assert (o["precursor_ppm"], o["tol_mz"], o["min_evidence"], o["top"]) == (10, 0.02, 1, 5), o
         step("the library search of spectra.match (tree) posts the library of the card and gives msn-search/1", search)
         def library():
             t = got["r"]["files"][1]["text"]

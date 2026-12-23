@@ -6,9 +6,10 @@ use js_sys::{Function, Uint8Array};
 use mzlab_core::budget::{sha256_hex_at, MemBudget};
 use mzlab_core::error::Error;
 use mzlab_core::idxread::{Index, ReadAt};
-use mzlab_core::json::Out;
+use mzlab_core::json::{parse, Out};
 use mzlab_core::msngraph::{
     aggiungi, cerca, esporta, from_export_request, from_request, graph_json, opzioni_cerca,
+    step_search,
 };
 use mzlab_core::msngraph::{
     library_text, table_text, with_interpretation, Graph, Options, PPM_PERDITA,
@@ -246,7 +247,8 @@ pub fn msnlib_add(
 }
 
 /// `api/msnlib/search`: the candidates of the library text `library` for the graph of the query (`msn-search/1`); the query carries the options of the graph and
-/// those of the search (`precursor_ppm`, `tol_mz`, `min_evidence`, `top`, `delta_max`).
+/// those of the search (`precursor_ppm`, `tol_mz`, `min_evidence`, `top`, `delta_max`), or in `step` the parameters of `spectra.match@1` (JSON, defaults included): then the
+/// text is the one the step writes (`step_search`).
 #[wasm_bindgen]
 pub fn msnlib_search(
     read_idx: Function,
@@ -258,6 +260,11 @@ pub fn msnlib_search(
 ) -> Result<String, JsValue> {
     let q = Query::parse(query);
     let o = opzioni_cerca(&|k| q.get(k).map(String::from)).map_err(js_err)?;
+    let step = q.get("step").map(|p| parse(p.as_bytes())).transpose();
+    let step = step.map_err(js_err)?;
     let (_, j) = compute(read_idx, idx_size, read_file, name, &q).map_err(js_err)?;
-    cerca(library, &j, &o).map_err(js_err)
+    match step {
+        Some(p) => step_search(&|k| p.get(k), "spectra.match", &j, library).map_err(js_err),
+        None => cerca(library, &j, &o).map_err(js_err),
+    }
 }
