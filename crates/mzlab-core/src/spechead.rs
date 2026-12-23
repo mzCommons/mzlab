@@ -156,9 +156,9 @@ impl Head {
         (self.terms.get("MS:1000016")).is_some_and(|t| !t.value.is_empty())
     }
     /// Whether the header says something of its scan but not its retention time: a gap in a file whose other scans state one. An empty
-    /// `<spectrum/>` says nothing, so nothing of it is lost.
+    /// `<spectrum/>` says nothing, and a spectrum that declares no point has no data to place in time: nothing of them is lost.
     pub fn lacks_time(&self) -> bool {
-        self.rt().is_none() && !self.terms.0.is_empty()
+        self.rt().is_none() && !self.terms.0.is_empty() && self.declared() != Some(0)
     }
     /// The retention time in minutes (0 when absent).
     #[inline(never)]
