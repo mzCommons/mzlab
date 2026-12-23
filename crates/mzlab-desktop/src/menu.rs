@@ -18,7 +18,14 @@ fn std_item(app: &AppHandle, s: Std) -> tauri::Result<Box<dyn IsMenuItem<Wry>>> 
         Std::Hide => Box::new(PredefinedMenuItem::hide(app, None)?),
         Std::HideOthers => Box::new(PredefinedMenuItem::hide_others(app, None)?),
         Std::ShowAll => Box::new(PredefinedMenuItem::show_all(app, None)?),
-        Std::Quit => Box::new(PredefinedMenuItem::quit(app, None)?),
+        // not the system's own item: that one ends the program at once, with no question about unsaved work and no install at close
+        Std::Quit => Box::new(MenuItem::with_id(
+            app,
+            QUIT,
+            "Quit mzLab",
+            true,
+            Some("Cmd+Q"),
+        )?),
         Std::Undo => Box::new(PredefinedMenuItem::undo(app, None)?),
         Std::Redo => Box::new(PredefinedMenuItem::redo(app, None)?),
         Std::Cut => Box::new(PredefinedMenuItem::cut(app, None)?),
@@ -64,6 +71,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     Ok(bar)
 }
 
+const QUIT: &str = "app.quit";
 const RECENT: &str = "menu.recent";
 const RECENT_OPEN: &str = "recent.open.";
 const RECENT_CLEAR: &str = "recent.clear";
@@ -160,6 +168,13 @@ pub fn on_event(app: &AppHandle, id: &str) {
     }
     if id == RECENT_CLEAR {
         return crate::recent_cmd::clear(app);
+    }
+    if id == QUIT {
+        // as the close button: the page asks about unsaved work, then the last window gone ends the app
+        return match app.get_webview_window("main").map(|w| w.close()) {
+            Some(Ok(())) => {}
+            _ => app.exit(0),
+        };
     }
     let run = t::items().into_iter().find(|i| i.id == id).map(|i| i.run);
     match run {

@@ -1,7 +1,7 @@
 """Peak measures, export ZIP and saved MSn graphs in the page of the app, which carries no site .wasm (APP-ENGINE-WASM-GAP): in Chromium without Tauri,
 the page of dist/ (prepare.py) against the real native engine (`cargo run --example serve`). QUALITA (labels, quality, detection, area, noise) answers through
 rpc op `peaks`, the export packs and unpacks through the `zip`/`unzip` routes, a graph without its view goes to op `msncomplete`; the page never starts
-peaks-worker.js nor loads a site module for them. Invented trace. Run from the repository root:
+peaks-worker.js nor loads a site module for them, and it never sends the engine an operation it has not (#7642). Invented trace. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_peaks.py"""
 import json, os, re, subprocess, sys, tempfile, threading, urllib.error, urllib.request
 from functools import partial
@@ -32,12 +32,14 @@ page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=st
 threading.Thread(target=page.serve_forever, daemon=True).start()
 FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", "[]")
 asked = []                                   # every request of the page, to prove which paths it took
+refused = []                                 # the operations the engine said it has not: the page must send none of them (#7642)
 def native(route):                           # mzlab.localhost -> the engine over HTTP (what the window does with the custom protocol)
     u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT}")
     data = route.request.post_data_buffer if route.request.method == "POST" else None
     try:
         with urllib.request.urlopen(urllib.request.Request(u, data=data, method=route.request.method)) as r: status, body, ctype = r.status, r.read(), r.headers["Content-Type"]
     except urllib.error.HTTPError as e: status, body, ctype = e.code, e.read(), e.headers["Content-Type"] or "text/plain"
+    if b"unknown operation" in body: refused.append(body.decode("utf-8", "replace")[:120] + " <- " + (route.request.post_data or "")[:80])
     route.fulfill(status=status, body=body, headers={"Content-Type": ctype, "Access-Control-Allow-Origin": "*"})
 # Two invented Gaussian peaks (0.6 and 1.3 min) on a small baseline, 200 points.
 TRACE = "const x = Array.from({ length: 200 }, (_, i) => i * 0.01), g = (t, c, h) => h * Math.exp(-((t - c) ** 2) / (2 * 0.03 ** 2)), y = x.map(t => 50 + g(t, 0.6, 4000) + g(t, 1.3, 1500) + ((t * 977) | 0) % 7);"
@@ -82,6 +84,11 @@ try:
             assert "error_key" in r, r
             assert not [u for u in asked if "/wasm-feat/" in u], "the app fetched wasm-feat/"
         step("a saved graph without its view goes to the native engine", graph)
+
+        # the worker of the app is the native shim: the four messages of the WASM worker (module, policy, budget, down) would come back as errors here (#7642)
+        def only_known_operations():
+            assert not refused, "the engine refused: " + "; ".join(refused)
+        step("the page sends the engine no operation it has not", only_known_operations)
         b.close()
 finally:
     page.shutdown(); eng.terminate()

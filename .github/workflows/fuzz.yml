@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ole, xmltree_methodinfo, mzmlhead, idxread, raw, wiff, mzlib_msp_mgf, archives, structures, tables, plans, lettori_aperti, lettori_andi, lettori_thermo, lettori_agilent, lettori_sciex, lettori_waters, lettori_shimadzu, lettori_bruker, lettori_mzpeak]
+        target: [ole, xmltree_methodinfo, mzmlhead, idxread, raw, wiff, mzlib_msp_mgf, archives, structures, tables, plans, lettori_aperti, lettori_andi, lettori_thermo, lettori_agilent, lettori_sciex, lettori_waters, lettori_shimadzu, lettori_bruker, lettori_brukerbaf, lettori_brukerflex, lettori_brukeryep, lettori_uimf, lettori_hdf5, lettori_mzpeak]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

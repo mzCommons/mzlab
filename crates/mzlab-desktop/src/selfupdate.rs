@@ -26,6 +26,7 @@ const ROLLED: &str = "rolled.json";
 const PREV: &str = "prev";
 const LOG: &str = "watch.log";
 const GUARD: &str = "guard";
+const TRIED: &str = "tried";
 
 /// One install under watch: versions, where the app is installed and where its copy is.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -37,6 +38,9 @@ pub struct Trial {
     /// installed when the app closed (not by «Install and relaunch»): nobody started the new version, the guard watches the next start
     #[serde(default)]
     pub quit: bool,
+    /// the new program, still beside the old one (`selfupdate_place::stage`): the watcher puts it in place once the old one has ended
+    #[serde(default)]
+    pub staged: Option<PathBuf>,
 }
 
 /// A new version that did not start and was replaced by the previous one; `told` once the page has said so.
@@ -46,28 +50,6 @@ pub struct Rolled {
     pub back_to: String,
     #[serde(default)]
     pub told: bool,
-}
-
-/// What an install replaces: the `.app` bundle (macOS), the AppImage file (`$APPIMAGE`, Linux) or the `.exe` (Windows); `None` when
-/// the app was not started from one of them (a `.deb` install, a binary run from `target/`).
-pub fn install_unit(exe: &Path, appimage: Option<&Path>) -> Option<PathBuf> {
-    if cfg!(target_os = "macos") {
-        return exe
-            .ancestors()
-            .find(|p| p.extension().is_some_and(|e| e == "app"))
-            .map(Path::to_path_buf);
-    }
-    if cfg!(target_os = "windows") {
-        return Some(exe.to_path_buf());
-    }
-    appimage.filter(|p| p.is_file()).map(Path::to_path_buf)
-}
-
-/// Can this build replace itself in place? `kind` is the bundle type the Tauri bundler stamped into the binary (`appimage`, `nsis`, ...;
-/// `""` when none). The bundler stamps only Linux and Windows packages: a macOS `.app` always carries the unstamped placeholder, so there
-/// the platform decides (the `.app` is found from the executable path by `install_unit`).
-pub fn bundle_installs(macos: bool, kind: &str) -> bool {
-    macos || matches!(kind, "appimage" | "nsis")
 }
 
 /// The program to run inside a unit or its copy: the binary inside a bundle, else the unit itself.
@@ -151,8 +133,22 @@ pub fn confirmed(dir: &Path) -> bool {
     dir.join(OK).exists()
 }
 
+/// Remembers that `version` was tried here, whoever asked for it: the app never tries the same version again by itself, or an install that fails
+/// each time would start the app over and over.
+pub fn note_tried(dir: &Path, version: &str) {
+    let _ =
+        fs::create_dir_all(dir).and_then(|()| write_atomic(&dir.join(TRIED), version.as_bytes()));
+}
+
+pub fn tried(dir: &Path, version: &str) -> bool {
+    fs::read_to_string(dir.join(TRIED)).is_ok_and(|v| v == version)
+}
+
 /// Gives up a trial that never started (the install failed): the copy and the marks go.
 pub fn abandon(dir: &Path) {
+    if let Some(p) = trial(dir).and_then(|t| t.staged) {
+        let _ = fs::remove_file(p);
+    }
     let _ = fs::remove_file(dir.join(TRIAL));
     let _ = fs::remove_file(dir.join(OK));
     let _ = fs::remove_dir_all(dir.join(PREV));
@@ -241,9 +237,13 @@ pub fn verdict(confirmed: bool, exited: bool, elapsed: Duration, limit: Duration
 
 /// How the watcher starts and stops programs (real processes in the app, fakes in the tests).
 pub trait Runner {
-    /// Starts the program of the unit (`restored`: the previous version, put back); `None` when the system starts it (the Windows
-    /// installer restarts the new version itself).
-    fn launch(&mut self, unit: &Path, restored: bool) -> io::Result<Option<Child>>;
+    /// Starts the program of the unit; `None` when the system starts it (the Windows installer restarts the new version itself), never with `ours`
+    /// (the previous version put back, or a program that no installer wrote).
+    fn launch(&mut self, unit: &Path, ours: bool) -> io::Result<Option<Child>>;
+    /// Puts the copy back; the app asks for the password where this user cannot write the program.
+    fn restore(&mut self, t: &Trial) -> io::Result<()> {
+        restore(t)
+    }
     /// Stops a new version that hangs without confirming (by its handle, or by name when the system started it).
     fn stop(&mut self, child: Option<&mut Child>);
 }
@@ -264,7 +264,16 @@ pub fn watch(
         dir,
         &format!("watch {} -> {} ({})", t.from, t.to, t.unit.display()),
     );
-    let mut child = run.launch(&t.unit, false)?;
+    if let Some(new) = &t.staged
+        && let Err(e) = settle(new, &t.unit, limit.min(SETTLE), tick)
+    {
+        log(dir, &format!("{} was not put in place: {e}", t.to));
+        note_rolled(dir, &t)?;
+        abandon(dir);
+        run.launch(&t.unit, true)?;
+        return Ok(Verdict::Rollback);
+    }
+    let mut child = run.launch(&t.unit, t.staged.is_some())?;
     let start = Instant::now();
     loop {
         let exited = match child.as_mut() {
@@ -282,6 +291,23 @@ pub fn watch(
                 }
                 return Ok(Verdict::Rollback);
             }
+        }
+    }
+}
+
+/// How long a program that has just ended can still be held by the system (Windows, a virus scanner).
+const SETTLE: Duration = Duration::from_secs(30);
+
+/// Renames the staged program over the old one, tried again while the system still holds it.
+fn settle(new: &Path, unit: &Path, limit: Duration, tick: Duration) -> io::Result<()> {
+    let start = Instant::now();
+    loop {
+        match fs::rename(new, unit) {
+            Ok(()) => return Ok(()),
+            Err(e) if start.elapsed() >= limit || e.kind() == io::ErrorKind::NotFound => {
+                return Err(e)
+            }
+            Err(_) => std::thread::sleep(tick),
         }
     }
 }
@@ -321,7 +347,16 @@ fn roll_back(
         ),
     );
     run.stop(child);
-    restore(t)?;
+    run.restore(t)?;
+    note_rolled(dir, t)?;
+    let _ = fs::remove_file(dir.join(TRIAL));
+    let _ = fs::remove_file(dir.join(GUARD));
+    let c = run.launch(&t.unit, true)?;
+    log(dir, &format!("{} restored and started", t.from));
+    Ok(c)
+}
+
+fn note_rolled(dir: &Path, t: &Trial) -> io::Result<()> {
     let r = Rolled {
         version: t.to.clone(),
         back_to: t.from.clone(),
@@ -330,12 +365,7 @@ fn roll_back(
     write_atomic(
         &dir.join(ROLLED),
         &serde_json::to_vec(&r).map_err(io::Error::other)?,
-    )?;
-    let _ = fs::remove_file(dir.join(TRIAL));
-    let _ = fs::remove_file(dir.join(GUARD));
-    let c = run.launch(&t.unit, true)?;
-    log(dir, &format!("{} restored and started", t.from));
-    Ok(c)
+    )
 }
 
 /// Marks that a guard watches the open trial; `false` when one already does (the new version asks once per start).
