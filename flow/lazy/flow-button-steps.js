@@ -14,6 +14,38 @@
   const STATES = { none: "flow.step.none", waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
   /** the step a panel is about; the others of the plan wait under «Other steps» */
   const MAIN = /^(features\.(detect|mrm|align)|table\.match)/;
+  /** @type {Record<string, string>} */
+  const PRESETS = { auto: "flow.start.automatic", q1: "flow.start.qqq.q1.epi", mrm: "flow.start.mrm.srm", hrms: "flow.start.hrms.ms1.dda", dia: "flow.start.dia" };
+  /** Why the engine leaves a file out (flow/auto.rs, flow/batch_own.rs). @type {Record<string, string>} */
+  const LEFT = {
+    not_lc_ms: "flow.left.kind", unknown_polarity: "flow.left.polarity", both_polarities: "flow.left.both", unknown_resolution: "flow.left.resolution", no_preset: "flow.left.resolution",
+    unknown_acquisition: "flow.left.kind", preset_mismatch: "flow.left.preset", duplicate: "flow.left.copy", duplicate_name: "flow.left.name", not_in_plan: "flow.left.plan", unreadable: "flow.left.unreadable",
+  };
+  /** @type {Record<string, string>} */
+  const ENDED = {
+    complete: "flow.state.complete", partial: "flow.state.partial", stopped: "flow.state.stopped", failed: "flow.state.failed", invalid: "flow.state.failed", error: "flow.state.failed",
+    done: "flow.state.done", "not processed": "flow.state.skipped", planned: "flow.state.skipped",
+  };
+  /** The words of the page for the codes of the engine. A code it does not know shows as it is. */
+  const say = {
+    preset: (/** @type {string} */ id) => PRESETS[id] ? I18N.t(PRESETS[id]) : id,
+    role: (/** @type {string} */ role) => role === "t0" ? I18N.t("flow.role.start") : role,
+    state: (/** @type {string} */ state) => ENDED[state] ? I18N.t(ENDED[state]) : state,
+    /** @param {any} f a file of `left_out` */
+    left: f => I18N.t("flow.left.out", { file: f.file, why: LEFT[f.reason] ? I18N.t(LEFT[f.reason], { other: f.detail || "?" }) : f.reason }),
+    /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
+    group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + (g.preset ? say.preset(g.preset) : ""),
+    /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */
+    reason: g => /^\S+ at \S+ resolution$|^preset \S+ chosen$/.test(g.reason || "") ? "" : g.reason || "",
+  };
+  /** The note of the engine on a group that could be searched in a library and has none. @param {string} note */
+  const unsearched = note => note.startsWith("no library given");
+  /** What a run without a library lacks, and the way to choose one. @param {() => void} choose */
+  function noLibrary(choose) {
+    const line = node("p", I18N.t("flow.libs.without") + " ");
+    line.append(U.button(I18N.t("flow.libs.choose"), choose));
+    return line;
+  }
   /** @param {string} one @param {string} many @param {number} n */
   const count = (one, many, n) => I18N.t(n === 1 ? one : many, { n });
 
@@ -154,7 +186,7 @@
   function plan(view, preview, plans, sets, libraries, molecule, own) {
     const files = preview.doc.groups.flatMap((/** @type {any} */ g) => g.files), roles = new Map();
     for (const f of files) roles.set(f.role, (roles.get(f.role) || 0) + 1);
-    view.say("files", count("flow.step.count.one", "flow.step.count", files.length), [...roles].map(([role, n]) => n + " " + role).join(", "));
+    view.say("files", count("flow.step.count.one", "flow.step.count", files.length), [...roles].map(([role, n]) => n + " " + say.role(role)).join(", "));
     const all = plans.filter(p => !own.has(p.id)).flatMap(p => p.plan.steps), some = own.size ? I18N.t("flow.canvas.card") : "";
     if (own.size && !all.length) {
       for (const id of ["find", "align", "identify"]) view.say(id, some);
@@ -213,7 +245,7 @@
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }));
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [searched && count("flow.tp.card.products.one", "flow.tp.card.products", products), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && count("flow.tp.card.products.one", "flow.tp.card.products", products), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.
@@ -228,5 +260,6 @@
     }
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t("flow.step.none.why")));
   }
-  U.steps = { row, used, forms, plan, progress, found, named, record, stage, word };
+  U.words = say;
+  U.steps = { row, used, unsearched, noLibrary, forms, plan, progress, found, named, record, stage, word };
 })();

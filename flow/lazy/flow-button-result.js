@@ -249,6 +249,13 @@
     if (!group?.origin && (!unit || hits)) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples, files, bytes };
   }
+  /** The outputs of a group: a button for each table, and the files that only record a step together. @param {any[]} all @param {string} prefix */
+  function outcomes(all, prefix) {
+    const one = (/** @type {any} */ f, /** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
+    const tables = all.filter(f => /\.(csv|mzTab)$/i.test(f.name)), rest = all.filter(f => !tables.includes(f)), more = node("details");
+    more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map(f => one(f, I18N.t("flow.start.save") + f.name)));
+    return [...tables.map(f => one(f, I18N.t("flow.outputs.table", { name: f.name }))), ...(rest.length ? [more] : [])];
+  }
   /** `group.attrib` is the table of a saved result: it is shown as it is.
    * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
   async function results(host, result, F, plans) {
@@ -259,17 +266,22 @@
     if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
     if (result.json) out.append(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)));
     U.steps.used(F, view, plans);
+    if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => {
+      U.first = "identify";   // New run, with the libraries in view
+      /** @type {HTMLDialogElement | null} */ (host.closest("dialog"))?.close();
+    }));
     let outputs = result.json ? 1 : 0;
     for (const g of result.doc.groups) {
-      files.append(node("p", [g.group, g.preset, g.state].filter(Boolean).join(" · ")));
-      if (result.doc.groups.length > 1) host.append(node("h3", g.group + " · " + g.state));
+      const heading = [U.words.group(g, result.doc.groups), U.words.state(g.state)].filter(Boolean).join(" · ");
+      files.append(node("p", heading));
+      if (result.doc.groups.length > 1) host.append(node("h3", heading));
       if (g.problem) {
         const why = node("p", problem(F, g, plans.find(p => p.id === g.group)));
         why.className = "flow-problem";
         host.append(why);
       }
       for (const f of g.files) {
-        files.append(node("p", [f.file, f.role, f.state].filter(Boolean).join(" · ")));
+        files.append(node("p", [f.file, U.words.role(f.role), U.words.state(f.state)].filter(Boolean).join(" · ")));
         if (f.state !== "error") continue;
         const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(" · "));
         why.className = "flow-problem flow-omitted";
@@ -279,7 +291,7 @@
       const group = result.groups.find((/** @type {any} */ x) => x.group === g.group);
       outputs += (group?.files || []).length + (group?.record ? 1 : 0);
       out.append(saver(F, g, group, prefix));
-      for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text)));
+      out.append(...outcomes(group?.files || [], prefix));
       if (!g.table) continue;
       try {
         const { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found, result.libraries);
