@@ -177,7 +177,7 @@ impl Sink for JsIo {
         f.call2(&JsValue::NULL, &(off as f64).into(), &a)
             .map_err(|e| {
                 if is_quota_err(&e) {
-                    Error::new("error.quota")
+                    io_err().with("detail", "quota")
                 } else {
                     io_err()
                 }
