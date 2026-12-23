@@ -3,10 +3,10 @@
 //! (`selfupdate::guard`, a new version that does not boot goes back). With no download kept nothing is asked of the network. A file `no-install-on-quit` in the update folder turns it off.
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use super::selfupdate_app::Mode;
+use mzlab_desktop::busy::quit_hold::AtClose;
 use mzlab_desktop::selfupdate;
 use mzlab_desktop::selfupdate_pending as pending;
 use mzlab_desktop::State;
@@ -25,18 +25,15 @@ pub(crate) fn installs() -> bool {
     super::selfupdate_here::here().is_ok_and(|p| p.at_close(portable))
 }
 
-/// An exit was requested: `RunEvent::Exit` that follows has nothing left to do.
-static REQUESTED: AtomicBool = AtomicBool::new(false);
+static ONCE: AtClose = AtClose::new();
 
-/// Is this the moment to install? The request to exit, or the exit itself where nothing requested it: macOS ends the app so from the Dock and at
-/// log out. A restart of the app itself is neither.
-fn closing(event: &RunEvent, requested: &AtomicBool) -> bool {
+/// Is this the moment to install? macOS ends the app with no request from the Dock and at log out: then the exit itself is.
+fn closing(event: &RunEvent) -> bool {
     match event {
         RunEvent::ExitRequested { code, .. } => {
-            requested.store(true, Ordering::SeqCst);
-            *code != Some(tauri::RESTART_EXIT_CODE)
+            ONCE.requested(*code == Some(tauri::RESTART_EXIT_CODE))
         }
-        RunEvent::Exit => !requested.load(Ordering::SeqCst),
+        RunEvent::Exit => ONCE.ended(),
         _ => false,
     }
 }
@@ -45,7 +42,7 @@ fn closing(event: &RunEvent, requested: &AtomicBool) -> bool {
 /// request to exit it installs a waiting update, if the switch is on and no job runs. Not when the app restarts itself (new web part): on
 /// Windows the installer ends the process, so the app would close instead; the next close installs.
 pub fn run_event(app: &AppHandle, event: &RunEvent) {
-    if !closing(event, &REQUESTED) {
+    if !closing(event) {
         return;
     }
     let Some(d) = super::selfupdate_app::dir(app).filter(|d| is_on(d) && pending::any(d)) else {
@@ -71,17 +68,5 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
     match done {
         Ok(()) => selfupdate::log(&d, "installed when the app closed"),
         Err(e) => selfupdate::log(&d, &format!("nothing installed at close: {e}")),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_exit_nobody_requested_installs_and_one_already_asked_does_not() {
-        assert!(closing(&RunEvent::Exit, &AtomicBool::new(false)));
-        assert!(!closing(&RunEvent::Exit, &AtomicBool::new(true)));
-        assert!(!closing(&RunEvent::Ready, &AtomicBool::new(false)));
     }
 }
