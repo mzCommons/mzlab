@@ -137,6 +137,13 @@
     "created": 1798046364,
     "expires": 1798057164,
     "lease": 10800,
+    "notes": [
+      {
+        "at": 1798047155,
+        "by": "unknown",
+        "text": "From #7592: data-3200.md line 61 still names the New session buttons Files and Full reset; they become Close the files and Delete everything. If your PR edits that file, please change those words too."
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "CHANGELOG.md",
