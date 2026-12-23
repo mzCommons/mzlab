@@ -227,3 +227,39 @@ fn a_waters_mse_has_no_window_and_is_dia() {
     assert_eq!(kind(true, &mixed), None);
     assert_eq!(kind(true, &[scan("function 2")]), None);
 }
+
+/// Pairs of precursors, each pair in its own time window of 1 min in a run of 12 min, as a scheduled PRM.
+fn scheduled(d: bool) -> Vec<Scan> {
+    let mut v = Vec::new();
+    for (k, pair) in [[301.1, 306.1], [455.3, 460.3], [512.8, 517.8]]
+        .iter()
+        .enumerate()
+    {
+        for i in 0..20 {
+            for m in pair {
+                let mut s = ms2(1.0 + 4.0 * k as f64 + 0.05 * i as f64, *m, 1.2, true);
+                s.filter = format!(
+                    "FTMS + p NSI {}Full ms2 {m}@hcd27.00 [120.0000-900.0000]",
+                    if d { "d " } else { "" }
+                );
+                v.push(s);
+            }
+        }
+    }
+    v
+}
+
+#[test]
+fn a_scheduled_precursor_list_is_prm_by_its_filters_and_dda_with_the_flag() {
+    let v = scheduled(false);
+    assert!(!cycling(&v.iter().collect::<Vec<_>>()));
+    assert_eq!(kind(true, &v), Some(("PRM", "precursor_list_cycling")));
+    assert_eq!(
+        kind(true, &scheduled(true)),
+        Some(("DDA", "tied_to_survey"))
+    );
+    // another maker states nothing in a filter: the scans tied to a survey stay DDA
+    let mut silent = scheduled(false);
+    silent.iter_mut().for_each(|s| s.filter.clear());
+    assert_eq!(kind(true, &silent), Some(("DDA", "tied_to_survey")));
+}

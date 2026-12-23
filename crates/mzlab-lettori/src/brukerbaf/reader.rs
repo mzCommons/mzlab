@@ -159,7 +159,7 @@ impl BafReader {
             last,
         );
         let ft = first.0.is_some_and(|c| c.is_ft());
-        let not_recalibrated = given && !ft && !masses.recalibrated();
+        let not_recalibrated = given && !ft && !masses.recalibrated() && !masses.unchanged();
         let header = BafHeader::new(
             &acquisition,
             &segments,
