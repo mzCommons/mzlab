@@ -1,4 +1,4 @@
-//! `flow/library-revision` of the app gives the text of the engine the `.wasm` calls, and `flow report --library` of the CLI gives the same document (see its own tests).
+//! `flow/library-revision` of the app gives the text of the engine the `.wasm` calls, and `flow report --lib` of the CLI gives the same document (see its own tests).
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::zip::pack;
 use mzlab_desktop::{rpc::Answer, State};

@@ -1,4 +1,4 @@
-//! `mzlab-cli flow report RUN --library NEW...`: the spectra of a saved run searched again with another version of its library (`library-revision/1`). The run is a
+//! `mzlab-cli flow report RUN --lib NEW...`: the spectra of a saved run searched again with another version of its library (`library-revision/1`). The run is a
 //! folder of `flow run` or a package of `flow save`; it is read whole and checked, and never written. The comparison is `mzlab_feat::flow_reports::search`.
 
 use std::path::{Path, PathBuf};
@@ -14,21 +14,22 @@ use mzlab_ops::flowpkg::{self, Package, Role};
 
 use crate::{extract, Outcome};
 
-pub const HELP: &str = "mzlab-cli flow report --library: search the spectra of a saved run again with a new version of its library, and tell what changed.
+pub const HELP: &str = "mzlab-cli flow report: the report of a run (run-report/2), or with --lib what a new version of its library changes.
 
-usage: mzlab-cli flow report RUN --library FILE... [--old-library FILE]... [--in PATH]... [--step ID] [--out FILE] [--json]
+usage: mzlab-cli flow report RUNDIR [--out FILE]
+       mzlab-cli flow report RUN --lib FILE... [--old-lib FILE...] [--in PATH...] [--search ID] [--out FILE]
 
-  RUN                 the --out folder of `flow run`, or a package of `flow save`; it is only read
-  --library FILE      the new library (repeat it for a search with several files)
-  --old-library FILE  the library of the run: needed only when its saved hits cannot be the baseline (another version of mzLab made them)
-  --in PATH           a folder or file with the raw files and the inputs of the run, found by their SHA-256: a package has no indexes, and
-                      `table.match` reads its spectra from them (the files beside a run folder are looked at too)
-  --step ID           the library search to repeat, when the run has more than one
-output: library-revision/1. For each row the candidates gained, lost, stable or with another rank, a new tie, and the change of score, evidence and level.
+  RUN             the --out folder of `flow run`, or a package of `flow save`; it is only read
+  --lib FILE      the new library (repeat it for a search with several files)
+  --old-lib FILE  the library of the run: needed only when its saved hits cannot be the baseline (another version of mzLab made them)
+  --in PATH       a folder or file with the raw files and the inputs of the run, found by their SHA-256: a package has no indexes, and
+                  `table.match` reads its spectra from them (the files beside a run folder are looked at too)
+  --search ID     the library search to repeat, when the run has more than one
+output with --lib: library-revision/1. For each row the candidates gained, lost, stable or with another rank, a new tie, and the change of score, evidence and level.
 A review holds only where nothing changed (`review_after`); the run keeps its own. No peak is integrated.
 exit: 0 done (also with `status` unavailable and its `reason`); 2 usage; 3 the run changed or is damaged; 4 a file is missing; 6 --out cannot be written
 
-example: mzlab-cli flow report run --library new.msp --out revision.json";
+example: mzlab-cli flow report run --lib new.msp --out revision.json";
 
 fn read(path: &Path) -> Result<Vec<u8>> {
     std::fs::read(path).map_err(|e| crate::error_text::file_error(path.display(), &e))
@@ -166,7 +167,7 @@ fn revision(p: &extract::Parsed, run: &Path) -> Result<Value> {
     let (package, near) = members(run, &p.all("--in"))?;
     let part = |role: Role| package.parts.iter().find(|p| p.role == role);
     let prov = part(Role::Prov).map_or(Ok(Value::Null), |p| parse(&p.bytes))?;
-    let step = p.get("--step");
+    let step = p.get("--search");
     let found = searches(&prov);
     let mut asked = found
         .iter()
@@ -194,7 +195,7 @@ fn revision(p: &extract::Parsed, run: &Path) -> Result<Value> {
         };
         all.iter().map(one).collect::<Result<Vec<_>>>()
     };
-    let (new, old) = (load("--library")?, load("--old-library")?);
+    let (new, old) = (load("--lib")?, load("--old-lib")?);
     fn named(l: &[(String, Vec<u8>)]) -> Vec<Named<'_>> {
         l.iter().map(|f| (f.0.as_str(), &f.1[..])).collect()
     }
@@ -208,16 +209,16 @@ fn revision(p: &extract::Parsed, run: &Path) -> Result<Value> {
     revise(&archive, step, &named(&new), &named(&old))
 }
 
-/// `flow report RUN --library ...`.
+/// `flow report RUN --lib ...`.
 pub fn run(args: Vec<String>) -> Outcome {
-    let valued = ["--library", "--old-library", "--in", "--step", "--out"];
+    let valued = ["--lib", "--old-lib", "--in", "--search", "--out"];
     let p = match extract::parse(args, &valued, &[]) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let ([run], false) = (&p.pos[..], p.all("--library").is_empty()) else {
-        return Outcome::fail("flow report --library needs one run folder or package");
+    let ([run], false) = (&p.pos[..], p.all("--lib").is_empty()) else {
+        return Outcome::fail("flow report --lib needs one run folder or package");
     };
     let run = Path::new(run);
     let real = |p: &Path| std::fs::canonicalize(p).ok();
@@ -239,8 +240,8 @@ pub fn run(args: Vec<String>) -> Outcome {
                     "missing_source_spectrum" | "missing_level_inputs" => {
                         ": give the folder of the raw files and the samples of the run with --in"
                     }
-                    "baseline_not_verified" => ": give the library of the run with --old-library",
-                    "more_than_one_library_search" => ": choose one with --step",
+                    "baseline_not_verified" => ": give the library of the run with --old-lib",
+                    "more_than_one_library_search" => ": choose one with --search",
                     _ => "",
                 };
                 done.stderr += &format!("note: nothing was compared ({reason}){help}\n");

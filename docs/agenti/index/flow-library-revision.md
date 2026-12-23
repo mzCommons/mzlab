@@ -1,1 +1,1 @@
-| a saved Flow run searched again with a new version of its spectral library (`flow report --library`, `library-revision/1`; `crates/mzlab-feat/src/flow_reports/search.rs`) | `docs/agenti/flow-library-revision.md` |
+| a saved Flow run searched again with a new version of its spectral library (`flow report --lib`, `library-revision/1`; `crates/mzlab-feat/src/flow_reports/search.rs`) | `docs/agenti/flow-library-revision.md` |

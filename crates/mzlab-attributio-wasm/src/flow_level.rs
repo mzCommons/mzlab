@@ -22,7 +22,7 @@ pub fn flow_level(
     .map_err(js_err)
 }
 
-/// `library-revision/1` of a saved run and a new library: the text of `flow report --library` (`mzlab_feat::flow_reports::search::revise_packed` says what `body` holds).
+/// `library-revision/1` of a saved run and a new library: the text of `flow report --lib` (`mzlab_feat::flow_reports::search::revise_packed` says what `body` holds).
 #[wasm_bindgen]
 pub fn flow_library_revision(body: &[u8]) -> Result<String, JsValue> {
     mzlab_feat::flow_reports::search::revise_packed(body).map_err(js_err)

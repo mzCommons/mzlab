@@ -1,4 +1,4 @@
-//! `flow report --library` on a run of the synthetic identity series: what changes with the library, the folder and the package alike, and the run left as it was.
+//! `flow report --lib` on a run of the synthetic identity series: what changes with the library, the folder and the package alike, and the run left as it was.
 //! Skipped without python3 and numpy (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
 use std::collections::BTreeMap;
@@ -119,7 +119,7 @@ fn a_new_library_is_compared_and_the_run_is_left_as_it_was() {
     let ask = |target: &Path, library: &str, more: &[&str]| {
         let new = out.join("new.mgf");
         std::fs::write(&new, library).unwrap();
-        let mut args = vec!["flow", "report", text(target), "--library", text(&new)];
+        let mut args = vec!["flow", "report", text(target), "--lib", text(&new)];
         args.extend(["--in", text(&input)]);
         args.extend(more);
         let done = cli(&args);
@@ -155,12 +155,12 @@ fn a_new_library_is_compared_and_the_run_is_left_as_it_was() {
     assert!(packed == raw, "{:.300}\n{:.300}", tail(&packed), tail(&raw));
     assert_eq!(std::fs::read(&saved).unwrap(), kept);
     let lib = input.join("lib.mgf");
-    let given = ask(&run, &changed.concat(), &["--old-library", text(&lib)]);
+    let given = ask(&run, &changed.concat(), &["--old-lib", text(&lib)]);
     assert!(given == raw, "the archived hits stay the baseline");
 
     // without the raw files a package has no spectra, and says so
     let new = out.join("new.mgf");
-    let done = cli(&["flow", "report", text(&saved), "--library", text(&new)]);
+    let done = cli(&["flow", "report", text(&saved), "--lib", text(&new)]);
     let doc = parse(&done.stdout).unwrap();
     assert_eq!(done.code, 0);
     assert_eq!(word(&doc, &["reason"]), "missing_source_spectrum");
@@ -169,7 +169,7 @@ fn a_new_library_is_compared_and_the_run_is_left_as_it_was() {
     packed_is_the_same(&input, &run, &changed.concat(), &raw);
     assert_eq!(state(&run), before, "the run is only read");
     let inside = run.join("revision.json");
-    let inside = ["--library", text(&new), "--out", text(&inside)];
+    let inside = ["--lib", text(&new), "--out", text(&inside)];
     let done = cli(&[&["flow", "report", text(&run)], &inside[..]].concat());
     assert_eq!((done.code, state(&run)), (2, before));
     let _ = std::fs::remove_dir_all(&out);
