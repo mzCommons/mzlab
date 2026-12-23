@@ -19,7 +19,7 @@ usage: mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--file I] [--baselin
   FILE        an mzML, or a vendor file the app reads, in the order of the page (as peak table)
   --file I    the sample (from 0, default 0) and --tr J its transition in the list of the file
   --a MIN --b MIN   the edges of the window
-  --baseline  default zero; line needs --line T0,Y0,T1,Y1
+  --baseline  default edges; line needs --line T0,Y0,T1,Y1
   --depth X   0..1, default 0.1: a valley splits when the smaller of its two peaks rises above it by X times the highest point of the
               window (trace minus baseline); a shoulder, without a minimum, is never split
   --split     cut the window there (auto = at the valleys found at depth) and print its table

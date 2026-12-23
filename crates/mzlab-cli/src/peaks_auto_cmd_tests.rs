@@ -51,6 +51,8 @@ fn peaks_are_the_core_result_and_set_names_are_accepted() {
         "hr_sn=5",
         "--set",
         "hr_prom=200",
+        "--baseline",
+        "zero",
     ]));
     assert_eq!(
         String::from_utf8(o.stdout).unwrap().trim(),
@@ -117,13 +119,13 @@ fn the_baseline_mode_applies_to_every_peak() {
     let body: Vec<String> = rt.iter().zip(&y).map(|(a, b)| format!("{a},{b}")).collect();
     std::fs::write(&f, body.join("\n")).unwrap();
     let p = f.to_str().unwrap();
-    // no mode named = zero
+    // no mode named = edges
     assert_eq!(
-        run(args(&[p, "--baseline", "zero"])).stdout,
+        run(args(&[p, "--baseline", "edges"])).stdout,
         run(args(&[p])).stdout
     );
     let core = auto_integrate(&rt, &y, rt[0], rt[rt.len() - 1], AutoParams::default());
-    let o = run(args(&[p]));
+    let o = run(args(&[p, "--baseline", "zero"]));
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     let got = v["peaks"].as_array().unwrap();
     assert_eq!(got.len(), core.len());
@@ -160,10 +162,14 @@ fn the_baseline_mode_applies_to_every_peak() {
     // the line's own ends are written with a line, the omission is logged with zero, and base_* without a line contradict the mode
     assert!(v["choices"].as_array().unwrap().is_empty());
     assert!(v["peaks"][0]["b0"].as_f64().unwrap() > 0.0, "{v}");
-    let z: serde_json::Value = serde_json::from_slice(&run(args(&[p])).stdout).unwrap();
+    let z: serde_json::Value =
+        serde_json::from_slice(&run(args(&[p, "--baseline", "zero"])).stdout).unwrap();
     assert_eq!(z["choices"][0]["key"], "b0_b1", "{z}");
-    assert_eq!(run(args(&[p])).stderr, "baseline=zero: b0/b1 omitted\n");
-    assert!(run(args(&[p, "--baseline", "edges"])).stderr.is_empty());
+    assert_eq!(
+        run(args(&[p, "--baseline", "zero"])).stderr,
+        "baseline=zero: b0/b1 omitted\n"
+    );
+    assert!(run(args(&[p])).stderr.is_empty());
     let bad = run(args(&[p, "--set", "base_y0=5"]));
     assert_eq!(bad.code, 2, "{}", bad.stderr);
     assert_eq!(

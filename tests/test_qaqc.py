@@ -42,7 +42,9 @@ def app(tmp_path_factory):
 
 
 def test_measures_known_values(app):
-    r = app.qaqc_ion([0, 1, 2, 3, 4], ROLES, MZ, RT, 1.0, 10, "ppm", ratio=True, thr=3)
+    # the limits of the peaks, which the Rust engine finds: 5 sigma on each side
+    lines = [None] + [[RT + STEP * i - 5 * SIG, 0.0, RT + STEP * i + 5 * SIG, 0.0] for i in range(1, 5)]
+    r = app.qaqc_ion([0, 1, 2, 3, 4], ROLES, MZ, RT, 1.0, 10, "ppm", ratio=True, thr=3, lines=lines)
     rows = r["rows"]
     assert rows[0] is None                                           # the blank has no standard
     area = AMPS[1] * SIG * math.sqrt(2 * math.pi) * 60              # counts x s
@@ -56,6 +58,13 @@ def test_measures_known_values(app):
     assert r["cv_area_qc"] == pytest.approx(qaqc.cv_percent([1000, 1100, 900]), rel=0.03)    # CV of the QC replicates
     assert rows[3]["rel"] == pytest.approx(1100 / 1000, rel=0.03)    # relative to the median of the non-blank files
     assert r["ratio"]["rows"][1]["absent_in_blank"] is True and r["ratio"]["rows"][1]["at_least"] is True
+
+
+def test_a_file_without_a_peak_moves_neither_the_drift_nor_the_mass_accuracy():
+    rows = [{"rt": 5.4, "area": 9.0, "dppm": 4.8, "limits": "window"}] + [{"rt": 5.0 + 0.01 * i, "area": 100.0, "dppm": 1.0, "limits": "peak"} for i in range(3)]
+    s = qaqc.summarize(rows, ["blank", "sample", "sample", "sample"], 5.0)
+    assert s["rt_drift_per_file"] == pytest.approx(0.01) and s["mass_accuracy"] == {"mean": 1.0, "max_abs": 1.0, "n": 3}
+    assert s["rows"][0]["drt"] == pytest.approx(0.4)                  # the row stays
 
 
 def test_api_and_lr_window(app):
