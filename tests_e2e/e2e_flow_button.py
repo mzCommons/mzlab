@@ -303,7 +303,7 @@ def check_run(pg, page, modal, start, desktop):
     modal.get_by_label("Noise floor").press("Tab")
     study(modal)
     modal.locator(".flow-goal select").select_option("[M+Na]+")
-    modal.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
+    modal.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
     pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
     start.click()
     running = pg.locator("#flow-running")

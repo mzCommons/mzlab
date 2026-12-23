@@ -78,7 +78,7 @@ try:
             start = ran.locator("#flow-review").get_by_role("button", name="Start", exact=True)
             expect(start).to_be_enabled(timeout=120000); expect(ran.locator("#flow-last")).to_be_hidden()
             ran.get_by_role("tab", name="Identify").click()
-            ran.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
+            ran.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
             expect(ran.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(start).to_be_enabled(timeout=120000)
             start.click()
             made["rows"] = rows(ran); assert len(made["rows"]) > 5 and all(r[0] for r in made["rows"]), made["rows"][:3]
