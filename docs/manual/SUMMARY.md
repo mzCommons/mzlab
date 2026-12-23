@@ -25,6 +25,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Extracted ions (XIC)](data/xic.md)
 - [MRM transitions](data/mrm.md)
 - [Peak integration](data/integration.md)
+- [Quality control of a series (QA/QC)](data/qaqc.md)
 - [RT-m/z map](data/map.md)
 - [UV detector (DAD)](data/uv.md)
 - [Method and file details](data/method.md)

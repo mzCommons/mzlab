@@ -1,12 +1,22 @@
 """Server of the built site whose library pieces can fail on purpose: cut in the middle, one wrong byte, no answer until released, or refused.
 The faults are made here and not with Playwright routes: WebKit does not show a route the requests of a worker, and the libraries are downloaded by a worker."""
 import functools
+import tempfile
 import threading
 from pathlib import Path
 
 from servi import Handler, Server
 
 FOLDER = "/static/librerie/"
+
+
+def hold_libraries():
+    """Keep the answer until the end of the test: the packages of a test are written in the shared site (FOLDER) and removed after it, so two such tests at once
+    take each other's files away. The second one waits here."""
+    from flock_util import lock_exclusive
+    f = open(Path(tempfile.gettempdir()) / "mzlab-e2e-librerie.lock", "w")
+    lock_exclusive(f)
+    return f
 
 
 class FaultyServer:

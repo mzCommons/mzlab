@@ -35,7 +35,7 @@ def add(pg, mz, rt, kind=None):
 r = Run(port=8931, wd="/tmp/wdqaqc")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, qaqc=True)
+        pg = r.page(p)
         # the files open in the order of the drop: the blank first, so that the series reads blank, sample, sample
         load(pg, [D / "Blank_1.mzML", D / "S_t0.mzML", D / "S_t30.mzML"], 3)
         def lr_panel():
@@ -84,7 +84,7 @@ try:
             assert any(x["role"] == "blank" for x in rep["study_design"]["files"]) and rep["qaqc"]["sample_blank_ratio"]["threshold"] == 10
         step("LR: study report (JSON and HTML) with SHA-256, instrument, parameters, QA/QC, NORMAN order", lr_report)
 
-        r.close(); r = Run(port=8932, wd="/tmp/wdqaqchr"); pg = r.page(p, qaqc=True)
+        r.close(); r = Run(port=8932, wd="/tmp/wdqaqchr"); pg = r.page(p)
         load(pg, [H / ds.HR_NAMES["exploris"], H / ds.HR_NAMES["fusion"]], 4)
         def hr_panel():
             assert pg.evaluate("BANCO.on()")
@@ -95,6 +95,9 @@ try:
             ma = pg.evaluate("QAQC.results.ions[0].r.mass_accuracy")
             assert ma and ma["max_abs"] >= 1.0 and ma["n"] == 2, ma
             assert "Δppm" in pg.evaluate("Array.from(document.querySelectorAll('#qq-res th')).map(x=>x.textContent)")
+            text = pg.inner_text("#qq-res")
+            assert "#MS" not in text, "the table shows the names of the file list: " + text[:300]
+            assert "per file" not in text, "two files have no RT drift: " + text[:300]
         step("HR: Δppm per file and mass accuracy (mean, maximum) of a known ion", hr_panel)
         def hr_report():
             rep = report(True)

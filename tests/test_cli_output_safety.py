@@ -60,6 +60,7 @@ CASES = {
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",
     "trace xic": "msn.mzML --mz 100 --ppm 5",
+    "peak qc": "msn.mzML --mz 100 --rt 1",
     "raw info": "msn.mzML",
     "raw scan": "msn.mzML --rt 0,1",
     "raw where": "msn.mzML --mz 100",

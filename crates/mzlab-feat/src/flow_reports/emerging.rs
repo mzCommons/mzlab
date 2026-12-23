@@ -244,7 +244,8 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         .iter()
         .map(|v| v.str().filter(|s| !s.trim().is_empty()).ok_or_else(bad))
         .collect::<Result<Vec<_>>>()?;
-    if order.iter().collect::<BTreeSet<_>>().len() != order.len() {
+    let mut once = BTreeSet::new();
+    if !order.iter().all(|c| once.insert(*c)) {
         return Err(bad());
     }
     let tracks = join(inputs, array(settings, "mappings")?, &order)?;

@@ -71,6 +71,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `mz_tol` of features.detect and the values the files give)
   // (the parameter `order` of table.filter)
   // (the parameter `functions` of index.mzidx)
+  // (the scan settings that give the ions of an ems or epi scan)
+  if (tools.includes("b954906057f4904dd539f953cadc91112288d0ed77febd04209fbea824f9b5de")) {
+    tools.push("1ab68f668e949bb1ab58ba30c9b57d58f85122f388857a3e5ca3cddb3a2b399f");
+  }
   // (the description of the root ion of spectra.msn_graph)
   if (tools.includes("1ab68f668e949bb1ab58ba30c9b57d58f85122f388857a3e5ca3cddb3a2b399f")) {
     tools.push("8705d2d692b009fc235072816445cbb1a423afc827527bd6a1d4812ee04afec6");
