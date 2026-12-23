@@ -28,5 +28,16 @@
       "tests/test_cli_json.py"
     ],
     "seen": 1798021710
+  },
+  "WASM-ENGINE-ROOM": {
+    "branch": "claude/engine-size-room-1798021000",
+    "created": 1798022466,
+    "expires": 1798026066,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mapgrid.rs"
+    ],
+    "seen": 1798022466
   }
 }
