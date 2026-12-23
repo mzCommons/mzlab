@@ -5,7 +5,8 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 
-use crate::params::{intensity_hist, noise_from_hist, Noise};
+use crate::params::{intensity_hist, noise_from_hist, Hist, Noise};
+use crate::trace_base::filled;
 
 /// The minimum height of a feature is this many times the mode of the noise lump (the weak tier goes down to 3 times, `recipe::WEAK_RATIO`).
 pub const MIN_HEIGHT_FACTOR: f64 = 10.0;
@@ -35,6 +36,73 @@ pub fn min_height_above(n: &Noise, lowest: f64) -> f64 {
     let raw = MIN_HEIGHT_FACTOR * n.mode;
     let unit = libm::pow(10.0, libm::floor(libm::log10(raw.max(1.0))) - 1.0);
     (libm::round(raw / unit) * unit).max(lowest)
+}
+
+/// A lump wider than this (decades) on a Fourier-transform file is no noise of one scan: it pools scans of different levels.
+const POOLED_SIGMA: f64 = 0.45;
+/// Scans read for the noise of the single scans, at most, and the peaks one needs to tell its own.
+const NOISE_SCANS: usize = 64;
+const NOISE_PEAKS: usize = 20;
+/// Fewest scans that tell the noise of a file.
+const NOISE_LEVELS: usize = 5;
+/// The intensity below which a scan keeps this share of its peaks is its noise level: where the lump of a file of even scans has its mode.
+const NOISE_SHARE: f64 = 0.2;
+
+/// The noise lump of the MS1 section `si` with the histogram `h`. The noise of an image-current detector is written divided by the fill time of the scan, so it
+/// rises with the ion current, up to a hundred times over in one run. The lump of all scans then lies on real ions: its place is taken by the median noise of
+/// the single scans, if lower.
+pub fn noise_of<R: ReadAt>(index: &mut Index<R>, si: usize, h: &Hist) -> Result<Option<Noise>> {
+    let Some(n) = noise_from_hist(h) else {
+        return Ok(None);
+    };
+    if n.sigma <= POOLED_SIGMA || !crate::post::is_fourier(index, None) {
+        return Ok(Some(n));
+    }
+    let mode = match scan_noise(index, si)? {
+        Some(x) if x < n.mode => x,
+        _ => return Ok(Some(n)),
+    };
+    Ok(Some(Noise {
+        floor: n.floor / n.mode * mode,
+        mode,
+        sigma: n.sigma,
+    }))
+}
+
+/// Median over evenly spaced scans of the noise level of each (`NOISE_SHARE`), a scan counting for its peaks as in the lump: the empty scans before and after
+/// the gradient do not set it. `None` with fewer than `NOISE_LEVELS` scans that can tell.
+fn scan_noise<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f64>> {
+    let n = index.sections[si].n_scans;
+    let step = n.div_ceil(NOISE_SCANS).max(1);
+    let mut lut = filled(n, u32::MAX)?;
+    for (k, x) in lut.iter_mut().step_by(step).enumerate() {
+        *x = k as u32;
+    }
+    let mut seen: Vec<Vec<f64>> = (0..n.div_ceil(step)).map(|_| Vec::new()).collect();
+    index.each_peak_for(si, &lut, |k, _, y| {
+        if y > 0.0 {
+            seen[k].push(y);
+        }
+    })?;
+    seen.retain(|v| v.len() >= NOISE_PEAKS);
+    let mut levels: Vec<(f64, usize)> = seen
+        .iter_mut()
+        .map(|v| {
+            let at = (v.len() as f64 * NOISE_SHARE) as usize;
+            (*v.select_nth_unstable_by(at, f64::total_cmp).1, v.len())
+        })
+        .collect();
+    if levels.len() < NOISE_LEVELS {
+        return Ok(None);
+    }
+    crate::sortc::by(&mut levels, |a, b| a.0.total_cmp(&b.0));
+    let half = levels.iter().map(|l| l.1).sum::<usize>().div_ceil(2);
+    let mut run = 0;
+    let at = levels.iter().find(|l| {
+        run += l.1;
+        run >= half
+    });
+    Ok(at.map(|l| l.0))
 }
 
 /// The noise floor and the minimum height of a file, measured on its own intensities: what `estimate` proposes for them. At unit resolution `sigmas` is how far
@@ -82,7 +150,7 @@ pub fn unit_levels<R: ReadAt>(
 /// The levels of the MS1 section `si` of a high-resolution file; `None` when the histogram has no noise lump (the constants then stay).
 pub fn high_levels<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<UnitLevels>> {
     let h = intensity_hist(index, si)?;
-    Ok(noise_from_hist(&h).map(|noise| {
+    Ok(noise_of(index, si, &h)?.map(|noise| {
         let (floor, sigmas) = floor_from_noise(&noise);
         UnitLevels {
             floor,
@@ -116,3 +184,7 @@ pub fn min_height_json(o: &mut Out, noise: Option<&Noise>, unit: bool) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "params_height_tests.rs"]
+mod tests;
