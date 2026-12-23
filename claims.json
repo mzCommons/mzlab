@@ -123,6 +123,20 @@
     ],
     "seen": 1798057557
   },
+  "MAIN-RED-MANUAL-INDEX": {
+    "branch": "claude/main-red-manual-index",
+    "created": 1798057669,
+    "expires": 1798064869,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/manual.md",
+      "docs/manual/search.js",
+      "tests/test_manual.py",
+      "tools/manual_search.py"
+    ],
+    "seen": 1798057669
+  },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
     "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
