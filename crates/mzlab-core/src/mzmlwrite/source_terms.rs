@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 10] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 11] = [
     (
         ".raw",
         [
