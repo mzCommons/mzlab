@@ -9,7 +9,7 @@ use crate::routes::Routes;
 
 impl<R: ReadAt> Index<R> {
     /// The scans of the section `si` with `keep[i]` true (`i`: their place in it) as a section of its own.
-    fn part_of(&mut self, si: usize, keep: &[bool]) -> usize {
+    pub(crate) fn part_of(&mut self, si: usize, keep: &[bool]) -> usize {
         let mut left = 0;
         let mut place = |i: usize| {
             if !keep.get(i).copied().unwrap_or(false) {

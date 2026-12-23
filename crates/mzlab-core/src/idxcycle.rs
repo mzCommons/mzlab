@@ -8,6 +8,7 @@ use crate::idxread::{Index, ReadAt, Scan, ScanArrays, Section};
 use crate::idxsample::OUT;
 use crate::idxscan::faims_cv;
 use crate::mzml::Run;
+use crate::scanturn::{turns, Turn};
 
 /// Peaks of two scans of a cycle this close are the same ion.
 const SAME_PPM: f64 = 5.0;
@@ -49,9 +50,19 @@ fn cycles(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
 
 /// The survey scans of `run` with those of each cycle as one, as `survey_of` gives them: the first scan at the mean time, with the peaks of all.
 pub fn join_run(run: &mut Run) {
-    let ms1: Vec<usize> = (0..run.spectra.len())
+    let mut ms1: Vec<usize> = (0..run.spectra.len())
         .filter(|&k| run.spectra[k].level == 1)
         .collect();
+    let sim: Vec<bool> = (ms1.iter())
+        .map(|&k| crate::ionscale::has_sim(&run.spectra[k].filter))
+        .collect();
+    if let Some(t) = turns(&sim) {
+        for (&k, _) in ms1.iter().zip(&t).filter(|(_, t)| **t == Turn::Sim) {
+            let s = &mut run.spectra[k];
+            (s.level, s.mz, s.intensity) = (0, Vec::new(), Vec::new());
+        }
+        ms1.retain(|&k| run.spectra[k].level == 1);
+    }
     let kinds: Vec<(&str, i8)> = (ms1.iter())
         .map(|&k| (run.spectra[k].filter.as_str(), run.spectra[k].polarity))
         .collect();
@@ -96,15 +107,36 @@ impl Section {
 }
 
 impl<R: ReadAt> Index<R> {
-    /// The survey scans the features read: `own_of(1, pol)` with the scans of each FAIMS cycle as one.
+    /// The survey scans the features read: `own_of(1, pol)` with the scans of each FAIMS cycle as one and, in a run that takes full and SIM scans in turn
+    /// (`scanturn`), without the SIM scans: a trace through both is zero at every second point.
     pub fn survey_of(&mut self, pol: Option<i8>) -> Option<usize> {
         let own = self.own_of(1, pol)?;
         if let Some(c) = self.cycles.iter().find(|c| c.0 == own) {
             return Some(c.1);
         }
-        let to = self.joined(own, pol).unwrap_or(own);
+        let full = self.full_scans(own, pol).unwrap_or(own);
+        let to = self.joined(full, pol).unwrap_or(full);
         self.cycles.push((own, to));
         Some(to)
+    }
+
+    /// The section `own` without the SIM scans that take turns with its full scans; `None` in any other run.
+    fn full_scans(&mut self, own: usize, pol: Option<i8>) -> Option<usize> {
+        let whole = self.sections.get(own)?;
+        let sim: Vec<bool> = (self.survey_scans(pol).enumerate())
+            .filter(|(k, _)| {
+                whole
+                    .view
+                    .as_deref()
+                    .is_none_or(|v| v.get(*k) != Some(&OUT))
+            })
+            .map(|(_, s)| crate::ionscale::has_sim(&s.filter))
+            .collect();
+        if sim.len() != whole.n_scans {
+            return None;
+        }
+        let keep: Vec<bool> = turns(&sim)?.iter().map(|t| *t != Turn::Sim).collect();
+        Some(self.part_of(own, &keep))
     }
 
     fn joined(&mut self, own: usize, pol: Option<i8>) -> Option<usize> {
@@ -128,14 +160,24 @@ impl<R: ReadAt> Index<R> {
         Some(self.push_view(own, n, view, true))
     }
 
-    /// For each scan of `own_of(1, pol)` its place in `survey_of(pol)`; `None` when they are the same.
+    /// For each scan of `own_of(1, pol)` its place in `survey_of(pol)`, for a scan left out there that of the one before it; `None` when they are the same.
     pub fn survey_places(&mut self, pol: Option<i8>) -> Option<Vec<u32>> {
         let (own, to) = (self.own_of(1, pol)?, self.survey_of(pol)?);
         if own == to {
             return None;
         }
         let view: Arc<Vec<u32>> = self.sections[to].view.clone()?;
-        Some(view.iter().copied().filter(|k| *k != OUT).collect())
+        let mine = self.sections[own].view.clone();
+        let mut last = 0;
+        let places = (view.iter().enumerate())
+            .filter(|(k, _)| mine.as_deref().is_none_or(|v| v[*k] != OUT))
+            .map(|(_, &at)| {
+                if at != OUT {
+                    last = at;
+                }
+                last
+            });
+        Some(places.collect())
     }
 }
 
