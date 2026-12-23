@@ -1,6 +1,7 @@
 {
   "AGILENT-MSPEAK-MISSING": {
     "branch": "claude/agilent-mspeak-missing-1797984514",
+    "checkout": "3189c0fd56844a148b3da7001ecc224c",
     "created": 1798022918,
     "expires": 1798030118,
     "lease": 7200,
