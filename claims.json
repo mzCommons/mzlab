@@ -188,6 +188,7 @@
   },
   "SIM-ION-RATIO": {
     "branch": "claude/sim-ion-ratio",
+    "checkout": "0136276337ac401aa7d8ecffb7376546",
     "created": 1798035451,
     "expires": 1798049851,
     "lease": 14400,
