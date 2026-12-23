@@ -227,6 +227,26 @@
     ],
     "seen": 1797980817
   },
+  "ION-SCALE-TRAP-FILL": {
+    "branch": "claude/trap-step-count",
+    "created": 1797988231,
+    "expires": 1798002631,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/trace_xic_help.rs",
+      "crates/mzlab-core/src/ionfacts.rs",
+      "crates/mzlab-core/src/ionscale.rs",
+      "crates/mzlab-core/src/ionscale_tests.rs",
+      "crates/mzlab-core/src/rawxic.rs",
+      "crates/mzlab-core/src/rawxic_ions_tests.rs",
+      "crates/mzlab-core/src/rawxic_trace.rs",
+      "crates/mzlab-core/src/rawxic_trace_tests.rs",
+      "docs/agenti/method.md",
+      "docs/agenti/raw-access.md"
+    ],
+    "seen": 1797988231
+  },
   "KMD-UNKNOWN-UNIT": {
     "branch": "claude/kmd-pca-inputs",
     "checkout": "bc722da13e9c4e9bb8f85c4fbda539e3",
