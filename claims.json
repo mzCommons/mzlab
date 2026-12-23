@@ -142,6 +142,36 @@
     ],
     "seen": 1797997452
   },
+  "LLM-HIDE-NAMES-PLAN": {
+    "branch": "claude/assistant-hidden-names",
+    "created": 1797997774,
+    "expires": 1798012174,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-llm-wasm/src/agent/sub.rs",
+      "crates/mzlab-llm-wasm/src/lib.rs",
+      "crates/mzlab-llm-wasm/src/tests_names.rs",
+      "crates/mzlab-llm/src/agent.rs",
+      "crates/mzlab-llm/src/agent/hide.rs",
+      "crates/mzlab-llm/src/agent/sub.rs",
+      "crates/mzlab-llm/src/chart_views.rs",
+      "crates/mzlab-llm/src/context.rs",
+      "crates/mzlab-llm/src/inspect.rs",
+      "crates/mzlab-llm/src/lib.rs",
+      "crates/mzlab-llm/src/names.rs",
+      "crates/mzlab-llm/src/names_tests.rs",
+      "crates/mzlab-llm/tests/context.rs",
+      "docs/agenti/llm-subagents.md",
+      "docs/agenti/llm.md",
+      "flow/lazy/flow-llm-facts.js",
+      "flow/lazy/flow-llm.js",
+      "mzlab/web/llm/llm-agente.js",
+      "mzlab/web/llm/llm-worker.js",
+      "tests_e2e/e2e_llm_names.py"
+    ],
+    "seen": 1797997774
+  },
   "LOCK-MS1-CORRECT": {
     "branch": "claude/lock-ms1-correct",
     "checkout": "650d627e5c914035a196984636fd6562",
