@@ -16,6 +16,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Feature detection with `algorithm=centwave`: the noise of a single scan no longer splits a wide peak into several rows. Two peaks stay apart when the valley between them is deeper than the noise around it, so a small shoulder in a very noisy trace can now join its neighbour.
 - Feature table of an MRM series: the limits of a wide peak of few counts could stop at a wiggle on its flat top, which left a few percent of its area. They now reach the feet of the peak. Peaks with clear feet keep the same area.
 - Mass accuracy check: the area of an internal standard no longer counts the empty time between two signals, and its width no longer reaches for a signal far away. Areas change a little for every standard and much for one with stray signals.
+- Transformation products (`tp.link`, Flow with a molecule): treated files without a time (a series by voltage, pH or dose) are compared with the blank, the t0 or the dark control and give their products, without kinetics; before, the step stopped with a message about a missing table. If no file is a treated one or a control, the error names the role to set.
 
 ### Changed
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.

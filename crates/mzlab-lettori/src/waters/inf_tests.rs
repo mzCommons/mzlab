@@ -31,3 +31,21 @@ fn a_ramp_left_empty_or_with_its_masses_is_no_energy() {
     assert_eq!(of("55000000000000000000000000.0"), (None, None));
     assert_eq!(of("35.0"), (Some((0.0, 35.0)), None));
 }
+
+#[test]
+fn the_high_energy_function_of_a_sonar_pair_is_sonar_too() {
+    let head = |n: u32, t: &str| format!("Function Parameters - Function {n} - {t}\r\n");
+    let text = [
+        head(1, "TOF PARENT FUNCTION"),
+        "UseSONARMode\t\t\tTRUE\r\n".into(),
+        head(2, "TOF PARENT FUNCTION"),
+        head(3, "REFERENCE"),
+    ]
+    .concat();
+    let of = |t: &str| {
+        let e = extern_inf(t);
+        [1, 2, 3].map(|n| e.funzioni[&n].sonar)
+    };
+    assert_eq!(of(&text), [true, true, false]);
+    assert_eq!(of(&text.replace("TRUE", "FALSE")), [false; 3]);
+}

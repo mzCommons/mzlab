@@ -39,6 +39,8 @@ pub enum Device {
     Pda = 3,
     /// A UV or other channel with a time per value.
     Uv = 4,
+    /// A pump, an oven, a sampler: logs and no value.
+    Other = 5,
 }
 
 /// A controller of the file: its kind and the address of its run header. Its index is its place in the file, as in instrument files.
