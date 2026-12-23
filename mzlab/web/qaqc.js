@@ -16,8 +16,9 @@ const QAQC = (() => {
   /** @returns {{ roles: Record<string, any>, ions: any[], thr: number, win: number, ratio: Record<string, any>, seq: number }} */
   const blankState = () => ({ roles: {}, ions: [], thr: 3, win: 0.5, ratio: { text: "", rt: "" }, seq: 1 });
   let st = blankState();
-  /** @type {{ ions: any[], ratio: any, feat: any, at: string | null }} */
-  let res = { ions: [], ratio: null, feat: null, at: null };      // last results, read by the study report
+  /** @returns {{ ions: any[], ratio: any, feat: any, at: string | null }} */
+  const none = () => ({ ions: [], ratio: null, feat: null, at: null });
+  let res = none();      // last results, read by the study report
   Object.assign(st, lsObj(KEY));
   // the roles are not stored here any more: they belong to the sample table (samples.js, notebook NB.session)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...st, roles: {} })); } catch (_) { /* no storage */ } };
@@ -42,7 +43,7 @@ const QAQC = (() => {
     if (!s || typeof s !== "object") return;
     st = { ...blankState(), roles: { ...(s.roles || {}) }, ions: (s.ions || []).map(i => ({ ...i })), thr: s.threshold === 10 ? 10 : 3, win: +s.rt_window > 0 ? +s.rt_window : 0.5, ratio: { text: "", rt: "", ...(s.ratio || {}) } };
     st.seq = 1 + maxOf(st.ions.map(i => i.id || 0), 0);
-    res = { ions: [], ratio: null, feat: null, at: null };
+    res = none();
     save();
   }
 

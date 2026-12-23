@@ -178,3 +178,23 @@ fn a_file_without_the_ion_has_no_ratio_when_the_blank_has_none_either() {
     assert_eq!(rows[1]["absent_in_blank"], true);
     assert_eq!(rows[2], Value::Null, "0 over 0 is no ratio");
 }
+
+#[test]
+fn a_file_without_a_peak_moves_neither_the_rt_drift_nor_the_mass_accuracy() {
+    let row = |k: u32, rt: f64, dppm: f64, own_limits: bool| Some(Row { k, rt, area: 2e4, height: 1e3, mz_obs: Some(300.1), dppm: Some(dppm), line: [4.5, 0.0, 5.5, 0.0], own_limits });
+    let answer = |roles: &str, rows: &[Option<Row>]| {
+        let ks = (0..rows.len()).map(|k| k.to_string()).collect::<Vec<_>>().join(",");
+        let query = format!("k={ks}&roles={roles}&mz=300.1&rt=5&tol=5&unit=ppm");
+        serde_json::from_str::<Value>(&plan(&Query::parse(&query)).unwrap().unwrap().finish(rows)).unwrap()
+    };
+    // the highest noise of a clean blank is 0.4 min away
+    let v = answer("blank,sample,sample,sample", &[row(0, 5.4, 4.8, false), row(1, 5.0, 1.0, true), row(2, 5.01, -0.5, true), row(3, 5.02, 1.0, true)]);
+    assert!((v["rt_drift_per_file"].as_f64().unwrap() - 0.01).abs() < 1e-9, "{v}");
+    assert_eq!((v["mass_accuracy"]["n"].as_u64(), v["mass_accuracy"]["max_abs"].as_f64()), (Some(3), Some(1.0)), "{v}");
+    assert_eq!(v["rows"][0]["limits"], "window", "the row stays: {v}");
+    // a blank with the standard in it counts; two peaks are too few for a drift
+    let v = answer("blank,sample,sample", &[row(0, 5.0, 1.0, true), row(1, 5.0, 1.0, true), row(2, 5.4, 4.8, false)]);
+    assert_eq!((v["rt_drift_per_file"].as_f64(), v["mass_accuracy"]["n"].as_u64()), (None, Some(2)), "{v}");
+    let v = answer("sample", &[row(0, 5.4, 4.8, false)]);
+    assert_eq!(v["mass_accuracy"], Value::Null, "{v}");
+}
