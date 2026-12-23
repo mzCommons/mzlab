@@ -18,7 +18,7 @@ const CSS = `#${ID}{width:min(384px,calc(100vw - 32px));box-sizing:border-box;ba
 #${ID} label:has(:checked){background:var(--panel);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}#${ID} label input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}#${ID} label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 #${ID} summary{cursor:pointer;font-size:.875rem;line-height:1.4;padding:4px 0;color:var(--muted);touch-action:manipulation}#${ID} summary b{color:var(--ink)}#${ID} details a{display:inline-block;padding:6px 0;font-size:.875rem;color:var(--accent)}
 #${ID} pre{margin:4px 0;padding:8px 10px;max-height:150px;overflow:auto;background:var(--bg);border-radius:6px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-#${ID} .nf-st{margin:12px 0 0;font-size:.875rem}#${ID} .nf-st:empty{display:none}#${ID} .nf-go:disabled{opacity:.6;cursor:default}
+#${ID} .nf-st{margin:12px 0 0;font-size:.875rem}#${ID} .nf-st:empty{display:none}
 #${ID} .nf-go{display:block;width:100%;min-height:40px;margin-top:16px;border:0;border-radius:6px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:1rem;font-weight:600;cursor:pointer;touch-action:manipulation}
 #${ID} :is(button,summary,a,pre):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (pointer:coarse){#${ID} label,#${ID} .nf-go{min-height:44px}#${ID} summary,#${ID} details a{padding-block:12px}}`;

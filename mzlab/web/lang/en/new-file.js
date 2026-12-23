@@ -15,7 +15,7 @@ I18N.add("en", {
   "newfile.file.preview": "+ the file you attach in the form ({size})",
   "newfile.public": "Public:",
   "newfile.private": "Send it privately",
-  "newfile.private.tip": "Write to us on GitHub without attaching the file: we reply with a private way to send it. The message itself is public",
+  "newfile.private.tip": "Write without attaching it: we reply with a private way to send it. The message is public",
   "newfile.go": "Share",
   "newfile.thanks": "Thank you!",
   "newfile.sent": "We have it: issue #{n}.",
