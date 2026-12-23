@@ -1,7 +1,7 @@
 //! The MS1 ions of the isolation window of the MS2 scans of a row, judged as the review of Attributio judges them (`raw::ms1_metrics`). Called by
 //! the chimeric-spectrum step of the CLI (`flow_chimeric`) on the scans that `interp::ms2link` picks; it lives here because it needs the review settings.
 
-use crate::interp::ms2link::Ms2Scan;
+use crate::interp::ms2link::{beside, Ms2Scan};
 use crate::sortc::SortC;
 use crate::sweep::windows;
 use mzlab_core::error::Result;
@@ -19,15 +19,13 @@ pub fn ms1_window_metrics<R: ReadAt>(
     chim_rel: f64,
 ) -> Result<Vec<Option<Ms1Metrics>>> {
     let mut out = vec![None; scans.len()];
-    let Some(si) = ix.survey_of(Some(polarity)) else {
+    let Some(si) = ix.own_of(1, Some(polarity)) else {
         return Ok(out);
     };
-    let rt = ix.arrays(si)?.rt.clone();
+    let near = beside(ix, si, scans)?;
     let mut asks: Vec<(f64, f64, usize, u32)> = Vec::new();
-    for (i, s) in scans.iter().enumerate() {
-        let after = rt.partition_point(|&t| t <= s.rt);
-        let pos = if after > 0 { after - 1 } else { after };
-        if pos < rt.len() {
+    for (i, (s, n)) in scans.iter().zip(near).enumerate() {
+        if let Some(pos) = n.0.or(n.1) {
             asks.push((s.iso.0, s.iso.1, i, pos as u32));
         }
     }
