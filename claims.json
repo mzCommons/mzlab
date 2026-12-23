@@ -127,6 +127,7 @@
   },
   "LLM-HIDE-NAMES-PLAN": {
     "branch": "claude/assistant-hidden-names",
+    "checkout": "5cc57d5606fc412f894435490d7c82d4",
     "created": 1798001645,
     "expires": 1798012445,
     "lease": 10800,
