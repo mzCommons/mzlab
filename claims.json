@@ -35,6 +35,7 @@
   },
   "FLOW-HASH-ROUTE": {
     "branch": "claude/flow-hash-route",
+    "checkout": "ee0c07e948a54a10bdfc02243f4870b8",
     "created": 1797986774,
     "expires": 1798015574,
     "lease": 28800,
