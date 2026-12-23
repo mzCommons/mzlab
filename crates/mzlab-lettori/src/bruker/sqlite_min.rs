@@ -179,9 +179,12 @@ impl Sqlite {
 
     /// The name of every table with its columns, in the order of the file.
     pub fn layout(&self) -> impl Iterator<Item = (&str, Vec<&str>)> {
-        self.tables
-            .iter()
-            .map(|t| (t.name.as_str(), t.colonne.iter().map(String::as_str).collect()))
+        self.tables.iter().map(|t| {
+            (
+                t.name.as_str(),
+                t.colonne.iter().map(String::as_str).collect(),
+            )
+        })
     }
 
     /// Whether the database came with a log whose frames were applied.

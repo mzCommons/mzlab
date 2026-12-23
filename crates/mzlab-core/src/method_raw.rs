@@ -20,9 +20,7 @@ pub(crate) mod tsq;
 mod warnings;
 #[cfg(test)]
 use warnings::scan_warnings;
-use warnings::{
-    block_warnings, device_log_warning, file_warnings, guessed_head, skipped_warnings,
-};
+use warnings::{block_warnings, device_log_warning, file_warnings, guessed_head, skipped_warnings};
 
 use crate::agilent;
 use crate::method::{self, lc_sections, num, obj, text, Source, V};
