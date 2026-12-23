@@ -167,7 +167,7 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         app = install(old)
         if WIN:
             print(f"after the old installer .raw belongs to {raw_owner()!r}", file=sys.stderr)
-        # 1.2.0 on a Mac can end by itself at the start (APP-MAC-ABORT, fixed after it): the published version gets more than one start, the new one never
+        # a published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since): it gets more than one start, the new one never
         for _ in range(5):
             f = start("old version", app, lr, home, report, timeout)[1]
             if report.exists():
