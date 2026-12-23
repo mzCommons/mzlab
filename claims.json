@@ -225,19 +225,5 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798038575
-  },
-  "TOF-TAIL-ROWS": {
-    "branch": "claude/tof-tail-rows",
-    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
-    "created": 1798040470,
-    "expires": 1798054870,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/post.rs",
-      "crates/mzlab-feat/src/post_tests.rs",
-      "docs/agenti/mzfeat.md"
-    ],
-    "seen": 1798040470
   }
 }
