@@ -191,6 +191,32 @@
     ],
     "seen": 1797980817
   },
+  "LIB-CHARGE-ROUNDTRIP": {
+    "branch": "claude/lib-charge-roundtrip",
+    "created": 1797986857,
+    "expires": 1798001257,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/build_parts/dedup.rs",
+      "crates/mzlab-lib/src/build_parts/record.rs",
+      "crates/mzlab-lib/src/find.rs",
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/pol.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/src/read.rs",
+      "crates/mzlab-lib/src/spec.rs",
+      "crates/mzlab-lib/src/specexport.rs",
+      "crates/mzlab-lib/tests/charge_roundtrip.rs",
+      "crates/mzlab-lib/tests/common/mod.rs",
+      "docs/schemi/lib-find-1.json",
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-trova.js",
+      "tests_e2e/e2e_library_find.py"
+    ],
+    "seen": 1797986857
+  },
   "PEAK-TABLE-UNREAD-FILE": {
     "branch": "claude/peak-table-unread-7217",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
