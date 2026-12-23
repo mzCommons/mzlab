@@ -1,31 +1,4 @@
 {
-  "DOCS-PRINT": {
-    "branch": "claude/print-reports-manual",
-    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
-    "created": 1798064147,
-    "expires": 1798078547,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/38_feature_export.js",
-      "docs/manual/cli/ref-mol.md",
-      "docs/manual/cli/ref-raw.md",
-      "docs/manual/cli/ref-sample.md",
-      "docs/manual/manual.css",
-      "docs/public/public.css",
-      "mzlab/web/rapporto-corpo.js",
-      "mzlab/web/rapporto-flow.js",
-      "tests/test_manual.py",
-      "tests_e2e/e2e_docs_search.py",
-      "tests_e2e/e2e_public_site.py",
-      "tests_e2e/e2e_rapporto_flow.py",
-      "tests_e2e/e2e_report_study.py",
-      "tests_e2e/e2e_tabui_rapporto.py",
-      "tools/manual_cli.py",
-      "tools/manual_md.py"
-    ],
-    "seen": 1798064147
-  },
   "FAIMS-TRACE-CYCLE": {
     "branch": "claude/faims-trace-cycle",
     "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
