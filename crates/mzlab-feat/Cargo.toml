@@ -48,7 +48,7 @@ mzlab-mol = { path = "../mzlab-mol", optional = true }
 
 [dev-dependencies]
 # the tests of this crate alone see the same `mzlab-core` as the CLI (the Thermo reader on); the library itself leaves it off
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo", "agilent-d", "wiff-reader", "wiff-method"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo", "agilent-d", "wiff-reader"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 mzlab-lib = { path = "../mzlab-lib" }
 sha2 = { version = "0.11", default-features = false }

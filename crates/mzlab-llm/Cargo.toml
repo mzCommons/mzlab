@@ -10,4 +10,4 @@ mzlab-core = { path = "../mzlab-core", default-features = false, features = ["ma
 
 [dev-dependencies]
 # the tests of this crate alone see the same `mzlab-core` as the CLI (the Thermo reader on); the library itself leaves it off
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo", "agilent-d", "wiff-reader", "wiff-method"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo", "agilent-d", "wiff-reader"] }

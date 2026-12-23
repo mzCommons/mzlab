@@ -112,7 +112,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   // the session: samples[k].file is the file of item k; a part of a mixed file ("name.mzML#tag") shares the index of its file, the MRM part and a polarity part have their own slot on the same file (a polarity part reads the sections of its polarity)
   api.noteExplore = body => { if (body && body.append) settle(); order = null;
     const more = !!(body && body.append);                           // a file added to the session that is open: the others stay where they are
-    if (!more) { slots = []; if (worker && !api.disabled) worker.send({ op: "reset", id: ++seq }); }
+    if (!more) { slots = []; if (worker && !api.disabled) worker.send({ op: "reset", id: ++seq, keep: ((body && body.samples) || []).map((/** @type {any} */ s) => base(String(s.file || "").split("#")[0])) }); }
     const first = more ? slots.length : 0;
     for (const [i, s] of ((body && body.samples) || []).entries()) {
       const k = first + i;

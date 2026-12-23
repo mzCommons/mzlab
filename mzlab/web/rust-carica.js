@@ -135,6 +135,13 @@ export function createOpenGate() {
   };
 }
 
+/** «reset»: closes the slots of the session before (`old`) and the indexes of the list, but not those of the files `keep` names, which the new session shares: parsing the scan table again takes seconds for a file of a million spectra.
+ * @param {any} engine @param {Iterable<number>} old @param {Map<string, number>} lrSlot @param {{ drop: (slot: number) => void }} gate @param {string[]} [keep] */
+export function newSession(engine, old, lrSlot, gate, keep = []) {
+  for (const slot of new Set(old)) engine.close(slot);
+  for (const [name, slot] of lrSlot) if (!keep.includes(name)) { engine.close(slot); gate.drop(slot); }
+}
+
 /** a memory refusal of the engine (routes_open.rs): the index is good, there is no room for it beside the files open */
 export const noMemory = (/** @type {unknown} */ e) => typeof e === "string" && e.includes('"error.memoryBudget"');
 

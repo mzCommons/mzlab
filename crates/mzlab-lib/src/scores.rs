@@ -10,7 +10,7 @@
 
 use crate::clean::weighted;
 use crate::frag_tol::FragTol;
-pub use crate::stein::{hybrid_entropy, ri_factor, stein_cosine, SteinOpts, SteinScore};
+pub use crate::stein::{hybrid_entropy, ri_factor, ri_weight, stein_cosine, SteinOpts, SteinScore};
 use mzlab_picchi::sortc;
 
 /// A spectrum for scoring.

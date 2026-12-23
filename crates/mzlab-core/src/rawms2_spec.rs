@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::ionfill::Counting;
 use crate::json::{round, Out};
 use crate::rawms2::{ce_of, members_head, Ask, Group, Groups, CE_TOL, LEVEL};
 use crate::rawscan::ScanOut;
@@ -67,6 +68,8 @@ pub(crate) fn match_json(o: &mut Out, p: f64, grp: &Group) {
 struct Bins {
     sums: BTreeMap<i64, f64>,
     present: BTreeMap<i64, usize>,
+    /// The sums in ions, when the intensities are counts.
+    ions: BTreeMap<i64, f64>,
 }
 
 /// The rows of the spectrum (`cells` by sum, highest first, `n` scans) and the losses named among them, in mass order.
@@ -76,7 +79,6 @@ fn spectrum_rows(
     cells: &[(i64, f64)],
     b: &Bins,
     n: f64,
-    q: Option<f64>,
     dia: bool,
 ) -> (Vec<String>, Vec<&'static str>) {
     let base = cells.first().map_or(1.0, |c| c.1 / n);
@@ -117,7 +119,7 @@ fn spectrum_rows(
             o.raw(",\"n_scans_present\":")
                 .int(b.present.get(&k).copied().unwrap_or(0) as i64);
             o.raw(",\"counts\":")
-                .opt(q.map(|q| round(s / q, 3)))
+                .opt(b.ions.get(&k).map(|&n| round(n, 3)))
                 .raw("}");
             o.0
         })
@@ -151,12 +153,9 @@ fn spectrum_summary(ask: &Ask, n_scans: usize, cells: &[(i64, f64)], losses: &[&
 
 impl<R: ReadAt> Routes<R> {
     /// The ion quantum of the product-ion level (`raw info`'s rule) with its JSON.
-    pub(crate) fn ms2_quantum(&mut self) -> Result<(Option<f64>, String)> {
+    pub(crate) fn ms2_counting(&mut self) -> Result<Counting> {
         let probe = self.probe(LEVEL, crate::rawxic::PROBE)?;
-        let q = crate::rawinfo::quantum_of(Some(&probe))
-            .filter(|q| q.accepted)
-            .map(|q| q.q);
-        Ok((q, crate::rawinfo::quantum_json(Some(&probe))))
+        self.counting(&probe, crate::rawxic::PROBE)
     }
 
     /// The group's scans inside the window and, with `ce`, within `CE_TOL` of it.
@@ -184,18 +183,28 @@ impl<R: ReadAt> Routes<R> {
             .collect())
     }
 
-    /// The bins of the scans `pos` of section `si`.
-    fn bins(&mut self, si: usize, pos: &[usize], bin: crate::rawscan::Bin) -> Result<Bins> {
+    /// The bins of the scans `pos` of section `si`, and their ions with the quantum of `by`.
+    fn bins(
+        &mut self,
+        si: usize,
+        pos: &[usize],
+        bin: crate::rawscan::Bin,
+        by: &Counting,
+    ) -> Result<Bins> {
         let mut lut = vec![u32::MAX; self.idx.arrays(si)?.rt.len()];
         for (n, &j) in pos.iter().enumerate() {
             lut[j] = n as u32;
         }
         let mut sums: BTreeMap<i64, f64> = BTreeMap::new();
+        let mut weighed: BTreeMap<i64, f64> = BTreeMap::new();
         let mut seen: BTreeSet<(i64, usize)> = BTreeSet::new();
         if !pos.is_empty() {
             self.idx.each_peak_for(si, &lut, |c, mz, y| {
                 let k = bin.of(mz);
                 *sums.entry(k).or_default() += y;
+                if by.weights.is_some() {
+                    *weighed.entry(k).or_default() += y * by.weight(pos[c]);
+                }
                 seen.insert((k, c));
             })?;
         }
@@ -203,18 +212,31 @@ impl<R: ReadAt> Routes<R> {
         for (k, _) in &seen {
             *present.entry(*k).or_default() += 1;
         }
-        Ok(Bins { sums, present })
+        let counts = if by.weights.is_some() {
+            &weighed
+        } else {
+            &sums
+        };
+        let ions = match by.q {
+            Some(q) => counts.iter().map(|(&k, s)| (k, s / q)).collect(),
+            None => BTreeMap::new(),
+        };
+        Ok(Bins {
+            sums,
+            present,
+            ions,
+        })
     }
 
     pub(crate) fn ms2_spectrum(&mut self, ask: &Ask) -> Result<ScanOut> {
         let p = ask.precursor.unwrap_or(f64::NAN);
         let g = self.ms2_groups(ask, None)?;
         let grp = pick(&g, p)?;
-        let (q, qjson) = self.ms2_quantum()?;
+        let counting = self.ms2_counting()?;
         let si = g.si.unwrap_or(0);
         let win = ask.rt.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
         let pos = self.spectrum_scans(si, grp, ask, win)?;
-        let b = self.bins(si, &pos, ask.bin)?;
+        let b = self.bins(si, &pos, ask.bin, &counting)?;
         let mut cells: Vec<(i64, f64)> = b
             .sums
             .iter()
@@ -224,7 +246,7 @@ impl<R: ReadAt> Routes<R> {
         crate::sortc::slice_by(&mut cells, |a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         // the centre of a DIA window is no ion: no loss is counted from it
         let dia = self.wide(si, &pos)?;
-        let (rows, losses) = spectrum_rows(ask, grp, &cells, &b, pos.len() as f64, q, dia);
+        let (rows, losses) = spectrum_rows(ask, grp, &cells, &b, pos.len() as f64, dia);
         let mut m = Out::default();
         m.raw(&members_head(ask, &g));
         match_json(&mut m, p, grp);
@@ -233,7 +255,7 @@ impl<R: ReadAt> Routes<R> {
             .raw(",\"ce\":")
             .opt(ask.ce);
         m.raw(",\"top\":").int(ask.top as i64);
-        m.raw(",\"ion_quantum\":").raw(&qjson);
+        m.raw(",\"ion_quantum\":").raw(&counting.json);
         let ev = self.sum_evidence(
             LEVEL,
             win,

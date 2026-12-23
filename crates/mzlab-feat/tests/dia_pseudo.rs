@@ -353,3 +353,37 @@ fn no_fragment_is_heavier_than_the_precursor() {
     assert_eq!(kept(3), [120.0, 241.0034, 300.0, 520.0]);
     assert_eq!(kept(0), kept(3), "nothing says the charge: no limit");
 }
+
+/// A file that lists the bins beside a peak as peaks of their own: the fragment is written once, at its highest bin. One farther than `frag_ppm` stays.
+#[test]
+fn a_fragment_split_over_neighbour_bins_is_written_once() {
+    let mut r = Lcg(6);
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![
+            (119.9992, 0.3),
+            (120.0, 0.9),
+            (120.0008, 0.9),
+            (120.0040, 0.4),
+            (180.0, 1.0),
+        ],
+    };
+    let run = build(&mut r, std::slice::from_ref(&ion), 200, 0, 0);
+    // The same heights in the bins of one fragment, without the noise of the run.
+    let mut scans = run.scans.clone();
+    for s in &mut scans {
+        if s.1 == 2 && s.2 == Some(WINDOWS[1]) {
+            let y = 1e4 + ion.h * gauss(&ion, s.0);
+            s.3 = ion.frags.iter().map(|f| f.0).collect();
+            s.4 = ion.frags.iter().map(|f| y * f.1).collect();
+        }
+    }
+    let run = Run { scans };
+    let out = pseudo_ms2(&view(&run), &[prec(0, &ion)], &DiaParams::default());
+    let mz: Vec<f64> = out[0].peaks.iter().map(|k| k.0).collect();
+    assert_eq!(mz, [120.0, 120.0040, 180.0]);
+}

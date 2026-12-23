@@ -132,7 +132,11 @@ impl<R: ReadAt> Routes<R> {
         let p = ask.precursor.unwrap_or(f64::NAN);
         let g = self.ms2_groups(ask, None)?;
         let grp = pick(&g, p)?;
-        let (q, qjson) = self.ms2_quantum()?;
+        let counting = self.ms2_counting()?;
+        let q = counting.q;
+        // the weights of the scans of this precursor
+        let weights: Option<Vec<f64>> =
+            (counting.weights.as_ref()).map(|w| grp.pos.iter().map(|&j| w[j]).collect());
         let si = g.si.unwrap_or(0);
         let rt: Vec<f64> = {
             let ar = self.idx.arrays(si)?;
@@ -152,7 +156,7 @@ impl<R: ReadAt> Routes<R> {
         let (mut rows, mut peaks, mut traces) = (Vec::with_capacity(x.mz.len()), 0, 0);
         for (k, &m) in x.mz.iter().enumerate() {
             let y: Vec<f64> = ys[k].iter().map(|&v| round(v, 1)).collect();
-            let j = crate::rawxic::judge(&rt, &y, x.rt, q, &x.t);
+            let j = crate::rawxic_judge::judge_filled(&rt, &y, x.rt, (q, weights.as_deref()), &x.t);
             peaks += usize::from(j.verdict == "peak");
             traces += usize::from(j.verdict == "trace");
             let mut row =
@@ -164,7 +168,7 @@ impl<R: ReadAt> Routes<R> {
         let mut m = Out::default();
         m.raw(&members_head(ask, &g));
         match_json(&mut m, p, grp);
-        xic_members(&mut m, x, &qjson);
+        xic_members(&mut m, x, &counting.json);
         m.raw(",\"ion\":").opt(ion.map(|v| round(v, 4)));
         if ask.points {
             points_json(&mut m, x.rt, &rt, &ys, ms1.as_ref());
