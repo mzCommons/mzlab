@@ -243,24 +243,5 @@
       "vendor/opentfraw/src/types.rs"
     ],
     "seen": 1798002006
-  },
-  "SLOW-CLICK-MUTE": {
-    "branch": "claude/early-files",
-    "created": 1798003128,
-    "expires": 1798010328,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/carica.js",
-      "mzlab/web/dad-mrm.js",
-      "mzlab/web/drop-unico.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/first-paint.js",
-      "mzlab/web/integra-tutti.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/libreria.js",
-      "mzlab/web/pannelli.js"
-    ],
-    "seen": 1798003128
   }
 }
