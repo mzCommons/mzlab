@@ -73,21 +73,6 @@
     ],
     "seen": 1798061213
   },
-  "NIGHT-SCOUT-2312": {
-    "branch": "claude/night-groups-bg",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798058166,
-    "expires": 1798065366,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "tests_e2e/e2e_banco_celle.py",
-      "tests_e2e/e2e_mappa_tabella.py",
-      "tests_e2e/e2e_righe_subito.py"
-    ],
-    "seen": 1798058166
-  },
   "UV-CHANNEL-SIGNAL": {
     "branch": "claude/uv-channel-site",
     "checkout": "24a69b8af71e4824ae108c4f5a8628b6",
