@@ -236,6 +236,7 @@
   },
   "OPEN-READERS": {
     "branch": "claude/open-formats-measure-1797994854",
+    "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
     "created": 1797999189,
     "expires": 1798013589,
     "lease": 14400,
