@@ -1,6 +1,6 @@
 //! `quant.targets@1`: a table of (m/z, RT window) targets integrated in the scan index of every file, one pass per file
 //! (`mzlab_feat::quant_targets::Job`, as `mzlab-cli quant targets` runs it, files on a pool of threads), the long table as CSV and the log of every choice as JSON.
-//! Called by `flow.rs`; in the browser the same engine runs in the `.wasm` `quanttargets` (`flow-web-quanttargets.js`, parity: `tests/test_quant_targets_wasm.py`).
+//! Called by `flow.rs`; in the browser the same engine runs in the `.wasm` `flowtab` (`flow-web-quanttargets.js`, parity: `tests/test_quant_targets_wasm.py`).
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
@@ -94,7 +94,7 @@ pub fn quant_targets_step() -> Step {
         ]),
         runs_in: RunsIn {
             native: true,
-            wasm: Some("quanttargets"),
+            wasm: Some("flowtab"),
             ..RunsIn::default()
         },
         errors: vec![

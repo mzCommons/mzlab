@@ -1,4 +1,4 @@
-"""`quant.targets@1` in the `quanttargets` .wasm (mzlab-feat-wasm, feature `quant_targets`, through Node: `flow_quant_targets`, the function the browser
+"""`quant.targets@1` in the `flowtab` .wasm (mzlab-feat-wasm, feature `flow_tab`, through Node: `flow_quant_targets`, the function the browser
 calls over the .mzidx of OPFS) gives the same table and log bytes as `mzlab-cli quant targets` on the mzML files and as the native step of a `flow run`
 on the synthetic unit-resolution files of `tools/lr_synthetic.py`, with the shape gates off (the defaults) and on (`min_half`); also with the internal RT
 reference on (`rt_ref`), on batches whose retention times drifted (a shift, a rival peak, a clipped peak, a blank): the wasm, the CLI and the `flow run` step
@@ -48,7 +48,7 @@ def work(tmp_path_factory):
     # the same list with its first row as the internal reference (role standard) for rt_ref
     ref = ["id,mz,rt_min,rt_max,polarity,role"] + [r + (",,standard" if k == 0 else ",,") for k, r in enumerate(rows[1:])]
     (d / "targets_ref.csv").write_text("\n".join(ref) + "\n", encoding="utf-8")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "quant_targets")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "targets.csv", "type": "report"}],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n for n in NAMES]}},

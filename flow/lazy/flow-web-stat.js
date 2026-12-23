@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.background, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen`, `flow_background` of the `flowstat` .wasm `flow_compare` of the `flowcompare` .wasm, `flow_trend` of the `flowtrend` .wasm and `flow_kinetic_class` of the `flowkinclass` .wasm (each loaded here only, when one of
+// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.background, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen`, `flow_background`, `flow_compare`, `flow_trend` and `flow_kinetic_class` of the `flowtab` .wasm (loaded when one of
 // these steps runs): `mzlab_feat::flow_stat`, the functions `flow run` calls, so stat/1, the PCA answer, the Kendrick text and compare/1 are the same bytes (compare/1 names its table: the file name the native run reads, `tab.name`). The table is the alignment (or gap filling)
 // of the same plan, kept in OPFS, or the table a `table.filter` view of it stands for (`F.liveJobs.tableOf`); `samples` and `design` are files of the plan (their text in S.samplesJson). The text is kept like the other results, under the key of the job. English only.
 (() => {
@@ -72,12 +72,12 @@
           const noise = await p.ident("proofs", "flow_row_noise", { kind: fn === "flow_kinetic_class" ? "kinetic_class" : "compare", params, name: tab.name, table: m.table, samples: m.samples || new Uint8Array(0), names: JSON.stringify(idx.map((/** @type {any} */ f) => f.name)), paths: idx.map((/** @type {any} */ f) => f.src.path) });
           if (noise) m.params = JSON.stringify({ ...JSON.parse(params), row_noise: noise });
         }
-        text = await p.ident(fn === "flow_kinetic_class" ? "flowkinclass" : fn === "flow_trend" ? "flowtrend" : own ? "flowcompare" : "flowstat", fn, m);
+        text = await p.ident("flowtab", fn, m);
       } catch (e) { throw asError(e); }
-      if (cols) { await p.fs.write(tpath, (await p.ident("flowtab", "flow_table_with_kin", { table: m.table, kin: (await p.ident("flowkinclass", "flow_kinetic_block", m, true)).bytes }, true)).bytes.slice()); keepTable(); }
+      if (cols) { await p.fs.write(tpath, (await p.ident("flowtab", "flow_table_with_kin", { table: m.table, kin: (await p.ident("flowtab", "flow_kinetic_block", m, true)).bytes }, true)).bytes.slice()); keepTable(); }
       const r = { name: inst.id + ".json", text };
       // a comparison that compared nothing ends ok with `warn.stats.nothingCompared` (`flow_stats_warnings`, the keys `flow run` records)
-      const warnings = fn === "flow_stats" ? JSON.parse(await p.ident("flowstat", "flow_stats_warnings", { text })) : [];
+      const warnings = fn === "flow_stats" ? JSON.parse(await p.ident("flowtab", "flow_stats_warnings", { text })) : [];
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: warnings.length ? { ms: performance.now() - t0, warnings } : { ms: performance.now() - t0 } });

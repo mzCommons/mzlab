@@ -24,7 +24,6 @@ export class ReportSession {
 
 
 PAYLOAD = """
-export default async function init() {}
 export function flow_report_payloads(readiness) {
  const result = JSON.parse(readiness);
  for (const n of result.nodes) if (n.status !== "failed")
@@ -107,17 +106,13 @@ def serve_reports(page, requests, unexpected, evidence):
             return route.fulfill(json={"js": ["engine.js"]})
         if name == "manifest.json":
             return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"},
-                                       "flowreports": {"js": "payload.js", "wasm": "payload.wasm",
-                                                       "sha256": hashlib.sha256(b"payload").hexdigest()},
                                        "flowtab": {"js": "report.js", "wasm": "fixture.wasm",
                                                    "sha256": hashlib.sha256(b"fixture").hexdigest()}})
-        if name == "payload.wasm":
-            return route.fulfill(body=b"payload", content_type="application/wasm")
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
-        scripts = {"engine.js": batch, "table.js": table, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
+        scripts = {"engine.js": batch, "table.js": table, "report.js": MODULE + PAYLOAD.replace("SUMMARY", evidence)}
         if name == "report.js" and requests.count("report.js") > 1:
-            scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
+            scripts[name] = scripts[name].replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "flow-report", "worker-flow")) else WEB / name
@@ -159,7 +154,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
         summary.press("Enter")
     dialog.get_by_label("Blanks and carry-over").check()
     dialog.get_by_label("Batch quality").check()
-    assert "fixture.wasm" not in requests and "payload.wasm" not in requests
+    assert "fixture.wasm" not in requests
     dialog.get_by_role("button", name="Start", exact=True).click()
     page.wait_for_function("typeof window.finish === 'function'")
     partial = evidence == "partial"
@@ -182,7 +177,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     check_evidence(dialog, page, partial)
     summary.click()
     summary.click()
-    assert requests.count("fixture.wasm") == requests.count("payload.wasm") == 1
+    assert requests.count("fixture.wasm") == 1
     dialog.get_by_text("Run selected reports", exact=True).click()
     dialog.get_by_role("button", name="Cancel", exact=True).click(timeout=4000)
     expect(dialog).to_contain_text("Report run cancelled")

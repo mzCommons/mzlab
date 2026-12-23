@@ -123,12 +123,12 @@
         const { hr, text, structure } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text));
         m.smiles = pf.smiles; m.formula = pf.formula || (structure && JSON.parse(structure).formula) || "";
       } else if (kind === "tp.pillars") {
-        // `flow_tp_pillars` of the `flowpillars` .wasm; the name is the one `flow run` reads: the file tp.link wrote
+        // `flow_tp_pillars` of the `flowtab` .wasm; the name is the one `flow run` reads: the file tp.link wrote
         const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = sref ? S.samplesJson && S.samplesJson[sref] : "";
         if (samples === undefined || samples === null) return null;
         const rules = G.QTOOLS.ctx.files["regole_tp_3.json"], up = String(F.refs(inst, "tp")[0] || "").split(".")[0];
         const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t;
-        return { name: inst.id + ".json", text: await c.p.ident("flowpillars", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
+        return { name: inst.id + ".json", text: await c.p.ident("flowtab", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
         m.table = same ? tp : await tpFile(c, inst, "table");

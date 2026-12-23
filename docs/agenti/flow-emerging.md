@@ -5,7 +5,7 @@
 ## Entry points
 
 - `mzlab-cli flow report --inputs request.json --map [--out tracks.json]`. The request is `{attrib, files, settings}`: the attrib/1 table, `inputs.files` of the readiness document that `flow report --inputs` gives for the same table (campaign, role, exclusion) and the settings.
-- Desktop route `flow/reports` with `{"op":"map"}` and the request as body. Site: `flow_report_map(request)` in the `.wasm` `flowemerging`, loaded when the report is opened. It is a module of its own because `flowreports` is near its cap; the engine is about 14 KB, the rest is the JSON reader every module carries.
+- Desktop route `flow/reports` with `{"op":"map"}` and the request as body. Site: `flow_report_map(request)` in the `.wasm` `flowtab`.
 
 ## Request and answer
 
@@ -22,6 +22,6 @@
 
 ## The page
 
-- The report inputs file of the Optional reports dialog carries `{"reports":{"emerging":{"campaigns":["a","b"],"drift":false,"versions":{"a":{"method":"m1","sensitivity":"s1"}}}}}`. `worker-flow-reports.js` runs the readiness, calls `flow_report_map` of the `flowemerging` module with the `inputs.files` of that answer, then runs the report again on the mappings (`sources.history` is `proposed:` and the SHA-256 of the mappings) and sends the proposal back with the result. Without the campaigns the report shows how to give them; with `mappings` in the inputs they are used as they are.
+- The report inputs file of the Optional reports dialog carries `{"reports":{"emerging":{"campaigns":["a","b"],"drift":false,"versions":{"a":{"method":"m1","sensitivity":"s1"}}}}}`. `worker-flow-reports.js` runs the readiness, calls `flow_report_map` of the `flowtab` module with the `inputs.files` of that answer, then runs the report again on the mappings (`sources.history` is `proposed:` and the SHA-256 of the mappings) and sends the proposal back with the result. Without the campaigns the report shows how to give them; with `mappings` in the inputs they are used as they are.
 - `flow-button-reports.js` stores the proposal in the payload (`proposal`), so it is saved with `flow-reports.json`. `flow-report-emerging.js` draws three tables on the table of `flow-report-tables.js`: the tracks, what each campaign saw (rows that also fit, correspondence, aligned RT) and the list to acquire again with a CSV. Nothing is computed there.
-- Tests: `tests_e2e/e2e_flow_report_emerging.py` draws `tests/data/flow_reports/emerging_result.json` with the tracks of `emerging_map.json`; `emerging_map_tests.rs` keeps the three files fresh (`MZLAB_UPDATE_FIXTURES=1` writes them). Checked once with the real worker and the real `flowtab`, `flowreports` and `flowemerging` modules: the proposal equals `emerging_map.json`.
+- Tests: `tests_e2e/e2e_flow_report_emerging.py` draws `tests/data/flow_reports/emerging_result.json` with the tracks of `emerging_map.json`; `emerging_map_tests.rs` keeps the three files fresh (`MZLAB_UPDATE_FIXTURES=1` writes them). Checked once with the real worker and the real `.wasm`: the proposal equals `emerging_map.json`.

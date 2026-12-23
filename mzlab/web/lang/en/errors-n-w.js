@@ -292,7 +292,6 @@ I18N.add("en", {
   "err.quant.targets.table": "Row {row} of the target table cannot be used: {detail}. Each row needs id, mz, rt_min and rt_max (rt_min below rt_max) and a new id. Polarity and role may be empty; polarity is pos or neg, role is target or reference.",
   "err.quant.targets.empty": "The target table has no row.",
   "err.quant.targets.param": "The value «{value}» of {name} cannot be used: see the range in the help of quant targets.",
-  "err.quant.targets.noIonBuild": "This build of the quant.targets engine was made without the ion scale, so ions cannot be turned on in it. Use the module with ions (the page loads it by itself) or the command line.",
   "err.quant.targets.needsIons": "The scan type and the method values of the ion scale (scan_type, fill_ms, dwell_ms, scan_s, step_da, mass_lo, mass_hi) need ions on: set ions, or --ions on the command line.",
   "err.quant.targets.noFiles": "No data file was found among the inputs: give mzML files, maker's files or folders, or .mzidx indexes.",
   "err.union.request": "The union request is not JSON with a list of tables.",

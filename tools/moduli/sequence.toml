@@ -1,6 +1,6 @@
 uscita = "wasm-feat/sequence"
 pacchetto = "mzlab-sequence-wasm"
-chiavi = { sequence = 65 }
+chiavi = { sequence = 45 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 90112

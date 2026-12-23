@@ -1,6 +1,6 @@
 uscita = "wasm-feat/ion"
 pacchetto = "mzlab-ion-wasm"
-chiavi = { ion = 61 }
+chiavi = { ion = 33 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 311296

@@ -11,11 +11,11 @@ if [ "${MZLAB_WASM_CDYLIB:-}" = 1 ] && [ "${1:-}" = build ]; then shift; set -- 
 # (677,599 -> 686,538 B, CI), so the other modules stay at one unit until each is measured. The caps follow the CI size lines.
 # The same for the modules that shrink by more than 1 % (bytes and gzip) with two units, measured one by one with tools/banco_cgu.py (docs/agenti/wasm-potential.md section 12,
 # WASM-CGU-2-PER-MODULE). The others (hr, table, finder-lr, attributio-all, librerie, chem, most readers, ...) grow or gain too little and stay at one unit. A module of the readers
-# or of mzlab-feat-wasm is told apart by its features: agilent, sciex and thermo of the readers, untargeted, flow_formula and flow_stat of the finder.
+# or of mzlab-feat-wasm is told apart by its features: agilent, sciex and thermo of the readers, untargeted and flow_formula of the finder.
 case " $* " in
   *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-specdeconv-wasm "*|*" -p mzlab-methodview-wasm "*|*" -p mzlab-msngrafo-wasm "*|*" -p mzlab-ion-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-reflist-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-mobility-wasm "*|*" -p mzlab-dad-wasm "*|*" -p mzlab-raw-wasm "*|*" -p mzlab-ms2annot-wasm "*|*" -p mzlab-samplepair-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-sequence-wasm "*|*" -p mzlab-agilentm-wasm "*|*" -p mzlab-estimate-wasm "*|*" -p mzlab-functions-wasm "*|*" -p mzlab-isofit-wasm "*|*" -p mzlab-rolewords-wasm "*|*" -p mzlab-ionfacts-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-msnregole-wasm "*|*" -p mzlab-ticfondo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
-  *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*|*" -p mzlab-feat-wasm "*"--features flow_stat"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
 # `chem` builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
 # `textread` and `calc` too: each request is a short text or a list of texts, not a file. 15-17 % smaller, same results; the slowest case measured, a filter

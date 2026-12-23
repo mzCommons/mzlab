@@ -4,7 +4,7 @@
 use mzlab_core::json::Out;
 
 use super::gates;
-use super::ions::{self, HEADER_IONS};
+use super::ions::HEADER_IONS;
 use super::params::{Params, RtRef};
 use super::rtref::RtShift;
 use super::run::{Choice, FileLog, Row};
@@ -265,7 +265,7 @@ fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
                 .raw("{\"polarity\":")
                 .str(pol_text(*pol))
                 .raw(",")
-                .raw(&ions::members(s))
+                .raw(&s.members())
                 .raw("}");
         }
         o.raw("]");

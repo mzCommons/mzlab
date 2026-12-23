@@ -220,7 +220,6 @@ impl Params {
         if !p.ions && (p.scan_type.is_some() || p.facts != Facts::default()) {
             return Err(Error::new("err.quant.targets.needsIons"));
         }
-        super::ions::refuse(&p)?;
         Ok(p)
     }
 

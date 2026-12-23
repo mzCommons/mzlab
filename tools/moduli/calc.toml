@@ -1,6 +1,6 @@
 uscita = "wasm-feat/calc"
 pacchetto = "mzlab-calc-wasm"
-chiavi = { calc = 58 }
+chiavi = { calc = 9 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 286720

@@ -1,5 +1,5 @@
 //! The `step/1` descriptor of `features.mrm@1` (`mrm/step.rs`): the feature table of a series of MRM files, from the transitions the files hold. In
-//! `flowstat` in the browser and native in `flow run`; exported with the steps of `mzlab-cli` (`docs/schemi/steps-cli-1.json`).
+//! `flowtab` in the browser and native in `flow run`; exported with the steps of `mzlab-cli` (`docs/schemi/steps-cli-1.json`).
 
 use super::FEAT_CEILING;
 use crate::mrm::MrmParams;
@@ -48,7 +48,7 @@ pub fn mrm() -> Step {
         outs: vec![Port::new("table", DataType::Table, "Feature table, one row per transition and peak")],
         params: params(&MrmParams::default()),
         runs_in: RunsIn {
-            wasm: Some("flowstat"),
+            wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },

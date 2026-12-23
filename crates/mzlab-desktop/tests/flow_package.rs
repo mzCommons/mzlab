@@ -1,4 +1,4 @@
-//! `flow/package` of the app is `mzlab_ops::flowpkg::native`: `route` (the body of the `flowpkg` `.wasm` export `flow_package`: package, members and long CSV)
+//! `flow/package` of the app is `mzlab_ops::flowpkg::native`: `route` (the body of the `flowtab` `.wasm` export `flow_package`: package, members and long CSV)
 //! and `save` (the run folder, with the attribution table of the engine).
 use mzlab_core::zip::pack;
 use mzlab_desktop::rpc::Answer;
