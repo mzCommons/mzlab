@@ -1,6 +1,6 @@
 # Quality control of a series (QA/QC)
 
-QA/QC follows one ion, for example an internal standard, along the files of a series. It shows whether the retention time, the area and the m/z stay the same from the first file to the last.
+QA/QC stands for quality assurance and quality control: the checks that show whether the instrument stayed stable along a series. mzLab follows one ion, for example an internal standard, in every file and compares its retention time, area and m/z.
 
 **Not visible in the program yet.** The QA/QC panel is part of mzLab, but the site and the app do not show it for now. The command line gives the same measures today:
 
