@@ -146,6 +146,17 @@ def check_recent(data: Path, files: list[Path]) -> list[str]:
     return [] if got == sorted(p.name for p in files) else [f"the files opened from outside are not first in the Recent list: {got}"]
 
 
+def check_jump_list(files: list[Path], limit: float = 10) -> list[str]:
+    """Windows: the same files went to the system's own recent files (src/recent_os.rs), from which the jump list of the taskbar button is made."""
+    folder = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Recent"
+    want, end = {f.name + ".lnk" for f in files}, time.monotonic() + limit
+    while True:
+        got = want & {p.name for p in folder.glob("*.lnk")}
+        if got == want or time.monotonic() > end:
+            return [] if got == want else [f"files missing from the recent files of Windows: {sorted(want - got)}"]
+        time.sleep(0.5)
+
+
 def binary(app: Path) -> Path:
     if app.suffix == ".app":
         found = sorted((app / "Contents" / "MacOS").glob("*"))
@@ -209,6 +220,7 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
         fails = check_links(state, tmp / "open.log")
         if sys.platform == "win32" and not site:
             fails += check_caption(state.get("caption"))
+            fails += check_jump_list(lrs)
         if not site:          # that gate runs the published binary, which may be older than the note
             fails += check_recent(data_folder(app, home), lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
