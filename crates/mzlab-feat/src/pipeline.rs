@@ -45,6 +45,11 @@ pub fn analyse_with<R: ReadAt>(
     if p.min_width > 0.0 || p.min_snr > 0.0 {
         crate::lrnoise::reject(&mut f, &mut multi, p);
     }
+    if p.min_sigma > 0.0 {
+        time("detect: evidence", || {
+            crate::evidence::reject(index, &mut f, &mut multi, p, &s.quality)
+        })?;
+    }
     time("detect: isotopes", || isotopes(index, &mut f, p, s))?;
     let links = time("detect: ms2 links", || link(index, &mut f, p, &s.ms2))?;
     time("detect: mixtures", || {

@@ -78,10 +78,6 @@ pub fn targets() -> Vec<(&'static str, &'static str, &'static str)> {
 /// What a named preset writes for a parameter a measure can set: `(step, preset, param, value)`. Core cannot see the registry of the steps (the
 /// `.wasm` that answers `estimate_set` has none), so the values are copied here; a test of the CLI checks every row against the registry.
 pub const PRESET_VALUES: &[(&str, &str, &str, f64)] = &[
-    ("features.detect", "lr", "floor", 3_000.0),
-    ("features.detect", "lr", "min_height", 7_000.0),
-    ("features.detect", "unit", "floor", 3_000.0),
-    ("features.detect", "unit", "min_height", 7_000.0),
     ("features.detect", "hr", "floor", 20_000.0),
     ("features.detect", "hr", "min_height", 200_000.0),
     ("features.detect", "orbitrap", "floor", 20_000.0),

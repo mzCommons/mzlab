@@ -93,6 +93,10 @@ fn label_of(x: &Member) -> Option<LabelCheck> {
 fn centroid_why(x: &Member) -> String {
     match label_of(x) {
         Some(c) => format!("{}: {}", x.name, label_reason(&c)),
+        None if x.note.notices.iter().any(|n| n.key == lr_note::BINS_JOINED) => format!(
+            "{}: the MS1 scans keep one point per bin of the detector, so the points of one peak are joined",
+            x.name
+        ),
         None => format!(
             "{}: {} of {} MS1 scans in profile mode",
             x.name, x.note.profile, x.note.scans
@@ -342,7 +346,7 @@ fn measured_levels(
     if let Some((mode, _)) = recipe.min_height_basis {
         let why = format!(
             "measured: {} times the mode of the noise lump ({mode:.0}), to two figures, never below {}; set min_height in --params to choose",
-            mzlab_feat::params_height::MIN_HEIGHT_FACTOR,
+            mzlab_feat::params_height::UNIT_HEIGHT_FACTOR,
             mzlab_feat::recipe_lr::LR_MIN_HEIGHT
         );
         choice(o, "min_height", &d.min_height.to_string(), &why);
@@ -408,8 +412,9 @@ fn choices_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log) {
             );
         }
     }
-    // a high-resolution file enters only when it is mostly profile, so the report of a centroid file keeps its bytes
-    let screened = |x: &&Member| x.note.unit || is_profile(x.note.profile, x.note.scans);
+    // a high-resolution file enters only when it is mostly profile or was centroided, so the report of a peak list keeps its bytes
+    let screened =
+        |x: &&Member| x.note.unit || is_profile(x.note.profile, x.note.scans) || x.centroid;
     for x in m.iter().filter(screened) {
         let why = centroid_why(x);
         choice(o, "centroid", if x.centroid { "on" } else { "off" }, &why);

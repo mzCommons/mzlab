@@ -302,9 +302,10 @@ pub(super) fn chrom_peak(
         None => (edge3(&y[..n], i0), edge3(&y[..n], i1)),
     };
     let span = if t[i1] == t[i0] { 1.0 } else { t[i1] - t[i0] };
+    let z = crate::baseline::floor(&y[..n]);
     let c: Vec<f64> = (i0..=i1)
-        // held at zero as the area is (`Baseline::at`)
-        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(0.0))
+        // held at the floor of the trace as the area is (`Baseline::at`)
+        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(z))
         .collect();
     let ap = (i0..=i1).fold(i0, |m, j| if c[j - i0] > c[m - i0] { j } else { m });
     let h = c[ap - i0];
