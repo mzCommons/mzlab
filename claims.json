@@ -16,6 +16,19 @@
     ],
     "seen": 1798015829
   },
+  "EARLY-RANGE-LOST": {
+    "branch": "claude/early-gestures",
+    "created": 1798016582,
+    "expires": 1798027382,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/tic-provisional.md",
+      "mzlab/web/tic-provvisorio.js",
+      "tests_e2e/e2e_scan_provvisorio.py"
+    ],
+    "seen": 1798016582
+  },
   "FLOW-TP-NO-FORMULA": {
     "branch": "claude/flow-tp-no-formula-1798008445",
     "checkout": "2669284a5de441ac8d73e82206caf2ee",
