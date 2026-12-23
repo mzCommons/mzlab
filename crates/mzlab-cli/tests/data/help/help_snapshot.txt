@@ -17,12 +17,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions by mass, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots
+       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
        mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
-       mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows
+       mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
+       mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
-       mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
+       mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-
@@ -215,12 +216,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions by mass, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots
+       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
        mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
-       mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows
+       mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
+       mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
-       mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
+       mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-
@@ -413,12 +415,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions by mass, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots
+       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
        mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
-       mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]   tags on rows
+       mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
+       mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
-       mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time
+       mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-

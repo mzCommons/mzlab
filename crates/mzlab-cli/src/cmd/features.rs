@@ -16,6 +16,8 @@ mod table_diff_cmd;
 mod table_kinetics_cmd;
 #[path = "../table_long_cmd.rs"]
 mod table_long_cmd;
+#[path = "../table_mobility_cmd.rs"]
+mod table_mobility_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
 #[path = "../table_row_cmd.rs"]
@@ -310,18 +312,19 @@ Entry::new(
 .exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table slots",
-    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots",
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")
 .exits(&[0, 2, 3, 4, 5, 6]),
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
+table_mobility_cmd::ENTRY,
 table_attrib_cmd::ENTRY,
 table_long_cmd::ENTRY,
 Entry::new(
     "table kinetics",
-    "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",
+    "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time",
     table_kinetics_cmd::run,
 )
 .schema("kin-series/1")

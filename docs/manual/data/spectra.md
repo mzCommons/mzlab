@@ -28,6 +28,8 @@ On an MS² spectrum the menu is shorter: "Formulas", "Losses" and the library se
 
 ## Ion mobility
 
-For a file with ion mobility (timsTOF, or an mzML with mobility values), the "Ion mobility" button above the spectrum opens a map of m/z against 1/K₀ or drift time. The map covers the time window and the m/z zoom of the spectrum. Click an ion, or type its m/z, to see its mobilogram: two tops at one m/z can be two isomers. Type the charge of the ion to get its collision cross section (CCS), computed for nitrogen at 305 K. "Table" gives the values. From the command line use `mzlab-cli trace mobility`, or `mzlab-cli ion ccs` for a CCS without a file.
+For a file with ion mobility (timsTOF, or an mzML with mobility values), the "Ion mobility" button above the spectrum opens a map of m/z against 1/K₀ or drift time, over the time window and the m/z zoom of the spectrum. Click an ion, or type its m/z, to see its mobilogram: two tops at one m/z can be two isomers. Type its charge to get the collision cross section (CCS) in nitrogen at 305 K. "Table" gives the values. In the CLI use `trace mobility`, or `ion ccs` without a file.
+
+For every row of a feature table, open its files in Data and press "Mobility and CCS" above the table. A row is read in the file where its area is largest. A row without a charge has no CCS: type the charge in "z if unknown".
 
 The spectrum shows the data; naming a compound from it is your decision. At unit resolution an m/z is a candidate, not an identification.
