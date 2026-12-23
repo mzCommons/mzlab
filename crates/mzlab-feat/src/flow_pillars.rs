@@ -205,7 +205,7 @@ fn kinetic_inputs(
 fn parent_json(t: &crate::table::Aligned, pr: usize, ion: &str, c: Option<&Cell>) -> Value {
     Obj::new()
         .i("id", i64::from(t.id(pr)))
-        .n("mz", t.mz[pr])
+        .n("mz", t.tp.parent_ion_mz(t))
         .n("rt_min", t.rt[pr])
         .put("ion_formula", text(ion))
         .put("class", c.map_or(Value::Null, |c| text(c.class)))

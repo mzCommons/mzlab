@@ -102,6 +102,17 @@ def test_free_space_of_tab_strip_and_toolbar_drags():
     assert 'document.addEventListener("mousedown"' in js and "document.fullscreenElement" in js
 
 
+def test_windows_bar_words_are_the_same_on_both_sides():
+    """caption_cmd.rs sends a word, caption.js has one action for each; the rest is in e2e_shim_titlebar.py and, on the real window, e2e_smoke.py."""
+    desk = ROOT / "crates/mzlab-desktop"
+    rs, js = (desk / "src/caption_cmd.rs").read_text(encoding="utf-8"), (desk / "shim/caption.js").read_text(encoding="utf-8")
+    sent = set(re.findall(r'Say::\w+(?:\(\w+\))? => "(\w+)"', rs))
+    assert sent == {"over", "down", "out", "click", "active", "idle"}
+    assert sent == set(re.findall(r"^    (\w+): \(\) =>", js, re.M))
+    assert "caption.js" in (desk / "prepare.py").read_text(encoding="utf-8")
+    assert re.search(r"html\.desk-win #win-ctl button\{height:32px\}", CSS) and "#win-ctl button{width:46px" in CSS
+
+
 def test_first_press_on_an_inactive_mac_window_reaches_the_header():
     rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
     assert ".accept_first_mouse(true)" in rs.split("TitleBarStyle::Overlay", 1)[1].split("}", 1)[0]
@@ -128,3 +139,21 @@ def test_mac_3d_readout_clears_the_traffic_lights():
         t = js.read_text(encoding="utf-8")
         for sel in re.findall(r"(dialog[\w.#-]*)\{[^}]*(?:width:100vw|inset:0)", t):
             assert sel == "dialog.m3d", (js.name, sel)
+
+
+def test_the_size_check_sees_the_window_procedures():
+    """`extern "system" fn` starts a function of its own: before, its lines counted for the function above it."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import indice
+    names = [m.group(3) for line in (ROOT / "crates/mzlab-desktop/src/caption_win.rs").read_text(encoding="utf-8").splitlines() if (m := indice.RS_DEF.match(line))]
+    assert {"button_proc", "parent_proc", "on_resize_edge"} <= set(names), names
+
+
+def test_windows_manifest_allows_the_window_on_the_maximise_button():
+    """Without the Windows 10 entry Windows refuses the layered child window of caption_win.rs; the common controls stay as in the manifest of tauri-build."""
+    desk = ROOT / "crates/mzlab-desktop"
+    manifest = (desk / "windows/app.manifest").read_text(encoding="utf-8")
+    assert "windows/app.manifest" in (desk / "build.rs").read_text(encoding="utf-8")
+    assert 'supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"' in manifest
+    assert "Microsoft.Windows.Common-Controls" in manifest

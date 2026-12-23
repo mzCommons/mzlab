@@ -1,5 +1,6 @@
 //! The record being parsed (known fields in a fixed array, peaks) and its conversion to a `Spectrum`; used by `Parser` only.
 
+use super::ident::{accession_of, credits_of, energy_of, inchikey_of, smiles_of};
 use super::*;
 
 /// Declares the record fields that are read (normalised keys, see `key_of`): `K`, its number and `slot_of`. Any other key of a record is not kept.
@@ -24,7 +25,7 @@ keys! {
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
     InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", InchiAux = "inchiaux", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
     Accession = "accession", SpectrumId = "spectrumid", LibId = "libid", Usi = "usi", Db = "db#", Id = "id",
-    Authors = "authors", Author = "author", License = "license", Licence = "licence",
+    Authors = "authors", Author = "author", Pi = "pi", DataCollector = "datacollector", Copyright = "copyright", Publication = "publication", License = "license", Licence = "licence",
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
@@ -33,7 +34,7 @@ keys! {
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
-const _: () = assert!(N_KEYS <= 64);
+const _: () = assert!(N_KEYS <= 128);
 
 /// `key_of` into a stack buffer: no known key is longer than the buffer, so a longer one gives `""`, which is none of them.
 pub(super) fn norm_key<'a>(k: &str, buf: &'a mut [u8; 32]) -> &'a str {
@@ -73,7 +74,7 @@ impl Default for Rec {
 pub(super) struct Rec {
     /// The fields kept, by `K`; `set` tells which of them the record has (the first occurrence of a key wins).
     pub(super) vals: [String; N_KEYS],
-    pub(super) set: u64,
+    pub(super) set: u128,
     pub(super) mz: Vec<f64>,
     pub(super) it: Vec<f64>,
     pub(super) extra_peaks: bool,
@@ -105,7 +106,7 @@ impl Rec {
     }
 
     pub(super) fn field(&mut self, k: K, v: &str) {
-        let bit = 1u64 << (k as u32);
+        let bit = 1u128 << (k as u32);
         if self.set & bit == 0 {
             self.set |= bit;
             if let Some(slot) = self.vals.get_mut(k as usize) {
@@ -123,7 +124,7 @@ impl Rec {
     }
 
     pub(super) fn has(&self, k: K) -> bool {
-        self.set & (1u64 << (k as u32)) != 0
+        self.set & (1u128 << (k as u32)) != 0
     }
 
     pub(super) fn peak(&mut self, m: f64, i: f64) {
@@ -380,42 +381,11 @@ fn is_molecular_ion(c: &Rec) -> bool {
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
-fn is_placeholder(v: &str) -> bool {
+pub(super) fn is_placeholder(v: &str) -> bool {
     let v = v.trim();
     ["", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "0"]
         .iter()
         .any(|p| v.eq_ignore_ascii_case(p))
-}
-
-/// `AAAAAAAAAAAAAA-BBBBBBBBBB-N`, or its first block alone: `INCHIAUX` can also hold other text.
-fn looks_like_key(v: &str) -> bool {
-    let first = v.trim().split('-').next().unwrap_or("");
-    first.len() == 14 && first.bytes().all(|c| c.is_ascii_uppercase())
-}
-
-/// The collision energy as text: mzmine writes a list even for one value (`[30.0]`, `[20.0, 40.0]`), so its brackets go.
-fn energy_of(c: &Rec) -> String {
-    let v = c.get(&[K::CollisionEnergy, K::Ce]).unwrap_or("").trim();
-    limit(
-        v.strip_prefix('[')
-            .and_then(|v| v.strip_suffix(']'))
-            .unwrap_or(v),
-    )
-}
-
-/// The InChIKey of a record; when it gives only an InChI, the first block derived from it (14 letters, never a made-up second block).
-fn inchikey_of(c: &Rec) -> String {
-    // GNPS and mzmine write the InChIKey of an MGF record in `INCHIAUX`
-    let aux = c.get(&[K::InchiAux]).filter(|k| looks_like_key(k));
-    for key in [c.get(&[K::InchiKey, K::InchiKeySmiles]), aux] {
-        let key = limit(key.unwrap_or(""));
-        if !is_placeholder(&key) && !crate::inchikey::is_empty_key(&key) {
-            return key;
-        }
-    }
-    c.get(&[K::Inchi])
-        .and_then(crate::inchikey::skeleton_from_inchi)
-        .unwrap_or_default()
 }
 
 /// The adduct that ends a name («… M+H», «… [M-H]-», «… [M+Na]+»), or nothing: a real adduct starts with M, a sign and has an element letter («M-3» is not one).
@@ -498,9 +468,9 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
         formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
         inchikey: inchikey_of(c),
-        smiles: g(&[K::Smiles, K::IsomericSmiles]),
-        accession: g(&[K::Accession, K::SpectrumId, K::LibId, K::Usi, K::Db, K::Id]),
-        authors: g(&[K::Authors, K::Author]),
+        smiles: smiles_of(c),
+        accession: accession_of(c),
+        authors: credits_of(c),
         license: g(&[K::License, K::Licence]),
     };
     let rt = rt_minutes(c);

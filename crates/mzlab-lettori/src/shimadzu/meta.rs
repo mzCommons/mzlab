@@ -112,7 +112,6 @@ pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
         "GC17A Instrument Parameters",
         "GCMS Configuration",
         "LSS Raw Data",
-        "PDA 3D Raw Data",
         "GUMM_Information",
     ] {
         let n: u64 = ole

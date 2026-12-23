@@ -10,7 +10,7 @@ export const thSort = (/** @type {string} */ key, /** @type {string} */ label, /
 };
 export const cmp = (/** @type {any} */ a, /** @type {any} */ b) => (typeof a === "string" || typeof b === "string" ? String(a ?? "").localeCompare(String(b ?? "")) : (a ?? -Infinity) - (b ?? -Infinity));
 export const phys = (/** @type {any} */ f) => (f && f.file ? f.file.split("#")[0] : "");
-export const lvCell = (/** @type {any} */ res) => { const lv = LV().shown(res); return `<span class="lvb ${LV().cls(lv)}" title="${EHt(LV().sentence(lv) + " · " + res.decisive)}">${EHt(LV().tag(lv))}</span>`; };
+export const lvCell = (/** @type {any} */ res) => { const lv = LV().shown(res); return !lv ? `<span title="${EHt(res.decisive)}">–</span>` : `<span class="lvb ${LV().cls(lv)}" title="${EHt(LV().sentence(lv) + " · " + res.decisive)}">${EHt(LV().tag(lv))}</span>`; };
 /** A library name without the adduct some sources append («… M+H», «… [M-H]-»): the adduct has its own field. */
 export const cleanName = (/** @type {string | undefined} */ n) => String(n || "").replace(/\s+\[?M[+-][A-Za-z0-9]*\]?[+-]?\s*$/, "").trim();
 /** Library records with no real name («unknown», «NA», empty): shown only with «Show all». */ export const UNNAMED = /^(?:unknown\b.*|n\/?a|null|)$/i;
