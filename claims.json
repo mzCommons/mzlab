@@ -104,6 +104,24 @@
     ],
     "seen": 1798024078
   },
+  "MS2-ISOMER-BEST": {
+    "branch": "claude/ms2-isomer-best",
+    "created": 1798024193,
+    "expires": 1798038593,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/from_untargeted.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/ms2isomer.rs",
+      "crates/mzlab-feat/src/ms2own.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/tests/ms2own.rs",
+      "docs/agenti/mzfeat-table.md"
+    ],
+    "seen": 1798024193
+  },
   "MZXML-GZ-NATIVE": {
     "branch": "claude/hdf5-early-tic",
     "checkout": "159b89afebe3470ca8bd9d3d379a0d57",
