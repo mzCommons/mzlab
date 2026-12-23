@@ -83,18 +83,6 @@
     ],
     "seen": 1798048098
   },
-  "MAIN-RED-DATAMS": {
-    "branch": "claude/main-red-datams-1798047676",
-    "checkout": "e78192880f1f40e7a799f6b159d889fd",
-    "created": 1798047689,
-    "expires": 1798054889,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/datams.rs"
-    ],
-    "seen": 1798047689
-  },
   "PAGES-CHOICES-23": {
     "branch": "claude/pages-review-choices",
     "checkout": "033e682d38d54d419658e8a7df7d765b",
