@@ -25,13 +25,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Mass accuracy check: the area of an internal standard no longer counts the empty time between two signals, and its width no longer reaches for a signal far away. Areas change a little for every standard and much for one with stray signals.
 - Transformation products (`tp.link`, Flow with a molecule): treated files without a time (a series by voltage, pH or dose) are compared with the blank, the t0 or the dark control and give their products, without kinetics; before, the step stopped with a message about a missing table. If no file is a treated one or a control, the error names the role to set.
 - Shimadzu `.qgd` files that do not hold the name of their instrument now say what is known, a single or a triple quadrupole GC-MS. Before, a newer single quadrupole could be called GCMS-QP2010, which is the name of its firmware, and a triple quadrupole only "Shimadzu".
-- **Agilent LC/MSD (ChemStation)**: a run with two or more signals (`MSD1.MS`, `MSD2.MS`) opens with one sample for each. Before, only the first was read and nothing said so. The polarity, the ion source and the model of the instrument now come from the files of the run.
 
 ### Changed
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
 ### Added
 - **Shimadzu LCMS-IT-TOF** `.lcd` files open on the site, in the app and in the CLI: MS and MS2 profiles of both polarities, with precursors, and the UV spectra when the file has them. The m/z come from the tuning stored in the file. MS3 has not been tried on a real file.
+- **Agilent LC/MSD (ChemStation)**: a run with two or more signals (`MSD1.MS`, `MSD2.MS`) opens with one sample for each. Before, only the first was read and nothing said so. The polarity, the ion source and the model of the instrument now come from the files of the run.
 - `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.
 - «Load a .m folder» in the Method window (site and app) and `mzlab-cli method check X.m FILE`: an Agilent method folder is checked against the run. When the run records that method file name, each compound's ions are compared with the run's SIM ions or mass range; with another name one `na` row says so.
 - `cell_snr` on `features.align` (off by default): keeps the S/N of the peak behind every detected cell, in the `.mzfeat` (format 3, older files still open) and as `datafile:F:snr` columns in the full CSV. Off, every output keeps its bytes.
