@@ -156,7 +156,7 @@ mod wiff_cut;
 /// Scans written with a damaged header (`warn.raw.headerDamaged`) are all read, but the report of the file says the headers: not complete, a part for them.
 #[test]
 fn the_read_report_of_a_file_names_its_damaged_headers() {
-    let lost = (40, 40, "warn.raw.headerDamaged".to_string(), 3);
+    let lost = (40, 40, "warn.raw.headerDamaged".to_string(), 3, 0);
     let text = crate::convert_read_report::read_report((None, Some(&lost)), &[], 40);
     let rr = parse(text.as_bytes()).unwrap();
     assert_eq!(rr.get("complete").and_then(|v| v.bool()), Some(false));
