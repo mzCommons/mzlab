@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/mzxml"
-pacchetto = "mzlab-lettori-wasm"
-feature = "mzxml"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 409600
-misura = 387670
-nota = "new module, own cap: measured (local build, 387,670 B) plus 5 %, rounded up to 4 KiB; mzXML and mzData, which left `aperti` because it was over its tolerance: who opens one of these files no longer downloads the numpress reader, and who opens a numpress mzML no longer downloads them"

@@ -66,8 +66,8 @@ async function run(m) {
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
     // the bridge gives a failed read as a wrong index: the file that changed is named here, as the CLI and the app do
     const err = read && read.lost >= 0 ? { error_key: "err.file.gone", params: { name: m.members[read.lost].name } } : errOf(e, m.fam);
-    // an mzML with zstd arrays, an mzPeak with zstd pages, or an mzMLb with zstd chunks: `aperti`, `mzpeak` and `hdf5` have no decoder, the module `zstd` (the decoder alone) has; it is loaded, they call it through `mzlabZstd` and reads the file again from the start
-    if ((m.fam === "aperti" || m.fam === "mzpeak" || m.fam === "hdf5") && err.error_key === "error.zstdModule" && !m.zstdTried) {
+    // an mzML with zstd arrays, an mzPeak with zstd pages, or an mzMLb with zstd chunks: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
+    if (m.fam === "aperti" && err.error_key === "error.zstdModule" && !m.zstdTried) {
       try { await installZstd(); } catch (e2) { const d = /** @type {any} */ (e2); post({ error: { error_key: "err.file.moduleLoad", params: { family: "zstd", detail: String(d && d.message || d) } } }); return; }
       return run({ ...m, zstdTried: true });         // once per request; the decoder may be there already (another request installed it)
     }

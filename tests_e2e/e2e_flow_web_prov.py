@@ -127,11 +127,11 @@ FAILED = """async () => {
   return r && { prov: r.prov, kept: await (await (await d.getFileHandle('prov.json')).getFile()).text() };
 }"""
 # a batch of files open in Data, then the folder it left in OPFS (base64): the run folder of its group, with the samples and the molecule beside it
-BATCH = """async ({ files, library, tp }) => {
+BATCH = """async ({ files, library, tp, sets }) => {
   window.MZLAB_RUST.budgetMb = 192;
   const b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
   const libraries = library ? [{ name: "lib.msp", text: library, bytes: library.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(library)))].map(v => v.toString(16).padStart(2, "0")).join("") }] : [];
-  const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries, ...(tp ? { tp: { query: tp, candidates: [] } } : {}) }, {});
+  const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries, sets: sets || [], ...(tp ? { tp: { query: tp, candidates: [] } } : {}) }, {});
   let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "flow", "batch", "g1"]) d = await d.getDirectoryHandle(n);
   const read = async at => { const out = {}; for await (const [n, h] of at.entries()) if (h.kind === "file") out[n] = b64(new Uint8Array(await (await h.getFile()).arrayBuffer())); return out; };
   return { json: r.json, record: r.groups[0].record, group: await read(d), run: await read(await d.getDirectoryHandle("run")) };
@@ -240,9 +240,9 @@ try:
             q.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
             lib.wait_for_js(q, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(files), timeout=60000)
             return q
-        def presets(g, q=None, tp=""):
+        def presets(g, q=None, tp="", sets=()):
             files, library = GROUPS[g.split("-")[0]]; nat = run / g / "g1" / "run"
-            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp})
+            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp, "sets": list(sets)})
             assert r.get("record"), "the batch gave no record"
             page = tmp / ("page_" + g) / "run"; page.mkdir(parents=True)
             for at, d in ((page.parent, r["group"]), (page, r["run"])):
@@ -252,7 +252,7 @@ try:
             assert (page / "plan.json").read_bytes() == (nat / "plan.json").read_bytes(), "the plan of the page is not the one of flow batch"
             assert hashlib.sha256((page / "plan.json").read_bytes()).hexdigest() == json.loads(r["record"]["prov"])["plan_sha256"], "the plan is not the one the record names"
             for n in ("prov.json", "report.json"):
-                a, b = (index_facts(blank(v), g == "profile") for v in (native(nat / n), json.loads((page / n).read_text())))
+                a, b = (index_facts(blank(v), g.split("-")[0] == "profile") for v in (native(nat / n), json.loads((page / n).read_text())))
                 assert a == b, (n, diff(a, b))
             # the outputs of the steps: all the files of `flow batch` but the centroid copies, the indexes and the detections, which the browser keeps in its own folders
             made = {n for n in r["run"] if n not in ("plan.json", "prov.json", "report.json")}; want = {f.name for f in nat.iterdir() if f.is_file() and not f.name.startswith(".") and f.suffix not in (".mzidx", ".mzML", ".mzfeatf", ".weak")} - {"plan.json", "prov.json", "report.json"}
@@ -272,6 +272,13 @@ try:
             assert cen["warnings"] == ["warn.centroid.merged"] and all(f["via"] == "centroided" for f in cen["files"].values()), cen
             keys = q.evaluate(KEYS); assert len(keys) == 2 and all(len(k.split("\n")[0]) == 64 for k in keys), ("the key of the kept centroids", keys)
         step("profile files: the record tells how the centroids were made, and names the index the page keeps of them", profile)
+        def rows():
+            # the switches of Align: the rows a blank shows are not exported, the table keeps them
+            sets = ["flt.blank_ratio=3"]
+            o = cli("flow", "batch", *GROUPS["profile"][0], "--out", run / "profile-rows", "--budget-mb", "192", "--json", *[x for s in sets for x in ("--set", s)]); assert o.returncode == 0, o.stderr[-900:]
+            presets("profile-rows", sets=sets); lines = {g: (run / g / "g1" / "run" / "csv.csv").read_text().count("\n") for g in ("profile", "profile-rows")}
+            assert lines["profile-rows"] < lines["profile"], lines
+        step("the rows a blank shows are left out: the page writes the same view and the same CSV as flow batch", rows)
         step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
         def molecule(g, tp):
             q = opened(GROUPS["hr"][0]); tp = tp or q.evaluate(FORMULA, (run / "hr" / "g1" / "run" / "csv.csv").read_text())

@@ -5,5 +5,6 @@
 - Source: `libreria/compatibilita/versioni.csv` and `modelli.csv` of the private repository. `python3 tools/known_formats.py write` makes the list, `check` compares it. Only format, mark, value, state and model come out. Never edit the JSON by hand.
 - States: `known` (a real file verified it), `nearest` (read with the closest layout, no file seen), `unseen` (no layout to try). `and_above` = this value and every higher one.
 - The readers do not load the list: they keep their own constants (`VERIFIED_VERSIONS`, `VERIFIED_AS`, `VERIFIED_MAX`, `NEWEST_SCHEMA`), and `crates/mzlab-lettori/tests/known_formats.rs` fails when the two disagree. A version learned = the row in the register, `write`, the constant.
-- A version outside the list that still reads is told as `meta.versionGuessed` in `method/1.warnings`. A cut or damaged copy is not a new version.
+- A version outside the list that still reads is told as `meta.versionGuessed` in `method/1.warnings` (`version_guess::Guess`, one entry for every maker). Beside the sentence the entry has `version`: `format`, `mark`, `found`, `read_as`, with the names of the list. A cut or damaged copy is not a new version.
+- `read_report.version` of `file info`, `file convert --json` and the site modules (`readers::report::of_reader`) is the first of those entries, `null` when every version is known. A file that cannot be read has the number in the error (`err.file.rawVersion`: `version`, `read_as`, `check`).
 - An instrument a file does not name, or names with a generic word, is «not declared», not new.
