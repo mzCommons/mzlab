@@ -387,3 +387,41 @@ console.log(JSON.stringify([ids,new Set(["mzlab-neg"]),new Set()].map(sel=>{
     data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", module + script]))
     assert data == [[["mzlab-pos", "mzlab-neg"], 1, 10, 62, 16],
                     [["mzlab-neg"], 0, 5, 31, 8], [[], 0, 0, 0, 0]]
+
+
+# Storage that fills up: `full(rel)` says which write of the folder fails, as the browser does it (a first write leaves an empty file).
+FULL = SETUP + """
+const assert = require("node:assert/strict"), final = "massbank-pos.mzlib", side = ".mzlab/"+final+".pkg.json";
+const old = mk(1,"1"), nw = mk(9,"2"), dir = dirMem(); let full = () => false; const write = dir.write;
+dir.write = async (rel, data) => { if (full(rel)) { dir.files[rel] = dir.files[rel] || new Uint8Array(0); throw Object.assign(new Error("full"), {name:"QuotaExceededError"}); } return write(rel, data); };
+const get = (pk, fetchFn) => S.downloadPackage({dir,pkg:pk.pkg,base:"http://x/",fetchFn: fetchFn || server(pk).fetchFn});
+const pair = pk => { const s = JSON.parse(new TextDecoder().decode(dir.files[side])); assert.equal(hex(dir.files[final]),pk.pkg.sha256); assert.equal(s.sha256,pk.pkg.sha256); assert.equal(s.version,pk.pkg.version); };
+"""
+
+
+def test_storage_full_at_the_record_keeps_the_old_pair_and_the_retry_needs_no_network():
+    r = run(FULL + """
+await get(old); full = rel => rel.includes(".pkg.json");
+await assert.rejects(get(nw),{name:"QuotaExceededError"}); pair(old);
+const left = Object.keys(dir.files).filter(k=>/\\.new$/.test(k)); full = () => false;
+await get(nw, async () => assert.fail("network on a retry")); pair(nw);
+return [left, Object.keys(dir.files).sort()];""")
+    assert r == [[], [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]]
+
+
+def test_a_record_that_cannot_take_its_place_does_not_stay_beside_the_new_library():
+    r = run(FULL + """
+await get(old); const replace = dir.replace;
+dir.replace = async (a, b) => { if (b === side) throw new Error("full"); return replace(a, b); };
+await get(nw); pair(nw);                                              // written again once the old one has made room
+full = rel => rel === side; await assert.rejects(get(old));
+assert.equal(hex(dir.files[final]),old.pkg.sha256); if (!dir.files[side]?.length) delete dir.files[side];
+return (await CARTELLA.scan(dir, null)).voci.map(v=>v.stato);""")
+    assert r == ["pronta"]
+
+
+def test_storage_full_during_a_scan_hides_no_library():
+    r = run(FULL + """
+await get(old); full = () => true;                                    // the date of the listing (1) is not the one of the record (5)
+return (await CARTELLA.scan(dir, null)).voci.map(v=>[v.nome,v.stato]);""")
+    assert r == [["massbank-pos.mzlib", "pronta"]]

@@ -19,6 +19,7 @@ use crate::update::{sha256_hex, Source};
 
 pub mod auto;
 mod index;
+mod record;
 mod transport;
 pub use transport::Transport;
 mod zip_source;
@@ -275,7 +276,12 @@ pub fn download_package(
     if let Some(parent) = new_path.parent() {
         fs::create_dir_all(parent).map_err(DlError::io)?;
     }
-    let mut out = fs::File::create(&new_path).map_err(DlError::io)?;
+    // a disk that fills up keeps the verified pieces, not the partial file
+    let full = |e: std::io::Error| {
+        let _ = fs::remove_file(&new_path);
+        DlError::io(e)
+    };
+    let mut out = fs::File::create(&new_path).map_err(full)?;
     let mut h = Sha256::new();
     let mut size = 0u64;
     let mut head = Vec::new();
@@ -288,8 +294,9 @@ pub fn download_package(
         }
         h.update(&b);
         size += b.len() as u64;
-        out.write_all(&b).map_err(DlError::io)?;
+        out.write_all(&b).map_err(full)?;
     }
+    out.sync_all().map_err(full)?;
     drop(out);
     let bad = |what: &str| {
         let _ = fs::remove_file(&new_path);
@@ -320,30 +327,7 @@ pub fn download_package(
         return Err(DlError::new("lib.dl.err.version", pkg.id.clone()));
     }
     let installed = index::add(folder, pkg, &new_path, cancel, progress)?;
-    // swap: the old file stays until here
-    let file = format!("{}.mzlib", pkg.id);
-    folder
-        .rename(&new_rel, &file)
-        .map_err(|e| DlError::io(e.key))?;
-    let st = folder.stat(&file).map_err(|e| DlError::io(e.key))?;
-    let (pos, neg) = match pkg.polarity {
-        1 => (pkg.spectra, 0),
-        -1 => (0, pkg.spectra),
-        _ => (0, 0),
-    };
-    let side = serde_json::json!({
-        "id": pkg.id, "version": pkg.version, "sha256": installed, "size": st.size, "mtime": st.mtime,
-        "info": {"n": pkg.spectra, "pos": pos, "neg": neg, "dropped": 0, "peaks": pkg.peaks, "date": st.mtime}
-    })
-    .to_string();
-    folder
-        .put(
-            &format!("{META}/{file}.pkg.json"),
-            0,
-            side.len() as u64,
-            side.as_bytes(),
-        )
-        .map_err(|e| DlError::io(e.key))?;
+    record::swap(folder, pkg, &new_rel, &installed)?;
     for i in 0..n {
         let _ = folder.remove(&piece_rel(&pkg.id, i));
     }

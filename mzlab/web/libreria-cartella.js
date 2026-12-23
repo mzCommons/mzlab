@@ -26,8 +26,10 @@ const CARTELLA_SWAP = {
   async drop(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) { try { await d.removeEntry(n); } catch (e) { /* not there */ } },
   // the browser swaps the file in when the stream closes: true when it has that (a sync handle writes in place)
   async stream(/** @type {FileSystemFileHandle} */ fh, /** @type {string | Blob | Uint8Array} */ data) {
-    if (fh.createWritable) { const w = await fh.createWritable(); await w.write(/** @type {FileSystemWriteChunkType} */ (data)); await w.close(); return true; }
-    return false;
+    if (!fh.createWritable) return false;
+    const w = await fh.createWritable();
+    try { await w.write(/** @type {FileSystemWriteChunkType} */ (data)); await w.close(); } catch (e) { try { await w.abort(); } catch (e2) { /* closed by the error */ } throw e; }
+    return true;
   },
   // the file `name` of `d`; a short write is storage full, and the partial file is removed
   async fill(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ name, /** @type {string | Blob | Uint8Array} */ data) {
@@ -45,13 +47,22 @@ const CARTELLA_SWAP = {
     const fh = await df.getFileHandle(from), get = async (/** @type {string} */ n) => (await dt.getFileHandle(n)).getFile(), keep = to + ".old";
     if (fh.move) { try { await fh.move(dt, to); return; } catch (e) { /* copy instead */ } }
     const old = await get(to).catch(() => null);
-    if (await this.stream(await dt.getFileHandle(to, { create: true }), await fh.getFile())) return this.drop(df, from);
+    try { if (await this.stream(await dt.getFileHandle(to, { create: true }), await fh.getFile())) return this.drop(df, from); }
+    catch (e) { if (!old) await this.drop(dt, to); throw e; }      // the handle made an empty file
     if (old) await this.fill(dt, keep, old);
     try { await this.fill(dt, to, await fh.getFile()); }
     catch (e) { if (old && await this.fill(dt, to, await get(keep)).then(() => true, () => false)) await this.drop(dt, keep); throw e; }
     await this.drop(dt, keep); await this.drop(df, from);
   },
 };
+// A file and its record change together (storage may fill up at any write): the record is written beside first, so the two steps that follow only rename. A failure
+// before the file changes leaves the old pair as it was; a record that cannot take its place goes, because it would call the new file damaged.
+async function CARTELLA_PAIR(/** @type {LibDir} */ dir, /** @type {string} */ tmp, /** @type {string} */ rel, /** @type {string} */ side, /** @type {string} */ text, /** @type {(() => unknown) | undefined} */ before = undefined) {
+  const staged = side + ".new";
+  try { await dir.write(staged, text); } catch (e) { await dir.remove(staged); await dir.remove(tmp); throw e; }
+  try { if (before) await before(); await dir.replace(tmp, rel); } catch (e) { await dir.remove(staged); throw e; }
+  try { await dir.replace(staged, side); } catch (e) { await dir.remove(side); await dir.remove(staged); await dir.write(side, text); }
+}
 // The install record of a package is lost, broken or still the one of the file before (stopped between the swap and its write): the catalog entry `e` knows the
 // file by its hash. Returns the record as `libreria-scarica.js` writes it, null when the file is not the one of the catalog.
 async function CARTELLA_RECORD(/** @type {LibPkg | undefined} */ e, /** @type {{ size: number, mtime: number }} */ f, /** @type {() => Promise<string>} */ sha) {
@@ -155,7 +166,8 @@ const CARTELLA = (() => {
       // through a sync handle a file already there stays until the new one, written beside it as `<rel>.new`, is whole
       async write(rel, data) {
         safeRel(rel); const [sub, name] = splitRel(rel), d = await walk(sub, true), old = await d.getFileHandle(name).then(() => true, e => !(e && e.name === "NotFoundError"));
-        const side = name + ".new"; if (await CARTELLA_SWAP.stream(await d.getFileHandle(name, { create: !old }), data)) return;
+        const side = name + ".new";
+        try { if (await CARTELLA_SWAP.stream(await d.getFileHandle(name, { create: !old }), data)) return; } catch (e) { if (!old) await CARTELLA_SWAP.drop(d, name); throw e; }
         await CARTELLA_SWAP.fill(d, old ? side : name, data);
         if (old) { try { await CARTELLA_SWAP.swap(d, side, d, name); } catch (e) { await CARTELLA_SWAP.drop(d, side); throw e; } }
       },
@@ -219,6 +231,8 @@ const CARTELLA = (() => {
   }
   // The state of every entry. `cat` = the catalog (or null). Returns { voci: [{ nome, tipo, id, size, mtime, stato, info, nuova }] } sorted by name.
   async function scan(/** @type {LibDir} */ dir, /** @type {{ libraries?: LibPkg[] } | null} */ cat) {
+    // a record brought up to date only saves the next hash: storage full must not hide the libraries
+    const note = async (/** @type {string} */ rel, /** @type {object} */ j) => { try { await dir.write(rel, JSON.stringify(j)); } catch (e) { /* hashed again next time */ } };
     const top = await dir.list(""), sub = await dir.list(META), subSize = new Map(sub.map(f => [f.name, f.size]));
     const catBy = new Map(((cat && cat.libraries) || []).map(e => [e.id, e.full ? { ...e, sha256: e.full.sha256 } : e])), voci = /** @type {LibVoce[]} */ ([]), seen = new Set(); // slim package: the sidecar holds the hash of the complete file (`full`)
     for (const f of top) {
@@ -226,13 +240,13 @@ const CARTELLA = (() => {
       if (SRC.test(f.name)) {
         const meta = subSize.has(f.name + ".idx.json") ? normIdx(await readJson(dir, META + "/" + f.name + ".idx.json", okIdx)) : null;
         const st = await statoSorgente(f, meta, subSize.has(f.name + ".mzlib") ? subSize.get(f.name + ".mzlib") : null, async () => sha256Of(await dir.file(f.name)));
-        if (st.mtime != null && meta) { meta.origin.mtime = st.mtime; await dir.write(META + "/" + f.name + ".idx.json", JSON.stringify(meta)); }
+        if (st.mtime != null && meta) { meta.origin.mtime = st.mtime; await note(META + "/" + f.name + ".idx.json", meta); }
         seen.add(f.name);
         voci.push({ nome: f.name, tipo: "sorgente", id: idOf(f.name), size: f.size, mtime: f.mtime, stato: st.stato, info: st.stato === "pronta" || st.stato === "danneggiata" ? meta && meta.info : null });
       } else if (/\.mzlib$/i.test(f.name)) {
         const file = await dir.file(f.name), head = await readHead(file), sha = () => sha256Of(file); let side = await readJson(dir, META + "/" + f.name + ".pkg.json", okPkg), st = await statoPacchetto(f, side, side && catBy.get(side.id), !!head, sha);
         const whole = head && (!side || st.stato === "danneggiata") && await CARTELLA_RECORD(catBy.get(stem(f.name)), f, sha); if (whole) { side = whole; st = { stato: "pronta", mtime: f.mtime, nuova: undefined }; }
-        if (st.mtime != null && side) { side.mtime = st.mtime; await dir.write(META + "/" + f.name + ".pkg.json", JSON.stringify(side)); }
+        if (st.mtime != null && side) { side.mtime = st.mtime; await note(META + "/" + f.name + ".pkg.json", side); }
         voci.push({ nome: f.name, tipo: "pacchetto", id: idOf(f.name), size: f.size, mtime: f.mtime, stato: st.stato, versione: side && side.version, nuova: st.nuova, info: st.stato === "pronta" || st.stato === "aggiornamento" ? (side && side.info) || (head && { n: head.n, pos: 0, neg: 0, dropped: 0, peaks: head.peaks }) : null });
         seen.add(f.name);
       }
@@ -249,6 +263,6 @@ const CARTELLA = (() => {
   const blobPath = (/** @type {LibVoce} */ voce) => (voce.tipo === "pacchetto" ? voce.nome : META + "/" + voce.nome + ".mzlib");
   const metaOf = (/** @type {string} */ name, /** @type {number} */ size, /** @type {number} */ mtime, /** @type {string} */ sha, /** @type {LibInfo | null | undefined} */ info, /** @type {number} */ bytes) => ({ v: 1, origin: { name, size, mtime, sha256: sha }, info, bytes, date: Date.now() });
 
-  return { Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, MAX_SIDE, META, SRC, STATI };
+  return { pair: CARTELLA_PAIR, Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, MAX_SIDE, META, SRC, STATI };
 })();
 if (typeof module !== "undefined") module.exports = CARTELLA;
