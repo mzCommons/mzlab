@@ -344,6 +344,8 @@ fn a_damaged_time_leaves_out_its_own_point_only() {
         let o = 128 + 8 * at;
         bytes(&mut f, "_CHRO002.DAT")[o..o + 4].copy_from_slice(&bad.to_le_bytes());
         let (t, v, method) = trace_of(f, "Pressure B");
+        // the file is in psi, the trace in pascal
+        let kept: Vec<f64> = kept.iter().map(|y| y * 6_894.757_293_168).collect();
         assert_eq!((t, v), (time, kept), "point {at} at {bad}");
         assert!(
             method.contains("analog trace 2 (Pressure B): 1 damaged points left out"),
