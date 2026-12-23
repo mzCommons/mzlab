@@ -11,11 +11,13 @@
     const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
     return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
   }
+  /** Whether the scans of an acquisition hold MS2 spectra to search; a list of transitions has none and needs none. @type {Record<string, string>} */
+  const MS2 = { full: "flow.file.no.ms2", sim: "flow.file.no.ms2", dda: "flow.file.ms2", dia: "flow.file.ms2", epi: "flow.file.ms2", "ms2-targeted": "flow.file.ms2" };
   /** What the engine read in a file, in words @param {any} f */
   function facts(f) {
     const resolution = f.resolution === "hr" ? I18N.t("flow.file.high") : f.resolution === "lr" ? I18N.t("flow.file.unit") : f.resolution;
     const kind = f.acquisition === "full" ? I18N.t("flow.file.full") : String(f.acquisition || "").toUpperCase();
-    return [kind, resolution, ...f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive"))].filter(Boolean).join(" · ");
+    return [kind, resolution, ...f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive")), MS2[f.acquisition] && I18N.t(MS2[f.acquisition])].filter(Boolean).join(" · ");
   }
   /** @param {any} q */
   function controls(q) {

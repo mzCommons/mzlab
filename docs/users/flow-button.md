@@ -21,6 +21,18 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    **With a name** shows only the signals that Flow could name.
    Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
 
+## The signal behind a row
+
+Open a row to see what its numbers and its name rest on.
+
+- **XIC** draws the signal in every file on one scale. The shaded band is the integrated peak and the dashed line its apex. Blanks are dashed and grey, so you can compare them with the samples.
+- **MS2** is the spectrum that Flow searched in the library. A row without one says so.
+- **MS2 against the library** replaces it when the run had a library: your spectrum above, the library spectrum below, the shared peaks in colour. Choose another candidate to see how much worse, or how little, it fits.
+
+The drawings come from the indexes of your files. If they are missing, the row names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
+
+Before you start, each file says whether it has MS2 spectra. A library search needs them.
+
 ## Every step and setting
 
 Select Advanced to open the canvas. It fills the window. Add steps, change every setting and save the plan there.

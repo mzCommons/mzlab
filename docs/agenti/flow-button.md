@@ -32,6 +32,8 @@ The engine supplies file facts, roles, exclusions, steps, values and keys.
 See [batch](flow-batch.md) and [attribution](attrib.md).
 The UI reads the group table in OPFS using the existing table module. No new Wasm module.
 The result keeps engine order and displays one expanded signal at a time.
+The open row draws its evidence with `flow-button-traces.js`: `row_traces/2` from the indexes in OPFS, the charts of the feature table (`TPRIGA.parts`), and `LIB.mirror` for the library
+spectrum. `worker-flow-mirror.js` holds the text libraries of the run in memory and answers with a `libmatch/1`; the page shows its pairs and no second score. Test: `tests_e2e/e2e_flow_row_evidence.py`.
 
 The synthetic test in tests_e2e/e2e_flow_button.py isolates the interface from the engine; e2e_flow_nascosto.py checks the page, the canvas and the opt-out on the site.
 In the other tests a click on the Flow tab goes on to the canvas (`tests_e2e/lib_flow_page.py`); a test of the page clicks `#flow-start`.

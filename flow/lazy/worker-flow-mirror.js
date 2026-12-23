@@ -2,12 +2,13 @@
 // The library spectra behind the names of a Flow result, off the UI thread: the libraries of the run are read once into memory and one spectrum is matched per message (`MatchSet.matchText`, a `libmatch/1`).
 //   { libraries: [{ name, bytes }] }    first message: the text libraries (.msp, .mgf) of the run
 //   { id, request }                     answers { id, text } or { id, error }
-import init, { Importer, MatchSet } from "../../wasm-lib/mzlab_lib_wasm.js";
+/** The module of the libraries, the one of the Libraries window. */
+const lib = import(new URL("../../wasm-lib/mzlab_lib_wasm.js", self.location.href).href).then(async mod => { await mod.default(); return mod; });
 
 /** What a set may keep of its libraries in memory, bytes. */
 const CACHE = 32 * 1024 * 1024;
 /** What the importer reads at once, bytes. */
-const STEP = 1024 * 1024;
+const PIECE = 1024 * 1024;
 
 /** A file in memory that grows as it is written. */
 function memory() {
@@ -26,10 +27,10 @@ function memory() {
     size: () => size,
   };
 }
-/** @param {{ name: string, bytes: Uint8Array }} library */
-function imported({ name, bytes }) {
-  const scratch = memory(), out = memory(), importer = new Importer(name, bytes.subarray(0, 8192), scratch.read, scratch.write);
-  for (let at = 0; at < bytes.length; at += STEP) importer.push(bytes.subarray(at, at + STEP));
+/** A text library as an `.mzlib` in memory. @param {any} mod @param {{ name: string, bytes: Uint8Array }} library */
+function imported(mod, { name, bytes }) {
+  const scratch = memory(), out = memory(), importer = new mod.Importer(name, bytes.subarray(0, 8192), scratch.read, scratch.write);
+  for (let at = 0; at < bytes.length; at += PIECE) importer.push(bytes.subarray(at, at + PIECE));
   importer.finish(out.write);
   importer.free();
   return out;
@@ -38,9 +39,9 @@ function imported({ name, bytes }) {
 /** @type {Promise<any>} */ let set;
 self.onmessage = async ({ data }) => {
   if (data.libraries) {
-    set = init().then(() => {
-      const files = data.libraries.map(imported);
-      return MatchSet.open(files.map((/** @type {any} */ f) => f.read), Float64Array.from(files, f => f.size()), CACHE);
+    set = lib.then(mod => {
+      const files = data.libraries.map((/** @type {any} */ l) => imported(mod, l));
+      return mod.MatchSet.open(files.map((/** @type {any} */ f) => f.read), Float64Array.from(files, f => f.size()), CACHE);
     });
     set.catch(() => {});                                 // said by the first match
     return;

@@ -78,6 +78,8 @@ I18N.add("en", {
   "flow.file.unit": "unit resolution",
   "flow.file.positive": "positive",
   "flow.file.negative": "negative",
+  "flow.file.ms2": "with MS2",
+  "flow.file.no.ms2": "no MS2",
   "flow.step.list": "Flow steps",
   "flow.step.files": "Files",
   "flow.step.find": "Find signals",

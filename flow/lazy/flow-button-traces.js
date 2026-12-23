@@ -8,19 +8,19 @@
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.traces.${key}`, params);
   /** The fragment windows (Da) of a search that sets none, as flowmatch/resolution.rs writes them. */
   const FRAG_DA = { unit: 0.5, hr: 0.02 }, PRECURSOR_DA = 0.7;
-  /** How many candidates have a button. */
+  /** How many candidates can be compared. */
   const MOST = 5;
 
   /** The worker of the libraries of one run: they are read at the first row that needs them. @param {{ name: string, text: string }[]} libraries */
   function matcher(libraries) {
     const w = new Worker(new URL("mzfinder/lazy/worker-flow-mirror.js", G.QTOOLS.ctx.base), { type: "module" }), waits = new Map();
     let last = 0;
-    const fail = () => { for (const { reject } of waits.values()) reject(Error(t("library.failed"))); waits.clear(); };
+    const fail = () => { for (const { reject } of waits.values()) reject(Error(t("libraryFailed"))); waits.clear(); };
     w.onerror = fail;
     w.onmessage = ({ data }) => {
       const { resolve, reject } = waits.get(data.id);
       waits.delete(data.id);
-      if (data.error) reject(Error(t("library.failed"))); else resolve(JSON.parse(data.text));
+      if (data.error) reject(Error(t("libraryFailed"))); else resolve(JSON.parse(data.text));
     };
     const files = libraries.map(l => ({ name: l.name, bytes: new TextEncoder().encode(l.text) }));
     w.postMessage({ libraries: files }, files.map(f => f.bytes.buffer));
@@ -35,13 +35,16 @@
     const p = { ...F.defaults(o.search, step, true), ...o.search.params }, wide = p.precursor_da || (o.unit ? PRECURSOR_DA : 0), frag = p.tol_da || (o.unit ? FRAG_DA.unit : FRAG_DA.hr);
     return { prec: ms2.prec, pol, mz: ms2.mz, it: ms2.y, tol: wide || p.precursor_ppm, tol_unit: wide ? "da" : "ppm", frag_da: frag, frag_ppm: p.tol_ppm || 0, top: 15, mode: algorithm === "modified_cosine" ? "analog" : "exact" };
   }
-  /** The best library spectrum of each candidate that the row names, in the order of the engine. @param {any} doc a libmatch/1 @param {{ name: string, entry?: string }[]} names */
-  function named(doc, names) {
+  /** The best library spectrum of each candidate: the ones the row names, then the others of the search in the order of the engine. A search that keeps only some entries leaves the others out.
+   * @param {any} doc a libmatch/1 @param {{ name: string, entry?: string }[]} names @param {any} params of the search */
+  function candidates(doc, names, params) {
     const same = (/** @type {any} */ a, /** @type {any} */ b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
-    return doc.compounds.flatMap((/** @type {any} */ c) => {
+    const first = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), kept = Object.keys(params).some(k => k.endsWith("_contains") && params[k]);
+    for (const c of doc.compounds) {
       const s = c.spectra.find((/** @type {any} */ x) => names.some(n => same(n.name, c.name) || same(n.entry, x.accession)));
-      return s ? [{ ...s, name: c.name }] : [];
-    }).slice(0, MOST);
+      if (s) first.push({ ...s, name: c.name }); else if (!kept) rest.push({ ...c.spectra[0], name: c.name });
+    }
+    return [...first, ...rest].slice(0, MOST);
   }
   /** The two spectra on one axis; the shared peaks are the pairs of the engine. @param {HTMLElement} box @param {any} doc @param {any} s @param {any} o @param {number} prec */
   function mirror(box, doc, s, o, prec) {
@@ -56,10 +59,11 @@
   /** The candidates of the row against its spectrum. Says why there is nothing to compare. @param {HTMLElement} box @param {any} F @param {any} o @param {any} traces @param {{ name: string, entry?: string }[]} names */
   async function compared(box, F, o, traces, names) {
     if (!names.length || !o.search) return;
-    if (!o.libraries?.length) { box.append(node("p", t("no.library"))); return; }
+    const lone = [...box.childNodes];                    // the MS2 spectrum alone, until the two are drawn
+    if (!o.libraries?.length) { box.append(node("p", t("noLibrary"))); return; }
     if (!matchers.has(o.libraries)) matchers.set(o.libraries, matcher(o.libraries));
-    const doc = await /** @type {any} */ (matchers.get(o.libraries))(await request(F, o, traces.ms2, traces.polarity || 0)), found = named(doc, names);
-    if (!found.length) { box.append(node("p", t("no.match"))); return; }
+    const doc = await /** @type {any} */ (matchers.get(o.libraries))(await request(F, o, traces.ms2, traces.polarity || 0)), found = candidates(doc, names, o.search.params || {});
+    if (!found.length) { box.append(node("p", t("noMatch"))); return; }
     const pick = node("div"), view = node("div");
     pick.setAttribute("role", "group");
     pick.setAttribute("aria-label", t("compare"));
@@ -68,7 +72,8 @@
       mirror(view, doc, s, o, traces.ms2.prec);
     };
     if (found.length > 1) pick.append(...found.map((/** @type {any} */ s) => button(s.name, () => choose(s))));
-    box.replaceChildren(pick, view);
+    for (const el of lone) el.remove();
+    box.append(node("h4", t("title")), pick, view);
     choose(found[0]);
   }
 
@@ -76,6 +81,7 @@
    * @param {HTMLElement} cell @param {any} F @param {{ files: string[], samples: string, unit: boolean, table: () => Promise<Uint8Array>, row: (id: number) => Promise<any>, libraries?: any[], search: any }} o `search` is the table.match step of the plan
    * @param {any} row @param {{ name: string, entry?: string }[]} names the candidates of the row, the first is its name */
   async function traces(cell, F, o, row, names) {
+    if (row.q3) { cell.append(node("p", t("transition"))); return; }   // the indexes hold the scans, not the chromatograms of the transitions
     const said = node("p", t("reading")), box = node("div"), xic = node("div"), spectrum = node("div");
     said.setAttribute("role", "status");
     box.className = "flow-traces tp";
@@ -92,12 +98,8 @@
       box.append(xic, spectrum);
       G.TPRIGA.parts.xic(xic, { xic: model.xic, lo: facts.rt_lo, hi: facts.rt_hi, apexRt: facts.rt });
       if (model.spectrum2) G.TPRIGA.parts.spec(spectrum, { spectrum2: { ...model.spectrum2, prec: doc.ms2.prec } }, true);
-      else spectrum.append(node("p", t("no.ms2")));
-      if (model.spectrum2 && doc.ms2.own !== false) {
-        const against = node("div");
-        spectrum.append(against);
-        await compared(against, F, o, doc, names).catch(error => against.append(node("p", U.reason(error))));
-      }
+      else spectrum.append(node("p", t("noMs2")));
+      if (model.spectrum2 && doc.ms2.own !== false) await compared(spectrum, F, o, doc, names).catch(error => spectrum.append(node("p", U.reason(error))));
       said.remove();
     } catch (error) { said.textContent = t("failed") + U.reason(error); }
   }
