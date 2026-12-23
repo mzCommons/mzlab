@@ -277,3 +277,15 @@ fn a_float_read_from_junk_bytes_is_no_trailer_value_but_the_smallest_real_ones_a
         assert!(!impossible(&v.to_string()), "{v}");
     }
 }
+
+#[test]
+fn the_nan_of_an_instrument_is_an_empty_field_and_any_other_is_damage() {
+    use opentfraw::generic_data::GenericValue::{Float32, Float64};
+    assert!(is_empty(&Float32(f32::NAN)) && is_empty(&Float32(-f32::NAN)));
+    assert!(is_empty(&Float64(f64::NAN)) && is_empty(&Float64(-f64::NAN)));
+    for bits in [0x7fc0_0001, 0xffff_ffff, 0x7fab_abab, 0x7f80_0000u32] {
+        assert!(!is_empty(&Float32(f32::from_bits(bits))), "{bits:x}");
+    }
+    assert!(!is_empty(&Float32(0.0)));
+    assert_eq!(param_name(" Wait  Time (ms):"), "trailer.Wait_Time_(ms)");
+}

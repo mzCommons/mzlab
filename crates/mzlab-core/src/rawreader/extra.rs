@@ -193,7 +193,12 @@ fn user_params(
         }
         return out;
     }
-    screen(scan_extras_with(raw, params, m, &ExtraFields::All).into_iter())
+    let empty = params.as_ref().map(empty_fields).unwrap_or_default();
+    let all = scan_extras_with(raw, params, m, &ExtraFields::All);
+    screen(all.into_iter().filter(|(k, _)| {
+        !k.strip_prefix("opentfraw.")
+            .is_some_and(|n| empty.iter().any(|e| e == n))
+    }))
 }
 
 /// Name of the userParam that lists the fields of a scan whose trailer value no instrument writes (`SILENT-DAMAGE-CHECKS`).
@@ -219,18 +224,50 @@ pub(super) fn impossible(text: &str) -> bool {
     text.parse::<f64>().is_ok_and(impossible_number)
 }
 
+/// The NaN a processor makes for a division that has no result, of either sign. An Astral Zoom writes it in `Pre-Accumulation Time (ms)` of a scan that has none:
+/// the field is empty, not damaged. Junk bytes give another of the 16 million NaN.
+fn is_empty(v: &opentfraw::generic_data::GenericValue) -> bool {
+    use opentfraw::generic_data::GenericValue::{Float32, Float64};
+    match v {
+        Float32(x) => x.to_bits() << 1 == f32::NAN.to_bits() << 1,
+        Float64(x) => x.to_bits() << 1 == f64::NAN.to_bits() << 1,
+        _ => false,
+    }
+}
+
+/// The name a trailer field has among the userParams (`trailer_extras_of`), without `opentfraw.`.
+fn param_name(label: &str) -> String {
+    let words: Vec<&str> = label
+        .trim()
+        .trim_end_matches(':')
+        .split_whitespace()
+        .collect();
+    format!("trailer.{}", words.join("_"))
+}
+
+/// The names of the trailer fields the instrument left empty (`is_empty`): they say nothing, so the scan does without them.
+fn empty_fields(p: &ScanParams<'_>) -> Vec<String> {
+    p.record()
+        .values
+        .iter()
+        .filter(|(_, v)| is_empty(v))
+        .map(|(label, _)| param_name(label))
+        .collect()
+}
+
 /// The labels, in file order, of the float fields of the trailer fields a row reads (`scan_params_known`) that hold a value no instrument writes.
 fn damaged_known(p: &ScanParams<'_>) -> Vec<String> {
     use opentfraw::generic_data::GenericValue::{Float32, Float64};
     p.record()
         .values
         .iter()
+        .filter(|(_, v)| !is_empty(v))
         .filter(|(_, v)| match v {
             Float32(x) => impossible_number(f64::from(*x)),
             Float64(x) => impossible_number(*x),
             _ => false,
         })
-        .map(|(label, _)| format!("trailer.{}", label.trim_end_matches(':').replace(' ', "_")))
+        .map(|(label, _)| param_name(label))
         .collect()
 }
 
