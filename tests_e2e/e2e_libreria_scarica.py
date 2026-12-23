@@ -10,11 +10,11 @@ from playwright.sync_api import sync_playwright
 from lib import ROOT
 from lib import frames
 from lib_copie import copy_site_file
+from lib_faults import FaultyServer
 
 sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp
 
-from lib import free_port; PORT = free_port()
 errs = []
 def step(name, fn):
     try: fn(); print("  ", (name, "ok"))
@@ -45,9 +45,7 @@ QPEAKS = [list(p) for p in PEAKS]
 OUT = ROOT / "site" / "static" / "librerie"
 lp.PIECE = 2048
 
-srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(1)
-URL = f"http://127.0.0.1:{PORT}/"
+srv = FaultyServer(ROOT / "site"); URL, hits, plan = srv.url, srv.hits, srv.plan
 JS = """
 window.T = {
   wipe: async () => { const root = await navigator.storage.getDirectory(); try { await root.removeEntry("librerie", { recursive: true }); } catch (e) {} },
@@ -61,16 +59,6 @@ window.T = {
 RESTORE = """async ([a, b, c]) => { const w = async (p, s) => { const parts = p.split("/"); let d = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie", { create: true }); for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
     const f = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable(); await f.write(Uint8Array.from(atob(s), ch => ch.charCodeAt(0))); await f.close(); };
   await w("prova-pos.mzlib", a); await w(".mzlab/prova-pos.mzlib.pkg.json", b); await w(".mzlab/catalogo.json", c); }"""
-hits, plan, held = {}, {}, []
-def handler(route):
-    u = route.request.url; k = u.split("/static/librerie/")[1]; hits[k] = hits.get(k, 0) + 1
-    act = plan.get(k, lambda n: "ok")(hits[k])
-    if act == "abort": return route.abort()
-    if act == "corrupt":
-        r = route.fetch(); b = bytearray(r.body()); b[3] ^= 0xFF; return route.fulfill(response=r, body=bytes(b))
-    if act == "hold": held.append(route); return          # no answer until the test cancels: the page's fetch stays pending
-    return route.continue_()
-
 RAW = []
 def publish(msp, version, wrong_total=False):
     """A package whose .mzlib is built by the engine of the page from `msp`: cut into pieces of 2 KiB and described in catalogo.json."""
@@ -92,8 +80,8 @@ try:
         pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
         reqs = []
         pg.on("request", lambda r: reqs.append(r.url) if "/static/librerie/" in r.url else None)
-        pg.route("**/static/librerie/**/*.bin", handler)
         def boot(stamp=True):
+            pg.wait_for_load_state("networkidle")      # WebKit reports the scripts a page was still loading when it is left as page errors
             pg.goto(URL); pg.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000); pg.evaluate(JS)
             if stamp: pg.evaluate("T.stamp", [True, int(time.time() * 1000)])      # «checked just now»: the weekly update stays out of the steps that drive the downloads by hand
         boot()
@@ -156,7 +144,7 @@ try:
         step("a GC-EI file gets no LC download button and the line says why", gc_file)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
-            plan["prova-pos/002.bin"] = lambda n: "abort" if n == 1 else "ok"
+            plan["prova-pos/002.bin"] = lambda n: "cut"
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('No connection')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2, hits           # the corrupt piece was fetched again
@@ -166,6 +154,7 @@ try:
         step("a corrupt piece is fetched again; an interruption keeps the verified pieces and installs nothing", interrupted)
         def resumed():
             pg.evaluate("window.__again = 0; LIB.pending = () => { window.__again++; }; 0")      # ends with a value that is not a function: Playwright would call a function result      # a search that found no library waits for the download
+            plan.clear()
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 2, hits   # only what was missing
@@ -237,7 +226,7 @@ try:
             assert pg.locator("#lib-list td[title='prova-pos.mzlib']").inner_text() == "Prova ESI+ MS2"
         step("a local package keeps its file stem beside the catalog title", local_name)
         def cancel():
-            pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
+            pg.evaluate("T.wipe()"); boot(); srv.reset()
             plan["prova-pos/001.bin"] = lambda n: "hold"
             pg.evaluate("LIB.open()")
             # The installed list above the button and the catalogue load independently.
@@ -259,13 +248,11 @@ try:
             pg.click("#lib-avail-cancel")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('cancelled')", timeout=30000)
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" not in names and ".mzlab/prova-pos.000.piece" in names, names
-            for r in held:
-                try: r.abort()
-                except Exception: pass
+            srv.release()
         step("cancel stops the download, keeps the verified pieces and installs nothing", cancel)
         def queue_others():
             # while one package downloads the other rows stay usable: a click queues them and they run after it
-            pg.evaluate("T.wipe()"); plan.clear(); hits.clear(); held.clear()
+            pg.evaluate("T.wipe()"); plan.clear(); hits.clear()
             with tempfile.TemporaryDirectory() as d:
                 f = Path(d) / "p.mzlib"; f.write_bytes(RAW[0])
                 if OUT.exists(): shutil.rmtree(OUT)
@@ -278,16 +265,13 @@ try:
             assert pg.is_disabled("#libdlg [data-one='prova-pos']") and pg.is_enabled("#libdlg [data-one='prova-due']") and pg.is_enabled("#libdlg [data-one='prova-due']")
             pg.click("#libdlg [data-one='prova-due']")
             pg.wait_for_function("document.querySelector(\"#libdlg [data-one='prova-due']\").innerText.includes('Queued')", timeout=5000)
-            for r in held:
-                try: r.continue_()
-                except Exception: pass
-            held.clear(); plan.clear()
+            plan.clear(); srv.release()
             pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.length > 0 && !document.querySelector('#libdlg [data-one]')", timeout=60000)
             s = pg.evaluate("T.states()"); assert sorted(x[0] for x in s) == ["prova-due.mzlib", "prova-pos.mzlib"], s
         step("other rows stay usable while a package downloads: they queue and run after it", queue_others)
         def auto_update():
             # LIB-UPDATE-AUTO: version 1 installed, version 2 on the site, the last check older than a week -> the window updates by itself, once, and says so
-            pg.evaluate("T.wipe()"); plan.clear(); hits.clear(); held.clear()
+            pg.evaluate("T.wipe()"); plan.clear(); hits.clear()
             publish(MSP1, "1")
             pg.evaluate("LIB.open()")
             pg.wait_for_selector("#libdlg[data-auto='recent'] #lib-list > p")
@@ -329,5 +313,5 @@ try:
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:
-    srv.terminate()
+    srv.close()
     shutil.rmtree(OUT, ignore_errors=True)
