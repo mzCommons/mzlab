@@ -344,7 +344,9 @@ pub fn index_reader_with(
     let mut late = || -> Result<String> {
         let (source, sha, _) = sorgente(&members()?, &sample, name);
         sha256 = sha;
-        Ok(with_lost(source, &l.borrow_mut().losses(c)?))
+        let mut l = l.borrow_mut();
+        let source = with_lost(source, &l.losses(c)?);
+        Ok(with_centroids(source, l.centroids_note(c)))
     };
     let st = crate::mzidx::build_after(
         &p.table,
@@ -409,6 +411,14 @@ fn sample_of(l: &mut dyn Reader, c: usize) -> Result<crate::readers::Sample> {
         .get(c)
         .cloned()
         .ok_or_else(|| Error::new("error.badIndex").with("c", c))
+}
+
+/// `source` with `centroids` (`centroids::Note::json`) when the profile scans of the sample were reduced: the record of a run on the site reads it, as `lost`.
+fn with_centroids(source: String, note: Option<String>) -> String {
+    match (source.strip_suffix('}'), note) {
+        (Some(head), Some(note)) => format!("{head},\"centroids\":{note}}}"),
+        _ => source,
+    }
 }
 
 /// `source` with `lost` (`Losses::note`) when the read of the sample was partial (`index.mzidx` records it; the page hands it to `record_prov`); a whole read keeps its bytes.

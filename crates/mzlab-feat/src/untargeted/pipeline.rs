@@ -335,7 +335,7 @@ fn stored(mut f: Feature) -> Feature {
 /// ADAP + resolver on the MS1 scans of one file: its list of features, sorted by m/z (then RT). Memory: the points of one slab of m/z at a time.
 pub fn run_file<R: ReadAt>(ix: &mut Index<R>, p: &UntParams) -> Result<Vec<Feature>> {
     super::mixed::mixed_polarity(ix, p.polarity)?;
-    let Some(si) = ix.section_of(1, p.polarity) else {
+    let Some(si) = ix.survey_of(p.polarity) else {
         return Ok(Vec::new());
     };
     // the RT of mzmine is a float: the resolver compares distances on that axis

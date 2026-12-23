@@ -72,11 +72,16 @@
     const name = /** @type {any} */ (root).APP_NAME;
     return m.indexOf("{app") < 0 || !name || (params && params.app !== undefined) ? params : Object.assign({ app: name }, params);
   }
+  // an m/z inside an error or a warning of the engine: four decimals are enough to read; the caller's params (the saved record) keep every digit
+  function shortMz(params) {
+    const long = Object.entries(params || {}).filter(([n, v]) => /(^|_)mz$/.test(n) && /^\d+\.\d{5,}$/.test(String(v)));
+    return long.length ? Object.assign({}, params, Object.fromEntries(long.map(([n, v]) => [n, (+v).toFixed(4)]))) : params;
+  }
   function t(key, params) {
     const m = cat.en[key];
     if (m === undefined && rest) { if (!late.has(key)) { late.add(key); try { console.error("i18n: key asked before the rest of the catalog: " + key); } catch (_) { /* no console */ } } return ""; }
     if (m === undefined) { if (!missing.has(key)) { missing.add(key); try { console.warn("i18n: missing key " + key); } catch (_) { /* no console */ } } return key; }
-    return params === undefined && m.indexOf("{") < 0 ? m : format(m, withApp(m, params));
+    return params === undefined && m.indexOf("{") < 0 ? m : format(m, withApp(m, /^(err|warn)/.test(key) ? shortMz(params) : params));
   }
   function add(lg, dict) { if (lg === "en") Object.assign(cat.en, dict); }   // a catalog of another language is not loaded
   // first part of the catalog: the rest (a path under static/) is still to come; the rest calls done() at its end, then apply runs again

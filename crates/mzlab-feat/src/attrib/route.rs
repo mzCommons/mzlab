@@ -113,6 +113,7 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
                 reason: s("reason"),
                 date: s("date"),
                 actor: by,
+                peaks: keys::founding_peaks(t, r, &uids),
             })?;
         }
     } else if op != "build" {

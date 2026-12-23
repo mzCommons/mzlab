@@ -15,15 +15,23 @@ use mzlab_core::Result;
 
 use crate::flow::io;
 
-fn lower(p: &Path) -> String {
-    p.file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().to_lowercase())
+/// Is the folder `p` one dataset of a maker (`.D` of Agilent, `.d` of Bruker, `.raw` of Waters, a sample of the Bruker flex series) and not a folder to look through?
+pub(crate) fn is_set_folder(p: &Path) -> bool {
+    mzlab_lettori::folder::is_run(p)
 }
 
-/// Is the folder `p` one dataset of a maker (`.D` of Agilent, `.d` of Bruker, `.raw` of Waters) and not a folder to look through?
-pub(crate) fn is_set_folder(p: &Path) -> bool {
-    let n = lower(p);
-    p.is_dir() && [".d", ".raw"].iter().any(|e| n.ends_with(e))
+/// The input `name` at the `--in` path `place`: `place` itself (a file, or the folder of a maker) when it has that name, else what a folder holds under it.
+pub(crate) fn given(place: &Path, name: &str) -> Option<PathBuf> {
+    let named = place
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy() == name);
+    if named && (place.is_file() || is_set_folder(place)) {
+        Some(place.to_path_buf())
+    } else if place.is_dir() {
+        crate::fence::below(place, name).filter(|p| p.exists())
+    } else {
+        None
+    }
 }
 
 fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()> {
@@ -47,8 +55,19 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
     Ok(())
 }
 
-/// The members of the dataset at `path` as (logical name, file): the folder name leads the names of a folder, a `.wiff` brings the `.wiff.scan` beside it.
+/// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder, a `.wiff` brings the `.wiff.scan` beside it.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
+    use mzlab_lettori::folder;
+    let mut out = originals(path)?;
+    if folder::is_flex(path) {
+        folder::allow_open_files();
+        out.retain(|(n, _)| folder::flex_takes(n));
+    }
+    Ok(out)
+}
+
+/// Every file of the dataset at `path`, also those no reader takes.
+pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     let name = path
         .file_name()
         .unwrap_or_default()
@@ -333,3 +352,7 @@ pub(crate) fn sample_index(label: &str, ids: &[u32]) -> Result<usize> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "flow_set_tests.rs"]
+mod tests;

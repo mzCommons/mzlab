@@ -30,6 +30,18 @@ pub const BRUKER_BAF: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of the flex series.
+pub const BRUKER_FLEX: &[(&str, &str)] = &[
+    (
+        "parameters of each spectrum beyond spot, laser shots, precursor and polarity",
+        OUT_OF_MODEL,
+    ),
+    (
+        "processed spectra and peak lists of the maker (pdata: 1r, peaklist.xml)",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
     (
