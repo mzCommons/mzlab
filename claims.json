@@ -215,6 +215,18 @@
     ],
     "seen": 1797983892
   },
+  "READERS-WASM-ROOM": {
+    "branch": "claude/readers-size-room",
+    "created": 1797984136,
+    "expires": 1797994936,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-potential.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1797984136
+  },
   "SEMI-UNIT-LENGTH": {
     "branch": "codex/semi-unit-length",
     "checkout": "ddfdf60554434c1fb809b4a10bcf255d",
