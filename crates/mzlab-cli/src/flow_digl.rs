@@ -85,7 +85,7 @@ pub fn dig_lr_step() -> Step {
         errors: vec!["err.flow.lineage", "err.flow.link.series"],
         ..Step::core(
             "tp.dig_lr",
-            "Dig the unit-resolution series",
+            "Dig unit-resolution series",
             "Scores the products a parent can form in a series at unit resolution: peaks checked on their XIC, persistence, growth, blanks, chance. It proposes candidates; it does not identify.",
         )
     }

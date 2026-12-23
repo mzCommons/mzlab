@@ -340,13 +340,11 @@
    },
    "params": {
     "axis": "Da",
-    "floor": 3000,
-    "min_height": 7000,
     "min_snr": 3,
     "area_from": "channel",
     "stitch": "strict"
    },
-   "evidence": "LR_FLOOR, LR_MIN_HEIGHT and LR_MIN_SNR of recipe_lr.rs; the preview proposes the values of each file",
+   "evidence": "LR_MIN_SNR of recipe_lr.rs; the floor and the minimum height are measured on each file",
    "algorithm": "masstrace"
   }
  },
