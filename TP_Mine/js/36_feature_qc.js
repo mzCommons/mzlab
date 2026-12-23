@@ -120,6 +120,8 @@
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
       tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),
+      // the mobility and the CCS of the rows (`row-mobility/1`): what to read in each file, or the document of the answers (the bytes of the app and of `mzlab-cli table mobility`)
+      mobility: async (/** @type {string} */ request) => run(() => m.table_mobility(read, size, samples, request)),
       // «Compare with table» (`tablediff/1`): this table against the bytes of another `.mzfeat` (the bytes of the app and of `mzlab-cli table diff`)
       diff: (/** @type {Uint8Array} */ other, /** @type {string} */ params) => run(() => m.table_diff(read, size, (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => other.slice(off, off + len), other.length, params, samples, false)),
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
@@ -175,6 +177,7 @@
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "", semi: a.semi || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
+      mobility: async (/** @type {string} */ request) => V("mobility", "", { request }),
       diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params, current = () => true) => {
         await gate; const o = await G.UNT.sha256Hex(other);
         // A closed view must not evict the replacement table from the desktop cache.
