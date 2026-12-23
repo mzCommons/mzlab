@@ -1,6 +1,7 @@
 {
   "FLOW-RPT-10": {
     "branch": "claude/follow-up-inclusion-list",
+    "checkout": "c6b3ce440a954df9bfd30018864a1d0f",
     "created": 1798007832,
     "expires": 1798022232,
     "lease": 14400,
