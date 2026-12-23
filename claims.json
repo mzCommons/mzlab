@@ -191,6 +191,7 @@
   },
   "ION-SCALE-TRAP-FILL": {
     "branch": "claude/trap-step-count",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1797992719,
     "expires": 1798007119,
     "lease": 14400,
