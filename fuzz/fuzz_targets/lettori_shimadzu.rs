@@ -4,4 +4,6 @@
 #[allow(dead_code)]
 mod ingressi_lettori;
 
-libfuzzer_sys::fuzz_target!(|data: &[u8]| ingressi_lettori::lettori_shimadzu(data));
+libfuzzer_sys::fuzz_target!(|data: &[u8]| {
+    ingressi_lettori::lettori_shimadzu(data);
+});
