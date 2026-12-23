@@ -10,7 +10,6 @@ use std::time::Instant;
 use self::screen_suspects::{hazard_job, regulatory_job, screen_job};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job, Outcome, Runner};
-use mzlab_core::json::Value;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
 use crate::flow_base::table_job;
@@ -38,6 +37,7 @@ mod rtpredict;
 mod screen_suspects;
 #[path = "flow_trace.rs"]
 mod trace;
+pub(crate) use trace::Lineage;
 
 pub(crate) fn io(e: std::io::Error) -> Error {
     Error::new("err.flow.io").with("detail", e)
@@ -199,6 +199,8 @@ pub struct FileRunner {
     watch: Option<Arc<dyn Watch>>,
     /// `--max-runtime` (`flow_limit.rs`): a job not yet started when the time is up ends with `err.cli.timeout`.
     pub(crate) limit: Option<Limit>,
+    /// Who listens to the command (`said.rs`), for the threads its jobs run on.
+    ear: Option<crate::said::Heard>,
 }
 
 impl FileRunner {
@@ -218,6 +220,7 @@ impl FileRunner {
             budget: crate::flow_out::Budget::auto(),
             watch: None,
             limit: None,
+            ear: crate::said::ear(),
         }
     }
 
@@ -243,25 +246,6 @@ impl FileRunner {
             .cloned()
             .unwrap_or_else(|| self.dir.join(crate::flow_set::dataset_name(&label)))
     }
-}
-
-/// Where a file made by the run comes from: what the next feature step needs and the plan does not carry. The recipe is kept as the way to make it
-/// again (the first index of the series and the parameters each feature step wrote on top), so that a step taken from the cache hands it on too.
-#[derive(Clone, Default, Debug, PartialEq)]
-pub(crate) struct Lineage {
-    /// Name of the file the index was made from (the sample name of the detection).
-    pub name: String,
-    /// SHA-256 of that file when a step made a copy of it before the index (`spectra.centroid`), else empty.
-    pub original: String,
-    /// The instance and item that made an index.
-    pub instance: String,
-    pub item: Option<usize>,
-    /// The index the profile of the recipe is read from.
-    pub first: Option<PathBuf>,
-    /// Step and parameters written by each feature step, in order.
-    pub layers: Vec<(String, Vec<(String, Value)>)>,
-    pub index: Vec<PathBuf>,
-    pub peaks: Vec<PathBuf>,
 }
 
 pub(crate) fn one_input(r: &FileRunner, job: &Job, port: &str) -> Result<PathBuf> {
@@ -464,6 +448,7 @@ fn dispatch(r: &FileRunner, job: &Job) -> Result<Made> {
 
 impl Runner for FileRunner {
     fn run(&self, job: &Job) -> Result<Outcome> {
+        crate::said::set(self.ear.clone());
         if let Some(m) = self.meter {
             (m.reset)();
         }
