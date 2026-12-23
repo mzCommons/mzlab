@@ -195,6 +195,23 @@
     ],
     "seen": 1798034343
   },
+  "THERMO-TRACE-TIMES": {
+    "branch": "claude/thermo-traces-no-scans-1798030250",
+    "created": 1798034759,
+    "expires": 1798041959,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/tests/thermo_analog_times.rs",
+      "crates/mzlab-lettori/tests/thermo_data.rs",
+      "docs/agenti/readers-thermo-precursors.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/reader/pda.rs"
+    ],
+    "seen": 1798034759
+  },
   "WASM-JOIN-READERS": {
     "branch": "claude/project-thread-wtuu0p",
     "checkout": "f38a67cbc31f44cdbf7a5c9ebe254c32",
