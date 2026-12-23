@@ -4,7 +4,9 @@
 //! lengths). Invented numbers.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 use mzlab_core::readers::{FileSet, Limits, Member, Reader, ScanEntry};
-use mzlab_rawsynth::{Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, Precursor, RawWriter};
+use mzlab_rawsynth::{
+    Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, Precursor, RawWriter,
+};
 
 const LOW: f64 = 100.0;
 const HIGH: f64 = 1200.0;
@@ -184,13 +186,21 @@ fn a_reaction_time_is_not_a_collision_energy() {
             .iter()
             .map(|p| {
                 let term = p.activation.first().map(|a| a.0.clone());
-                (p.iso_target, p.iso_lower, term, p.energy.as_ref().map(|e| e.1))
+                (
+                    p.iso_target,
+                    p.iso_lower,
+                    term,
+                    p.energy.as_ref().map(|e| e.1),
+                )
             })
             .collect()
     };
     let term = |a: &str| Some(a.to_string());
     assert_eq!(steps(1), [(Some(812.5), Some(2.0), None, None)]);
-    assert_eq!(steps(2), [(Some(812.5), Some(2.0), term("MS:1000598"), None)]);
+    assert_eq!(
+        steps(2),
+        [(Some(812.5), Some(2.0), term("MS:1000598"), None)]
+    );
     assert_eq!(
         steps(3),
         [
