@@ -208,3 +208,7 @@ pub(crate) fn mztab_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         "mzTab",
     )
 }
+
+#[cfg(test)]
+#[path = "flow_mztab_evidence_tests.rs"]
+mod evidence_tests;

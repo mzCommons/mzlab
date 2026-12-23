@@ -391,7 +391,7 @@ pub(super) fn export_csv() -> Step {
         errors: vec!["error.badView", "error.badSamples", "error.newerFormat"],
         ..Step::core(
             "export.table_csv",
-            "Export table as CSV",
+            "Export CSV",
             "Writes the feature table, under the view of the filter step when one is wired, as a CSV file; the column names carry the file names, so equal names give equal bytes.",
         )
     }
@@ -467,7 +467,7 @@ pub(super) fn export_mztab() -> Step {
         errors: vec!["error.badView", "error.badSamples", "error.newerFormat", "err.flow.export.evidence"],
         ..Step::core(
             "export.mztab",
-            "Export table as mzTab-M",
+            "Export mzTab-M",
             "Writes the feature table, under the view of the filter step when one is wired, as an mzTab-M 2.0 file: one small molecule and one feature per row, areas per file and per group. With the library candidates and the levels of the plan a row has the name and the level annot.level gave, and the evidence section has one row per library match with the file and the scan of its spectrum; a name without such a match is not written. Without them every row is reliability 4 (unknown compound). The export adds no identity and raises no level.",
         )
     }

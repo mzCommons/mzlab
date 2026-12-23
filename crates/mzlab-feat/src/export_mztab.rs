@@ -6,7 +6,7 @@
 
 use crate::export::Ctx;
 use crate::export_mztab_evidence::{
-    comments, databases, file_format, named, or_null, section, Evidence, Files,
+    comments, databases, file_format, measure, or_null, section, Evidence, Files,
 };
 use crate::export_write::{collect, flush, write_fix, write_sig8};
 use crate::rowident::adduct_names;
@@ -37,7 +37,7 @@ fn clean(s: &str) -> String {
 }
 
 /// A file name as the path of a `file:///` location.
-fn location(name: &str) -> String {
+pub(crate) fn location(name: &str) -> String {
     let mut out = String::from("file:///");
     for b in name.bytes() {
         match b {
@@ -108,10 +108,7 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&
     databases(e, &mut m);
     let measures = e.map(|e| e.measures.as_slice()).unwrap_or_default();
     for (i, name) in measures.iter().enumerate() {
-        m(
-            &format!("id_confidence_measure[{}]", i + 1),
-            named(&format!("mzLab {} score", name.replace('_', " "))),
-        );
+        m(&format!("id_confidence_measure[{}]", i + 1), measure(name));
     }
     let polarity = if c.polarity < 0 {
         "[MS, MS:1000129, negative scan, ]"
@@ -204,32 +201,38 @@ impl<'a> Body<'a> {
             .copied()
     }
 
-    /// The identification cells of a small molecule, `database_identifier` to `best_id_confidence_value`.
-    fn identity(&self, r: usize) -> [String; 11] {
-        let mut v = [NULL; 11].map(String::from);
-        v[7] = self.adduct(r).unwrap_or(NULL).into();
-        v[8] = RELIABILITY.into();
-        let e = self.evidence.as_ref();
-        if let Some((h, reliability)) = e.and_then(|e| e.identity(r)) {
-            v[0] = or_null(&h.database_id);
-            v[1] = or_null(&h.formula);
-            v[2] = or_null(&h.smiles);
-            v[4] = or_null(&h.name);
-            v[7] = or_null(&h.adduct);
-            v[8] = reliability.into();
-            v[9] = format!("id_confidence_measure[{}]", h.measure + 1);
-            v[10] = h.score.to_string();
-        }
-        v.map(|c| clean(&c))
+    /// The identification cells of a small molecule, `database_identifier` to `best_id_confidence_value`, each after a tab. A row without a name allocates nothing.
+    fn write_identity(&self, out: &mut String, r: usize) {
+        let named = self.evidence.as_ref();
+        let named = named.and_then(|e| Some((e, e.identity(r)?)));
+        let Some((e, (h, reliability))) = named else {
+            let adduct = self.adduct(r).unwrap_or(NULL);
+            let _ = write!(out, "\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{adduct}\t{RELIABILITY}\t{NULL}\t{NULL}");
+            return;
+        };
+        let cell = |v: &str| clean(&or_null(v));
+        let (id, formula, smiles) = (cell(&h.database_id), cell(&h.formula), cell(&h.smiles));
+        let (name, adduct) = (cell(&h.name), cell(&h.adduct));
+        let _ = write!(
+            out,
+            "\t{id}\t{formula}\t{smiles}\t{NULL}\t{name}\t{NULL}\t{NULL}\t{adduct}\t{reliability}\t{}\t{}",
+            measure(&e.measures[h.measure]),
+            h.score
+        );
     }
 
-    /// The evidence of a feature: its `SME_ID`s and the ambiguity code.
-    fn refs(&self, r: usize) -> (String, String) {
-        let null = || String::from(NULL);
-        match self.evidence.as_ref().and_then(|e| e.refs(r)) {
-            Some((ids, code)) => (ids, code.map_or_else(null, |c| c.to_string())),
-            None => (null(), null()),
-        }
+    /// The evidence of a feature, each cell after a tab: its `SME_ID`s and the ambiguity code.
+    fn write_refs(&self, out: &mut String, r: usize) {
+        out.push('\t');
+        let (ids, code) = match self.evidence.as_ref().and_then(|e| e.refs(r)) {
+            Some((ids, code)) => (ids, code),
+            None => (String::new(), None),
+        };
+        out.push_str(if ids.is_empty() { NULL } else { &ids });
+        let _ = match code {
+            Some(c) => write!(out, "\t{c}"),
+            None => write!(out, "\t{NULL}"),
+        };
     }
 
     /// The charge of a feature: a positive integer in both polarities (the scan polarity is in the metadata).
@@ -304,7 +307,8 @@ fn small_molecules(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let (mut v, mut pres, mut sums) = (Vec::new(), Vec::new(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
         let n = i + 1;
-        let _ = write!(out, "SML\t{n}\t{n}\t{}", body.identity(r).join("\t"));
+        let _ = write!(out, "SML\t{n}\t{n}");
+        body.write_identity(out, r);
         body.fill(r, &mut v);
         write_areas(out, &v);
         sums.clear();
@@ -359,13 +363,9 @@ fn features(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     for (i, &r) in body.rows.iter().enumerate() {
         let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
         let charge = body.charge(r);
-        let (ids, code) = body.refs(r);
-        let _ = write!(
-            out,
-            "SMF\t{}\t{ids}\t{code}\t{}\t{NULL}\t",
-            i + 1,
-            body.adduct(r).unwrap_or(NULL)
-        );
+        let _ = write!(out, "SMF\t{}", i + 1);
+        body.write_refs(out, r);
+        let _ = write!(out, "\t{}\t{NULL}\t", body.adduct(r).unwrap_or(NULL));
         write_fix(out, t.mz[r], 5);
         let _ = write!(out, "\t{charge}\t");
         write_fix(out, t.rt[r] * 60.0, 2);

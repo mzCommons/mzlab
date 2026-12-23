@@ -3,11 +3,10 @@
 //! spectrum; a row takes a name only when such a hit has it. The levels are the ones `annot.level` gave: nothing here raises one. Used by `export_mztab.rs`.
 
 use crate::export::Ctx;
-use crate::export_mztab::{line, COMMENT, NULL};
+use crate::export_mztab::{line, location, COMMENT, NULL};
 use crate::export_write::flush;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
-use std::collections::BTreeMap;
 use std::fmt::Write;
 
 /// The files of the two optional ports of `export.mztab`.
@@ -25,7 +24,7 @@ pub(crate) struct Hit {
     pub inchikey: String,
     pub formula: String,
     pub smiles: String,
-    /// The identifier with the prefix of its database (`lib1:ID`); empty when the entry has none.
+    /// The identifier with the prefix of its database (`lib1:ID`).
     pub database_id: String,
     pub adduct: String,
     /// m/z of the precursor of the query and of the entry.
@@ -50,7 +49,7 @@ pub(crate) struct Evidence {
     /// The hits in the order of the rows of the file: the position of one is its `SME_ID` minus one.
     pub hits: Vec<Hit>,
     /// The hits of each row (index in the table) and its identity.
-    pub of_row: BTreeMap<usize, (std::ops::Range<usize>, Option<Identity>)>,
+    pub of_row: Vec<Option<(std::ops::Range<usize>, Option<Identity>)>>,
     pub measures: Vec<String>,
     pub databases: Vec<String>,
     /// The `id_format` of each file, for the ones a hit names.
@@ -118,18 +117,21 @@ impl Evidence {
         }
         let mut e = Evidence {
             id_formats: vec![None; c.samples.len()],
+            of_row: (0..c.table.mz.len()).map(|_| None).collect(),
             ..Evidence::default()
         };
-        let mut own = Vec::new();
+        let mut own: Vec<(Hit, bool)> = Vec::new();
         for bytes in files.candidates {
             let doc = json::parse(bytes)?;
-            let mut ranks: BTreeMap<String, usize> = BTreeMap::new();
+            let first = own.len();
+            let library = doc.get("libraries").and_then(|l| l.arr().first()?.str());
             for h in doc.get("hits").map(Value::arr).unwrap_or(&[]) {
-                match e.hit(c, h) {
+                match e.hit(c, h, library) {
                     Some((mut hit, of_ref)) => {
-                        let rank = ranks.entry(hit.query.clone()).or_insert(0);
-                        *rank += 1;
-                        hit.rank = *rank;
+                        // the hits of a query are together, the best first
+                        let before = own[first..].last().map(|(h, _)| h);
+                        let same = before.filter(|h| h.query == hit.query);
+                        hit.rank = same.map_or(1, |h| h.rank + 1);
                         own.push((hit, of_ref));
                     }
                     None => e.left_out += 1,
@@ -138,18 +140,19 @@ impl Evidence {
         }
         let rows = c.rows();
         let row_of = joins(c, &rows, &own)?;
-        let mut of: BTreeMap<usize, Vec<Hit>> = BTreeMap::new();
+        let mut of: Vec<Vec<Hit>> = (0..c.table.mz.len()).map(|_| Vec::new()).collect();
         for (h, _) in own {
             if let Some(r) = row_of(&h.query) {
-                of.entry(r).or_default().push(h);
+                of[r].push(h);
             }
         }
         for &r in &rows {
-            if let Some(hits) = of.remove(&r) {
-                let from = e.hits.len();
-                e.hits.extend(hits);
-                e.of_row.insert(r, (from..e.hits.len(), None));
+            if of[r].is_empty() {
+                continue;
             }
+            let from = e.hits.len();
+            e.hits.append(&mut of[r]);
+            e.of_row[r] = Some((from..e.hits.len(), None));
         }
         if let Some(a) = files.annot {
             e.name_rows(&json::parse(a)?, &row_of);
@@ -158,7 +161,7 @@ impl Evidence {
     }
 
     /// A hit with the spectra it names, and whether they are of the ion of the row; `None` when it names none of these files or is of an analogue.
-    fn hit(&mut self, c: &Ctx, h: &Value) -> Option<(Hit, bool)> {
+    fn hit(&mut self, c: &Ctx, h: &Value, library: Option<&str>) -> Option<(Hit, bool)> {
         let s = h.get("spectrum")?;
         let (mz, ppm, score) = (num(s, "mz")?, num(h, "mass_ppm")?, num(h, "score")?);
         if num(h, "precursor_delta").is_some_and(|d| d != 0.0) {
@@ -180,9 +183,13 @@ impl Evidence {
         for (k, id) in &spectra {
             self.id_formats[*k].get_or_insert(id_format(id));
         }
-        let library = text(h, "library_file");
-        let library = index_of(&mut self.databases, &library) + 1;
-        let id = text(h, "id");
+        let library = h.get("library_file").and_then(Value::str).or(library);
+        let library = index_of(&mut self.databases, library.unwrap_or("library")) + 1;
+        // the format wants an identifier beside every name: an entry with none has its name
+        let id = match text(h, "id") {
+            id if id.is_empty() => text(h, "name"),
+            id => id,
+        };
         let measure = index_of(&mut self.measures, &text(h, "algorithm"));
         let hit = Hit {
             query: text(h, "query"),
@@ -190,11 +197,7 @@ impl Evidence {
             inchikey: text(h, "inchikey"),
             formula: text(h, "formula"),
             smiles: text(h, "smiles"),
-            database_id: if id.is_empty() {
-                id
-            } else {
-                format!("lib{library}:{id}")
-            },
+            database_id: format!("lib{library}:{id}"),
             adduct: text(s, "adduct"),
             mz,
             theoretical: mz / (1.0 + ppm / 1e6),
@@ -228,7 +231,7 @@ impl Evidence {
                     h.inchikey == key
                 }
             };
-            let found = self.of_row.get_mut(&r).and_then(|(range, identity)| {
+            let found = self.of_row[r].as_mut().and_then(|(range, identity)| {
                 let hit = range.clone().find(|&i| same(&self.hits[i]))?;
                 *identity = Some(Identity { hit, reliability });
                 Some(())
@@ -238,30 +241,34 @@ impl Evidence {
     }
 
     /// `SME_ID_REFS` and `SME_ID_REF_ambiguity_code` of a row: 1 more than one molecule, 2 one molecule with more than one evidence, 3 both.
-    pub(crate) fn refs(&self, r: usize) -> Option<(String, Option<u8>)> {
-        let (range, _) = self.of_row.get(&r)?;
-        let ids: Vec<String> = range.clone().map(|i| (i + 1).to_string()).collect();
-        let molecule = |h: &Hit| {
+    pub(crate) fn refs<'a>(&'a self, r: usize) -> Option<(String, Option<u8>)> {
+        let (range, _) = self.of_row[r].as_ref()?;
+        let molecule = |h: &'a Hit| -> &'a str {
             if h.inchikey.is_empty() {
-                h.name.clone()
+                &h.name
             } else {
-                h.inchikey.clone()
+                &h.inchikey
             }
         };
-        let mut all: Vec<String> = self.hits[range.clone()].iter().map(molecule).collect();
-        all.sort();
-        all.dedup();
-        let code = match (all.len(), ids.len()) {
+        let (mut ids, mut all) = (String::new(), Vec::new());
+        for i in range.clone() {
+            let _ = write!(ids, "{}{}", if ids.is_empty() { "" } else { "|" }, i + 1);
+            let m = molecule(&self.hits[i]);
+            if !all.contains(&m) {
+                all.push(m);
+            }
+        }
+        let code = match (all.len(), range.len()) {
             (1, 1) => None,
             (1, _) => Some(2),
             (m, n) if m == n => Some(1),
             _ => Some(3),
         };
-        Some((ids.join("|"), code))
+        Some((ids, code))
     }
 
     pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &'static str)> {
-        let i = self.of_row.get(&r)?.1.as_ref()?;
+        let i = self.of_row[r].as_ref()?.1.as_ref()?;
         Some((&self.hits[i.hit], i.reliability))
     }
 }
@@ -302,12 +309,17 @@ pub(crate) fn or_null(v: &str) -> String {
 }
 
 /// A parameter with only a name; a name with a comma is quoted.
-pub(crate) fn named(name: &str) -> String {
+fn named(name: &str) -> String {
     if name.contains(',') {
         format!("[,, \"{}\", ]", name.replace('"', "'"))
     } else {
         format!("[,, {name}, ]")
     }
+}
+
+/// The parameter of a score of the programme.
+pub(crate) fn measure(name: &str) -> String {
+    named(&format!("mzLab {} score", name.replace('_', " ")))
 }
 
 /// The vocabulary term of a raw file, from its extension.
@@ -327,15 +339,10 @@ pub(crate) fn databases(e: Option<&Evidence>, m: &mut dyn FnMut(&str, String)) {
     let list = e.map(|e| e.databases.as_slice()).unwrap_or_default();
     for (i, name) in list.iter().enumerate() {
         let n = i + 1;
-        let name = if name.is_empty() {
-            "spectral library"
-        } else {
-            name
-        };
         m(&format!("database[{n}]"), named(name));
         m(&format!("database[{n}]-prefix"), format!("lib{n}"));
         m(&format!("database[{n}]-version"), "Unknown".into());
-        m(&format!("database[{n}]-uri"), NULL.into());
+        m(&format!("database[{n}]-uri"), location(name));
     }
     if list.is_empty() {
         m("database[1]", "[,, no database, null]".into());
@@ -372,7 +379,7 @@ pub(crate) fn section(
     }
     out.push_str("\trank\n");
     for &r in rows {
-        let Some((range, _)) = e.of_row.get(&r) else {
+        let Some((range, _)) = &e.of_row[r] else {
             continue;
         };
         for i in range.clone() {

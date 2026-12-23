@@ -212,7 +212,7 @@ pub(super) fn compare() -> Step {
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.compare.noiseIndex", "err.stat.ref.notreated"],
         ..Step::core(
             "table.compare",
-            "Compare to reference and blank",
+            "Compare with a reference",
             "Each feature against the reference (t0) and the blank columns: levels, ratios, log2 fold changes, shape over time and a class (candidate, blank_artefact, decreasing, unchanged, no_signal) that only sorts and filters; every row is kept.",
         )
     }
