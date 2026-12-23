@@ -1,6 +1,6 @@
 // @ts-check
 // Files open as soon as they are read: upload0 (shell.js) calls OPENNOW.add(name) when a file is in the loading table. The first file of a session starts it (api/explore),
-// the others are appended (api/explore append) in the order of the drop (a file read early waits for the ones dropped before it), with one bootSession at most every 200 ms; a new file starts hidden (bootSession0):
+// the others are appended (api/explore append) in the order of the drop (a file read early waits for the ones dropped before it), with one bootSession at most every 500 ms; a new file starts hidden (bootSession0):
 // the first file read of an upload (a blank only when no sample comes) is then shown by showFirst (starting layout, once per session); the others open on the student's click (area-lavoro.js). The world of the session (low or high resolution) is the world of the first file read: the other world stays unticked and #hrmix
 // offers the switch. Also the write-through of the sample table to the open files (roles, times, concentrations: SAMPLES.apply). Used by shell.js and ruoli-carica.js.
 "use strict";
@@ -11,15 +11,16 @@ const OPENNOW = /** @type {any} */ ((() => {
   /** @type {string[]} */ const q = [];
   const held = new Set();      // «Choose» of a large folder: these files stay unticked until the student ticks them
   const sent = new Set();      // files whose roles and times went to the open files once
+  const landed = new Set();      // files the engine has and E.files not yet: the next boot brings them in (`late`)
   const tally = { n: 0, m: 0 };      // files opened and set aside since the last note of the side list
-  let busy = 0, last = 0, late = false, lateTm = 0, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
+  let busy = 0, last = 0, late = false, again = 0, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
   /** @type {(() => void)[]} */ let calm = [];
   const src = (/** @type {string} */ n) => String(n).split("#")[0];
   const openNames = () => { const s = new Set(); for (let i = 0; i < E.files.length; i++) { const x = E.files[i]; if (!x.gone && !x._pre) s.add(src(x.file)); } return s; };
   const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && !x._pre && src(x.file) === name);
   const isOpen = (/** @type {string} */ name) => openOf(name).length > 0;
   /** the file is queued or being opened right now: not open yet, but not set aside either */
-  const coming = (/** @type {string} */ name) => q.includes(name) || cur === name;
+  const coming = (/** @type {string} */ name) => q.includes(name) || cur === name || landed.has(name);
   const rowOf = (/** @type {string} */ name) => ST.files.find((/** @type {FileRiga} */ f) => f.name === name);
   /** the world of the open files: true = high resolution, null = no file open */
   const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && op.has(f.name)); return r ? !!r.hr : null; };
@@ -33,8 +34,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     return e;
   }
   async function boot() {
-    if (lateTm) { clearTimeout(lateTm); lateTm = 0; }
-    last = Date.now(); late = false;
+    last = Date.now(); late = false; landed.clear();
     await bootSession();
     const op = openNames(), fresh = ST.files.filter((/** @type {FileRiga} */ f) => !sent.has(f.name) && op.has(f.name));
     fresh.forEach((/** @type {FileRiga} */ f) => sent.add(f.name));
@@ -70,7 +70,7 @@ const OPENNOW = /** @type {any} */ ((() => {
         q.sort((a, b) => rank(a) - rank(b));
         if (ahead(q[0])) break;
         const name = /** @type {string} */ (q.shift()), f = rowOf(name);
-        if (!f || !(f.kind in GORD) || isOpen(name)) continue;
+        if (!f || !(f.kind in GORD) || landed.has(name) || isOpen(name)) continue;
         if (held.has(name)) { f.use = false; continue; }
         const w = world();
         if (w !== null && !!f.hr !== w) { f.use = false; tally.m++; continue; }
@@ -78,23 +78,25 @@ const OPENNOW = /** @type {any} */ ((() => {
         f.use = true; cur = name; t0 = Date.now();
         try {
           if (w === null) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
-          else { await post("api/explore", { samples: [sample(f)], append: true }); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
+          else { await post("api/explore", { samples: [sample(f)], append: true }); landed.add(name); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
           tally.n++;
         } catch (e_) { f.use = false; fail(e_); } finally { cur = ""; }
       }
-      if (late) {
-        if (!UPBUSY || Date.now() - last >= 500) await boot();
-        else if (!lateTm) lateTm = setTimeout(() => { lateTm = 0; if (late) boot(); }, Math.max(50, 500 - (Date.now() - last)));
-      }
+      // files still being read bring more: the boot of the last ones waits its turn, in the timer below, so two never run together
+      if (late && (!UPBUSY || Date.now() - last >= 500)) try { await boot(); } catch (e_) { fail(e_); }
     // stopped behind a file dropped earlier that is still read: try again soon (its end may come with no other call to drain)
-    } finally { busy = 0; FILETAB.soon(); if (q.length) setTimeout(drain, 150); else calm.splice(0).forEach(ok => ok()); }
+    } finally {
+      busy = 0; FILETAB.soon();
+      if (!q.length && !late) calm.splice(0).forEach(ok => ok());
+      else if (!again) again = window.setTimeout(() => { again = 0; drain(); }, q.length ? 150 : Math.max(50, 500 - (Date.now() - last)));
+    }
   }
   /** the file `name` (a row of ST.files) is read: open it, unless the student set it aside */
   function add(/** @type {string} */ name) { q.push(name); drain(); }
   /** a large folder answered «Choose», or × on a progress row: these files come in (or stay) unticked; a file already being opened still opens */
-  function hold(/** @type {string[]} */ names) { names.forEach(n => { held.add(n); const f = rowOf(n); if (f && n !== cur && !isOpen(n)) f.use = false; }); }
-  /** resolves when nothing is waiting to be opened */
-  const idle = () => busy || q.length ? new Promise(ok => calm.push(() => ok(undefined))) : Promise.resolve();
+  function hold(/** @type {string[]} */ names) { names.forEach(n => { held.add(n); const f = rowOf(n); if (f && n !== cur && !landed.has(n) && !isOpen(n)) f.use = false; }); }
+  /** resolves when nothing is waiting to be opened and E.files holds every file opened */
+  const idle = () => busy || q.length || late ? new Promise(ok => calm.push(() => ok(undefined))) : Promise.resolve();
   /** the tick of the sample table: unticked = removed from the session (undo as usual), ticked = opened */
   function tick(/** @type {FileRiga} */ f, /** @type {boolean} */ on) {
     held.delete(f.name);
@@ -126,7 +128,6 @@ const OPENNOW = /** @type {any} */ ((() => {
   async function note() {
     drain();      // a file held back by one dropped before it that then failed or never ended
     await idle();
-    if (late) await boot();
     const { m } = tally; tally.n = tally.m = 0;
     // a veil raised for this loading (the example of the tour) drops with it
     if (UPBUSY === 0 && !(/** @type {HTMLElement} */ (document.querySelector("#loading")).hidden)) loading(false);
@@ -138,10 +139,10 @@ const OPENNOW = /** @type {any} */ ((() => {
   const many = async (/** @type {number} */ n) => (await rare()).many(n);
   /** a removed file is asked for again while its undo is still open: it comes back. False when there is nothing to bring back @param {string} name */
   const regive = name => { const f = rowOf(name); if (!f || isOpen(name) || coming(name) || !E.files.some((/** @type {FileAperto} */ g) => g.gone && src(g.file) === name)) return false; tick(f, true); return true; };
-  return { add, hold, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return n === cur || q.includes(n); },      // true: still on its way in, nothing to add
+  return { add, hold, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
-    incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
-    idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length, batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
+    incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...landed, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
+    idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length + (late ? 1 : 0), batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
     /** what the queue waits on (the message of a test that timed out) */
     state: () => ({ busy, q: q.slice(), cur, ms: cur ? Date.now() - t0 : 0, ahead: q.filter(ahead) }) };
 })());

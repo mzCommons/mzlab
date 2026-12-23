@@ -858,10 +858,10 @@ function renderNav() {
   // as wide as the longest name (up to 36 ch) plus the select's own padding and border (dot at the left, arrow at the right); CSS sets the minimum and the maximum
   // (the files still being read and the ones on their way in, OPENNOW.incoming, count too: the bar does not grow as they arrive)
   const coming = /** @type {string[]} */ (typeof OPENNOW === "undefined" ? [] : OPENNOW.incoming());
-  const wSig = opts.length + "|" + coming.length + "|" + (E.pending ? E.pending.length : 0) + "|" + (cur?.label || "");
-  if (/** @type {any} */ (renderNav)._wSig !== wSig) { /** @type {any} */ (renderNav)._wSig = wSig;
+  const names = [...[...s.options].map(o => o.textContent || ""), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label), ...coming.map(n => n.replace(/\.[^.]+$/, ""))], wKey = fontKey() + "\n" + names.join("\n");
+  if (/** @type {any} */ (s)._wKey !== wKey) { /** @type {any} */ (s)._wKey = wKey;      // the same names in the same font: the width stays, with no reading of the style
     const g = (_navCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"))), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
-    s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label), ...coming.map(n => n.replace(/\.[^.]+$/, ""))].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(36)).width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6) + "px"; }
+    s.style.width = Math.ceil(Math.min(maxOf(names.map(n => g.measureText(n).width), 0), g.measureText("0".repeat(36)).width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6) + "px"; }
   s.style.setProperty("--fc", cur?.color || "transparent");
   const few = tabFiles().length + coming.length < 2;      // a file on its way in counts: the picker is there from the first paint and the buttons after it do not jump when the second file lands
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum

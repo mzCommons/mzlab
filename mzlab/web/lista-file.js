@@ -41,11 +41,14 @@ function toggleFileBox(x) {
   const sibs = sibsOf(f0), sibSet = new Set(sibs), prev = E.files.map(f => !!f.vis), prevP = E.panels.length;
   fileViewDo(() => sibs.forEach(f => { f.vis = x.checked; }));
   if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
+  syncBrowse();      // first of all: the active file may be another one now, and the picker and its row say it
   if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || (lrTog() && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
   const host = Q("#flst"), grps = new Set();
   sibs.forEach(f => { const c = /** @type {HTMLInputElement | null} */ (host?.querySelector(`input[data-k="${f.k}"]`)); if (c) { c.checked = !!f.vis; const g = c.closest(".grp-files"); if (g) grps.add(g); } });
   grps.forEach(grp => { const all = /** @type {HTMLInputElement | null} */ (grp.previousElementSibling?.querySelector(".gall")); if (all) { const bs = grp.querySelectorAll("input[data-k]"); all.checked = bs.length > 0 && [...bs].every(b => /** @type {HTMLInputElement} */ (b).checked); } });
-  renderNav(); redrawAll(); uiSave();
+  renderNav();
+  host?.querySelectorAll(".fl[data-k]").forEach(el => { const on = /** @type {HTMLElement} */ (el).dataset.k === String(E.cur); if (el.classList.contains("cur") !== on) { el.classList.toggle("cur", on); if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); } });
+  syncWorkEmpty(); redrawAll(); uiSave();      // no «filelist»: the list has the same files; who reads the ticks follows the change of the box
 }
 // "show only this file" also goes to the tab of the file, opens its panels and frees the zoom: all of it is one step
 COMMANDS.handler("files.solo", {
@@ -368,15 +371,18 @@ function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} *
   return `<div class="fgh" data-gt="${EH(G.g)}" data-ug="${EH(n)}" style="cursor:pointer"><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every(f => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${EH(I18N.t("files.ugrp.toggle", { g: n }))}"></span><span>${EH(n)}</span><em>${G.fs.length}</em></div>`;
 }
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
-const _nameW = { font: "", nmFont: "", w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
+const _nameW = { font: "", nmFont: "", key: "", loads: 0, w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
+document.fonts?.addEventListener?.("loadingdone", () => { _nameW.loads++; _nameW.w.clear(); });
+/** What the font of the names depends on: the text size of Settings, the window (CSS of narrow screens), the fonts loaded. The same key: a width measured before still holds. */
+const fontKey = () => `${/** @type {any} */ (window).QTZ || 1}|${innerWidth}|${_nameW.loads}`;
 function namesWidth(/** @type {number} */ dflt) {
   let n = 0, best = 0; for (let i = 0; i < E.files.length; i++) if (!E.files[i].gone) n++;
   const open = !n && S.opening ? ST.files.filter(usable) : null;
   if (!n && !open?.length) return dflt;
-  if (!_nameCtx) document.fonts?.addEventListener?.("loadingdone", () => { _nameW.w.clear(); _nameW.nmFont = ""; });
   const g = (_nameCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")));
-  if (!_nameW.nmFont) { const nm = document.querySelector("#flst .nm"); if (nm) _nameW.nmFont = getComputedStyle(nm).font; }
+  const key = fontKey(), nm = _nameW.key === key ? null : document.querySelector("#flst .nm");      // one reading of the style for each key: it makes the page lay out every row
+  if (nm) { _nameW.key = key; _nameW.nmFont = getComputedStyle(nm).font; }
   g.font = _nameW.nmFont || "600 13px system-ui, sans-serif";
   if (_nameW.font !== g.font) { _nameW.font = g.font; _nameW.w.clear(); }
   const take = (/** @type {string} */ s) => { let w = _nameW.w.get(s); if (w === undefined) _nameW.w.set(s, w = g.measureText(s).width); if (w > best) best = w; };
