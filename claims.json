@@ -63,30 +63,6 @@
     ],
     "seen": 1798061060
   },
-  "MASSCAL-FEW-IONS": {
-    "branch": "claude/masscal-fit-7695",
-    "checkout": "02ad3241fe964ba9862b7a0bf7a961ee",
-    "created": 1798061991,
-    "expires": 1798090791,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/export.rs",
-      "crates/mzlab-feat/src/massacc/analyse.rs",
-      "crates/mzlab-feat/src/massacc/correct.rs",
-      "crates/mzlab-feat/src/massacc/fit.rs",
-      "crates/mzlab-feat/src/massacc/measure.rs",
-      "crates/mzlab-feat/src/massacc/mod.rs",
-      "crates/mzlab-feat/src/massacc/refs.rs",
-      "crates/mzlab-feat/src/massacc/report.rs",
-      "crates/mzlab-feat/tests/massacc.rs",
-      "crates/mzlab-feat/tests/massacc_common/mod.rs",
-      "crates/mzlab-feat/tests/massacc_fit.rs",
-      "docs/agenti/qc-mass.md",
-      "docs/schemi/massacc-1.json"
-    ],
-    "seen": 1798061991
-  },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
     "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
