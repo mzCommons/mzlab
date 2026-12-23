@@ -3,8 +3,10 @@
 #![cfg(feature = "tutte")]
 
 use mzlab_core::json::{parse, Value};
-use mzlab_core::readers::{FileSet, Limits, Member};
+use mzlab_core::readers::report::version_in;
+use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 
+mod common;
 mod common_sqlite;
 use common_sqlite::pasef;
 
@@ -56,17 +58,24 @@ fn the_newest_bruker_schema_of_the_list_is_the_one_of_the_reader() {
     assert_eq!(newest, Some(mzlab_lettori::bruker::guess::NEWEST_SCHEMA));
 }
 
+fn open(files: Vec<(&str, Vec<u8>)>) -> Box<dyn Reader> {
+    let member = |(name, data): (&str, Vec<u8>)| Member {
+        name: name.into(),
+        dim: data.len() as u64,
+        data: Box::new(data),
+        sha1: None,
+    };
+    let members = files.into_iter().map(member).collect();
+    mzlab_lettori::open(FileSet { members }, &Limits::desktop()).unwrap()
+}
+
 fn method(major: &'static str, minor: &'static str) -> (usize, String) {
     let extra = [("SchemaVersionMajor", major), ("SchemaVersionMinor", minor)];
     let (tdf, bin) = pasef::folder_with(1, 20, 10, &extra);
-    let m = |n: &str, b: Vec<u8>| Member {
-        name: format!("x.d/{n}"),
-        dim: b.len() as u64,
-        data: Box::new(b),
-        sha1: None,
-    };
-    let members = vec![m("analysis.tdf", tdf), m("analysis.tdf_bin", bin)];
-    let mut l = mzlab_lettori::open(FileSet { members }, &Limits::desktop()).unwrap();
+    let mut l = open(vec![
+        ("x.d/analysis.tdf", tdf),
+        ("x.d/analysis.tdf_bin", bin),
+    ]);
     (l.samples()[0].scansioni, l.method(0).unwrap())
 }
 
@@ -81,5 +90,44 @@ fn a_newer_schema_is_read_and_said_and_a_known_one_is_not() {
             doc.contains("meta.versionGuessed") && doc.contains(&format!("schema {major}.{minor}")),
             "{doc}"
         );
+        assert_named(&doc, "bruker-tdf", "schema", &format!("{major}.{minor}"));
     }
+}
+
+/// The guess in the method document `doc` names a format and a mark of the list, and was read as a value the list knows.
+fn assert_named(doc: &str, format: &str, mark: &str, found: &str) {
+    let doc = parse(doc.as_bytes()).unwrap();
+    let v = version_in(doc.get("warnings").unwrap().arr()).unwrap();
+    assert_eq!((v.format, v.mark, v.found), (format, mark, found));
+    assert!(!v.verified);
+    let known = known(format, mark);
+    assert!(
+        known.iter().any(|k| k == v.read_as),
+        "{} {known:?}",
+        v.read_as
+    );
+    assert!(!known.iter().any(|k| k == found), "{found} is known");
+}
+
+#[test]
+fn an_unknown_compression_is_named_as_the_list_names_it() {
+    let (tdf, bin) = pasef::folder_with(1, 20, 10, &[("TimsCompressionType", "3")]);
+    let mut l = open(vec![
+        ("x.d/analysis.tdf", tdf),
+        ("x.d/analysis.tdf_bin", bin),
+    ]);
+    assert_named(&l.method(0).unwrap(), "bruker-tdf", "compression", "3");
+    let losses = l.losses(0).unwrap();
+    let report = mzlab_core::readers::report::of_reader(&mut *l, 0, &losses);
+    let report = parse(report.as_bytes()).unwrap();
+    let version = report.get("version").unwrap();
+    assert_eq!(version.get("found").and_then(|v| v.str()), Some("3"));
+}
+
+#[test]
+fn an_unverified_thermo_version_is_named_as_the_list_names_it() {
+    let mut raw = common::thermo::Raw::tsq(57, 60);
+    raw.declared_version = 58;
+    let mut l = open(vec![("x.raw", raw.bytes())]);
+    assert_named(&l.method(0).unwrap(), "thermo-raw", "version", "58");
 }

@@ -72,6 +72,10 @@
                 },
                 "place": {
                   "type": "string"
+                },
+                "version": {
+                  "type": "object",
+                  "description": "Only with `meta.versionGuessed`: format, mark, found and read_as, all strings (names of known-formats.json)."
                 }
               }
             }
