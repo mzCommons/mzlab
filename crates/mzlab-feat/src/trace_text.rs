@@ -34,6 +34,9 @@ impl std::fmt::Debug for Params {
         if self.min_snr != 0.0 {
             d.field("min_snr", &self.min_snr);
         }
+        if self.min_sigma != 0.0 {
+            d.field("min_sigma", &self.min_sigma);
+        }
         if self.peak != Peak::Minima {
             d.field("peak", &self.peak);
         }

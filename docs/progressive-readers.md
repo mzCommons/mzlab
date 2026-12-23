@@ -26,6 +26,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
 | bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | brukerflex | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
+| uimf | uimf | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | bruker-yep | brukeryep | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |

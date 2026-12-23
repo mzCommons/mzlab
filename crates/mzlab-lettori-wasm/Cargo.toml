@@ -24,6 +24,8 @@ bruker = ["lettura", "mzlab-lettori/bruker"]
 brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]
 # `fid` + `acqus` alone: the MALDI-TOFs of the flex series
 brukerflex = ["lettura", "mzlab-lettori/brukerflex"]
+# `.uimf`: the ion-mobility runs of the PNNL instruments
+uimf = ["lettura", "mzlab-lettori/uimf"]
 # `Analysis.yep` alone: the ion traps
 brukeryep = ["lettura", "mzlab-lettori/brukeryep"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); it calls it through `globalThis.mzlabZstd`

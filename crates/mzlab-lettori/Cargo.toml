@@ -22,7 +22,7 @@ mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility", "dep:mzlab-p
 mobility = ["mzlab-core/mobility"]
 # with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
-agilent = ["mzlab-core/agilent-d"]
+agilent = ["mzlab-core/agilent-d", "mzlab-core/mobility"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
@@ -32,11 +32,13 @@ bruker = ["zstd", "mzlab-core/precursori", "mobility"]
 brukerbaf = ["mzlab-core/precursori", "dep:libm"]
 # `fid` + `acqus`, the MALDI-TOFs of the flex series: a module of its own, loaded at the first sample
 brukerflex = ["mzlab-core/precursori", "dep:libm"]
+# `.UIMF`, the ion-mobility runs of the PNNL instruments, on the SQLite reader of `bruker/`: a module of its own, loaded at the first one
+uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
 # `Analysis.yep`, the ion traps esquire, HCT and amaZon: a module of its own, loaded at the first one
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "wrapped"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 

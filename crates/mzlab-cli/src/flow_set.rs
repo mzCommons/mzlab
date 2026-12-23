@@ -2,6 +2,7 @@
 //! `.D`/`.d`/`.raw` folder (the `FileSet` of a reader of the registry), their SHA-256, and the sample a plan input names (`NAME@ID`).
 
 use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
@@ -314,7 +315,11 @@ pub(crate) fn wants_sha1(plan: &Plan) -> bool {
 
 /// Bytes and SHA-256 of the dataset at `path`: a lone file hashes as its own bytes, a dataset of several members as the list of their names and hashes.
 /// With `sha1` each member's SHA-1 is taken in the same read; without it a reader that needs it reads the file again (the same bytes, later).
+/// A library package as it is downloaded, without its index, answers for the complete file: the site and the app keep that one, so their plans name it.
 pub(crate) fn digest_for(path: &Path, sha1: bool) -> Result<(u64, String)> {
+    if let Some(full) = complete_library(path) {
+        return Ok(full);
+    }
     let list = members(path)?;
     if !path.is_dir() && list.len() == 1 {
         let before = stamp(path);
@@ -329,6 +334,29 @@ pub(crate) fn digest_for(path: &Path, sha1: bool) -> Result<(u64, String)> {
         text += &format!("{name}\0{hex}\n");
     }
     Ok((bytes, sha256_hex(text.as_bytes())))
+}
+
+/// Bytes and SHA-256 of the complete file of a slim `.mzlib`; None for every other file, and for a package that cannot be completed (the step says why).
+fn complete_library(path: &Path) -> Option<(u64, String)> {
+    use mzlab_lib::format::{MAGIC, SLIM_VERSION};
+    if !path.extension()?.eq_ignore_ascii_case("mzlib") {
+        return None;
+    }
+    let mut head = [0; 6];
+    File::open(path).ok()?.read_exact(&mut head).ok()?;
+    if head[..4] != MAGIC || head[4..] != SLIM_VERSION.to_le_bytes() {
+        return None;
+    }
+    let full = mzlab_lib::build::complete_bytes(std::fs::read(path).ok()?).ok()?;
+    Some((full.len() as u64, sha256_hex(&full)))
+}
+
+/// Is `named`, the SHA-256 a plan gives, the one of `path`? `sha` is what `digest_for` answered; a plan made before 1.3 names a slim library by its own bytes.
+pub(crate) fn is_named(path: &Path, named: &str, sha: &str) -> bool {
+    named.is_empty()
+        || named == sha
+        || (complete_library(path).is_some()
+            && hash_file(path, false).is_ok_and(|(_, own)| own == named))
 }
 
 /// The sample a plan input names: `NAME@ID` is the sample `ID` of the dataset `NAME`, a name without that ending is the first sample.

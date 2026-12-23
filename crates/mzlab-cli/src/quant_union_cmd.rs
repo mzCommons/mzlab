@@ -62,7 +62,7 @@ fn usage(msg: &str) -> Outcome {
 }
 
 fn read(path: &str) -> Result<String, Outcome> {
-    std::fs::read_to_string(path)
+    crate::samples_import::table_text::read_text(path)
         .map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))
 }
 

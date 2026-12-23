@@ -70,8 +70,9 @@ fn rules_path(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// The levels of the unit profile written in the plan (an explicit value wins over the measured one): the Dig looks for weak products, which a measured height drops.
-pub(crate) const LEVELS: &str = r#","params":{"floor":3000,"min_height":7000}"#;
+/// The levels of the unit profile written in the plan (an explicit value wins over the measured one): the Dig looks for weak products, which a measured height drops,
+/// and the evidence gate with them.
+pub(crate) const LEVELS: &str = r#","params":{"floor":3000,"min_height":7000,"min_sigma":0}"#;
 
 fn plan(tail: &str) -> String {
     let raw: Vec<String> = NAMES

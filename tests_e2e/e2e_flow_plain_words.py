@@ -72,7 +72,7 @@ try:
             pg = page([MUTE]); review = pg.locator("#flow-review")
             expect(review).to_contain_text("mute.mzML is left out: the file does not say if it is in positive or negative mode."); expect(review).to_contain_text("so Start is off")
             expect(review.get_by_role("button", name="Start", exact=True)).to_be_disabled(); expect(review).not_to_contain_text("unknown_polarity")
-            review.get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
+            review.locator(".flow-files > summary").click(); review.locator(".flow-files").get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
         step("a file left out has its reason in words", left_out)
 
         def same_as_cli(pg, file, *option):
@@ -88,7 +88,7 @@ try:
             return page_notes
 
         def electron_ionization():
-            pg = page([GC]); review = pg.locator("#flow-review"); expect(review.get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
+            pg = page([GC]); review = pg.locator("#flow-review"); review.locator(".flow-files > summary").click(); expect(review.locator(".flow-files").get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
             expect(review.get_by_label("Some files do not say their ion mode")).to_be_hidden(); assert any("deduced from electron ionization" in n for n in same_as_cli(pg, GC)); pg.context.close()
         step("a file that says electron ionization runs as positive, and the record says it is deduced", electron_ionization)
 
