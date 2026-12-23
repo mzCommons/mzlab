@@ -1,6 +1,7 @@
 {
   "CLI-TABLE-MS2": {
     "branch": "claude/cli-table-ms2",
+    "checkout": "b4fe96bd27674d29809fc57d97cb0912",
     "created": 1798002689,
     "expires": 1798013489,
     "lease": 10800,
