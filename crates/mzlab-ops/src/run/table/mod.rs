@@ -18,6 +18,7 @@ pub mod kinetics_read;
 #[cfg(test)]
 mod kinetics_tests;
 mod kinetics_write;
+pub mod mztab;
 pub mod pol;
 pub mod quant;
 mod rows_ions;

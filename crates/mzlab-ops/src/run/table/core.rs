@@ -71,7 +71,7 @@ fn duplicate_axis(spec: &str, unit: bool) -> Result<()> {
 }
 
 /// The view of the parameters `spec` (`{"normalize":..., "filter":[...]}`); an empty text is no view.
-fn view_of(t: &Aligned, s: &[Sample], spec: &str) -> Result<Option<View>> {
+pub(crate) fn view_of(t: &Aligned, s: &[Sample], spec: &str) -> Result<Option<View>> {
     if spec.trim().is_empty() {
         return Ok(None);
     }
@@ -414,6 +414,8 @@ pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
     match kind {
         "mgf" => export_ms::mgf_to(&c, &sp, &mut put),
         "mgf_unit" => export_ms::mgf_unit_to(&c, &sp, &mut put),
+        // the query of a library search (`rows_mgf`)
+        "rows" | "rows_unit" => export_ms::rows_to(&c, &sp, kind == "rows_unit", &mut put),
         "sirius" => export_ms::sirius_to(&c, &sp, &mut put),
         _ => return Err(Error::new("error.badView")),
     }
@@ -431,7 +433,7 @@ pub(super) fn ms2_options(
     let opts = ms2spec::SpecOpts {
         consensus: get("ms2_spectrum").and_then(|x| x.str()) == Some("consensus"),
         background: get("ms2_background").and_then(|x| x.bool()) == Some(true),
-        unit: kind == "mgf_unit",
+        unit: kind.ends_with("_unit"),
     };
     let blanks = (0..samples.len())
         .filter(|&k| samples[k].kind == "blank")

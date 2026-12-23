@@ -45,6 +45,7 @@ pub mod export_inclusion;
 pub mod export_inclusion_tp;
 pub mod export_ms;
 pub mod export_mztab;
+pub mod export_mztab_evidence;
 pub mod export_write;
 pub mod facts;
 pub mod famalign;
