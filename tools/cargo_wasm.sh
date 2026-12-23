@@ -18,8 +18,7 @@ case " $* " in
   *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*|*" -p mzlab-feat-wasm "*"--features flow_stat"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
 # `chem` builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
-# `textread` and `calc` too: each request is a short text or a list of texts, not a file. 15-17 % smaller, same results; the slowest case measured, a filter
-# over 20,000 rows, takes 29-34 ms instead of 17-24 (WASM-NEAR-CAP, docs/agenti/wasm-potential.md section 14).
+# `search` stays at 3: at "z" it is 49 kB less after gzip, but a list of 3,000 ions or 1,000 sample names takes twice as long (docs/agenti/wasm-join.md).
 # `flowplan` and `flowtp` (one package): names and small JSON in, one call per plan; 23-24 % smaller, 1,000 files in 57 ms instead of 42 (section 15).
 # `lettori-shimadzu` and `lettori-sciexmetodo` too: 12 and 16 % smaller, 6 % slower on real files (section 16).
 case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
