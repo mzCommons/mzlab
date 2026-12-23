@@ -1,6 +1,7 @@
 {
   "FLOW-LR-DDA": {
     "branch": "claude/flow-lr-dda-1798053316",
+    "checkout": "523ec391c9e8453a81e44575323f6d6d",
     "created": 1798053844,
     "expires": 1798061044,
     "lease": 7200,
