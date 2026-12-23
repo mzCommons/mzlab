@@ -5,6 +5,7 @@ use mzlab_core::idxread::{Index, Scan};
 use mzlab_core::iteminfo::{facts_from, file_parts, item_info, part_label, Meta};
 use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::routes::{Query, Routes};
 use mzlab_core::upload::prepare;
 
 fn b64(vals: &[f64]) -> String {
@@ -295,4 +296,89 @@ fn a_single_loss_keeps_the_plain_tag() {
     let parts = file_parts(&idx.scans, false);
     assert_eq!(parts[1].tag, "NL");
     assert_eq!(part_label(&parts[1], &idx.scans), "Neutral loss 98");
+}
+
+/// `file#tag` of a file with several experiments at one level answers with the scans of that experiment alone; the experiments that own their level read the whole section.
+#[test]
+fn an_experiment_answers_with_its_own_scans() {
+    let mut sp = vec![spectrum(0, 1, 0.5, "", "", None)];
+    for i in 0..4 {
+        let rt = 1.0 + i as f64;
+        sp.push(spectrum(4 * i + 1, 2, rt, PREC, "", Some(150.0)));
+        sp.push(spectrum(4 * i + 2, 2, rt + 0.1, NL, "", Some(44.0)));
+        sp.push(spectrum(4 * i + 3, 2, rt + 0.2, NL, "", Some(98.0)));
+        sp.push(spectrum(4 * i + 4, 2, rt + 0.3, "", "", Some(300.0)));
+    }
+    let (idx, bytes) = index_of(mzml(&sp));
+    let tags: Vec<String> = file_parts(&idx.scans, false)
+        .into_iter()
+        .map(|p| p.tag)
+        .collect();
+    assert_eq!(tags, ["MS1", "MS2", "PREC", "NL 44", "NL 98"]);
+    let ask = |r: &mut Routes<Vec<u8>>, path: &str, q: &str| {
+        r.handle(path, &Query::parse(q)).unwrap().unwrap()
+    };
+    for (n, tag) in ["MS2", "PREC", "NL 44", "NL_98"].into_iter().enumerate() {
+        let first = [4, 1, 2, 3][n];
+        let mut r = Routes::new(index_of(bytes.clone()).0);
+        r.idx.keep_part(tag);
+        let list = ask(&mut r, "/api/scanlist", "level=2");
+        let sid: Vec<String> = (0..4).map(|i| (first + 4 * i).to_string()).collect();
+        assert!(
+            list.contains(&format!("\"n\":4,\"sid\":[{}]", sid.join(","))),
+            "{tag}: {list}"
+        );
+        let trace = ask(&mut r, "/api/chrom", "kind=tic&level=2");
+        assert_eq!(
+            trace.split("\"y\"").next().unwrap().matches(',').count(),
+            4,
+            "{tag}: {trace}"
+        );
+        assert_eq!(r.xic_raw(100.0, 0.5, 2).unwrap().1, [10.0; 4], "{tag}");
+        let mut out = vec![0.0; 2 * r.xic_len(2)];
+        assert_eq!(
+            (r.xic_into(100.0, 0.5, 2, &mut out).unwrap(), out.len()),
+            (4, 8),
+            "{tag}"
+        );
+        let near = ask(&mut r, "/api/nearest_scan", "rt=3.14&level=2");
+        assert!(
+            near.contains(&format!("\"sid\":{}", first + 8)),
+            "{tag}: {near}"
+        );
+        let mean = ask(&mut r, "/api/spectrum", "rt0=0&rt1=9&level=2&precursor=");
+        assert!(
+            mean.contains("\"scans\":4") && mean.contains("\"n\":4"),
+            "{tag}: {mean}"
+        );
+        assert!(ask(&mut r, "/api/filters", "").contains("\"n\":4"), "{tag}");
+        // the survey is not of this experiment, and stays readable
+        assert!(
+            ask(&mut r, "/api/scanlist", "level=1").contains("\"n\":1"),
+            "{tag}"
+        );
+        // another reader of the same file (the slots of one file share its table) keeps the experiment
+        assert_eq!(Routes::new(r.idx.over(Vec::new())).xic_len(2), 4, "{tag}");
+    }
+    for tag in ["", "MS1", "MRM", "NL 12"] {
+        let mut r = Routes::new(index_of(bytes.clone()).0);
+        r.idx.keep_part(tag);
+        assert_eq!(r.xic_len(2), 16, "{tag}: every scan");
+    }
+}
+
+/// A fixed loss, or the fixed product of a precursor-ion scan, is no precursor of a fragment.
+#[test]
+fn the_transitions_leave_the_fixed_ion_scans_out() {
+    let sp = vec![
+        spectrum(0, 2, 1.0, PREC, "", Some(150.0)),
+        spectrum(1, 2, 1.1, NL, "", Some(98.0)),
+        spectrum(2, 2, 1.2, "", "", Some(300.0)),
+    ];
+    let mut r = Routes::new(index_of(mzml(&sp)).0);
+    let t = r.ms2_transitions(2).unwrap();
+    assert!(
+        t.contains("\"q1\":300") && !t.contains("\"q1\":150") && !t.contains("\"q1\":98"),
+        "{t}"
+    );
 }

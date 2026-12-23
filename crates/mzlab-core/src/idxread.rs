@@ -250,6 +250,7 @@ pub struct Index<R: ReadAt> {
     pub layout: crate::layout::Layout,
     /// The label check of this index (`lrscreen::label_check`), probed at the first ask; `Some(None)`: nothing to check.
     pub label: Option<Option<crate::rawinfo::LabelCheck>>,
+    pub(crate) part: Option<std::sync::Arc<crate::iteminfo::Part>>, // the experiment this index was narrowed to (`keep_part`)
 }
 
 /// The `len` bytes at `off`.
@@ -407,6 +408,7 @@ impl<R: ReadAt> Index<R> {
             crcs,
             layout,
             label: None,
+            part: None,
         })
     }
 
@@ -431,6 +433,7 @@ impl<R: ReadAt> Index<R> {
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,
+            part: self.part.clone(),
         }
     }
 

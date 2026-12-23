@@ -130,7 +130,7 @@ fn the_base_peak_of_equal_intensities_is_the_last_and_a_short_wide_array_counts_
     );
 }
 
-#[cfg(feature = "sciex")]
+#[cfg(feature = "cv-extra")]
 #[test]
 fn a_cv_parameter_of_the_file_is_escaped_in_the_header() {
     let sp = Spectrum {
