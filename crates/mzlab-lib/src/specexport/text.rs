@@ -131,13 +131,20 @@ pub(crate) fn msp(p: &Value, spectra: &[Spec]) -> Written {
             l.push(format!("PRECURSORMZ: {}", js_num(m)));
         }
         let mut w = Vec::new();
-        let a = adduct_for(s, default, &mut w);
-        l.push(format!("PRECURSORTYPE: {}", a.0));
+        // no ion is assumed for a scan with no precursor or of electron ionisation: `[M+H]+` there would be false
+        let stated = s.adduct.is_some() || default.is_some();
+        let a = (stated || (s.prec.is_some() && !s.ei)).then(|| adduct_for(s, default, &mut w));
+        if let Some((name, _)) = &a {
+            l.push(format!("PRECURSORTYPE: {name}"));
+        }
+        if s.ei {
+            l.push("IONIZATION: EI".into());
+        }
         l.push(format!("IONMODE: {}", ion_mode(s)));
         if let Some(rt) = s.rt {
             l.push(format!("RETENTIONTIME: {}", fixed(rt, 4)));
         }
-        if a.1 == "assumed" {
+        if a.as_ref().is_some_and(|x| x.1 == "assumed") {
             l.push("Comment: PRECURSORTYPE assumed from the polarity".into());
         }
         l.push(format!("Num Peaks: {}", s.peaks.len()));
@@ -146,7 +153,7 @@ pub(crate) fn msp(p: &Value, spectra: &[Spec]) -> Written {
         if warnings.is_empty() {
             warnings = w;
         }
-        adduct = Some(a);
+        adduct = a.or(adduct);
     }
     // the empty line closes the last record: readers such as mzmine keep a record only when they meet it
     let mut text = join(&blocks);
