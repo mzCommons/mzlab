@@ -128,22 +128,22 @@ fn row_value(r: &Row, expected: f64, med: Option<f64>) -> Value {
         .put("limits", text(if r.own_limits { "peak" } else { "window" })).put("line", Value::Arr(r.line.iter().map(|&v| num(v)).collect())).done()
 }
 
-/// `summarize` (+ the `mass_accuracy` of the rows).
+/// `summarize` (+ the `mass_accuracy` of the rows). Without the limits of a peak the RT and the m/z of a row are those of the highest noise: the RT
+/// drift and the mass accuracy leave it out.
 fn summary(rows: &[Option<Row>], roles: &[String], expected: f64) -> Obj {
     let refs: Vec<f64> = rows.iter().zip(roles).filter_map(|(r, ro)| r.as_ref().filter(|r| live(ro) && r.area != 0.0).map(|r| r.area)).collect();
     let med = if refs.is_empty() { None } else { Some(median(&refs)).filter(|m| *m != 0.0) };
-    let found: Vec<&Row> = rows.iter().flatten().collect();
     let area_of = |want: &dyn Fn(&str) -> bool| -> Vec<f64> { rows.iter().zip(roles).filter_map(|(r, ro)| r.as_ref().filter(|_| want(ro)).map(|r| r.area)).collect() };
-    let errs: Vec<f64> = found.iter().filter_map(|r| r.dppm).collect();
+    let errs: Vec<f64> = rows.iter().flatten().filter(|r| r.own_limits).filter_map(|r| r.dppm).collect();
     let accuracy = if errs.is_empty() {
         Value::Null
     } else {
         Obj::new().n("mean", psum(&errs) / errs.len() as f64).n("max_abs", errs.iter().fold(0.0, |m: f64, e| m.max(e.abs()))).i("n", errs.len() as i64).done()
     };
-    let series = |f: &dyn Fn(&Row) -> f64| -> Vec<Option<f64>> { rows.iter().map(|r| r.as_ref().map(f)).collect() };
+    let series = |f: &dyn Fn(&Row) -> Option<f64>| -> Vec<Option<f64>> { rows.iter().map(|r| r.as_ref().and_then(f)).collect() };
     Obj::new().put("rows", Value::Arr(rows.iter().map(|r| r.as_ref().map_or(Value::Null, |r| row_value(r, expected, med))).collect()))
         .put("median_area", opt(if refs.is_empty() { None } else { Some(median(&refs)) }))
-        .put("rt_drift_per_file", opt(slope(&series(&|r| r.rt)))).put("area_drift_per_file", opt(slope(&series(&|r| r.area))))
+        .put("rt_drift_per_file", opt(slope(&series(&|r| Some(r.rt).filter(|_| r.own_limits))))).put("area_drift_per_file", opt(slope(&series(&|r| Some(r.area)))))
         .put("cv_area", opt(cv_percent(&area_of(&live)))).put("cv_area_qc", opt(cv_percent(&area_of(&|ro| ro == "qc"))))
         .put("mass_accuracy", accuracy)
 }
