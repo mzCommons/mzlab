@@ -13,6 +13,7 @@ use crate::inspect_facts::{
     put_shape, signals, strs,
 };
 use crate::inspect_qc::{self, QcFile};
+use crate::names::file_alias;
 use crate::tools::value;
 pub use mzlab_core::scanstats::scan_stats;
 
@@ -175,7 +176,7 @@ fn file(
     rank: Option<usize>,
     confirmed: bool,
 ) -> (Value, Option<Facts>) {
-    let alias = format!("f{}", k + 1);
+    let alias = file_alias(src, k);
     let name = if hide { None } else { file_name(src) };
     if let Some(e) = src.get("error") {
         let key = text(e.get("error_key").or(Some(e)).filter(|v| v.str().is_some()));

@@ -9,16 +9,18 @@ use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{compile, Auto, Options};
 use mzlab_core::flow::auto_tp::{parent_json, Parent};
 
-use super::flow_facts::{library_of, read_all};
+use super::flow_facts::{self as facts, library_of, read_all};
 use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
-usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--out FOLDER] [--dry-run] [--json]
+usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]...
+                           [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
+  --polarity P   pos or neg: your answer for the files that declare no polarity (left out as unknown_polarity without it); the others keep theirs
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
   --tp MOLECULE  also search the transformation products of one molecule (name, synonym or formula; the local catalog only, no network): HR groups get tp.generate,
@@ -37,6 +39,7 @@ exit codes: 0 done, 2 usage, 3 a plan fails the step check, 4 a file is unreadab
 struct Args {
     files: Vec<PathBuf>,
     sample: Option<Vec<u32>>,
+    polarity: Option<i8>,
     libs: Vec<PathBuf>,
     opts: Options,
     out: Option<PathBuf>,
@@ -49,6 +52,7 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     let mut a = Args {
         files: vec![],
         sample: None,
+        polarity: None,
         libs: vec![],
         opts: Options {
             preset: "auto".into(),
@@ -71,6 +75,9 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
                 a.sample = Some(ids.map_err(|e| crate::sample_select::fail(&e))?);
             }
             "--preset" => a.opts.preset = value(&mut it)?,
+            "--polarity" => {
+                a.polarity = Some(facts::polarity_word(&value(&mut it)?).map_err(usage)?);
+            }
             "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
@@ -175,10 +182,11 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let (facts, unreadable) = match read_all(&a.files, a.sample.as_deref()) {
+    let (mut facts, unreadable) = match read_all(&a.files, a.sample.as_deref()) {
         Ok(x) => x,
         Err(o) => return o,
     };
+    facts::answer(&mut facts, a.polarity);
     let facts: Vec<_> = facts.into_iter().map(|(_, f)| f).collect();
     for l in &a.libs {
         match library_of(l) {

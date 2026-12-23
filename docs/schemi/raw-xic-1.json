@@ -87,7 +87,8 @@
                       "type": "number"
                     },
                     "ion_quantum": {
-                      "type": "object"
+                      "type": "object",
+                      "description": "`cps` per ion of the level; `fill_ref_ms` only when the fill time of trap scans changes: the quantum holds for that time (null: the ions cannot be counted) and each scan counts with its own"
                     },
                     "mz_offset": {
                       "type": [
@@ -113,7 +114,7 @@
                         "object",
                         "null"
                       ],
-                      "description": "only with --ions: ions per cps of the scan type (`ions_per_cps`), its `source` (method or data), the `field` it came from, the data estimate beside it, `ratio` and `agree`; null when neither the method nor an accepted quantum gives a time"
+                      "description": "only with --ions: ions per cps of the scan type (`ions_per_cps`), its `source` (method or data), the `field` it came from, the data estimate beside it, `ratio` and `agree`; `fill_ref_ms` only when the fill time of trap scans changes: the factor holds for that time, another scan has it x its own fill time / that; null when neither the method nor an accepted quantum gives a time"
                     },
                     "ion_scale_choice": {
                       "type": "object",

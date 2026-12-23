@@ -11,7 +11,14 @@ pub(super) fn with_table(files: &str, auto: &str, columns: &[String]) -> Result<
     } else {
         columns.to_vec()
     };
-    let doc = mzlab_core::manint::windows_doc("--auto", auto, &cols, None)?;
+    // no peak is an answer: a table with no rows, not a windows file with no window (which is an error)
+    let found = mzlab_core::json::parse(auto.as_bytes())?;
+    let doc = if mzlab_core::manint::windows_list(&found).is_some() {
+        mzlab_core::manint::windows_doc("--auto", auto, &cols, None)?
+    } else {
+        let list: Vec<String> = cols.iter().map(|c| crate::extract::jstr(c)).collect();
+        format!("{{\"windows\":[],\"columns\":[{}]}}", list.join(","))
+    };
     let csv = mzlab_core::manint::table_text(files, &doc, false)?;
     let table = csv_to_json(&csv);
     // the --auto keys follow, its own `peak-windows/1` name replaced by the name of the one-call answer

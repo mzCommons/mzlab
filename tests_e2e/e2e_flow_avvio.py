@@ -19,7 +19,7 @@ site = tmp / "site"
 idx = json.loads((site / "static" / "mzfinder" / "indice.json").read_text())
 flow_tool = ROOT / "flow" / "js" / "flow-tool.js"; src = flow_tool.read_text()
 CORE = re.findall(r'"(flow-[a-z-]+\.js)"', re.search(r"const CORE = \[(.*?)\]", src, re.S).group(1))
-LATE = re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const LATE = \[(.*?)\]", src, re.S).group(1)) + ["flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js"]      # digits too: flow-web-ms2links.js; the page of Flow warms its three at idle
+LATE = re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const LATE = \[(.*?)\]", src, re.S).group(1)) + ["flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js"]      # digits too: flow-web-ms2links.js; the page of Flow warms its three at idle
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import socket
 for _ in range(2000):

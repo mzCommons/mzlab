@@ -22,6 +22,7 @@ pub mod reader;
 mod run;
 pub mod scan;
 mod srm;
+mod srm_method;
 
 use crate::error::{Error, Result};
 use crate::readers::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE};
@@ -131,6 +132,8 @@ pub struct AgilentD {
     pub(crate) calibration: lcms::Calibration,
     /// The LC/MS method of `AcqData/AcqMethod.xml` (`with_lc_files`).
     pub(crate) lcm: Option<lcmethod::LcMethod>,
+    /// The transitions of that method, also of an older one that `lcm` does not hold.
+    pub(crate) transitions: Vec<srm_method::Row>,
     /// Every device of `Devices.xml` (the first is the mass spectrometer).
     pub(crate) devices_all: Vec<Device>,
     /// The member that holds the points (`MSPeak.bin`, or `MSProfile.bin` of a profile run).
@@ -219,6 +222,7 @@ impl AgilentD {
             damaged,
             calibration: Default::default(),
             lcm: None,
+            transitions: Vec::new(),
             devices_all: Vec::new(),
             data_file: "AcqData/MSPeak.bin",
             visits_lost: 0,

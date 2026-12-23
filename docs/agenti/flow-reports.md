@@ -4,7 +4,8 @@
 
 ## Entry points
 
-- Run `mzlab-cli flow report --inputs request.json [--out result.json]`. Omit the flag to read a run folder as usual.
+- Run `mzlab-cli flow report request.json [--out result.json]`. A file is a request, a folder is a run. `--inputs` says the same and is still read.
+- Run `mzlab-cli flow report FILE --inclusion ID [--out list.csv]` for the list of one MS2 action. FILE is a request or a saved result. See [the follow-up plan](#the-follow-up-plan-and-its-inclusion-lists).
 - The MCP tool `flow_report` accepts `{"args":["request.json"],"flags":{"inputs":true}}`. Keep the file inside the MCP root. The server retains its sharing policy and size limits. Only tables mode returns the whole document within its size limit.
 - In the lazy `flowtab` module use `new ReportSession()`, call `run(bytes)` for each UTF-8 request and call `free()` when done. Native clients can keep a `flow_reports::Cache`. Both call the same Rust code. The picker is separate.
 
@@ -116,11 +117,23 @@ builds with these three engines enabled.
 
 ## Opening the evidence of a result
 
-`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, rt})` opens it in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that apex, `qc` the QC trace of the file (its TIC view).
+`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, q3, rt, adduct})` opens it (`evidence.at(file, row)` makes the argument from a row of the attribution table) in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that RT, `qc` the QC trace of the file (its TIC view) with the cursor at that RT.
+
+- A file with full scan and MS2 is open as parts (`name#MS1`, `name#MS2`). The name of the file means its MS1 part, of the polarity of the adduct when it has both.
+- In a file of transitions `xic` is the channel whose two masses agree with the row. Without such a channel the page says so. It has no spectrum.
+- A file that is not ticked in the list is ticked. A second click goes back to the panel already open.
+- The page's `const` names (`E`, `getMrm`, `trKey`) are not properties of `window`: a stub that sets `window.E` hides this. `tests_e2e/e2e_flow_report_live.py` runs in the real page.
 
 The injections table of the evidence list shows these buttons for each injection. A file that is not open, or open twice, offers nothing: it is never guessed. Without an m/z only the QC trace is offered.
 
 The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).
+
+## A saved report, a stopped run, a slow network
+
+- "Full report JSON" is the engine's answer plus `places` (`row_uid`, `mz`, `q3`, `rt`, `adduct`), so the evidence opens from the file too. "Open a saved report (JSON)" shows it without a worker. A file without `places` offers only the QC trace.
+- Cancel terminates the worker, in the site and in the app (same page, same worker). The last report stays.
+- A new order or filter goes to the page of the open row.
+- A part whose script did not load says so and offers "Try again". A run that the engine refuses shows the words of its error.
 
 ## The tables and charts of the reports
 
@@ -147,8 +160,27 @@ A report gets a view of its own in two steps: one line in `VIEWS` of `flow-butto
 A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
 (explicit aliquot and method) it counts as the sample it is.
 
-The JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
+Except for `places`, the JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
 A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js`.
 Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
 `mzlab-cli flow report --inputs`, from `request.json` and `studies_request.json` in that folder.
+
+## The follow-up plan and its inclusion lists
+
+`follow_up.rs` ranks the candidate injections of the request. `reports.follow_up.candidates` holds them, with their stock, cost and questions.
+It never writes a file and never talks to an instrument. A recommended `ms2` action keeps its checked `targets`: `row_uid`, `name`, `mz`, `charge`
+when given, `start_min` and `end_min`. A target is a row of the table, so it needs no TP study. A charge that is not a whole number of 1 or more
+rejects the action with `invalid_target`.
+
+`follow_list.rs` turns one action into a list, with the columns of every mzLab inclusion list (`inclusion_row.rs`). Rules:
+
+- One list for one action. An action is one injection with its own cycle capacity, so two actions are never joined.
+- Only an id in `ranked` has a list. A rejected action gives `err.flow.followUp.action`, another kind of action gives `err.flow.followUp.ms2`.
+- A target without a charge gets 1. The note holds the action, the name of the row and its open questions.
+- Rows are in order of start time, then m/z. Equal rows are written once.
+
+`flow/lazy/flow-report-follow.js` draws the plan. The button of a list stays off until the user ticks "I reviewed these targets".
+The worker of the reports writes the list with `flow_follow_inclusion` of the `flowreports` module. The CLI writes the same bytes with `--out`.
+Tests: `crates/mzlab-feat/tests/flow_follow_list.rs`, `tests_e2e/e2e_flow_report_follow.py` and `tools/parity_flow_reports.py --flowreports`.
+All three read `tests/data/flow_reports/follow_request.json`, `follow_result.json` and `follow_msms.csv`.

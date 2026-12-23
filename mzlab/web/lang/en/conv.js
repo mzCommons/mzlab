@@ -66,6 +66,8 @@ I18N.add("en", {
   "conv.row.detectorLost": "{n, plural, one {1 detector} other {# detectors}} of the file (UV, diode array, pressure) could not be read; all the scans are read",
   "conv.row.damagedTrace": "{n} chromatograms or parts outside the scans damaged: left out, the scans are read",
   "conv.row.damaged": "{n} of {read} scans damaged: left without their points, the other scans are read",
+  "conv.row.noMasses": "{n} MRM transitions without their masses: the method in the .wiff is missing or damaged, the traces are read",
+  "conv.row.wiffParts": "partial read: {n} parts of the .wiff cannot be found, its inner list is damaged",
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
   "conv.row.noPeaks": "partial read: {read} of {declared} scans, AcqData/MSPeak.bin is missing from the folder: its {n} scans and MRM transitions are not read",
   "conv.row.noProfile": "partial read: {read} of {declared} scans, AcqData/MSProfile.bin is missing from the folder: its {n} profile scans are not read",

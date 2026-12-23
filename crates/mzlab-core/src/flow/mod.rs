@@ -10,6 +10,7 @@ mod auto_plan;
 pub mod auto_tp;
 pub mod batch;
 mod batch_json;
+mod batch_own;
 mod canon;
 mod check;
 mod check_format;

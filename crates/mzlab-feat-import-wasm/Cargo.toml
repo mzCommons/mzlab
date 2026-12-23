@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-feat-import-wasm"
-description = "wasm-bindgen bridge of the readers of external tables of mzlab-feat (mzMine, FBMN/GNPS2, MS-DIAL); a .wasm of its own, loaded by mzFinder only when the user opens a table of another program"
+description = "wasm-bindgen bridge of the table exchange of mzlab-feat: the readers of external tables (mzMine, FBMN/GNPS2, MS-DIAL) and the mzTab-M with its evidence section; a .wasm of its own, loaded only for one of these"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,8 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+js-sys = "0.3.106"
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 mzlab-feat = { path = "../mzlab-feat", default-features = false }
+mzlab-ops = { path = "../mzlab-ops", features = ["table"] }
 wasm-bindgen = "0.2"

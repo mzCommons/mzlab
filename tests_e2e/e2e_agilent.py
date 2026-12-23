@@ -68,6 +68,8 @@ try:
             n = sorted(names(pg)); assert n == ["danno", "due", "guasto", "misto", "mix", "uno", "vecchia"], n
         step("a folder with five .D runs (one with a scan that does not decode, one with a damaged index record, one without MSPeak.bin), an older .D with only data.ms and an mzML lists seven files", folder)
         def notice():
+            # the rows are in the list before the last folder is read: its notice and the state of the rows come at the end of the load
+            wait_for_js(pg, "UPBUSY === 0 && !CONVROWS.running().length", 120000)
             t = pg.inner_text("#unopen")
             assert "rotto.D" in t and "AcqData/MSPeak.bin" in t, t
             assert "senza.D" in t and "AcqData/MSScan.bin is missing" in t, t

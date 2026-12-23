@@ -36,6 +36,9 @@ pub(crate) fn reaction_fields(p: &opentfraw::PrecursorInfo) -> Vec<Field> {
                 put("energy unit", "NCE".into());
             }
         }
+        if let Some(t) = r.reaction_time {
+            put("reaction time ms", t.to_string());
+        }
         if !r.energy_steps.is_empty() {
             let steps: Vec<String> = r.energy_steps.iter().map(f64::to_string).collect();
             put("energy steps", steps.join(","));

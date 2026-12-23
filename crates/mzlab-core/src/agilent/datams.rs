@@ -408,6 +408,7 @@ impl AgilentD {
                 .fold(d.as_ref().map_or(0, |m| m.damaged), usize::saturating_add),
             calibration: Default::default(),
             lcm: None,
+            transitions: Vec::new(),
             devices_all: Vec::new(),
             data_file: "AcqData/MSPeak.bin",
             visits_lost: 0,

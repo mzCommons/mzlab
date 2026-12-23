@@ -45,7 +45,6 @@ export async function buildAllowlist(rust, root = ROOT) {
   const o = roles.orchestrator;
   const orchestrator = { role: "orchestrator", models: [o.model], max_tokens: cap(o) };
   await add(read(root, `${ASSIST}/${o.prompt}`), orchestrator);
-  await add(read(root, "crates/mzlab-llm/data/sistema-1.md"), orchestrator);
   const phase = {};
   for (const d of await digests(read(root, `${ASSIST}/${o.phase_prompt}`))) phase[d] = { max_tokens: cap(o, "demo_max_tokens_plan") };
   const schemas = [];
