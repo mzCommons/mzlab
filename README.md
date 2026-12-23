@@ -21,13 +21,13 @@ Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firef
 - New to MRM quantification? A [15-minute tutorial](docs/users/tutorial-mrm.md) walks through it on the example files, in the browser and from the command line.
 - Work in a QTRAP lab? A [30-minute trial](docs/users/trial.md) and a report form help us find what does not work yet.
 - Questions and ideas: [GitHub Discussions](https://github.com/mzCommons/mzlab/discussions). A file mzLab cannot read: [offer it](docs/users/send-files.md) so the next version can. Bugs: [issues](https://github.com/mzCommons/mzlab/issues/new/choose).
-- Data, Drawing and Flow need a computer or a tablet: they are not supported on smartphones. The interface is English only.
+- Data, Flow and Drawing need a computer or a tablet: they are not supported on smartphones. The interface is English only.
 
 ## The tabs
 
 - Data: chromatograms (TIC, BPC, XIC, MRM), spectra, RT×m/z map, separate Full Scan / MS2 / MRM tabs, high-resolution files (Orbitrap, Q-TOF) and DDA; peak integration with a table exportable to Excel (.xlsx), calibration lines from the standards, background correction, m/z calculator, periodic table, adducts, neutral losses, comparison of MS2 with spectral libraries.
-- Drawing: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in "Editor tools"; export to PNG, JPEG, SVG, MOL, SDF and .ket.
 - Flow: chains of steps that run on your files, such as building a feature table or looking for transformation products, with ready-made templates. Its results are still being validated: check them.
+- Drawing: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in "Editor tools"; export to PNG, JPEG, SVG, MOL, SDF and .ket.
 - The "i" at the top opens the information.
 
 With unit resolution an m/z is a candidate, not an identification.

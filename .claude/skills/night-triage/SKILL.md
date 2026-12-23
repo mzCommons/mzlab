@@ -4,7 +4,7 @@ description: Triage of a failed nightly (notte.yml) run: read failed-job log tai
 ---
 # Night triage (`notte.yml`)
 
-1. List the latest `notte` runs and failed jobs with the `github-status` agent. Read only the failed-job log tails (`failed_only`, `tail_lines=60`), never whole logs. The full round is `completa (K/5)`; each shard uploads `notte-completa-K`.
+1. List the latest `notte` runs and failed jobs with the `github-status` agent. Read only the failed-job log tails (last 60 lines), never whole logs. The full round is `completa (K/5)`; each shard uploads `notte-completa-K`.
 2. For each red e2e name, check `tools/noti_rossi.txt` (`name | reason`; listed reds show as NOTO and do not fail a run). Listed: **known**.
 3. Not listed: is it yours or main's? Per `docs/agenti/cloud-environment.md` ("Is a red yours?"): rerun the same `python3 tools/verifica.py --only <name>` on a worktree of `origin/main` (`git worktree add --detach <folder> origin/main`). Red there too: **real, on main**. A red that passes alone on a second try: **load** (`e2e_tour`, `e2e_tocco`, `e2e_hr_scanbin` are the known load-sensitive ones).
 4. Classify each red as known / load / real. For a real one give: test name, decisive log line, first bad commit if found, and propose the fix; the cause is fixed in code or in the test in the same PR that changed the text, id or button.

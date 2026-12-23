@@ -63,7 +63,7 @@ They run in the `.wasm` `hr`, `interp` and `chem` with their ceilings written as
 - `tests/test_step_tabui.py`: the nine descriptors validate against `$defs/step`, DOI and `citation_key` have the shape of the study and agree with the identification chain, every error key is a string of the code.
 
 ## Traps
-- The parameter names are those of the engine structs (`rt_gap`, `rt_tol`, `tol_ppm`), not the keys of the Pipeline panel (`apply_params` in `mzlab-feat-wasm/src/run.rs`, where `rt_tol` sets two fields); the mapping belongs to the plan reader.
+- The parameter names are those of the engine structs (`rt_gap`, `rt_tol`, `tol_ppm`), not the keys of the Pipeline panel (`apply_params` in `mzlab-ops/src/run/feat/run.rs`, where `rt_tol` sets two fields); the mapping belongs to the plan reader.
 - `ppm` fields read a negative value as Da at unit resolution (rule 4 of the study forbids it in the contract); the descriptors say so and the `lr` preset of `features.detect` carries only the detection part of `Recipe::lr`.
 - `features.align` and `features.gapfill` run inside one call of `series::align_and_fill`; the MS2 pass inside `pipeline::analyse` keeps `default_half_window`, `weak`, `margin_s` of `features.ms2_link`, whose own executor (`ms2links`, `rt_window`: `recipe_map::EXECUTOR_ONLY`) links the MS2 of DDA and dedicated MS2 files to a table.
 - `features.detect` polarity default is 1 (`Recipe::default`); `recipe_on` reads an absent key as all MS1 scans.
