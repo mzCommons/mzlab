@@ -1,4 +1,19 @@
 {
+  "FILELIST-ON2": {
+    "branch": "claude/filelist-on2-7661",
+    "created": 1798060000,
+    "expires": 1798074400,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/open-now.js",
+      "tests_e2e/e2e_filelist_scale.py"
+    ],
+    "seen": 1798060000
+  },
   "NIGHT-SCOUT-2312": {
     "branch": "claude/night-groups-bg",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
