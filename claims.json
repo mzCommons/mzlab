@@ -36,6 +36,7 @@
   },
   "INFUSION-IONS": {
     "branch": "claude/infusion-ions",
+    "checkout": "7391993bc6a24ea5b0d9df6ae6e78cb3",
     "created": 1797999342,
     "expires": 1798010142,
     "lease": 10800,
