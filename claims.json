@@ -73,27 +73,6 @@
     ],
     "seen": 1798004563
   },
-  "NATIVE-CLICK-EARLY": {
-    "branch": "claude/native-click-early-1798002119",
-    "checkout": "f4f2f7e46208406ca6e930d93be0485d",
-    "created": 1798004505,
-    "expires": 1798018905,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-wasm/src/natives_engine.rs",
-      "crates/mzlab-wasm/src/natives_xic.rs",
-      "docs/agenti/tic-provisional.md",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/tic-nativo.js",
-      "tests/native_scans_node.js",
-      "tests/test_native_scans.py",
-      "tests/test_tic_nativo.py",
-      "tools/api_byte_ammesse.txt"
-    ],
-    "seen": 1798004505
-  },
   "OPEN-READERS": {
     "branch": "claude/open-formats-measure-1797994854",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
