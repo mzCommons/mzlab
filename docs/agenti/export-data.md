@@ -26,29 +26,9 @@ All of the user's work lives in THEIR browser; the export gathers it into a sing
 - **Excluded, listed in the manifest with the reason**: secrets (every key whose name contains `token`, `key` or `secret`; the assistant key is never saved, it lives only in the `llm/trasporto.html` iframe); run state (`mzlab.nbpending`, `mzlab.run`, `mzlab.launches`, `mzlab.migrated`, `mzlab.memProbe`, `mzlab.memBudget*`, `mzlab.memLevel`, `mzlab.kprefetch`, sessionStorage); app caches (Cache API `mzlab-app-*`, `mzlab-big-*`, service worker); development and admin flags (`mzlab.admin`, `mzlab.dev.*`).
 
 ## Inventory
-| Where | Key / name | Meaning | Format |
-|---|---|---|---|
-| localStorage | `mzlab.prefs` | general preferences | JSON object |
-| localStorage | `mzlab.lang`, `mzlab-theme`, `mzlab-labels` | language, theme, chart labels | string |
-| localStorage | `mzlab.a11y` | reading aids and accessibility settings | JSON |
-| localStorage | `mzlab.session` | open files and panels (session) | JSON |
-| localStorage | `mzlab.peaks`, `mzlab.calc`, `mzlab.map`, `mzlab.ordine`, `mzlab.pca`, `mzlab.pfas`, `mzlab.profile`, `mzlab.fair`, `mzlab.flgrp`, `mzlab.tunit`, `mzlab.kmd`, `mzlab.qaqc`, `mzlab.reference`, `mzlab.blank`, `mzlab.comp`, `mzlab.infg.frag` | choices of the Data views | JSON or string |
-| localStorage | `mzlab.bar.side`, `mzlab.bar.lr`, `mzlab.bar.hr`, `mzlab.bar.hint`, `mzlab.bench.info` | sidebar layout and notices already seen | string / JSON |
-| localStorage | `mzlab.lib.thresholds`, `mzlab.lib.folder`, `mzlab.lists.active`, `mzlab.contaminants`, `.esclusi`, `.on` | chosen libraries, lists and contaminants | JSON |
-| localStorage | `mzlab.draw.font`, `.riquadri`, `.strumenti`, `mzlab.pal.recent` | Draw page: font, panels, tools, recent colours | JSON |
-| localStorage | `mzlab.tour.lr`, `mzlab.upd.last`, `mzlab.upd.seen`, `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.reset.note`, `mzlab.logo.gold` | tour, update notices already seen | string / JSON |
-| localStorage | `mzlab.llm`, `mzlab.llm.consensus` | assistant: settings and consents per provider (no keys) | JSON |
-| localStorage | `mzlab.attributio.reviewer`, `mzlab.tabui.*`, `mzlab.pipeline.draft` | admin: reviewer and decisions (not exported from the students' interface) | JSON |
-| IndexedDB `mzlab_lab` | `notebook`, `kv` | notebook; key-value pairs | objects |
-| IndexedDB `mzlab_lab` | `user_lists`, `molecules`, `manifest` | user lists, molecule store, list of files in OPFS | objects |
-| IndexedDB `mzlab_lab` | `files` | files saved by the old engine (fallback only) | blob |
-| IndexedDB `mzlab-libs`, `mzlab-libdir` | `lib`, `h` | spectral libraries and folder pointed to without OPFS (fallback) | blob / handle |
-| OPFS | `librerie/` | saved spectral libraries (`<id>.mzlib`) | binary |
-| OPFS | `mzlab/` (engine root), `idx/`, `tiles/`, `conv/`, `export/` | imported files, indexes, maps and conversions: rebuildable | binary |
-| Cache API | `mzlab-app-*`, `mzlab-big-*`, `mzlab-libs` | offline copy of the app | HTTP responses |
-| sessionStorage | `mzlab.run`, `mzlab.phone*`, `mzlab.unopen`, `mzlab.tour.step` | state of this run | string |
+Every key, database, folder and cache, with what it holds, why and for how long: [`docs/users/stored-data.md`](../users/stored-data.md) (`tests/test_stored_data.py` fails on an item it lacks).
 
-Note: keys and folders are read BY NAME from the browser (like `reset.js`, no fixed list): the table explains the families, the collection takes everything that starts with `mzlab`/`qqq` minus the exclusions.
+Note: keys and folders are read BY NAME from the browser (like `reset.js`, no fixed list): the collection takes everything that starts with `mzlab`/`qqq` minus the exclusions.
 
 ## Chunked exports (`export-pezzi.js`, `export-worker.js`)
 - All text exports go through `dl(name, text, type, prov)` (`explore.js`); `text` is a string, a `Blob`/`Uint8Array` or an iterable (possibly async) of chunks (strings, `Uint8Array`, `Blob`).

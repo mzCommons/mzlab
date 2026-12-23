@@ -25,7 +25,8 @@ pub fn rows_from_interp(
         )
     };
     let p = tp.parent_row as usize;
-    let (mz, rt, t) = at(p);
+    let (_, rt, t) = at(p);
+    let mz = tp.parent_ion_mz(table);
     let parent_row = NetworkRow {
         row: p,
         id: p as u32 + 1,

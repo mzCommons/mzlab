@@ -52,7 +52,7 @@ pub(crate) fn run(dir: &Path, extra: &str) {
 }
 
 /// The MGF of the rows as the page exports it, read from the files the base chain left in the work folder.
-fn rows_mgf(dir: &Path, spec: &str) -> String {
+pub(crate) fn rows_mgf(dir: &Path, spec: &str) -> String {
     let w = dir.join("work");
     let table = std::fs::read(w.join("gap.mzfeat")).unwrap();
     let samples =

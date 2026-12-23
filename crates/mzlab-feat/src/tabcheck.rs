@@ -57,6 +57,18 @@ impl Default for Options {
     }
 }
 
+impl Options {
+    /// The defaults for a table made with `recipe` (the text in its meta): the alignment window of a unit-resolution table, 0.3 Da when the text
+    /// does not carry it, else the accurate-mass tolerance.
+    pub fn of_recipe(recipe: &str) -> Options {
+        let mut o = Options::default();
+        if crate::recipe::is_unit_text(recipe) {
+            o.mz_tol_da = crate::recipe::unit_window_text(recipe).map_or(0.3, |w| -w);
+        }
+        o
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Flag {
     Ok,
