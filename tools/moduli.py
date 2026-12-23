@@ -93,16 +93,20 @@ def riga(r: dict) -> str:
     return "|".join((r["uscita"], r["pacchetto"], flags.strip(), str(r["tetto"]), r["wasm_opt"]))
 
 
-def manifesto(mod: dict[str, dict], o: Path) -> None:
-    """manifest.json of wasm-feat: one key per `chiavi` entry, in the order of its number; modules fused in one .wasm (hr, attributio-all) repeat their entry."""
+def manifesto(mod: dict[str, dict], o: Path, only: list[str] | None = None) -> None:
+    """manifest.json of wasm-feat: one key per `chiavi` entry, in the order of its number; modules fused in one .wasm (hr, attributio-all) repeat their entry.
+    `only` names the modules to put in it, for a folder that holds those alone (the start check of the app builds the plan compiler and nothing else)."""
     voci = {}
-    for r in mod.values():
+    for n, r in mod.items():
+        if only is not None and n not in only:
+            continue
         for chiave, pos in r.get("chiavi", {}).items():
             d, stem = r["uscita"].rsplit("/", 1)[1], r["pacchetto"].replace("-", "_")
             sha = hashlib.sha256((o / d / f"{stem}_bg.wasm").read_bytes()).hexdigest()
             voci[pos] = (chiave, {"js": f"{d}/{stem}.js", "wasm": f"{d}/{stem}_bg.wasm", "sha256": sha})
     m = dict(voci[p] for p in sorted(voci))
-    m["attributio_rev"]["classes"] = "attributio-all/classi-1.json"   # the table of classes beside the fused attributio module
+    if "attributio_rev" in m:
+        m["attributio_rev"]["classes"] = "attributio-all/classi-1.json"   # the table of classes beside the fused attributio module
     (o / "manifest.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
 
 
@@ -140,6 +144,7 @@ def main() -> int:
     g.add_argument("--measure", metavar="DIR")
     g.add_argument("--verify", action="store_true")
     ap.add_argument("--base", metavar="REF")
+    ap.add_argument("--only", metavar="NAMES", help="with --manifest: the modules to put in it, separated by commas")
     a = ap.parse_args()
     sys.stdout.reconfigure(newline="\n")      # the shell scripts read the output: no CR from a Windows stdout
     mod = load_manifests()
@@ -152,7 +157,11 @@ def main() -> int:
             return 2
         print(mod[n]["tetto"] if a.cap else riga(mod[n]))
     elif a.manifest:
-        manifesto(mod, Path(a.manifest))
+        names = a.only.split(",") if a.only else None
+        if names and (bad := [n for n in names if n not in mod]):
+            print(f"unknown module {', '.join(bad)}", file=sys.stderr)
+            return 2
+        manifesto(mod, Path(a.manifest), names)
     elif a.measure:
         err = misure(mod, Path(a.measure))
         print("\n".join(err) if err else f"{len(mod)} measures written")

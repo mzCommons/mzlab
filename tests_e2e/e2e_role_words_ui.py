@@ -20,7 +20,7 @@ KINDS = "Object.fromEntries(E.files.filter(f=>!f.gone).map(f=>[f.file, SAMPLES.k
 r = Run(port=8987, wd="/tmp/wd_role_words_ui")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, qaqc=True)
+        pg = r.page(p)
         pg.wait_for_selector("#start:not([hidden])", timeout=60000)
         stage(pg, paths)
         pg.click("#opbtn"); ready(pg)

@@ -211,6 +211,10 @@
   U.reportViews = /** @type {Record<string, (host: HTMLElement, payload: any, c: Ctx) => void>} */ ({ blank, quality });
   U.reportKit = { table, signal, why, whys, svg, shown, nameOf };
   /** The view of a report, in `host`. @param {HTMLElement} host @param {string} id @param {any} payload @param {any} inputs the `inputs` of flow-reports/1 @param {any} doc the attrib/1 of the run */
-  U.reportTables = (host, id, payload, inputs, doc) => U.reportViews[id](host, payload, { files: new Map(inputs.files.map((/** @type {any} */ f) => [f.file_uid, f])),
-    names: new Map(inputs.rows.map((/** @type {any} */ r) => [r.row_uid, r.name])), place: new Map((doc?.rows || []).map((/** @type {any} */ r) => [r.row_uid, r])) });
+  U.reportTables = (host, id, payload, inputs, doc) => {
+    // the table of the run comes last: its rows win over those of the other tables
+    const all = [...Object.values(inputs.tables || {}), inputs];
+    U.reportViews[id](host, payload, { files: new Map(all.flatMap(i => i.files.map((/** @type {any} */ f) => [f.file_uid, f]))),
+      names: new Map(all.flatMap(i => i.rows.map((/** @type {any} */ r) => [r.row_uid, r.name]))), place: new Map((doc?.rows || []).map((/** @type {any} */ r) => [r.row_uid, r])) });
+  };
 })();

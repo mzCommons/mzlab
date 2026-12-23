@@ -69,11 +69,9 @@ fn with_time_zero(files: &[Value], groups: [&str; 2]) -> Vec<Value> {
             && !tag(f, "sample").is_empty()
             && groups.contains(&tag(f, "group"))
     };
-    let mut seen: BTreeSet<&str> = files
-        .iter()
-        .filter(|f| tag(f, "role") == "sample" && tag(f, "sample_exclusion").is_empty())
-        .map(|f| tag(f, "sample"))
-        .collect();
+    let sample = |f: &&Value| tag(f, "role") == "sample" && tag(f, "sample_exclusion").is_empty();
+    let mut seen = BTreeSet::new();
+    seen.extend(files.iter().filter(sample).map(|f| tag(f, "sample")));
     let mut zero: Vec<usize> = (0..files.len())
         .filter(|i| tag(&files[*i], "role") == "t0" && named(&files[*i]))
         .collect();
@@ -247,7 +245,8 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
     };
     let files = with_time_zero(list(inputs, "files")?, groups);
     let (pairs, skipped) = layout(&files, groups)?;
-    let by_id = files.iter().map(|f| (tag(f, "file_uid"), f)).collect();
+    let mut by_id = BTreeMap::new();
+    by_id.extend(files.iter().map(|f| (tag(f, "file_uid"), f)));
     let mut rows = vec![];
     let mut tests = vec![];
     let mut family = BTreeSet::new();

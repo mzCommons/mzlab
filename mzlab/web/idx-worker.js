@@ -8,6 +8,7 @@ import init, * as wasm from "./wasm/mzlab_wasm.js";
 import { writeFull, quotaError, estimate, ROOM } from "./archivio.js";
 import { buildNative, reader } from "./rust-nativo.js";
 import { openSource } from "./lettura-sync.js";
+import { lostOf } from "./steady-source.js";
 import { createEsterno } from "./lettore-esterno.js";
 import { creaAiuti, earlyTicInputs } from "./idx-aiuti.js";
 import { makeSpill } from "./idx-spill.js";
@@ -209,7 +210,7 @@ async function build(m) {
         aiuti || undefined);
       if (aiuti) { aiuti.chiudi(); aiuti = null; }
     }
-    if (fonte) { fonte.close(); fonte = null; }
+    if (fonte) { lostOf([fonte], [m.name]); fonte.close(); fonte = null; }
     ah.flush();
     // the browser took the writes but the file is shorter (quota reached): never an index that looks complete
     if (ah.getSize() < endAt) { fullAt = endAt; throw new Error("storage full"); }
@@ -219,7 +220,7 @@ async function build(m) {
     const st = JSON.parse(stats);
     if (declared > st.scans) st.missing = declared - st.scans; noteDamaged(st);      // a truncated mzML: the spectra its list declares beyond the ones it holds
     postMessage({ op: "done", stats: st, ms: Math.round(performance.now() - t0), heap: memory ? memory.buffer.byteLength : Infinity });      // heap: the pool gives the next mzML to a worker whose memory stayed small
-  } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
+  } catch (e_) { let e = /** @type {Lanciato|string} */ (e_); try { if (fonte) lostOf([fonte], [m.name]); } catch (g) { e = /** @type {string} */ (g); }      // a File read in place that changed: told by name, whatever the builder said
     // no room even to open or empty the files of this build (nothing written yet): the index is counted from its source, else a full disk is told as a crash of the worker
     if (!fullAt && e && typeof e === "object" && e.name === "QuotaExceededError") fullAt = Math.ceil((m.nat ? m.nat.files.reduce((a, f) => a + f.size, 0) : m.blob ? m.blob.size : 0) * (ROOM - 1)) || 1;
     // no room: the browser is asked before the files of this build are emptied, else it reports as free what they held
