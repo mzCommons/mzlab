@@ -1,6 +1,7 @@
 {
   "FLOW-CANVAS-IDENTIFY": {
     "branch": "claude/flow-canvas-wiring-1798035654",
+    "checkout": "2edef757ae6a400081bbfe9918c50ebc",
     "created": 1798043700,
     "expires": 1798065300,
     "lease": 21600,
