@@ -155,7 +155,7 @@ pub(super) fn position() -> Step {
         }],
         ..tabui_step(
             "tp.position",
-            "Position of the modification",
+            "Modification position",
             "Says which classes of sites of the parent the MS2 of a product is compatible with, never which site it is: classes are excluded, supported or undistinguished, the sublevel is 3a only when at least one class is excluded and at most three remain, and the rest is 3b. The reactivity of the parent is shown beside as a prior and does not decide.",
             INTERP_WASM,
             INTERP_CEILING,
@@ -237,7 +237,7 @@ pub(super) fn network() -> Step {
         default_algorithm: Some("rule_arcs"),
         ..tabui_step(
             "tp.network",
-            "Network of the products",
+            "Product network",
             "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. A network is evidence of kinship and never an identification: it raises no level.",
             TABLE_WASM,
             TABLE_CEILING,

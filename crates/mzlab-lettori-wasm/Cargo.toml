@@ -25,12 +25,14 @@ sciex = ["lettura", "mzlab-lettori/sciex"]
 sciex-cold = ["sciex", "mzlab-core/wiff-method"]
 # with the matrix of the diode array and its views
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
-shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
+shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
 # `analysis.baf` alone: older instruments, so the timsTOF module does not carry it
 brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]
 # `fid` + `acqus` alone: the MALDI-TOFs of the flex series
 brukerflex = ["lettura", "mzlab-lettori/brukerflex"]
+# `Analysis.yep` alone: the ion traps
+brukeryep = ["lettura", "mzlab-lettori/brukeryep"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti`, `mzpeak` or `hdf5` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); they call it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it

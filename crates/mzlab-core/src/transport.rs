@@ -137,25 +137,28 @@ impl<'a> Reading<'a> {
         Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
     }
 
-    fn f64s(&mut self, n: usize) -> Result<Vec<f64>> {
-        let s = self.prendi(n.checked_mul(8).ok_or_else(|| guasto("index"))?)?;
-        Ok(s.chunks_exact(8).map(f64_di).collect())
+    /// `n` items of `size` bytes, left where they are: a copy of the columns of a million rows would be larger than the rows.
+    fn items(&mut self, n: usize, size: usize) -> Result<&'a [u8]> {
+        self.prendi(n.checked_mul(size).ok_or_else(|| guasto("index"))?)
     }
+}
 
-    fn u32s(&mut self, n: usize) -> Result<Vec<u32>> {
-        let s = self.prendi(n.checked_mul(4).ok_or_else(|| guasto("index"))?)?;
-        Ok(s.chunks_exact(4)
-            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-            .collect())
-    }
+/// Item `i` of a column taken with `Reading::items`.
+fn f64_at(column: &[u8], i: usize) -> f64 {
+    f64_di(&column[8 * i..8 * i + 8])
+}
+
+fn u32_at(column: &[u8], i: usize) -> u32 {
+    let c = &column[4 * i..4 * i + 4];
+    u32::from_le_bytes([c[0], c[1], c[2], c[3]])
 }
 
 fn f64_di(c: &[u8]) -> f64 {
     f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])
 }
 
-fn text(block: &[u8], off: &[u32], i: usize) -> Result<String> {
-    let (a, b) = (off[i] as usize, off[i + 1] as usize);
+fn text(block: &[u8], off: &[u8], i: usize) -> Result<String> {
+    let (a, b) = (u32_at(off, i) as usize, u32_at(off, i + 1) as usize);
     let s = block.get(a..b).ok_or_else(|| guasto("index"))?;
     Ok(String::from_utf8_lossy(s).into_owned())
 }
@@ -174,44 +177,43 @@ pub fn decode_index(b: &[u8]) -> Result<Vec<ScanEntry>> {
     if n.saturating_mul(6 * 8 + 4 + 4 + 2) > b.len() {
         return Err(guasto("index"));
     }
-    let rt = l.f64s(n)?;
-    let tic = l.f64s(n)?;
-    let base = l.f64s(n)?;
-    let prec = l.f64s(n)?;
-    let pos = l.f64s(n * 3)?;
-    let which = l.u32s(n)?;
-    let off_f = l.u32s(nf.checked_add(1).ok_or_else(|| guasto("index"))?)?;
-    let off_i = l.u32s(n + 1)?;
+    let rt = l.items(n, 8)?;
+    let tic = l.items(n, 8)?;
+    let base = l.items(n, 8)?;
+    let prec = l.items(n, 8)?;
+    let pos = l.items(n, 24)?;
+    let which = l.items(n, 4)?;
+    let off_f = l.items(nf.checked_add(1).ok_or_else(|| guasto("index"))?, 4)?;
+    let off_i = l.items(n + 1, 4)?;
     let liv = l.prendi(n)?;
     let pol = l.prendi(n)?;
     let t_f = l.prendi(byte_f)?;
     let t_i = l.prendi(byte_i)?;
     let filters = (0..nf)
-        .map(|i| text(t_f, &off_f, i))
+        .map(|i| text(t_f, off_f, i))
         .collect::<Result<Vec<_>>>()?;
     let opz = |x: f64| (!x.is_nan()).then_some(x);
-    (0..n)
-        .map(|i| {
-            Ok(ScanEntry {
-                id: text(t_i, &off_i, i)?,
-                rt: rt[i],
-                livello: liv[i],
-                polarita: pol[i] as i8,
-                tic: tic[i],
-                base_peak: opz(base[i]),
-                filtro: filters
-                    .get(which[i] as usize)
-                    .ok_or_else(|| guasto("index"))?
-                    .clone(),
-                precursore: opz(prec[i]),
-                position: (pos[3 * i] >= 0.0).then(|| Position {
-                    membro: pos[3 * i] as u16,
-                    offset: pos[3 * i + 1] as u64,
-                    length: pos[3 * i + 2] as u32,
-                }),
-            })
-        })
-        .collect()
+    // room for every row at once: a collection of results grows by doubling, with the old and the new buffer alive together
+    let mut rows = Vec::with_capacity(n);
+    for i in 0..n {
+        let filter = filters.get(u32_at(which, i) as usize);
+        rows.push(ScanEntry {
+            id: text(t_i, off_i, i)?,
+            rt: f64_at(rt, i),
+            livello: liv[i],
+            polarita: pol[i] as i8,
+            tic: f64_at(tic, i),
+            base_peak: opz(f64_at(base, i)),
+            filtro: filter.ok_or_else(|| guasto("index"))?.clone(),
+            precursore: opz(f64_at(prec, i)),
+            position: (f64_at(pos, 3 * i) >= 0.0).then(|| Position {
+                membro: f64_at(pos, 3 * i) as u16,
+                offset: f64_at(pos, 3 * i + 1) as u64,
+                length: f64_at(pos, 3 * i + 2) as u32,
+            }),
+        });
+    }
+    Ok(rows)
 }
 
 /// The fixed head of a scan: level, polarity, flags, the number of points, rt and precursor (NaN: none).
