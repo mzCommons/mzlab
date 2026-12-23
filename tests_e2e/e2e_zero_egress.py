@@ -172,6 +172,10 @@ try:
                     "Loading the image 'data:,' violates the following Content Security Policy", "Executing inline event handler violates the following Content Security Policy")
             r.errs[:] = [e for e in r.errs if not any(m in " ".join(map(str, e)) for m in mine)]      # the text of the tuple, not its repr: quotes are escaped there
         expected_errors()
+        # the canary route is on the context: drop it and wait for the answers in flight, or a request cancelled by the closing page prints a Traceback (verifica counts it as FAIL)
+        try: pg.goto("about:blank")        # no new request (the editor loads when the page is idle) while the handlers finish
+        except Exception: pass
+        pg.context.unroute_all(behavior="wait")
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

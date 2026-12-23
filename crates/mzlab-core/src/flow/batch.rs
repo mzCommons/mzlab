@@ -41,7 +41,8 @@ pub struct Pass {
     pub lost: Vec<Lost>,
     /// The first failure that is not about a file: the instance and the error key.
     pub whole: Option<(String, String)>,
-    /// The first failure of the search of the TP option (a molecule absent from the files): it is an extra, so the table of the group stands.
+    /// The first failure of a step the table does not need: the search of the TP option (a molecule absent from the files), the spectra, the library. It is an
+    /// extra, so the table of the group stands.
     pub search: Option<Problem>,
     /// The first step whose work this program does not do (the page leaves it to a computer): the table of the group stands without it.
     pub undone: Option<(String, String)>,
@@ -57,6 +58,9 @@ impl Pass {
         let tp = g.tp.as_ref();
         if tp.is_some_and(|t| t.steps.contains(&p.instance)) {
             self.search.get_or_insert(p);
+        } else if extra(&g.plan, &p.instance) {
+            self.search
+                .get_or_insert(Problem::of((p.instance, p.error_key)));
         } else {
             // its values can be of this computer (a path, its memory), so the document does not have them
             self.whole.get_or_insert((p.instance, p.error_key));
@@ -98,6 +102,15 @@ fn after(plan: &Plan, first: &str) -> Vec<String> {
     }
     hit.remove(0);
     hit
+}
+
+/// The table of the plan is made without the step `id`: it is not the export of the table, nor something the export reads. A plan with no export has no such step.
+fn extra(plan: &Plan, id: &str) -> bool {
+    let csv = |s: &&super::Instance| s.step == "export.table_csv";
+    let Some(csv) = plan.steps.iter().find(csv) else {
+        return false;
+    };
+    csv.id != id && plan.steps.iter().any(|s| s.id == id) && !after(plan, id).contains(&csv.id)
 }
 
 impl Batch {

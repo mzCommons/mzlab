@@ -49,8 +49,8 @@ NEEDS: dict[str, set[str]] = {
     "e2e_fondo_poly": {"sito"}, "e2e_mobility_map": {"sito"},
     "e2e_view_layout": {"sito"},  # the engine route lr_layout_check lives in the `rotte` .wasm that tools/prepara_sito.py builds
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
-    "e2e_raw_riaggiunto": {"sito"}, "e2e_raw_recovery": {"sito"}, "e2e_specchio": {"sito"}, "e2e_agilent_riaggiunto": {"sito"},
-    "e2e_avvio_lento": {"sito"}, "e2e_righe_subito": {"sito"}, "e2e_flow_transitions": {"sito"}, "e2e_flow_neg_lr": {"wasm"}, "e2e_llm": {"wasm"}, "e2e_llm_consenso": {"wasm"}, "e2e_struct_ai": {"wasm"}, "e2e6": {"wasm"}, "e2e_decimali": {"wasm"}, "e2e_disegno_chimica": {"wasm"}, "e2e_menu_info": {"wasm"}, "e2e_menu_link": {"wasm"},  # flow_transitions builds the .wasm of mzFinder (lib.py build_feat); wasm: mzFinder built with cargo (over 600 s on a cold runner), the llm module
+    "e2e_raw_riaggiunto": {"sito"}, "e2e_raw_recovery": {"sito"}, "e2e_raw_charge": {"sito"}, "e2e_specchio": {"sito"}, "e2e_agilent_riaggiunto": {"sito"},
+    "e2e_avvio_lento": {"sito"}, "e2e_righe_subito": {"sito"}, "e2e_flow_transitions": {"sito"}, "e2e_flow_report_live": {"sito"}, "e2e_flow_neg_lr": {"wasm"}, "e2e_llm": {"wasm"}, "e2e_llm_consenso": {"wasm"}, "e2e_struct_ai": {"wasm"}, "e2e6": {"wasm"}, "e2e_decimali": {"wasm"}, "e2e_disegno_chimica": {"wasm"}, "e2e_menu_info": {"wasm"}, "e2e_menu_link": {"wasm"},  # flow_transitions builds the .wasm of mzFinder (lib.py build_feat); wasm: mzFinder built with cargo (over 600 s on a cold runner), the llm module
     # the drawing tests (Ketcher + the drawing engine .wasm): green in the nightly, which has the CI-built .wasm, red in `e2e-cambiati`, which builds the site alone
     "e2e_menu_copia": {"wasm"},  # formula and mass use the selection engine, just like the link menu
     "e2e_draw_summary": {"wasm"},     # the summary of a molecule uses the drawing engine grafo
