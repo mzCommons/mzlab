@@ -1,6 +1,7 @@
 {
   "FLOW-TP-BENCH": {
     "branch": "claude/flow-tp-bench",
+    "checkout": "16f23a3f444f443d815f5e1bd6475dab",
     "created": 1798006354,
     "expires": 1798009954,
     "lease": 3600,
