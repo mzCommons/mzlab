@@ -1,7 +1,7 @@
 //! The self-update driven by the app itself, for the installed app on CI (tests/e2e_selfupdate.py): no WebDriver reaches the window of macOS.
 //! Works only with the local test endpoint of the updater (plain http on 127.0.0.1) and does what the page does on a click: the check, then
 //! `install` («Install and relaunch»), `close` (the background download, then the window closes and `selfupdate_quit` installs), `alone` (only the check: the
-//! page relaunches by itself, no file being open) or `held` (a file is open: a minute and a half with no relaunch, then as `close`).
+//! page relaunches by itself, no file being open) or `held` (a file is open: a minute and a half with no relaunch; then the test asks the app to quit, from outside as the system does).
 //! The signature is checked as always. The answers go one per line to the file of MZLAB_SELFUPDATE_TEST_RUN; a start that finds the file does
 //! nothing, so the new version, which inherits the variables, does not install itself again.
 
@@ -72,6 +72,7 @@ pub fn start(app: &AppHandle, win: &WebviewWindow) {
         if act == "held" {
             std::thread::sleep(Duration::from_secs(90));
             say(r#"{"status":"still open"}"#);
+            return;
         }
         let _ = win.close();
     });

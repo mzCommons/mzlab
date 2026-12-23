@@ -9,8 +9,8 @@ Install at close, with the background download kept:
   dies     as `close`, but the new version is ended before its engine is up: the guard puts the previous version back and starts it
 The page by itself, with no click:
   alone    no file is open: the app relaunches on the new version (needs the focus: on Linux openbox runs)
-  held     a file is open: no relaunch in 90 s, then as `close`; the settings and the files of the last session are still there afterwards
-  release  the last PUBLISHED version, with the page of this build in it, takes the new one when the system closes it (needs the owner's key)
+  held     a file is open: no relaunch in 90 s; the system asks the app to quit, then as `close`; the settings and the files of the last session are still there afterwards
+  release  the last PUBLISHED version, with the page of this build in it, takes the new one on a click (needs the owner's key)
 Old and new differ by a mark in the program, so every case knows which of the two is installed. The signature is made with the key of the build
 (TAURI_SIGNING_PRIVATE_KEY and its password), so the app's compiled public key checks it.
 
@@ -39,7 +39,7 @@ from pathlib import Path
 VERSION = "99.0.0"
 IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
-AT_CLOSE = ("close", "dies", "held", "release")                        # nothing starts the new version: the user does
+AT_CLOSE = ("close", "dies", "held")                                   # nothing starts the new version: the user does
 KEPT = ("good", "close", "alone", "held", "release")
 OWNER = "UPDATER_MODE"             # set by desktop.yml: `owner` when the build has the key of the published versions
 MARK = b"mzlab-e2e-mark"          # after the end of the AppImage or of the .exe, where the system does not look
@@ -91,6 +91,7 @@ class Linux:
         self.unit = self.program = tmp / "apps" / "mzlab.AppImage"
         self.unit.parent.mkdir()
         shutil.copy2(package, self.unit)
+        self.unit.chmod(0o755)          # the one downloaded from a release is not a program yet
         self.home = tmp / "home"
         self.state = self.home / "data" / IDENT / "selfupdate"
 
@@ -354,12 +355,12 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
         if kind == "alone" and "relaunches by itself" not in _read(log):
             fails.append("alone: somebody else asked for the install")
         return fails
-    fails = at_close(app, kind, first, answers, env, timeout)
     if left:
-        if '"still open"' not in _read(answers):
-            fails.append(f"held: the app went away with a file open; answers {lines()}")
-        fails += left.check()
-    return fails
+        until(lambda: '"still open"' in _read(answers) or first.poll() is not None, timeout + 90)          # `held` itself waits 90 s
+        if '"still open"' not in _read(answers) or first.poll() is not None:
+            return [f"held: the app went away with a file open; answers {lines()}"]
+        app.quit()
+    return at_close(app, kind, first, answers, env, timeout) + (left.check() if left else [])
 
 
 class Left:
@@ -384,10 +385,16 @@ class Left:
         return fails
 
 
+def nothing_newer(answers: Path) -> None:
+    """The program inside is the same build: without this it would find 99.0.0 again and, with no file open, relaunch in the middle of the check."""
+    served = answers.parent / "pub" / "latest.json"
+    served.write_text(json.dumps(json.loads(_read(served)) | {"version": "0.0.1"}))
+
+
 def at_close(app, kind: str, first: subprocess.Popen, answers: Path, env: dict, timeout: float) -> list[str]:
     log, lines = app.state / "watch.log", lambda: _read(answers).splitlines()
     try:
-        first.wait(timeout + (90 if kind == "held" else 0))          # `held` itself waits 90 s
+        first.wait(timeout)
     except subprocess.TimeoutExpired:
         return [f"{kind}: the app did not close; answers {lines()}"]
     if not until(app.new, 120):
@@ -398,9 +405,7 @@ def at_close(app, kind: str, first: subprocess.Popen, answers: Path, env: dict, 
         return fails
     if (app.state / "pending").exists() and any((app.state / "pending").iterdir()):
         fails.append(f"{kind}: the installed download is still kept")
-    # the program inside is the same build: without this it would find 99.0.0 again and, with no file open, relaunch in the middle of the check
-    served = answers.parent / "pub" / "latest.json"
-    served.write_text(json.dumps(json.loads(_read(served)) | {"version": "0.0.1"}))
+    nothing_newer(answers)
     if not until(lambda: unlocked(app.program), 120):
         return fails + [f"{kind}: the installer still holds {app.program.name} after two minutes"]
     start(app, env)

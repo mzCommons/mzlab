@@ -1,15 +1,16 @@
 """The packages of e2e_selfupdate.py that do not update in place: the `.deb` (a package of the system, with the password asked by `pkexec`), the Windows portable
 zip and the Mac disk image, whose app goes to the Applications folder; and the update that starts from the last published version."""
+import hashlib
+import json
 import os
 import shutil
 import subprocess
 import sys
-import time
 import zipfile
 from pathlib import Path
 
 import e2e_selfupdate as e2e
-from e2e_selfupdate import MAC, MARK, WIN, Linux, Mac, Windows, at_close, rust_program, start, until
+from e2e_selfupdate import MAC, MARK, WIN, Linux, Mac, Windows, rust_program, start, until
 
 SUDO = [] if WIN or os.geteuid() == 0 else ["sudo"]
 
@@ -123,40 +124,58 @@ def host_of(package: Path):
     return kinds[package.suffix]
 
 
+# The click of the user, inside the page of this build: the published program has no driver
+CLICK = """
+;setInterval(() => { const b = document.querySelector("#relbox button") || document.querySelector("#updchip"); if (b && !b.disabled) b.click(); }, 1000);
+"""
+
+
+def site_with_click(tmp: Path) -> Path:
+    """A copy of the site with `CLICK` in it, signed as the published one."""
+    site = Path(shutil.copytree(Path(__file__).resolve().parents[3] / "site", tmp / "site"))
+    name, manifest = "static/aggiorna-app.js", site / "static" / "manifest.json"
+    with open(site / name, "a", encoding="utf-8", newline="\n") as f:
+        f.write(CLICK)
+    body, doc = (site / name).read_bytes(), json.loads(manifest.read_text(encoding="utf-8"))
+    doc["files"][name] = {"sha256": hashlib.sha256(body).hexdigest(), "size": len(body)}
+    manifest.write_text(json.dumps(doc), encoding="utf-8")
+    subprocess.run(["cargo", "tauri", "signer", "sign", str(manifest)], check=True, stdout=subprocess.DEVNULL)
+    return site
+
+
 def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     """The last published version with the page of this build in it, as a user has after the update of the pages: the page finds the new version and downloads
-    it, the system closes the window, the new version is in place. No driver: the published program has none."""
+    it, a click installs it, the new version opens and the settings and the last session are still there."""
     from e2e_smoke import launch, serve
-    left = e2e.Left(app, answers.parent)
+    log, left, report = app.state / "watch.log", e2e.Left(app, answers.parent), answers.parent / "report.json"
     # Windows has one data folder for all the cases: the mark of the build before makes the published version put the new page aside, as after a downgrade
     (left.data / "web.base").unlink(missing_ok=True)
-    site, report = Path(__file__).resolve().parents[3] / "site", answers.parent / "report.json"
-    subprocess.run(["cargo", "tauri", "signer", "sign", str(site / "static" / "manifest.json")], check=True, stdout=subprocess.DEVNULL)
-    srv, base = serve(site)
+    srv, base = serve(site_with_click(answers.parent))
+    # the page arrives in a run that finds no new version: the click belongs to the next one
+    pages = env | {"MZLAB_SELFUPDATE_TEST_ENDPOINT": "http://127.0.0.1:9/latest.json", "MZLAB_SMOKE": str(report), "MZLAB_SMOKE_TIMEOUT": str(int(timeout)), "MZLAB_SMOKE_WEB": base}
     try:
         # the published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since)
         for _ in range(5):
-            code, tail = launch(app.program, [left.file], env | {"MZLAB_SMOKE": str(report), "MZLAB_SMOKE_TIMEOUT": str(int(timeout)), "MZLAB_SMOKE_WEB": base}, timeout + 60)
+            code, tail = launch(app.program, [left.file], pages, timeout + 60)
             if report.exists():
                 break
     finally:
         srv.shutdown()
-        (site / "static" / "manifest.json.sig").unlink()
     if code != 0:
         return [f"release: the published version did not take the page of this build: {e2e._read(report)[:600]} {tail[-600:]}"]
-    for turn in range(5):
+    for _ in range(5):
         first = start(app, env)
-        if not until(lambda: any((app.state / "pending").glob("*.bin")), timeout):
-            return [f"release: the page downloaded nothing (exit code {first.poll()})"]
-        time.sleep(3)
-        app.quit()
+        until(lambda: " over " in e2e._read(log) or first.poll() is not None, timeout)
+        if " over " in e2e._read(log) or first.poll() is None:
+            break
+    if " over " not in e2e._read(log):
+        return [f"release: nothing was installed (exit code {first.poll()}); downloaded: {any((app.state / 'pending').glob('*.bin'))}"]
+    e2e.nothing_newer(answers)
+    if MAC:
         try:
             first.wait(60)
-            break
         except subprocess.TimeoutExpired:
-            # known in an earlier release on a Mac: the app that closes can wait for itself for ever (APP-MAC-QUIT, fixed since); a user ends it and tries again
-            print(f"release: the published version did not close (turn {turn + 1})", file=sys.stderr)
-            if not MAC:
-                return ["release: the published version did not close"]
-            app.close()
-    return at_close(app, "release", first, answers, env, timeout) + left.check()
+            # known in an earlier release on a Mac: the app that closes can wait for itself for ever (APP-MAC-QUIT, fixed since); a user ends it
+            print("release: the published version did not close by itself", file=sys.stderr)
+            app.end([first.pid])
+    return e2e.watched(app, "release", log, env, timeout + e2e.LIMIT + 30) + left.check()
