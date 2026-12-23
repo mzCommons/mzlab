@@ -171,6 +171,8 @@ I18N.add("en", {
   "warn.flow.kinetics.uvMissing": "Some files have no UV peak at the reference time: they are left out of the normalized fit, the files list says which.",
   "warn.flow.kinetics.uvOff": "The UV area of some files differs from the median by more than the tolerance: check those injections.",
   "warn.flow.kinetics.uvTrend": "The UV reference rises or falls with time: it may be reacting, not only showing injection differences.",
+  "warn.flow.handoff.memory": "{file} needs about {need} MB to find its signals, and this browser gives at most {high} MB.",
+  "warn.flow.handoff.app": "The desktop app uses the memory of the computer and reads the files where they are: open the same files there and choose Flow.",
   "warn.flow.quant.negative": "Some concentrations came out negative: they are kept and flagged.",
   "warn.flow.quant.noRow": "A calibration curve has no matching row in the table: it was not applied.",
   "warn.flow.quant.range": "Some concentrations fall outside the range of their curve: they are flagged.",

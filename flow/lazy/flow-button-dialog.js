@@ -85,6 +85,13 @@
       for (const f of g.files) status.append(node("div", f.file + " · " + f.role));
       for (const n of g.notes || []) status.append(node("p", n));
       if (estimate) status.append(node("p", I18N.t("flow.start.input") + estimate.input_mb + I18N.t("flow.start.mb.budget") + estimate.budget_mb + I18N.t("flow.start.mb")));
+      const most = estimate?.detect;
+      // the app answers `detect: null`: only a browser has a limit to name. Start stays on, the other files may still give a result
+      if (most && estimate.high_mb && most.mb > estimate.high_mb) {
+        const note = node("p", I18N.t("warn.flow.handoff.memory", { file: most.file, need: Math.ceil(most.mb), high: Math.floor(estimate.high_mb) }) + " " + I18N.t("warn.flow.handoff.app"));
+        note.className = "flow-handoff";
+        status.append(note);
+      }
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }
     for (const f of preview.doc.left_out) status.append(node("p", I18N.t("flow.start.excluded") + f.file + " · " + f.reason));
