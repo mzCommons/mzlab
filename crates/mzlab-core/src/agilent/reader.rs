@@ -311,21 +311,31 @@ fn has_index(fs: &FileSet, name: &str) -> Result<()> {
     }
 }
 
+/// The members read whole, by name, and the names of the ones that cannot be read: the index, its layout and data.ms are the run (an error stops the
+/// open); any other is left out and named.
+#[allow(clippy::type_complexity)]
+fn members(
+    fs: &mut FileSet,
+    left: &mut u64,
+    limits: &Limits,
+) -> Result<(Vec<(&'static str, Vec<u8>)>, Vec<String>)> {
+    let (mut small, mut unread) = (Vec::new(), Vec::new());
+    for n in RUN.into_iter().chain(OTHERS) {
+        if let (Some(i), true) = (find(fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
+            small.push((n, lc::read_all(fs, i, left, limits)?));
+        } else if let Some(b) = lc::side(fs, n, left, &mut unread, limits)? {
+            small.push((n, b));
+        }
+    }
+    Ok((small, unread))
+}
+
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
     has_index(&fs, &name)?;
     let mut left = limits.byte;
-    let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
-    let mut unread = Vec::new();
-    for n in RUN.into_iter().chain(OTHERS) {
-        // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        if let (Some(i), true) = (find(&fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
-            small.push((n, lc::read_all(&mut fs, i, &mut left, limits)?));
-        } else if let Some(b) = lc::side(&mut fs, n, &mut left, &mut unread, limits)? {
-            small.push((n, b));
-        }
-    }
+    let (small, unread) = members(&mut fs, &mut left, limits)?;
     let get = |n: &str| {
         small
             .iter()
