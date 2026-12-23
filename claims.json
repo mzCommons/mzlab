@@ -101,6 +101,7 @@
   },
   "ION-COUNT-PER-SCAN": {
     "branch": "claude/ion-count-per-scan",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1798001698,
     "expires": 1798016098,
     "lease": 14400,
