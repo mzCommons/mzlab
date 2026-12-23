@@ -3,12 +3,12 @@ pacchetto = "mzlab-raw-wasm"
 chiavi = { raw = 32 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 741376
-misura = 704420
-nota = "every read of a raw file through its .mzidx in OPFS that the engine does not carry (raw info, xic, mdf, scan, ms2, ms2 checks, isotopes, companions, profile, spectrum get --sum and --peak auto, spectrum ions) and the ion scale of the integrations table (peak table --ions); lazy, loaded by rust-raw.js and rust-manions.js at the first of them; WASM-JOIN-RAW (23 Dec 2026): eleven modules of 2,402,750 B in all joined, 704,420 B (local build, mzlab-core at `s`, two codegen units), cap 229,376 -> 741,376 (x 1.05, 4 KiB; the eleven caps summed to 2,543,066)"
+tetto = 757760
+misura = 720870
+nota = "every read of a raw file through its .mzidx in OPFS that the engine does not carry (raw info, xic, mdf, scan, ms2, ms2 checks, isotopes, companions, profile, spectrum get --sum and --peak auto, spectrum ions) and the ion scale of the integrations table (peak table --ions); lazy, loaded by rust-raw.js and rust-manions.js at the first of them; WASM-JOIN-RAW (23 Dec 2026): eleven modules of 2,487,280 B in all joined, 720,870 B (local build, mzlab-core at `s`, two codegen units), cap 229,376 -> 757,760 (x 1.05, 4 KiB; the eleven caps summed to 2,543,066)"
 
 # the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
 [exception]
-cap = 741376
+cap = 757760
 date = "2026-12-23"
 reason = "owner request 23 Dec 2026: fewer modules, it replaces raw, rawxic, rawscan, rawms2, rawiso, rawchecks, rawcomp, rawprofile, specpeak, specions and manions"

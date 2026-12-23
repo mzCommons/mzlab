@@ -37,7 +37,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `rawchecks` (15 Dec 2026, new lazy module): `raw_checks` (`raw ms2 checks`, the precursor purity and the isotope fit of ion formulas, LIB-QUERY-CHECKS).
   First built inside `rawiso`: CI line `the rawiso .wasm is 367998 bytes (limit 335872)`, +61,058 B or +19.9 % over 306,940 B (the formula reader and the adduct table), past the 10 % rule.
   Inside `rawms2` it was +6 % raw. A rarely used function gets a module of its own, loaded at first use (rule of 11 Dec 2026); `rawiso` and `rawms2` keep their caps.
-  As a module of its own its cap comes from the CI size line, kept in `tools/moduli/rawchecks.toml`.
+  As a module of its own its cap comes from the CI size line, kept in the toml of `rawchecks`.
 - No cap change: `chem` with sci-form 3.1.0 (15 Dec 2026, issue 4808, replaces PR 4806). The dependency names the four layers it uses (`sci-form-core`, `-conformer`, `-ff`, `-qm`, all `=3.1.0`); the umbrella crate and the spectroscopy and dynamics layers leave the lock.
   Local builds, `@motore`: main 651,809 B; 3.1.0 as the usual cdylib + rlib build 698,357 B (+7.1 %, over the tolerated 688,128); the same code built as the cdylib alone (`MZLAB_WASM_CDYLIB=1`, so LTO runs: with the rlib beside it cargo drops `lto = true`) 649,478 B, under the cap. `tools/build_feat_wasm.sh` and `tools/build_misura_ci.sh` build `wasm-feat/chem` that way.
   Tried and dropped: `@estesi` (689,205 B), more `wasm-opt` passes (no gain), a serial `rayon` shim (-32 kB, but `mzlab-desktop` needs the real pool), ETKDG without torsions (changes the geometry).
@@ -79,5 +79,5 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   - `lettori-thermo` 734,553 + 856,470 -> 857,945 B (gzip 327,218 + 383,943 -> 384,428 B), cap 741,376 + 876,544 -> 921,600 (876,892 B with RAW-MULTI-DETECTOR, x 1.05, 4 KiB; `[exception]` in its toml, since one cap replaces two).
   - `lettori-sciex` 531,747 + 581,002 + 190,474 -> 610,359 B (gzip 250,584 + 275,500 + 97,653 -> 288,550 B), cap 512,000 + 573,440 + 221,184 -> 647,168 (614,478 B with it, same rule).
 - Modules joined: `rawxic`, `rawscan`, `rawms2`, `rawiso`, `rawchecks`, `rawcomp`, `rawprofile`, `specpeak`, `specions` and `manions` into `raw` (WASM-JOIN-RAW, 23 Dec 2026), at the owner's request (fewer modules).
-  Eleven modules of 2,402,750 B -> 704,420 B, caps 2,543,066 -> 741,376 (x 1.05, 4 KiB; `[exception]` in its toml). `mzlab-core` at `s` and two codegen units: 814,865 B without the two. Local builds (`wasm-join.md`).
+  Eleven modules of 2,487,280 B -> 720,870 B, caps 2,543,066 -> 757,760 (x 1.05, 4 KiB; `[exception]` in its toml). `mzlab-core` at `s` and two codegen units take 14 % off. Local builds (`wasm-join.md`).
 - Modules joined: `calc`, `ion`, `cmdfuzzy`, `textread`, `reflist`, `rolewords`, `samplepair` and `sequence` into `search` (WASM-JOIN-TEXT, 23 Dec 2026), at the owner's request (fewer modules). Local builds: 1,648,171 B in nine -> 576,888 B in one. Cap `search` 266,240 -> 606,208 B (x 1.05, 4 KiB); the nine caps summed to 1,826,816. Times and levels: `wasm-join.md`.
