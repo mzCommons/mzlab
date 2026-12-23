@@ -22,5 +22,5 @@
 ## Checks
 - `tests/bruker_yep.rs` and `robustness_bruker_keys.rs` run on `tests/common_yep` (a writer of runs with invented numbers); `tests/test_lettori_parita_yep.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_bruker_yep.py`.
 - Against msconvert (HCT ultra, MS and MS2): every spectrum has the same points, intensities, times and precursors; m/z within 0.05 ppm, the precision of its 32-bit masses.
-- Four runs from public deposits (HCT in negative mode, amaZon with changing polarity, amaZon ETD) open whole, with no reference to compare.
+- Eight runs from public deposits (HCT in negative mode, amaZon with changing polarity, amaZon ETD) open whole, with no reference to compare.
 - Not seen: MS3, spectra known to be ETD, a run of lines alone, an esquire.
