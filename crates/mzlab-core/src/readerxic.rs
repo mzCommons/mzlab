@@ -143,7 +143,8 @@ impl Walker {
     }
 }
 
-/// The analyzer named by the first scan of `level` (of polarity `pol`) that is no lock mass; `None` when that scan names none or there is no such scan.
+/// The analyzer of the scans of `level` (of polarity `pol`) that are no lock mass: the first one a scan names, as `Routes::level_analyzer` reads it from
+/// the index. A file that declares none has it from its peaks before the first row (`scantable::reader_names_it`).
 pub fn first_analyzer(
     l: &mut dyn Reader,
     c: usize,
@@ -164,8 +165,8 @@ pub fn first_analyzer(
             continue;
         };
         let own = pol.is_none_or(|q| f.pol == q || f.pol == 0);
-        if f.level == level && own && !f.lock {
-            return Ok(Some(f.an).filter(|a| !a.is_empty() && *a != "?"));
+        if f.level == level && own && !f.lock && !matches!(f.an, "" | "?") {
+            return Ok(Some(f.an));
         }
     }
     Ok(None)
