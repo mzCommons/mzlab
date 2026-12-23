@@ -189,7 +189,7 @@ impl<R: ReadAt> Routes<R> {
 
 /// `scans=A-B,C,...` (indices of the scan table, as `/api/channel_scans` writes them) as a mask over the `n` scans; `err.request.badNumber` for a range that
 /// is not one or lies outside the table.
-fn scan_mask(v: Option<&str>, n: usize) -> Result<Option<Vec<bool>>> {
+pub(crate) fn scan_mask(v: Option<&str>, n: usize) -> Result<Option<Vec<bool>>> {
     let Some(v) = v else { return Ok(None) };
     let bad = || Error::new("err.request.badNumber").with("name", "scans");
     let mut m = vec![false; n];

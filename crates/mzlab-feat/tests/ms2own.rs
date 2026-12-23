@@ -411,3 +411,20 @@ fn of_two_isomers_each_takes_the_scan_at_its_apex() {
     alone.area[0] = 0.0;
     assert_eq!(run(&alone, &one, false).0[1], Some(110.0));
 }
+
+#[test]
+fn two_isomers_of_a_file_that_drifts_keep_their_own_scans() {
+    // the file is 0.6 min late: more than a peak
+    let mut t = isomers();
+    for rt in &mut t.apex_rt {
+        *rt += 0.6;
+    }
+    let scan = |rt: f64, frag: f64, y: f32| (rt, ION, around(ION, 0.8), frag, y);
+    let files = |_: usize| file("a", true, &[scan(5.61, 110.0, 1e6), scan(5.74, 120.0, 1e4)]);
+    for consensus in [false, true] {
+        let (got, ..) = run(&t, &files, consensus);
+        assert_eq!(got, [Some(110.0), Some(120.0)], "consensus {consensus}");
+    }
+    let first = |id: u32| page(&t, &files, id).get("mz").unwrap().arr()[0].f64();
+    assert_eq!((first(1), first(2)), (Some(110.0), Some(120.0)));
+}
