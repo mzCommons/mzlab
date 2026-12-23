@@ -4,11 +4,11 @@ feature = "aperti"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 921600
-misura = 875038
+tetto = 933888
+misura = 886233
 nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5 and mzPeak, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. Local build, binaryen as CI, with `mzlab-core` at `s`; measured plus 5 %, rounded up to 4 KiB."
 
 [exception]
-cap = 921600
+cap = 933888
 date = "2026-12-23"
 reason = "owner request 23 Dec 2026: fewer modules, it replaces lettori-aperti, lettori-mzxml, lettori-andi, lettori-hdf5 and lettori-mzpeak"
