@@ -99,6 +99,7 @@
   },
   "ENGINE-WASM-ROOM": {
     "branch": "claude/engine-wasm-room",
+    "checkout": "062860990f7f4509a2876d055fd23bc6",
     "created": 1797988129,
     "expires": 1798002529,
     "lease": 14400,
