@@ -1,4 +1,19 @@
 {
+  "FLOW-ALIGN-BUDGET": {
+    "branch": "claude/flow-web-budget-1798044324",
+    "created": 1798049300,
+    "expires": 1798056500,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-web.md",
+      "flow/lazy/flow-live-jobs.js",
+      "flow/lazy/flow-live.js",
+      "flow/lazy/flow-web-run.js",
+      "tests_e2e/e2e_flow_web.py"
+    ],
+    "seen": 1798049300
+  },
   "FLOW-PRM-REFUSED": {
     "branch": "claude/flow-prm",
     "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
