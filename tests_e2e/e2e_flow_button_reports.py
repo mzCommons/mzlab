@@ -95,7 +95,7 @@ def serve_reports(page, requests, unexpected, evidence):
     html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css">
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
     window.goToFileTab=f=>window.selectedFile=f.file;
-    window.I18N={{add:(_,d)=>window.labels=Object.assign(window.labels||{{}},d),{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
+    window.I18N={{add:(_,d)=>window.labels=Object.assign(window.labels||{{}},d),{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};</script>
     <script src="/labels.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
     # The initial plan has no usable samples. Both consumers must take the final pass.
     batch = BATCH.replace('record:{prov:', 'samples:JSON.stringify({schema:"samples/1",samples:[{file:"a"}]}),record:{prov:')
@@ -143,13 +143,8 @@ self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
     page.context.route("**/*", serve)
 
 
-def run(browser, width, height, touch, theme, contrast, evidence, heading):
-    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
-                            color_scheme=theme, forced_colors=contrast)
-    errors, requests, unexpected = [], [], []
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    serve_reports(page, requests, unexpected, evidence)
-    page.goto("https://example.test/?flow=1")
+def stub_page(page):
+    """One open file, and the calls the page makes to Data kept in window.calls and window.selectedView."""
     page.evaluate("""() => { E.files=[{file:"a",k:3,vis:true}]; E.panels=[]; window.calls=[];
       window.soloFile = f => window.calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { window.calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a:true}); };
@@ -162,6 +157,16 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
       window.selectedView = v;
       document.getElementById("v-flow").hidden = v !== "flow";
       document.dispatchEvent(new CustomEvent("tpview", {detail: {view: v}})); }; }""")
+
+
+def run(browser, width, height, touch, theme, contrast, evidence, heading):
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
+                            color_scheme=theme, forced_colors=contrast)
+    errors, requests, unexpected = [], [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    serve_reports(page, requests, unexpected, evidence)
+    page.goto("https://example.test/?flow=1")
+    stub_page(page)
     page.locator("#flow-start").click()
     dialog = page.locator("#flow-review")
     dialog.get_by_role("tab", name="Export").click()
@@ -222,6 +227,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
         dialog.get_by_role("button", name="Retry with the same settings").click()
         page.wait_for_function("typeof window.finish === 'function'")
         page.evaluate("window.finish()")
+        dialog.get_by_text("All (101)", exact=True).click()
         expect(dialog.get_by_text("Signal 0", exact=True).first).to_be_visible()
         expect(dialog).not_to_contain_text("Partial results")
         expect(dialog).not_to_contain_text("File omitted")

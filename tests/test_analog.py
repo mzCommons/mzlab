@@ -170,6 +170,20 @@ def test_detector_delay_known():
     assert analog.detector_delay(ta[:10], ya[:10], tb, yb) is None
 
 
+def test_detector_delay_is_not_the_one_of_a_strong_ion_without_uv():
+    g = lambda t, c, s: np.exp(-0.5 * ((t - c) / s) ** 2)
+    ta, tb = np.arange(0, 22, 0.004), np.linspace(0.5, 21.5, 1200)
+    uv = [(3.0, 4), (9.0, 10), (15.0, 3)]
+    noise = np.random.default_rng(2).normal(size=tb.size)
+    ya = sum(a * g(ta, c, 0.06) for c, a in uv)
+    ion = 12 * g(tb, 9.55, 0.06) + 0.02 * noise                       # 0.55 min after the largest UV peak
+    r = analog.detector_delay(ta, ya, tb, ion + sum(a * g(tb, c + 0.05, 0.06) for c, a in uv))
+    assert abs(r["delay"] - 0.05) <= 0.005 and r["peaks"] == 3, r     # three peaks agree there, one at 0.55
+    others = sum(30 * g(tb, c, 0.06) for c in (5.0, 7.0, 12.0, 18.0))
+    r = analog.detector_delay(ta, ya, tb, ion + others)
+    assert r["peaks"] == 0 and r["corr"] < 0.6, r                     # one pair of peaks is no evidence
+
+
 def test_delay_route(pressure_app):
     code, j = _get(pressure_app, "/api/delay", k=0)
     assert code == 200 and j["delay"] is not None and abs(j["delay"]["delay"]) < 0.03 and j["delay"]["corr"] > 0.8, j     # the synthetic PDA and TIC peak together

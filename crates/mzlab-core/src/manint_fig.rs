@@ -22,7 +22,7 @@ pub(super) struct Cols {
     /// The ion ratio of each qualifier against the quantifier of its precursor, judged against the standards (`manint_ionratio`).
     pub ion: bool,
     pub lr: crate::peakq_lrauto::LrAutoParams,
-    /// The cells of the group, given by the caller: none in the ion-scale build (`manions`), so its `.wasm` does not carry the automatic integration.
+    /// The cells of the group, given by the caller: none with the ion scale (`manual_table_ions`), so the lazy `.wasm` `raw` does not carry the automatic integration.
     pub auto_fn: Option<AutoFn>,
 }
 
@@ -302,9 +302,10 @@ pub(super) fn chrom_peak(
         None => (edge3(&y[..n], i0), edge3(&y[..n], i1)),
     };
     let span = if t[i1] == t[i0] { 1.0 } else { t[i1] - t[i0] };
+    let z = crate::baseline::floor(&y[..n]);
     let c: Vec<f64> = (i0..=i1)
-        // held at zero as the area is (`Baseline::at`)
-        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(0.0))
+        // held at the floor of the trace as the area is (`Baseline::at`)
+        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(z))
         .collect();
     let ap = (i0..=i1).fold(i0, |m, j| if c[j - i0] > c[m - i0] { j } else { m });
     let h = c[ap - i0];

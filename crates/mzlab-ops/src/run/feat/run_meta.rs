@@ -129,7 +129,12 @@ fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
             num("sigma", sigma),
         ]),
         ("min_height", Some((mode, sigma)), _) => {
-            let f = mzlab_feat::params_height::MIN_HEIGHT_FACTOR;
+            use mzlab_feat::params_height::{MIN_HEIGHT_FACTOR, UNIT_HEIGHT_FACTOR};
+            let f = if base.detect.axis.is_da() {
+                UNIT_HEIGHT_FACTOR
+            } else {
+                MIN_HEIGHT_FACTOR
+            };
             Value::Obj(vec![
                 basis(),
                 num("factor", f),

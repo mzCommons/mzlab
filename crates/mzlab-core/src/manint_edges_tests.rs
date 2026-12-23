@@ -41,10 +41,9 @@ fn the_edges_area_of_the_table_is_the_one_the_page_asks_the_engine_for_below_zer
             m.height
         );
         if offset < 0.0 {
-            // the line is held at 0 where the trace is under it, so the apex keeps its whole height above the zero line
-            assert_eq!(m.line[1], 0.0);
-            assert_eq!(m.line[3], 0.0);
-            assert!((m.height - 950.0).abs() < 1.0, "{}", m.height);
+            // the line follows the trace below zero, so the peak keeps the height and the area it has on a background above zero
+            assert!((m.line[1] + 50.0).abs() < 2.0 && (m.line[3] + 50.0).abs() < 2.0);
+            assert!((m.height - 1000.0).abs() < 2.0, "{}", m.height);
         }
     }
 }

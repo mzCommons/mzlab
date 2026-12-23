@@ -1,8 +1,0 @@
-uscita = "wasm-feat/rawcomp"
-pacchetto = "mzlab-rawcomp-wasm"
-chiavi = { rawcomp = 47 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 241664
-misura = 229363
-nota = "api/rawcomp (`raw companions`: the masses whose traces rise and fall with M over its peak region, with their counts and relations, over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first companions request; a module of its own (new lazy module, queue row RAW-COMPANIONS)"

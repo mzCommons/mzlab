@@ -182,11 +182,12 @@ pub fn area_against(
     f: &Found,
     base: crate::baseline::Baseline,
 ) -> Option<(f64, f64)> {
-    base.at(0.0)?;
+    base.line_at(0.0)?;
     let n = rt.len().min(y.len());
     let (l, r) = (near_idx(&rt[..n], f.left), near_idx(&rt[..n], f.right));
-    let v =
-        crate::baseline::integrate_held(rt, y, l, r, |t| base.at(t).unwrap_or(0.0), base.corner());
+    let z = crate::baseline::floor(&y[..n]);
+    let line = |t| base.at(t, z).unwrap_or(0.0);
+    let v = crate::baseline::integrate_held(rt, y, l, r, line, base.corner(z));
     Some((v.area * 60.0, v.below * 60.0))
 }
 

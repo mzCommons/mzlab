@@ -463,7 +463,7 @@ pub fn table_match() -> Step {
         errors: vec!["error.memoryBudget", "err.flow.tablematch.files", "err.flow.match.libraries"],
         ..Step::core(
             "table.match",
-            "Compare MS2 of the table rows",
+            "Compare rows by MS2",
             "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against one or several spectral libraries like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. With several libraries a spectrum found in more than one of them is one candidate that names its file and the others (`library_file`, `also_in`). A candidate is never an identity: the level is decided by annot.level.",
         )
     }

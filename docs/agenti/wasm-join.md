@@ -34,3 +34,10 @@ The question: 89 lazy modules beside the engine, or fewer that hold more functio
 - The first open downloads 57 kB more (Thermo) or 38 kB more (SCIEX), and nothing at the first conversion or Method view.
 - Two workers ask for the reader at the same moment and each downloads it. The times below have a service worker that shares one download (WASM-ONE-DOWNLOAD, a change of its own).
 - Open of one Thermo file of about 10 MB on a first visit, Chromium, median of 9 (5 on the slowest line), before -> after: 100 Mbps 1,021 -> 1,020 ms, 20 Mbps 1,552 -> 1,453 ms, 4 Mbps 5,445 -> 5,048 ms. The runs spread by up to 45 % around the median, so read it as "not slower". On the slow line, without the shared download, the joined module was slower (4,139 -> 4,940 ms, median of 4).
+
+## Reads of a raw file (WASM-JOIN-RAW)
+Eleven modules opened the same `.mzidx` with the same code, one route each. Now `raw` (`mzlab-raw-wasm`) holds the twelve routes, the profile of a series with its figure and the ion scale of the integrations table.
+- Size: 2,487,280 -> 720,870 B, gzip 1,216,456 -> 333,284 B. Two codegen units take 5 % off the joined module, `mzlab-core` at `s` 9 % more.
+- Same answers on 48 private files, 12,528 requests over ten routes and three polarities, the refusals too.
+- Same time per request, each route alone within 5 % (one process, Node). Routes called in turn share one held index: `raw info`, `raw ms2`, the checks and the ions of a spectrum take 25-45 % less, `raw xic` and `raw isotopes` 20 % more.
+- The first use downloads 333 kB instead of 54 to 164 kB: about 0.4 s more at 4 Mbps, 20 ms at 100 Mbps. From the third or fourth function on, the total is lower.

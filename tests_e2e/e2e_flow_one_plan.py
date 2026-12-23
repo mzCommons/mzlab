@@ -70,6 +70,7 @@ try:
         step("a value changed on the canvas is a setting of the page, and Reset takes it away", value)
 
         def own():
+            review.get_by_label("All signals").check(); ready()   # the example files propose their molecule; the `flow batch --plan` below has none
             advanced(); edit("FLOW.addStep(S.plan, S.reg, 'export.table_csv').in.table = 'ali.table';"); back()
             expect(custom).to_have_count(1); expect(find).to_contain_text("Custom plan"); find.click()
             expect(pg.locator("#flow-panel-find")).to_contain_text("The plan of the canvas decides this step")

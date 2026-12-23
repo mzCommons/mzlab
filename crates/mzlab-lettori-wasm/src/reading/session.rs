@@ -103,7 +103,9 @@ impl Sessions {
         feature = "aperti",
         feature = "hdf5",
         feature = "mzpeak",
-        feature = "bruker"
+        feature = "bruker",
+        feature = "agilent",
+        feature = "uimf"
     ))]
     pub fn frame(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         mzlab_core::mobility_frames::pack(&mut **self.reader(h)?, c, k)

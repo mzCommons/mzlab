@@ -14,7 +14,7 @@ function baseY(/** @type {Bag} */ s, /** @type {Bag} */ it, /** @type {number} *
   const q = it.snap && (Math.abs(t - shown(s, it, "a")) < EPS ? it.snap.a : Math.abs(t - shown(s, it, "b")) < EPS ? it.snap.b : null);   // an anchor: its own mode, even before the next drawing
   if (q) return q === "zero" ? 0 : q === "man" ? Math.max(0, +((it.my || {})[t === shown(s, it, "a") ? "a" : "b"] || 0)) : endY(s, t);
   if (it.zero || it.bm === "zero") return 0;
-  if (it.bm === "line" && it.bl && typeof INTBASE !== "undefined") return INTBASE.lineAt(it, t);
+  if (it.bm === "line" && it.bl && typeof INTBASE !== "undefined") return INTBASE.lineAt(it, t, s);
   return it.base ? INTBASE.edgeAt(s, it, t) : endY(s, t);
 }
 // the borders of the other integrations on the trace this end may touch but not cross: [lo, hi] (null: none)

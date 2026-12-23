@@ -1063,6 +1063,7 @@
                   "stitch",
                   "min_width",
                   "min_snr",
+                  "min_sigma",
                   "grid_touch",
                   "centroid",
                   "isotopes",
@@ -1165,6 +1166,11 @@
                     "minimum":0,
                     "default":0,
                     "description":"A feature whose apex is below this many times the noise of its flanks is dropped; 0 = off"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off; left empty, 5 where the levels of a unit-resolution file are measured, else 0"
                   },
                   {
                     "type":"number",
@@ -2199,6 +2205,7 @@
                   "mass_lo",
                   "mass_hi",
                   "blank_pattern",
+                  "standards",
                   "ms_level",
                   "smooth_half",
                   "valley"
@@ -2317,6 +2324,11 @@
                     "type":"string",
                     "default":"",
                     "description":"Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Comma list of case-insensitive globs over the file names; with quantifier and qualifier rows in the targets, the median ion ratio of these files is the reference of the ion_ratio columns"
                   },
                   {"type":"integer","minimum":1,"maximum":10,"default":1,"description":"MS level"},
                   {

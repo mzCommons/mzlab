@@ -351,7 +351,9 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
     feature = "aperti",
     feature = "hdf5",
     feature = "mzpeak",
-    feature = "bruker"
+    feature = "bruker",
+    feature = "agilent",
+    feature = "uimf"
 ))]
 #[wasm_bindgen]
 pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {

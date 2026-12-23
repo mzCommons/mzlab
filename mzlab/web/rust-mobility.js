@@ -1,7 +1,7 @@
 // @ts-strict
 // `api/mobility` in the worker of the engine (rust-worker.js, op "mobility"): the .wasm `mobility` of wasm-feat/manifest.json
 // (crates/mzlab-mobility-wasm) is fetched on the first request and reads the .mzidx of the file from OPFS and its scans from the mzML.
-// The scans of a sample read in place (a timsTOF folder, mzPeak, mzMLb) come from its readers module, one at a time: no mzML is written.
+// The scans of a sample read in place (a timsTOF or Agilent folder, `.uimf`, mzPeak, mzMLb) come from its readers module, one at a time: no mzML is written.
 // The engine's .wasm has no room for it (docs/agenti/mobility-map.md).
 
 import { load } from "./rust-msngrafo.js";

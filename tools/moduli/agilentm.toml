@@ -1,6 +1,6 @@
 uscita = "wasm-feat/agilentm"
 pacchetto = "mzlab-agilentm-wasm"
-chiavi = { agilentm = 72 }
+chiavi = { agilentm = 41 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 192512

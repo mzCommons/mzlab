@@ -276,7 +276,10 @@ fn scan_list_into(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
     if extra.ic > 0 {
         let _ = write!(s, " instrumentConfigurationRef=\"IC{}\"", extra.ic);
     }
-    let _ = write!(s, "><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/>", sp.rt);
+    s.push('>');
+    if !extra.untimed {
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/>", sp.rt);
+    }
     // The filter string is a scan-level term: the CV only allows it under <scan>.
     if !sp.filter.is_empty() {
         s.push_str(

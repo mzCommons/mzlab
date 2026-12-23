@@ -67,7 +67,7 @@ pub(super) fn group() -> Step {
     };
     Step {
         ins: vec![Port::new("table", DataType::Table, "Per-ion feature table").requires(hr)],
-        outs: vec![Port::new("groups", DataType::Report, "Groups, ion species and edges (ionnet/1)")],
+        outs: vec![Port::new("groups", DataType::Report, "Groups, ion species and edges (ionnet/1)").format("ionnet/1")],
         params,
         runs_in: RunsIn {
             wasm: Some("flowtab"),
