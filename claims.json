@@ -19,5 +19,18 @@
       "tests_e2e/e2e_press_redraw.py"
     ],
     "seen": 1798064317
+  },
+  "SERVE-IDLE-CONNECTION": {
+    "branch": "claude/serve-idle-connection",
+    "created": 1798065102,
+    "expires": 1798079502,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/serve.rs",
+      "crates/mzlab-cli/src/cmd/serve_tests.rs",
+      "docs/agenti/serve.md"
+    ],
+    "seen": 1798065102
   }
 }
