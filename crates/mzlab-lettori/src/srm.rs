@@ -122,7 +122,12 @@ impl SrmFromScans {
         {
             return Ok(Vec::new());
         }
-        let rows: Vec<ScanEntry> = self.inner.index_without_tic(c)?.to_vec();
+        // a copy of the SRM scans only: the whole index of a run of a million scans weighs hundreds of MB
+        let index = self.inner.index_without_tic(c)?.iter().enumerate();
+        let rows: Vec<(usize, ScanEntry)> = index
+            .filter(|(_, r)| scan_srm(r))
+            .map(|(k, r)| (k, r.clone()))
+            .collect();
         let mut tr = transitions_from_the_scans(&mut *self.inner, c, &rows)?;
         if tr.iter().any(|t| t.ce.is_none())
             && let Ok(m) = self.inner.method(c)
@@ -138,16 +143,16 @@ fn milli(v: f64) -> i64 {
     (v * 1e3).round() as i64
 }
 
-/// One transition for every distinct (Q1, Q3, polarity, collision energy) of the SRM scans of `righe`.
+/// One transition for every distinct (Q1, Q3, polarity, collision energy) of `rows`, the SRM scans with their numbers.
 fn transitions_from_the_scans(
     inner: &mut dyn Reader,
     c: usize,
-    rows: &[ScanEntry],
+    rows: &[(usize, ScanEntry)],
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
-    for (k, r) in rows.iter().enumerate().filter(|(_, r)| scan_srm(r)) {
+    for (k, r) in rows {
         let q1 = as_written(r.precursore.unwrap_or(0.0));
-        let s = inner.scan(c, k)?;
+        let s = inner.scan(c, *k)?;
         let ce = ce_of_the_filter(&r.filtro);
         for (i, &q3) in s.mz.iter().enumerate() {
             let y = s.intensity_f64(i);

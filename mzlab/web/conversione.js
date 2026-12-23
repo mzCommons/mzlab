@@ -114,8 +114,12 @@ const CONV = {
   },
   // saves one: the system dialog in the desktop app, a normal download in the browser; resolves to false if the user cancelled or could not save
   async download(/** @type {string} */ name) {
+    const off = typeof LAVORI !== "undefined" ? LAVORI.hold("convert") : () => {};      // leaving the page before the file is saved loses it: written, checked, named
+    try { return await this.fetchOne(name); } finally { off(); }
+  },
+  async fetchOne(/** @type {string} */ name) {
     let blob = this.held(name);
-    if (!blob && this.writes(name)) { const off = typeof LAVORI !== "undefined" ? LAVORI.hold("convert") : () => {}; try { blob = await this.make(name); } finally { off(); } }      // leaving the page mid-way loses it
+    if (!blob && this.writes(name)) blob = await this.make(name);
     if (!blob) return false;
     if (!window.MZLAB_DESKTOP && !await this.valid(blob, name)) return false;
     await this.syncNames();

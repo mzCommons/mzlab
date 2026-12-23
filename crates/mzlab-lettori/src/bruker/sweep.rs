@@ -1,5 +1,5 @@
 //! diaPASEF with a moving quadrupole (synchro-PASEF): the isolation window shifts by a little at every mobility scan, so each scan is a window of its own
-//! and a frame is hundreds of MS2 spectra of a few points. Here the neighbours are joined, for a caller that works window by window (docs/agenti/bruker.md).
+//! and a frame is hundreds of MS2 spectra of a few points. Here the neighbours are joined, for a caller that works window by window (docs/agenti/bruker.md). The spectra must have their `names`.
 
 use super::spectra::Desc;
 use super::tables::Window;
@@ -13,7 +13,7 @@ const SPAN: f64 = 0.5;
 
 /// The window of `d` when it is one of a diaPASEF frame.
 fn window(d: &Desc) -> Option<Window> {
-    d.iso.filter(|_| d.id.contains(" window="))
+    d.iso.filter(|_| d.id().contains(" window="))
 }
 
 /// Joins in `desc` the consecutive windows of one frame whose centre moves. Gives the number of spectra before and after; `None` when no window moves, and
@@ -67,11 +67,13 @@ fn joined(d: &[Desc]) -> Desc {
         width: hi - lo,
         ce: if total > 0.0 { ce / total } else { own[0].ce },
     };
-    let last = d[d.len() - 1].id.rsplit('=').next().unwrap_or_default();
+    let last = d[d.len() - 1].id().rsplit('=').next().unwrap_or_default();
     Desc {
         scan: vec![w.scan],
-        id: format!("{}-{last}", d[0].id),
-        filter: format!("TOF diaPASEF MS2 {:.4}@{:.2}", w.mz, w.ce),
+        names: Some(Box::new((
+            format!("{}-{last}", d[0].id()),
+            format!("TOF diaPASEF MS2 {:.4}@{:.2}", w.mz, w.ce),
+        ))),
         iso: Some(w),
         mz_prec: Some(w.mz),
         ..d[0].clone()

@@ -47,6 +47,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_pannelli_stabili": {"sito"}, "e2e_maker_names": {"sito"}, "e2e_ricerca_dove": {"sito"}, "e2e_ricerca_impostazioni": {"sito"}, "e2e_ricerca_aiuto": {"sito"}, "e2e_memoria_sonda": {"sito"},
     "e2e_sequence": {"sito"},  # the lazy module `sequence` is one of the ROUTES that tools/prepara_sito.py builds
     "e2e_early_files": {"sito"},  # holds back the scripts of the built site
+    "e2e_draw_drop_late": {"sito"},  # holds back the editor and a script of the built site
     "e2e_slow_no_word": {"sito"},  # holds back a script of the built site
     "e2e_fondo_poly": {"sito"}, "e2e_mobility_map": {"sito"},
     "e2e_view_layout": {"sito"},  # the engine route lr_layout_check lives in the `rotte` .wasm that tools/prepara_sito.py builds

@@ -27,6 +27,9 @@ export async function readStub(/** @type {Blob} */ f) {
   try { const j = JSON.parse(await f.text()); return j && j.mzlab === MAGIC ? /** @type {Stub} */ (j) : null; } catch (_) { return null; }
 }
 
+/** the file or folder the user opened: the first member, or the folder its name starts with («Example.D/AcqData/...»); the sample is listed under an mzML name */
+export const sourceOf = (/** @type {Stub} */ st) => String(st.members[0]?.name || "").split("/")[0];
+
 /** `[sha256, sha1, probe]` of each member, flat, when the stub has them all (taken during the copy); undefined otherwise */
 export function prints(/** @type {StubMember[]} */ members) {
   return members.length && members.every(m => m.sha256 && m.sha1 && m.probe) ? members.flatMap(m => [m.sha256, m.sha1, m.probe]) : undefined;
