@@ -71,7 +71,7 @@ function legCollapse(/** @type {any} */ p) {
 }
 const LEGENDE = { place: legPlace, fit: legFit };
 // saved kind "pda": its TWC or XWC on screen
-const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC" : "TWC" : (p.kind || "").toUpperCase();
+const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC" : "TWC" : String(p.kind).startsWith("an:") ? p.kind.slice(3) : (p.kind || "").toUpperCase();
 
 // an open list of traces closes on a click outside it or on Esc (wherever the focus is: hiding a file redraws the list under the pointer)
 const legShut = (/** @type {any} */ q) => { q._legOpen = false; const c = q.leg && q.leg.querySelector(".lgc"); if (c) { c.classList.remove("on"); c.setAttribute("aria-expanded", "false"); } };

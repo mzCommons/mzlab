@@ -76,3 +76,52 @@ fn the_shifts_document_carries_the_shape() {
     );
     assert!(s.contains("\"shape_points\":"), "{s}");
 }
+
+/// `cut_pct`, `origin` and `flag` of each sample for the window `a..b` drawn on the first one.
+fn cuts(files: &str, a: f64, b: f64, more: &str) -> Vec<[String; 4]> {
+    let w = format!(
+        r#"{{"windows":[{{"file":0,"tr":0,"a":{a},"b":{b},"follow":true{more}}}],"columns":["state"]}}"#
+    );
+    let t = table_text(files, &w, true).unwrap();
+    let head: Vec<&str> = t.lines().next().unwrap().split(',').collect();
+    let at = |n: &str| head.iter().position(|h| *h == n).unwrap();
+    t.lines()
+        .skip(1)
+        .map(|l| {
+            let c: Vec<&str> = l.split(',').collect();
+            assert_eq!(c.len(), head.len(), "{l}");
+            ["sample", "origin", "flag", "cut_pct"].map(|n| c[at(n)].to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn a_window_that_a_drifted_peak_leaves_on_one_side_says_how_much_it_cuts() {
+    let f = |name: &str, at: f64| {
+        let t = trace(Some(310.2), None, "", &[(at, 9e4)]);
+        format!("{{\"name\":\"{name}\",\"transitions\":[{t}]}}")
+    };
+    let all = format!("[{},{}]", f("src.mzML", 3.0), f("later.mzML", 3.08));
+    let of = |a: f64, b: f64, more: &str| cuts(&all, a, b, more)[1].clone();
+    // the line between the edges climbs the flank it cuts, so it takes more of the area away
+    for (base, most) in [
+        (r#","baseline":"zero""#, 40.0),
+        (r#","baseline":"edges""#, 90.0),
+    ] {
+        let [name, origin, flag, pct] = of(2.87, 3.13, base);
+        assert_eq!(
+            (&*name, &*origin, &*flag),
+            ("later", "applied", CUT_EDGE),
+            "{base}"
+        );
+        let pct: f64 = pct.parse().unwrap();
+        assert!((10.0..most).contains(&pct), "{base} {pct}");
+    }
+    // a wide window holds the peak in both places
+    assert_eq!(of(2.6, 3.4, "")[1..], ["applied", "", ""]);
+    // a peak outside the window moves it, so nothing is cut
+    assert_eq!(of(2.96, 3.04, "")[1..], ["shifted", "", ""]);
+    // a move the user refused is told too
+    let kept = of(2.96, 3.04, r#","max_shift":0"#);
+    assert_eq!((&*kept[1], &*kept[2]), ("too_far", CUT_EDGE));
+}

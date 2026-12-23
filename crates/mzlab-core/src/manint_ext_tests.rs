@@ -35,7 +35,7 @@ fn extra_columns_follow_origin() {
     let w = "[{\"file\":0,\"tr\":0,\"a\":2.5,\"b\":3.5,\"baseline\":\"zero\",\"corr\":\"drift\",\"follow\":true}]";
     let t = table_text(&files(), w, true).unwrap();
     let head = t.lines().next().unwrap();
-    // a window followed to another sample: the two shape columns come last
+    // a window followed to another sample: the cut and the two shape columns come last
     assert_eq!(
         head,
         format!("{}{}{}", HEAD.trim_end(), EXT_HEAD, SHAPE_HEAD)
@@ -43,11 +43,21 @@ fn extra_columns_follow_origin() {
     let rows: Vec<Vec<&str>> = t.lines().skip(1).map(|l| l.split(',').collect()).collect();
     // two samples on the one channel (same label across files), then its sum
     assert_eq!(rows.len(), 3);
-    assert!(rows.iter().all(|r| r.len() == 25));
+    assert!(rows.iter().all(|r| r.len() == 26));
     assert_eq!(rows[0][0], "m/z 100.1");
     assert_eq!(
         &rows[0][17..],
-        ["XIC 1", "2.5", "ppm", "drift", "0.00000E+00", "", "", ""]
+        [
+            "XIC 1",
+            "2.5",
+            "ppm",
+            "drift",
+            "0.00000E+00",
+            "",
+            "",
+            "",
+            ""
+        ]
     );
     assert_eq!(rows[1][17], "XIC 1");
     assert_eq!(rows[1][18], "");

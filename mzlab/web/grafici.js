@@ -61,7 +61,7 @@ async function analogSeries(p) {
   if (p.kind === "reg") return window.REGISTRO ? REGISTRO.series(p, shownFor(p)) : [];
   const r = await Promise.all(shownFor(p).filter(f => analogOf(f, p.kind)).map(f => {
     const a = analogOf(f, p.kind);
-    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: a.kind === "pda" ? shifted(p, d.t) : d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
+    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=20000`)).then(d => ({ x: a.kind === "pda" ? shifted(p, d.t) : d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
   }));
   return r.filter(s => s.x.length);
 }
@@ -182,7 +182,7 @@ function syncView(p) {
 }
 const XT_RT = I18N.t("axis.rt"), YT_I = I18N.t("axis.intensity");
 const yTitleI = sr => { const b = sr.some(s => s.cb), f = sr.some(s => s.cf); return b || f ? I18N.t(b && f ? "axis.sampBlankFondo" : b ? "axis.sampBlank" : "axis.intFondo") : YT_I; };
-const analogTitle = (p, sr) => p.kind === "reg" ? REGISTRO.title(p, sr) : (p.kind === "press" ? I18N.t("axis.pressure") : `${(analogOf(E.files[sr[0].k] || {}, p.kind) || {}).id || p.kind.slice(3)}`) + (sr[0] && sr[0].unit ? ` (${CANALI.unit(sr[0].unit)})` : "");
+const analogTitle = (p, sr) => p.kind === "reg" ? REGISTRO.title(p, sr) : (p.kind === "press" ? I18N.t("axis.pressure") : `${(analogOf(E.files[sr[0].k] || {}, p.kind) || {}).id || p.kind.slice(3)}`) + (CANALI.unit(sr[0]?.unit) ? ` (${CANALI.unit(sr[0].unit)})` : "");
 async function draw(p) {
   if (!p.cv.clientWidth || p.cv.clientWidth < 30) { p._sz = ""; return; }   // no size: asked again after the data, a view hidden meanwhile has no real margins to share (syncView)
   if (p.type === "map") {                                          // gestures come faster than frames: at most one map redraw per frame, the last request wins
