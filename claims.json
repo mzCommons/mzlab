@@ -1,6 +1,7 @@
 {
   "FLOW-RPT-HUB": {
     "branch": "claude/flow-report-release",
+    "checkout": "b04138bd1e1a4d99ad5ea1756d3e21f2",
     "created": 1798052488,
     "expires": 1798056088,
     "lease": 3600,
