@@ -17,7 +17,7 @@ global.document = {dispatchEvent(){}, getElementById: () => null, createElement:
 global.I18N = {t: (key, p) => p?.list || key};
 global.window = {avvisoAuto: box => { alert.textContent = box.kids[0].textContent; }};
 global.CustomEvent = class {};
-global.E = {files: []};
+global.E = {files: [], panels: []};
 let writes = 0;
 global.fetch = async () => { writes++; };
 load(read("ordine"));
@@ -61,7 +61,7 @@ def test_literal_first_and_atomic_on_ambiguity():
 @pytest.mark.parametrize("mode", ["restore", "part", "back"])
 def test_saved_roles_follow_content(mode):
     run(f'const mode = "{mode}";' + r"""
-    load(read("session-away").replaceAll("export function", "function"));
+    load(read("samples")); load(read("file-index")); load(read("session-away").replaceAll("export function", "function"));
     const name = "injection.raw", a = "a".repeat(64), b = "b".repeat(64);
     function reopen(saved, hashes) {
       alert.textContent = "";
@@ -71,13 +71,15 @@ def test_saved_roles_follow_content(mode):
       E.files = mode === "back" ? [] : files;
       if (mode === "restore") samples.restore(list);
       else {
-        part();
+        SAVEDNAMES.load(E.files); part();
         if (mode === "back") { E.files = files; back(); }
       }
       return files.map(f => f.role);
     }
     assert.deepEqual(reopen([[a,"blank"]],[b]), [undefined]);
-    assert.ok(alert.textContent.includes(name));
+    // the page of a restored work names it in the notice of the missing files, which it waits with
+    const named = () => mode === "restore" ? alert.textContent.includes(name) : away.files.length > 0 && away.files.every(f => SAVEDNAMES.shown(f.file) !== f.file);
+    assert.ok(named());
     for (const [saved, current] of [[a,""],[undefined,b],[a,a]]) {
       assert.deepEqual(reopen([[saved,"blank"]],[current]), ["blank"]);
       assert.equal(alert.textContent,"");
@@ -86,8 +88,40 @@ def test_saved_roles_follow_content(mode):
     assert.deepEqual(reopen(saved,[b,a]), ["qc","blank"]);
     assert.deepEqual(reopen(saved,[a,b]), ["blank","qc"]);
     assert.deepEqual(reopen(saved,["",""]), [undefined,undefined]);
-    assert.ok(alert.textContent.includes(name));
-    assert.equal(writes,0);
+    assert.ok(named());
+    """)
+
+
+def test_saved_names_follow_content():
+    """Every part of the saved work that names a file goes to the content it was made on; a name taken by another content waits under a name no file can have."""
+    run(r"""
+    load(read("samples")); load(read("file-index"));
+    const a = "a".repeat(64), b = "b".repeat(64), c = "c".repeat(64), X = "x.mzML", Y = "y.mzML";
+    const book = (h1, h2) => ({
+      session: [{file:X,sha256:h1,kind:"blank"},{file:Y,sha256:h2,kind:"qc"}], sampleEx: {[X]:{n:1},[Y]:{n:2}}, mappaPunti: {[X+"|"+Y+"|1"]:[{rt:1}]},
+      ui: { files:[{file:X,label:X,color:"#111111"},{file:Y,label:"why",color:"#222222"}], ref:{k:X}, rowOrder:[X,Y], hidden:[{k:Y}],
+        panels:[{k:X,ks:[Y,X],bg:Y,note:X,ints:[{key:"m|0|1",k:0}],away:[{file:X,k:0,int:{}}]}] } });
+    const files = [{file:X,sha256:a},{file:Y,sha256:b}];
+    global.NB = book(a, b); SAVEDNAMES.load(files); assert.deepEqual(NB, book(a, b));
+    global.NB = book(b, a); SAVEDNAMES.load(files);
+    assert.deepEqual(NB.session.map(e => [e.file,e.kind]), [[Y,"blank"],[X,"qc"]]);
+    assert.deepEqual(NB.ui.files, [{file:Y,label:X,color:"#111111"},{file:X,label:"why",color:"#222222"}]);
+    assert.deepEqual(NB.sampleEx, {[Y]:{n:1},[X]:{n:2}});
+    assert.deepEqual(Object.keys(NB.mappaPunti), [Y+"|"+X+"|1"]);
+    const p = NB.ui.panels[0]; assert.deepEqual([p.k,p.ks,p.bg,p.note,p.away[0].file], [Y,[X,Y],X,X,Y]);
+    assert.deepEqual([NB.ui.ref.k,NB.ui.rowOrder,NB.ui.hidden[0].k], [Y,[Y,X],X]);
+    // replaced: it waits, the notice says the plain name, and a second load changes nothing
+    global.NB = book(c, b); SAVEDNAMES.load(files);
+    const waits = NB.ui.files[0].file; assert.ok(waits.startsWith(X + "?") && NB.ui.panels[0].k === waits && NB.ui.files[1].file === Y);
+    const before = JSON.stringify(NB); SAVEDNAMES.load(files); assert.equal(JSON.stringify(NB), before);
+    assert.equal(SAVEDNAMES.shown(Y), Y); assert.notEqual(SAVEDNAMES.shown(waits), waits);
+    // its content comes back under another name
+    SAVEDNAMES.load([...files,{file:"x_2.mzML",sha256:c}]); assert.equal(NB.ui.panels[0].k, "x_2.mzML"); assert.equal(NB.session[0].file, "x_2.mzML");
+    // one hash missing: the name, as before
+    global.NB = book(undefined, b); SAVEDNAMES.load(files); assert.equal(NB.ui.panels[0].k, X);
+    // the parts of a mixed file, and the file itself
+    global.NB = { session:[{file:X+"#MS1",sha256:b,kind:"blank"}], ui:{files:[{file:X+"#MS1"}],hidden:[{k:X}]} };
+    SAVEDNAMES.load([{file:"z.mzML#MS1",sha256:b},{file:X,sha256:a}]); assert.deepEqual([NB.ui.files[0].file,NB.ui.hidden[0].k], ["z.mzML#MS1","z.mzML"]);
     """)
 
 

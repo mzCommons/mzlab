@@ -6,6 +6,8 @@
 /** @typedef {{ files: Bag[], panels: Bag[], session: Bag[], idle: boolean }} Away  panels: the records of explore.js panelRec, their links are the objects themselves (`to`); idle: none of its files is here, so no panel opens on the files of another work */
 const W = /** @type {any} */ (window), REL = ["link", "src", "dda", "dock", "duo"];
 let away = /** @type {Away | null} */ (null), box = /** @type {HTMLElement | null} */ (null);
+let known = /** @type {Set<string>} */ (new Set());
+const ident = (/** @type {any} */ f) => `${f.file}|${f.sha256 || ""}`;
 const isHere = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && !f.gone);
 /** The panel can open: its file is here, and so is a file of its tab. @param {Bag} sp */
 const canOpen = sp => (!sp.k || isHere(sp.k)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
@@ -19,9 +21,9 @@ export function part() {
     open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
   const stay = files.filter(f => f.gone || isHere(f.file)), missing = files.filter(f => !stay.includes(f));
-  // the roles go by content (samples.js): one whose file is not here waits, also when another file has its name
-  const used = W.SAMPLES.restore(session), left = session.filter(s => !used.has(s));
-  away = missing.length || wait.length ? { files: missing, panels: wait, session: left.filter(s => missing.some(f => f.file === s.file) || isHere(s.file)), idle: idle || oldIdle } : null;
+  away = missing.length || wait.length ? { files: missing, panels: wait, session: session.filter(s => missing.some(f => f.file === s.file)), idle: idle || oldIdle } : null;
+  W.SAMPLES.restore(session.filter(s => isHere(s.file)));
+  known = new Set(E.files.map(ident));
   const cur = stay.findIndex(f => f.file === names[u.cur || 0]);
   NB.ui = { ...u, files: stay, cur: Math.max(0, cur), panels: open, away: away || undefined };
   notice();
@@ -41,13 +43,15 @@ export function save() {
 /** Files were added to the list: the part that waited for them opens. */
 export function back() {
   const a = away; if (!a) return;
+  // the names of now, by content: only the files that were not here can be the waiting ones
+  SAVEDNAMES.follow(E.files.filter((/** @type {any} */ f) => !known.has(ident(f))), a.session, [a.files, a.panels, E.panels.map((/** @type {any} */ p) => p.away)]); known = new Set(E.files.map(ident));
   const here = a.files.filter(f => isHere(f.file)), ready = a.idle && !here.length ? [] : a.panels.filter(canOpen); if (!here.length && !ready.length) return;
-  a.idle = false; const used = W.SAMPLES.restore(a.session);
+  a.idle = false; W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
   for (const sf of here) {
     const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);
     Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
   }
-  a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !used.has(s)); a.panels = a.panels.filter(sp => !ready.includes(sp));
+  a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
   const made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
   for (const [sp, p] of made) for (const r of REL) { const q = made.get(sp.to?.[r]) || sp.to?.[r]; p[r] = E.panels.includes(q) ? q.id : null; }
   made.forEach(p => { if (p.type === "spec" && p.link) ctl(p); });
@@ -60,7 +64,7 @@ export function clear() { away = null; notice(); }
 /** Names the files that are not here; a list still being opened file by file has nothing to say yet. */
 function notice() {
   if (away && W.OPENNOW?.busy() > 0) { W.OPENNOW.idle().then(notice); return; }
-  const names = (away?.files || []).map(f => f.file);
+  const names = (away?.files || []).map(f => SAVEDNAMES.shown(f.file));
   box?.remove(); box = null; if (!names.length) return;
   const d = box = document.createElement("div"); d.id = "session-away"; d.setAttribute("role", "status");
   d.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:6900;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2);overflow-wrap:anywhere";

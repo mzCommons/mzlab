@@ -156,13 +156,35 @@ def other_work(pg):
 def roles_by_content(pg):
     """The saved work holds the SHA-256 of each file: written with the two exchanged it is the work of two files that swapped names, with an unknown one that of a replaced file."""
     show(pg, FULL); pg.evaluate("() => { SAMPLES.apply([{ file: E.files[0].file, role: 'blank' }]); uiSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
-    state = "Promise.all([E.files.map(f => [f.file, SAMPLES.kindOf(f), f.type]), fetch('api/session').then(r => r.json()).then(j => j.session.map(s => s.type)), [...document.querySelectorAll('.toast-msg[role=alert]')].map(x => x.innerText).join()])"
+    state = "Promise.all([E.files.map(f => [f.file, SAMPLES.kindOf(f), f.type]), fetch('api/session').then(r => r.json()).then(j => j.session.map(s => s.type)), document.querySelector('#session-away')?.innerText || ''])"
     def again(change, want):
         pg.evaluate("async change => { const n = await (await fetch('api/notebook')).json(), e = n.session; if (change === 'swap') [e[0].sha256, e[1].sha256] = [e[1].sha256, e[0].sha256]; else e.find(x => x.kind === 'blank').sha256 = 'f'.repeat(64); n._t = n._f.session = Date.now(); window.uiSave = window.nbSave = () => {}; await fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", change)
         pg.goto(pg.url.split("#")[0] + "static/version.js"); pg.goto(pg.url.split("static/")[0]); ready_page(pg); wait_for_js(pg, "E.files.length === 2 && E.panels.length > 0", 60000)
         got = pg.evaluate(state); assert got[:2] == want[:2] and (want[2] in got[2] if want[2] else not got[2]), (got, want)
     again("swap", [[[FULL[0], "sample", "sample"], [FULL[1], "blank", "blank"]], ["sample", "blank"], ""])
     again("replace", [[[FULL[0], "sample", "sample"], [FULL[1], "sample", "sample"]], ["sample", "sample"], FULL[0]])
+def panels_by_content(pg):
+    """Integrations, labels, colours and the values of the sample table, in a work saved with the same trick as above."""
+    integrated(pg); pg.evaluate("() => { E.files.forEach((f, i) => { f.label = 'made on ' + i; f.color = '#11111' + i; f.colorSet = true; }); NB.sampleEx = Object.fromEntries(E.files.map((f, i) => [f.file, { v: i }])); uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    state = """[E.files.map(f => [f.file, f.label, f.color.startsWith('#11111') ? f.color : '', NB.sampleEx[f.file]?.v ?? null]), E.panels.flatMap(p => p.ints || []).map(i => [i.file, E.files[i.k].file, E.files[+i.key.split('|')[1]].file]).sort(),
+      E.panels.flatMap(p => p.away || []).filter(a => a.int).map(a => a.int.file), document.querySelector('#session-away')?.innerText || '']"""
+    label = [m[:-5] for m in MRM]
+    def again(change):
+        pg.evaluate("async change => { const n = await (await fetch('api/notebook')).json(), e = n.session; if (change === 'swap') [e[0].sha256, e[1].sha256] = [e[1].sha256, e[0].sha256]; else if (change === 'none') delete e[2].sha256; else e[2].sha256 = 'f'.repeat(64); n._t = n._f.session = Date.now(); window.uiSave = window.nbSave = () => {}; await fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", change)
+        pg.goto(pg.url.split("#")[0] + "static/version.js"); pg.goto(pg.url.split("static/")[0]); ready_page(pg); wait_for_js(pg, "E.files.length === 3 && E.panels.some(p => p.ints?.length)", 60000)
+        return pg.evaluate(state)
+    # the work of the first file is on the second and the other way round
+    files, ints, away, notice = again("swap")
+    assert files == [[MRM[0], "made on 1", "#111111", 1], [MRM[1], "made on 0", "#111110", 0], [MRM[2], "made on 2", "#111112", 2]], files
+    want = sorted([[label[0], MRM[1], MRM[1]], [label[1], MRM[0], MRM[0]], [label[2], MRM[2], MRM[2]]]); assert ints == want and not away and not notice, (ints, away, notice)
+    pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)"); assert again("none")[1] == want, "one SHA-256 missing: the name"
+    # the third file was replaced: nothing of the old one shows on it, all of it waits, also after one more reload
+    pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    for change in ("replace", None):
+        if change: files, ints, away, notice = again(change)
+        else: reload(pg); files, ints, away, notice = pg.evaluate(state)
+        assert files[2][1:] == [label[2], "", None] and ints == [x for x in want if x[0] != label[2]] and away == [label[2]] and MRM[2] in notice and "?" not in notice, (files, ints, away, notice)
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -188,6 +210,7 @@ step("a hidden transition numbered another way: the same masses stay hidden", la
 step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
 step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
 step("a saved role goes to the file with its content, never to another file with its name", lambda: session(8894, roles_by_content))
+step("integrations, labels and colours go to the file with their content; those of a replaced file wait", lambda: session(8895, panels_by_content))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]

@@ -27,6 +27,7 @@ I18N.add("en", {
   "nb.lost.copyFailed": "Could not download. Keep this tab open.",
   "nb.lost.retry": "Try again",
   "nb.lost.still": "Still not saved.",
+  "session.away.other": "{file} (another file has this name now)",
   "session.away": "Files of your saved work that are not here: {files}. Their panels, notes and integrations are kept. Open the files again to get them back.",
   "selfupdate.busy": "{n} jobs are running ({what}). Installing now stops them.",
   "selfupdate.busy.wait": "Wait and install when done",

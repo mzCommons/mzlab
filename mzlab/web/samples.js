@@ -69,14 +69,14 @@ function sendSamples(files) {
   fetch("api/meta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: rows }) }).catch(() => {});
 }
 
-/** Role, subtype, confirmation and the fields the table does not edit; a file found under another name also takes what the engine read from the name (type, concentration), and the
+/** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type and concentration, and the
  *  engine is told. Returns the entries that found their file. @param {any[]} open @param {any[]} saved @returns {Set<any>} */
 function restoreSamples(open, saved) {
   const { pairs, refused } = matchSavedSamples(open, saved), moved = [];
   for (const [f, e] of pairs) {
     const x = SAMPLES_DOC.fields(e);
     f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; if (x.rep) f.rep = x.rep;
-    if (e.file !== f.file) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
+    if (f.type !== x.type || (f.conc ?? null) !== x.conc) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
   }
   if (moved.length) sendSamples(moved);
   const fresh = refused.filter(e => !samplesTold.has(e)); fresh.forEach(e => samplesTold.add(e));
