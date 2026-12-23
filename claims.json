@@ -230,24 +230,5 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1798000694
-  },
-  "READ-STRAY-NAMES": {
-    "branch": "claude/read-stray-names",
-    "checkout": "ee1baf7e879041ce99fdbda296898ce1",
-    "created": 1797999948,
-    "expires": 1798028748,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert_mzml_tests.rs",
-      "crates/mzlab-cli/src/convert_scan.rs",
-      "crates/mzlab-cli/src/flow_set.rs",
-      "crates/mzlab-cli/src/folder_cmd.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-lettori/src/folder.rs",
-      "crates/mzlab-lettori/tests/stray_names.rs",
-      "docs/agenti/extending.md"
-    ],
-    "seen": 1797999948
   }
 }
