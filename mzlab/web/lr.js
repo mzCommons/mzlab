@@ -99,6 +99,13 @@ const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<s
     try { await rpc({ op: "lr_kv_set", key: "partial", value: v }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
   },
 });
+const base = (/** @type {any} */ n) => String(n || "").split(/[\\/]/).pop() || "";
+/** App.safe_name: the name of a file we accept, or null. */
+const safeName = (/** @type {any} */ name) => {
+  const n = base(name).trim();
+  if (!n || n.startsWith(".") || !ACCEPT.test(n)) return null;
+  return n.replace(/[\x00-\x1f<>:"|?*]/g, "_");
+};
 /** The file each converted sample was made from (a .mzXML, a maker's file a module wrote as mzML), kept with the session's files: list name -> name of the file or folder opened. A sample read as it is has it in its entry (`source`, rust-worker.js `lr_entry`). */
 const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
   /** @type {Record<string, string>} */ let from = {};
@@ -135,13 +142,6 @@ export function createLr({ rb, notify = () => {} }) {
   const sorted = () => [...files.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const state = () => ({ error: null, phase: "start", app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION });
   const session = () => ({ session: items, app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION, commit: "dev" });
-  const base = n => String(n || "").split(/[\\/]/).pop() || "";
-  // App.safe_name: the name of a file we accept, or null
-  const safeName = name => {
-    const n = base(name).trim();
-    if (!n || n.startsWith(".") || !ACCEPT.test(n)) return null;
-    return n.replace(/[\x00-\x1f<>:"|?*]/g, "_");
-  };
   const num = v => (v === null || v === undefined || v === "" ? null : Number(v));
 
   api.reset = async (scope = "all") => { const a = await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); return !JSON.parse(a.info || "{}").stay; }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store. False = the desktop app could not put the last session aside (a full disk): nothing was cleared, the page opens it
