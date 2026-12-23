@@ -12,3 +12,15 @@ def test_a_bruker_baf_equals_cli(tools):
     assert cli.count(b"<spectrum ") == 8
     assert b"Bruker BAF nativeID format" in cli and b"Calibrator.ami" in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_a_recalibration_cut_short_is_said_by_both_faces(tools):
+    """The same run with half of its `Calibrator.ami`: every spectrum with the masses of the acquisition, exit 3, and conversion/1 of both names the cause."""
+    base = tools["tmp"] / "in_bruker_baf_cut"
+    synthetic(base)
+    ds = base / "synthetic/bruker_baf_cut/cut.d"
+    cli = da_cli(tools, "bruker_baf_cut", ds, code=3)
+    wasm = da_wasm(tools, "brukerbaf", ds)
+    assert cli.count(b"<spectrum ") == 8
+    assert b"warn.bruker.recalibration" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))

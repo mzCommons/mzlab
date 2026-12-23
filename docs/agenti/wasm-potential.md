@@ -171,3 +171,9 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - `flowplan` passed its tolerance on `main` (357,498 B, 356,966 allowed) after a longer message of `flow auto` (#7154, +906 B). `flowtp`, the same package with the feature `tp`, was inside the tolerance.
 - Local builds, 3 -> `z`: `flowplan` 357,498 -> 271,461 B (cap 339,968), `flowtp` 406,064 -> 311,615 B (cap 393,216). No cap is changed.
 - Time in Node, median of 41 (9 for the long lists), same answers. Plan of 3 files: 3-4 -> 4-5 ms. 300 files: 23 -> 30 ms. 1,000 files: 42 -> 57 ms. With a molecule, 3 files: 4.4 -> 5.5 ms. The plan runs once per press of the button. `FlowBatch` was not timed. No browser timing.
+
+## 16. `mzlab-core` at `z` in two reader modules (READERS-WASM-ROOM, 23 Dec 2026)
+- Local builds of one commit, 3 -> `z`: `lettori-shimadzu` 396,648 -> 348,394 B (cap 385,024), `lettori-sciexmetodo` 225,914 -> 190,562 B (cap 221,184). No cap is changed.
+- Time in Node on the private real files, best of 4 to 7 runs, sum over the files. Shimadzu to mzML, 16 files (15 convert, one is refused by both builds): 3.61 -> 3.83 s (+6 %), same mzML. Method of a SCIEX file, 88 files: 407 -> 433 ms (+6 %), same documents. No browser timing.
+- No gain on `flowstat` (525,815 -> 525,511 B). `flowtab` goes from 598,116 (CI) to 559,112 B; not adopted, its time was not measured.
+- To try a level by hand, edit the `case` of `tools/cargo_wasm.sh`. A `--config` written after the subcommand makes cargo drop the one that `cargo_wasm.sh` sets before it, and the size comes out too large.

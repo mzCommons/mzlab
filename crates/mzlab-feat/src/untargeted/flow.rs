@@ -45,7 +45,7 @@ pub fn detect<R: ReadAt>(index: &mut Index<R>, p: &Params, a: &AdapPeak) -> Resu
     let u = params(p, a);
     let list = run_file(index, &u)?;
     let mut f = to_file_features(&list);
-    if let Some(si) = index.section_of(1, p.polarity) {
+    if let Some(si) = index.survey_of(p.polarity) {
         f.dt = crate::post::median_interval(&index.arrays(si)?.rt);
     }
     Ok(f)

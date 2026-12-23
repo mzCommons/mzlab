@@ -22,15 +22,19 @@ pub fn calling(progress: Option<Function>) -> impl FnMut(usize, usize) {
     }
 }
 
-/// `run::detect_to_with` with `progress` (optional) as the callback; the bytes written are the same without it.
+/// `run::detect_to_with` with `progress` (optional) as the callback; the bytes written are the same without it. `original`: `run::Source`.
 pub fn detect_to<R: ReadAt, W: WriteAt>(
     index: &mut Index<R>,
-    name: &str,
+    (name, original): (&str, Option<String>),
     r: &Recipe,
     sink: &mut W,
     progress: Option<Function>,
 ) -> Result<()> {
+    let source = crate::run::Source {
+        name,
+        original: original.as_deref().unwrap_or_default(),
+    };
     let mut tell = calling(progress);
     let mut pace = Pace::new(&mut tell);
-    crate::run::detect_to_with(index, name, r, sink, &mut |d, t| pace.at(d, t))
+    crate::run::detect_to_with(index, source, r, sink, &mut |d, t| pace.at(d, t))
 }

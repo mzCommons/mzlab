@@ -1,4 +1,12 @@
 {
+  "ims.apex": "Status line of the ion mobility box of a spectrum; {mz} = the m/z asked, {mob} = mobility of the top of its mobilogram, {unit} = V·s/cm² or ms, {y} = intensity.",
+  "ims.ccs": "Added to ims.apex: the collision cross section of the ion; {ccs} = square angstrom, {z} = charge, {gas} = the gas, or its mass in Da, {temp} = kelvin. Starts with a comma.",
+  "ims.desc": "Description of the ion mobility map for screen readers; {mz0}, {mz1} = m/z range, {lo}, {hi} = mobility range.",
+  "ims.noCcs": "Added to ims.apex when a charge is typed but the file has drift times. Starts with a comma.",
+  "ims.noIon": "Status line of the ion mobility box: the m/z typed has no signal in the window; {mz} = that m/z.",
+  "ims.sum": "Status line of the ion mobility box; {n} = scans read, {rt0}, {rt1} = minutes of the first and the last.",
+  "ims.width": "Added to ims.apex: {w} = full width at half height. Starts with a comma.",
+  "ims.tab.ion": "Title of the table of a mobilogram; {mz} = its m/z.",
   "iso.tab.facts": "Line above the isotope comparison table of a spectrum panel; {formula} and {adduct} = the ion, {score}, {mass}, {intensity} = 0-1 (the score and its two terms, – when no peak was found), {found}/{sticks} = counts, {scale} = one of the iso.fit.scale texts.",
   "tabp.rows": "Row counter of the peak table; {n} = number of rows.",
   "dc.facts": "Header of the charge deconvolution table of a spectrum; {n} = clusters found, {peaks} = peaks read, {left} = peaks in no cluster.",

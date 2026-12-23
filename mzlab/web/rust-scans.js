@@ -9,7 +9,7 @@ async function scanRoute({ slots, rpc, stats }, k, path, query) {
   const s = slots[k];
   await s.opening;
   if (!s.idx || s.bad) return null;
-  let r = s.blob ? await rpc({ op: "mzmlroute", slot: k, path, query, blob: s.blob }) : {};
+  let r = s.blob ? await rpc({ op: path === "/api/mobility" ? "mobility" : "mzmlroute", slot: k, path, query, blob: s.blob }) : {};
   if (path === "/api/spectra" && !r.dead && !r.info) { const i = await rpc({ op: "route", slot: k, path, query }); if (i.dead || i.info || !r.error) r = i; }
   if (r.error) return refusal(r);
   if (r.dead || !r.info) return null;
@@ -46,7 +46,7 @@ async function scanBinRoute({ slots, rpc, stats }, k, query) {
   return { buf: r.buf };
 }
 
-const SCAN_ROUTES = /^\/api\/(spectra|scan|scanavg|scanbin|msntree|dda_window)$/;                // dda_window reads the parent survey scans for the precursor intensities a reader lacks
+const SCAN_ROUTES = /^\/api\/(spectra|scan|scanavg|scanbin|msntree|dda_window|mobility)$/;                // dda_window reads the parent survey scans for the precursor intensities a reader lacks
 // true for the routes of single scans (and of a spectrum with a background) that do not point to a reference file
 export const hasScan = (path, q) => !q.get("ref") && (SCAN_ROUTES.test(path) || (path === "/api/spectrum" && !!q.get("bgk")));
 

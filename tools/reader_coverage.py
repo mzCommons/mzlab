@@ -304,7 +304,7 @@ def proof_class(e: str) -> str:
 # --- maker by type of experiment, counted from the rows of the table ------------------------------------------------
 
 EXPERIMENTS = ("Full scan (MS1)", "Product ion (MS2)", "MS3", "MRM / SRM", "SIM", "Precursor ion", "Neutral loss")
-MAKERS = {"Agilent": ("agilent-d",), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf"), "SCIEX": ("sciex-wiff", "wiff", "wiff2"), "Shimadzu": ("shimadzu", "lcd"),
+MAKERS = {"Agilent": ("agilent-d",), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex"), "SCIEX": ("sciex-wiff", "wiff", "wiff2"), "Shimadzu": ("shimadzu", "lcd"),
           "Thermo": ("thermo-raw",), "Waters": ("waters-raw",), "Any maker (ANDI-MS export)": ("andi-ms",)}
 VERDICTS = ("equal", "different", "unsettled", "unchecked")
 NO_MAKER = ("d", "raw")  # a folder or file refused before its maker is known

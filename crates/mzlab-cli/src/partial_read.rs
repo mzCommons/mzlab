@@ -11,6 +11,7 @@ pub(crate) const PARTIAL: &[&str] = &[
     "file info",
     "file items",
     "file index",
+    "file channels",
     "trace chrom",
     "trace xic",
     "spectrum get",
@@ -137,10 +138,13 @@ pub(crate) fn to_text(p: Option<&Partial>) -> String {
     match p {
         None => "complete\n".to_string(),
         // counts and cause only: the line is made again with the name of the file read now, never with the one that built the entry. A fourth line
-        // keeps the damaged chromatograms and headers that a read of whole spectra can still have.
+        // keeps the damaged chromatograms and headers, and the lost detectors, that a read of whole spectra can still have.
         Some(p) => {
-            let more = if p.losses.traces + p.losses.headers > 0 {
-                format!("{} {}\n", p.losses.traces, p.losses.headers)
+            let l = &p.losses;
+            let more = if l.detectors > 0 {
+                format!("{} {} {}\n", l.traces, l.headers, l.detectors)
+            } else if l.traces + l.headers > 0 {
+                format!("{} {}\n", l.traces, l.headers)
             } else {
                 String::new()
             };
@@ -157,13 +161,13 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
     let mut l = t.lines();
     let (declared, read): (usize, usize) = (l.next()?.parse().ok()?, l.next()?.parse().ok()?);
     let cause = l.next()?.to_string();
-    let (traces, headers): (usize, usize) = match l.next() {
-        None => (0, 0),
-        Some(t) => {
-            let (a, b) = t.split_once(' ')?;
-            (a.parse().ok()?, b.parse().ok()?)
-        }
-    };
+    let (mut traces, mut headers, mut detectors) = (0, 0, 0);
+    if let Some(t) = l.next() {
+        let mut n = t.split(' ').map(|x| x.parse::<usize>().ok());
+        (traces, headers) = (n.next()??, n.next()??);
+        // the third number is there only when a detector is lost
+        detectors = n.next().map_or(Some(0), |x| x)?;
+    }
     Some(Known {
         partial: Some(Partial {
             declared,
@@ -175,7 +179,8 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
                 },
                 headers,
                 &cause,
-            ),
+            )
+            .with_detectors(detectors),
             cause,
             message: String::new(),
             printed: false,
@@ -183,10 +188,11 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
     })
 }
 
-/// `l` with its `headers` damaged headers, for the cause the read named (a run header made again keeps its own when no item is missing).
+/// `l` with its `headers` damaged headers, for the cause the read named (a run header made again and a recalibration not used keep their own when no item is missing).
 pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
     l.with_headers(headers)
         .with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
+        .with_lost_recalibration(cause == mzlab_core::readers::BRUKER_RECALIBRATION)
 }
 
 /// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file. The list is the one of the

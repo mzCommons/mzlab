@@ -192,7 +192,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rules` | bool | use the rules |
-| `--decoy` | int | decoy seed |
+| `--decoy` | int | seed |
 | `--list` | path | list names |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |

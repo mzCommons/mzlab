@@ -42,12 +42,17 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. Its results are still being validated, so check them against your own.
 
 1. Open the files in Data and keep the tick on the ones to use.
-2. Open Flow. The page lists the files, each with its acquisition mode. Untick a file to leave it out.
-3. Leave "Preset" on "Automatic", or choose the one for your data. The box below shows the groups of files and the role of each file, for example sample or t0. To search a spectral library of your own, add its `.msp` or `.mgf` file under "Local spectral libraries".
-4. Press "Start". You can go back to Data while it runs: a message tells you when Flow has finished.
-5. In "Flow results" click a signal to see its area in each file. "Save" writes each result to a file. "New run" clears the page, so save first.
+2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.
+3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
+4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
+5. In "Identify" you can add your own library, an `.msp` or `.mgf` file, under "Local spectral libraries". To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
+6. Press "Start". The steps show how far the run is. You can go back to Data meanwhile: a message tells you when Flow has finished.
+7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
+8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.
 
 "Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. "Main steps" and "All steps" set how much of the chain it shows. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
+
+The [Flow guide](https://github.com/mzCommons/mzlab/blob/main/docs/users/flow-button.md) explains every step, the search for transformation products and its limits.
 
 On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the same work: see the [list of commands](../cli/index.md).
 
