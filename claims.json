@@ -172,23 +172,5 @@
       "tools/manual_shots_draw.py"
     ],
     "seen": 1798045386
-  },
-  "SCAN-NO-TIME-PICK": {
-    "branch": "claude/scan-no-time-pick",
-    "checkout": "a77043a888d746ff85b0759d2b9cf94a",
-    "created": 1798045112,
-    "expires": 1798055912,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "mzlab/web/banco-scans.js",
-      "mzlab/web/banco.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_no_scan_times.py"
-    ],
-    "seen": 1798045112
   }
 }
