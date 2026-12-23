@@ -1,4 +1,24 @@
 {
+  "MS2-ISOMER-BEST": {
+    "branch": "claude/ms2-isomer-best",
+    "created": 1798020489,
+    "expires": 1798034889,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/from_untargeted.rs",
+      "crates/mzlab-feat/src/flow_ms2_index.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/ms2isomer.rs",
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/src/ms2own.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/tests/ms2own.rs",
+      "docs/agenti/mzfeat-table.md"
+    ],
+    "seen": 1798020489
+  },
   "SCAN-SIM-REST": {
     "branch": "claude/scan-sim-rest",
     "checkout": "d6e0171b42c74015acb30fbf17562d08",
