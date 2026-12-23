@@ -310,7 +310,7 @@ def check(browser, desktop, flag, width, height):
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};</script>
-    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT}}};</script>
+    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
     <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):

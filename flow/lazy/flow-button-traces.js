@@ -22,9 +22,11 @@
       waits.delete(data.id);
       if (data.error) reject(Error(t("libraryFailed"))); else resolve(JSON.parse(data.text));
     };
-    const files = libraries.map(l => ({ name: l.name, bytes: new TextEncoder().encode(l.text) }));
-    w.postMessage({ libraries: files }, files.map(f => f.bytes.buffer));
-    return (/** @type {any} */ request) => new Promise((resolve, reject) => { waits.set(++last, { resolve, reject }); w.postMessage({ id: last, request: JSON.stringify(request) }); });
+    const sent = Promise.all(libraries.map(async l => ({ name: l.name, bytes: await U.libraryBytes(l) }))).then(files => w.postMessage({ libraries: files }, files.map(f => f.bytes.buffer)));
+    return async (/** @type {any} */ request) => {
+      await sent.catch(() => { throw Error(t("libraryFailed")); });
+      return new Promise((resolve, reject) => { waits.set(++last, { resolve, reject }); w.postMessage({ id: last, request: JSON.stringify(request) }); });
+    };
   }
   /** @type {WeakMap<any[], (request: any) => Promise<any>>} */
   const matchers = new WeakMap();

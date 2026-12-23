@@ -86,7 +86,7 @@ def serve_reports(page, requests, unexpected, evidence):
     html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css">
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
     window.goToFileTab=f=>window.selectedFile=f.file;
-    window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT}}};</script>
+    window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
     <script src="/labels.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
     # The initial plan has no usable samples. Both consumers must take the final pass.
     batch = BATCH.replace('record:{prov:', 'samples:JSON.stringify({schema:"samples/1",samples:[{file:"a"}]}),record:{prov:')

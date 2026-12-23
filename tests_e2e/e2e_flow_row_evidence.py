@@ -1,7 +1,7 @@
 """The open row of the Flow results (flow/lazy/flow-button-traces.js, worker-flow-mirror.js): the XIC of every file with the edges of the peak, the MS2 spectrum and the library spectrum of a candidate. The library is made
-here from the MS2 spectra that the page saves, with invented names, so each candidate must share peaks. Then a unit-resolution and an MRM run, a result without its library and one without its raw files.
+here from the MS2 spectra that the page saves, with invented names, so each candidate must share peaks. Then a unit-resolution and an MRM run, a result without its library and one without its raw files, and the same library installed.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_row_evidence.py"""
-# covers: flow/lazy/flow-button-traces.js, flow/lazy/worker-flow-mirror.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-dialog.js, TP_Mine/files/feat-worker.js
+# covers: flow/lazy/flow-button-traces.js, flow/lazy/flow-button-libraries.js, mzlab/web/libreria-flow.js, flow/lazy/worker-flow-mirror.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-dialog.js, TP_Mine/files/feat-worker.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -99,6 +99,21 @@ try:
                 fewer = place.locator("canvas.flow-mirror").evaluate("c => JSON.parse(c.dataset.lines).length"); assert 0 < fewer < lines, (lines, fewer)
                 assert place.locator("svg").count() == 1, "the MS2 spectrum is drawn twice"
         step("with a library: the spectrum of the row against its name and against the next candidate", against)
+
+        def installed():
+            pg = made["inst"] = page(HR); go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); pg.get_by_role("tab", name="Identify").click()
+            box = pg.get_by_role("group", name="Installed libraries"); expect(box).to_contain_text("No library is installed for these files", timeout=120000)
+            box.get_by_role("button", name="Download libraries").click(); expect(pg.locator("#libdlg")).to_be_visible(); pg.keyboard.press("Escape"); expect(pg.locator("#libdlg")).to_be_hidden()
+            add = """async ([name, text]) => { await LIB.call("add", { file: new File([text], name) }); }"""; text = made["lib"].decode()
+            pg.evaluate(add, ["positive.msp", text]); pg.evaluate(add, ["negative.msp", text.replace("[M+H]+", "[M-H]-").replace("Positive", "Negative")])
+            tick = box.get_by_role("checkbox"); expect(tick).to_have_count(1, timeout=60000); expect(tick).to_be_checked(); expect(box).to_contain_text(re.compile(r"positive.*[0-9.]+ MB", re.S)); expect(box).not_to_contain_text("negative")
+            card = pg.get_by_role("tab", name="Identify"); expect(card).to_contain_text("1 library", timeout=60000)
+            tick.focus(); pg.keyboard.press("Space"); expect(card).to_contain_text("No library", timeout=60000); expect(tick).to_be_focused(); pg.keyboard.press("Space"); expect(card).to_contain_text("1 library", timeout=60000)
+            expect(go).to_be_enabled(timeout=120000); go.click(); expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
+            names = lambda p: p.locator("#flow-review tbody tr[data-uid]").evaluate_all("rows => rows.map(r => r.innerText)")
+            pg.get_by_role("button", name=re.compile("^With a name")).click(); made["pg"].locator("#flow-review tbody tr[data-uid] button").first.wait_for(); assert names(pg) == names(made["pg"]), "the installed library names other rows than its file"
+            _, place = open_row(pg); expect(place.locator("canvas.flow-mirror")).to_be_visible(timeout=60000); pg.context.close()
+        step("an installed library of the ion mode is on, with its size, and gives the names of its file", installed)
 
         def narrow():
             pg = made["pg"]; place = pg.locator("#flow-review .flow-traces")

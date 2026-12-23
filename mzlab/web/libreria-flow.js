@@ -13,13 +13,13 @@ const offerOf = async (i, h) => {
   return { id: i.id, name: fileOf(i), version: own.version || i.version || "", tech: own.tech || "", pos: pol.pos || 0, neg: pol.neg || 0 };
 };
 
-/** the SHA-256 of the file a match reads (for a source, its index: not the hash of the source its entry states), what `flow run` and the app check @type {Map<string, string>} */
+/** the SHA-256 and the size of the file a match reads (for a source, its index: not the hash of the source its entry states), what `flow run` and the app check @type {Map<string, string>} */
 const HASHES = new Map();
 /** @param {string} id @param {any} h */
 const hashOf = async (id, h) => {
   const file = await h.mzlibBlob(id), key = [id, file.size, file.lastModified].join("|");
   if (!HASHES.has(key) || !file.lastModified) HASHES.set(key, await h.sha256Of(file));
-  return HASHES.get(key);
+  return { sha256: HASHES.get(key), bytes: file.size };
 };
 
 /** @param {any} m the message (pol: pos or neg) @param {any} h the worker's helpers */
@@ -28,7 +28,7 @@ export async function chooseInstalled(m, h) {
   const offers = [];
   for (const i of (await h.everyLibrary()).filter(h.isW)) offers.push(await offerOf(i, h));
   const doc = JSON.parse(w.flow_installed_choose(JSON.stringify(offers), m.pol));
-  for (const l of doc.libraries) l.sha256 = await hashOf(l.id, h);
+  for (const l of doc.libraries) Object.assign(l, await hashOf(l.id, h));
   return { text: JSON.stringify(doc) };
 }
 
