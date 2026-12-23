@@ -99,8 +99,10 @@ pub(super) enum Mode {
 pub(super) struct FunctionExt {
     pub(super) label: String,
     pub(super) mode: Mode,
-    /// The label names ion mobility (not decoded).
+    /// The label or the parameters say ion mobility (not decoded).
     pub(super) mobilita: bool,
+    /// SONAR: the quadrupole moves over a range during the scan (positions not decoded).
+    pub(super) sonar: bool,
     pub(super) polarita: Option<i8>,
     pub(super) set_mass: Option<f64>,
     /// Collision energy ramp (start, end) in eV.
@@ -114,6 +116,12 @@ pub(super) struct Extern {
     pub(super) funzioni: BTreeMap<u32, FunctionExt>,
     /// The polarity of the global section (functions without their own).
     pub(super) polarita: Option<i8>,
+}
+
+fn yes(v: &str) -> bool {
+    ["YES", "TRUE"]
+        .iter()
+        .any(|y| v.trim().eq_ignore_ascii_case(y))
 }
 
 fn mode_of(tail: &str) -> Mode {
@@ -177,6 +185,23 @@ fn energy(e: &mut Extern, ramps: &mut Ramps, n: u32, b: &str, v: &str) {
     }
 }
 
+/// What only the whole file tells: the energy ramps and which functions belong to a SONAR pair.
+fn settle(e: &mut Extern, ramps: Ramps) {
+    for (n, (a, z)) in ramps {
+        if let (Some(f), Some(a), Some(z)) = (e.funzioni.get_mut(&n), a, z)
+            && z > a
+            && z <= ENERGY_MAX
+        {
+            f.rampa = Some((a, z));
+        }
+    }
+    // only the first function of the low and high energy pair says SONAR: the other moves the quadrupole with it
+    if e.funzioni.values().any(|f| f.sonar) {
+        let parents = e.funzioni.values_mut().filter(|f| f.mode == Mode::Parent);
+        parents.for_each(|f| f.sonar = true);
+    }
+}
+
 pub(super) fn extern_inf(t: &str) -> Extern {
     let mut e = Extern::default();
     let (mut sezione, mut funz) = (String::new(), None::<u32>);
@@ -223,6 +248,13 @@ pub(super) fn extern_inf(t: &str) -> Extern {
                     f.mode = Mode::Msms;
                 }
             }
+            // the title of an HDMSe function does not name the mobility
+            ("Maintain Mobility Separation", Some(n)) if yes(&v) => {
+                e.funzioni.entry(n).or_default().mobilita = true;
+            }
+            ("UseSONARMode", Some(n)) if yes(&v) => {
+                e.funzioni.entry(n).or_default().sonar = true;
+            }
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
             }
@@ -239,14 +271,7 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             });
         }
     }
-    for (n, (a, z)) in ramps {
-        if let (Some(f), Some(a), Some(z)) = (e.funzioni.get_mut(&n), a, z)
-            && z > a
-            && z <= ENERGY_MAX
-        {
-            f.rampa = Some((a, z));
-        }
-    }
+    settle(&mut e, ramps);
     e
 }
 

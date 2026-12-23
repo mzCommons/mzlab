@@ -45,7 +45,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - Not carried: the text of the header elements (e.g. the SHA-1 at the end of the file), `scanOrigin`, `maldi`, `separation`/`spotting` of a scan, `processingOperation`; the attributes of every header element are instead all in `method/1.fields`, those of every scan in `intestazione`.
 
 ## Waters MassLynx `.raw` (module `waters`)
-- Ion mobility (HDMSe, SONAR, cyclic IMS): the m/z are summed over all drift bins; the drift time and the mobility calibration (`mob_cal.csv`) are not extracted. Lock mass: the function is given as a chromatogram and in `fields`, but the m/z correction is not applied (30-100 ppm).
+- Ion mobility (HDMSe, SONAR, cyclic IMS): the m/z are summed over all drift bins (SONAR: over the quadrupole positions), with a notice; the drift time and the mobility calibration (`mob_cal.csv`) are not extracted. Lock mass: the function is given as a chromatogram and in `fields`, but the m/z correction is not applied (30-100 ppm).
 - Not decoded: the lines of `_FUNCnnn.STS`/`.EE` beyond "Set Mass" and "Collision Energy" (they are only in the bytes), the `_HISTORY.INF` table, the ramp parameters beyond those of `_extern.inf`, the 6-byte encoding (no real file) and MALDI-type functions.
 - Identity (`User Name`, `Submitter`, `Laboratory Name`, computer paths): in `method/1.fields` marked `identity`, never in the mzML.
 
