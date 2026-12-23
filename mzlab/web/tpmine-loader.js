@@ -318,7 +318,7 @@
     async function visit(state, more, run) {
       phase = state; guide.cancel = null; look();
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
         if (next || (state === "settings" && names().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();

@@ -8,13 +8,15 @@
   const { node } = U;
   /** The most files with this role that one group has. @param {any} doc @param {string} role */
   const most = (doc, role) => Math.max(0, ...doc.groups.map((/** @type {any} */ g) => g.files.filter((/** @type {any} */ f) => f.role === role).length));
+  /** A group of accurate-mass files. @param {any} g */
+  const accurate = g => g.preset === "hrms" || g.preset === "dia";
   /** the line a switch writes, the value it starts with and the files it needs; `step`: off takes every setting of the step away */
   const ALIGN = [
     { key: "flt.blank_ratio", start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none", able: (/** @type {any} */ doc) => most(doc, "blank") > 0 },
     { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
   ];
   const IDENTIFY = [
-    { key: "frm.tol_ppm", step: "frm.", start: 5, text: "flow.formulas.list", unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some((/** @type {any} */ g) => g.preset === "hrms" || g.preset === "dia") },
+    { key: "frm.tol_ppm", step: "frm.", start: 5, text: "flow.formulas.list", unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) },
   ];
   /** The note of the engine on a rule it left out of a group. @param {string} note */
   const skipped = note => /^the (blank|QC) rule is left out/.test(note);
@@ -101,6 +103,6 @@
   U.rows = {
     align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
     identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.formulas.legend", IDENTIFY, sets, changed),
-    skipped, kept, hidden, formulas, fits,
+    skipped, kept, hidden, formulas, fits, accurate,
   };
 })();

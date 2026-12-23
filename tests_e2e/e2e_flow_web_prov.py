@@ -127,10 +127,11 @@ FAILED = """async () => {
   return r && { prov: r.prov, kept: await (await (await d.getFileHandle('prov.json')).getFile()).text() };
 }"""
 # a batch of files open in Data, then the folder it left in OPFS (base64): the run folder of its group, with the samples and the molecule beside it
-BATCH = """async ({ files, library, tp, sets }) => {
+BATCH = """async ({ files, library, tp, sets, suspects }) => {
   window.MZLAB_RUST.budgetMb = 192;
   const b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
-  const libraries = library ? [{ name: "lib.msp", text: library, bytes: library.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(library)))].map(v => v.toString(16).padStart(2, "0")).join("") }] : [];
+  const held = async (name, text, kind) => ({ name, text, kind, bytes: text.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(v => v.toString(16).padStart(2, "0")).join("") });
+  const libraries = [...(library ? [await held("lib.msp", library)] : []), ...(suspects ? [await held("list.csv", suspects, "suspects")] : [])];
   const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries, sets: sets || [], ...(tp ? { tp: { query: tp, candidates: [] } } : {}) }, {});
   let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "flow", "batch", "g1"]) d = await d.getDirectoryHandle(n);
   const read = async at => { const out = {}; for await (const [n, h] of at.entries()) if (h.kind === "file") out[n] = b64(new Uint8Array(await (await h.getFile()).arrayBuffer())); return out; };
@@ -240,9 +241,9 @@ try:
             q.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
             lib.wait_for_js(q, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(files), timeout=60000)
             return q
-        def presets(g, q=None, tp="", sets=()):
+        def presets(g, q=None, tp="", sets=(), suspects=""):
             files, library = GROUPS[g.split("-")[0]]; nat = run / g / "g1" / "run"
-            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp, "sets": list(sets)})
+            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp, "sets": list(sets), "suspects": suspects})
             assert r.get("record"), "the batch gave no record"
             page = tmp / ("page_" + g) / "run"; page.mkdir(parents=True)
             for at, d in ((page.parent, r["group"]), (page, r["run"])):
@@ -285,6 +286,14 @@ try:
                 o = cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / name, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", *[x for s in sets for x in ("--set", s)]); assert o.returncode == 0, o.stderr[-900:]
                 presets(name, sets=sets); step_of = json.loads((tmp / ("page_" + name) / "run" / "prov.json").read_text())["activity"]["frm"]; assert ("warnings" in step_of) == (name == "hr-ion"), step_of
         step("the formulas of the signals: the page writes the same formulas and the same record as flow batch", formulas)
+        def suspects():
+            # a list with the mass of a row, and with the formulas of the signals the step reads them too
+            head, row = (run / "hr" / "g1" / "run" / "csv.csv").read_text().splitlines()[:2]; mass = float(row.split(",")[head.split(",").index("mz")]) - 1.007276
+            text = f"name,inchikey,formula,mass\nInvented S,{'S' * 14}-{'S' * 10}-N,C2H6O,{mass}\n"; at = run / "list.csv"; at.write_text(text)
+            for name, sets in (("hr-suspects", []), ("hr-both", ["frm.tol_ppm=5"])):
+                o = cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / name, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--suspects", at, *[x for s in sets for x in ("--set", s)]); assert o.returncode == 0, o.stderr[-900:]
+                presets(name, sets=sets, suspects=text); assert "Invented S" in (tmp / ("page_" + name) / "run" / "sus.json").read_text()
+        step("the suspects of the signals: the page finds the same ones and writes the same record as flow batch", suspects)
         step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
         def molecule(g, tp):
             q = opened(GROUPS["hr"][0]); tp = tp or q.evaluate(FORMULA, (run / "hr" / "g1" / "run" / "csv.csv").read_text())

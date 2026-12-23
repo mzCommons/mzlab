@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "export.table_csv",
+  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "screen.suspects", "export.table_csv",
     "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics"];
   const OUT = "mzlab/flow/";
   // the states of a job in a run that has ended: what did not run after a failure (blocked, skipped) has no report; a stopped run has no record
@@ -26,11 +26,11 @@
   const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {any} */ (b)))].map(v => v.toString(16).padStart(2, "0")).join("");
   const last = (/** @type {string} */ name) => String(name).split(".").pop() || "";
 
-  /** SHA-256 and size of an input that is no scan file (samples, parent, library): the text the session holds, or the installed library it names; null when the page does not hold it @param {any} x @param {any} f */
+  /** SHA-256 and size of an input that is no scan file (samples, parent, library): the text (or "b64:" bytes) the session holds, or the installed library it names; null when the page does not hold it @param {any} x @param {any} f */
   const heldInput = async (x, f) => {
     const t = (x.S.samplesJson || {})[f.name] ?? (F.parentText ? F.parentText(x.S, f.name) || null : null);
     if (typeof t !== "string") return null;
-    if (!t.startsWith("installed:")) { const b = enc(t); return { sha256: await hex(b), size: b.length }; }
+    if (!t.startsWith("installed:")) { const b = t.startsWith("b64:") ? F.webSuspects.bytesOf(t) : enc(t); return { sha256: await hex(b), size: b.length }; }
     if (f.sha256 && f.bytes) return { sha256: f.sha256, size: f.bytes };
     const b = new Uint8Array((await G.LIB.call("flow", { what: "bytes", id: t.slice(10) })).bytes);
     return { sha256: await hex(b), size: b.length };

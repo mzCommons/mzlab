@@ -189,7 +189,7 @@
       d.append(again);
       d.open = true;
       guide.phase("results");
-      await T.guided.results(body, { ...result, libraries: choice.request.libraries }, F, choice.plans);
+      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => l.kind !== "suspects") }, F, choice.plans);
       done = "flow.page.done";
     } finally {
       wait.remove();

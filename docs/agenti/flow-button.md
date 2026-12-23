@@ -29,6 +29,7 @@ Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-but
 
 The two rules of Align (`flow-button-rows.js`, `U.rows`) are the lines `flt.blank_ratio` and `flt.qc_cv_max` of `sets` (`flow/auto_rows.rs`): off with the reason when no group has the files, and the note of the engine beside them when one group cannot use a rule. The table of the results comes from `gap` or `tp.link`, which keep every row: the page hides the ones that `flt.json` does not list. Test: `e2e_flow_align_rows.py`.
 The tick of Identify is the line `frm.tol_ppm` (the step `formula.ms1` of `hrms` and `dia`, off at unit resolution). An open row reads its formulas from `frm.json` by row ID; they are never a name or a level. Off removes every `frm.` line. Test: `e2e_flow_formulas.py`.
+The suspect lists (`flow-button-suspects.js`, `U.suspects`) go in the request as libraries with `kind` `suspects`; the match of the MS2 spectra never sees them. The rows of `sus.json` have a tab, a line under the name and a list in the open row; the signal keeps its name. Test: `e2e_flow_suspects.py`.
 
 **A saved plan** (`#flow-open` with a `.json`): `tpmine-loader.js` puts the file in `QTOOLS.guidedPlan` and sends `flowplan`; `planFile` of the link takes it, also when it was opened before its files. A group that reads one of its files gets the difference as `--set` lines, or runs it as its own plan. For other files `borrow` takes only the parameters of the steps with the same id and version, never the polarity, and the page names the steps left out.
 

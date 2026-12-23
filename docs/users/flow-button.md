@@ -13,6 +13,7 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    **Download libraries…** opens the Libraries window, which shows the size of each download. A new library appears in the list when it is ready.
    To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
    With accurate-mass files you can also check **List the formulas that fit each signal** and write how far, in ppm, a formula can be from the measured mass. After the run, open a row to read its possible formulas: the best five, each with its mass error and its share of the score. Several formulas often fit one mass, so a formula from this list never becomes the name of the signal.
+   **Suspect lists** takes your own lists of compounds, as CSV or `.mzsus`. Flow looks for them by mass. After the run the tab **Suspects** has the signals that fit; open one to read which suspects have its mass.
    To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
    Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
 5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.

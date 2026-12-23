@@ -259,8 +259,8 @@
   }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
    * @param {any} find the search by mass in the table @param {(cell: HTMLElement, row: any, rivals: any[], cells: any[]) => void} evidence draws the signal and the spectrum of an open row, and its area in each file
-   * @param {string} samples the text of samples/1 */
-  function table(host, doc, annot, digits, other, find, evidence, samples) {
+   * @param {string} samples the text of samples/1 @param {Map<string, any[]>} suspects of each row */
+  function table(host, doc, annot, digits, other, find, evidence, samples, suspects) {
     const byId = matches(doc, annot);
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
@@ -312,6 +312,7 @@
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
           if (role(r)) name.append(node("small", role(r)));
           if (line) name.append(line);
+          if (suspects.has(String(r.id))) name.append(U.suspects.line(suspects.get(String(r.id))));
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
@@ -338,6 +339,7 @@
     tab(I18N.t("flow.start.named"), U.steps.named);
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
+    if (suspects.size) tab(I18N.t("flow.suspects.tab"), r => suspects.has(String(r.id)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
     start();
@@ -399,7 +401,7 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
@@ -410,6 +412,7 @@
       }
       const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
       cell.append(place);
+      U.suspects.detail(cell, suspects.get(String(r.id)));
       U.rows.fits(cell, formulas.get(String(r.id)));
       measured(cell, r, doc.files, order, cells);
       await G.TPLAZY.load("flow-button-traces.js");
@@ -420,7 +423,7 @@
       doc.returned = other.size;
       box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
       const rows = best.order ? best.order.map((/** @type {number} */ at) => doc.rows[at]) : doc.rows;
-      table(box, { ...doc, rows: all ? rows : rows.filter((/** @type {any} */ r) => kept.has(r.id)) }, annot, unit ? 1 : 4, other, find, evidence, samples);
+      table(box, { ...doc, rows: all ? rows : rows.filter((/** @type {any} */ r) => kept.has(r.id)) }, annot, unit ? 1 : 4, other, find, evidence, samples, suspects);
     };
     /** @param {string | null} text */
     async function keep(text) {

@@ -100,14 +100,14 @@
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign }) {
+  function keep(q, { preset, list, settings, sets, libs, suspects, installed, molecule, dialog, link, sign }) {
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, off: list.off(), settings: settings.value, sets: [...sets],
-      libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
+      libs: [...libs.files], suspects: suspects.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, list, settings, sets, libs, installed, molecule, dialog, sign }) {
+  function recall(q, { preset, list, settings, sets, libs, suspects, installed, molecule, dialog, sign }) {
     if (last?.files !== same(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
@@ -117,6 +117,7 @@
     const files = new DataTransfer();
     for (const f of last.libs) files.items.add(f);
     libs.files = files.files;
+    suspects.restore(last.suspects);
     installed.restore(last.installed);
     molecule.restore(last.molecule);
     choices.set(dialog, new Set(last.reports));
@@ -150,6 +151,7 @@
         link.clear();
         sets.clear();
         settings.value = libs.value = sign.choice.value = "";
+        suspects.reset();
         installed.reset();
         molecule.reset();
         preset.value = "auto";
@@ -162,8 +164,8 @@
         update();
       });
       const installed = U.libraries(() => update());
-      const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update());
-      view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, formulas.box);
+      const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets);
+      view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, formulas.box, suspects.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       const notice = node("div");
@@ -171,7 +173,7 @@
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true });
-      const form = { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign };
+      const form = { preset, list, settings, sets, libs, suspects, installed, molecule, dialog, link, sign };
       recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
@@ -181,8 +183,9 @@
         status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
         try {
           const files = sign.given(q.files.filter(list.on));
+          const lists = await suspects.ask();
           const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
-          const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length)];
+          const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length), ...lists];
           const tp = await molecule.ask();
           const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}), plans: link.plans() };
           if (turn !== revision || !dialog.open) return;
@@ -195,11 +198,11 @@
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
-          for (const part of [list, rules, formulas]) part.show(preview.doc);
+          for (const part of [list, rules, formulas, suspects]) part.show(preview.doc);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
-          U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
+          U.steps.plan(view, preview, plans, sets, libraries.length - lists.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
