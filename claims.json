@@ -30,6 +30,17 @@
     ],
     "seen": 1798054588
   },
+  "FLOW-BUTTON-APP-MOCK": {
+    "branch": "claude/flow-button-app-table",
+    "created": 1798055931,
+    "expires": 1798066731,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1798055931
+  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
