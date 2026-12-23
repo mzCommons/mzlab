@@ -426,11 +426,7 @@ fn xic_wrap(
     pol: Option<i8>,
     smooth: Option<usize>,
 ) -> Answer {
-    let used = s
-        .routes
-        .idx
-        .section_of(level, pol)
-        .map_or(0, |si| s.routes.idx.sections[si].n_scans);
+    let used = s.routes.idx.trace_scans(level, pol);
     let ev = format!(
         "\"route\":\"/api/xic\",\"mz\":{},\"tolerance_da\":{},\"ms_level\":{level},\"polarity\":{},\"scans_in_section\":{used}",
         extract::jnum(mz),

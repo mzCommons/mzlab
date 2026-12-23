@@ -175,3 +175,17 @@ def test_a_library_that_cannot_be_written_leaves_the_one_of_before():
         write, replace = r["full"]
         assert write == ["QuotaExceededError", "old!", ["tmp"]], (move, r)
         assert replace == ([None, "new file", []] if move == "works" else ["QuotaExceededError", "old!", ["tmp"]]), (move, r)
+
+
+def test_a_stream_that_finds_no_room_leaves_no_empty_file():
+    """A stream (createWritable) makes the file first and swaps it in on close: a failed close removes only a file that was not there."""
+    stream = """
+const plain = root.getFileHandle; let aborted = 0;
+root.getFileHandle = async (n, o) => { const h = await plain(n, o); return { ...h, async createWritable() { let d = null; return { async write(x) { d = new Uint8Array(typeof x === "string" ? new TextEncoder().encode(x) : await x.arrayBuffer()); },
+  async close() { if (d.length > room) throw Object.assign(new Error("full"), { name: "QuotaExceededError" }); files.set(n, d); }, async abort() { aborted++; } }; } }; };
+const bare = async f => { files.clear(); put("tmp", "new file"); room = 0; const e = await f().then(() => null, e => e.name); return [e, [...files.keys()]]; };
+return { full: await both(0), write: await bare(() => dir.write("lib.mzlib", "new file")), replace: await bare(() => dir.replace("tmp", "lib.mzlib")), whole: await both(Infinity), aborted };"""
+    r = run("const MOVE = 'none';" + HANDLES + stream)
+    full = ["QuotaExceededError", "old!", ["tmp"]]
+    assert r == {"full": [full, full], "write": ["QuotaExceededError", ["tmp"]], "replace": ["QuotaExceededError", ["tmp"]],
+                 "whole": [[None, "new file", ["tmp"]], [None, "new file", []]], "aborted": 4}, r

@@ -120,7 +120,11 @@ pub(crate) type Memo = Vec<(usize, Option<Arc<Vec<Turn>>>)>;
 impl<R: ReadAt> Routes<R> {
     /// The turns of the scans of `level` (`None`: they do not take turns), worked out once per section.
     pub fn turns(&mut self, level: u8) -> Result<Option<Arc<Vec<Turn>>>> {
-        let Some(si) = self.idx.section_of(level, self.pol).filter(|_| level == 1) else {
+        let Some(si) = self
+            .idx
+            .trace_section(level, self.pol)
+            .filter(|_| level == 1)
+        else {
             return Ok(None);
         };
         if let Some(m) = self.turned.iter().find(|m| m.0 == si) {
@@ -155,7 +159,7 @@ impl<R: ReadAt> Routes<R> {
         let Some(t) = self.turns(level)? else {
             return Ok(None);
         };
-        let (_, y) = self.xic_whole(mz, tol, level)?;
+        let (_, y) = self.xic_own(mz, tol, level)?;
         Ok(Some(match choose(&t, &y) {
             Turn::Sim => "sim",
             _ => "full",
