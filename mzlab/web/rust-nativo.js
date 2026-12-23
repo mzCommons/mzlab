@@ -18,7 +18,7 @@ const TICK = 200;                                         // ms between two prog
 const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the phase numbers of build_mzidx_native -> the phases of W (nativo-fasi.js), in the order they run
 const SHOWN = { sha: "read", open: "open", scans: "scans", chrom: "chrom" };  // the name of the phase the page shows
 
-/** @typedef {{ name: string, store: string, size: number, mtime?: number, sha256?: string, sha1?: string, probe?: string }} StubMember (`mtime`: lastModified of the file given; the fingerprints taken during the copy; a stub without them gets them from the engine as before) */
+/** @typedef {{ name: string, store: string, size: number, mtime?: number, sha256?: string, sha1?: string, probe?: string, gz?: { name: string, size: number, mtime: number } }} StubMember (`gz`: the .gz the user gave, inflated into the store; `mtime`: lastModified of the file given; the fingerprints taken during the copy; a stub without them gets them from the engine as before) */
 /** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean, mod?: string, rt?: ArrayLike<number> }} Stub (`mod`: the readers module the engine reads the dataset through, a SCIEX variant) */
 
 /** the stub in a File of the archive, or null when it is an ordinary file (an mzML, a member) */
@@ -26,6 +26,9 @@ export async function readStub(/** @type {Blob} */ f) {
   if (!f || f.size > 65536 || f.size < 20) return null;
   try { const j = JSON.parse(await f.text()); return j && j.mzlab === MAGIC ? /** @type {Stub} */ (j) : null; } catch (_) { return null; }
 }
+
+/** the file or folder the user opened: the first member, or the folder its name starts with («Example.D/AcqData/...»); the sample is listed under an mzML name */
+export const sourceOf = (/** @type {Stub} */ st) => String(st.members[0]?.gz?.name || st.members[0]?.name || "").split("/")[0];
 
 /** `[sha256, sha1, probe]` of each member, flat, when the stub has them all (taken during the copy); undefined otherwise */
 export function prints(/** @type {StubMember[]} */ members) {
@@ -268,7 +271,7 @@ async function lateJobDi(/** @type {Map<string, Promise<string[] | null>>} */ ha
 /** @param {{ ARCH: any, readerFor: (b: Blob) => (o: number, n: number) => Uint8Array, fileOf: (n: string) => Promise<File>, jerr: (k: string) => never, native_samples: Function, sample_ranges: Function, native_to_mzml: Function, native_srm: Function, native_external: Function, parent_ms2_native?: Function, impronte?: { start: (size: number) => import("./impronta.js").Presa, free?: (size: number, source: Blob) => import("./impronta.js").Libera | null, file?: (file: Blob, onRead?: (n: number) => void) => { sha1: Promise<string | null>, all: Promise<string[] | null> } | null } }} h */
 /** which of `names` are samples of the same files as `members` ([{ name, size, mtime }]: same names, sizes and lastModified, and in OPFS or read in place in this tab, `posto`): the same pair given again */
 async function sameDi(/** @type {(n: string) => Promise<Stub | null>} */ stubOf, /** @type {any} */ ARCH, /** @type {{ name: string, size: number, mtime: number }[]} */ members, /** @type {string[]} */ names, /** @type {Map<string, Blob>} */ posto) {
-  const key = (/** @type {{ name: string, size: number, mtime?: number }[]} */ ms) => JSON.stringify(ms.map(m => [m.name, m.size, m.mtime || 0]).sort());
+  const key = (/** @type {{ name: string, size: number, mtime?: number, gz?: { name: string, size: number, mtime: number } }[]} */ ms) => JSON.stringify(ms.map(x => x.gz || x).map(m => [m.name, m.size, m.mtime || 0]).sort());
   const want = key(members), out = [];
   for (const n of names) {
     const st = await stubOf(n).catch(() => null);
@@ -326,14 +329,24 @@ async function sweepDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promis
 /** runs fn while holding the dataset's shared Web Lock (directly where the browser has none) */
 export const held = (/** @type {string} */ key, /** @type {() => Promise<any>} */ fn) => { const L = locks(); return L ? L.request(LOCK + key, { mode: "shared" }, fn) : fn(); };
 
-/** The writer of «Download .mzML» for a stub: a .wiff sample is written by the `sciex-cold` module (the `sciex` reader with the text of the method document) with the options of `mzlab-cli file convert` (no optical matrix), the engine alone
+/** The writer of «Download .mzML» for a stub: a .wiff sample is written by the `sciex-cold` module (the `sciex` reader with the text of the method document) with the options of `mzlab-cli file convert`, a Thermo `.raw` by `thermo-cold` when the UV spectra or the detector delay are asked for (the engine writes neither); the engine alone
  * leaves out what `estesi` writes (SRM dwell and energy, the isolated m/z and window of a SWATH or MRM-HR scan, TIC and BPC of a Full Scan); the other samples by the engine. Rejects with `err.file.moduleLoad`. */
-async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_to_mzml, delay = "") {      // delay: the `--dad-delay` of «Download .mzML», carried by the `sciex` module only (the engine's writer has none: the page notes it was not applied)
-  if (!st.members.some(x => /\.wiff$/i.test(x.name)))
+async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_to_mzml, delay = "", dad = false) {      // delay, dad: `--dad-delay` and `conv.dad` of «Download .mzML», which the engine's writer does not have (the page notes a delay not applied)
+  const wiff = st.members.some(x => /\.wiff$/i.test(x.name)), raw = st.members.length === 1 && /\.raw$/i.test(st.members[0].name) && (dad || !!delay);
+  if (!wiff && !raw)
     return (/** @type {any[]} */ ...a) => native_to_mzml(a[0], a[1], a[2], a[3], st.centroid, a[4], a[5], a[6]);
-  const w = await loadModulo("sciex-cold").catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: "sciex", detail: String(e && e.message || e) } }); });
-  const write = trapGuard("sciex-cold", w.to_mzml_with);     // a trapped module is not used for the next sample
-  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], false, a[4], delay, a[5], a[6], !!st.centroid);
+  const fam = wiff ? "sciex" : "thermo", w = await loadModulo(fam + "-cold").catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: fam, detail: String(e && e.message || e) } }); });
+  const write = trapGuard(fam + "-cold", w.to_mzml_with);     // a trapped module is not used for the next sample
+  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], dad, a[4], delay, a[5], a[6], !!st.centroid);
+}
+
+/** @typedef {(m: { blob: Blob, name: string, id: any }, dest: string, tell: (frac: number) => void) => Promise<File>} Gunzip `gunzipTo` of rust-carica.js */
+const isGz = (/** @type {any} */ nat) => nat.members.some((/** @type {any} */ x) => x.gz);
+/** the upload `m` of a .mzXML.gz with its member inflated into its store: from here on it is the plain mzXML, already copied; the .gz stays in the stub (the same file given again, the name to show) */
+async function inflated(/** @type {any} */ m, /** @type {(frac: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo) {
+  if (!gunzipTo) throw JSON.stringify({ error_key: "err.file.gzStream", params: {} });
+  const [x] = m.nat.members, blob = await gunzipTo({ blob: x.blob, name: m.name, id: m.id }, storeOf(m.nat, x), tell);
+  return { ...m, nat: { ...m.nat, members: [{ name: x.name, blob, gz: { name: x.blob.name, size: x.blob.size, mtime: x.blob.lastModified || 0 } }] } };
 }
 
 const quotaErr = (/** @type {any} */ e) => /quota/i.test(typeof e === "string" ? e : String(e && (e.name || e.message)));
@@ -375,13 +388,14 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
   /** the members of an upload copied to OPFS (once per store name), then the stub, under the dataset lock (`put`: another tab's boot leaves them alone); `tell(frac)` 0..1 of the copy */
   async function putHeld(/** @type {any} */ m, /** @type {(f: number) => void} */ tell) {
     const nat = m.nat, total = nat.members.reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.blob.size, 0), work = nat.members.reduce((/** @type {number} */ a, /** @type {any} */ x) => a + workOf(nat, x), 0);
-    const can = nat.members.every((/** @type {any} */ x) => x.blob instanceof File), quota = (/** @type {any} */ e) => { if (!(can && quotaErr(e))) throw e; }; let sul = false; try { await ensureRoom(await missing(ARCH, writing, nat, isReady), m.name); } catch (e) { quota(e); sul = true; }      // room for the members still to write (and their index), held for this sample until lr_index ends; with none (refused before, or by the browser halfway) the members left, if all are the user's Files, are read in place (`posto`)
+    const can = nat.members.every((/** @type {any} */ x) => x.blob instanceof File), quota = (/** @type {any} */ e) => { if (!(can && quotaErr(e))) throw e; }; let sul = false; try { if (!isGz(nat)) await ensureRoom(await missing(ARCH, writing, nat, isReady), m.name); } catch (e) { quota(e); sul = true; }      // room for the members still to write (and their index), held for this sample until lr_index ends; with none (refused before, or by the browser halfway) the members left, if all are the user's Files, are read in place (`posto`)
     let done = 0, last = 0;
     const bump = (/** @type {number} */ n) => { done += n; const t = performance.now(); if (t - last > TICK || done >= work) { last = t; tell(work ? Math.min(1, done / work) : 1); } };
     /** @type {StubMember[]} */ const members = [];
     for (const x of nat.members) {
       const store = storeOf(nat, x);
       const member = /** @type {StubMember} */ ({ name: x.name, store, size: x.blob.size, mtime: /** @type {any} */ (x.blob).lastModified || 0 });
+      if (x.gz) member.gz = x.gz;
       members.push(member);
       if (!sul) try { await copyMember({ ARCH, impronte, writing, taken, hashing, known: (store, size, mtime) => known(ARCH, stubOf, store, size, mtime), ready: isReady, counts }, x.blob, store, bump, partOf(nat, x)); } catch (e) { quota(e); sul = true; } if (sul && !(await ARCH.get("files", store))) { posto.set(store, x.blob); await inPlace(impronte, taken, hashing, store, x.blob, bump); }
       const o = taken.get(store);
@@ -415,7 +429,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     if (!own) jerr("err.session.fileNotFound");
     const st = m.centroid ? { ...own, centroid: true } : own, files = await memberFiles(/** @type {Stub} */ (st));
     await ext.prepara(/** @type {Stub} */ (st).members.map(x => x.name), /** @type {Stub} */ (st).members, /** @type {Stub} */ (st).mod);
-    const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "");
+    const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "", !!m.dad);
     const sink = await rawSink(m.dest, m.cap || 0);
     let written = 0, last = 0, scans = 0, scansTotal = null;
     const tick = (/** @type {boolean} */ force) => { const t = performance.now(); if (force || t - last > TICK) { last = t; post({ written, scans, scansTotal }); } };
@@ -429,5 +443,5 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
 
   const samples = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) => samplesDi(native_samples, ext, members, listing), plan = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {string} */ text) => planDi(sample_ranges, ext, members, text);
   const log = registroDi(stubOf, memberFiles, ext, jerr);
-  return { stubOf, settle, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ m, /** @type {(f: number) => void} */ tell) => { early.start(m); return held(m.nat.key, () => putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); })).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
+  return { stubOf, settle, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
 }

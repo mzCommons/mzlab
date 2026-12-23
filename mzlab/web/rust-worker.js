@@ -12,7 +12,7 @@ import { infoDi, nuovo } from "./manifesto.js";
 import { createPool, poolSize, makeGate, fitGate, builderBudget, aiutiPer } from "./idxpool.js";
 import { createBufPool } from "./bufpool.js";
 import { createLabOps } from "./rust-worker-lab.js";
-import { createNativo } from "./rust-nativo.js";
+import { createNativo, sourceOf } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
 import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
@@ -51,9 +51,25 @@ async function tilesSave(/** @type {{ slot: number, level: number, name: string 
   try {
     const bytes = engine.tiles_export(t.slot, t.level);
     if (!bytes.length) return;
-    const h = await (await tilesDir()).getFileHandle(tilesFile(t.name, t.level), { create: true }), ah = await h.createSyncAccessHandle();
-    try { ah.truncate(0); if (ah.write(bytes, { at: 0 }) < bytes.length) { ah.close(); await (await tilesDir()).removeEntry(tilesFile(t.name, t.level)); return; } ah.flush(); } finally { try { ah.close(); } catch (_) { /* closed */ } }
-  } catch (_) { /* no OPFS or no room: the pyramid is built again next time */ }
+    const dir = await tilesDir(), name = tilesFile(t.name, t.level);
+    const h = await dir.getFileHandle(name, { create: true }), ah = await h.createSyncAccessHandle();
+    let at = 0, complete = false;
+    try {
+      ah.truncate(0);
+      at = ARCH.writeFull(ah, bytes, 0);
+      ah.flush();
+      complete = at === bytes.length && ah.getSize() === bytes.length;
+    } catch (e) {
+      if (/** @type {Lanciato} */ (e).name !== "QuotaExceededError") throw e;
+    } finally {
+      try { ah.close(); } catch (_) { complete = false; }
+      if (!complete) await dir.removeEntry(name).catch(() => {});
+    }
+    if (!complete) {
+      const err = JSON.parse(await ARCH.quotaError(bytes.length, at));
+      postMessage({ op: "notice", key: err.error_key, params: err.params });
+    }
+  } catch (_) { /* no OPFS: keep the map in memory */ }
 }
 async function mapOp(/** @type {any} */ m) {                                                // the map routes of the session; maptiles loads its saved pyramid first and saves a new one after
   const tl = m.path === "/api/maptiles" ? await tilesEnsure(m.query) : null;
@@ -246,7 +262,7 @@ async function lrPut(m) {                                              // an upl
   await tilesDrop(m.name, null);
   let f;
   if (m.nat) {                                                        // a sample of a maker's file: its members go to OPFS (the progress is the copy), the file of the program is the stub
-    try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }); }      // «Cancel» of the page: the copy stops at the next piece
+    try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }, plain.gunzipTo); }      // «Cancel» of the page: the copy stops at the next piece
     catch (e) { ARCH.release(m.name); natSweep(); throw e; }      // a member copied whole before the stop (the .wiff of a pair) has no stub: the sweep takes it
     lrFile.set(m.name, f);
     await ARCH.persistOnce();
@@ -316,7 +332,6 @@ async function lrOp(m) {
       }
       return { info: JSON.stringify(out.map(({ file, ...r }) => r)), files: out.map(o => [o.name, o.file]) };
     }
-    case "lr_gunzip": { CANCELLED.delete(m.name); await ARCH.ensureRoom(await gzRoom(m.blob), m.name); return { info: "{}", files: [[m.dest, await plain.gunzipTo(m)]] }; }      // a .mzXML.gz: its mzXML into conv/ for the readers module (gz-flusso.js)
     case "lr_put": if (m.nat && nativo.ready(m.nat)) return lrPut(m); return copies.through(m.name, m.copies | 0, m.rank ?? -1, () => postMessage({ op: "progress", id: m.id, frac: 0, phase: m.nat ? "read" : "load", wait: true, copies: m.copies | 0 }), () => lrPut(m)); case "lr_warm": case "lr_warm_claim": return (await scalda())[m.op](m);      // lr_put queued behind the copies running: the row says «Queued»; one whose members the dialog copied ahead (all held) copies nothing and does not wait
     case "lr_cancel": { for (const n of m.names || []) { CANCELLED.add(n); copies.drop(n, cancelled()); idxPool().cancel(n); ARCH.release(n); } return { info: "{}" }; }      // «Cancel» of the loading: the builders of these files end now
     case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); lrPrints.delete(m.name); }
@@ -334,7 +349,7 @@ async function lrOp(m) {
     case "lr_entry": {
       const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name });
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);
-      return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true }) : info };
+      return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true, source: sourceOf(st) }) : info };
     }
     case "lr_items": { const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name }); return { info: engine.lr_items(slotOf(m.name), m.name, f.size, readerFor(f), JSON.stringify(m.sample || {})) }; }
     case "lr_isotope_fine": return { info: isotope_fine(m.query || "") };                  // an engine error is thrown as JSON with a key
@@ -464,7 +479,7 @@ async function handle(ev) {
         try { blob = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("idx")).getFileHandle(m.name + ".mzidx").then(h => h.getFile()); }
         catch (_) { throw '{"error_key":"error.noIndex","params":{}}'; }                  // no OPFS or no index yet: not a fault of the engine, the page uses the mzML
         await ARCH.lease("idx", m.name + ".mzidx");
-        const lr = lrSlot.get(m.name), reader = readerFor(blob, ["idx", m.name + ".mzidx"]); info = (lr !== undefined && lr !== m.slot && openGate.same(lr, blob) && engine.share_index(m.slot, lr, reader)) || engine.open_index(m.slot, blob.size, reader); engine.set_polarity(m.slot, m.pol | 0); tileName.set(m.slot, m.name); tilePol.set(m.slot, m.pol | 0); await nativo.attach(engine, m.name, m.slot); break;      // the same index already in the slot of the list: shared, not parsed again (one scan table per file)
+        const lr = lrSlot.get(m.name), reader = readerFor(blob, ["idx", m.name + ".mzidx"]); info = (lr !== undefined && lr !== m.slot && openGate.same(lr, blob) && engine.share_index(m.slot, lr, reader)) || engine.open_index(m.slot, blob.size, reader); engine.set_polarity(m.slot, m.pol | 0); if (m.part) engine.set_part(m.slot, m.part); tileName.set(m.slot, m.name); tilePol.set(m.slot, m.pol | 0); await nativo.attach(engine, m.name, m.slot); break;      // the same index already in the slot of the list: shared, not parsed again (one scan table per file)
       }
       case "route": info = (m.path === "/api/rawinfo" || m.path === "/api/rawxic" || m.path === "/api/xicions" || m.path === "/api/mdf" || m.path === "/api/specsum" || m.path === "/api/rawscan" || m.path === "/api/rawms2" || m.path === "/api/rawiso" || m.path === "/api/rawchecks" || m.path === "/api/rawcomp" || m.path === "/api/specpeak") ? await rawInfo(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, methodOf: n => labOp({ op: "lr_metodo", name: n }), channelOf: (s, q) => engine.route(s, "/api/channel_scans", q) }) : engine.route(m.slot, m.path, m.query || ""); break;       // "" = not answered by the index; api/rawinfo, api/rawxic, api/specsum and api/rawscan and api/specpeak: the lazy modules `raw`, `rawxic` and `rawscan`
       case "scaninfo": info = engine.scaninfo(m.slot, m.sid, m.blob.size, readerFor(m.blob)); break;     // header of one scan: the index row + a slice of the mzML

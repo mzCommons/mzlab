@@ -1,6 +1,6 @@
 """«Export for AMDIS…» of the chromatogram menu: a synthetic GC/MS .D (EI) with one integrated peak writes the MSP library of the engine (same text as `spectrum export --format amdis`); a chart without an integrated peak is grey with the reason.
 Needs the site and the .wasm, as e2e_agilent.py."""
-# covers: mzlab/web/amdis-azione.js, tools/agilent_sintetico.py
+# covers: mzlab/web/amdis-azione.js, mzlab/web/workflow.js, tools/agilent_sintetico.py
 import os, shutil, struct, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -41,6 +41,8 @@ try:
         pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
+        # the bar can ask while the file is still being read (`_pre`): the answer must come all the same once the file is open
+        pg.evaluate("window.askedEarly = 0; setInterval(() => { if (E.files[0]?._pre) { window.askedEarly++; EI_FILES.any(); } }, 5)")
         pg.set_input_files("#pickdir", str(top / "gcsynth.D"))
         pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= 1 && {CHROM} && {CHROM}._a && {CHROM}._a.sr && {CHROM}._a.sr.length && E.files.some(f => f && !f.gone)", timeout=120000)      # the chart is drawn from the engine's session before the page's file list holds the file
         ctx = f"(()=>{{const p={CHROM};return {{view:'chrom',p,k:p._a.sr[0].k,x:0}}}})()"
@@ -60,7 +62,20 @@ try:
             t = Path(d.value.path()).read_text()
             assert d.value.suggested_filename.endswith("_amdis.msp"), d.value.suggested_filename
             assert t.startswith("Name: Peak A\nRT: ") and "Num Peaks: " in t and "; " in t, t[:300]
+        def known_as_ei():
+            pg.wait_for_function("EI_FILES.any()", timeout=20000)
+            assert pg.evaluate("askedEarly") > 0, "the file was never seen while it was being read: the test does not try the case"
+        step("a file asked about while it was being read is known as EI once open", known_as_ei)
         step("one integrated peak of the EI file: the AMDIS library is downloaded", writes_the_library)
+        def msp_of_an_ei_file():
+            # the MSP of the MS/MS of a GC file: no [M+H]+ is assumed, the record says EI; another file keeps the ion of its polarity
+            text = lambda f: pg.evaluate("async f => { const get = window.dl; let t = ''; window.dl = async (_, parts) => { for await (const x of parts) t += x; };"
+                                         " try { await WORKFLOW.exportQueriesMsp([{ key: 0, rt: 5, prec: 120.1, peaks: [[91, 999]] }], f === 'ei' ? E.files.find(x => /gcsynth/.test(x.file)) : { file: f }); for (let i = 0; i < 100 && !t; i++) await new Promise(r => setTimeout(r, 50)); }"
+                                         " finally { window.dl = get; } return t; }", f)
+            ei, other = text("ei"), text("lc.mzML")
+            assert "IONIZATION: EI" in ei and "PRECURSORMZ: 120.1" in ei and "PRECURSORTYPE" not in ei, ei
+            assert "PRECURSORTYPE: [M+H]+" in other and "IONIZATION" not in other, other
+        step("the MSP of an EI file: no assumed ion", msp_of_an_ei_file)
         def follows_the_name():
             # an LC file opened after the EI one takes its place once that one is removed and its storage freed
             synth.write_full(D / "lc_after.mzML", 5)

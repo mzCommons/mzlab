@@ -17,7 +17,7 @@
   /** the plans of a request, made by the compiler of the page; the caller frees it @param {any} q */
   const make = async q => {
     const { lists } = await G.QTOOLS.flowBoot(G.QTOOLS.ctx), steps = JSON.stringify(F.registry(lists).steps);
-    return F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
+    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
   };
 
   /** the estimate before Start: the budget is the one of the engine; how much each detection needs is known to the engine only @param {any} q */
@@ -73,10 +73,11 @@
     const seen = { n: 0 };
     let timer = 0, over = false;
     try {
-      const b = await make(q), ids = Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k)).id);
+      const b = await make(q), made = Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k))), ids = made.map(g => g.id);
+      const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
       b.free();
       const follow = async () => { await tell(o, seen, ids).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
-      const job = call("start", { files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, text: l.text })) });
+      const job = call("start", { files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text })) });
       timer = window.setTimeout(follow, 300);
       if (cancelled) call("cancel");
       const { text, value: doc } = await job.finally(() => { over = true; clearTimeout(timer); });
@@ -89,6 +90,24 @@
 
   const cancel = () => { cancelled = true; if (running) call("cancel").catch(() => { /* nothing runs any more */ }); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
+  const keep = async (/** @type {string} */ path, /** @type {string | null} */ text) => { await call("keep", { path, text }); };
 
-  F.batch = { ...web, preflight, start, retry, cancel, running: () => running, read };
+  /** as `tables` of the site, with the engine of the app: it is given a table once, by its SHA-256, and opens the indexes by the name of the file */
+  const tables = async () => {
+    const mod = await import(/* webpackIgnore: true */ new URL("mzfinder/feat-desktop-pool.js", G.QTOOLS.ctx.base).href), engine = mod.createDesktopPool();
+    const held = async (/** @type {any} */ a) => {
+      if (!JSON.parse(await engine.table("hold", { sha256: a.sha })).held) await engine.table("hold", { sha256: a.sha, base64: G.PIPEQC.base64Of(a.table) });
+      return a;
+    };
+    return {
+      files: (await engine.listIdx()).map((/** @type {string} */ name) => ({ name, path: name })),
+      pool: {
+        rowTraces: async (/** @type {any} */ a) => engine.rowTraces(await held(a)),
+        ms2File: async (/** @type {any} */ a) => engine.ms2File(await held(a)),
+        tableFile: async (/** @type {any} */ a) => { await held(a); return G.PIPEX.blobOf(await mod.tableFile({ samples: a.samples, spec: "", sha256: a.sha, polarity: a.pol, export_kind: a.kind })); },
+      },
+    };
+  };
+
+  F.batch = { ...web, preflight, start, retry, cancel, running: () => running, read, keep, tables };
 })();

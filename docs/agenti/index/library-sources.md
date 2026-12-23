@@ -1,1 +1,1 @@
-| library sources: records left out, completed MassBank records (default packages), loss per stage, search comparison of two builds | `docs/agenti/library-sources.md` |
+| library sources: records left out, completed or withdrawn, loss per stage, round trip of a package, comparison of two builds, expanded packages on the four routes, other free collections (GNPS, MultiMS2, MS-DIAL), keys from the SMILES | `docs/agenti/library-sources.md` |

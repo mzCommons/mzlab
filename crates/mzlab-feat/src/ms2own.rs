@@ -13,6 +13,53 @@ const HALF_WINDOW: f64 = 0.6;
 /// The row and the isolated ion are the same within this share of the m/z: the instrument picks the ion in one survey scan, and on a TOF one scan is up to
 /// 6 ppm off the mean m/z of the peak.
 const SAME: f64 = 1e-5;
+/// The same on a time-of-flight file, Da: the instrument writes the ion it picked before the last calibration, so all its picks lie to one side of the peaks.
+pub(crate) const TOF_PICK: f64 = 0.02;
+
+/// Whether the survey scans come from a time-of-flight analyzer: the file says so, or it is of high resolution and names none (`HRMS`).
+pub(crate) fn time_of_flight<R: ReadAt>(index: &Index<R>) -> bool {
+    let (mut tof, mut all) = (0usize, 0usize);
+    for s in index.scans.iter().filter(|s| s.level == 1 && !s.is_lock()) {
+        all += 1;
+        tof += usize::from(matches!(s.an.as_deref(), Some("TOFMS" | "HRMS")));
+    }
+    tof * 2 > all
+}
+
+/// Two rows of one ion (isomers) differ by the noise of their m/z only, under this share of it.
+pub(crate) const ONE_ION: f64 = 3e-6;
+
+/// A row an MS2 scan can belong to: its number, its m/z, whether its peak holds the scan and how far its apex is, min.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Near {
+    pub row: usize,
+    pub mz: f64,
+    pub holds: bool,
+    pub d_rt: f64,
+}
+
+/// The row of a scan of `prec` among those within `window` Da of it. A peak that holds the scan comes first, then the closest m/z. The rows of that same ion
+/// are isomers: which of them has the closer m/z is noise, so the nearest apex wins, then the closer m/z, then the first row.
+pub(crate) fn row_of_scan(prec: f64, window: f64, near: &[Near]) -> Option<usize> {
+    let held = near.iter().any(|n| n.holds);
+    let fit = || near.iter().filter(move |n| n.holds || !held);
+    let off = |n: &Near| (n.mz - prec).abs();
+    let first = fit().min_by(|a, b| off(a).total_cmp(&off(b)).then(a.row.cmp(&b.row)))?;
+    // at unit resolution the m/z of a row is known to a tenth
+    let noise = if window >= 0.1 {
+        window / 5.0
+    } else {
+        ONE_ION * prec
+    };
+    fit()
+        .filter(|n| (n.mz - first.mz).abs() <= noise)
+        .min_by(|a, b| {
+            (a.d_rt.total_cmp(&b.d_rt))
+                .then(off(a).total_cmp(&off(b)))
+                .then(a.row.cmp(&b.row))
+        })
+        .map(|n| n.row)
+}
 
 /// A row as the choice of its scans needs it: m/z, charge (0 = not known), polarity and the edges of the peak, min.
 #[derive(Clone, Copy, Debug)]
@@ -51,6 +98,8 @@ impl Found {
 #[derive(Clone, Copy, PartialEq)]
 enum Link {
     Same,
+    /// The ion as a time-of-flight instrument picks it (`TOF_PICK`).
+    Close,
     Isotope,
     Other,
 }
@@ -73,6 +122,7 @@ pub(crate) struct Ms2Scans {
     pub by_rt: Vec<u32>,
     /// `false`: unit resolution, or DIA windows, which hold many ions and pick none.
     picks: bool,
+    tof: bool,
 }
 
 impl Ms2Scans {
@@ -92,6 +142,7 @@ impl Ms2Scans {
         Ms2Scans {
             by_rt,
             picks: index.hr1() && !dia,
+            tof: time_of_flight(index),
         }
     }
 
@@ -105,6 +156,8 @@ impl Ms2Scans {
         let z = i64::from(ion.charge).abs().max(1);
         if (p - ion.mz).abs() <= (SAME * p).max(typed_half(s, p)) {
             Link::Same
+        } else if self.tof && (p - ion.mz).abs() <= TOF_PICK {
+            Link::Close
         } else if is_isotope(ion.mz, p, Some(z)) {
             Link::Isotope
         } else {
@@ -134,7 +187,7 @@ impl Ms2Scans {
             .map(|g| (g, self.link(scan(g), ion)))
             .collect();
         let of = |l: Link| -> Vec<u32> { held.iter().filter(|h| h.1 == l).map(|h| h.0).collect() };
-        for l in [Link::Same, Link::Isotope] {
+        for l in [Link::Same, Link::Close, Link::Isotope] {
             let scans = of(l);
             if !scans.is_empty() {
                 return Found { scans, own: true };

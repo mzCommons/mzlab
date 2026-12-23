@@ -106,6 +106,7 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
                 let name = e.name().into_inner();
                 if name == "fileChecksum" {
                     w.idx.computed = Some(xml.get_ref().hex());
+                    w.idx.computed_pwiz = Some(xml.get_ref().hex_before_last());
                 }
                 w.start(name, &Attrs::of(e), pos);
                 if matches!(ev, Event::Empty(_)) {
@@ -113,7 +114,14 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
                 }
             }
             Event::End(ref e) => w.end(e.name().into_inner()),
-            Event::Text(ref t) if w.cap => w.text.push_str(&t.xml10_content()),
+            Event::Text(ref t) => {
+                if w.idx.list_at.is_none() && t.xml10_content().chars().all(char::is_whitespace) {
+                    w.idx.list_ws_at = Some(pos); // an `indexListOffset` may point at the start of that line
+                }
+                if w.cap {
+                    w.text.push_str(&t.xml10_content());
+                }
+            }
             _ => {}
         }
         buf.clear();

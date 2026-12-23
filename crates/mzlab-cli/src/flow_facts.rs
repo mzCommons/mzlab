@@ -21,7 +21,7 @@ fn info(path: &Path, ids: &[u32]) -> Result<Vec<u8>, Outcome> {
         let list: Vec<String> = ids.iter().map(u32::to_string).collect();
         args.extend(["--sample".to_string(), list.join(",")]);
     }
-    let o = crate::file_info_cmd::run(args);
+    let o = crate::idx_cache::joining(|| crate::file_info_cmd::run(args));
     if o.code == 0 {
         Ok(o.stdout)
     } else {
@@ -128,6 +128,23 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
     match first {
         Some(o) if facts.is_empty() => Err(o),
         _ => Ok((facts, out)),
+    }
+}
+
+/// The word of `--polarity`.
+pub(crate) fn polarity_word(word: &str) -> Result<i8, String> {
+    match word {
+        "pos" => Ok(1),
+        "neg" => Ok(-1),
+        _ => Err(format!("--polarity {word}: pos or neg")),
+    }
+}
+
+/// Gives the answer of `--polarity` to the files that declare none.
+pub(crate) fn answer(facts: &mut [(PathBuf, Facts)], polarity: Option<i8>) {
+    let Some(p) = polarity else { return };
+    for (_, f) in facts {
+        f.answer_polarity(p);
     }
 }
 

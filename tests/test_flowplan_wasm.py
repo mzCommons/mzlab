@@ -69,6 +69,27 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     assert want.startswith('{"schema":"flowauto/1"')
 
 
+def switching(tmp_path, name, every):
+    """The example `name` with one spectrum in `every` said to be negative."""
+    head, *spectra = (EX / name).read_text(encoding="utf-8").split("<spectrum ")
+    neg = lambda s: s.replace("MS:1000130", "MS:1000129").replace("positive scan", "negative scan")  # noqa: E731
+    out = tmp_path / name
+    out.write_text("<spectrum ".join([head, *(neg(s) if k % every == 1 else s for k, s in enumerate(spectra))]), encoding="utf-8")
+    return str(out)
+
+
+@pytest.mark.parametrize("every,groups", [(2, 2), (40, 1)])
+def test_a_file_of_both_polarities_has_a_group_for_each(pkg, tmp_path, every, groups):
+    names = [switching(tmp_path, n, every) for n in FULL]
+    want = cli("flow", "auto", "--json", "--dry-run", *names, runner=lenient).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json")}), encoding="utf-8")
+    assert run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout == want
+    made = json.loads(want)["groups"]
+    assert [g["polarity"] for g in made] == [1, -1][:groups]
+    assert all(any("both polarities" in n for n in g["notes"]) for g in made)
+
+
 def candidates_of(query):
     """The records the page passes with a name: the hits of `mol find` that match it exactly and are not the formula typed (what `flow auto --tp` keeps)."""
     hits = json.loads(cli("mol", "find", query, "--set", "limit=50", "--json").stdout)["hits"]
@@ -127,6 +148,29 @@ def test_a_finished_batch_has_the_bytes_of_the_cli(pkg, tmp_path):
     # the alignment of the CLI is what the page reports of its own run (tests_e2e/e2e_flow_web_batch.py runs it)
     got = batch(pkg, tmp_path, FULL, passes=[{"errors": [], "undone": [], "stopped": False, "align": group["preflight"]["align"]}], written=written)
     assert got == want
+
+
+def test_a_plan_of_the_user_has_the_bytes_of_the_cli(pkg, tmp_path):
+    """`--plan`: the automatic plan with another value, a table before the gaps are filled and another role in its sample list, then a file of another group."""
+    names = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
+    cli("flow", "auto", *[str(EX / n) for n in names], "--out", str(tmp_path / "auto"))
+    home = tmp_path / "auto" / "g1"
+    plan, samples = home / "mzflow.json", home / "samples.json"
+    doc = json.loads(plan.read_text(encoding="utf-8"))
+    next(s for s in doc["steps"] if s["id"] == "det").setdefault("params", {})["min_height"] = 12345
+    doc["steps"].append({"id": "early", "step": "export.table_csv@1", "in": {"table": "ali.table", "samples": "file:samples.json"}})
+    plan.write_text(json.dumps(doc), encoding="utf-8")
+    text = json.loads(samples.read_text(encoding="utf-8"))
+    text["samples"][1]["kind"] = "qc"
+    samples.write_text(json.dumps(text), encoding="utf-8")
+    own = [{"k": 0, "plan": str(plan), "samples": str(samples)}]
+    want = cli_batch(names, "--dry-run", "--plan", f"g1={plan}")
+    assert batch(pkg, tmp_path, names, passes=None, own=own) == want
+    (group,) = json.loads(want)["groups"]
+    assert group["own_plan"] is True and [f["role"] for f in group["files"]][1] == "qc" and group["state"] == "planned", group
+    more = json.loads(cli_batch([*names, "GC-EI.mzML"], "--dry-run", "--plan", f"g2={plan}"))
+    # the GC-MS file runs too (positive, deduced from electron ionization): a group of its own, before this one
+    assert [(g["group"], g["preset"], g.get("own_plan")) for g in more["groups"]] == [("g1", "q1", None), ("g2", "hrms", True)]
 
 
 def test_a_lost_file_runs_the_others_again_and_a_step_left_to_a_computer_keeps_the_table(pkg, tmp_path):

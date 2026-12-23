@@ -19,7 +19,8 @@ pub struct Losses {
     pub traces: usize,
     /// Spectra of an mzML with an array read at the width its bytes prove, not the one its label says (`warn.file.arrayWidth`); the read is complete.
     pub rewidth: usize,
-    /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`).
+    /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`), or MRM
+    /// traces of a `.wiff` with no masses (`with_unnamed`).
     pub headers: usize,
     /// Members of an archive or a folder (mzPeak) that are missing or whose bytes do not match their checksum: what was read may lack data or hold wrong values.
     pub members: usize,
@@ -95,6 +96,18 @@ impl Losses {
             ..self
         }
     }
+    /// The same read with `n` MRM traces whose masses the method does not say (`WIFF_NO_MASSES`): their points are right, so they count as `headers`.
+    pub fn with_unnamed(self, n: usize) -> Losses {
+        Losses {
+            headers: n,
+            cause: if n > 0 && self.cause.is_empty() {
+                WIFF_NO_MASSES
+            } else {
+                self.cause
+            },
+            ..self
+        }
+    }
     /// The same read of a Thermo `.raw`, `rebuilt` when its run header was made again from the scan index: every scan then counts as one with a damaged
     /// header, and the cause is `HEADER_REBUILT` when no item is missing.
     pub fn with_rebuilt_header(self, rebuilt: bool) -> Losses {
@@ -131,10 +144,12 @@ impl Losses {
             ..self
         }
     }
-    /// The number the page shows with the cause: the items missing, or the detectors when only they are.
+    /// The number the page shows with the cause: the items missing, or the detectors or the MRM traces with no masses when only they are.
     pub fn shown(&self) -> usize {
         if self.cause == DETECTOR_LOST {
             self.detectors
+        } else if self.cause == WIFF_NO_MASSES {
+            self.headers
         } else {
             self.lost()
         }
@@ -208,6 +223,15 @@ impl Losses {
             "spectra"
         }
     }
+    /// What `headers` counts and how many, in a line of text (`unit`: the word after the number of scans). The scans of a `.wiff` have no such header: there it is always the MRM traces with no masses.
+    pub fn headers_text(&self, unit: &str) -> String {
+        let wiff = [WIFF_NO_MASSES, WIFF_DIRECTORY, DAMAGED].contains(&self.cause);
+        if wiff || self.unit == STREAMS {
+            format!("transitions without masses: {}", self.headers)
+        } else {
+            format!("damaged headers: {}{unit}", self.headers)
+        }
+    }
     pub fn partial(&self) -> bool {
         self.read < self.declared
             || self.traces > 0
@@ -233,6 +257,10 @@ impl Losses {
     pub fn report(&self, file: &std::path::Path) -> Option<String> {
         let end = if self.cause == TRUNCATED {
             ", the file ends before the rest"
+        } else if self.cause == AGILENT_NO_PEAKS {
+            ", AcqData/MSPeak.bin is missing or empty"
+        } else if self.cause == AGILENT_NO_PROFILE {
+            ", AcqData/MSProfile.bin is missing or empty"
         } else {
             ""
         };
@@ -244,7 +272,7 @@ impl Losses {
         let heads = if self.cause == BRUKER_RECALIBRATION {
             ", m/z of the acquisition calibration".to_string()
         } else if self.headers > 0 {
-            format!(", damaged headers: {}", self.headers)
+            format!(", {}", self.headers_text(""))
         } else {
             String::new()
         };
@@ -325,6 +353,12 @@ pub const TRUNCATED: &str = "warn.file.truncated";
 /// Cause of the scan blocks of a `.wiff.scan` whose head disagrees with the index row (`wiff::Record::damaged`): left out, never read as other scans.
 pub const DAMAGED: &str = "warn.wiff.damaged";
 
+/// Cause of the parts of a `.wiff` its own damaged directory hides (`Ole::damaged_entries`): traces, methods or samples that cannot be found.
+pub const WIFF_DIRECTORY: &str = "warn.wiff.directory";
+
+/// Cause of the MRM traces of a `.wiff` whose method is missing or damaged: read whole, with no Q1 and Q3.
+pub const WIFF_NO_MASSES: &str = "warn.wiff.noMasses";
+
 /// Cause of the scans of a Thermo `.raw` whose packet cannot be read (an index entry past the end of the file, a packet that does not decode): each keeps
 /// its row with no points, the other scans are read.
 pub const RAW_DAMAGED: &str = "warn.raw.damaged";
@@ -342,6 +376,12 @@ pub const DETECTOR_LOST: &str = "warn.raw.detectorLost";
 /// Cause of the scans of an Agilent `.D` whose index record is damaged (no time, points outside the data file, a `data.ms` record that does not frame):
 /// left out of the index, the others are read.
 pub const AGILENT_DAMAGED: &str = "warn.agilent.damaged";
+
+/// Cause of the scans and MRM visits of an Agilent `.D` that has only `MSProfile.bin`: their points are in the missing `MSPeak.bin`.
+pub const AGILENT_NO_PEAKS: &str = "warn.agilent.noPeaks";
+
+/// Cause of the profile scans of an Agilent `.D` that has only `MSPeak.bin`: their points are in the missing `MSProfile.bin`.
+pub const AGILENT_NO_PROFILE: &str = "warn.agilent.noProfile";
 
 /// Cause of the spectra of a Bruker `.d` whose frames lie past the end of a `*_bin` cut short.
 pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
@@ -374,6 +414,8 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
         DAMAGED,
+        WIFF_DIRECTORY,
+        WIFF_NO_MASSES,
         EVENTS_REFUSED,
         RAW_DAMAGED,
         HEADER_DAMAGED,
@@ -384,6 +426,8 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         RECORD_WIDTH,
         WATERS_DAMAGED,
         AGILENT_DAMAGED,
+        AGILENT_NO_PEAKS,
+        AGILENT_NO_PROFILE,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         BRUKER_RECALIBRATION,

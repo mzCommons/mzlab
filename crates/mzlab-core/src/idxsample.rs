@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use crate::idxread::{Index, ReadAt, ScanArrays, Section};
+use crate::idxread::{Index, ReadAt, Scan, Section};
 
 /// The place in a view of a scan that is not in it.
 pub(crate) const OUT: u32 = u32::MAX;
@@ -27,9 +27,75 @@ impl<R: ReadAt> Index<R> {
         Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
     }
 
-    /// `own_of` for the survey scans.
-    pub fn survey_of(&mut self, pol: Option<i8>) -> Option<usize> {
-        self.own_of(1, pol)
+    /// The survey scans of the section `pol`, by the rule that made it.
+    pub(crate) fn survey_scans(&self, pol: Option<i8>) -> impl Iterator<Item = &Scan> {
+        (self.scans.iter())
+            .filter(move |s| s.level == 1 && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+    }
+
+    /// A view of the section `si` as a section of its own, with `n` places.
+    pub(crate) fn push_view(&mut self, si: usize, n: usize, view: Vec<u32>, joined: bool) -> usize {
+        self.sections.push(Section {
+            n_scans: n,
+            view: Some(Arc::new(view)),
+            joined,
+            ..self.sections[si].clone()
+        });
+        self.arrays.push(None);
+        self.arrays_tick.push(0);
+        self.fences.push(None);
+        let sums = self.crcs.get(si * 10..si * 10 + 10).map(<[f64]>::to_vec);
+        self.crcs.extend(sums.unwrap_or_else(|| vec![f64::NAN; 10]));
+        self.sections.len() - 1
+    }
+
+    /// Makes this index the one of the experiment `tag` of a mixed file (`iteminfo::file_parts`): its sections then hold the scans of that experiment only.
+    /// A section with no other scan, and a tag the file does not have, stay as they are. For an index just opened (nothing read from it yet).
+    pub fn keep_part(&mut self, tag: &str) {
+        let tag = tag.replace('_', " ");
+        let parts = crate::iteminfo::file_parts(&self.scans, true);
+        let Some(part) = parts.into_iter().find(|p| p.mode != "mrm" && p.tag == tag) else {
+            return;
+        };
+        let inside = |s: &Scan| crate::iteminfo::matches(s, Some(&part));
+        let mut made: Vec<(usize, usize)> = Vec::new();
+        for k in 0..self.keys.len() {
+            let (name, si) = self.keys[k].clone();
+            let Some((level, pol)) = name.split_once('/') else {
+                continue;
+            };
+            // one polarity in the file: its key and the key of both name the same section
+            if let Some(&(_, view)) = made.iter().find(|m| m.0 == si) {
+                self.keys[k].1 = view;
+                continue;
+            }
+            let of_section = |s: &&Scan| {
+                level.parse() == Ok(s.level)
+                    && match pol {
+                        "+" => s.polarity >= 0,
+                        "-" => s.polarity <= 0,
+                        _ => true,
+                    }
+            };
+            let mut left = 0;
+            let view: Vec<u32> = (self.scans.iter().filter(of_section))
+                .map(|s| {
+                    if !inside(s) {
+                        return OUT;
+                    }
+                    left += 1;
+                    left - 1
+                })
+                .collect();
+            let whole = self.sections[si].n_scans;
+            if left == 0 || left as usize == view.len() || view.len() != whole {
+                continue;
+            }
+            let to = self.push_view(si, left as usize, view, false);
+            made.push((si, to));
+            self.keys[k].1 = to;
+        }
+        self.part = (!made.is_empty()).then(|| Arc::new(part));
     }
 
     /// `section_of(level, pol)` without the scans of a lock mass: the section itself in a file that has none among the scans of the level, `None` when there is nothing else.
@@ -54,23 +120,13 @@ impl<R: ReadAt> Index<R> {
                 left - 1
             })
             .collect();
-        let whole = self.sections.get(si)?.clone();
-        let to = if view.len() != whole.n_scans || left as usize == view.len() {
+        let whole = self.sections.get(si)?.n_scans;
+        let to = if view.len() != whole || left as usize == view.len() {
             Some(si)
         } else if left == 0 {
             None
         } else {
-            self.sections.push(Section {
-                n_scans: left as usize,
-                view: Some(Arc::new(view)),
-                ..whole
-            });
-            self.arrays.push(None);
-            self.arrays_tick.push(0);
-            self.fences.push(None);
-            let sums = self.crcs.get(si * 10..si * 10 + 10).map(<[f64]>::to_vec);
-            self.crcs.extend(sums.unwrap_or_else(|| vec![f64::NAN; 10]));
-            Some(self.sections.len() - 1)
+            Some(self.push_view(si, left as usize, view, false))
         };
         self.surveys.push((si, to));
         to
@@ -88,6 +144,9 @@ impl<R: ReadAt> Index<R> {
             return 0;
         };
         let all = self.sections[si].n_scans;
+        if self.sections[si].is_view() {
+            return all; // the scans of one experiment (`keep_part`): a lock mass is not among them
+        }
         let lock = (self.scans.iter())
             .filter(|s| s.is_lock() && s.level == level)
             .filter(|s| pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
@@ -100,12 +159,25 @@ impl<R: ReadAt> Index<R> {
     }
 }
 
+/// One section's arrays that are small enough to keep (per scan).
+#[derive(Debug, Clone, Default)]
+pub struct ScanArrays {
+    pub rt: Vec<f64>,
+    pub scan_ids: Vec<i64>,
+    pub sumint: Vec<f64>,
+    pub bp_mz: Vec<f64>,
+    pub bp_inten: Vec<f64>,
+}
+
 impl ScanArrays {
     /// The arrays of the file without the scans the view `s` leaves out.
     pub(crate) fn seen_in(self, s: &Section) -> ScanArrays {
         let Some(view) = s.view.as_deref() else {
             return self;
         };
+        if s.joined {
+            return self.by_cycle(view, s.n_scans);
+        }
         ScanArrays {
             rt: seen(view, &self.rt),
             scan_ids: seen(view, &self.scan_ids),

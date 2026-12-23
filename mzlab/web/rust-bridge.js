@@ -98,7 +98,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const needMzml = (k, s) => s.mzml || (s.mzml = s.info ? Promise.resolve() : openMzml(k, s));
   function open(k, s) {
     const gen = s.gen;
-    return rpc({ op: "idxopen", slot: k, name: s.name, pol: s.pol }).then(r => {
+    return rpc({ op: "idxopen", slot: k, name: s.name, pol: s.pol, part: s.part }).then(r => {
       if (s.gen !== gen) return;                                              // the worker died and respawn() started a new open: this stale answer must not touch the slot
       s.idx = r.dead || r.error ? null : JSON.parse(r.info);                 // { scans, hr1 }
       if (!s.idx) { s.mzml = refusedMemory(r.error, notify) ? (s.bad = true, Promise.resolve()) : openMzml(k, s); return s.mzml; }      // no memory beside the open files (routes_open.rs): the whole mzML would need more, so it is not tried
@@ -119,7 +119,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
       const f = String(s.file || ""), blob = blobs.get(base(f));
       const tag = f.includes("#") ? f.slice(f.indexOf("#") + 1) : "";
       if (api.disabled) { slots[k] = null; continue; }
-      slots[k] = { name: base(f.split("#")[0]), blob: blobs.get(base(f.split("#")[0])) || blob || null, info: null, bad: false, idx: false, mzml: null, pol: /[ _]pos$/i.test(tag) ? 1 : /[ _]neg$/i.test(tag) ? -1 : 0 };
+      slots[k] = { name: base(f.split("#")[0]), blob: blobs.get(base(f.split("#")[0])) || blob || null, info: null, bad: false, idx: false, mzml: null, part: tag, pol: /[ _]pos$/i.test(tag) ? 1 : /[ _]neg$/i.test(tag) ? -1 : 0 };
       slots[k].opening = open(k, slots[k]);
     } recycler.check();
   };

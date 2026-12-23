@@ -1,13 +1,18 @@
 //! A TSQ run of versions 57 to 63: one flat peak list per scan, no scan events, 32-bit addresses. Invented numbers; the cut, unverified-version and
 //! unreadable-stream cases of the tests start from it. Analog controllers and stray controller addresses on request.
-use crate::bytes::utf16;
+use crate::channel::Analog;
 use crate::checksum::{seal, Checksum};
-use crate::head::header as file_header;
+use crate::event::Event;
+use crate::head::{file_info, header, Controller, Device};
+use crate::index::{index_entry, run_header, Addresses, FlatPeaks, PacketKind, RunFacts};
+use crate::writer::{
+    field_block, filter_decimals, run_header_len, IndexRow, Instrument, NO_METHOD_EVENT,
+};
 
 /// Where the scan data sits relative to the streams that describe it.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Layout {
-    /// header, data, scan index, run header (a cut in the data loses the index too).
+    /// header, data, run header, scan index (a cut in the data loses the index too).
     DataFirst,
     /// header, run header, scan index, data (a cut in the data leaves the index whole).
     DataLast,
@@ -18,6 +23,8 @@ pub struct Raw {
     pub layout_version: u32,
     /// Number written in the header (differs from `layout_version` for the unverified-version cases).
     pub declared_version: u32,
+    /// The model in the instrument strings; empty = no strings but empty ones.
+    pub model: String,
     pub scans: u32,
     pub peaks: u32,
     pub layout: Layout,
@@ -42,10 +49,6 @@ pub struct Raw {
     pub checksum: Checksum,
 }
 
-/// Type codes of the trailer schema.
-const INT32: u32 = 0x8;
-const FLOAT32: u32 = 0xA;
-
 /// A run-header address past the end of every synthetic file.
 pub const PAST_THE_END: u32 = 0x7fff_0000;
 
@@ -54,6 +57,7 @@ impl Raw {
         Self {
             layout_version: version,
             declared_version: version,
+            model: "TSQ Vantage".into(),
             scans,
             peaks: 3,
             layout: Layout::DataFirst,
@@ -69,76 +73,161 @@ impl Raw {
         }
     }
 
+    /// Bytes of one scan: its peaks, their flags and its segment records.
+    pub fn record_len(&self) -> usize {
+        record(self, 0).bytes(self.layout_version, 0).len()
+    }
+
+    /// Where the run header starts.
+    pub fn run_header_at(&self) -> usize {
+        let v = self.layout_version;
+        let start = header(v, "").len() + file_info(v, 0, &[]).len();
+        match self.layout {
+            Layout::DataFirst => start + self.scans as usize * self.record_len(),
+            Layout::DataLast => start,
+        }
+    }
+
     pub fn bytes(&self) -> Vec<u8> {
-        let records: Vec<Vec<u8>> = (0..self.scans).map(|k| record(self, k)).collect();
-        let lens: Vec<u32> = records.iter().map(|r| r.len() as u32).collect();
-        let index = index(self, &lens);
-        let data: Vec<u8> = records.concat();
-        let head = header(self);
-        let mid_len = middle(self, 0, 0).len();
-        let after_mid = (head.len() + mid_len) as u32;
-        let rh_len = run_header(self, 0, 0, 0, 0).len() as u32;
-        let schema = trailer_schema(self);
-        let mut streams = schema.clone();
-        streams.extend(u32s(&[self.events]));
+        let v = self.layout_version;
+        let records: Vec<FlatPeaks> = (0..self.scans).map(|k| record(self, k)).collect();
+        let mut data = Vec::new();
+        for r in &records {
+            let start = data.len() as u64;
+            data.extend(r.bytes(v, start));
+        }
+        let index = index(self, &records);
+        let tail = after_run_header(self);
+        let start = (header(v, "").len() + file_info(v, 0, &[]).len()) as u64;
+        let (data_len, index_len) = (data.len() as u64, index.len() as u64);
+        let run_len = run_header_len(v) + tail.bytes.len() as u64;
+        let (own, data_at) = match self.layout {
+            Layout::DataFirst => (start + data_len, start),
+            Layout::DataLast => (
+                start,
+                start + run_len + index_len + 4 + 8 * self.trailer.len() as u64,
+            ),
+        };
+        let index_at = own + run_len;
+        let at = Addresses {
+            index: index_at,
+            data: data_at,
+            status: own + run_header_len(v) + tail.logs,
+            errors: own + run_header_len(v) + tail.logs,
+            events: index_at + index_len,
+            trailer: index_at + index_len + 4,
+            own,
+        };
+        let facts = RunFacts {
+            scans: self.scans,
+            events: 0,
+            trailers: self.trailer.len() as u32,
+            status: 0,
+            errors: 0,
+            largest: 1e9,
+            mass: (100.0, 900.0),
+            decimals: filter_decimals(&self.model),
+            times: (0.0, f64::from(self.scans) / 10.0),
+            device: (Device::Ms, u32::from(self.stray_first)),
+        };
+        let mut run = run_header(v, &facts, &at);
+        run[20..24].copy_from_slice(&self.error_entries.to_le_bytes());
+        run.extend(tail.bytes);
+        run.extend(&index);
+        run.extend(self.events.to_le_bytes());
         for &(ms, z) in &self.trailer {
-            streams.extend(ms.to_le_bytes());
-            streams.extend(z.to_le_bytes());
+            run.extend(ms.to_le_bytes());
+            run.extend(z.to_le_bytes());
         }
-        let after_index = streams.len() as u32;
-        let (data_addr, rh_addr, index_addr) = addresses(
-            self.layout,
-            after_mid,
-            data.len() as u32,
-            index.len() as u32 + after_index,
-            rh_len,
-        );
-        let trailer_addr = index_addr + (index.len() + schema.len()) as u32;
-        let run_len = after_mid + data.len() as u32 + index.len() as u32 + after_index + rh_len;
-        let (blocks, analog_addrs) = analog_blocks(self, run_len, rh_len);
-        let mut addrs = vec![rh_addr];
+        let run_end = start + run.len() as u64 + data_len;
+        let mut listed: Vec<Controller> = vec![(Device::Ms, own)];
         if self.stray_first {
-            addrs.insert(0, PAST_THE_END);
+            listed.insert(0, (Device::Uv, PAST_THE_END.into()));
         }
-        addrs.extend(analog_addrs);
-        let mut out = head;
-        out.extend(middle_with(self, data_addr, &addrs));
+        let blocks = self.analog_blocks(run_end, &mut listed);
+        let mut out = header(self.declared_version, "tag");
+        out.extend(file_info(v, data_at, &listed));
         match self.layout {
             Layout::DataFirst => {
                 out.extend(&data);
-                out.extend(&index);
-                out.extend(&streams);
-                out.extend(run_header(
-                    self,
-                    rh_addr,
-                    index_addr,
-                    data_addr,
-                    trailer_addr,
-                ));
+                out.extend(&run);
             }
             Layout::DataLast => {
-                out.extend(run_header(
-                    self,
-                    rh_addr,
-                    index_addr,
-                    data_addr,
-                    trailer_addr,
-                ));
-                out.extend(&index);
-                out.extend(&streams);
+                out.extend(&run);
                 out.extend(&data);
             }
         }
-        assert_eq!(out.len() as u32, run_len);
-        if !schema.is_empty() {
-            let at = trailer_addr - schema.len() as u32;
-            out[rh_addr as usize + 40..rh_addr as usize + 44].copy_from_slice(&at.to_le_bytes());
-        }
         out.extend(blocks);
-        self.write_errors(&mut out, rh_addr as usize);
+        self.write_errors(&mut out, own as usize);
         seal(&mut out, self.checksum);
         out
     }
+
+    /// The analog controllers from byte `at`, each added to `listed`.
+    fn analog_blocks(&self, mut at: u64, listed: &mut Vec<Controller>) -> Vec<u8> {
+        let mut out = Vec::new();
+        for (k, &sound) in self.analog.iter().enumerate() {
+            if !sound {
+                listed.push((Device::Analog, PAST_THE_END.into()));
+                continue;
+            }
+            let points: Vec<(f64, f64)> = (0..self.scans)
+                .map(|i| (f64::from(i) / 10.0, 100.0 + f64::from(i) + k as f64))
+                .collect();
+            let (name, label) = (format!("Analog {k}"), format!("Analog {k} bar"));
+            let a = Analog {
+                points: &points,
+                with_times: false,
+                instrument: Instrument::analog(&name, "", "", "", &label),
+                mass: (100.0, 900.0),
+            };
+            let (bytes, own) = a
+                .channel()
+                .chain(self.layout_version, at, listed.len() as u32);
+            at += bytes.len() as u64;
+            listed.push((Device::Analog, own));
+            out.extend(bytes);
+        }
+        out
+    }
+}
+
+/// The blocks between the run header and the index, and where in them the logs start.
+struct Tail {
+    bytes: Vec<u8>,
+    logs: u64,
+}
+
+/// A triple quadrupole of this layout has the SRM event in its method; a single quadrupole has no SRM event to write.
+fn has_method_event(model: &str) -> bool {
+    model.starts_with("TSQ")
+}
+
+/// Strings, no status fields, no errors, one segment of one SRM event (the events of the method stand in for the missing scan events), the trailer fields
+/// and no tune fields.
+fn after_run_header(r: &Raw) -> Tail {
+    let (version, model) = (r.layout_version, r.model.as_str());
+    let mut bytes = Instrument::Ms([model, model, "SN63", "2.0", "1.0"]).bytes();
+    bytes.extend([0u8; 4]);
+    let logs = bytes.len() as u64;
+    let srm = has_method_event(model);
+    bytes.extend([0u8; 4]);
+    bytes.extend(u32::from(srm).to_le_bytes());
+    if srm {
+        bytes.extend(1u32.to_le_bytes());
+        bytes
+            .extend(Event::srm(450.0, 20.0, &[(299.5, 300.5), (309.5, 310.5)]).quadrupole(version));
+    }
+    // 10 is a 32-bit real, 8 a 32-bit integer
+    let schema = [(10, 2, "Ion Injection Time (ms):"), (8, 0, "Charge State:")];
+    let fields = if r.trailer.is_empty() {
+        &[]
+    } else {
+        &schema[..]
+    };
+    bytes.extend(field_block(fields.iter().copied()));
+    bytes.extend([0u8; 4]);
+    Tail { bytes, logs }
 }
 
 impl Raw {
@@ -153,196 +242,50 @@ impl Raw {
         out.extend(n.to_le_bytes());
         for (t, text) in &self.errors {
             out.extend(t.to_le_bytes());
-            out.extend(u32s(&[text.encode_utf16().count() as u32]));
-            out.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+            out.extend(crate::bytes::pascal(text));
         }
     }
 }
 
-/// The analog controllers of `r` written from byte `at`: per sound one its values, its run header (data before it, no trailer) and its InstID strings.
-fn analog_blocks(r: &Raw, mut at: u32, rh_len: u32) -> (Vec<u8>, Vec<u32>) {
-    let (mut out, mut addrs) = (Vec::new(), Vec::new());
-    for (k, &sound) in r.analog.iter().enumerate() {
-        if !sound {
-            addrs.push(PAST_THE_END);
-            continue;
-        }
-        let values: Vec<f64> = (0..r.scans)
-            .map(|i| 100.0 + f64::from(i) + k as f64)
-            .collect();
-        let data_at = at;
-        let rh_at = data_at + 8 * r.scans;
-        let mut b = f64s(&values);
-        b.extend(run_header(r, rh_at, 0, data_at, 0));
-        b.extend(u32s(&[0, 0, 0]));
-        let name = format!("Analog {k}");
-        for i in 0..9 {
-            let t = match i {
-                0 => name.clone(),
-                8 => format!("{name} bar"),
-                _ => String::new(),
-            };
-            b.extend(u32s(&[t.encode_utf16().count() as u32]));
-            b.extend(t.encode_utf16().flat_map(u16::to_le_bytes));
-        }
-        assert_eq!(rh_at - data_at + rh_len, 8 * r.scans + rh_len);
-        at += b.len() as u32;
-        addrs.push(rh_at);
-        out.extend(b);
-    }
-    (out, addrs)
+fn record(r: &Raw, k: u32) -> FlatPeaks {
+    FlatPeaks(
+        (0..r.peaks)
+            .map(|p| (300.0 + 10.0 * p as f32 + k as f32, 1000.0 * (p + 1) as f32))
+            .collect(),
+    )
 }
 
-fn header(r: &Raw) -> Vec<u8> {
-    file_header(r.declared_version, "tag")
-}
-
-/// SeqRow, ASInfo and RawFileInfo: only their size matters, so the strings are empty.
-fn middle(r: &Raw, data_addr: u32, run_header_addr: u32) -> Vec<u8> {
-    middle_with(r, data_addr, &[run_header_addr])
-}
-
-/// `middle` with the run-header address of every controller (the first two in their slots, the others in the area after them).
-fn middle_with(r: &Raw, data_addr: u32, addrs: &[u32]) -> Vec<u8> {
-    let v = r.layout_version;
-    let mut b = u32s(&[0, 1, 0]);
-    b.extend(utf16("1", 12));
-    b.extend(f64s(&[0.0; 5]));
-    let mut strings = 2 + 2 + 5 + 5; // unknown x2, id, comment, labels, methods, file name, path, vial
-    if v >= 57 {
-        strings += 2;
-    }
-    if v >= 60 {
-        strings += 15;
-    }
-    b.extend(vec![0u8; strings * 4]);
-    if v >= 57 {
-        b.extend([0u8; 4]);
-    }
-    b.extend([0u8; 24 + 4]); // ASInfo preamble and empty string
-    b.extend(u32s(&[0])); // RawFileInfo: method file present
-    b.extend(u16s(&[2020, 1, 3, 1, 10, 0, 0, 0]));
-    let at = |i: usize| addrs.get(i).copied().unwrap_or(0);
-    let n = addrs.len().max(1) as u32;
-    b.extend(u32s(&[0, data_addr, n, n, 0, 0, at(0), 0, 0, at(1)]));
-    let mut area = vec![0u8; 8];
-    for &a in addrs.iter().skip(2) {
-        area.extend(u32s(&[a, 0, 0]));
-    }
-    area.resize(744, 0);
-    b.extend(area);
-    b.extend(vec![0u8; 6 * 4]);
-    b
-}
-
-fn run_header(r: &Raw, at: u32, index_addr: u32, data_addr: u32, trailer_addr: u32) -> Vec<u8> {
-    let mut b = u32s(&[0, 0, 1, r.scans, 0, r.error_entries, 0]);
-    b.extend(u32s(&[index_addr, data_addr, index_addr, index_addr]));
-    b.extend(u32s(&[0]));
-    b.extend(f64s(&[1e6, 100.0, 900.0, 0.0, f64::from(r.scans) / 10.0]));
-    b.extend(vec![0u8; 56 + 88 + 40 + 320]);
-    assert_eq!(b.len(), 592);
-    for i in 0..13 {
-        if i == 6 {
-            b.extend(f64s(&[0.0, 0.0]));
-        }
-        b.extend(vec![0u8; 520]);
-    }
-    // scan trailer address, scan params address, ntrailer, nparams, nsegs, unknown x2, own address, unknown x2
-    b.extend(u32s(&[
-        trailer_addr,
-        trailer_addr + 4,
-        0,
-        0,
-        1,
-        0,
-        0,
-        at,
-        0,
-        0,
-    ]));
-    b
-}
-
-/// The schema of the trailer records, at the address of an error log without entries; nothing for a file without a trailer.
-fn trailer_schema(r: &Raw) -> Vec<u8> {
-    if r.trailer.is_empty() {
-        return Vec::new();
-    }
-    let mut b = u32s(&[0, 2]);
-    for (kind, label) in [
-        (FLOAT32, "Ion Injection Time (ms):"),
-        (INT32, "Charge State:"),
-    ] {
-        b.extend(u32s(&[kind, 0, label.encode_utf16().count() as u32]));
-        b.extend(label.encode_utf16().flat_map(u16::to_le_bytes));
-    }
-    b
-}
-
-fn record(r: &Raw, k: u32) -> Vec<u8> {
-    let mut b = Vec::new();
-    for p in 0..r.peaks {
-        b.extend((300.0f32 + 10.0 * p as f32 + k as f32).to_le_bytes());
-        b.extend((1000.0f32 * (p + 1) as f32).to_le_bytes());
-    }
-    b.extend(vec![0u8; r.peaks as usize]);
-    b
-}
-
-fn index(r: &Raw, data_len: &[u32]) -> Vec<u8> {
-    let mut b = Vec::new();
-    let mut end = 0u32;
-    for (k, len) in data_len.iter().enumerate() {
-        end += len;
+fn index(r: &Raw, records: &[FlatPeaks]) -> Vec<u8> {
+    let (mut b, mut start) = (Vec::new(), 0u64);
+    for (k, p) in records.iter().enumerate() {
         let at = |o: Option<u32>| o == Some(k as u32);
-        let offset = if at(r.entry_past_the_end) {
-            PAST_THE_END
-        } else {
-            end
-        };
         let size = if at(r.entry_too_big) {
             0x00ff_ffff
         } else {
-            r.peaks + 1
+            p.segments()
         };
-        b.extend(u32s(&[offset, k as u32 + 1]));
-        b.extend(u16s(&[1, 1]));
-        b.extend(u32s(&[0, 0, size]));
-        b.extend(f64s(&[
-            0.1 * (k as f64 + 1.0),
-            5000.0,
-            3000.0,
-            320.0,
-            100.0,
-            900.0,
-        ]));
+        let row = IndexRow {
+            rt: 0.1 * (k as f64 + 1.0),
+            tic: 5000.0,
+            base_intensity: 3000.0,
+            base_mz: 320.0,
+            low: 100.0,
+            high: 900.0,
+            event_number: if has_method_event(&r.model) {
+                0
+            } else {
+                NO_METHOD_EVENT
+            },
+            index_offset: at(r.entry_past_the_end).then_some(PAST_THE_END.into()),
+        };
+        let entry = (start + p.peak_bytes(), size, PacketKind::Flat);
+        let mut e = index_entry(r.layout_version, k as u32, entry, &row);
+        if r.trailer.is_empty() {
+            // nothing of its own: the event of the method
+            e[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        }
+        b.extend(e);
+        start += p.bytes(r.layout_version, start).len() as u64;
     }
     b
-}
-
-fn u16s(v: &[u16]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.to_le_bytes()).collect()
-}
-fn u32s(v: &[u32]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.to_le_bytes()).collect()
-}
-fn f64s(v: &[f64]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.to_le_bytes()).collect()
-}
-/// Where the data, the run header and the scan index start for a layout, given the sizes of everything before them.
-fn addresses(
-    layout: Layout,
-    after_mid: u32,
-    data: u32,
-    index: u32,
-    rh_len: u32,
-) -> (u32, u32, u32) {
-    match layout {
-        Layout::DataFirst => (after_mid, after_mid + data + index, after_mid + data),
-        Layout::DataLast => {
-            let ix = after_mid + rh_len;
-            (ix + index, after_mid, ix)
-        }
-    }
 }

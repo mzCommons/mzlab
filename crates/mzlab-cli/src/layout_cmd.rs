@@ -18,13 +18,21 @@ layout_check/1: {ok, name, panels, made_on[], unknown[], problems[], files[]}. f
 problems[] rows are {key, place}: a known key of the wrong type or a panel with no type. Every m/z, tolerance and range must be the text the user typed.
 exit codes: 0 ok, 1 the layout has problems (the document is written), 2 usage, 3 not a layout/1 document, 4 file unreadable (the layout or a --data file), 6 --out not writable";
 
+/// A data file that cannot be read, by its path; a disk with no room for its index is not the fault of the file.
+pub(crate) fn unread(e: Error, file: &std::path::Path) -> Error {
+    if e.key == "err.run.output" {
+        return e;
+    }
+    Error::new("err.cli.file").with("path", file.display())
+}
+
 fn document(path: &std::path::Path, data: &[std::path::PathBuf]) -> Result<(String, bool)> {
     let bytes =
         std::fs::read(path).map_err(|_| Error::new("err.cli.file").with("path", path.display()))?;
     let mut files = Vec::new();
     for d in data {
         let channels = crate::channels_cmd::first_sample_json(d)
-            .map_err(|_| Error::new("err.cli.file").with("path", d.display()))?;
+            .map_err(|e| crate::layout_cmd::unread(e, d))?;
         files.push((
             d.file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),

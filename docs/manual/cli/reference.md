@@ -9,7 +9,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | `--json` | bool | JSON on stdout |
 | `--cache` | path | index cache dir or MZLAB_CACHE; not db normative |
 | `--max-runtime` | string | time limit: 90s, 20m |
-| `--function` | string | Waters: 2=lock\|ms2 |
+| `--function` | string | Waters: 2=lock\|ms1\|ms2 |
 | `--help` | bool | usage, exit 0 |
 
 ## Exit codes
@@ -32,7 +32,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Family | Commands | What for |
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
-| [`table`](ref-table.md) | 14 | Work on feature tables. |
+| [`table`](ref-table.md) | 15 | Work on feature tables. |
 | [`quant`](ref-quant.md) | 5 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |

@@ -177,3 +177,15 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - Time in Node on the private real files, best of 4 to 7 runs, sum over the files. Shimadzu to mzML, 16 files (15 convert, one is refused by both builds): 3.61 -> 3.83 s (+6 %), same mzML. Method of a SCIEX file, 88 files: 407 -> 433 ms (+6 %), same documents. No browser timing.
 - No gain on `flowstat` (525,815 -> 525,511 B). `flowtab` goes from 598,116 (CI) to 559,112 B; not adopted, its time was not measured.
 - To try a level by hand, edit the `case` of `tools/cargo_wasm.sh`. A `--config` written after the subcommand makes cargo drop the one that `cargo_wasm.sh` sets before it, and the size comes out too large.
+
+## 17. `mzlab-core` at `s` in the two Thermo readers (THERMO-WASM-CAP, 23 Dec 2026)
+- `lettori-thermo` and `lettori-thermo-cold` passed their tolerance on `main` after #7338 and #7326. Local builds of one commit, 3 -> `s`: 792,045 -> 734,556 B (cap 741,376) and 927,140 -> 856,473 B (cap 876,544). No cap is changed. `z` gives 679,592 B for the first.
+- Same answers on 24 private real files (index, every scan, method, header, traces) and the same mzML.
+- Time in Node, sum over the files, best of 4 runs, `s` (`z`): every scan +46 % (+41 %), about 1.5 microseconds each; method +4 % (+43 %); file header +4 % (+26 %); open -4 % (+6 %). Conversion to mzML +4.5 % with `s`, best of 2.
+- Time in Chromium with `s`, from the choice of the file to the open page, median of 4: 3.4 -> 3.5 s, 4.1 -> 4.2 s and 2.7 -> 2.8 s for three files, inside the spread of the runs. `z` was not timed there.
+
+## 18. Std sorts taken out of the engine (WASM-ENGINE-ROOM, 23 Dec 2026)
+- The engine with #7440 was 2,302,751 B, 3 kB under its tolerance. Five copies of the std sort and one map are gone: 2,274,789 B (-27,962 B, local builds of one commit). No cap is changed.
+- The median of a map column selects instead of sorting; the difference of two spectra uses `order_by_f64`; the tile keys use `sortc`; two small `BTreeMap` are not built with `collect`, which brings a sort of its own.
+- Same results. Native time, best of 9 to 15: median of 1,000 columns of 1,000 values 17.9 -> 3.6 ms, difference of 100,000 lines 5.8 -> 4.3 ms, 4,000 tile keys 0.09 -> 0.35 ms. No browser timing.
+- **Discarded: a shared hasher for the `HashMap`s.** The growth code of a map is about 1.6 kB per type with or without SipHash inside; the engine grew by 5 kB.

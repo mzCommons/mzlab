@@ -40,6 +40,8 @@ mod pick;
 mod residual_cmd;
 #[path = "spectrum_sum.rs"]
 mod sum;
+#[path = "spectrum_window.rs"]
+mod window;
 pub use compare_cmd::compare;
 pub use export_cmd::export;
 pub use header_cmd::header;
@@ -208,6 +210,9 @@ pub(crate) fn asked(
     if let Some(c) = chan {
         pairs.push(("channel", c.into()));
     }
+    if let (None, Some(p)) = (sid, s.precursor) {
+        pairs.push(("precursor", p.to_string()));
+    }
     Ok(Asked {
         level,
         auto,
@@ -238,6 +243,9 @@ fn get_one(
     // the apex search of `--peak auto` makes its own window and background from the range given
     if let Some(o) = peak {
         return peak::run(s, level, (lo, hi), o, (csv, auto.as_deref()));
+    }
+    if sid.is_none() {
+        s.note += &window::note(s, level, (lo, hi));
     }
     // the evidence of a sum reads the window as the spectrum does, before `mode` joins the query
     let sum_ev = (sum.as_ref())
@@ -402,9 +410,10 @@ pub fn get(args: Vec<String>) -> Outcome {
             (sum, peak),
             bin,
             profile,
+            p.num("--precursor")?,
         ))))
     };
-    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile) = match go() {
+    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile, prec) = match go() {
         Ok(Ok(Ok(a))) => a,
         Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
@@ -413,6 +422,7 @@ pub fn get(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("spectrum", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
+            s.precursor = prec;
             let mut m = match &blank {
                 Some((f, id, w)) => Some(minus::open(f, *id, *w, tmp)?),
                 None => None,

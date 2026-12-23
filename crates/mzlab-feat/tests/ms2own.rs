@@ -161,6 +161,30 @@ fn a_neighbour_in_the_window_gets_no_spectrum() {
     assert!(!other.get("mz").unwrap().arr().is_empty(), "still shown");
 }
 
+/// The survey scans of `ix` as a time-of-flight analyzer took them.
+fn tof(mut ix: Index<Vec<u8>>) -> Index<Vec<u8>> {
+    for s in std::sync::Arc::make_mut(&mut ix.scans) {
+        s.an = Some("TOFMS".into());
+    }
+    ix
+}
+
+#[test]
+fn a_time_of_flight_pick_that_is_off_is_still_the_ion_of_the_row() {
+    let off = ION - 0.012;
+    let scans = [(5.0, off, around(off, 0.8), 110.0, 1e5)];
+    let t = table(&[ION, NEAR[1]], 1);
+    let got = |f: Files| run(&t, f, false).0;
+    assert_eq!(
+        got(&|_| tof(file("a", true, &scans))),
+        [Some(110.0), Some(110.0)]
+    );
+    assert_eq!(got(&|_| file("a", true, &scans)), [None, None]);
+    // a pick that agrees comes before one that is only close
+    let both = [scans[0], (5.02, ION, around(ION, 0.8), 120.0, 1e4)];
+    assert_eq!(got(&|_| tof(file("a", true, &both)))[0], Some(120.0));
+}
+
 #[test]
 fn of_two_ions_in_one_window_each_takes_its_own_scan() {
     let b = NEAR[2];
@@ -351,4 +375,39 @@ fn negative_mode_accepts_unknown_polarity_ms2_scan() {
         assert_eq!(v[0].as_ref().map(|m| m.mz[0]), Some(110.0), "pol={pol}");
         assert_eq!(info.coisolated, 0, "pol={pol}");
     }
+}
+
+/// Two isomers 0.15 min apart with peaks that overlap: the apexes of the rows and the edges of their peaks.
+fn isomers() -> Aligned {
+    let mut t = table(&[ION, ION + 0.0002], 1);
+    for (r, (rt, lo, hi)) in [(5.0, 4.8, 5.3), (5.15, 4.9, 5.4)].into_iter().enumerate() {
+        t.rt[r] = rt;
+        t.apex_rt[r] = rt as f32;
+        (t.meta.rt_lo[r], t.meta.rt_hi[r]) = (lo, hi);
+    }
+    t
+}
+
+#[test]
+fn of_two_isomers_each_takes_the_scan_at_its_apex() {
+    let t = isomers();
+    let scan = |rt: f64, frag: f64, y: f32| (rt, ION, around(ION, 0.8), frag, y);
+    // the intense isomer elutes first or last: the other keeps its own weak scan
+    for (a, b) in [(1e6, 1e4), (1e4, 1e6)] {
+        let files = |_: usize| file("a", true, &[scan(5.01, 110.0, a), scan(5.14, 120.0, b)]);
+        for consensus in [false, true] {
+            let (got, ..) = run(&t, &files, consensus);
+            assert_eq!(got, [Some(110.0), Some(120.0)], "consensus {consensus}");
+        }
+        let first = |id: u32| page(&t, &files, id).get("mz").unwrap().arr()[0].f64();
+        assert_eq!((first(1), first(2)), (Some(110.0), Some(120.0)));
+    }
+    // one scan, at the apex of the first: the second has none of its own, and the page still shows it
+    let one = |_: usize| file("a", true, &[scan(5.01, 110.0, 1e6)]);
+    assert_eq!(run(&t, &one, false).0, [Some(110.0), None]);
+    assert_eq!(page(&t, &one, 2).get("own").unwrap().bool(), Some(false));
+    // an isomer that is not in the file takes nothing
+    let mut alone = isomers();
+    alone.area[0] = 0.0;
+    assert_eq!(run(&alone, &one, false).0[1], Some(110.0));
 }

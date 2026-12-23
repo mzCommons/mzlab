@@ -14,9 +14,10 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_spectrum
 from .i18n import UserError
+from .peaks import join_lines, mean_digits, precursor_tol
 from .project import guess_sample
 from .reader.mzml import Run
-from .reader.profile import LOW, mass_profile
+from .reader.profile import LOW, is_ei, mass_profile
 
 MAP_POINTS_MAX = 200_000               # most points the sticks of the 3D viewer can ask for
 HR_CELL = float(np.log1p(3e-6))        # high resolution: centroids closer than 3 ppm are the same peak when scans are averaged
@@ -188,7 +189,7 @@ class Item:
             md = r.__dict__.get("_md")
             if md is None:
                 md = r.__dict__["_md"] = r.metadata()
-            return {"prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
+            return {**({"ei": True} if is_ei(r, md.get("components", [])) else {}), "prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
                     "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("", ""))[0] not in ("DIA", "PRM"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
                     "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
@@ -364,7 +365,7 @@ class Item:
     def ptol(self, level: int, precursor, hr: bool = True) -> float:
         """Half width (Da) used to say that a scan has THIS precursor: 0.6 for unit resolution, the profile tolerance in ppm (at least 1 mDa) for high resolution."""
         if level > 1 and precursor and self.hr_on(level, hr):
-            return max(float(precursor) * self.profile(level)["tol"] * 1e-6, 1e-3)
+            return precursor_tol(float(precursor), self.profile(level)["tol"])
         return 0.6
 
     @staticmethod
@@ -778,8 +779,8 @@ class Item:
         n = int(ok.sum())
         if n == 0:
             return (*e, 0)
-        parts = [(mz[m], y[m]) for mz, y, pos in t.iter_chunks() for m in (ok[pos],)]
-        mz, y = (np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])) if parts else (np.zeros(0), np.zeros(0))
+        parts = [(mz[m], y[m], pos[m]) for mz, y, pos in t.iter_chunks() for m in (ok[pos],)]
+        mz, y, scan = (np.concatenate([p[i] for p in parts]) for i in range(3)) if parts else (np.zeros(0),) * 3
         if len(mz) == 0:
             return (*e, n)
         mz, y = mz.astype(np.float64, copy=False), y.astype(np.float64, copy=False)      # the peak table of a high-resolution survey is single precision: cells and weighted means in double precision
@@ -790,6 +791,8 @@ class Item:
         u, inv = np.unique(b, return_inverse=True)
         sy = np.bincount(inv, weights=y)
         smz = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny)
+        if hr:
+            smz, sy = join_lines(inv, scan, smz, sy, self.profile(level)["tol"]); u = self._cells(smz, bin_da, level, hr)
         return u, smz, sy / n, n
 
     # ------------------------------------------------------------------ DDA and single scans as they are in the file
@@ -847,9 +850,10 @@ class Item:
             u, inv = np.unique(cell, return_inverse=True)
             sy = np.bincount(inv, weights=y)
             mz, y = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), sy / len(sids)
+            mz, y = join_lines(inv, np.repeat(np.arange(len(parts)), [len(p[0]) for p in parts]), mz, y, prof["tol"]) if prof["hr"] and len(sids) > 1 else (mz, y)
         d = prof["dec"] + 1
         return {"sids": sids, "level": level, "n": len(sids), "rt": round(float(np.mean([r.scans[i].rt for i in sids])), 4),
-                "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y]}
+                "mz": [round(float(v), d) for v in mz], "y": [mean_digits(v) for v in y]}
 
     def scan_count(self, level: int = 1, precursor: float | None = None, prec_tol: float = 0.6, filt: str | None = None) -> int:
         """Number of scans of that level (and precursor) = the length of the chromatogram of the same selection."""

@@ -19,21 +19,70 @@ fn info_json(items: &[(&str, &str)]) -> Vec<u8> {
 }
 
 #[test]
-fn a_file_with_scans_of_both_polarities_is_left_out_and_said() {
-    let both = mzlab_core::flow::facts_of_info(
-        "mixed.mzML",
-        "mzml",
-        None,
-        &info_json(&[("full", "positive"), ("full", "negative")]),
-    )
-    .unwrap();
+fn a_file_with_scans_of_both_polarities_is_in_a_group_for_each() {
+    let items = [("full", "positive"), ("full", "negative")];
+    let info = info_json(&items);
+    let both = mzlab_core::flow::facts_of_info("mixed.mzML", "mzml", None, &info).unwrap();
     assert_eq!(both.polarity, vec![-1, 1]);
-    let a = run(&[both, f("ok.mzML", "dda", "hr", 1)], "auto");
-    assert_eq!(a.groups.len(), 1);
-    assert!(a
-        .skipped
-        .iter()
-        .any(|s| s.file == "mixed.mzML" && s.reason == "both_polarities"));
+    let a = run(&[both.clone(), f("ok.mzML", "full", "hr", 1)], "auto");
+    let of = |p: i8| a.groups.iter().find(|g| g.polarity == p).unwrap();
+    assert!(of(1).files.iter().any(|n| n == "mixed.mzML"));
+    assert_eq!(of(-1).files, ["mixed.mzML"]);
+    let note = "1 of 1 files hold scans of both polarities: this group reads the negative ones";
+    assert!(of(-1).notes.iter().any(|n| n == note));
+    // a preset that does not take it leaves it out once
+    let a = run(&[both], "mrm");
+    assert!(a.groups.is_empty());
+    assert_eq!(a.skipped.len(), 1);
+}
+
+#[test]
+fn a_file_without_a_polarity_is_positive_when_it_says_electron_ionization_else_the_user_answers() {
+    let read = |extra: &str| {
+        let doc = String::from_utf8(info_json(&[("full", "unknown")])).unwrap();
+        let doc = doc.replace("\"instrument\"", &format!("{extra}\"instrument\""));
+        mzlab_core::flow::facts_of_info("a.mzML", "mzml", None, doc.as_bytes()).unwrap()
+    };
+    let said = |a: &mzlab_core::flow::auto::Auto| {
+        let g = &a.groups[0];
+        let d = g.decisions.iter().find(|d| d.param == "polarity").unwrap();
+        assert!(g.notes.contains(&d.reason), "{:?}", g.notes);
+        (g.polarity, d.reason.clone())
+    };
+    let gc = read("\"ei\":true,");
+    assert_eq!(
+        (gc.polarity.as_slice(), gc.polarity_from.as_str()),
+        (&[1][..], "ei")
+    );
+    let (p, why) = said(&run(std::slice::from_ref(&gc), "auto"));
+    assert!(
+        p == 1 && why.contains("deduced from electron ionization"),
+        "{why}"
+    );
+
+    let mut mute = read("");
+    assert_eq!(
+        run(std::slice::from_ref(&mute), "auto").skipped[0].reason,
+        "unknown_polarity"
+    );
+    mute.answer_polarity(-1);
+    let (p, why) = said(&run(std::slice::from_ref(&mute), "auto"));
+    assert!(
+        p == -1 && why.contains("negative is the answer of the user"),
+        "{why}"
+    );
+
+    // a file that declares its polarity keeps it, and its plan does not change
+    let declared = f("ok.mzML", "dda", "hr", 1);
+    let mut asked = declared.clone();
+    asked.answer_polarity(-1);
+    assert_eq!(asked, declared);
+    let r = run(&[declared], "auto");
+    assert!(
+        !r.groups[0].notes.iter().any(|n| n.contains("polarity")),
+        "{:?}",
+        r.groups[0].notes
+    );
 }
 
 #[test]

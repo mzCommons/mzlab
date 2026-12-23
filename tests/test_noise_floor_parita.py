@@ -97,7 +97,7 @@ ION_CASES = [  # trace, scan type ("" = none named), method values, one_ion ("" 
     ("sparse", "sim", DWELL, ""),
     ("sparse", "q1", Q1, ""),
     ("sparse", "", {}, ""),            # no method value: the data estimate of the trace
-    ("busy", "ems", {"fill_ms": "2"}, ""),  # a method time twice the data one (quantum 1000 cps): the method wins
+    ("busy", "sim", {"dwell_ms": "2"}, ""),  # a method time twice the data one (quantum 1000 cps): the method wins
     ("zero", "", {}, ""),              # no accepted quantum and no method value: ion_scale null
     ("zero", "sim", DWELL, "1000"),
 ]
@@ -121,6 +121,6 @@ def test_site_and_cli_give_the_same_ion_scale(work, case):
     assert "note: ion scale: " in p.stderr, p.stderr
     assert '"ions":{"ion_scale":' in site, site
     if case == ION_CASES[0]:
-        assert '"source":"method"' in site and '"field":"fill_ms"' in site, site
+        assert '"source":"data"' in site and "a fill_ms given does not change the ions" in site, site
     if case == ION_CASES[6]:
         assert '"ion_scale":null' in site, site

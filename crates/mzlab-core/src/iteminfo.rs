@@ -34,6 +34,8 @@ pub struct Facts {
     pub lc: Option<bool>,
     /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum, when it has any (`Mzml::mobility_kind`).
     pub ims: Option<&'static str>,
+    /// The header names an electron ionisation source (`ei.rs`).
+    pub ei: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -370,13 +372,12 @@ pub fn item_info<R: ReadAt>(
         rt_min = 0.0;
         rt_max = 0.0;
     }
-    let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
-    crate::sortc::slice_ord(&mut pols);
-    pols.dedup();
-    let mut polarity = match pols.as_slice() {
-        [1] => "positive",
-        [-1] => "negative",
-        [] => "unknown",
+    let of_sign = |sign: i8| sc.iter().filter(|s| s.polarity == sign).count() as i64;
+    let sides = (of_sign(1), of_sign(-1));
+    let mut polarity = match sides {
+        (0, 0) => "unknown",
+        (_, 0) => "positive",
+        (0, _) => "negative",
         _ => "mixed",
     }
     .to_string();
@@ -477,9 +478,12 @@ pub fn item_info<R: ReadAt>(
         .opt(r2.map(|r| r.0))
         .raw(",\"mz2_max\":")
         .opt(r2.map(|r| r.1));
-    o.raw(",\"polarity\":")
-        .str(&polarity)
-        .raw(",\"precursors\":")
+    o.raw(",\"polarity\":").str(&polarity);
+    if sides.0 > 0 && sides.1 > 0 {
+        o.raw(",\"polarity_scans\":{\"positive\":").int(sides.0);
+        o.raw(",\"negative\":").int(sides.1).raw("}");
+    }
+    o.raw(",\"precursors\":")
         .floats(&precs)
         .raw(",\"spectrum_mode\":")
         .str(mode)
@@ -552,7 +556,7 @@ pub fn item_info<R: ReadAt>(
             _ => crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr),
         });
     let fixes = crate::functions::corrections(&idx.run);
-    let by_user = fixes.iter().any(|c| c.lock);
+    let by_user = fixes.iter().any(|c| c.read == crate::functions::Reading::Lock);
     crate::acquisition::why_json(&mut o, why.map(|(m, r)| (m, if by_user && m == crate::idxread::LOCK { "set_by_user" } else { r })));
     if !fixes.is_empty() {
         o.raw(",\"functions\":").str(&crate::functions::text(&fixes));
@@ -565,6 +569,10 @@ pub fn item_info<R: ReadAt>(
             o.raw(",\"min\":").num(round(lo, 6)).raw(",\"max\":").num(round(hi, 6)).raw(",\"n\":").int(mobs.len() as i64);
         }
         o.raw("}");
+    }
+    // only for electron ionisation, so every other file keeps its bytes: Flow reads the polarity from it when no scan declares one
+    if facts.ei || all.iter().any(|s| crate::ei::in_filter(&s.filter)) {
+        o.raw(",\"ei\":true");
     }
     o.raw(",\"mode1\":");
     match mode_of(&phys1) {
@@ -616,8 +624,10 @@ pub(crate) fn facts_with<M: ReadAt>(
     need_mrm: bool,
 ) -> Result<Facts> {
     use crate::json::round;
+    let head = m.metadata()?;
     let mut f = Facts {
-        instrument: m.metadata()?.instrument,
+        ei: crate::ei::in_components(&head.components),
+        instrument: head.instrument,
         n_chromatograms,
         srm: chroms.iter().filter(|c| c.kind == "srm").count(),
         pda: chroms.iter().any(|c| c.kind == "pda"),

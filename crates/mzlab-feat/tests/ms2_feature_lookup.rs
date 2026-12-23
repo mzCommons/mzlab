@@ -1,4 +1,4 @@
-//! `spectra.ms2` with a feature table: the m/z-ordered lookup (`FeatureIndex`) gives the answer of the row filter it replaced, on ties, a missing area column, an
+//! `spectra.ms2` with a feature table: the m/z-ordered lookup (`FeatureIndex`) gives the answer of a filter of every row, on isomers, ties, a missing area column, an
 //! empty table and unparsable cells, and tests few rows per scan. Synthetic data only.
 
 use mzlab_core::mzml::Spectrum;
@@ -6,7 +6,7 @@ use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_feat::flow_ms2::{ms2_text, read_table, Ms2Params, Table};
 use mzlab_feat::flow_ms2_index::FeatureIndex;
 
-/// The row filter the index replaced, on the text cells (the reference of the answer).
+/// The answer from every row, on the text cells: the closest m/z, and of the rows with that m/z the nearest apex.
 fn oracle(t: &Table, file: &str, prec: f64, rt: f64, tol: (f64, f64)) -> Option<usize> {
     let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
     let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
@@ -16,11 +16,14 @@ fn oracle(t: &Table, file: &str, prec: f64, rt: f64, tol: (f64, f64)) -> Option<
             .is_some_and(|(mz, x)| (mz - prec).abs() <= tol.0 && (x - rt).abs() <= tol.1)
             && area.is_none_or(|k| num(r, k).is_some_and(|a| a > 0.0))
     });
-    near.min_by(|a, b| {
-        let d = |r: &Vec<String>| (num(r, t.mz).unwrap_or(0.0) - prec).abs();
-        d(a.1).total_cmp(&d(b.1))
-    })
-    .map(|x| x.0)
+    let near: Vec<_> = near.collect();
+    let mz = |r: &Vec<String>| num(r, t.mz).unwrap_or(0.0);
+    let off = |r: &Vec<String>| (mz(r) - prec).abs();
+    let first = near.iter().min_by(|a, b| off(a.1).total_cmp(&off(b.1)))?.1;
+    let apex = |r: &Vec<String>| (num(r, t.rt).unwrap_or(0.0) - rt).abs();
+    let same = near.iter().filter(|x| mz(x.1) == mz(first));
+    same.min_by(|a, b| apex(a.1).total_cmp(&apex(b.1)))
+        .map(|x| x.0)
 }
 
 fn lookup(
@@ -98,6 +101,27 @@ fn ties_go_to_the_first_row_and_an_empty_table_matches_nothing() {
         lookup(&e, &FeatureIndex::new(&e), "x", 300.0, 1.0, (0.02, 0.2)),
         None
     );
+}
+
+/// Two isomers 0.15 min apart whose m/z differ by noise: each scan goes to the nearest apex, or to the only peak that holds it.
+#[test]
+fn an_isomer_is_told_by_its_time() {
+    let row = |csv: &str, prec: f64, rt: f64| {
+        let t = read_table(csv.as_bytes()).unwrap();
+        lookup(&t, &FeatureIndex::new(&t), "x", prec, rt, (0.02, 0.2))
+    };
+    let plain = "id,mz,rt\nA,300.1000,5.00\nB,300.1001,5.15\n";
+    let edges = "id,mz,rt,rt_range:min,rt_range:max\nA,300.1000,5.00,4.90,5.05\nB,300.1001,5.15,5.05,5.40\n";
+    for prec in [300.0995, 300.1, 300.1001, 300.1006] {
+        for (rt, want) in [(5.0, 0), (5.03, 0), (5.12, 1), (5.15, 1)] {
+            assert_eq!(row(plain, prec, rt), Some(want), "{prec} {rt}");
+        }
+        assert_eq!(row(edges, prec, 5.06), Some(1), "the peak of B holds it");
+    }
+    // another ion 20 ppm away at the same time: the m/z decides
+    let other = "id,mz,rt\nA,300.1000,5.00\nC,300.1060,5.15\n";
+    assert_eq!(row(other, 300.1003, 5.15), Some(0));
+    assert_eq!(row(other, 300.1057, 5.0), Some(1));
 }
 
 #[test]

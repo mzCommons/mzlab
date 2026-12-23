@@ -13,7 +13,8 @@ flow = ["dep:mzlab-core"]
 ruzstd = "0.9"
 # exp/ln/pow from libm on every target: the system library of a native build and the libm port of wasm32 differ in the last bit (docs/agenti/parity.md)
 libm = "0.2"
-serde_json = "1"
+# `float_roundtrip` as in every other crate: without it the page read the m/z of a query one last bit away from the app and the CLI
+serde_json = { version = "1", features = ["float_roundtrip"] }
 mzlab-core = { path = "../mzlab-core", default-features = false, optional = true }
 mzlab-picchi = { path = "../mzlab-picchi" }
 

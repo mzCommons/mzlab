@@ -41,14 +41,16 @@ const ibLine = (it, t, s) => { if (it.bm === "line") return ibHeld(it.bl, t); if
 const ibOwn = (s, it) => !it.zero;
 // the base of a record with a `base` at t as its anchors and polygon show it (held at 0 where it dips)
 const ibEdgeAt = (s, it, t) => ibHeld(it.base, t);
-// the end means of the line between the edges are the engine's: peak_area mode 3 on one sample (a == b) answers `line` = [t, mean, t, mean]; asked once per sample, kept with the trace,
-// and the panels are drawn again when it answers. null until then: a handle waits, it never takes a value of its own
-const IB_EM = new WeakMap();
+// the end means of the line between the edges are the engine's: peak_area mode 3 on one sample (a == b) answers `line` = [t, mean, t, mean]; asked once per sample, and the panels
+// are drawn again when it answers. null until then: a handle waits, it never takes a value of its own. Kept by the samples around it, not by the array: a trace with its background
+// subtracted is a new array at every draw, and an answer kept with the array would be asked, and drawn, without end
+const IB_EM = new Map();
 function ibEnd(s, t) {
-  const i = nearIdx(s.x, t); let m = IB_EM.get(s.y); if (!m) IB_EM.set(s.y, m = new Map());
-  if (m.has(i)) return m.get(i);
-  m.set(i, null);
-  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { m.set(i, v.line[1]); (window.E ? E.panels || [] : []).forEach(q => { if (q._a) drawSoon(q); }); } });
+  const i = nearIdx(s.x, t), k = [s.key, s.x.length, i, s.x[i], ...s.y.slice(Math.max(0, i - 5), i + 6)].join("|");
+  if (IB_EM.has(k)) return IB_EM.get(k);
+  if (IB_EM.size > 4000) IB_EM.clear();
+  IB_EM.set(k, null);
+  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { IB_EM.set(k, v.line[1]); (typeof E !== "undefined" && E.panels || []).forEach(q => { if (q._a) drawSoon(q); }); } });
   return null;
 }
 // the part under the line: diagonal hatching in the colour of the trace (a pattern, not only a colour)

@@ -62,6 +62,30 @@ fn a_dda_run_stays_dda_and_untied_scans_stay_ms2() {
 }
 
 #[test]
+fn a_dda_run_cut_in_time_stays_dda_though_its_first_scans_lost_their_survey() {
+    // the background ions of a sparse run come back all the time: over 5 scans per centre, as in a precursor list
+    let mut v: Vec<Scan> = (0..300)
+        .map(|i| {
+            let ion = if i % 8 == 0 {
+                310.0 + 2.7 * i as f64
+            } else {
+                301.0 + 11.3 * (i % 7) as f64
+            };
+            ms2(i as f64 * 0.01, ion, 2.0, i >= 2)
+        })
+        .collect();
+    assert_eq!(kind(true, &v), Some(("DDA", "tied_to_survey")));
+    let survey = Scan {
+        level: 1,
+        ..Default::default()
+    };
+    assert!(of_file(&[&survey], &v.iter().collect::<Vec<_>>()).1);
+    // a scan without its survey in the middle of the run is no cut
+    v[150].parent = None;
+    assert_eq!(kind(true, &v), Some(("PRM", "precursor_list_cycling")));
+}
+
+#[test]
 fn scans_without_windows_have_no_rule() {
     let v = vec![Scan {
         level: 2,

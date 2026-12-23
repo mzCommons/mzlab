@@ -14,17 +14,13 @@ import numpy as np
 
 from .explore import Session, sniff
 from .i18n import UserError, message
-from .peaks import merge_unit, pad_zeros, profile_peaks
+from .peaks import mean_digits, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
+from .reader.profile import is_ei
 from .project import guess_conc, guess_sample
 
 
 UPLOAD_SUFFIXES = (".mzml", ".dam")
-
-
-def names_ei(filt: str) -> bool:
-    """A scan filter names electron ionisation: EI as a word of its own (the Rust rule is `ei.rs`)."""
-    return "ei" in filt.lower().split()
 
 
 def _method_summary(m: dict | None) -> dict | str:
@@ -467,7 +463,7 @@ class App:
         return {"mode": item.spectrum_mode(level), "mz": np.asarray(mz, float), "y": np.asarray(y, float)}
 
     @staticmethod
-    def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True) -> dict:
+    def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True, digits=lambda v: round(float(v), 1)) -> dict:
         """A spectrum for the front end. Centroids: the peaks (merged by unit window if asked). Profile: `mz`/`y` are the PEAKS (one per
         nominal mass, `peaks.profile_peaks`) and `pmz`/`py` the profile points, drawn as a line; labels, table, ruler and clicks use the peaks."""
         prof = item.profile(level, hr)
@@ -481,7 +477,7 @@ class App:
             return {"mode": "profile", "mz": r3(pm), "y": r1(py), "pmz": r3(lm), "py": r1(ly)}
         if merge is not False and not hr:          # None = AUTO (omitted): unit-resolution centroids are merged
             mz, y = merge_unit(mz, y)
-        return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": r1(y)}
+        return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": [digits(v) for v in y]}
 
     def nearest_scan(self, k: int, rt: float, filter: str | None = None, level: int = 1, precursor: float | None = None) -> dict:
         ans = self._item(k).nearest_scan(rt, level, precursor, filter)
@@ -513,7 +509,7 @@ class App:
             except Exception:  # noqa: BLE001
                 pass
         out.pop("mz", None)
-        if any(names_ei(s.filter or "") for s in it.run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in out["components"]):
+        if is_ei(it.run, out["components"]):
             out["ei"] = True
         return out
 
@@ -524,9 +520,9 @@ class App:
         pt = item.ptol(level, precursor, hr)
         mz, y, n = item.spectrum(rt0, rt1, level, precursor, prec_tol=pt, bin_da=bin_da, bg=bg, hr=hr, filt=filt)
         if bg is not None:           # a difference is drawn as lines (up and down), never as a profile
-            return {"mode": "centroid", "diff": True, "mz": [round(float(v), 4) for v in mz], "y": [round(float(v), 1) for v in y], "scans": n,
+            return {"mode": "centroid", "diff": True, "mz": [round(float(v), 4) for v in mz], "y": [mean_digits(v) for v in y], "scans": n,
                     **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
-        out = {**self._spec_json(item, level, mz, y, merge, hr), "scans": n, **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
+        out = {**self._spec_json(item, level, mz, y, merge, hr, mean_digits), "scans": n, **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
         if merge is None and out.get("n") and out["mode"] == "centroid" and not item.hr_on(level, hr):      # no scan of the level at all = the engine's fixed empty answer
             out["auto_merge"] = True                  # the engine's own choice, stated (the request did not say)
         return out

@@ -256,12 +256,32 @@ fn index(dir: &Path, mzml: &Path) -> Routes<File> {
     )
 }
 
+/// The mean of several scans: the pieces of one ion are joined since then (`linejoin.rs`), so fewer lines hold the same intensity; the rest is equal.
+fn same_but_joined(old: &Option<String>, new: &Option<String>) -> bool {
+    let read = |t: &Option<String>| -> serde_json::Value {
+        serde_json::from_str(t.as_deref().unwrap_or("null")).unwrap()
+    };
+    let (mut a, mut b) = (read(old), read(new));
+    let take = |v: &mut serde_json::Value| -> Vec<f64> {
+        v["mz"].take();
+        let y = v["y"].take();
+        y.as_array()
+            .map_or(vec![], |l| l.iter().filter_map(|x| x.as_f64()).collect())
+    };
+    let (y0, y1) = (take(&mut a), take(&mut b));
+    let (s0, s1): (f64, f64) = (y0.iter().sum(), y1.iter().sum());
+    a == b
+        && a["scans"].as_u64() > Some(1)
+        && y1.len() < y0.len()
+        && (s0 - s1).abs() <= 0.1 * y0.len() as f64
+}
+
 /// Every query is answered by the two implementations; a difference lists the query.
 fn same(r: &mut Routes<File>, mzml: &mut File, queries: &[String], seen: &mut [usize; 3]) {
     for text in queries {
         let q = Query::parse(text);
         let (a, b) = (old_route(r, &q), r.handle("/api/spectrum", &q).unwrap());
-        assert_eq!(a, b, "route: {text}");
+        assert!(a == b || same_but_joined(&a, &b), "route: {text}");
         let (a, b) = (
             old_spectrum_exact(r, &q, &mut mzml.try_clone().unwrap()),
             r.spectrum_exact(&q, mzml).unwrap(),
@@ -269,9 +289,9 @@ fn same(r: &mut Routes<File>, mzml: &mut File, queries: &[String], seen: &mut [u
         assert_eq!(a, b, "spectrum_exact: {text}");
         // the way the worker asks: the exact answer, else the route
         let via = r.mzml_route("/api/spectrum", &q, mzml).unwrap();
-        assert_eq!(
-            via,
-            b.clone().or_else(|| old_route(r, &q)),
+        let old = b.clone().or_else(|| old_route(r, &q));
+        assert!(
+            via == old || same_but_joined(&old, &via),
             "mzml_route: {text}"
         );
         seen[0] += 1;

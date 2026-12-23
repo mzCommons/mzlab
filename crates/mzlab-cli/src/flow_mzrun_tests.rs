@@ -259,3 +259,150 @@ fn decisions_of_a_session_log_go_into_the_record_with_their_actor() {
         o.stderr
     );
 }
+
+/// A synthetic `.wiff` with one sample per name in `names`, its folder and the plan that indexes `inputs`, run into `dir/out`.
+fn wiff_run(tag: &str, names: &str, inputs: &[&str]) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let made = std::process::Command::new("python3")
+        .arg(tools.join("wiff_grande.py"))
+        .arg(dir.join("in"))
+        .args(["--name", "b", "--scans", "12", "--points", "40"])
+        .args(["--samples", &names.split(',').count().to_string()])
+        .args(["--names", names])
+        .output()
+        .expect("python3 is needed by this test");
+    assert!(
+        made.status.success(),
+        "{}",
+        String::from_utf8_lossy(&made.stderr)
+    );
+    let list = |f: &dyn Fn(&&str) -> String| inputs.iter().map(f).collect::<Vec<_>>().join(",");
+    let plan = format!(
+        r#"{{"format":"mzflow/2","inputs":[{}],"steps":[{{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}}]}}"#,
+        list(&|n| format!(r#"{{"name":"{n}","type":"raw"}}"#)),
+        list(&|n| format!(r#""file:{n}""#))
+    );
+    std::fs::write(dir.join("plan.json"), plan).unwrap();
+    let o = flow_run(&[
+        p(&dir.join("plan.json")),
+        "--in",
+        p(&dir.join("in")),
+        "--out",
+        p(&dir.join("out")),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    dir
+}
+
+/// `sample table` of the `.wiff` of `dir`, kept as `roles.json`; its text.
+fn wiff_roles(dir: &std::path::Path) -> String {
+    let t = cli(&["sample", "table", p(&dir.join("in/b.wiff"))]);
+    assert_eq!(t.code, 0, "{}", t.stderr);
+    std::fs::write(dir.join("roles.json"), &t.stdout).unwrap();
+    String::from_utf8(t.stdout).unwrap()
+}
+
+/// The (alias, role) of the scan inputs of a record.
+fn roles_in(record: &[u8]) -> Vec<(String, String)> {
+    let v = mzlab_core::json::parse(record).unwrap();
+    let text = |i: &mzlab_core::json::Value, k: &str| i.get(k).unwrap().str().unwrap().to_string();
+    let ins = v.get("inputs").unwrap().arr();
+    ins.iter()
+        .map(|i| (text(i, "alias"), text(i, "role")))
+        .collect()
+}
+
+#[test]
+fn the_roles_of_sample_table_fit_a_run_on_a_wiff_and_another_hash_is_named() {
+    let dir = wiff_run("mzrun_wiff1", "Blank_1", &["b.wiff"]);
+    let table = wiff_roles(&dir);
+    let args = [
+        "flow",
+        "record",
+        p(&dir.join("out")),
+        "--roles",
+        p(&dir.join("roles.json")),
+    ]
+    .map(String::from);
+    let r = crate::execute(&args);
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert_eq!(roles_in(&r.stdout).len(), 1);
+    // the hash of the .wiff alone, as `sample table` gave it before
+    let sha = mzlab_core::samples::from_json(table.as_bytes()).unwrap()[0]
+        .sha256
+        .clone();
+    let alone = sha256_hex(&std::fs::read(dir.join("in/b.wiff")).unwrap());
+    assert_ne!(sha, alone);
+    std::fs::write(dir.join("roles.json"), table.replace(&sha, &alone)).unwrap();
+    let r = crate::execute(&args);
+    assert_eq!(r.code, 3);
+    assert!(
+        r.stderr.contains("err.mzrun.roleHash")
+            && r.stderr.contains(&sha)
+            && r.stderr.contains(&alone),
+        "{}",
+        r.stderr
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn each_sample_of_a_wiff_keeps_its_role_through_the_cli_and_mcp() {
+    use crate::cmd::mcp::{tests as mcp, Share};
+    let dir = wiff_run("mzrun_wiff2", "Std_5min,Blank_1", &["b.wiff@1", "b.wiff@2"]);
+    wiff_roles(&dir);
+    let want =
+        [("b.wiff@1", "std"), ("b.wiff@2", "blank")].map(|(a, r)| (a.to_string(), r.to_string()));
+    let (out, roles) = (dir.join("out"), dir.join("roles.json"));
+    let r = cli(&["flow", "record", p(&out), "--roles", p(&roles)]);
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert_eq!(roles_in(&r.stdout), want);
+    let mut s = mcp::server("mzrun_wiff2", Share::Summary);
+    s.root = dir.canonicalize().unwrap();
+    // full paths: the server program moves to its root, this test cannot. From `dir`, because on Windows the resolved root starts with `\\?\`, which the server
+    // refuses in an argument
+    let at = |n: &str| dir.join(n).to_string_lossy().replace('\\', "/");
+    let args = format!(
+        r#"{{"args":["{}"],"flags":{{"roles":"{}","out":"{}"}}}}"#,
+        at("out"),
+        at("roles.json"),
+        at("mcp.mzrun.json")
+    );
+    let m = mcp::call(&mut s, "flow_record", &args);
+    assert_eq!(
+        m.get("isError").unwrap().bool(),
+        Some(false),
+        "{}",
+        mcp::text_of(&m)
+    );
+    assert_eq!(std::fs::read(dir.join("mcp.mzrun.json")).unwrap(), r.stdout);
+    // the roles of a longer series serve the run of one sample; a sample with no role is refused
+    let one = wiff_run("mzrun_wiff3", "Std_5min,Blank_1", &["b.wiff@2"]);
+    let r = cli(&["flow", "record", p(&one.join("out")), "--roles", p(&roles)]);
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert_eq!(roles_in(&r.stdout), want[1..]);
+    let list = mzlab_core::samples::from_json(&std::fs::read(&roles).unwrap()).unwrap();
+    std::fs::write(&roles, mzlab_core::samples::to_json(&list[..1])).unwrap();
+    let r = cli(&["flow", "record", p(&out), "--roles", p(&roles)]);
+    assert_eq!(r.code, 3);
+    assert!(r.stderr.contains("err.mzrun.roleMissing"), "{}", r.stderr);
+    for d in [dir, one] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+#[test]
+fn sample_table_hashes_the_folder_of_a_maker_as_a_run_does() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/bruker_sweep/moving.d");
+    let t = cli(&["sample", "table", p(&folder)]);
+    assert_eq!(t.code, 0, "{}", t.stderr);
+    let list = mzlab_core::samples::from_json(&t.stdout).unwrap();
+    let want = crate::flow_set::digest_for(&folder, false).unwrap().1;
+    assert_eq!(
+        (list[0].file.as_str(), list[0].sha256.as_str()),
+        ("moving.d", want.as_str())
+    );
+}

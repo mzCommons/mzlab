@@ -15,7 +15,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{self, Value};
 use mzlab_feat::evid::PointsTable;
-use mzlab_feat::facts::{file_facts, FileFacts};
+use mzlab_feat::facts::{facts_in, FileFacts};
 use mzlab_feat::hypo::{generate, HypoParams, Inputs as HypoInputs, Registry, Rules, Structure};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series::{align_and_fill, analyse_file_with, source_sha256, weak_candidates};
@@ -220,7 +220,7 @@ pub fn align<R: ReadAt>(
     mut open: impl FnMut(usize) -> Result<Index<R>>,
 ) -> Result<Vec<u8>> {
     let origin = Origin {
-        facts: facts_of(feats.len(), &mut open)?,
+        facts: facts_of(feats.len(), r.detect.polarity, &mut open)?,
         ..origin.clone()
     };
     let r = &mzlab_feat::mztol::resolved_tables(feats, r)?;
@@ -228,12 +228,13 @@ pub fn align<R: ReadAt>(
     Ok(write_table_with_evid(&table, r, &origin, &[]))
 }
 
-/// How each of the `n` inputs was acquired, read from its index.
+/// How each of the `n` inputs was acquired in the scans of `polarity`, read from its index.
 fn facts_of<R: ReadAt>(
     n: usize,
+    polarity: Option<i8>,
     open: &mut impl FnMut(usize) -> Result<Index<R>>,
 ) -> Result<Vec<FileFacts>> {
-    (0..n).map(|k| Ok(file_facts(&open(k)?))).collect()
+    (0..n).map(|k| Ok(facts_in(&open(k)?, polarity))).collect()
 }
 
 /// The origin (name and SHA-256 of every input) of a stored series, from the meta of its files.
@@ -276,7 +277,7 @@ pub fn align_to_spilling<R: ReadAt, W: WriteAt>(
     let mut origin = origin_of(src)?;
     origin.facts = match facts {
         Some(f) => f,
-        None => facts_of(src.count(), &mut open)?,
+        None => facts_of(src.count(), r.detect.polarity, &mut open)?,
     };
     let r = &mzlab_feat::mztol::resolved(src, r.clone())?;
     let (table, _) = align_and_fill_progress(src, budget, r, open, spill, fill, progress)?;
@@ -502,7 +503,7 @@ pub fn preview<R: ReadAt>(index: &mut Index<R>, r: &Recipe, floor_given: bool) -
     let mut p = r.detect.clone();
     if !floor_given && let Some(si) = index.survey_of(p.polarity) {
         let h = mzlab_feat::params::intensity_hist(index, si)?;
-        if let Some(n) = mzlab_feat::params::noise_from_hist(&h) {
+        if let Some(n) = mzlab_feat::params_height::noise_of(index, si, &h)? {
             p.floor = n.floor;
         }
     }

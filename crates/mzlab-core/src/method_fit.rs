@@ -4,8 +4,9 @@
 
 use crate::json::{self, Out, Value};
 
-/// The bytes after `<run` that every reader of the document reads.
-pub const DOC_MAX: usize = 1 << 20;
+/// The bytes after `<run` that every reader of the document reads. The longest texts a `.raw` keeps (512 KB) grow by half once quoted and escaped,
+/// and the tune data come on top: 1 MB cut the document of a Tribrid.
+pub const DOC_MAX: usize = 2 << 20;
 
 /// What the cuts leave for the warnings they add.
 const WARN_ROOM: usize = 1024;

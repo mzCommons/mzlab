@@ -4,7 +4,7 @@
 //! (formula only: it has no InChIKey, so the identity of a structure comes from the sources), and `NoStructures`, which reads nothing, as the reference tool
 //! does without RDKit.
 
-use super::explain::Formula;
+use super::explain::{gather, Formula};
 use crate::attributio::annotate::Feature;
 use crate::chem::graph::Mol;
 use mzlab_core::elements;
@@ -42,7 +42,7 @@ impl Structures for GraphStructures {
             .filter_map(|p| Mol::parse(p).ok())
             .max_by_key(|m| m.atoms.len())?;
         let f: elements::Formula = m.formula();
-        Some(f.into_iter().map(|(e, n)| (e, n as i64)).collect())
+        Some(gather(f.into_iter().map(|(e, n)| (e, n as i64))))
     }
     fn ik1(&self, _: &str) -> Option<String> {
         None

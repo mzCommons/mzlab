@@ -281,6 +281,12 @@ impl Activation {
         }
     }
 
+    /// Ion-ion reactions: the number Thermo stores and prints where the others have an energy (`@etd50.00`, `@ptr5.00`) is the reaction time in
+    /// milliseconds, so it is never a collision energy. msconvert writes none for a `ptr` step.
+    pub fn energy_is_time(self) -> bool {
+        matches!(self, Self::ETD | Self::PTR | Self::NETD | Self::NPTR)
+    }
+
     /// Short identifier used in Thermo scan filter strings (e.g. "hcd", "etd").
     ///
     pub fn as_str(&self) -> &'static str {

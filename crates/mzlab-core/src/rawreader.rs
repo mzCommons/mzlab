@@ -300,7 +300,7 @@ impl Reader for RawReader {
         chroms::one(self, id)
     }
 
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.one(c)?;
         pda::matrix(self)
