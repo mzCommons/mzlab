@@ -98,5 +98,13 @@ const DROP = (() => {
   addEventListener("dragleave", e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) reset(); });
   addEventListener("dragend", reset);
   addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
-  return { has, target, handles, keep, hint, give: (/** @type {any} files kept by first-paint.js */ dataTransfer) => take(/** @type {any} */ ({ dataTransfer, preventDefault() {}, stopPropagation() {} }), true), bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
+  return { has, target, handles, keep, hint, take, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
 })();
+function openEarly(/** @type {any} what first-paint.js kept before the scripts were in */ early) {
+  const el = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+  early.on = false;
+  early.drops.splice(0).forEach((/** @type {any} */ dataTransfer) => DROP.take(/** @type {any} */ ({ dataTransfer, preventDefault() {}, stopPropagation() {} }), true));
+  ["pick", "pickdir"].forEach(id => { if (el(id).files?.length) el(id).dispatchEvent(new Event("change")); });
+  if (early.demo) el("demobtn").click();
+}
+if (/** @type {any} */ (window).MZLAB_EARLY) /** @type {any} */ (window).scriptsListed.then(() => openEarly(/** @type {any} */ (window).MZLAB_EARLY));

@@ -9,7 +9,7 @@ if (/^#\/(?!data(\/|$))\w/.test(location.hash)) { const vd = document.getElement
 // a tab of the tools (Flow) clicked before tpmine-loader.js has run: kept here and replayed by the loader, so a fast click is not lost
 { const nav = document.getElementById("nav"); if (nav) nav.addEventListener("click", ev => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest("[data-late]")); if (b && !fp.QTOOLS) fp.MZLAB_LATE_CLICK = b.dataset.v || null; }); }
 // Files given before the scripts that open them (seconds on a slow network): the browser would leave the page for a dropped file, a click would
-// do nothing. They are kept here and shell.js opens them (openEarly). Not in the desktop app, which has its scripts on disk.
+// do nothing. They are kept here and drop-unico.js opens them. Not in the desktop app, which has its scripts on disk.
 if (!fp.MZLAB_PHONE && !fp.__TAURI__) {
   const early = fp.MZLAB_EARLY = { on: true, drops: /** @type {any[]} */ ([]), demo: false };
   const mine = (/** @type {DragEvent} */ e) => early.on && !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
@@ -25,12 +25,12 @@ if (!fp.MZLAB_PHONE && !fp.__TAURI__) {
     early.drops.push({ types: ["Files"], files: [...dt.files], items });
     wait(dt.files.length);
   });
-  addEventListener("change", e => { const i = /** @type {HTMLInputElement} */ (e.target); if (early.on && /^pick/.test(i.id)) wait(i.files?.length || 0, i); });
+  addEventListener("change", e => { const i = /** @type {HTMLInputElement} */ (e.target); if (early.on && !i.onchange && /^pick/.test(i.id)) wait(i.files?.length || 0, i); });
   addEventListener("click", e => {
-    const b = early.on && e.target instanceof Element && e.target.closest("#drop, #cartpick, #demobtn");
-    if (!b) return;
+    const b = early.on && e.target instanceof Element && /** @type {HTMLElement | null} */ (e.target.closest("#drop, #cartpick, #demobtn"));
+    if (!b || b.onclick) return;
     if (b.id === "demobtn") early.demo = true;
-    else document.getElementById(b.id === "drop" ? "pick" : "pickdir")?.click();      // the files chosen stay in the input until shell.js reads them
+    else document.getElementById(b.id === "drop" ? "pick" : "pickdir")?.click();      // the files chosen stay in the input until then
   });
 }
 if (!fp.MZLAB_PHONE) {
