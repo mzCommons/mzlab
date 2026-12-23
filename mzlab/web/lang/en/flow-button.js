@@ -96,7 +96,7 @@ I18N.add("en", {
   "flow.report.previousFile": "Previous loaded injection",
   "flow.report.position": "Blanks since then",
   "flow.report.residualPct": "Residual (%)",
-  "flow.report.blankNote": "A signal in a blank does not prove its origin. Nothing is subtracted or removed.",
+  "flow.report.blankNote": "A signal in a blank does not prove its origin. Nothing is subtracted or removed. A blank type without usable injections is not listed.",
   "flow.report.blank.solvent": "Solvent",
   "flow.report.blank.preparation": "Preparation",
   "flow.report.blank.field": "Field",
