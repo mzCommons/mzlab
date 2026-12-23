@@ -1,6 +1,6 @@
 //! Which folders on the disk are one run: a name that ends in `.d` (Agilent, Bruker) or `.raw` (Waters), or a Bruker flex sample, whose name says nothing
-//! (docs/agenti/bruker-flex.md). One rule for the CLI and the app; the page has its own in `agilent-d.js` (`BrukerFlex`).
-#![cfg(not(target_arch = "wasm32"))]
+//! (docs/agenti/bruker-flex.md). One rule for the CLI (also built for WASI) and the app; the page has no folders to read and its own rule in `agilent-d.js` (`BrukerFlex`).
+#![cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 
 use mzlab_core::flexname::is_spot;
 use std::path::{Path, PathBuf};
