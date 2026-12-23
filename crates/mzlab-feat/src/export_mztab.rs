@@ -24,7 +24,7 @@ pub(crate) const COMMENT: &str =
 const RELIABILITY: &str = "4";
 
 /// A field without the characters that split the lines and the fields.
-fn clean(s: &str) -> String {
+pub(crate) fn clean(s: &str) -> String {
     s.chars()
         .map(|c| {
             if matches!(c, '\t' | '\r' | '\n') {
@@ -122,7 +122,10 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&
             if let Some(f) = file_format(&s.file) {
                 m(&format!("ms_run[{n}]-format"), f.into());
             }
-            m(&format!("ms_run[{n}]-id_format"), id.into());
+            m(
+                &format!("ms_run[{n}]-id_format"),
+                format!("[MS, MS:{id} nativeID format, ]"),
+            );
         }
         m(&format!("ms_run[{n}]-scan_polarity[1]"), polarity.into());
         m(&format!("assay[{n}]"), format!("assay_{n}"));
@@ -168,7 +171,8 @@ fn summary(v: &[f64]) -> Option<(f64, Option<f64>)> {
 }
 
 /// What the three table sections read: the rows of the view and the identity each one names.
-struct Body<'a> {
+/// `E`: with the evidence of a plan. Without it none of its code is in the file writer of the `table` `.wasm`.
+struct Body<'a, const E: bool> {
     c: &'a Ctx<'a>,
     rows: Vec<usize>,
     svs: Vec<(String, Vec<usize>)>,
@@ -178,7 +182,11 @@ struct Body<'a> {
     evidence: Option<Evidence>,
 }
 
-impl<'a> Body<'a> {
+impl<'a, const E: bool> Body<'a, E> {
+    fn evidence(&self) -> Option<&Evidence> {
+        self.evidence.as_ref().filter(|_| E)
+    }
+
     fn new(c: &'a Ctx<'a>, states: bool, evidence: Option<Evidence>) -> Self {
         Body {
             evidence,
@@ -203,7 +211,7 @@ impl<'a> Body<'a> {
 
     /// The identification cells of a small molecule, `database_identifier` to `best_id_confidence_value`, each after a tab. A row without a name allocates nothing.
     fn write_identity(&self, out: &mut String, r: usize) {
-        let named = self.evidence.as_ref();
+        let named = self.evidence();
         let named = named.and_then(|e| Some((e, e.identity(r)?)));
         let Some((e, (h, reliability))) = named else {
             let adduct = self.adduct(r).unwrap_or(NULL);
@@ -224,7 +232,7 @@ impl<'a> Body<'a> {
     /// The evidence of a feature, each cell after a tab: its `SME_ID`s and the ambiguity code.
     fn write_refs(&self, out: &mut String, r: usize) {
         out.push('\t');
-        let (ids, code) = match self.evidence.as_ref().and_then(|e| e.refs(r)) {
+        let (ids, code) = match self.evidence().and_then(|e| e.refs(r)) {
             Some((ids, code)) => (ids, code),
             None => (String::new(), None),
         };
@@ -255,7 +263,7 @@ impl<'a> Body<'a> {
 
 /// The state words of a row, one cell per sample after a tab (the same words as the `.mzfeat` store and the aligned CSV: detected, forced, filled, absent, na;
 /// `below_loq` needs a calibration range, which a feature table has not).
-fn write_states(body: &Body, out: &mut String, r: usize) {
+fn write_states<const E: bool>(body: &Body<E>, out: &mut String, r: usize) {
     if !body.states {
         return;
     }
@@ -277,7 +285,7 @@ fn write_areas(out: &mut String, v: &[Option<f64>]) {
     }
 }
 
-fn small_molecules(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
+fn small_molecules<const E: bool>(body: &Body<E>, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let n_sv = body.svs.len();
     let mut head: Vec<String> = [
         "SMH",
@@ -337,7 +345,7 @@ fn small_molecules(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     }
 }
 
-fn features(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
+fn features<const E: bool>(body: &Body<E>, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let (c, t) = (body.c, body.c.table);
     let mut head: Vec<String> = [
         "SFH",
@@ -396,7 +404,7 @@ pub fn mztab_with(c: &Ctx, states: bool) -> String {
 
 /// `mztab_with` in pieces through `emit`.
 pub fn mztab_to(c: &Ctx, states: bool, emit: &mut dyn FnMut(&str)) {
-    write(&Body::new(c, states, None), emit);
+    write(&Body::<false>::new(c, states, None), emit);
 }
 
 /// `mztab_to` with the names, the levels and the evidence of the files of the plan; without files the bytes are the ones of `mztab_to`.
@@ -406,13 +414,16 @@ pub fn mztab_evidence_to(
     files: &Files,
     emit: &mut dyn FnMut(&str),
 ) -> Result<()> {
-    write(&Body::new(c, states, Evidence::read(c, files)?), emit);
+    write(
+        &Body::<true>::new(c, states, Evidence::read(c, files)?),
+        emit,
+    );
     Ok(())
 }
 
-fn write(body: &Body, emit: &mut dyn FnMut(&str)) {
+fn write<const E: bool>(body: &Body<E>, emit: &mut dyn FnMut(&str)) {
     let mut out = String::new();
-    let e = body.evidence.as_ref();
+    let e = body.evidence();
     comments(e, &mut out);
     metadata(&mut out, body.c, &body.svs, e);
     out.push('\n');

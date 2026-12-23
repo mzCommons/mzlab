@@ -6,9 +6,6 @@
 use js_sys::Function;
 use mzlab_core::error::Error;
 use mzlab_core::idxread::Index;
-use mzlab_feat::export_mztab_evidence::Files;
-use mzlab_feat::flow_export_annot::unpack;
-use mzlab_ops::run::table::mztab::mztab_file_to;
 use wasm_bindgen::prelude::*;
 
 mod diff;
@@ -204,7 +201,6 @@ pub fn export_table(
 /// A table file as `export_table` (same sink and answer), written in the polarity the table and the files of its lineage give (`pol::of_table`), the one `flow run` uses; the view is the whole table,
 /// or, when `view_json` is the text `table_view_auto` made, the rows it keeps (its table must be this one: `err.flow.export.view` otherwise).
 /// The `.mzidx` of the files are read as `index_read(k, offset, length)`, `index_sizes[k]` bytes each (none when they are not at hand).
-/// `manifest` and `blob` (`flow_export_annot::unpack`; an empty `manifest` is no file) are the levels and the library candidates of an mzTab-M, ports `annot` and `candidates`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn export_table_auto(
@@ -216,8 +212,6 @@ pub fn export_table_auto(
     view_json: &str,
     index_read: Function,
     index_sizes: Vec<f64>,
-    manifest: &str,
-    blob: &[u8],
     write: Function,
 ) -> std::result::Result<String, JsValue> {
     let spec = if view_json.trim().is_empty() {
@@ -245,38 +239,17 @@ pub fn export_table_auto(
     }
     let pol =
         pol::of_table(&mut table_reader(table_read.clone()), size as u64, &ix).map_err(js_err)?;
-    let files = if manifest.is_empty() {
-        Vec::new()
-    } else {
-        unpack(manifest, blob).map_err(js_err)?
-    };
-    let of = |port: &str| -> Vec<&[u8]> {
-        let mine = files.iter().filter(|f| f.0 == port);
-        mine.map(|f| f.2).collect()
-    };
-    let hits = of("candidates");
-    let evidence = Files {
-        annot: of("annot").first().copied(),
-        candidates: &hits,
-    };
     sink::write_to_sink(&mut JsSink(write), |emit| {
-        let (r, size) = (&mut table_reader(table_read), size as u64);
-        let sha = table_sha256;
-        if files.is_empty() {
-            core::table_file_to(r, size, samples_json, &spec, sha, pol, kind, emit)
-        } else {
-            mztab_file_to(
-                r,
-                size,
-                samples_json,
-                &spec,
-                sha,
-                pol,
-                kind,
-                &evidence,
-                emit,
-            )
-        }
+        core::table_file_to(
+            &mut table_reader(table_read),
+            size as u64,
+            samples_json,
+            &spec,
+            table_sha256,
+            pol,
+            kind,
+            emit,
+        )
     })
     .map_err(js_err)
 }

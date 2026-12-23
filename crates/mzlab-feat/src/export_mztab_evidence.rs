@@ -3,7 +3,7 @@
 //! spectrum; a row takes a name only when such a hit has it. The levels are the ones `annot.level` gave: nothing here raises one. Used by `export_mztab.rs`.
 
 use crate::export::Ctx;
-use crate::export_mztab::{line, location, COMMENT, NULL};
+use crate::export_mztab::{clean, line, location, COMMENT, NULL};
 use crate::export_write::flush;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
@@ -75,28 +75,23 @@ fn index_of(list: &mut Vec<String>, s: &str) -> usize {
     })
 }
 
-/// The nativeID format of the PSI-MS vocabulary an id is written in.
+/// The nativeID formats of the PSI-MS vocabulary: how an id starts, the number and the name of its format.
+const ID_FORMATS: [(&str, &str); 9] = [
+    ("controllerType=", "1000768, Thermo"),
+    ("function=", "1000769, Waters"),
+    ("sample=", "1000770, WIFF"),
+    ("scanId=", "1001508, Agilent MassHunter"),
+    ("frame=", "1002818, Bruker TDF"),
+    ("scan=", "1000776, scan number only"),
+    ("index=", "1000774, multiple peak list"),
+    ("spectrum=", "1000777, spectrum identifier"),
+    ("", "1000824, no"),
+];
+
+/// The format an id is written in.
 fn id_format(id: &str) -> &'static str {
-    let starts = |p: &str| id.starts_with(p);
-    if starts("controllerType=") {
-        "[MS, MS:1000768, Thermo nativeID format, ]"
-    } else if starts("function=") {
-        "[MS, MS:1000769, Waters nativeID format, ]"
-    } else if starts("sample=") {
-        "[MS, MS:1000770, WIFF nativeID format, ]"
-    } else if starts("scanId=") {
-        "[MS, MS:1001508, Agilent MassHunter nativeID format, ]"
-    } else if starts("frame=") {
-        "[MS, MS:1002818, Bruker TDF nativeID format, ]"
-    } else if starts("scan=") {
-        "[MS, MS:1000776, scan number only nativeID format, ]"
-    } else if starts("index=") {
-        "[MS, MS:1000774, multiple peak list nativeID format, ]"
-    } else if starts("spectrum=") {
-        "[MS, MS:1000777, spectrum identifier nativeID format, ]"
-    } else {
-        "[MS, MS:1000824, no nativeID format, ]"
-    }
+    let of = ID_FORMATS.iter().find(|f| id.starts_with(f.0));
+    of.map_or("", |f| f.1)
 }
 
 /// The reliability of the format (1-4) for a level of the programme: 1 confirmed, 2 library match, 3 tentative candidate, 4 the rest.
@@ -361,6 +356,12 @@ fn charge_of(adduct: &str) -> Option<u32> {
     }
 }
 
+/// One cell of the evidence and its tab.
+fn cell(out: &mut String, v: &str) {
+    out.push_str(&clean(&or_null(v)));
+    out.push('\t');
+}
+
 /// The evidence section: one row per library hit, with the reference of its spectrum.
 pub(crate) fn section(
     e: &Evidence,
@@ -385,34 +386,25 @@ pub(crate) fn section(
         for i in range.clone() {
             let h = &e.hits[i];
             let charge = charge_of(&h.adduct).unwrap_or_else(|| charge_of_row(r));
-            let mut cells: Vec<String> = vec![
-                "SME".into(),
-                (i + 1).to_string(),
-                h.query.clone(),
-                or_null(&h.database_id),
-                or_null(&h.formula),
-                or_null(&h.smiles),
-                NULL.into(),
-                or_null(&h.name),
-                NULL.into(),
-                NULL.into(),
-                or_null(&h.adduct),
-                format!("{:.4}", h.mz),
-                charge.to_string(),
-                format!("{:.5}", h.theoretical),
-                h.spectra.clone(),
-                named("spectral library search"),
-                "[MS, MS:1000511, ms level, 2]".into(),
-            ];
-            cells.extend((0..e.measures.len()).map(|m| {
+            let _ = write!(out, "SME\t{}\t", i + 1);
+            for v in [&h.query, &h.database_id, &h.formula, &h.smiles] {
+                cell(out, v);
+            }
+            out.push_str("null\t");
+            cell(out, &h.name);
+            out.push_str("null\tnull\t");
+            cell(out, &h.adduct);
+            let _ = write!(out, "{:.4}\t{charge}\t{:.5}\t", h.mz, h.theoretical);
+            cell(out, &h.spectra);
+            out.push_str("[,, spectral library search, ]\t[MS, MS:1000511, ms level, 2]");
+            for m in 0..e.measures.len() {
                 if m == h.measure {
-                    h.score.to_string()
+                    let _ = write!(out, "\t{}", h.score);
                 } else {
-                    NULL.into()
+                    out.push_str("\tnull");
                 }
-            }));
-            cells.push(h.rank.to_string());
-            line(out, &cells);
+            }
+            let _ = writeln!(out, "\t{}", h.rank);
             flush(out, emit);
         }
     }
