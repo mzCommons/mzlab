@@ -17,6 +17,25 @@
     ],
     "seen": 1798005824
   },
+  "FLOW-TP-PARENT-MEMBER": {
+    "branch": "claude/flow-tp-parent-member",
+    "created": 1798006371,
+    "expires": 1798049571,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/evid/graph.rs",
+      "crates/mzlab-feat/src/evid/rowfacts.rs",
+      "crates/mzlab-feat/src/tp/gates.rs",
+      "crates/mzlab-feat/src/tp/meta.rs",
+      "crates/mzlab-feat/src/tp/network.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "crates/mzlab-ops/src/run/feat/run_evid.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "docs/agenti/mzfeat-tp.md"
+    ],
+    "seen": 1798006371
+  },
   "RAW-EVENT-LAYOUTS": {
     "branch": "claude/ptr-isolation",
     "checkout": "49efcadaf81149b6b5892f956422fbee",
