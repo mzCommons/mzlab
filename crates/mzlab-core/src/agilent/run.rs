@@ -81,7 +81,7 @@ impl AgilentD {
             polarity: self.polarity_of(r),
             profile,
             filter,
-            precursor: (level >= 2 && r.mz_of_interest > 0.0).then_some(r.mz_of_interest),
+            precursor: self.target_of(r),
             mz,
             intensity: it.iter().map(|&v| v as f32).collect(),
             wide: (!exact).then_some(it),
@@ -107,7 +107,18 @@ impl AgilentD {
             out.push(sic_chromatogram(out.len(), key, time, intensity));
         }
         out.extend(self.srm_chromatograms(peak, out.len())?.0);
+        for k in 0..self.traces.len() {
+            out.extend(self.module_trace(k, out.len()));
+        }
         Ok(out)
+    }
+
+    /// The trace `k` of the LC modules, with its place among the chromatograms.
+    #[inline(never)]
+    pub(crate) fn module_trace(&self, k: usize, index: usize) -> Option<Chromatogram> {
+        let mut t = self.traces.get(k)?.clone();
+        t.index = index;
+        Some(t)
     }
 
     /// The TIC and the BPC of the survey scans, from the records alone.
@@ -297,7 +308,10 @@ impl AgilentD {
             // the ion of a neutral-loss scan is its loss: nothing was isolated there
             no_window: r.is_some_and(|r| r.scan_type == super::lcms::SCAN_LOSS),
             precursors: r
-                .and_then(|r| self.precursor_record(s, r))
+                .and_then(|r| {
+                    self.all_ions_record(s, r)
+                        .or_else(|| self.precursor_record(s, r))
+                })
                 .into_iter()
                 .collect(),
             ..SpectrumExtra::default()

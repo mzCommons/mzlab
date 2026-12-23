@@ -414,7 +414,9 @@ impl AgilentD {
             visits_lost: 0,
             no_file: None,
             two_files: false,
+            all_ions: None,
             notes,
+            traces: Vec::new(),
             rules: Vec::new(),
         })
     }
