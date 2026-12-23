@@ -29,7 +29,7 @@
   /** The words of the page for the codes of the engine. A code it does not know shows as it is. */
   const say = {
     preset: (/** @type {string} */ id) => PRESETS[id] ? I18N.t(PRESETS[id]) : id,
-    role: (/** @type {string} */ role) => role === "t0" ? I18N.t("flow.role.start") : role,
+    role: (/** @type {string} */ role) => role === "t0" ? I18N.t("flow.role.start") : ["sample", "blank", "dark", "infusion", "std", "qc"].includes(role) ? I18N.t("export.int.role." + role) : role,
     state: (/** @type {string} */ state) => ENDED[state] ? I18N.t(ENDED[state]) : state,
     /** @param {any} f a file of `left_out` */
     left: f => I18N.t("flow.left.out", { file: f.file, why: LEFT[f.reason] ? I18N.t(LEFT[f.reason], { other: f.detail || "?" }) : f.reason }),

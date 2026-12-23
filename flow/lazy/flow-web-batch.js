@@ -3,6 +3,7 @@
 // `FlowBatch` of the `flowplan` .wasm (mzlab_core::flow::batch, the code of the CLI); the steps of a group run in the live session (flow-live.js), so the budget, the slabs and the
 // cache of OPFS are the ones of a run of the Flow page. No DOM and no text for the user. Docs: docs/agenti/flow-batch.md.
 //   F.batch.fromData(names?)     the files open in Data as { files, unreadable }
+//   F.batch.roles(files)         gives them the roles set in the sample table; true when one changed
 //   F.batch.preflight(request)   before Start: { doc, json, groups: [{ group, files, input_mb, budget_mb, workers, align, detect, high_mb }] }, nothing is run or written
 //   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, askMore }
 //   F.batch.retry(o)             the last request again: only the missing work is done
@@ -30,6 +31,19 @@
   /** the index of a file in OPFS, by its name or its stem @param {any[]} list @param {string} name */
   const indexOf = (list, name) => list.find(f => f.name === name + ".mzidx") || list.find(f => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
 
+  /** the items of a file open in Data @param {string} name */
+  const itemsOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name);
+  /** Gives each file the role set in the sample table. Without one, or when the samples of a file have different roles, the engine reads the role in the name. @param {any[]} files @returns {boolean} whether one changed */
+  const roles = files => {
+    let changed = false;
+    for (const f of files) {
+      const said = new Set(itemsOf(f.name).map(i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i))), role = said.size === 1 ? [...said][0] : "";
+      if ((f.role || "") === role) continue;
+      changed = true;
+      if (role) f.role = role; else delete f.role;
+    }
+    return changed;
+  };
   /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
     const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files).filter(f => !f?._pre) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
@@ -39,7 +53,7 @@
       const row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
       const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
-      const mine = items.filter(i => i && !i.gone && String(i.file || "").split("#")[0] === name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
+      const mine = itemsOf(name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
       const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
       files[at] = await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
     };
@@ -50,6 +64,7 @@
       seen.add(name);
     }
     await Promise.all(work);
+    roles(files);
     for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
     return { files, unreadable };
   };
@@ -250,5 +265,5 @@
     return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
   };
 
-  F.batch = { libraryRows, fromData, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  F.batch = { libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();
