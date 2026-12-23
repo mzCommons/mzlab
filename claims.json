@@ -158,5 +158,29 @@
       "tests_e2e/e2e_no_scan_times.py"
     ],
     "seen": 1798037264
+  },
+  "UTF16-BOM-TABLES": {
+    "branch": "ag/utf16-tables",
+    "created": 1798037299,
+    "expires": 1798051699,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/quant_carryover_cmd.rs",
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-cli/src/quant_union_cmd.rs",
+      "crates/mzlab-cli/src/samples_import.rs",
+      "crates/mzlab-cli/src/table_pair_cmd.rs",
+      "crates/mzlab-cli/src/table_text.rs",
+      "flow/lazy/flow-import.js",
+      "flow/lazy/flow-liste.js",
+      "flow/lazy/flow-meta-grid.js",
+      "mzlab/web/liste-target.js",
+      "mzlab/web/read-text.js",
+      "mzlab/web/tabella.js",
+      "tests/test_read_text_bom.py"
+    ],
+    "seen": 1798037299
   }
 }
