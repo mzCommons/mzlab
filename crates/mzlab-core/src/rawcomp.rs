@@ -10,6 +10,7 @@ use crate::massdiff::{self, Rel};
 use crate::mzcal::{Offset, Spec};
 use crate::rawxic::{self, PROBE};
 use crate::routes::{Query, Routes};
+use crate::scanturn::Turn;
 
 /// Defaults (`--set`): the least r of a companion and of a weak row, the most apex shift in scans, the least r of an isotope (`spillrule`).
 pub const MIN_R: f64 = 0.8;
@@ -207,7 +208,8 @@ impl<R: ReadAt> Routes<R> {
     /// The answer of `ask` on this sample (its polarity `pol`).
     pub fn raw_companions(&mut self, ask: &Ask) -> Result<CompOut> {
         let keep = self.mz_off;
-        let r = self.raw_companions_at(ask);
+        // the full scans of a run that takes turns: the ions of one scan type are the ones that can be companions
+        let r = self.in_type(ask.level, Turn::Full, |r| r.raw_companions_at(ask));
         self.mz_off = keep;
         r
     }
@@ -222,9 +224,7 @@ impl<R: ReadAt> Routes<R> {
             self.mz_off = o.da;
         }
         let probe = self.probe(ask.level, PROBE)?;
-        let q = crate::rawinfo::quantum_of(Some(&probe))
-            .filter(|q| q.accepted)
-            .map(|q| q.q);
+        let counting = self.counting(&probe, PROBE)?;
         let centres: Vec<f64> = (ask.lo..=ask.hi).map(|b| b as f64).collect();
         let n = self.xic_len(ask.level);
         self.forget_sweep();
@@ -242,17 +242,9 @@ impl<R: ReadAt> Routes<R> {
         self.forget_sweep();
         let neg = self.pol == Some(-1);
         let rels = ask.relations(neg);
-        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, q);
+        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, counting.by());
         Ok(CompOut {
-            members: crate::rawcomp_json::members_json(
-                ask,
-                n,
-                &probe,
-                off.as_ref(),
-                q.is_some(),
-                neg,
-                &rels,
-            ),
+            members: crate::rawcomp_json::members_json(ask, n, &counting, off.as_ref(), neg, &rels),
             result: crate::rawcomp_json::result_json(ask, &found),
             nets: found.nets,
         })

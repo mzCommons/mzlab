@@ -148,6 +148,43 @@ pub(crate) fn answer(facts: &mut [(PathBuf, Facts)], polarity: Option<i8>) {
     }
 }
 
+/// The `NAME=ROLE` of `--file-role`. A name can hold `=`, a role cannot.
+pub(crate) fn role_word(word: &str) -> Result<(String, String), String> {
+    let (name, role) = word
+        .rsplit_once('=')
+        .filter(|(n, _)| !n.is_empty())
+        .ok_or_else(|| format!("--file-role {word}: FILE=ROLE"))?;
+    let role = mzlab_core::samples::known_role(role).map_err(|_| {
+        let known = mzlab_core::samples::TYPES.join(", ");
+        format!("--file-role {word}: the role is one of {known}")
+    })?;
+    Ok((name.to_string(), role.to_string()))
+}
+
+/// Gives the roles of `--file-role` to their files: `NAME`, or `NAME@ID` for one sample of a container (`NAME` alone is all of them). The last one of a file wins;
+/// a name that is not among the files is a mistake of the command.
+pub(crate) fn give_roles(
+    facts: &mut [(PathBuf, Facts)],
+    roles: &[(String, String)],
+) -> Result<(), Outcome> {
+    for (name, role) in roles {
+        let mut found = false;
+        for (path, f) in facts.iter_mut() {
+            if f.name == *name || name_of(path) == *name {
+                f.role.clone_from(role);
+                found = true;
+            }
+        }
+        if !found {
+            let m = format!("--file-role {name}={role}: no such file among the inputs");
+            return Err(Outcome::fail_error(
+                &Error::new("err.cli.usage").with("message", m),
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn library_of(path: &Path) -> Result<Library, Outcome> {
     let sha = std::fs::File::open(path)
         .and_then(mzlab_core::budget::sha256_hex_read)

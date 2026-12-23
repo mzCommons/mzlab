@@ -83,11 +83,12 @@ try:
         def early():
             e = pg.evaluate("window.__early"); assert e, "no provisional TIC while the .raw was loaded"
             assert e["at"] == "read", f"the provisional TIC of a .raw comes during the copy, not with the index: {e['at']}"
-            t = pg.evaluate(J, "api/chrom?k=0&level=1"); y = t.get("y") or t.get("tic")
-            assert len(e["tic"]["rt"]) == len(t["rt"]), (len(e["tic"]["rt"]), len(t["rt"]))
-            assert all(abs(a - c) <= 1e-6 for a, c in zip(e["tic"]["rt"], t["rt"])), "rt"
-            assert all(abs(a - c) <= 1e-6 * max(1, abs(c)) for a, c in zip(e["tic"]["y"], y)), "tic"
-        step("the provisional TIC of the .raw, shown during the copy, is the MS1 TIC of the opened file", early)
+            # against the reader, whose TIC is the one written in the file: the route of the opened file rounds the time to 4 decimals and gives the sum of the points of each scan
+            assert e["tic"]["rt"] == ref["tic"]["rt"], ("rt", len(e["tic"]["rt"]), len(ref["tic"]["rt"]))
+            assert e["tic"]["y"] == ref["tic"]["y"], "tic"
+            t = pg.evaluate(J, "api/chrom?k=0&level=1")
+            assert [round(x, 4) for x in e["tic"]["rt"]] == t["rt"], "rt of the opened file"
+        step("the provisional TIC of the .raw, shown during the copy, is the MS1 TIC of the reader, at the times of the opened file", early)
         def scan():
             s = pg.evaluate(J, f"api/scan?k=0&sid={ref['scan']['k']}")
             assert s["mz"] == ref["scan"]["mz"] or all(abs(a - c) < 1e-4 for a, c in zip(s["mz"], ref["scan"]["mz"])), "mz"
@@ -101,13 +102,14 @@ try:
             miss = [m for m in pg.evaluate("window.MZLAB_LR_MISS || []") if "api/spectrum" not in m]       # the Data view asks the unit-resolution spectrum route when it opens a high-resolution file
             assert not miss, miss
         step("MZLAB_LR_MISS is empty", no_miss)
-        def no_thermo_for_others():
+        def own_module_for_others():
             other = []; pg2 = page(b, other)
             pg2.set_input_files("#pickdir", str(folder))
             pg2.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg2.click("#opbtn"); pg2.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-            assert not other, other
-        step("a file that is not a .raw (Agilent .D) does not download any module", no_thermo_for_others)
+            fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in other}
+            assert "agilent" in fams and fams <= {"agilent", "manifest.json"}, other
+        step("a file that is not a .raw (Agilent .D) downloads its own module and not `thermo`", own_module_for_others)
         def broken():
             import base64
             head = base64.b64encode(raw.read_bytes()[:4096]).decode()

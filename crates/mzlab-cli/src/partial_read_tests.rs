@@ -76,6 +76,7 @@ fn spectrum_and_trace_commands_exit_3_on_a_cut_file_with_and_without_the_cache()
         vec!["spectrum", "list", &cut],
         vec!["spectrum", "get", &cut, "--scan", "1"],
         vec!["trace", "xic", &cut, "--mz", "100", "--da", "1"],
+        vec!["peak", "qc", &cut, "--mz", "100", "--rt", "1", "--da", "1"],
         vec!["--cache", &cache, "file", "info", &cut],
         vec!["--cache", &cache, "file", "info", &cut],
     ] {

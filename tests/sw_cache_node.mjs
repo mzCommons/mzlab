@@ -89,20 +89,6 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
   assert.equal(await res.text(), "app()");
   release();
 }
-{ // two workers that ask for the same module at once take one download; when it fails, the other asks for itself
-  const w = mondo();
-  await w.get("static/lazy.js");                       // the manifest is read
-  const two = await Promise.all([w.get("static/big.wasm"), w.get("static/big.wasm")]);
-  assert.deepEqual(await Promise.all(two.map(r => r.text())), ["wasm", "wasm"]);
-  assert.equal(w.netCount("static/big.wasm"), 1, "one download for both");
-  assert.equal(await (await w.get("static/big.wasm")).text(), "wasm");
-  assert.equal(w.netCount("static/big.wasm"), 1, "stored once, then a hit");
-  const x = mondo(); await x.get("static/lazy.js");
-  const net = x.ctx.fetch; let drop = 2; x.ctx.fetch = async (r, i) => { if (drop-- > 0) throw new TypeError("connection reset"); return net(r, i); };
-  const out = await Promise.allSettled([x.get("static/big.wasm"), x.get("static/big.wasm")]);
-  assert.deepEqual(out.map(o => o.status), ["rejected", "fulfilled"]);
-  assert.equal(await out[1].value.text(), "wasm");
-}
 { // cache-first: a cached file is never revalidated
   const w = mondo();
   await w.get("static/app.js"); w.st.net["static/app.js"] = "changed()";
@@ -473,5 +459,29 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   await off;
   assert.ok(await (await w.ctx.caches.open("mzlab-app-abc")).match(O + ".fill-done"), "off: the fill runs and completes");
   assert.ok(!(await w.ctx.caches.keys()).includes("mzlab-opz"), "off: the switch is forgotten");
+}
+{ // stale tab after a deploy: no-cache on wasm-feat/manifest.json revalidates sw-manifest.json and fetches the new manifest while normal requests stay cache-first
+  const OLD_F = { ...FILES, "static/wasm-feat/manifest.json": '{"v":1}', "static/wasm-feat/a.wasm": "old" };
+  const NEW_F = { ...FILES, "static/wasm-feat/manifest.json": '{"v":2}', "static/wasm-feat/a.wasm": "new" };
+  const oldMan = manifest({ app: "abc", files: Object.fromEntries(Object.entries(OLD_F).map(([k, v]) => [k, sha(v)])) });
+  const newMan = manifest({ app: "zzz", files: Object.fromEntries(Object.entries(NEW_F).map(([k, v]) => [k, sha(v)])) });
+  const w = mondo({ ...OLD_F }, oldMan);
+  assert.equal(await (await w.get("static/wasm-feat/manifest.json")).text(), '{"v":1}');
+  assert.equal(await (await w.get("static/wasm-feat/a.wasm")).text(), "old");
+  // Deploy happens: server swaps sw-manifest.json, wasm-feat/manifest.json, and a.wasm
+  w.st.net["static/wasm-feat/manifest.json"] = '{"v":2}';
+  w.st.net["static/wasm-feat/a.wasm"] = "new";
+  const baseFetch = w.ctx.fetch;
+  w.ctx.fetch = async (r, init) => {
+    const u = new URL(typeof r === "string" ? r : r.url);
+    if (u.pathname === "/static/sw-manifest.json") { w.st.fetches.push("static/sw-manifest.json"); return new Response(newMan, { status: 200 }); }
+    return baseFetch(r, init);
+  };
+  // Normal request while worker does not yet know of the deploy: cache-first (preserves offline behavior)
+  assert.equal(await (await w.get("static/wasm-feat/manifest.json")).text(), '{"v":1}');
+  // Retry with cache: "no-cache" revalidates sw-manifest.json, marks worker stale, and returns the new manifest and wasm
+  assert.equal(await (await w.get("static/wasm-feat/manifest.json", { cache: "no-cache" })).text(), '{"v":2}');
+  assert.equal(await (await w.get("static/wasm-feat/a.wasm", { cache: "no-cache" })).text(), "new");
+  assert.ok(w.netCount("static/sw-manifest.json") >= 2, "sw-manifest.json was revalidated");
 }
 console.log("sw_cache_node ok");

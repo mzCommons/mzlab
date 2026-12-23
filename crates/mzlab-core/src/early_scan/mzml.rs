@@ -6,7 +6,6 @@
 use super::{fragmentation, nearest_rows, packet_with, Product};
 use crate::acquisition;
 use crate::idxread::{ReadAt, Scan};
-use crate::json;
 use crate::mzml::{self, Item, Spectrum};
 use crate::readers::ScanEntry;
 use crate::source::Scansioni;
@@ -37,21 +36,13 @@ impl Table {
 
     /// [`Table::new`] of a table of any length, for a caller that keeps no copy of it.
     pub fn whole(size: u64, rows: &[u8]) -> Option<Table> {
-        let mut scans = Vec::new();
-        json::each_element(rows, |r| {
-            scans.push(
-                crate::scanrow::scan_of_row(r, false)
-                    .ok_or_else(|| crate::Error::new("err.scan.outside"))?,
-            );
-            Ok(())
-        })
-        .ok()?;
+        let scans = crate::scanrow::scans_of(rows, false).ok()?;
         let (one, more): (Vec<&Scan>, Vec<&Scan>) = scans
             .iter()
             .filter(|s| s.level > 0)
             .partition(|s| s.level == 1);
         let (why, dda) = acquisition::of_file(&one, &more);
-        let dia = matches!(why, Some(("DIA", _))) && more.iter().all(|s| s.parent.is_some());
+        let dia = matches!(why, Some(("DIA", _))) && acquisition::tied(&more);
         Some(Table {
             size,
             tied: dda || dia,

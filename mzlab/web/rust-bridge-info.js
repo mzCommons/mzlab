@@ -119,6 +119,7 @@ function causeOf(name) {
 
 /** `,"source":...`: the file or folder the user opened, when the file is listed under an mzML name (lr.js `sourceOf`) */
 const sourceText = (/** @type {string} */ name) => { const s = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name); return s ? `,"source":${JSON.stringify(s)}` : ""; };
+
 /** api/manint?k=..&w=JSON windows (manint::table_text, `file` = the place in k)[&sums=1][&tm=JSON minutes of the files, null = none][&kd=JSON roles of the files]: the `mrm` transitions of every slot, then the op `manint` of the
  * worker; "E" + JSON (a window that names no channel, an unknown baseline) = a 400. api/manvalley?k=..&w=JSON window&depth=D: the op `valleys`
  * (manint::valleys_text), `{"splits":[MIN,...]}`. api/manfollow?k=..&w=JSON window: the op `follow` (manint::follow_text), where the window lands in the other files.

@@ -3,15 +3,20 @@
 use super::auto::{Facts, Library, Options, Skipped};
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
+use crate::samples;
 
-/// The facts the page kept (`[flow_facts, ...]`).
+/// The facts the page kept (`[flow_facts, ...]`); a file whose role the user chose also has `role`.
 pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
     let doc = json::parse(facts_json.as_bytes())?;
     let one = |v: &Value| {
         let s = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
         let n = |k: &str| v.get(k).and_then(Value::f64).filter(|b| *b >= 0.0);
         let polarity = v.get("polarity").map_or(&[][..], Value::arr);
-        Facts {
+        let role = match s("role").as_str() {
+            "" => String::new(),
+            r => samples::known_role(r)?.to_string(),
+        };
+        Ok(Facts {
             name: s("name"),
             sha256: s("sha256"),
             bytes: n("bytes").map(|b| b as u64),
@@ -23,15 +28,17 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
                 .filter_map(Value::f64)
                 .map(|x| x as i8)
                 .collect(),
+            mixed: v.get("mixed").and_then(Value::bool).unwrap_or(false),
             polarity_from: s("polarity_from"),
             lc: s("lc"),
             windows_ok: v.get("windows_ok").and_then(Value::bool).unwrap_or(false),
             samples: n("samples").map_or(1, |n| n as u32),
             sample: s("sample"),
             functions: s("functions"),
-        }
+            role,
+        })
     };
-    Ok(doc.arr().iter().map(one).collect())
+    doc.arr().iter().map(one).collect()
 }
 
 /// The options of the Flow button: the preset (empty = `auto`), the libraries (`[{"name","sha256","bytes"}]`) and the edits, one `INSTANCE.NAME=VALUE` per line.

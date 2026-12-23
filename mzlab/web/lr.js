@@ -93,7 +93,10 @@ const NOTE_KEYS = {
   "warn.file.memberMissing": "conv.row.memberMissing",
   "warn.file.checksum": "conv.row.checksum",
   "warn.agilent.damaged": "conv.row.leftOut",
+  "warn.agilent.noPeaks": "conv.row.noPeaks",
+  "warn.agilent.noProfile": "conv.row.noProfile",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
+  "warn.shimadzu.profile": "conv.row.profileUnread",
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
@@ -125,7 +128,7 @@ const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
     async load() { try { from = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "sources" })).info).value || "{}"); } catch (_) { from = {}; } },
     /** `src`: how the module wrote `n` (conversione.js `CONV.sources`), nothing for a file opened as it is */
     async note(/** @type {string} */ n, /** @type {any} */ src) {
-      const name = src ? String((src.gz || src.mem?.[0])?.name || "").split("/")[0] : "";
+      const name = src ? String(src.mem?.[0]?.name || "").split("/")[0] : "";
       if (name === (from[n] || "")) return;
       if (name) from[n] = name; else delete from[n];
       await save();
@@ -193,7 +196,7 @@ export function createLr({ rb, notify = () => {} }) {
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)
-      if (key === "err.load.cancelled" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», or no room: no half file stays to fill the browser and be indexed at the next start
+      if (key === "err.load.cancelled" || key === "err.file.gone" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», no room, or a file that changed while it was read: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
     return json({ files: sorted(), methods: mr.list() });

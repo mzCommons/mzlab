@@ -94,7 +94,7 @@ fn links(o: &mut Out, r: &Run) {
         o.raw("],\"dmz\":")
             .num(round(top.prec - mz, 5))
             .raw(",\"drt\":")
-            .num(r4(top.rt - rt));
+            .num(r4(top.rt - f.row(&r.rows, l.row).rt));
         o.raw(",\"ion\":")
             .str(&ion)
             .raw(",\"nominal_mass\":")

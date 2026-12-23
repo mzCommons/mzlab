@@ -100,6 +100,12 @@ impl Head {
         for (a, _, _) in &h.extra_software {
             accs.push(a);
         }
+        // a source with no terms of its own is written with those of its name: an mzXML that comes from a Thermo .raw has relative energies too
+        if h.source_cv.is_empty() {
+            for a in crate::mzmlwrite::terms_by_name(&h.sources) {
+                accs.push(a);
+            }
+        }
         if accs.iter().chain(&free).any(|t| bad(t)) {
             return None;
         }
@@ -112,6 +118,11 @@ impl Head {
             declared: 0,
             groups: Groups::new(),
         })
+    }
+
+    #[cfg(test)]
+    pub(super) fn nce(&self) -> bool {
+        self.nce
     }
 
     pub(super) fn analyzer(&self, filt: &str, icref: Option<&str>) -> &'static str {

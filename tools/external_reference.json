@@ -155,10 +155,6 @@
     "arrays",
     "chromatograms"
    ],
-   "expected": {
-    "activation": "RE-2",
-    "collision_energy": "RE-2"
-   },
    "tolerances": {
     "precursor_mz": 0.0006
    },
@@ -183,10 +179,6 @@
     "arrays",
     "chromatograms"
    ],
-   "expected": {
-    "activation": "RE-2",
-    "collision_energy": "RE-2"
-   },
    "tolerances": {
     "precursor_mz": 0.0006
    },
@@ -212,7 +204,12 @@
     "chromatograms"
    ],
    "expected": {
-    "precursors": "WA-03"
+    "isolation": "RE-7",
+    "selected_ion": "RE-7"
+   },
+   "expected_max": {
+    "isolation": 1,
+    "selected_ion": 1
    },
    "tolerances": {
     "precursor_mz": 0.0006
@@ -239,10 +236,18 @@
     "chromatograms"
    ],
    "expected": {
-    "count": "WA-07",
-    "paired": "WA-07",
-    "points": "WA-07",
-    "precursors": "WA-07"
+    "count": "RE-8",
+    "paired": "RE-8",
+    "points": "RE-8",
+    "isolation": "RE-7",
+    "selected_ion": "RE-7"
+   },
+   "expected_max": {
+    "count": 1,
+    "paired": 597,
+    "points": 3,
+    "isolation": 1,
+    "selected_ion": 1
    },
    "nonzero_points": true,
    "tolerances": {
@@ -264,11 +269,7 @@
    "compare": [
     "spectra",
     "chromatograms"
-   ],
-   "expected": {
-    "count": "BR-04",
-    "paired": "BR-04"
-   }
+   ]
   },
   {
    "name": "pwiz Bruker Hela_QC_PASEF_Slot1-first-6-frames",
@@ -301,8 +302,10 @@
     "chromatograms"
    ],
    "expected": {
-    "count": "BR-04",
-    "paired": "BR-04"
+    "isolation": "RE-9"
+   },
+   "expected_max": {
+    "isolation": 51
    }
   },
   {
@@ -403,10 +406,12 @@
  ],
  "observations": {
   "RE-1": "Bruker TDF: the last MS1 frame that msconvert writes is absent from the conversion (14 of 15 spectra).",
-  "RE-2": "Waters MSMS/MRM: activation written as CID (MS:1000133) and no collision energy, where msconvert writes beam-type CID (MS:1000422) with the energy of the function.",
   "RE-3": "Bruker PASEF/MRM: no dissociation-method term in <activation>, where msconvert writes CID (MS:1000133).",
   "RE-4": "Thermo FT scans that store profile and vendor centroids: --peaks file writes the centroids, msconvert without filters writes the profile (a choice to state, not a decoding error).",
   "RE-5": "Thermo MS3 (ion trap): mzLab writes one precursor per step of the chain, the final step first (the second without a spectrumRef); msconvert writes only the last step, the direct parent. A choice to state: the chain keeps the whole path of the scan.",
-  "RE-6": "Thermo MSX: mzLab lists the precursors in the order of the filter text; msconvert writes them in the reverse order. The set is the same; the order of precursors of one spectrum carries no meaning."
+  "RE-6": "Thermo MSX: mzLab lists the precursors in the order of the filter text; msconvert writes them in the reverse order. The set is the same; the order of precursors of one spectrum carries no meaning.",
+  "RE-7": "Waters MSe and SONAR, high-energy function: mzLab writes a precursor with the activation and the energy, and no isolation window and no selected ion. msconvert writes the whole scan range as the window and its centre as the ion. The file names no such ion: a choice to state.",
+  "RE-8": "Waters SONAR: mzLab writes one spectrum per cycle, the sum of the 200 quadrupole positions; msconvert writes the 200 spectra. The summed intensity of each function is the same. The quadrupole position is lost: docs/agenti/raw-not-extracted.md.",
+  "RE-9": "Bruker ion trap (Analysis.yep): mzLab writes the isolation width that the spectrum parameters give; msconvert writes the target only. The target is the same in every spectrum."
  }
 }

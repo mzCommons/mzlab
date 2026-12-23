@@ -7,7 +7,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
 
-use super::paths::{inside, looks_like_path, names_list, plain};
+use super::paths::{everyday, inside, looks_like_path, names_list, plain};
 use super::{plan, share, Server};
 use crate::catalog::{usage_of, Usage};
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
@@ -290,6 +290,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
 
 /// Runs the command line `argv` and turns its outcome into a reply at the server's sharing level.
 pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
+    let argv: &[String] = &argv.iter().map(|a| everyday(a)).collect::<Vec<_>>();
     let found = crate::cmd::find(argv);
     let name = found.map_or("", |(e, _)| e.name);
     let help = found.is_some_and(|(_, n)| crate::cmd::wants_help(&argv[n..]));

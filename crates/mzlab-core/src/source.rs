@@ -56,7 +56,7 @@ impl<M: ReadAt> Scansioni for M {
     #[cfg(feature = "mobility")]
     fn mobility_points(&mut self, sc: &Scan) -> Result<Option<SpectrumPoints>> {
         if let (Some(k), Some((l, c))) = (sc.k, self.reader()) {
-            return frame_of(l, c, k);
+            return frame_of(l, c, k, sc);
         }
         let ((mz, y), found) = self.spettro_mobilita(sc)?;
         Ok(found.and_then(|m| points_of(mz, y, m)))
@@ -129,20 +129,34 @@ fn points_of(mz: Vec<f64>, y: Vec<f64>, m: crate::mzml::Mobility) -> Option<Spec
     Some(SpectrumPoints { mz, y, mob, unit })
 }
 
-/// The points of scan `k` of a reader that keeps them (`SpectrumExtra::frame`, 1/K0).
+/// The points of scan `k` of a reader that keeps them (`SpectrumExtra::frame`), else those of the scan with the one mobility its row `sc` has.
 #[cfg(feature = "mobility")]
-fn frame_of(l: &mut dyn Reader, c: usize, k: usize) -> Result<Option<SpectrumPoints>> {
+fn frame_of(l: &mut dyn Reader, c: usize, k: usize, sc: &Scan) -> Result<Option<SpectrumPoints>> {
     let s = crate::mzidx_reader::spettro(&mut *l, c, k)?;
-    let wide = |v: Vec<f32>| v.into_iter().map(f64::from).collect();
-    Ok(l.scan_extra(c, k, &s)
-        .frame
-        .filter(|f| !f.mz.is_empty())
-        .map(|f| SpectrumPoints {
-            mz: f.mz,
-            y: wide(f.intensity),
-            mob: wide(f.mobility),
-            unit: "k0",
-        }))
+    let frame = l.scan_extra(c, k, &s).frame.filter(|f| !f.mz.is_empty());
+    let Some(f) = frame else {
+        return Ok(sc.mobility().map(|(v, unit)| SpectrumPoints {
+            y: (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect(),
+            mz: s.mz,
+            mob: vec![v],
+            unit,
+        }));
+    };
+    let unit = f.unit();
+    Ok(Some(SpectrumPoints {
+        mz: f.mz,
+        y: f.intensity.wide(),
+        mob: f.mobility.wide(),
+        unit,
+    }))
+}
+
+/// The unit of the mobility of the points of the first scan of a reader, `None` when they have none.
+#[cfg(feature = "mobility")]
+pub(crate) fn point_mobility(l: &mut dyn Reader, c: usize) -> Result<Option<&'static str>> {
+    let s = crate::mzidx_reader::spettro(&mut *l, c, 0)?;
+    let frame = l.scan_extra(c, 0, &s).frame;
+    Ok(frame.map(|f| f.unit()))
 }
 
 /// The bytes `start..end` of the `<spectrum>` of a row, after what the start of the file says of them.
@@ -322,7 +336,7 @@ impl Scansioni for ReaderSource<'_> {
     #[cfg(feature = "mobility")]
     fn mobility_points(&mut self, sc: &Scan) -> Result<Option<SpectrumPoints>> {
         let k = self.k(sc)?;
-        frame_of(&mut *self.l, self.c, k)
+        frame_of(&mut *self.l, self.c, k, sc)
     }
 
     fn profile_points(&mut self, sc: &Scan) -> Result<Option<Peaks>> {

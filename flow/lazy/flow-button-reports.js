@@ -7,8 +7,8 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
-  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js";
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js" });
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js", emerging: EMERGING });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -40,7 +40,7 @@
       const doc = await file.text().then(JSON.parse).catch(() => null);
       if (!savedReport(doc)) { status.textContent = t("notReport"); return; }
       const { places, ...result } = doc;
-      show(output, result, null, null, "", { rows: Array.isArray(places) ? places : [] });
+      show(output, result, null, null, { doc: { rows: Array.isArray(places) ? places : [] } });
       status.textContent = t("reopened") + file.name;
     };
     return { label, pick, status };
@@ -62,42 +62,56 @@
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data @param {HTMLElement} output @param {ReturnType<typeof saved>} reopen */
   function actions(area, selected, data, output, reopen) {
     const status = reopen.status, run = button(t("run"), start);
-    const cancel = button(I18N.t("flow.start.cancel"), () => { finish(t("cancelled")); run.focus(); });
+    const cancel = button(I18N.t("flow.start.cancel"), () => { abort(t("cancelled")); run.focus(); });
     const record = data.group?.record, provenance = record?.run_report || record?.prov;
     const file = supplement(area);
     let worker = /** @type {Worker | null} */ (null);
+    let idle = 0;
     area.append(reopen.label, run, cancel, status, output);
     cancel.hidden = true;
-    area.closest("dialog")?.addEventListener("close", () => worker?.terminate(), { once: true });
-    function finish(/** @type {string} */ message) {
+    area.closest("dialog")?.addEventListener("close", stop, { once: true });
+    function stop() {
+      clearTimeout(idle);
       worker?.terminate();
       worker = null;
+    }
+    function abort(/** @type {string} */ message) {
+      stop();
+      finish(message);
+    }
+    function finish(/** @type {string} */ message) {
+      if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
       cancel.hidden = true;
       status.textContent = message;
     }
     function start() {
-      if (!selected.size) { finish(t("pick")); return; }
-      if (!provenance || !data.samples) { finish(t("noManifest")); return; }
+      if (!selected.size) { abort(t("pick")); return; }
+      if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
       run.disabled = reopen.pick.disabled = true;
       cancel.hidden = false;
       try {
-        const w = new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
+        clearTimeout(idle);
+        const w = worker ?? new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
         worker = w;
-        w.onerror = () => { if (worker === w) finish(t("failed")); };
+        w.onerror = () => { if (worker === w) abort(t("failed")); };
         w.onmessage = e => {
           if (worker !== w) return;
           const result = e.data.result;
-          if (!result?.nodes || !result.inputs) { finish(because(e.data.failed)); return; }
+          // the tracks the worker proposed travel with the payload: they are saved with the report and shown beside it
+          const emerging = result?.nodes?.find((/** @type {any} */ n) => n.id === "emerging");
+          const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
+          if (e.data.map && kept) kept.proposal = e.data.map;
+          if (!result?.nodes || !result.inputs) { abort(because(e.data.failed)); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
-          show(output, result, provenance, file, data.prefix, data.doc);
+          show(output, result, provenance, file, { ...data, doc: { ...data.doc, rows: [...(e.data.places || []), ...(data.doc?.rows || [])] } });
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
-      } catch (_) { finish(t("failed")); }
+      } catch (_) { abort(t("failed")); }
     }
     if (selected.size) start();
   }
@@ -133,8 +147,9 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {string} prefix @param {any} [doc] the attrib/1 of the run: m/z and RT of each row */
-  function show(out, result, provenance, file, prefix = "", doc = null) {
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {any} data `doc`: the rows of the tables, m/z and RT of each; `saved` gives its package */
+  function show(out, result, provenance, file, data) {
+    const { prefix = "", doc = null } = data;
     // the engine's result with the m/z and the RT of its rows, so that the evidence opens also from the saved file
     const places = (doc?.rows || []).map((/** @type {any} */ { row_uid, mz, q3, rt, adduct }) => ({ row_uid, mz, q3, rt, adduct }));
     out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places }))));
@@ -143,8 +158,10 @@
       const block = node("section");
       const summary = report.summary, level = summary?.evidence;
       const known = ["complete", "partial", "missing"].includes(level);
-      block.append(node("h4", t(report.id) + " · " + t(known ? "evidence." + level : report.status)));
-      if (known && Array.isArray(summary.guidance)) {
+      // a new library is a file of the user, not a report input
+      const revision = report.id === "libraries" && data.saved;
+      block.append(node("h4", revision ? t(report.id) : t(report.id) + " · " + t(known ? "evidence." + level : report.status)));
+      if (known && !revision && Array.isArray(summary.guidance)) {
         for (const note of summary.guidance) {
           if (!note || typeof note.action !== "string") continue;
           const { action, ...context } = note;
@@ -154,7 +171,12 @@
           block.append(details);
         }
       }
-      for (const need of report.missing || []) {
+      if (revision) {
+        const place = node("div");
+        block.append(place);
+        G.TPLAZY.load("flow-evidence.js", TABLES, "flow-button-library.js").then(() => U.library(place, result.inputs, data)).catch(() => { place.textContent = t("failed"); });
+      }
+      for (const need of revision ? [] : report.missing || []) {
         const help = node("details");
         help.append(node("summary", t("missing") + need), node("p", t("supply." + need)));
         if (file) help.append(button(t("supply"), () => file.click()));
@@ -170,7 +192,7 @@
       }
       // without its analytes the engine has nothing to compare and gives no payload
       if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
-      if (payload != null) {
+      if (payload != null && !revision) {
         const evidence = node("details"), text = node("div");
         evidence.append(node("summary", t("method")), text);
         evidence.ontoggle = () => { if (evidence.open && !text.childNodes.length) fields(text, payload); };

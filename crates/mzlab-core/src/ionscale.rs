@@ -248,19 +248,8 @@ pub fn factor(kind: ScanKind, facts: &Facts, q: Option<f64>) -> Option<Factor> {
 /// Said of every trap scan: what a fill time (`fill_ms`) does to its count.
 pub const TRAP: &str = "; the intensities of these scans are counts over the time of a mass step, so a fill_ms given does not change the ions";
 
-/// Why an answer that has one factor for all its scans gives no ions for a level of trap scans filled for different times.
-pub const VARIES: &str = "one factor cannot count them: their fill time changes from scan to scan (raw xic and trace xic count each scan with its own)";
-
-/// `choice_json` of such an answer.
-pub fn varies_json(kind: ScanKind, from: &str, absent: &str) -> String {
-    let mut o = Out::default();
-    o.raw("{\"scan_type\":").str(kind.name());
-    o.raw(",\"scan_type_from\":").str(from);
-    o.raw(",\"evidence\":")
-        .str(&format!("none: {VARIES}, {absent}"))
-        .raw("}");
-    o.0
-}
+/// Why a table gives no ions for trap scans of which no scan can be counted.
+pub const UNCOUNTED: &str = "no count can be given: no ion quantum was accepted, or their fill time changes from scan to scan and some scans do not state it";
 
 /// The log of the automatic choice behind an `ion_scale` (`ion_scale_choice`): how the scan type was found (`from`) and which evidence gave the
 /// factor; `absent` names what the answer leaves out when there is no factor. One text for every command that offers `--ions`.

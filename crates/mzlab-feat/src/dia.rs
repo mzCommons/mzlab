@@ -86,6 +86,20 @@ fn max_near(s: &DiaScan, mz: f64, ppm: f64) -> f64 {
     best
 }
 
+/// Leaves one peak for each fragment. A file can list the detector bins beside a peak as peaks of their own: their trace and height are read from the
+/// highest one, so each repeats that fragment. `own` is the height of each peak in the scan. A peak with a higher one within `ppm` goes (the first stays
+/// on a tie). To do after the correlation: the highest bin can fail where the one beside it passes.
+fn drop_repeats(peaks: &[(f64, f64, f64)], own: &[f64], ppm: f64) -> Vec<(f64, f64, f64)> {
+    let is_top = |k: &usize| {
+        let (k, mz) = (*k, peaks[*k].0);
+        let tol = mz * ppm * 1e-6;
+        let mut before = (0..k).rev().take_while(|&j| peaks[j].0 >= mz - tol);
+        let mut after = (k + 1..peaks.len()).take_while(|&j| peaks[j].0 <= mz + tol);
+        before.all(|j| own[j] < own[k]) && after.all(|j| own[j] <= own[k])
+    };
+    (0..peaks.len()).filter(is_top).map(|k| peaks[k]).collect()
+}
+
 fn pearson(a: &[f64], b: &[f64]) -> f64 {
     let n = a.len() as f64;
     let (ma, mb) = (a.iter().sum::<f64>() / n, b.iter().sum::<f64>() / n);
@@ -243,7 +257,7 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
     }
     let at = cycles[top];
     let base = at.int.iter().fold(0.0f64, |m, v| m.max(*v));
-    let mut peaks = Vec::new();
+    let (mut peaks, mut heights) = (Vec::new(), Vec::new());
     let own = at.mz.partition_point(|m| *m <= prec.max_fragment());
     for (k, mz) in at.mz[..own].iter().enumerate() {
         if at.int[k] <= 0.0 || at.int[k] < p.min_rel * base {
@@ -256,6 +270,7 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
         let corr = pearson(&trace, &xic);
         if corr >= p.min_corr && apex(&trace).abs_diff(top) <= p.max_shift {
             peaks.push((*mz, trace[top], corr));
+            heights.push(at.int[k]);
         }
     }
     if peaks.is_empty() {
@@ -265,7 +280,7 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
         Pseudo {
             id: prec.id.clone(),
             apex_rt_s: times[top],
-            peaks,
+            peaks: drop_repeats(&peaks, &heights, p.frag_ppm),
         },
         xic[top],
     ))

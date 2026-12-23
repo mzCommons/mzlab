@@ -179,7 +179,7 @@
         "drt": {"type": ["number", "null"], "description": "Query retention time minus the library spectrum's, in minutes; only when rt_hint of its library is comparable and the spectrum has a retention time. Never used to filter or order."},
         "ri": {
          "type": "object",
-         "description": "Only in an EI search: the retention index behind the score. The score is spectrum_score times a Gaussian factor of delta (sigma 10); an entry with no index keeps spectrum_score.",
+         "description": "Only in an EI search: the retention index behind the score. With an index in the query the score is spectrum_score times 0.5 + 0.5 exp(-(delta / ri_sigma)^2 / 2), ri_sigma 100 by default; an entry with no index gets 0.75.",
          "additionalProperties": false,
          "required": ["library", "delta", "spectrum_score"],
          "properties": {

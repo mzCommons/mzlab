@@ -1,12 +1,12 @@
 //! The match of a spectrum with no precursor (electron ionisation, GC-MS) against the EI entries of the libraries: Stein composite cosine (`stein_cosine`)
-//! times the retention-index factor, a scan of the entries with precursor 0 (`Library::ei_ranges`). Same `libmatch/1` result as the LC match; the score kind is
+//! times the retention-index weight, a scan of the entries with precursor 0 (`Library::ei_ranges`). Same `libmatch/1` result as the LC match; the score kind is
 //! `stein_cosine`. Called by `libmatch_req` with `"ei": true`, so the site, the app and the CLI share it.
 
 use super::*;
 use crate::libset::SetHit;
 use crate::read::Library;
 use crate::scores::{pair_scores, Spec};
-use crate::stein::{ri_factor, stein_cosine, SteinOpts};
+use crate::stein::{ri_weight, stein_cosine, SteinOpts};
 
 /// What an EI search asks: fragment window, libraries, how many compounds, the query's retention index and an optional window around it.
 #[derive(Debug, Clone)]
@@ -14,8 +14,10 @@ pub struct EiParams {
     pub frag: FragTol,
     pub mask: u16,
     pub top_compounds: usize,
-    /// Retention index of the query; the score is multiplied by the Gaussian factor of the difference when the library entry states one too.
+    /// Retention index of the query; it multiplies the score by `ri_weight`.
     pub ri: Option<f64>,
+    /// Width of that weight in RI units (default `stein::RI_SIGMA`; 0 = the index does not change the score).
+    pub ri_sigma: f64,
     /// Entries whose RI differs by more than this are left out (0 = no window; entries without an RI always stay).
     pub ri_window: f64,
     pub pol: i8,
@@ -40,7 +42,10 @@ struct Cand {
 /// (`group::missing`), grouped by compound; `q` must have been made with precursor 0.
 pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<MatchResult> {
     let top = p.top_compounds.max(1);
-    let opts = SteinOpts::default();
+    let opts = SteinOpts {
+        ri_sigma: p.ri_sigma,
+        ..SteinOpts::default()
+    };
     let mut found = Vec::new();
     let (cands, skipped) = scan(set, q, p, top * 3 * group::WIDER, &opts)?;
     let hits = cands.into_iter().map(|c| SetHit {
@@ -174,7 +179,7 @@ fn describe<S: Source>(
     let delta = p.ri.zip(l_ri).map(|(a, b)| a - b);
     let ps = pair_scores(&q.spec, &spec, p.frag);
     let mut m = spectrum_of(c.lib, c.index, 1 << c.lib, meta);
-    m.score = st.score * delta.map_or(1.0, |d| ri_factor(d, opts.ri_sigma));
+    m.score = st.score * ri_weight(p.ri, l_ri, opts.ri_sigma);
     m.ri = Some(RiEvidence {
         library: l_ri,
         delta,

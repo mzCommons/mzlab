@@ -2,7 +2,7 @@
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
 //! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
-//! DDA: every MSn scan is tied to a survey scan (the Thermo data-dependent flag `d` of the filter on every scan wins over the DIA look of a dense run and the PRM look of a sparse one). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
+//! DDA: every MSn scan is tied to a survey scan, but for the first ones of a run cut in time (the Thermo data-dependent flag `d` of the filter on every scan wins over the DIA look of a dense run and the PRM look of a sparse one). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
 
 use crate::idxread::Scan;
@@ -41,17 +41,31 @@ fn data_dependent(s: &Scan) -> bool {
 }
 
 /// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
-fn centres(sc2: &[&Scan]) -> Vec<f64> {
+fn centres<'a>(sc2: &'a [&Scan]) -> impl Iterator<Item = f64> + 'a {
     sc2.iter()
         .filter_map(|s| s.iso)
         .map(|(lo, hi)| ((lo + hi) / 2.0 * 10.0).round() / 10.0)
-        .collect()
 }
 
-fn distinct(mut v: Vec<f64>) -> Vec<f64> {
-    crate::sortc::by(&mut v, f64::total_cmp);
-    v.dedup();
+/// The distinct values, sorted. A run can repeat a few of them a million times: the list is cut to the distinct ones each time it doubles.
+/// No `HashSet`: its code would weigh 3 kB in each .wasm module that classifies a run.
+pub(crate) fn distinct(values: impl Iterator<Item = f64>) -> Vec<f64> {
+    let mut v = Vec::new();
+    let mut full = 4096;
+    for x in values {
+        v.push(x);
+        if v.len() == full {
+            cut(&mut v);
+            full = (2 * v.len()).max(4096);
+        }
+    }
+    cut(&mut v);
     v
+}
+
+fn cut(v: &mut Vec<f64>) {
+    crate::sortc::by(v, f64::total_cmp);
+    v.dedup();
 }
 
 /// A fixed precursor list cycling over the whole run: MS2 only, several precursors, each seen often and spread over the run.
@@ -85,6 +99,13 @@ pub fn cycling(sc2: &[&Scan]) -> bool {
             > by.len()
 }
 
+/// Every scan is tied to a survey scan. The first ones may have lost theirs: a run cut in time (msconvert `scanTime`) starts between a survey and
+/// its MS2, and two such scans made a DDA run a precursor list.
+pub(crate) fn tied(sc: &[&Scan]) -> bool {
+    let cut = sc.iter().take_while(|s| s.parent.is_none()).count();
+    cut * 2 < sc.len() && sc[cut..].iter().all(|s| s.parent.is_some())
+}
+
 /// `(mode, reason)` of the plain MS2+ scans; `survey` = the file has MS1 scans. `None` when there are no windows to judge (AIF) and the scans are not MSe.
 pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static str)> {
     let wins: Vec<(f64, f64)> = sc2.iter().filter_map(|s| s.iso).collect();
@@ -102,7 +123,7 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
         && uniq
             .windows(2)
             .all(|w| w[1] - w[0] <= TILED_GAP * width.max(0.1));
-    let linked = survey && sc2.iter().all(|s| s.parent.is_some());
+    let linked = survey && tied(sc2);
     // a dense DDA run can tile the mass range like DIA windows: the instrument's data-dependent flag on every scan settles it first
     if linked && sc2.iter().all(|s| data_dependent(s)) {
         return Some(("DDA", "tied_to_survey"));
@@ -150,8 +171,8 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
     } else {
         None
     };
-    let tied = !phys1.is_empty() && !phys2.is_empty() && phys2.iter().all(|s| s.parent.is_some());
-    (why, tied && !matches!(why, Some(("DIA" | "PRM", _))))
+    let linked = !phys1.is_empty() && tied(&phys2);
+    (why, linked && !matches!(why, Some(("DIA" | "PRM", _))))
 }
 
 /// The acquisition mode of an item, one word the same for every maker, for the side list and `file items`: `full`, `sim`, `dda`, `dia`, `prm`,

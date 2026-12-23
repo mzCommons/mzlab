@@ -121,19 +121,6 @@ const traer = async (/** @type {Request} */ req, /** @type {string | undefined} 
   res = await fetch(req, { ...NC, signal });
   return { res, ok: res.status === 200 && await shaDe(res) === want };
 };
-/** The modules on their way from the network, by path: two workers of the page ask for the reader of the file at the same moment, and without this each took its own copy. */
-/** @type {Map<string, Promise<{ res: Response, ok: boolean }>>} */
-const enCamino = new Map();
-/** `get()`, or a copy of what another request for the same .wasm is already taking (not stored again: `ok` false). When that one fails or is cancelled, this request asks for itself. */
-const unaVez = async (/** @type {Request} */ req, /** @type {string | undefined} */ want, /** @type {() => Promise<{ res: Response, ok: boolean }>} */ get) => {
-  const k = rel(new URL(req.url));
-  if (!want || !k.endsWith(".wasm")) return get();
-  const others = enCamino.get(k), first = others && await others.catch(() => null);      // no wait when nobody asks: the next request must find this one in the map
-  if (first?.ok) return { res: first.res.clone(), ok: false };
-  const p = get();
-  enCamino.set(k, p);
-  try { const o = await p; return { res: o.res.clone(), ok: o.ok }; } finally { if (enCamino.get(k) === p) enCamino.delete(k); }
-};
 /** The app cache, opened once: opening it for each of the ~400 requests of a load is a queue of its own. */
 /** @type {Promise<Cache> | null} */
 let appCache = null;
@@ -347,22 +334,25 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
   // a restarted worker of an older version must not serve its old files to a newer page before it knows (one request, shared); on a hung network
   // the cache answers after NAV_MS, as for a page, and the manifest still sets `stale` for the requests after it
   // (not in nav=cache with a complete cache: the page and its files are then of this version by construction)
-  if (!visto && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
-  if (!stale) { const hit = await buscar(cache, req); if (hit) return isolata(hit); }
-  else {
+  const p = rel(new URL(req.url));
+  const freshReq = (req.cache === "no-cache" || req.cache === "reload") && (p.startsWith("static/wasm-feat/") || p.startsWith("static/wasm-lettori/"));
+  if (freshReq) { manP = null; await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]); }
+  else if (!visto && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
+  if (!stale && !freshReq) { const hit = await buscar(cache, req); if (hit) return isolata(hit); }
+  else if (stale) {
     // a deploy changes few files: the cached copy still answers when its bytes are the ones of the newer version (no mixed JS/wasm pair)
-    const want = nuevo[rel(new URL(req.url))], hit = want ? await buscar(cache, req) : undefined;
+    const want = nuevo[p], hit = want ? await buscar(cache, req) : undefined;
     if (hit && hit.status === 200 && await shaDe(hit) === String(want)) return isolata(hit);
   }
   try {
     const want = await expected(new URL(req.url));
-    const prev = stale ? null : await heredado(req, want);
+    const prev = stale || freshReq ? null : await heredado(req, want);
     if (prev) { later(guardar(cache, req, prev)); return isolata(prev); }
-    const { res, ok } = await unaVez(req, want, () => primero(() => traer(req, want).catch(err => {
+    const { res, ok } = await primero(() => traer(req, want, freshReq).catch(err => {
       if (req.signal?.aborted) throw err;                            // the page left: nobody waits for it
-      console.warn("[mzLab] sw: asked again after", String(err), rel(new URL(req.url)));
-      return traer(req, want);                                       // one dropped connection must not take a script away from the page
-    })));
+      console.warn("[mzLab] sw: asked again after", String(err), p);
+      return traer(req, want, freshReq);                             // one dropped connection must not take a script away from the page
+    }));
     if (ok && !stale) later(guardar(cache, req, res));
     return isolata(res);
   } catch (err) {
