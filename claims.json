@@ -76,5 +76,19 @@
       "tools/tipi/worker.json"
     ],
     "seen": 1797998425
+  },
+  "NIGHT-STABLE-NAVS": {
+    "branch": "claude/night-navs-6341",
+    "created": 1797998539,
+    "expires": 1798027339,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-fast.md",
+      "tests/node_i18n.js",
+      "tests/test_ci_pytest_hang.py",
+      "tests_e2e/lib.py"
+    ],
+    "seen": 1797998539
   }
 }
