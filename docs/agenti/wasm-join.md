@@ -82,3 +82,18 @@ One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysi
   | 20 Mbps, 40 ms | 128 | 79 | 404 | 105 |
   | 4 Mbps, 100 ms | 400 | 269 | 1,269 | 381 |
 - Levels of `mzlab-core`: `3` 318,422 B with one codegen unit and 302,345 B with two; `s` 279,088 and `z` 249,116 B with one. `3` with two units is kept, as in `search`.
+
+## Flow steps on tables (WASM-JOIN-FLOW)
+Eleven modules of `mzlab-feat-wasm` repeated the same table, statistics and serde code, one step or report each. Now `flowtab` holds them all: `flowtab`, `flowstat`, `flowcompare`, `flowkinclass`, `flowpillars`, `flowtrend`, `flowpkg`, `flowreports`, `flowemerging`, `quanttargets` and `quantions`. The ion scale of the quant targets is no longer a build feature (`ions` is gone, and with it the error `err.quant.targets.noIonBuild`). `flowkin` moved into `flowcal`.
+- Size: 3,088,021 -> 1,489,196 B, gzip 1,465,224 -> 656,966 B. `flowcal` + `flowkin`: 379 kB -> 281,097 B, gzip 132,192 B. Tried: two codegen units 1,479,689 B (same gzip), `mzlab-core` at `s` (bigger), `@estesi` 1,468,157 B (bigger gzip). One unit and `@motore` stay.
+- The JS keeps its old keys: `feat-worker.js` loads one instance per file (`alias` of the keys that name the same `wasmUrl`), so the callers did not change.
+- Same answers: the parity tests of every joined step (wasm = native, 139 tests) and four Flow end-to-end tests (`e2e_flow_web_stat`, `_web_quant`, `_quant_targets`, `_button_reports`) pass on the joined module. Not run: the old-against-new comparison on private files.
+- First use, timed (Chromium, fetch + SHA-256 + compile, gzip -9, median of 9, modules built the same way before and after), ms, before -> after:
+
+  | First use | 100 Mbps | 20 Mbps | 4 Mbps |
+  |---|---|---|---|
+  | one table step (`flowtab` alone) | 67 -> 124 | 182 -> 373 | 675 -> 1,447 |
+  | one report (`flowreports` alone) | 47 -> 124 | 113 -> 372 | 390 -> 1,445 |
+  | a run of five steps (tab, stat, compare, trend, targets) | 252 -> 125 | 635 -> 372 | 2,243 -> 1,444 |
+
+  A single step is 0.2 s slower at 20 Mbps and 0.8 to 1.1 s at 4 Mbps; from the third step on the joined module is faster, and a Flow batch asks for several steps and reports. The module is lazy: nothing changes at start-up or when a file opens. Kept as one module, not split into a common and a rare half, because the steps used together are the common case.
