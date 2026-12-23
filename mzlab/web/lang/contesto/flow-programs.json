@@ -1,0 +1,9 @@
+{
+  "flow.programs.analogue": "Flow page, detail of a row: a GNPS2 hit whose mass differs from the row; {d} = mass difference in Da.",
+  "flow.programs.away": "Flow page, Identify: spectra cannot be saved because raw files are not open; {files} = their names.",
+  "flow.programs.card": "Flow page, card Identify after the run; {n} = number of rows with a result of SIRIUS or GNPS2.",
+  "flow.programs.mismatch": "Flow page, Identify: results not put on a row; {n} = how many, {ids} = the first row IDs.",
+  "flow.programs.read": "Flow page, Identify, one line per result table that was added; {file} = kind of table, {n} = results on a row, {all} = results in the file.",
+  "flow.programs.shared": "Flow page, detail of a row: peaks shared by the spectrum and the library; {n} = how many.",
+  "flow.programs.unknown": "Flow page, Identify: results not put on a row; {n} = how many, {ids} = the first row IDs."
+}

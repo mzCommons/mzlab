@@ -15,17 +15,15 @@
     const path = link && g.run + "/" + link.id + ".mzfeat", pool = await F.runners.web.kit.getPool();
     return path && await pool.fs.exists(DIR + path) ? path : g.table.file;
   }
-  /** @param {any} F @param {string} path @param {string} samples @param {string} annot */
-  async function attribution(F, path, samples, annot) {
+  /** One request to the table engine (`table_attrib`). @param {any} F @param {Uint8Array} data @param {string} samples @param {any} request */
+  async function engine(F, data, samples, request) {
     const ctx = await F.tpCtx("feat-worker.js");
     const url = (/** @type {string} */ name) => new URL("wasm-feat/" + name, ctx.base).href;
     const { table } = await (await fetch(url("manifest.json"))).json();
     const mod = await import(/* webpackIgnore: true */ url(table.js));
     await mod.default({ module_or_path: url(table.wasm) });
-    const pool = await F.runners.web.kit.getPool();
-    const data = await pool.fs.read(DIR + path);
     const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
-    return JSON.parse(mod.table_attrib(read, data.length, samples, annot ? JSON.stringify({ annot }) : "{}"));
+    return mod.table_attrib(read, data.length, samples, JSON.stringify(request));
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
   /** @param {any[]} files */
@@ -74,6 +72,12 @@
     for (const [i, c] of cells.entries()) if (c.area != null && (!top || c.area > top.area)) top = { area: c.area, file: files[i].file };
     return top;
   }
+  /** the area of a row in each file @param {HTMLElement} cell @param {any} row @param {any[]} files @param {any[]} [cells] */
+  function measured(cell, row, files, cells = []) {
+    cell.append(node("p", I18N.t("flow.start.blank.ratio") + (short(row.blank_ratio) ?? "—")));
+    for (const [i, c] of cells.entries()) cell.append(node("div", [files[i].file, c.state, short(c.area) ?? "—"].join(" · ")));
+    cell.append(node("p", I18N.t("flow.start.row") + row.row_uid));
+  }
   /** @param {string} tag @param {string} text */
   const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
@@ -93,8 +97,8 @@
     cell.append(box);
     return box;
   }
-  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z */
-  function table(host, doc, annot, digits) {
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row */
+  function table(host, doc, annot, digits, other) {
     const byId = new Map();
     for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
     if (annot) for (const row of JSON.parse(annot).rows || []) {
@@ -127,7 +131,7 @@
           const status = statusText(info?.state);
           const decision = decisions.get(r.id);
           const level = decision?.decided || (info?.state === "clue" || r.level === "0" ? null : r.level);
-          const top = largest(doc.files, measures.get(r.id));
+          const top = largest(doc.files, measures.get(r.id)), said = other.get(String(r.id)), line = said && U.programs.line(said);
           const show = button((U.steps.named(r) && r.name) || status || I18N.t("flow.start.signal") + " " + r.id, () => {
             expanded?.remove();
             active?.setAttribute("aria-expanded", "false");
@@ -139,14 +143,11 @@
             cell.append(node("p", ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(" · ")));
             if (decision) cell.append(node("p", [I18N.t("flow.start.decision") + decision.decided, decision.reason, decision.date].filter(Boolean).join(" · ")));
             detail(cell, r, status, info?.rivals || []);
-            cell.append(node("p", I18N.t("flow.start.blank.ratio") + (short(r.blank_ratio) ?? "—")));
-            for (const [i, c] of (measures.get(r.id) || []).entries()) {
-              cell.append(node("div", [doc.files[i].file, c.state, short(c.area) ?? "—"].join(" · ")));
-            }
-            cell.append(node("p", I18N.t("flow.start.row") + r.row_uid));
+            if (said) U.programs.detail(cell, said);
+            measured(cell, r, doc.files, measures.get(r.id));
           });
           show.setAttribute("aria-expanded", "false");
-          tr.insertCell().append(show);
+          tr.insertCell().append(show, ...(line ? [line] : []));
           tr.append(node("td", level ?? "—"));
           for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
             const cell = number("td", text ?? "—");
@@ -173,6 +174,7 @@
     tab(I18N.t("flow.start.all"), () => true);
     tab(I18N.t("flow.start.named"), U.steps.named);
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
+    if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
     if (searched) tab(I18N.t("flow.start.tp"), r => r.tp === "tp");
     draw(doc.rows);
   }
@@ -202,11 +204,42 @@
     box.append(b, document.createTextNode(" "), said);
     return box;
   }
+  /** The table of a group and what SIRIUS and GNPS2 said of its rows. Their results stay beside the table: in the run folder, or in the package of a saved result (`group.bytes`).
+   * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed */
+  async function shown(host, panel, F, g, group, plan, prefix, changed) {
+    const { fs } = await F.runners.web.kit.getPool(), box = node("div"), annot = annotation(group?.files || []);
+    const path = group?.attrib ? "" : DIR + await tableOf(F, g, plan), beside = path.replace(/\.mzfeat$/, ".hits.json");
+    const bytes = async () => group?.table || await fs.read(path);
+    // The plan predates any per-file failure. Use the final engine pass for both consumers.
+    const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
+    const doc = group?.attrib || JSON.parse(await engine(F, await bytes(), samples, annot ? { annot } : {}));
+    let hits = group?.hits || (path && await fs.exists(beside) ? new TextDecoder().decode(await fs.read(beside)) : null);
+    const draw = () => {
+      const other = hits ? U.programs.index(hits) : new Map();
+      doc.returned = other.size;
+      box.replaceChildren();
+      table(box, doc, annot, unit ? 1 : 4, other);
+    };
+    /** @param {string | null} text */
+    async function keep(text) {
+      if (path) await (text ? fs.write(beside, new TextEncoder().encode(text)) : fs.remove(beside));
+      else group.bytes = await U.package.put(group.bytes, "hits/" + group.stem + ".json", text);
+      hits = text;
+      draw();
+      changed();
+    }
+    draw();
+    host.append(box);
+    // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
+    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files: doc.files.map((/** @type {any} */ f) => f.file), samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => engine(F, await bytes(), samples, request), keep });
+    return { doc, samples };
+  }
   /** `group.attrib` is the table of a saved result: it is shown as it is.
    * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
   async function results(host, result, F, plans) {
     const view = U.steps.row(), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
+    await G.TPLAZY.load("flow-button-programs.js");
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
     if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
     if (result.json) out.append(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)));
@@ -234,17 +267,14 @@
       for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text)));
       if (!g.table) continue;
       try {
-        const annot = annotation(group?.files || []), plan = plans.find(p => p.id === g.group);
-        // The plan predates any per-file failure. Use the final engine pass for both consumers.
-        const samples = group?.samples ?? plan?.samples;
-        const doc = group?.attrib || await attribution(F, await tableOf(F, g, plan), samples, annot);
+        const { doc, samples } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found);
         if (!host.isConnected) return;
         tables.push(doc);
-        table(host, doc, annot, group?.unit || UNIT.includes(g.preset) ? 1 : 4);
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
-    U.steps.found(view, result.doc, tables, outputs);
+    found();
+    function found() { U.steps.found(view, result.doc, tables, outputs); }
   }
   U.results = results;
 })();

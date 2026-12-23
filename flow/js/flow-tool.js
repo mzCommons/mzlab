@@ -57,7 +57,7 @@
       } catch (e) { sec.textContent = "Flow failed to load: " + (e && /** @type {any} */ (e).message || e); }
     },
   });
-  // flow-button-reports.js (Optional reports) and flow-button-package.js (Save and Open) load at their first use, and flow-evidence.js (the shared opener of the evidence of a result) when a result row is opened, flow-report-tables.js with the first report that has tables, flow-report-studies.js with the first that compares samples. Keep them out of idle warming.
+  // flow-button-reports.js (Optional reports), flow-button-package.js (Save and Open) and flow-button-programs.js (SIRIUS and GNPS2) load at their first use, and flow-evidence.js (the shared opener of the evidence of a result) when a result row is opened, flow-report-tables.js with the first report that has tables, flow-report-studies.js with the first that compares samples. Keep them out of idle warming.
   // The guided action can be used without opening the canvas. Warm only on idle.
   const guided = ["flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js"];
   if (T.ctx) idle(() => /** @type {any} */ (window).TPLAZY?.warm(guided, true));

@@ -28,7 +28,7 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --identities FILE a JSON list [{id, level, name, alternatives, polarity}] from an identification step (default: TABLE.identities.json beside the table, when it is there); a row it does not name is Unknown
   --annot FILE      the annot/1 of annot.level (level and name of each row; the query is the row id)
   --hits FILE       a candidates/1 file: its other names are the alternatives of a row
-  --return FILE     read back a result table of SIRIUS 6 (structure_identifications, canopus_structure_summary, spectral_matches) or GNPS2 (merged_results_with_gnps); repeat for each file. The answer is a candidates/1 (its `report` counts the ids that are not rows of TABLE), not an attrib/1; give it to a later run as `hits`
+  --return FILE     read back a result table of SIRIUS 6 (structure_identifications, canopus_structure_summary, spectral_matches) or GNPS2 (merged_results_with_gnps); repeat for each file. The answer is a candidates/1 (its `report` counts the ids that are not rows of TABLE), not an attrib/1; give it to a later run as `hits`, or write it to TABLE.hits.json (--out) and `flow save` keeps it
   --actor A         who decides: user (default), agent (an AI agent: say so) or auto; only the user changes or clears a decision of the user
   --samples F       a samples/1 document (default: proposed from the file names)
   --dry-run         print the document and write nothing

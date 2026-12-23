@@ -1,0 +1,114 @@
+// @ts-check
+// SIRIUS and GNPS2 in the Identify step of the results: the files for them, and their results back on the rows by row ID (`table_attrib` op `return`, a `candidates/1`).
+// What they say stands beside the row. It changes no name, level or decision of the table.
+(() => {
+  "use strict";
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
+  const { node, button, save } = U;
+  const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.programs.${key}`, params);
+  /** @type {Record<string, string>} */
+  const PROGRAMS = { sirius: "SIRIUS", gnps2: "GNPS2" };
+  /** @type {Record<string, string>} */
+  const KINDS = { csi_fingerid: "flow.programs.predicted", sirius_similarity: "flow.programs.library", cosine: "flow.programs.library", modified_cosine: "flow.programs.analogue" };
+  /** @param {any} hit */
+  const nameOf = hit => hit.name || hit.formula || hit.inchikey || "—";
+
+  /** The hits and the compound classes of each row. @param {string} text a candidates/1 @returns {Map<string, { hits: any[], classes: any[] }>} */
+  function index(text) {
+    const doc = JSON.parse(text), rows = new Map();
+    const at = (/** @type {string} */ id) => rows.get(id) || rows.set(id, { hits: [], classes: [] }).get(id);
+    for (const hit of doc.hits) at(hit.query).hits.push(hit);
+    for (const c of doc.classes) at(c.query).classes.push(...c.classes.filter((/** @type {any} */ v) => v.name));
+    return rows;
+  }
+  /** One line under the signal: the first name of each program, a library spectrum before a prediction. @param {{ hits: any[] }} row */
+  function line(row) {
+    const said = Object.entries(PROGRAMS).map(([id, title]) => {
+      const mine = row.hits.filter(h => h.program === id), best = mine.find(h => h.source !== "insilico") || mine[0];
+      return best && title + ": " + nameOf(best);
+    }).filter(Boolean);
+    return said.length ? node("small", said.join(" · ")) : null;
+  }
+  /** @param {HTMLElement} cell @param {{ hits: any[], classes: any[] }} row */
+  function detail(cell, row) {
+    cell.append(node("div", t("title")));
+    const list = node("ul");
+    for (const h of row.hits) {
+      const item = node("li"), kind = KINDS[h.algorithm] && I18N.t(KINDS[h.algorithm], { d: Number(h.precursor_delta).toFixed(4) });
+      const facts = [PROGRAMS[h.program], kind, I18N.t("flow.start.score") + (h.score ?? "—"), h.shared != null && t("shared", { n: h.shared }), h.name && h.formula];
+      item.append(node("strong", nameOf(h)), document.createTextNode(" · " + facts.filter(Boolean).join(" · ")));
+      list.append(item);
+    }
+    if (row.classes.length) list.append(node("li", t("classes") + row.classes.map(c => c.name + (c.probability == null ? "" : " (" + c.probability.toFixed(2) + ")")).join(" › ")));
+    cell.append(list);
+  }
+
+  /** The indexes of the files of the table, in its order, and the names of those that are not open. @param {any} F @param {string[]} files */
+  async function indexes(F, files) {
+    const all = await F.runners.web.kit.listIdx(), paths = [], away = [];
+    for (const name of files) {
+      const idx = all.find((/** @type {any} */ f) => f.name === name + ".mzidx") || all.find((/** @type {any} */ f) => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
+      if (idx) paths.push(idx.path); else away.push(name);
+    }
+    return { paths, away };
+  }
+  const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {any} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
+
+  /** The block of one group. `o.table()` gives the bytes of its feature table, `o.engine(request)` asks the table engine, `o.keep(text)` stores and shows a candidates/1 (null: takes it away).
+   * @param {HTMLElement} host @param {any} F @param {{ name: string, files: string[], samples: string, prefix: string, hits: string | null, table: () => Promise<Uint8Array>, engine: (request: any) => Promise<string>, keep: (text: string | null) => Promise<void> }} o */
+  function mount(host, F, o) {
+    const box = node("section"), said = node("p"), report = node("div"), label = node("label", t("add") + " "), input = document.createElement("input");
+    said.setAttribute("role", "status");
+    input.type = "file"; input.multiple = true; input.accept = ".tsv,.csv,.txt";
+    label.append(input);
+    /** @param {() => Promise<string | void>} run */
+    const work = async run => {
+      for (const el of box.querySelectorAll("button,input")) /** @type {HTMLButtonElement} */ (el).disabled = true;
+      said.textContent = t("working");
+      try { said.textContent = await run() || ""; } catch (error) { said.textContent = U.reason(error); }
+      for (const el of box.querySelectorAll("button,input")) /** @type {HTMLButtonElement} */ (el).disabled = false;
+    };
+    const spectra = button(t("spectra"), () => work(async () => {
+      const { paths, away } = await indexes(F, o.files), [facts] = (await F.batch.fromData(o.files)).files;      // the files of a group have one polarity
+      if (!facts) away.push(...o.files);
+      if (away.length) return t("away", { files: away.join(", ") });
+      const table = await o.table(), pool = await F.runners.web.kit.getPool();
+      const file = await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol: facts.polarity[0] ?? 1, kind: "mgf", paths });
+      const text = typeof file === "string" ? file : await file.text();
+      if (!text.includes("BEGIN IONS")) return t("none");
+      save(o.prefix + o.name + ".mgf", text);
+    }));
+    const areas = button(t("areas"), () => work(async () => {
+      const table = await o.table(), pool = await F.runners.web.kit.getPool(), { paths } = await indexes(F, o.files);
+      const file = await pool.tableFile({ table, samples: o.samples, sha: await hex(table), kind: "quant", paths });
+      save(o.prefix + o.name + "-quant.csv", typeof file === "string" ? file : await file.text());
+    }));
+    const remove = button(t("remove"), () => work(async () => { await o.keep(null); show(null); input.focus(); }));
+    input.onchange = () => work(async () => {
+      const files = await Promise.all([...input.files || []].map(f => f.text()));
+      input.value = "";                                      // the same file can be chosen again
+      if (!files.length) return;
+      const text = await o.engine({ op: "return", files }) + "\n";      // the bytes `table attrib --return --out` writes
+      await o.keep(text);
+      show(text);
+    });
+    /** What was read, and what was not put on a row and why. @param {string | null} text */
+    function show(text) {
+      report.replaceChildren();
+      remove.hidden = !text;
+      for (const r of text ? JSON.parse(text).report : []) {
+        report.append(node("p", t("read", { file: r.file, n: r.matched, all: r.rows })));
+        for (const [n, ids, key] of [[r.unknown, r.unknown_ids, "unknown"], [r.mismatch, r.mismatch_ids, "mismatch"]]) {
+          if (!n) continue;
+          const why = node("p", t(key, { n, ids: ids.join(", ") + (n > ids.length ? ", …" : "") }));
+          why.className = "flow-problem";
+          report.append(why);
+        }
+      }
+    }
+    box.append(node("h3", t("title")), node("p", t("how")), spectra, document.createTextNode(" "), areas, node("p", t("again")), label, document.createTextNode(" "), remove, said, report);
+    show(o.hits);
+    host.append(box);
+  }
+  U.programs = { index, line, detail, mount };
+})();

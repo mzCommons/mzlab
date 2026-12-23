@@ -26,6 +26,7 @@ The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request.
 After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
 
 A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
+The results of SIRIUS and GNPS2 come in through Identify (`flow-button-programs.js`, [package](flow-package.md)).
 
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
 

@@ -206,8 +206,8 @@
     view.say("files", count("flow.step.count.one", "flow.step.count", files.filter((/** @type {any} */ f) => f.state === "done").length));
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }));
-    const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length;
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), searched ? count("flow.tp.card.products.one", "flow.tp.card.products", products) : "");
+    const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [searched && count("flow.tp.card.products.one", "flow.tp.card.products", products), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.

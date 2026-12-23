@@ -31,13 +31,15 @@ pub enum Role {
     Attrib,
     /// The user's free tags on the rows of the feature table with the same stem (`tags/1`).
     Tags,
+    /// What SIRIUS and GNPS2 say of the rows of the feature table with the same stem (`candidates/1` of `table attrib --return`).
+    Hits,
     /// The registry of the transformation products.
     Tp,
     /// Any other output of the run (spectra, library matches).
     Output,
 }
 
-const ROLES: [(Role, &str); 9] = [
+const ROLES: [(Role, &str); 10] = [
     (Role::Plan, "plan"),
     (Role::Prov, "prov"),
     (Role::Report, "report"),
@@ -45,6 +47,7 @@ const ROLES: [(Role, &str); 9] = [
     (Role::Table, "table"),
     (Role::Attrib, "attrib"),
     (Role::Tags, "tags"),
+    (Role::Hits, "hits"),
     (Role::Tp, "tp"),
     (Role::Output, "output"),
 ];
@@ -63,6 +66,7 @@ impl Role {
             Role::Table => format!("tables/{name}"),
             Role::Attrib => format!("attrib/{name}"),
             Role::Tags => format!("tags/{name}"),
+            Role::Hits => format!("hits/{name}"),
             Role::Tp => format!("tp/{name}"),
             Role::Output => format!("outputs/{name}"),
         }
@@ -77,6 +81,7 @@ impl Role {
             Role::Samples => Some(("schema", "samples/1")),
             Role::Attrib => Some(("schema", "attrib/1")),
             Role::Tags => Some(("schema", "tags/1")),
+            Role::Hits => Some(("format", "candidates/1")),
             Role::Table | Role::Tp | Role::Output => None,
         }
     }
@@ -222,7 +227,7 @@ fn check(parts: &[Part]) -> Result<Vec<Input>> {
                 }
                 inputs = inputs_of(&doc);
             }
-            Role::Attrib | Role::Tags => {
+            Role::Attrib | Role::Tags | Role::Hits => {
                 let table = |t: &&Part| t.role == Role::Table && stem(&t.name) == stem(&p.name);
                 parts
                     .iter()

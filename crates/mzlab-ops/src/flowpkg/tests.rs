@@ -334,11 +334,18 @@ fn a_run_folder_gives_the_members_the_record_names_and_the_table_to_show() {
     let own = [
         ("ali.attrib.json", "{}"),
         ("gap.tags.json", r#"{"schema":"tags/1"}"#),
+        ("gap.hits.json", r#"{"format":"candidates/1"}"#),
     ];
     let (zip, asked) = saved(&run(&own), |_| 0);
     let got = read(&zip.unwrap()).unwrap();
     assert!(got.parts.iter().any(|p| p.path() == "attrib/ali.json"));
-    assert!(got.parts.iter().any(|p| p.path() == "tags/gap.json"));
+    for (role, name) in [("tags", "gap.tags.json"), ("hits", "gap.hits.json")] {
+        assert!(got
+            .parts
+            .iter()
+            .any(|p| p.path() == format!("{role}/gap.json")));
+        assert!(folder::unfold(&got).unwrap().iter().any(|f| f.0 == name));
+    }
     assert!(asked[0].starts_with("first {") && !asked[0].contains("annot/1"));
 }
 
