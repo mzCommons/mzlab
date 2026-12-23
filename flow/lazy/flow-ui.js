@@ -160,7 +160,7 @@
     if (p.key === "error.memoryBudget" && I) return I.err({ error_key: p.key, params: q }).message;
     // the other errors of the engine have their text in the page's catalogue, as the CLI says them
     if (!M[p.key] && I && /^err(or)?\./.test(p.key)) return I.err({ error_key: p.key, params: q, error: p.key }).message;
-    return M[p.key] || p.key;
+    return M[p.key] || p.key || p.message;
   };
 
   const CSS = `

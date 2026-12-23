@@ -6,14 +6,29 @@
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const TIMED = ["sample", "dark"];
 
-  /** the document of the files open in the Data tab, or null when none is open. A file with full scan and MS2 is open as parts ("name#MS1", "name#MS2") and is one sample here */
-  F.samplesFromData = () => {
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre) : [], files = new Map();
-    for (const f of open) {
-      const file = String(f.file).split("#")[0];
-      if (!files.has(file)) files.set(file, { ...f, file });
+  /** the files open in the Data tab, each once under its own name: Data lists a file with full scan and MS2 as parts ("name#MS1", "name#MS2"), while a table and a plan know the file.
+   * "sample" is what Data gives by itself, so a part with another role speaks for the file; ranges and scans cover all the parts @returns {any[]} */
+  F.openFiles = () => {
+    const by = /** @type {Map<string, any[]>} */ (new Map());
+    for (const f of typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []) if (f && !f.gone && !f._pre && f.file) {
+      const name = String(f.file).split("#")[0]; by.set(name, [...(by.get(name) || []), f]);
     }
-    return files.size && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc([...files.values()]) : null;
+    return [...by].map(([file, parts]) => {
+      const out = { ...(parts.find(p => p.role && p.role !== "sample") || parts[0]), file };
+      if (parts.length < 2) return out;
+      for (const [k, pick] of /** @type {[string, (...v: number[]) => number][]} */ ([["rt_min", Math.min], ["mz_min", Math.min], ["rt_max", Math.max], ["mz_max", Math.max]])) {
+        const v = parts.map(p => p[k]).filter(x => x != null); if (v.length) out[k] = pick(...v);
+      }
+      for (const k of ["ms1", "ms2"]) out[k] = parts.reduce((n, p) => n + (p[k] || 0), 0);
+      if (parts.some(p => p.polarity !== parts[0].polarity)) out.polarity = "mixed";
+      return out;
+    });
+  };
+
+  /** the document of the files open in the Data tab, or null when none is open */
+  F.samplesFromData = () => {
+    const files = F.openFiles();
+    return files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
   };
 
   /** what the files open in Data say of themselves: the polarity of all of them (±1, null for a mix or none) and the resolution of their MS1 scans ("hr", "lr", null for a mix or when unknown)
