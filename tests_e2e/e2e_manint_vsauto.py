@@ -35,8 +35,8 @@ try:
         pg.wait_for_function(f"{XP} && {XP}._a && {XP}._a.sr && {XP}._a.sr.length === 1", timeout=60000)
         # two windows by hand: the whole peak, and the left half of it (cut at the apex); one where there is no peak
         apex = pg.evaluate(f"(()=>{{const s={XP}._a.sr[0];let k=0;s.y.forEach((v,i)=>{{if(v>s.y[k])k=i}});return s.x[k]}})()")
-        pg.evaluate("PK.bmode=0")      # «From zero»: the rising half of a peak over the line between its ends has no area to compare
-        pg.evaluate(f"(()=>{{const p={XP},s=p._a.sr[0];addInt(p,s,{apex}-0.3,{apex});addInt(p,s,2.0,2.4)}})()")
+        # baseline zero, a choice of the user: the default line between the edges would climb to the apex and leave no area to compare
+        pg.evaluate(f"(()=>{{PK.bmode=0;const p={XP},s=p._a.sr[0];addInt(p,s,{apex}-0.3,{apex});addInt(p,s,2.0,2.4)}})()")
         pg.wait_for_function("window.MANTR && MANTR.count() === 2", timeout=60000)
         def off():
             assert "auto_area" not in pg.evaluate(CSV)[0]
