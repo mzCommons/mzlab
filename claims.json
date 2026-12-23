@@ -78,6 +78,7 @@
   },
   "FLOW-PAGE-POLISH": {
     "branch": "claude/flow-page-polish",
+    "checkout": "23b2b737c24f4754a2b569266e17b46a",
     "created": 1798042997,
     "expires": 1798064597,
     "lease": 21600,
