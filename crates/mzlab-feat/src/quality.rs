@@ -348,7 +348,7 @@ pub(crate) fn assess_with<R: ReadAt, T: Default + Send>(
     mut merge: impl FnMut(&mut T, T),
 ) -> Result<T> {
     let mut total = T::default();
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(total);
     };
     let rt: Vec<f64> = index.arrays(si)?.rt.clone();
