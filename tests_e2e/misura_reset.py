@@ -1,4 +1,4 @@
-"""Measure the browser reset on the built site: "Full reset" (QQRESET.run("all")), "Files" (run("files")) and the error-banner reset (qqHardReset),
+"""Measure the browser reset on the built site: "Delete everything" (QQRESET.run("all")), "Files" (run("files")) and the error-banner reset (qqHardReset),
 step by step (tests_e2e/lib_reset.py probe), and what they leave behind. Measures, never asserts. One JSON line per run, a summary table at the end.
 Variants: a = idle engine with filler files only, a2 = idle with two example files open, b = reset while the same tab builds an index,
 c = a second tab of the same context open and idle, d = a second tab building an index, e = the user lists read once in the tab (liste.js keeps a connection).

@@ -18,10 +18,12 @@ export async function validaMzml(/** @type {string} */ name, /** @type {(m: any)
 /** @param {any} j the report of one file, as `json_file` writes it */
 function body(j, /** @type {string} */ name) {
   const t = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p), esc = EH;
-  const errors = j.problems.filter((/** @type {any} */ p) => p.severity === "error").length, warnings = j.problems.length - errors;
+  const errors = j.problems.filter((/** @type {any} */ p) => p.severity === "error").length, warnings = j.problems.filter((/** @type {any} */ p) => p.severity !== "error" && p.code !== "limit").length + (j.unlisted_warnings || 0);
   const head = `<p role="status"><b style="color:var(${j.valid ? "--ok" : "--bad"})">${esc(t(j.valid ? "valida.valid" : "valida.invalid"))}</b> · ${esc(t(j.indexed ? "valida.indexed" : "valida.plain"))} · ${esc(t("valida.counts", { spectra: j.spectra, chroms: j.chromatograms, errors, warnings }))}</p>`;
   if (!j.problems.length) return head + `<p>${esc(t("valida.none"))}</p>`;
-  const rows = j.problems.slice(0, MAX_ROWS).map((/** @type {any} */ p) => {
+  // the errors first: the rows cut by MAX_ROWS are warnings
+  const rank = (/** @type {any} */ p) => p.severity === "error" ? 0 : 1, sorted = [...j.problems].sort((a, b) => rank(a) - rank(b));
+  const rows = sorted.slice(0, MAX_ROWS).map((/** @type {any} */ p) => {
     const bad = p.severity === "error";
     return `<tr><td style="white-space:nowrap;color:var(${bad ? "--bad" : "--warn"})"><b>${esc(t(bad ? "valida.error" : "valida.warning"))}</b></td><td>${esc(p.code)}: ${esc(p.message)}</td><td><code style="overflow-wrap:anywhere">${esc(p.path || "-")}</code></td></tr>`;
   }).join("");

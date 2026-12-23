@@ -1,4 +1,4 @@
-"""Carry-over in the card «Manual integrations»: with a sample and a wash opened after it, the bars button opens a dialog with the area left in the wash
+"""Carry-over in the card «Integrations»: with a sample and a wash opened after it, the bars button opens a dialog with the area left in the wash
 in % of the sample, the same number the engine gives (api/samples/carryover); with no blank open the button is grey and says why.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/carryover, mzlab/web/integrazioni-manuali

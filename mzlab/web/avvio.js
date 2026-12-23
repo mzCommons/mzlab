@@ -97,7 +97,7 @@ function ldArmBootTimer() {
     if (window.qqReady) return;
     const L = document.getElementById("loading");
     if (!L || L.hidden) return;
-    const label = window.I18N ? I18N.t("reset.all.btn") : "Full reset";
+    const label = window.I18N ? I18N.t("reset.all.btn") : "Delete everything";
     ldAction(label, ldFullReset);
   }, 10000);
 }

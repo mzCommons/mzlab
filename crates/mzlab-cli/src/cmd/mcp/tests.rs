@@ -43,7 +43,7 @@ pub(crate) fn text_of(r: &Value) -> String {
         .to_string()
 }
 
-fn exit_of(r: &Value) -> f64 {
+pub(crate) fn exit_of(r: &Value) -> f64 {
     r.get("_meta")
         .unwrap()
         .get("mzlab")

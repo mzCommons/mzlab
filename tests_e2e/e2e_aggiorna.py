@@ -8,7 +8,7 @@ def step(name, fn):
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_aggiorna.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__reply = {}; window.__handlers = {}; window.MZLAB_NO_AUTO_UPD = true;
-window.__TAURI__ = { core: { invoke: async (c) => { window.__calls.push(c); const r = window.__reply[c]; if (r === 'throw') throw new Error('x');
+window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(c); (window.__args ||= {})[c] = a; const r = window.__reply[c]; if (r === 'throw') throw new Error('x');
     if (c === 'update_apply' && window.__handlers['update-progress']) window.__handlers['update-progress']({ payload: { done: 1, total: 2, bytes: 2.4e6, total_bytes: 5.7e6 } });
     if (c === 'selfupdate_prefetch' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 2e6, total: 8e6 } });
     if (c === 'selfupdate_install' && window.__handlers['selfupdate-progress']) window.__handlers['selfupdate-progress']({ payload: { bytes: 4e6, total: 8e6 } });
@@ -23,7 +23,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.add_init_script(FAKE)
         pg.add_init_script("try{localStorage.setItem('mzlab.bg.off','1')}catch(_){}")      # the value of the old background switch, dropped at load
-        pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(7500)      # past the start-up release (6 s) and build (7 s) checks: a late one would redraw the chip mid-step
+        pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(7500)      # past the start-up release check (6 s): a late one would redraw the chip mid-step
         # su() removes the boxes of earlier steps but not their 20 s auto-close timer (avvisoAuto, explore.js): a stale one firing later draws
         # a chip in the middle of a step; no step here tests the auto-close, so on this page the notices stay until closed
         pg.evaluate("() => { const f = window.avvisoAuto; window.avvisoAuto = (el, o = {}) => f(el, { ...o, ms: 1e9 }); }")
@@ -98,7 +98,7 @@ try:
             assert "update.error.hash" in c and "static/a.js: got 2/aaaa1111" in c and "abc123" in c and pg.evaluate("MZLAB_COMMIT") in c, c
         step("a failed update shows the failed file and «Copy details» copies key, detail, commit and manifest version", error_detail_copy)
         def upd(): return pg.evaluate("__calls.filter(c => c.startsWith('update'))")       # the page makes other desktop calls on load (the data folder)
-        # `auto` also asks for a release (6 s) and a build (7 s): on this page they would come in the middle of a later step
+        # `auto` also asks for a release (6 s): on this page it would come in the middle of a later step
         AUTO = "(() => { const st = window.setTimeout; window.setTimeout = (f, d, ...a) => d > 5000 ? 0 : st(f, d, ...a); try { DESKUPD.auto(); } finally { window.setTimeout = st; } })()"
         def every_start():
             # a real start first: a new page, with nobody calling the check
@@ -341,6 +341,28 @@ try:
             bld({"status": "newer", "commit": "ba9876543210", "date": "2026-12-06"}, False); pg.wait_for_selector("#buildbox")
             assert bld_calls() == ["build_check"]
             pg.evaluate("localStorage.removeItem('mzlab.build.on')")
+        def builds_install():
+            V, C2 = "8.0.1-main.203001020304", "abcdefabcdef"
+            pg.evaluate("localStorage.setItem('mzlab.build.on','1'); localStorage.removeItem('mzlab.build.seen'); document.getElementById('buildbox')?.remove()")
+            su({"status": "newer", "version": V, "builds": True}, {"status": "error", "detail": "no space"}, extra={"selfupdate_prefetch": {"status": "ready", "version": V}, "build_check": {"status": "newer", "commit": C2, "date": "2030-01-02"}})
+            pg.wait_for_function("document.getElementById('relbox')?.innerText.includes('Ready to install')")
+            assert "test 2030-01-02 03:04" in pg.inner_text("#relbox") and "-main." not in pg.inner_text("#relbox"), pg.inner_text("#relbox")
+            assert pg.evaluate("__args.selfupdate_check") == {"silent": False, "builds": True}
+            assert "build_check" not in pg.evaluate("__calls") and pg.query_selector("#buildbox") is None, "the app installs it: no link"
+            pg.click("#relbox button"); pg.wait_for_selector("#relbox a")
+            assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt", "only after a failure"
+            # an app that cannot install them (an older program, or one without the key) keeps the link
+            su({"status": "none"}, extra={"build_check": {"status": "newer", "commit": C2, "date": "2030-01-02"}}); pg.wait_for_selector("#buildbox")
+            # off: what was on offer goes, and the app is told
+            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            su({"status": "newer", "version": V, "builds": True}, extra={"selfupdate_prefetch": {"status": "ready", "version": V}}); pg.wait_for_selector("#relbox")
+            pg.evaluate("window.__calls = []; window.__reply = {selfupdate_check: {status: 'none'}}; document.getElementById('uip-build').click()")
+            pg.wait_for_function("__calls.includes('selfupdate_check')"); pg.evaluate("new Promise(r => setTimeout(r, 100))")
+            assert pg.evaluate("__args.selfupdate_check.builds") is False and pg.evaluate("localStorage.getItem('mzlab.build.on')") is None
+            assert not any(pg.query_selector(s) for s in ("#relbox", "#updchip", "#buildbox"))
+            pg.evaluate("document.getElementById('fake-set').remove(); localStorage.setItem('mzlab.build.on','1')")
+            run({"status": "store"}, True); assert "uip-build" not in pg.evaluate("DESKUPD.row()"), "the Microsoft Store alone updates its copy"
+        step("with «Test builds» on the app installs a build of main as it does a release, and the switch takes the offer back", builds_install)
         step("build notice: none or an error shows nothing, closed stays closed for that commit, at most once a day", build_none_seen_daily)
 finally:
     r.close()

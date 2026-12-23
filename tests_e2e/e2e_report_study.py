@@ -76,6 +76,9 @@ def check(p):
             page.emulate_media(media="print", color_scheme="dark")
             assert page.evaluate(OVER) == 0, "A table is cut on paper"
             assert page.evaluate("getComputedStyle(document.body).color") == "rgb(29, 33, 39)", "The print keeps the dark colours"
+            broken = page.evaluate("""() => { document.querySelectorAll('table tr td:nth-child(2)').forEach(e => { if (/^(sample|blank)$/.test(e.textContent)) e.textContent = 'standard'; }); return [...document.querySelectorAll('td')].filter(e => { if (!/^[a-z]{1,8}$/.test(e.textContent)) return false;
+              const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects().length > 1; }).map(e => e.textContent); }""")
+            assert not broken, f"A short word is split over two lines on paper: {broken[:5]}"
             page.close()
         assert not [e for e in r.errs if e[0] in ("pageerror", "console.error")], r.errs
         return name

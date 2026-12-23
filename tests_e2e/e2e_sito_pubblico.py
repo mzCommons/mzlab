@@ -25,11 +25,11 @@ try:
             assert pg.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":false,"docs":true}'
         step("production values: no installers of the rolling build, documentation on", values)
         def docs_shown():
-            assert pg.is_visible("#docslink"), "the start page links the documentation"
+            assert "Documentation" not in pg.inner_text("#wdata") + pg.inner_text("#sb-pane"), "not on the start page"
             pg.click("button.hq[data-help=header]"); wait_for_js(pg, "!!document.querySelector('#helppop .hp-row')")
-            assert pg.query_selector("#helppop a[data-docs]") is not None, "and so does the (i) popup"
+            assert pg.query_selector("#helppop a[data-docs]") is not None, "the (i) popup links the documentation"
             pg.keyboard.press("Escape")
-        step("the Documentation links are on the start page and in the (i) popup", docs_shown)
+        step("the Documentation link is in the (i) popup alone", docs_shown)
         def dom():
             ready(pg)
             assert pg.evaluate("""document.querySelectorAll('[data-v="theory"], #tframe, a[href*="releases/tag"], a[href*="static/teoria"], a[href*="installer"]').length""") == 0

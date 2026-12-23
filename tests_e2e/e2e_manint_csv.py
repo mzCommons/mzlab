@@ -1,4 +1,4 @@
-"""The CSV and copy buttons of the card «Manual integrations», and «Copy peak list» of a chart, give every row the card shows: only traces (TIC, XIC), traces with
+"""The CSV and copy buttons of the card «Integrations», and «Copy peak list» of a chart, give every row the card shows: only traces (TIC, XIC), traces with
 transitions (one table, joined), only transitions (the engine's bytes). Synthetic files. Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/integrazioni-manuali, mzlab/web/integrazioni-campione, mzlab/web/integrazioni-tracce
 import csv, io, os, sys, tempfile
