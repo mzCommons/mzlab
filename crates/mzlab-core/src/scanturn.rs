@@ -156,16 +156,15 @@ impl<R: ReadAt> Routes<R> {
 
     /// The type of scan the XIC of `mz` holds in a run that takes turns, for the evidence of an answer: `full` or `sim`; `None` in any other run.
     pub fn xic_type(&mut self, mz: f64, tol: f64, level: u8) -> Result<Option<&'static str>> {
-        let Some(t) = self.turns(level)? else {
+        if self.turns(level)?.is_none() {
             return Ok(None);
-        };
-        let (_, y) = self.xic_own(mz, tol, level)?;
-        Ok(Some(match choose(&t, &y) {
-            Turn::Sim => "sim",
-            _ => "full",
-        }))
+        }
+        Ok(Some(self.type_at(mz, tol, level)?.name()))
     }
 }
+
+#[path = "scanturn_view.rs"]
+mod view;
 
 #[cfg(test)]
 #[path = "scanturn_tests.rs"]

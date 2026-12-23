@@ -39,4 +39,6 @@ On the site the reader of a `.raw` opens in about a second per 10 000 scans befo
 ## Runs with full and SIM scans in turn (`scanturn.rs`)
 GC-MS Scan/SIM, Orbitrap full MS with targeted SIM. The XIC, TIC and base peak of level 1 hold one type of scan: the full scans, or the SIM scans where only they have signal. A stretch with SIM scans alone stays in every trace; a run in time segments is untouched. The reader (`Trace::one`) and the index (`Routes::xic_raw`) apply the same rule, so an XIC has fewer points than `xic_len`.
 - `evidence.scan_type` of `trace xic` says which type (`full`, `sim`). `--id CHANNEL` (`api/xic?channel=`) picks the scans by hand.
-- `raw xic|iso|comp`, the map, mean spectra and the feature finder still read every scan of the level.
+- One question in one type: `Routes::in_type` puts a view of the section in place of the level, so the probe, sweep, scan count and mean are those of a file without the other scans. `raw xic` chooses per mass (`scan_type` of the row), `raw isotopes` by M, `raw companions` takes the full scans.
+- Means (`api/spectrum`, `raw scan`, `api/specsum`, `api/specpeak`): the full scans of the window, or its SIM scans when it has no other. A channel or a scan number still picks its own. `i0`, `i1`, `n` stay places in the whole level.
+- The map and the feature finder still read every scan of the level.

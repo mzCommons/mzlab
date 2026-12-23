@@ -89,6 +89,8 @@ pub struct Routes<R: ReadAt> {
     pub(crate) direct: crate::scan_window::Direct,
     /// The full and SIM scans that take turns, by section (`scanturn`).
     pub(crate) turned: crate::scanturn::Memo,
+    /// The view of a section with one type of its scans, for each asked so far.
+    pub(crate) typed: Vec<(usize, crate::scanturn::Turn, usize)>,
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -105,6 +107,7 @@ impl<R: ReadAt> Routes<R> {
             msn: Default::default(),
             direct: Default::default(),
             turned: Vec::new(),
+            typed: Vec::new(),
         }
     }
 
