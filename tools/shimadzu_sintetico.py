@@ -146,3 +146,21 @@ def qtof(n=12):
                 ("QTFL RawData/Retention Time", b"".join(struct.pack("<I8x", 1000 * i) for i in range(n))),
                 ("QTFL RawData/Mass Parameters", bytes(64) + _msg((80, _msg((10, _msg((10, 71), (20, 1))))), (120, _msg((10, event))))),
                 ("LCMSQTOF Tuning/TOF Calibration Table", _msg((10, table), (10, table), (10, table)))]), tic
+
+
+def ittof(n=12):
+    """`n` survey scans of an LCMS-IT-TOF `.lcd` (two peaks), profiles, positive; sqrt(m/z) = 0.1 + sample / 1000. Returns the total of each scan. The Rust tests write the same layout (tests/common/shimadzu_ittof.rs)."""
+    start, samples = 9000, 20000
+    raw, index, tic = b"", b"", []
+    for i in range(n):
+        ys = [(10 + i, 50 + i, 20), (30, 200 + 5 * i, 40)]
+        words = [3000, 0x8003, *ys[0], 4997, 0x8003, *ys[1], samples - 8003, 0x8000]
+        total = 128 * sum(map(sum, ys)); tic.append(total)
+        h = bytearray(256)
+        struct.pack_into("<IIII", h, 0, i, i, 1000 * i, 1000 * i); struct.pack_into("<HHHH", h, 16, 0, 0, 0, 1)
+        struct.pack_into("<II", h, 144, samples, start); struct.pack_into("<H", h, 154, 128); struct.pack_into("<IQ", h, 164, len(words), total)
+        index += struct.pack("<IIIi", len(raw), 0, i, -1); raw += bytes(h) + struct.pack("<%dH" % len(words), *words)
+    masses = (150, 300, 450, 600, 750)
+    tuning = bytearray(8000); struct.pack_into("<5I", tuning, 3022, *[m * 10**5 for m in masses])
+    struct.pack_into("<5d", tuning, 3022 + 128, *[(m ** 0.5 - 0.1) * 1000 for m in masses])
+    return ole([("Mass Raw Data/MS Raw Data", b""), ("TTFL Tuning/Tuning Result 01", bytes(tuning)), ("TTFL Raw Data/Data Index", index), ("TTFL Raw Data/MS Raw Data", raw)]), tic
