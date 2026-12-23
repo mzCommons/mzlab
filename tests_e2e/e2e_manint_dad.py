@@ -1,4 +1,4 @@
-"""The card «Manual integrations» lists a DAD (XWC) window with its area in mAU·s, and its numbers (area, height, apex) are those stored on the window record. Synthetic MRM .wiff of tools/wiff_dad_mrm.py (no laboratory data). 
+"""The card «Integrations» lists a DAD (XWC) window with its area in mAU·s, and its numbers (area, height, apex) are those stored on the window record. Synthetic MRM .wiff of tools/wiff_dad_mrm.py (no laboratory data). 
 Run from the repo root: python3 tests_e2e/e2e_manint_dad.py"""
 # covers: mzlab/web/integrazioni-tracce, mzlab/web/integrazioni-manuali
 import json, subprocess, sys, os, tempfile

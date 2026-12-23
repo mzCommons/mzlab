@@ -310,7 +310,7 @@ I18N.add("en", {
   "bn.bar.addspec": "Add a mass spectrum cell",
   "bn.bar.addmap": "Add an RT-m/z map cell",
   "bn.btn.chrom": "+ Chromatogram",
-  "bn.btn.spec": "+ Mass spectrum",
+  "bn.btn.spec": "+ Spectrum",
   "bn.btn.map": "+ RT-m/z map",
   "bn.bar.tree": "MSn tree of the file (precursors and their fragmentation stages)",
   "bn.lab.tree": "MSn tree",

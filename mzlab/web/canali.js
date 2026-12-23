@@ -375,12 +375,12 @@
     const list = chosen(p).filter((/** @type {string} */ o) => !(p.kind === "bpc" && o === "tic")), miss = [];
     await Promise.all(files.map((/** @type {any} */ f) => canali(f.k).catch(() => null)));
     const one = list.length === 1, out = [], sims = window.SIMUI ? SIMUI : null, tr = albero(files).filter(isTr), grpKey = new Map(tr.map(n => [n.group, nodeKey(n)])), allSr = tr.map(nodeKey);
-    // SIM / SRM: the colour is that of the ion, by its place among ALL the ions of the panel (SIMUI.style); the other channels keep a slot of the panel (the first ticked takes the first colour)
+    // SIM / SRM: the line comes from SIMUI.style with the place of the ion among ALL the ions of the panel (one sample: colour = ion; several: colour = sample); the other channels keep a slot of the panel (the first ticked takes the first colour)
     const ions = sims ? sims.ions(p).map((/** @type {any} */ x) => x.key) : [], keys = ions.length && allSr.every(k => ions.includes(k)) ? ions : allSr;
     const slots = /** @type {Map<string, number>} */ (p._slot ||= new Map()), slot = (/** @type {string} */ g) => { if (!slots.has(g)) slots.set(g, slots.size); return /** @type {number} */ (slots.get(g)); };
     const sty = (/** @type {any} */ f, /** @type {number} */ fi, /** @type {string} */ g, /** @type {number | undefined} */ rank = undefined) => {
       const k = grpKey.get(g);
-      if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank);
+      if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank, files.length);
       return { color: one ? f.color : PAL[slot(g) % PAL.length], dash: [], w: one ? fwidth(f) : !sims ? 1 : sims.WIDTHS[fi % 4] };
     };
     // the line of every row of the picker, written once here from the same call as the traces (the swatches of the rows read it)

@@ -9,6 +9,7 @@ Install at close, with the background download kept:
   dies     as `close`, but the new version is ended before its engine is up: the guard puts the previous version back and starts it
 The page by itself, with no click:
   alone    no file is open: the app relaunches on the new version (needs the focus: on Linux openbox runs)
+  builds   as `alone`, with «Test builds» on and the new version among the builds of main: no release is newer
   held     a file is open: no relaunch in 90 s; the system asks the app to quit, then as `close`; the settings and the files of the last session are still there afterwards
   release  the last PUBLISHED version, with the page of this build in it, takes the new one on a click (needs the owner's key)
 Old and new differ by a mark in the program, so every case knows which of the two is installed. The signature is made with the key of the build
@@ -35,18 +36,19 @@ import traceback
 from pathlib import Path
 
 VERSION = "99.0.0"
+BUILD = "99.0.1-main.203001020304"   # the number of a build of main (tools/note_app_main.py)
 IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
 AT_CLOSE = ("close", "dies", "held")                                   # nothing starts the new version: the user does
-KEPT = ("good", "close", "alone", "held", "release")
+KEPT = ("good", "close", "alone", "builds", "held", "release")
 OWNER = "UPDATER_MODE"             # set by desktop.yml: `owner` when the build has the key of the published versions
 MARK = b"mzlab-e2e-mark"          # after the end of the AppImage or of the .exe, where the system does not look
 MARK_FILE = "Contents/Resources/e2e-mark"
 LIMIT = 180                       # src/selfupdate.rs: how long a new version has to confirm
 
 
-def sign(path: Path, other: bool = False) -> str:
-    """The updater signature of `path` bound to VERSION, made with the build key (the signer reads it from the environment) or, `other`,
+def sign(path: Path, other: bool = False, version: str = VERSION) -> str:
+    """The updater signature of `path` bound to `version`, made with the build key (the signer reads it from the environment) or, `other`,
     with a key made here."""
     env = dict(os.environ)
     if other:
@@ -54,7 +56,7 @@ def sign(path: Path, other: bool = False) -> str:
         subprocess.run(["cargo", "tauri", "signer", "generate", "--ci", "-p", "x", "-w", str(key)], check=True, stdout=subprocess.DEVNULL)
         env.update(TAURI_SIGNING_PRIVATE_KEY=key.read_text(), TAURI_SIGNING_PRIVATE_KEY_PASSWORD="x")
         key.unlink()
-    subprocess.run(["cargo", "tauri", "signer", "sign", "--app-version", VERSION, str(path)], check=True, stdout=subprocess.DEVNULL, env=env)
+    subprocess.run(["cargo", "tauri", "signer", "sign", "--app-version", version, str(path)], check=True, stdout=subprocess.DEVNULL, env=env)
     return path.with_name(path.name + ".sig").read_text().strip()
 
 
@@ -86,7 +88,7 @@ def _read(p: Path) -> str:
 
 class Linux:
     platforms = ["linux-x86_64"]
-    cases = ["forged", "good", "broken", "close", "dies", "alone", "held", "release"]
+    cases = ["forged", "good", "broken", "close", "dies", "alone", "builds", "held", "release"]
     released = "appimage"             # the same package in a release (tools/note_release.py)
     installs = False                  # leaves this computer as it was
 
@@ -341,7 +343,7 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
     if not until(lambda: len(lines()) >= 1, timeout):
         return [f"{kind}: the app wrote no answer (exit code {first.poll()})"]
     r = json.loads(lines()[0])
-    if r.get("status") != "newer" or r.get("version") != VERSION:
+    if r.get("status") != "newer" or r.get("version") != (BUILD if kind == "builds" else VERSION):
         return [f"{kind}: selfupdate_check answered {r}"]
     if kind in ("forged", "refused"):
         if not until(lambda: len(lines()) >= 2, timeout):
@@ -355,8 +357,8 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
         return fails
     if kind not in AT_CLOSE:
         fails = watched(app, kind, log, env, timeout + LIMIT + 30)
-        if kind == "alone" and "relaunches by itself" not in _read(log):
-            fails.append("alone: somebody else asked for the install")
+        if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
+            fails.append(f"{kind}: somebody else asked for the install")
         return fails
     if left:
         until(lambda: '"still open"' in _read(answers) or first.poll() is not None, timeout + 90)          # `held` itself waits 90 s
@@ -435,11 +437,14 @@ def case(host, kind: str, package: Path, timeout: float) -> list[str]:
         pub.mkdir()
         payload = app.payload(pub, kind == "broken")
         srv, port = serve(pub)
-        entry = {"url": f"http://127.0.0.1:{port}/{payload.name}", "signature": sign(payload, kind == "forged")}
-        (pub / "latest.json").write_text(json.dumps({"version": VERSION, "notes": "test", "platforms": {p: entry for p in app.platforms}}))
+        version = BUILD if kind == "builds" else VERSION
+        entry = {"url": f"http://127.0.0.1:{port}/{payload.name}", "signature": sign(payload, kind == "forged", version)}
+        served = {"version": version, "notes": "test", "platforms": {p: entry for p in app.platforms}}
+        (pub / "builds.json").write_text(json.dumps(served | {"version": BUILD}))          # in the other cases the switch is off: nobody may take it
+        (pub / "latest.json").write_text(json.dumps(served if kind != "builds" else served | {"version": "0.0.1"}))
         answers = tmp / "answers.txt"
         env = app.env() | {"MZLAB_SELFUPDATE_TEST_ENDPOINT": f"http://127.0.0.1:{port}/latest.json", "MZLAB_SELFUPDATE_TEST_RUN": str(answers),
-                           "MZLAB_SELFUPDATE_TEST_ACT": {"close": "close", "dies": "close", "alone": "alone", "held": "held"}.get(kind, "install")}
+                           "MZLAB_SELFUPDATE_TEST_ACT": {"close": "close", "dies": "close", "alone": "alone", "builds": "builds", "held": "held"}.get(kind, "install")}
         t0 = time.monotonic()
         try:
             if kind == "release":

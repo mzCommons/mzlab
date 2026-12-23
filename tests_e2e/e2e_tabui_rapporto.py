@@ -71,6 +71,16 @@ try:
             assert ">Ion formula</th>" in html and ">Prev. N</th>" in html
         step("the section Transformation products has the products and the formed-not-explained list", section)
 
+        def paper_fit():
+            q = b.new_page(viewport={"width": 718, "height": 1000})      # the text width of an A4 sheet
+            q.set_content(html.replace("a, b, c, d, e.", "a_long_file_name_with_no_space_" * 6 + ".").replace("a.mzML", "a_long_file_name_with_no_space_" * 6 + ".mzML")); q.emulate_media(media="print")
+            assert "no_space_a_long" in q.inner_text("body") and q.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a long file name pushes the page wider than the paper"
+            split = q.evaluate("""() => [...document.querySelectorAll('td:not(:first-child)')].filter(e => { if (!/^[\\w.+]+$/.test(e.textContent) || e.querySelector('code')) return false;
+              const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects().length > 1; }).map(e => e.textContent)""")
+            assert not split, f"a number or a word is split over two lines: {split[:5]}"
+            q.close()
+        step("a long file name stays inside the printed page", paper_fit)
+
         def conditional_columns():
             html_bare = pg.evaluate(BUILD_NO_PRED_ION, [TPTAB, TIMES])
             assert "Ion formula" not in html_bare and "Prev. N" not in html_bare
