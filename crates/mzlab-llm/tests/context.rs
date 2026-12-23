@@ -95,6 +95,30 @@ fn names_are_hidden_on_request_and_a_small_budget_says_what_it_cut() {
     );
 }
 
+/// The columns of the table, the parameters of the plan and a plan handed over as text hold names too.
+#[test]
+fn hidden_names_leave_the_plan_and_the_table() {
+    let src = |hide: bool| {
+        j(&format!(
+            r#"{{"profile":"research","hide_names":{hide},"files":[{{"name":"Quillfeather-7.mzML"}}],"features_csv":"id,Quillfeather-7.mzML,Quillfeather-7 rt\n1,20,3.5\n",
+            "plan":{{"sha256":"{{\"inputs\":\"Quillfeather-7.mzML\"}}","instances":[{{"id":"a","step":"table.compare@1","params":{{"ref":"quillfeather*, t0*"}}}}],"problems":[]}}}}"#
+        ))
+    };
+    let hidden = build(&src(true), 4000).unwrap();
+    assert!(!hidden.to_lowercase().contains("quillfeather"), "{hidden}");
+    assert!(
+        hidden.contains("\"ref\":\"pattern1, t0*\"") && hidden.contains("\"f1_stem rt\""),
+        "{hidden}"
+    );
+    let shown = build(&src(false), 4000).unwrap();
+    assert!(
+        shown.contains("quillfeather*, t0*")
+            && shown.contains("\"Quillfeather-7 rt\"")
+            && !shown.contains("inputs"),
+        "{shown}"
+    );
+}
+
 #[test]
 fn a_table_summary_has_counts_ranges_and_the_top_rows_by_area() {
     let mut csv = String::from("id,area\n");
