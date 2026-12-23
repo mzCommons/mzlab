@@ -91,6 +91,14 @@ fn transitions_1_2(mut p: Params) -> Params {
     p
 }
 
+/// `chrom.transitions@2 → @3`: version 2 measured the areas from zero, version 3 from the line between the edges; a saved plan keeps zero.
+fn transitions_2_3(mut p: Params) -> Params {
+    if !p.iter().any(|(k, _)| k == "baseline") {
+        p.push(("baseline".to_string(), Value::Str("zero".to_string())));
+    }
+    p
+}
+
 /// Every migration of the engine, one row per step and version.
 pub const MIGRATIONS: &[Migration] = &[
     Migration {
@@ -126,6 +134,13 @@ pub const MIGRATIONS: &[Migration] = &[
         from: 1,
         to: 2,
         apply: transitions_1_2,
+        from_only: true,
+    },
+    Migration {
+        step: "chrom.transitions",
+        from: 2,
+        to: 3,
+        apply: transitions_2_3,
         from_only: true,
     },
 ];

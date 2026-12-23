@@ -38,12 +38,13 @@ try:
         step("an edges window on a trace under zero: the area and the height it has above zero, the engine's number", below_zero)
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); wait_for_js(pg, f"!!({XP}&&{XP}._a&&{XP}._a.sr&&{XP}._a.sr.length)")
         pg.evaluate(f"(()=>{{const p={XP};setActive(p);p.imode='man';p.intf=p._a.sr[0].key;p.el.scrollIntoView({{block:'center'}});cursorLine(p)}})()"); frames(pg, 3)
+        pg.evaluate("PK.bmode=0")      # «From zero» chosen in the peak dialog: the ends of the window are at zero
         def bars():
             c = pg.evaluate(f"(()=>{{const p={XP},a=p._a,q=p.cv.getBoundingClientRect();return {{l:q.left,t:q.top,a:a.X(13.93),b:a.X(14.57),y:a.H-M.b-6}}}})()")
             pg.mouse.move(c["l"] + c["a"], c["t"] + c["y"]); pg.mouse.down(); pg.mouse.move(c["l"] + c["b"], c["t"] + c["y"], steps=8); pg.mouse.up(); frames(pg, 3)
             assert pg.evaluate(f"{XP}.ints.length") == 1 and pg.evaluate(f"{XP}.ints[0].zero") is True
             wait_for_js(pg, f"!!({XP}._a && {XP}._a.lbls && {XP}._a.lbls.some(l => l.copy != null) && {XP}.el.querySelectorAll('.ibh').length === 2)", timeout=60000)      # the window is drawn again with its label and handles once the engine has answered (a loaded runner takes longer than 3 frames)
-        step("the manual drag places the window with the zero baseline", bars)
+        step("the manual drag places the window, from zero for who chose it", bars)
         def number():
             it = pg.evaluate(f"(()=>{{const p={XP},i=p.ints[0],s=p._a.sr[0],xs=s.x,ys=s.y;const at=t=>{{let j=0;while(xs[j+1]<=t)j++;return ys[j]+(ys[j+1]-ys[j])*(t-xs[j])/(xs[j+1]-xs[j])}};const lo=Math.min(i.a,i.b),hi=Math.max(i.a,i.b),P=[[lo,at(lo)]];xs.forEach((x,j)=>{{if(x>lo&&x<hi)P.push([x,ys[j]])}});P.push([hi,at(hi)]);let ref=0;for(let j=1;j<P.length;j++)ref+=(P[j][1]+P[j-1][1])/2*(P[j][0]-P[j-1][0])*60;return {{area:i.area,ref,lab:p._a.lbls.find(l=>l.copy!=null).copy,txt:I18N.sciE(i.area)}}}})()")
             assert abs(it["area"] - it["ref"]) <= 1e-9 * max(1, it["ref"]) and abs(float(it["lab"]) - it["area"]) <= 1e-5 * it["area"] and it["txt"] in pg.evaluate(f"{XP}._a.lbls.find(l=>l.copy!=null).text"), it     # the label shows the page form and copies the CSV value (#3153)

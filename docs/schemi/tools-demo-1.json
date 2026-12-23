@@ -98,7 +98,7 @@
               "annot.hazard@1",
               "annot.level@1",
               "annot.regulatory@1",
-              "chrom.transitions@2",
+              "chrom.transitions@3",
               "chrom.uv_peaks@1",
               "convert.mzml@1",
               "export.annotations@1",
@@ -376,7 +376,7 @@
           },
           {
             "properties":{
-              "step":{"const":"chrom.transitions@2"},
+              "step":{"const":"chrom.transitions@3"},
               "name":{
                 "enum":[
                   "preset",
@@ -421,8 +421,8 @@
                     "description":"The peak is searched in RT plus and minus this when the row writes no window"
                   },
                   {
-                    "enum":["zero","edges"],
-                    "default":"zero",
+                    "enum":["edges","zero"],
+                    "default":"edges",
                     "description":"zero: the whole area under the trace down to zero between the edges of the peak (signed), so any background under the peak is part of it; edges: the area above the straight line between the same edges (what a version 1 plan keeps); a baseline column says which"
                   },
                   {
@@ -4334,7 +4334,7 @@
                 "annot.hazard@1",
                 "annot.level@1",
                 "annot.regulatory@1",
-                "chrom.transitions@2",
+                "chrom.transitions@3",
                 "chrom.uv_peaks@1",
                 "convert.mzml@1",
                 "export.annotations@1",

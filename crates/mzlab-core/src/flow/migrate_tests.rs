@@ -89,13 +89,17 @@ fn table_filter_1_keeps_the_filled_blank_cells_and_2_is_left_alone() {
 }
 
 #[test]
-fn transitions_1_keeps_the_edge_line_and_2_measures_from_zero() {
+fn transitions_1_keeps_the_edge_line_and_2_keeps_zero() {
     let edges = ("baseline".to_string(), Value::Str("edges".to_string()));
     let (v, out, _) = migrate_params("chrom.transitions", 1, &p(&[("snr_min", 3.0)])).unwrap();
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     assert!(out.contains(&edges));
-    // a version 2 plan that leaves the baseline out takes the default of the step (zero)
-    assert!(migrate_params("chrom.transitions", 2, &p(&[("snr_min", 3.0)])).is_none());
+    // version 2 measured from zero: its plan keeps it, a version 3 plan takes the default of the step (edges)
+    let zero = ("baseline".to_string(), Value::Str("zero".to_string()));
+    let (v, out, _) = migrate_params("chrom.transitions", 2, &p(&[("snr_min", 3.0)])).unwrap();
+    assert_eq!(v, 3);
+    assert!(out.contains(&zero) && !out.contains(&edges));
+    assert!(migrate_params("chrom.transitions", 3, &p(&[("snr_min", 3.0)])).is_none());
     // a version 1 plan that chose zero keeps it
     let given = vec![("baseline".to_string(), Value::Str("zero".to_string()))];
     let (_, out, _) = migrate_params("chrom.transitions", 1, &given).unwrap();

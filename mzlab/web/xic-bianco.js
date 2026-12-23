@@ -47,14 +47,11 @@ function overlay(p, k) {
   draw(p);
 }
 
-/** The baseline of a record as the engine asks it: [mode (1 zero, 2 line), line]; the line between the edges is the engine's own. */
-async function baseOf(s, it) {
+/** The baseline of a record as the engine asks it: [mode (1 zero, 2 line, 3 edges: each trace between its own), line (with 3: the sample's own, a high-resolution peak)]. */
+function baseOf(it) {
   if (it.zero || it.bm === "zero") return [1, []];
   if (it.bm === "line" && it.bl) return [2, it.bl];
-  if (it.base && (!it.bm || it.bm === "edges")) return [2, it.base];
-  await G.loadScript("integra-base.js");
-  const m = await INTBASE.edgesOf(s, it.a, it.b);
-  return m && m.line ? [2, m.line] : null;
+  return [3, it.base || []];
 }
 
 /** The rows of the table: one per integrated window of a sample file, against the blank `bk`. */
@@ -68,8 +65,8 @@ async function rows(p, bk) {
     if (bk == null) { row.why = "xblank.why.noBlank"; continue; }
     const b = sr.find(q => q.k === bk && q.tid === s.tid);
     if (!b) { row.why = "xblank.why.notDrawn"; continue; }
-    const base = await baseOf(s, it);
-    if (!base || !G.QUALITA) { row.why = "xblank.why.engine"; continue; }
+    const base = baseOf(it);
+    if (!G.QUALITA) { row.why = "xblank.why.engine"; continue; }
     const txt = await G.QUALITA.blankRatio(s.name, s.x, s.y, row.a, row.b, base[0], base[1], [{ name: b.name, x: b.x, y: b.y }]);
     let v = null; try { v = txt ? JSON.parse(txt) : null; } catch (_) { v = null; }
     if (!v) { row.why = "xblank.why.engine"; continue; }

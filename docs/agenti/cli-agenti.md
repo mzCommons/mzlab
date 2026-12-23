@@ -120,7 +120,8 @@ How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan examp
 `lib default|find|manifest`, `spectrum match|list|ions|header|dda-window|link`, `trace cascade`, `layout check`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands`
 `mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|semi|carryover`, `flow run|auto|batch|check|steps|tables|defaults|bp4nta|archive|save|open|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `file figure|unzip`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`, `report`, `serve`
+`table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|semi|carryover`, `flow run|auto|batch|check|steps|tables|defaults|bp4nta|archive|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `file figure|unzip`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`, `report`
+`serve`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
 `features`, `table long`, `raw where|mdf`, `layout render`, `peak split`, `ion ccs`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->
@@ -146,7 +147,7 @@ How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan examp
 
 - `db ref-list FILE.csv` (JSON `reflist/1`: items and line-numbered row errors; exit 1 = some rows wrong, 2 usage, 4 unreadable file; `--match X` adds `reflist-match/1`): `reference-lists.md`.
 
-- `peak auto` and `peak auto-lr`: areas in counts x s; `--area-unit s|min` (`min` = counts x min). `peak auto` under `--baseline zero` (default) leaves out `b0`/`b1` and says so in `choices`; with `line` they are the line at `t0`/`t1`; `base_*` numbers without `--baseline line` are exit 2.
+- `peak auto` and `peak auto-lr`: areas in counts x s; `--area-unit s|min` (`min` = counts x min). `peak auto` under `--baseline zero` leaves out `b0`/`b1` and says so in `choices`; with `line` they are the line at `t0`/`t1`; `base_*` numbers without `--baseline line` are exit 2.
 
 ## Flow and llm commands
 - `flow report PATH [--inclusion ID]` (`run-report/2` of a folder; a file: `flow-reports.md`; exit 4 no folder or `prov.json`, 6 `--out` unwritable), `flow tables RUNDIR` (`tables/1`; exit 1 a file that is no table, 4 no folder), `flow command PLAN.json --json` (`flowcommand/1`, the script in `script`; exit 0, 2, 4) follow the contract; `flow report` ends with one `\n`.

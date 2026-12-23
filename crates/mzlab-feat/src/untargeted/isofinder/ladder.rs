@@ -121,41 +121,46 @@ pub struct OffsetPeak {
 
 impl Ladder {
     /// Intensity of the nearest peak of every offset whose peak lies within `factor` x the tolerance of the exact grid point.
+    /// Built one by one, like the two maps below: a `collect` into a map brings the sort of std with it (docs/agenti/wasm-potential.md section 18).
     pub fn on_grid_intensities(&self, factor: f64) -> BTreeMap<i64, f64> {
-        self.by_offset
-            .iter()
-            .filter(|(o, p)| self.on_grid(**o, p, factor))
-            .map(|(o, p)| (*o, p.nearest_int))
-            .collect()
+        let mut out = BTreeMap::new();
+        for (o, p) in &self.by_offset {
+            if self.on_grid(*o, p, factor) {
+                out.insert(*o, p.nearest_int);
+            }
+        }
+        out
     }
 
     /// m/z of the nearest peak of the offsets that lie on the grid (see [`Ladder::on_grid_intensities`]).
     pub fn on_grid_mz(&self, factor: f64) -> BTreeMap<i64, f64> {
-        self.by_offset
-            .iter()
-            .filter(|(o, p)| self.on_grid(**o, p, factor))
-            .map(|(o, p)| (*o, p.nearest_mz))
-            .collect()
+        let mut out = BTreeMap::new();
+        for (o, p) in &self.by_offset {
+            if self.on_grid(*o, p, factor) {
+                out.insert(*o, p.nearest_mz);
+            }
+        }
+        out
     }
 
     /// Every offset with its total intensity and the intensity-weighted m/z (NaN if the total is 0).
     pub fn collapsed(&self) -> BTreeMap<i64, OffsetPeak> {
-        self.by_offset
-            .iter()
-            .map(|(o, p)| {
-                (
-                    *o,
-                    OffsetPeak {
-                        mz: if p.sum_int > 0.0 {
-                            p.weighted_mz / p.sum_int
-                        } else {
-                            f64::NAN
-                        },
-                        intensity: p.sum_int,
-                    },
-                )
-            })
-            .collect()
+        let mut out = BTreeMap::new();
+        for (o, p) in &self.by_offset {
+            let mz = if p.sum_int > 0.0 {
+                p.weighted_mz / p.sum_int
+            } else {
+                f64::NAN
+            };
+            out.insert(
+                *o,
+                OffsetPeak {
+                    mz,
+                    intensity: p.sum_int,
+                },
+            );
+        }
+        out
     }
 
     /// The candidate nearest to `mz` if it lies within `factor` x the tolerance of it.

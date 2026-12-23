@@ -88,7 +88,8 @@ def summarize(rows: list[dict], roles: list[str], rt_expected: float) -> dict:
     """Add the measures that need the whole series to the per-file rows of one standard and return the summary.
 
     rows: one dict per file in the order of the series ({'rt', 'area', 'dppm'}, None where the ion was not found).
-    Adds 'drt' (RT - expected) and 'rel' (area / median area of the files that are not blanks or dark)."""
+    Adds 'drt' (RT - expected) and 'rel' (area / median area of the files that are not blanks or dark). A row with limits "window" has no peak: its RT
+    and its m/z are those of the highest noise, and the RT drift and the mass accuracy leave it out."""
     ref = [r["area"] for r, ro in zip(rows, roles) if r and ro != "blank" and ro != "dark" and r.get("area")]
     med = float(np.median(ref)) if ref else None
     out = []
@@ -100,17 +101,17 @@ def summarize(rows: list[dict], roles: list[str], rt_expected: float) -> dict:
         o["drt"] = o["rt"] - rt_expected
         o["rel"] = (o["area"] / med) if med else None
         out.append(o)
-    found = [o for o in out if o]
+    peaks = [o if o and o.get("limits") != "window" else None for o in out]
     live = [o["area"] for o, ro in zip(out, roles) if o and ro not in ("blank", "dark")]
     reps = [o["area"] for o, ro in zip(out, roles) if o and ro == "qc"]
     return {
         "rows": out,
         "median_area": med,
-        "rt_drift_per_file": slope([o["rt"] if o else None for o in out]),
+        "rt_drift_per_file": slope([o["rt"] if o else None for o in peaks]),
         "area_drift_per_file": slope([o["area"] if o else None for o in out]),
         "cv_area": cv_percent(live),
         "cv_area_qc": cv_percent(reps),
-        "mass_accuracy": mass_accuracy([o.get("dppm") for o in found]),
+        "mass_accuracy": mass_accuracy([o.get("dppm") for o in peaks if o]),
     }
 
 
