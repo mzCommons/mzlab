@@ -3,7 +3,7 @@ read the landing stays until the first file is read (no card, the drop area does
 the others wait in the list; at the end nothing of the loading is left («Loading finished», spinner, card); «Sample table» of the side panel shows the table and a click on a file goes back to the panels; a proposal of roles and times
 that lands after the files opened still reaches the open files; a high-resolution file dropped on a low-resolution session is set aside with «Switch»; a folder of more than
 50 data files asks «Open all / Choose» and «Choose» leaves them unticked; from the drop on there is no full-page veil and no «Full reset», also when the first
-file is of another tab (MRM, MS2). Synthetic files."""
+file is of another tab (MRM, MS2); a blank opened alone is shown. Synthetic files."""
 # covers: mzlab/web/open-now.js, mzlab/web/upload-rows.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -122,6 +122,20 @@ try:
             assert q.evaluate("window.__early") == [], f"shown while opening: {q.evaluate('[...new Set(window.__early)]')}"
             q.close()
         step("a first file of another tab opens with no full-page veil and no «Full reset»", other_kind)
+        def only_blanks():
+            # a blank alone is drawn as any first file; dropped before a sample it leaves it the place
+            blank = tmp / "Blank_01.mzML"; shutil.copy(LR[0], blank)
+            for files, first in (([blank], "Blank_01"), ([blank, LR[1]], "S_t010min")):
+                q = r.b.new_page(viewport={"width": 1500, "height": 1400}, reduced_motion="reduce")
+                q.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+                q.goto(f"http://127.0.0.1:{r.port}/"); q.wait_for_selector("#drop"); wait_for_js(q, "window.qqReady === true", 60000)
+                q.set_input_files("#pick", [str(f) for f in files])
+                wait_for_js(q, f"UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).length === {len(files)}", 60000)
+                q.wait_for_selector("#dpanels .pnl.chrom canvas", timeout=20000)
+                shown = q.evaluate("E.files.filter(f => f.vis && !f.gone).map(f => f.file)")
+                assert len(shown) == 1 and shown[0].startswith(first), f"shown: {shown}"
+                q.close()
+        step("a blank opened alone is shown; before a sample it is not", only_blanks)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]
