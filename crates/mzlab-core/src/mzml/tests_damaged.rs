@@ -187,3 +187,14 @@ fn a_cut_file_keeps_the_priority_over_the_damage() {
     let l = run(cut, 0).1;
     assert_eq!(l.cause, crate::readers::TRUNCATED);
 }
+
+#[test]
+fn a_byte_order_mark_is_not_damage() {
+    let sound = run(&file(Bad::Whole, false), 0);
+    assert_eq!(sound.1.traces, 0);
+    let with = |head: &[u8]| run(&[head, &file(Bad::Whole, false)].concat(), 0);
+    assert_eq!(with(b"\xEF\xBB\xBF").1, sound.1);
+    // two bytes of it, or the mark after other text, are not the start of a text file
+    assert_eq!(with(b"\xEF\xBB").1.traces, 1);
+    assert_eq!(with(b"\n\xEF\xBB\xBF").1.traces, 1);
+}
