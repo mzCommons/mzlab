@@ -4,7 +4,7 @@ the one built from the copy, the members read in place are hashed by the hash wo
 once more for it), and after a reload a calm notice per sample says to load it again while stubs, members and indexes go (no «interrupted
 copy» notice). The browser's limit is set over CDP (Storage.overrideQuotaForOrigin). Needs the site: python3 tools/prepara_sito.py"""
 # covers: mzlab/web/rust-nativo, mzlab/web/rust-sul-posto, mzlab/web/impronta
-import json, subprocess, sys, os, tempfile
+import json, re, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -18,7 +18,7 @@ D = Path(tempfile.mkdtemp(prefix="nat_sul_posto_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_mixed.py"), str(D)], check=True, capture_output=True)
 PAIR = [str(D / "misto.wiff"), str(D / "misto.wiff.scan")]
 with open(PAIR[1], "ab") as f: f.write(bytes(4 << 20))      # bytes past the last scan, which the reader never reads: the members outweigh the indexes, as in a real file
-N = len(json.loads((D / "tipi.json").read_text()))
+KINDS = json.loads((D / "tipi.json").read_text()); N = len(KINDS); EMPTY = [f"misto_s{k}.mzML" for k, v in KINDS.items() if v == "empty"]      # its scan blocks are damaged
 r = Run(port=8979, wd="/tmp/wd_nat_sul_posto")
 DONE = f"ST.files.length === {N} && ST.files.every(f => f.kind) && UPBUSY === 0 && OPENNOW.busy() === 0"
 NOTES = "new MutationObserver(() => { const e = document.getElementById('rust-note'); if (e && !e.hidden) (window.__notes = window.__notes || []).includes(e.textContent) || window.__notes.push(e.textContent); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true })"
@@ -61,6 +61,10 @@ try:
             o = a.evaluate(WALK)
             assert not [k for k in o if k.startswith("files/nat~") and k.endswith(".scan")], ("the .wiff.scan was copied", o)
             st = a.evaluate(STUBS); assert len(st) == N and all(st.values()), st
+            # the sample with no scan to read is named, as with a copy (files.drop.nothing), and it is the only one
+            said = a.evaluate("document.getElementById('unopen')?.innerText || ''")
+            assert re.findall(r"misto_s\d+\.mzML", said) == EMPTY and a.evaluate("I18N.t('files.drop.nothing')").split("\n")[0] in said, said
+            a.click("#unopen [data-a=close]")
             assert a.evaluate("document.querySelectorAll('#unopen .fail, #unopen .quota-note, #flst .fl.up.err').length") == 0, a.evaluate(WHY)
             assert any(t == a.evaluate("n => I18N.t('load.sulPosto', { name: n })", n) for n in st for t in a.evaluate("window.__notes || []")), a.evaluate("window.__notes")
             assert a.evaluate(CALM), ("the notice looks like a failure", a.evaluate(WHY))

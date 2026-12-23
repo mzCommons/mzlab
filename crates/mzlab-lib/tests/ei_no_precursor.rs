@@ -163,3 +163,18 @@ fn massbank_states_its_retention_index_in_two_tags() {
         assert_eq!(on(column), None, "{column}");
     }
 }
+
+/// `RETENTIONTIME: -1` is a compound that was never timed: the index next to it is an estimate (the MS-DIAL kit). The record is still an EI one.
+#[test]
+fn an_index_of_a_compound_that_was_never_timed_is_not_read() {
+    let read = |time: &str| {
+        let text = format!("NAME: x\n{time}RETENTIONINDEX: 1512.25\nIONMODE: Positive\nNum Peaks: 2\n51 20\n77 150\n\n");
+        let (set, stats) = parse_all(Format::Msp, text.as_bytes());
+        assert_eq!((set.len(), stats.dropped), (1, 0), "{time}");
+        assert_eq!((set[0].prec, set[0].ei), (0.0, true), "{time}");
+        set[0].ri
+    };
+    assert_eq!(read("RETENTIONTIME: -1\n"), None);
+    assert_eq!(read("RETENTIONTIME: 8.4\n"), Some(1512.25));
+    assert_eq!(read(""), Some(1512.25));
+}

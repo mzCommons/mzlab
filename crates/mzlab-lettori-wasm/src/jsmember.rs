@@ -1,5 +1,5 @@
-//! A member of a call read through the page's `read(member, offset, length) -> Uint8Array` callback, for the modules that open a `.wiff` by sector without the sessions of
-//! the readers (`wiffwrite`, `sciexmetodo`): the small reads are served from the last block read.
+//! A member of a call read through the page's `read(member, offset, length) -> Uint8Array` callback, for the module that opens a `.wiff` by sector without the sessions of
+//! the readers (`wiffwrite`): the small reads are served from the last block read.
 use js_sys::Function;
 use mzlab_core::idxread::ReadAt;
 use wasm_bindgen::prelude::*;

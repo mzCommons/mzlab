@@ -85,6 +85,7 @@ fn facts_of_sample(
         samples: count,
         sample: String::new(),
         functions: text("functions"),
+        role: String::new(),
     }
 }
 

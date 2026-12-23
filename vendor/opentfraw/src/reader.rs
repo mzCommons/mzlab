@@ -1144,7 +1144,7 @@ impl RawFileReader {
         {
             return Ok(None);
         }
-        // 8 bytes per sample (the value; the time is evenly spaced) or 16 (the value and its time in minutes, the layout of the UV and temperature channels of Dionex devices)
+        // 8 bytes per sample (the value) or 16 (the value and, on Dionex UV and temperature channels, its time in minutes)
         let stride = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
             8
         } else if rh.data_addr.checked_add(16 * n) == Some(rh.own_addr) {
@@ -1163,11 +1163,14 @@ impl RawFileReader {
                 "analog trace without a readable channel name",
             ));
         }
-        let unit = strings
-            .get(8)
-            .and_then(|t| t.trim().strip_prefix(name.as_str()))
-            .map(|t| t.trim().to_string())
-            .unwrap_or_default();
+        // the channel label, or the title of the value axis on the pumps that leave the label empty
+        let unit = [8, 7]
+            .iter()
+            .filter_map(|&i| strings.get(i))
+            .map(|t| pda::label_unit(t, &name))
+            .find(|u| !u.is_empty())
+            .unwrap_or_default()
+            .to_string();
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let mut values = Vec::with_capacity(n as usize);
@@ -1178,14 +1181,14 @@ impl RawFileReader {
                 times.push(r.read_f64()?);
             }
         }
-        let step = if n > 1 {
-            (info.end_time - info.start_time) / (n - 1) as f64
-        } else {
-            0.0
-        };
-        let time_min = if stride == 16 {
+        // the second number of a 16-byte sample is not a time on every device (zero on some pumps): the index says it for all
+        let time_min = if let Some(indexed) = self.sample_times(r, &rh, n) {
+            indexed
+        } else if stride == 16 {
             times
         } else {
+            // no readable index: evenly spaced between the times of the run header
+            let step = (info.end_time - info.start_time) / n.saturating_sub(1).max(1) as f64;
             (0..n).map(|i| info.start_time + i as f64 * step).collect()
         };
         if !time_min.iter().all(|t| t.is_finite()) {
