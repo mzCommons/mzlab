@@ -1,6 +1,7 @@
 {
   "AGILENT-LCMSD-SIGNALS": {
     "branch": "claude/agilent-lcmsd-signals-1798058031",
+    "checkout": "cf6d15286fa141b2b15ab862c9d3a709",
     "created": 1798058795,
     "expires": 1798069595,
     "lease": 10800,
