@@ -26,6 +26,22 @@
     ],
     "seen": 1798015494
   },
+  "DIA-PSEUDO-PRECURSOR": {
+    "branch": "claude/dia-pseudo-precursor",
+    "created": 1798015829,
+    "expires": 1798030229,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_ms2_dia_tests.rs",
+      "crates/mzlab-feat/src/dia.rs",
+      "crates/mzlab-feat/src/flow_ms2.rs",
+      "crates/mzlab-feat/tests/dia_pseudo.rs",
+      "crates/mzlab-feat/tests/dia_pseudo_lock.rs",
+      "docs/agenti/dia.md"
+    ],
+    "seen": 1798015829
+  },
   "FLOW-RPT-13": {
     "branch": "claude/flow-library-revision-page-1797999937-v2",
     "checkout": "6b97984403f5427fb1bc1d9ad8d3d67e",
