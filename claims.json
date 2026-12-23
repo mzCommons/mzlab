@@ -207,6 +207,7 @@
   },
   "SESSION-RESTORE-WRONG-FILE": {
     "branch": "claude/session-file-identity-7005",
+    "checkout": "d39d1abbfa77454f9ba51597a4981115",
     "created": 1797984694,
     "expires": 1798013494,
     "lease": 28800,
