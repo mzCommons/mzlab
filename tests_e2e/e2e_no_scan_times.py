@@ -20,6 +20,7 @@ def timeless(pg):
         pg.wait_for_function("E.panels.some(p => p.type === 'spec' && p._a)", timeout=20000)
         text = pg.evaluate("document.body.innerText")
         assert not re.search(r"NaN|\d\s*min\b", text), text[:300]
+        assert pg.evaluate("window.__times || []") == [], "a time was shown while the file opened"
         assert set(ask(pg, "api/scanlist?k=0&level=1")["rt"]) == {None}
         assert ask(pg, "api/fileinfo?k=0")["rt"] == [None, None]
     step("no time is shown beside the spectrum, and the routes give null", no_number)
@@ -94,7 +95,9 @@ def run():
             r = Run(port=port, wd=f"/tmp/wd_notime_{port}")
             try:
                 with sync_playwright() as p:
-                    pg = r.page(p); pg.set_input_files("#pick", [f])
+                    pg = r.page(p)
+                    pg.evaluate("new MutationObserver(() => document.querySelectorAll('.rtl').forEach(e => { if (e.textContent) (window.__times ||= []).push(e.textContent); })).observe(document.body, { childList: true, subtree: true, characterData: true })")
+                    pg.set_input_files("#pick", [f])
                     pg.wait_for_function("UPBUSY === 0 && ST.files.length > 0 && E.files.some(f => !f._pre)", timeout=120000)
                     check(pg)
             finally: r.close()
