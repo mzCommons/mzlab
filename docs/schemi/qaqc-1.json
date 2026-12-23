@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qaqc/1",
+  "title": "qaqc/1: one control ion along a series of files, `mzlab-cli peak qc`",
+  "description": "The measures of the QA/QC panel for one ion: numbers only, no verdict. `files` says the entries of the series in order with the role used; every other member is what `api/qaqc` answers in the site and in the app, byte for byte. Retention times in min, areas in intensity x min above the straight line between the edges of the window. Code: crates/mzlab-core/src/qaqc.rs, crates/mzlab-cli/src/peak_qc_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "files",
+    "rows",
+    "median_area",
+    "rt_drift_per_file",
+    "area_drift_per_file",
+    "cv_area",
+    "cv_area_qc",
+    "mass_accuracy",
+    "mz",
+    "rt",
+    "win",
+    "tol",
+    "unit",
+    "level"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "qaqc/1"},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["file", "sample", "sample_name", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string"},
+          "sample": {"type": ["integer", "null"], "description": "The id of the chosen sample of a file with several (`--sample`); null = the file as it is."},
+          "sample_name": {"type": ["string", "null"]},
+          "role": {"enum": ["sample", "blank", "qc", "standard", "dark"], "description": "From `--roles`, else from the name."}
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "description": "One per entry of `files`; null = the ion is not in the window of time.",
+      "items": {
+        "oneOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "required": ["k", "rt", "area", "height", "mz_obs", "dppm", "drt", "rel"],
+            "additionalProperties": false,
+            "properties": {
+              "k": {"type": "integer", "minimum": 0, "description": "Position in `files`."},
+              "rt": {"type": "number", "description": "RT of the highest point, min."},
+              "area": {"type": "number"},
+              "height": {"type": "number"},
+              "mz_obs": {"type": ["number", "null"], "description": "Intensity-weighted m/z over the window of time."},
+              "dppm": {"type": ["number", "null"], "description": "Error in ppm; null with a window in Da."},
+              "drt": {"type": "number", "description": "RT minus the expected RT, min."},
+              "rel": {"type": ["number", "null"], "description": "Area over `median_area`."}
+            }
+          }
+        ]
+      }
+    },
+    "median_area": {"type": ["number", "null"], "description": "Median area of the entries that are neither blank nor dark."},
+    "rt_drift_per_file": {"type": ["number", "null"], "description": "Least-squares slope of the RT along the series, min per file; null below three values."},
+    "area_drift_per_file": {"type": ["number", "null"]},
+    "cv_area": {"type": ["number", "null"], "description": "Relative standard deviation (n - 1) of the areas, %, without blanks and dark controls."},
+    "cv_area_qc": {"type": ["number", "null"], "description": "The same over the QC files alone."},
+    "mass_accuracy": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["mean", "max_abs", "n"],
+          "additionalProperties": false,
+          "properties": {"mean": {"type": "number"}, "max_abs": {"type": "number"}, "n": {"type": "integer", "minimum": 1}}
+        }
+      ],
+      "description": "Error in ppm over the files where it is measured."
+    },
+    "ratio": {
+      "type": "object",
+      "required": ["blank_area", "threshold", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "blank_area": {"type": ["number", "null"], "description": "Mean area of the blanks (0 for a blank without the ion); null = no blank."},
+        "threshold": {"type": "number"},
+        "rows": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "object",
+                "required": ["ratio", "absent_in_blank", "at_least"],
+                "additionalProperties": false,
+                "properties": {
+                  "ratio": {"type": ["number", "null"], "description": "null when the blanks have none of the ion (`absent_in_blank`)."},
+                  "absent_in_blank": {"type": "boolean"},
+                  "at_least": {"type": "boolean"}
+                }
+              }
+            ]
+          }
+        }
+      },
+      "description": "Only with `--ratio`."
+    },
+    "mz": {"type": "number"},
+    "rt": {"type": "number"},
+    "win": {"type": "number"},
+    "tol": {"type": "number"},
+    "unit": {"enum": ["da", "ppm"]},
+    "level": {"type": "integer", "minimum": 1}
+  }
+}

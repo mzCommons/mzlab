@@ -138,10 +138,10 @@ fn a_factor_the_trace_brings_wins_and_says_so() {
     assert_eq!(col(&h, &r, "ions_per_cps"), "0.03");
 }
 
-/// Scans filled for different times: no factor of one number counts their ions, so the ion cells stay empty and the choice says why.
+/// Scans that cannot be counted: the ion cells stay empty and the choice says why.
 #[test]
-fn a_sample_filled_for_different_times_has_no_ions() {
-    let doc = "{\"samples\":[{\"scan_type\":\"ems\",\"traces\":[{\"ions_per_cps\":0.2}],\"varies\":true}]}";
+fn a_sample_that_cannot_be_counted_has_no_ions() {
+    let doc = "{\"samples\":[{\"scan_type\":\"ems\",\"traces\":[null],\"uncounted\":true}]}";
     let (h, r) = row(doc);
     for c in ["area_ions", "sn_ions", "ions_per_cps", "ion_source"] {
         assert_eq!(col(&h, &r, c), "", "{c}");
@@ -149,7 +149,26 @@ fn a_sample_filled_for_different_times_has_no_ions() {
     assert_eq!(col(&h, &r, "ion_scan_type"), "ems");
     assert!(choices_text(&files(), doc)
         .unwrap()
-        .contains("fill time changes"));
+        .contains("no count can be given"));
+}
+
+/// Scans filled for different times: twice the time, twice the ions; the exposure of a trace wins over the one of its sample.
+#[test]
+fn the_ions_of_a_row_follow_the_exposure_of_its_scans() {
+    let one = "{\"scan_type\":\"ems\",\"traces\":[{\"ions_per_cps\":0.2OWN}]ALL}";
+    let ask = |own: &str, all: &str| {
+        let s = one.replace("OWN", own).replace("ALL", all);
+        row(&format!("{{\"samples\":[{s}]}}"))
+    };
+    let twice = ",\"exposure\":{\"rt\":[0,100],\"weight\":[2,2]}";
+    let half = ",\"exposure\":{\"rt\":[0,100],\"weight\":[0.5,0.5]}";
+    let num = |x: &(String, Vec<String>), c: &str| col(&x.0, &x.1, c).parse::<f64>().unwrap();
+    let plain = ask("", "");
+    for (got, k) in [(ask("", twice), 2.0), (ask(half, twice), 0.5)] {
+        for c in ["area_ions", "height_ions", "ions_per_cps"] {
+            assert!((num(&got, c) / num(&plain, c) - k).abs() < 1e-3, "{c}");
+        }
+    }
 }
 
 #[test]

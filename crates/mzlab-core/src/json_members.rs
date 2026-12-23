@@ -106,6 +106,69 @@ pub fn each_element(b: &[u8], mut f: impl FnMut(&Value) -> Result<()>) -> Result
     walk(b, |p| f(&p.value(1)?))
 }
 
+/// The number of rows of the array of rows `b`, from its brackets alone: exact when `b` is well formed, and only a guess otherwise (what reads the rows
+/// next finds the damage). The scan table of a run with a million scans is hundreds of MB: checking it twice costs seconds.
+pub fn count_rows(b: &[u8]) -> usize {
+    let (mut n, mut depth, mut i) = (0usize, 0usize, 0usize);
+    while let Some(c) = b.get(i) {
+        i += 1;
+        match c {
+            b'[' | b'{' => {
+                depth += 1;
+                n += usize::from(depth == 2);
+            }
+            b']' | b'}' => depth = depth.saturating_sub(1),
+            b'"' => {
+                while let Some(c) = b.get(i).filter(|c| **c != b'"') {
+                    i += if *c == b'\\' { 2 } else { 1 };
+                }
+                i += 1;
+            }
+            _ => {}
+        }
+    }
+    n
+}
+
+/// `each_element` over rows (arrays) of which the caller does not read the column `unread`: it is checked like the others, but never built, and is
+/// `Null` in the row handed over.
+pub fn each_row(b: &[u8], unread: usize, mut f: impl FnMut(&Value) -> Result<()>) -> Result<()> {
+    let mut row = Value::Arr(Vec::new());
+    walk(b, |p| {
+        p.ws();
+        if p.b.get(p.i) != Some(&b'[') {
+            return f(&p.value(1)?);
+        }
+        let Value::Arr(cells) = &mut row else {
+            return Err(bad());
+        };
+        cells.clear();
+        p.i += 1;
+        p.ws();
+        if p.b.get(p.i) == Some(&b']') {
+            p.i += 1;
+            return f(&row);
+        }
+        loop {
+            cells.push(if cells.len() == unread {
+                p.skip(2)?;
+                Value::Null
+            } else {
+                p.value(2)?
+            });
+            p.ws();
+            match p.b.get(p.i) {
+                Some(b',') => p.i += 1,
+                Some(b']') => {
+                    p.i += 1;
+                    return f(&row);
+                }
+                _ => return Err(bad()),
+            }
+        }
+    })
+}
+
 /// The top-level object of `b` with only the members named in `keep` (in file order, repeats kept): the other values are checked as `parse` checks
 /// them but never built, so a large output file read for a few keys costs no tree. Fails where `parse` fails; a top level that is not an object gives `Null`.
 pub fn parse_members(b: &[u8], keep: &[&str]) -> Result<Value> {

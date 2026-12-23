@@ -243,10 +243,9 @@ fn a_trace_below_zero_never_gives_a_negative_area_and_reports_the_part_cut_off()
         let r = run(&rt, &y);
         assert_eq!(r.peaks.len(), 1, "seed {seed}: {:?}", r.peaks);
         let k = &r.peaks[0];
-        // the zero line is the floor: both ends are held at 0 (the background sits below it), and say so
-        assert!(k.base_lo == 0.0 && k.base_hi == 0.0, "{k:?}");
+        // both ends are on the background, below zero as it is
         assert!(
-            k.clamp_lo == Clamp::Zero || k.clamp_hi == Clamp::Zero,
+            (k.base_lo + 600.0).abs() < 300.0 && (k.base_hi + 600.0).abs() < 300.0,
             "{k:?}"
         );
         // the trace dips under the line between the ends: that part is cut off (`below`), not subtracted from the area
@@ -263,10 +262,7 @@ fn a_trace_below_zero_never_gives_a_negative_area_and_reports_the_part_cut_off()
         );
         assert!(k.area_zero >= 0.0);
         let j = lr_auto_json(&rt, &r);
-        assert!(
-            j.contains("\"baseline\":\"engine\"") && j.contains(":\"zero\""),
-            "{j}"
-        );
+        assert!(j.contains("\"baseline\":\"engine\""), "{j}");
     }
     // noise alone below zero, at a low threshold that lets bumps through: every area is still >= 0
     for seed in 1..=10 {

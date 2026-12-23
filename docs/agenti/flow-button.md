@@ -1,18 +1,21 @@
 # Guided Flow
 
-Flow is one view (`flow`, section `#v-flow`) between Data and Drawing. Its tab (`#flow-start`) is written in `index.html`, so the header keeps its width
+Flow is one view (`flow`, section `#v-flow` inside `#v-data`) between Data and Drawing. Its tab (`#flow-start`) is written in `index.html`, so the header keeps its width
 from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in `tpmine-loader.js` makes the section at the start:
 
 - `#flow-page`: the title, Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other.
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
+The side panel of Data stays on the page: the same element with the same files, ticks and widths (`dock()` of `barra.js` puts it on the Files tool and gives Data its tool back). A tick there shows a file in the charts;
+it does not choose the files of a run. `<html>` has the class `in-flow`. The start page and the tablet and phone drawer work as in Data.
+
 The address is `#/flow`: a reload, Back and Forward open the page again (`stato.js` has the names, `flowPage()` opens it when the start address asks for it).
 
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
-Data checkboxes select open files. Trace visibility is the fallback for files without a Data checkbox. The page follows them until Start;
-after that the run and the results stay, also when the user goes to Data and back. The page loads the five flow-button scripts on demand.
+The page takes every open file. The closed list under the Files card (`flow-button-files.js`, `U.files`) leaves some of them out. The page follows the open files until Start;
+after that the run and the results stay, also when the user goes to Data and back. The page loads the flow-button scripts on demand.
 `#flow-review` is a `<dialog>` that is never modal: it is part of the page, and the settings and the results read its `open`, `close()` and `close` event.
 `close()` ends the visit: after a run it drops the results. To leave the page use `setView`, not `close()`.
 The settings and the results share one row of five steps (`flow-button-steps.js`, `#flow-step-files|find|align|identify|export`): a tab list with one
@@ -27,9 +30,15 @@ Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-but
 The installed libraries of Identify (`flow-button-libraries.js`) are the ones the engine chooses for each ion mode of the files with MS2 (`installed-libs/1`, `flow_installed_choose`), at most 16 with the files of the user.
 All are on by default. In the request an installed library has the text `installed:ID`, its SHA-256 and its size: the plan names it as `flow batch --lib` does, and its bytes leave the library worker only when a step or an open row reads them. `mzlab-libs` and the closing of the Libraries window read the list again.
 
-The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
+**What to look for** (`flow-button-tp.js`, `U.molecule`) is the first question of the settings: all signals, or the transformation products of one molecule. The box takes a name, a formula or the m/z of an ion.
+An m/z has no formula, so it predicts nothing: the list offers the molecules whose ion fits it (0.5 Da at unit resolution, else 10 ppm), and without a pick the results open on the search of that m/z.
+The example files propose their own molecule (`EXAMPLES`). The answer of the user stays when files are added or removed (`answered`), until Reset or a reload.
+
+The molecule is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
 After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
+At unit resolution the search is `tp.dig_lr`: it writes its proposals in a file of its own and leaves the table as it is. `U.proposals` gives each row its best proposal (by `table_row`, checked by RT).
+A run on a molecule opens on its products, the parent first; the other signals are under All. After a run on all signals one button leads back to the molecule box. The m/z search takes ppm, or Da at unit resolution.
 
 A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
 The results of SIRIUS and GNPS2 come in through Identify (`flow-button-programs.js`, [package](flow-package.md)).

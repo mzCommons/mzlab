@@ -54,11 +54,11 @@ const DISP = (() => {
     return pdel.get(f.k) || null;
   }
   const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || [p.kind, p.overlay].some(v => isAnalog(v) && shownFor(p).some(f => (analogOf(f, v) || {}).kind === "pda")), pdaHere = p => !!dfile(p) && optical(p);   // the DAD, a UV channel, an MRM panel with a DAD, the TWC on the right axis
-  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; }, pdaPending = p => !!p.pdaAlign && p.pdaDelay == null && pdel.get((dfile(p) || {}).k) === null;      // the engine is still measuring the delay
+  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m && m.peaks ? m.delay : 0; }, pdaPending = p => !!p.pdaAlign && p.pdaDelay == null && pdel.get((dfile(p) || {}).k) === null;      // the engine is still measuring the delay
   register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: pdaHere,
-    get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; },
+    get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m && m.peaks ? m.delay : 0; },
     set: (p, v) => { const n = numIt(v); p.pdaDelay = isFinite(n) ? clamp(n, -2, 2) : null; shareDelay(p); redraw(p); },
-    note: p => { const m = measured(p); return m ? t("disp.pdaDelay.found", { delay: m.delay.toFixed(2), n: m.peaks, corr: m.corr.toFixed(2) }) : t("disp.pdaDelay.none"); } });
+    note: p => { const m = measured(p); return m && !m.peaks ? t("disp.pdaDelay.weak", { delay: m.delay.toFixed(2), corr: m.corr.toFixed(2) }) : m ? t("disp.pdaDelay.found", { delay: m.delay.toFixed(2), n: m.peaks, corr: m.corr.toFixed(2) }) : t("disp.pdaDelay.none"); } });
   register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: pdaHere, get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; shareDelay(p); redraw(p); } });
   // ---- gradient over the chromatogram: the delay at the column is typed by the student (the program does not estimate the dwell volume)
   register("chrom", { id: "grad", label: "ctx.chrom.grad", title: "ctx.chrom.grad.aria", kind: "check", when: p => window.GRADIENTE && GRADIENTE.have(p), get: p => p.overlay === "grad", set: (p, v) => { p.overlay = v ? "grad" : null; redraw(p); } });
@@ -121,7 +121,7 @@ const DISP = (() => {
     if (window.BARRA) BARRA.setTab("disp");
     if (window.BANCO) BANCO.renderInfo();
   }
-  return { register, panel, open, items, typeOf, pdaShift, pdaPending, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
+  return { register, panel, open, items, typeOf, pdaShift, pdaPending, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m && m.peaks ? m.delay : 0; } };
 })();
 window.DISP = DISP;
 

@@ -74,6 +74,15 @@ pub fn run(args: Vec<String>) -> Outcome {
             params.push((k.to_string(), mzlab_core::json::Value::Num(v)));
         }
     }
+    for (n, b) in &named {
+        if !n.ends_with(".mzlib")
+            && let Ok(fmt) = mzlab_lib::parse::detect(n, b)
+        {
+            for w in mzlab_lib::parse::parse_warnings(fmt, b) {
+                crate::stderr::put(format_args!("warning: {n}: {w}\n"));
+            }
+        }
+    }
     match find_text(&params, &named) {
         Err(e) => crate::sample_select::fail(&e),
         Ok(doc) => crate::emit(doc + "\n", &p.out()),

@@ -13,7 +13,7 @@ import sys
 import time
 from playwright.sync_api import sync_playwright
 from lib import ROOT
-from lib_faults import FaultyServer
+from lib_faults import FaultyServer, hold_libraries
 
 sys.path.insert(0, str(ROOT / "tools"))
 from librerie_zstd import encode  # noqa: E402
@@ -256,6 +256,7 @@ def updates(t):
 
 
 t0 = time.time()
+alone = hold_libraries()
 site = FaultyServer(ROOT / "site")
 try:
     with sync_playwright() as p:

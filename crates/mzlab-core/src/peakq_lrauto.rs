@@ -313,6 +313,7 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: LrAutoParam
             b: &g.level,
             s: &s,
             thr,
+            floor: crate::baseline::floor(y),
         },
         &apex,
         p,
@@ -332,6 +333,8 @@ struct Trace<'a> {
     b: &'a [f64],
     s: &'a [f64],
     thr: f64,
+    /// The lowest level of a baseline (`baseline::floor`).
+    floor: f64,
 }
 
 impl Trace<'_> {
@@ -339,7 +342,7 @@ impl Trace<'_> {
     fn end(&self, i: usize, e: End, split: Split) -> (f64, Clamp) {
         let on = matches!(e, End::Cap) || (matches!(e, End::Valley) && split == Split::Valley);
         let v = if on { self.b[i] + self.s[i] } else { self.b[i] };
-        clamp(v, self.y[i])
+        clamp(v, self.y[i], self.floor)
     }
 }
 
@@ -400,7 +403,7 @@ fn drop_lines(t: &Trace, ends: &[Ends], base: &mut [Base]) {
             } else {
                 y0
             };
-            clamp(v, t.y[i])
+            clamp(v, t.y[i], t.floor)
         };
         for r in g0..q {
             let c = at(ends[r].2);

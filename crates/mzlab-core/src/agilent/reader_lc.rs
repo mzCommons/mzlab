@@ -11,10 +11,19 @@ const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
 /// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals, spectra of the DAD…).
 const UNDECODED_MAX: u64 = 4 << 20;
 
+/// `MSMassCal[2].bin`: what the maker's program keeps of a file before each new calibration.
+fn is_copy(file: &str) -> bool {
+    let n = file
+        .rsplit_once("].")
+        .and_then(|(a, _)| a.rsplit_once('['))
+        .map(|(_, n)| n);
+    n.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// The members under `AcqData/` (not in a subfolder) that an LC/MS run keeps besides the data: (index, path in the folder). `MSPeak.bin`, `MSProfile.bin` and the
 /// files `open` reads for the data are not among them.
 fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
-    const KNOWN: [&str; 13] = [
+    const KNOWN: [&str; 14] = [
         SCAN,
         XSD,
         TS,
@@ -26,6 +35,7 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
         MASS_CAL,
         DEFAULT_CAL,
         ACQ_METHOD,
+        FRAMES,
         "AcqData/sample_info.xml",
         "AcqData/sequence.xml",
     ];
@@ -47,7 +57,8 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
                 ext.as_str(),
                 "xml" | "ini" | "cd" | "cg" | "sd" | "sp" | "ch" | "uv" | "pdf" | "bin"
             );
-            (wanted && !KNOWN.iter().any(|k| k.eq_ignore_ascii_case(&rel))).then_some((i, rel))
+            (wanted && !is_copy(file) && !KNOWN.iter().any(|k| k.eq_ignore_ascii_case(&rel)))
+                .then_some((i, rel))
         })
         .collect();
     // a browser gives the files in the order of the disk, the CLI by name: the mzML names them in one order

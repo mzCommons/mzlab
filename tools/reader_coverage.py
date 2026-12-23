@@ -34,11 +34,11 @@ import external_reference as er  # noqa: E402
 import reference_tree  # noqa: E402
 
 TABLE = ROOT / "docs" / "reader-coverage.md"
-FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep")
+FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf")
 DIR_EXT = (".d", ".raw")
 # Keys of a refusal the program states for a format or instrument it does not read.
 UNSUPPORTED = {"err.file.wiffScanType", "err.file.wiffNeeds2", "err.file.notAccepted", "err.file.wiffNoScan",
-               "err.file.brukerFtms", "err.file.brukerFlex", "err.file.agilentIms", "err.file.shimadzu"}
+               "err.file.brukerFtms", "err.file.brukerFlex", "err.file.shimadzu"}
 # Keys that say the input itself is not whole (a cut download, an unfinished acquisition, a folder without its data).
 NOT_WHOLE = {"err.file.rawTruncated", "err.file.rawUnfinished", "err.file.functionsEmpty", "err.file.agilentNoPeaks",
              "err.file.brukerNoBin", "err.file.brukerCalibration"}
@@ -305,7 +305,7 @@ def proof_class(e: str) -> str:
 
 EXPERIMENTS = ("Full scan (MS1)", "Product ion (MS2)", "MS3", "MRM / SRM", "SIM", "Precursor ion", "Neutral loss")
 MAKERS = {"Agilent": ("agilent-d",), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-yep"), "SCIEX": ("sciex-wiff", "wiff", "wiff2"), "Shimadzu": ("shimadzu", "lcd"),
-          "Thermo": ("thermo-raw",), "Waters": ("waters-raw",), "Any maker (ANDI-MS export)": ("andi-ms",)}
+          "Thermo": ("thermo-raw",), "Waters": ("waters-raw",), "PNNL (UIMF)": ("uimf",), "Any maker (ANDI-MS export)": ("andi-ms",)}
 VERDICTS = ("equal", "different", "unsettled", "unchecked")
 NO_MAKER = ("d", "raw")  # a folder or file refused before its maker is known
 SECTION = "## By maker and type of experiment"

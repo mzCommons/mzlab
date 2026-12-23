@@ -226,7 +226,7 @@ fn the_step_time_of_a_trap_scan_can_be_stated() {
     assert_eq!(num(&v.get("rows").unwrap().arr()[0], "ions_net"), 45.0);
 }
 
-/// Times that change and scans without one: no count rather than a wrong one. An answer with one factor for the file gives none either, and says why.
+/// Times that change and scans without one: no count rather than a wrong one.
 #[test]
 fn no_ions_are_given_where_the_count_is_not_known() {
     let some = file(1, |i| (i % 7 > 0).then(|| DYNAMIC[i % 5]));
@@ -240,16 +240,37 @@ fn no_ions_are_given_where_the_count_is_not_known() {
     assert!(flags.arr().iter().any(|f| f.str() == Some("no_quantum")));
     assert!(evidence(&v).starts_with("none: "));
 
-    let ask = (Some(crate::ionscale::ScanKind::Ems), Default::default());
-    let mut r = routes(file(1, |i| Some(DYNAMIC[i % 5])));
+    let ems = crate::ionscale::ScanKind::Ems;
+    let ask = (Some(ems), Default::default());
+    let mut r = routes(some);
     let s = r.file_ion_scale(&ask, 1).unwrap();
-    assert!(s.varies && s.factor.is_none());
-    assert!(
-        s.members().contains("their fill time changes"),
-        "{}",
-        s.members()
-    );
-    let mut r = routes(file(1, |_| Some(REF)));
-    let s = r.file_ion_scale(&ask, 1).unwrap();
-    assert!(!s.varies && (s.factor.unwrap().seconds * S - 1.0).abs() < 1e-6);
+    assert!(s.factor.is_none() && s.exposure.is_none());
+    assert!(s.members().contains("none: "), "{}", s.members());
+    assert!(r.uncounted(1, ems, None).unwrap());
 }
+
+/// The area and the height of a peak found in cps, in ions: the area counts each scan with its own time, the height with that of the apex.
+#[test]
+fn a_peak_in_cps_becomes_the_ions_of_its_scans() {
+    let ask = (Some(crate::ionscale::ScanKind::Ems), Default::default());
+    for times in [[REF; 3], TIMES] {
+        let mut r = routes(steady(1, times));
+        let s = r.file_ion_scale(&ask, 1).unwrap();
+        assert_eq!(s.exposure.is_some(), times == TIMES);
+        let rt: Vec<f64> = (0..200).map(|i| 1.0 + i as f64 * 0.02).collect();
+        let y: Vec<f64> = (0..200).map(|i| ions(i) * S).collect();
+        let span = (rt[84], rt[90]);
+        let (over, apex) = s.exposure.map_or((1.0, 1.0), |e| e.of_peak(&rt, &y, span));
+        let sec = s.factor.unwrap().seconds;
+        let area = y.iter().sum::<f64>() * 1.2;
+        let p =
+            crate::quant_ions::peak_ions(&rt, &y, span, area, 15.0 * S, (sec * over, sec * apex));
+        let held = |i: usize| ions(i) * times[i % 3] / REF;
+        let want: f64 = (0..200).map(held).sum();
+        assert!((p.area.unwrap() - want).abs() < 0.02, "{p:?} {want}");
+        assert!((p.height - held(87)).abs() < 0.02, "{p:?}");
+    }
+}
+
+#[path = "ionfill_routes_tests.rs"]
+mod routes_tests;

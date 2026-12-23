@@ -6,6 +6,9 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Value};
 
+#[path = "table_text.rs"]
+pub(crate) mod table_text;
+
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli sample import: a table of file name -> sample name, role and group laid over the samples of a set of files (sample-import/1).
@@ -29,13 +32,15 @@ Exit codes: 0 every row matched and every file has one; 1 findings (the document
 const DATA: [&str; 8] = ["mzml", "mzxml", "wiff", "raw", "d", "cdf", "mgf", "mzdata"];
 
 fn text(path: &str) -> Result<String, Outcome> {
-    std::fs::read_to_string(path).map_err(|e| {
+    table_text::read_text(path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::InvalidData {
-            Outcome::fail_error(
+            let mut o = Outcome::fail_error(
                 &Error::new("error.badCsv")
                     .with("row", 1)
                     .with("column", "file"),
-            )
+            );
+            o.code = 3;
+            o
         } else {
             Outcome::fail_error(&crate::error_text::unread(path, &e))
         }

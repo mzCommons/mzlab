@@ -252,6 +252,10 @@ pub struct Index<R: ReadAt> {
     pub layout: crate::layout::Layout,
     /// The label check of this index (`lrscreen::label_check`), probed at the first ask; `Some(None)`: nothing to check.
     pub label: Option<Option<crate::rawinfo::LabelCheck>>,
+    /// The bin of the detector the MS1 points are on (`centroids::bin_of`), looked for at the first ask; `Some(None)`: they are not on one.
+    pub bin: Option<Option<f64>>,
+    /// Where the joined peaks of each section are (`centroids::joined`), counted at the first ask.
+    pub(crate) joined: Option<std::sync::Arc<Vec<crate::centroids::Joined>>>,
     pub(crate) part: Option<std::sync::Arc<crate::iteminfo::Part>>, // the experiment this index was narrowed to (`keep_part`)
 }
 
@@ -353,12 +357,7 @@ impl<R: ReadAt> Index<R> {
         // row by row: the rows are held as bytes and as `Scan`s, never as one JSON tree as well
         let mut scans: Vec<Scan> = Vec::new();
         if let Some(rows) = head.rows.as_deref() {
-            // counted first: a `Vec` that doubles holds one and a half times its rows while it moves; no room is `error.memoryBudget`, not a trap
-            scans = crate::budget::scan_table(json::count_elements(rows)?)?;
-            json::each_element(rows, |r| {
-                scans.push(crate::scanrow::scan_of_row(r, nativo).ok_or_else(bad)?);
-                Ok(())
-            })?;
+            scans = crate::scanrow::scans_of(rows, nativo)?;
         }
         let (mut sections, mut crcs) = (Vec::new(), Vec::new());
         for s in meta.get("sections").ok_or_else(bad)?.arr() {
@@ -411,6 +410,8 @@ impl<R: ReadAt> Index<R> {
             crcs,
             layout,
             label: None,
+            bin: None,
+            joined: None,
             part: None,
         })
     }
@@ -437,6 +438,8 @@ impl<R: ReadAt> Index<R> {
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,
+            bin: None,
+            joined: None,
             part: self.part.clone(),
         }
     }

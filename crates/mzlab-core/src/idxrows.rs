@@ -3,7 +3,6 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::{u64_at, Head, Index, ReadAt, HEADER, READER_FLAG};
-use crate::json;
 use crate::readat::index_bytes;
 
 /// Whether the header is of an index of a vendor file (version 3 to 5 with `READER_FLAG`) or of an mzML (version 3 to 5); `None` for any other, older versions included.
@@ -42,11 +41,7 @@ impl<R: ReadAt> Index<R> {
         let nat = nativo(&h).ok_or_else(bad)?;
         let head = Head::read(&mut self.r, u64_at(&h, 48))?;
         let rows = head.rows.unwrap_or_default();
-        let mut scans = crate::budget::scan_table(json::count_elements(&rows)?)?;
-        json::each_element(&rows, |r| {
-            scans.push(crate::scanrow::scan_of_row(r, nat).ok_or_else(bad)?);
-            Ok(())
-        })?;
+        let scans = crate::scanrow::scans_of(&rows, nat)?;
         self.layout = crate::layout::Layout::of_index(&self.source, &scans);
         self.layout.seed(&self.run, nat).ok_or_else(bad)?;
         self.scans = std::sync::Arc::new(scans);

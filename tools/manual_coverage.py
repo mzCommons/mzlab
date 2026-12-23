@@ -15,7 +15,7 @@ ITEM = re.compile(r'\{\s*id:\s*"([A-Za-z0-9_.]+)"[^\n]*?\bfeature:\s*"([A-Za-z]+
 
 def dormant_features(features_js: str) -> set:
     """The switches that are off unless a developer turns them on: `name: on("name")` in features.js."""
-    return set(re.findall(r'\b([A-Za-z]+):\s*on\(', features_js))
+    return set(re.findall(r'\b([A-Za-z]+):\s*on\("[^"]*"\)', features_js))
 
 
 def commands(commands_js: str, barra_js: str, features_js: str) -> list:

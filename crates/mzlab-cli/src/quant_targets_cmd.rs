@@ -42,7 +42,7 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
   --set NAME=VALUE any parameter of the step quant.targets@1 (repeatable): min_points (5) and min_shape (0.5, Gaussian correlation) of an
                    acceptable shape; shape gates, off at 0: min_half (scans at or over half the height), max_fwhm (s), max_asym (1 = symmetric);
                    ms_level (1), smooth_half (0 = automatic per trace) and valley (10 %) of the peak auto-lr engine;
-                   with --ions the method values fill_ms (ems, epi), dwell_ms (sim), scan_s, step_da, mass_lo and mass_hi (q1), each above 0
+                   with --ions the method values dwell_ms (sim), scan_s, step_da, mass_lo and mass_hi (q1, ems, epi), each above 0; fill_ms never changes the ions
   --log PATH       write the log (quant-targets-log/1: parameters, the offset of every file with its evidence, automatic choices, decisions =
                    the value, limit and pass of every check of each forced row, warnings)
   --format F       csv (default: file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da) or json
@@ -330,12 +330,26 @@ fn told(
     Ok((whole, member))
 }
 
-fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
-    let targets = if j.targets.as_os_str() == "-" {
+fn read_targets(path: &Path) -> Result<Vec<u8>> {
+    let raw = if path.as_os_str() == "-" {
         crate::argv::read_input("-").map_err(|e| input_error(Path::new("- (standard input)"), e))?
     } else {
-        read(&j.targets)?
+        read(path)?
     };
+    if raw.starts_with(&[0xFF, 0xFE]) || raw.starts_with(&[0xFE, 0xFF]) {
+        return crate::samples_import::table_text::decode_text(&raw)
+            .map(String::into_bytes)
+            .map_err(|msg| {
+                Error::new("err.cli.file")
+                    .with("path", path.display().to_string())
+                    .with("detail", msg)
+            });
+    }
+    Ok(raw)
+}
+
+fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
+    let targets = read_targets(&j.targets)?;
     let found = files(&j.inputs)?;
     let (items, members, notes) = items(&found, &j.sample)?;
     *said = notes;
