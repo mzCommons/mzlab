@@ -11,6 +11,8 @@ const store = new Map(); let full = false;
 globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, removeItem: k => store.delete(k), setItem(k, v) { if (full) throw new DOMException("quota", "QuotaExceededError"); store.set(k, v); } };
 globalThis.document = { createElement: el, body, getElementById: () => null };
 globalThis.window = { I18N: { t: k => k }, addEventListener(n) { calls.push("add:" + n); }, removeEventListener(n) { calls.push("remove:" + n); } };
+let quits = 0;       // the desktop app: who answers its close button and its Quit
+window.__TAURI__ = { core: { invoke: async () => null }, event: { listen: async n => { if (n === "quit-requested") quits++; } }, window: { getCurrentWindow: () => ({ onCloseRequested() { quits++; } }) } };
 globalThis.NOMI = { KEY: k => "mzlab." + k };
 const file = new URL("nb-pendiente.js", web).href;
 vm.runInThisContext(readFileSync(new URL(file), "utf8") + "\nglobalThis.NBP = NBP;", { filename: file, importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
@@ -53,5 +55,6 @@ full = false; NBP.keep(nb(600)); NBP.refused(nb(600)); await tick(1100);     // 
 await snap("refused_copy_kept");
 NBP.keep(nb(700)); NBP.refused(nb(700)); store.clear(); await tick(1100);     // WebKit on a full disk: the copy was taken without an error, then dropped
 await snap("refused_copy_dropped");
+out.quits = quits;
 console.log(JSON.stringify(out));
 process.exit(0);
