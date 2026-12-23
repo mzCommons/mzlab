@@ -52,6 +52,36 @@
     ],
     "seen": 1798069435
   },
+  "FLOW-PICK-STEPS": {
+    "branch": "claude/flow-pick-steps",
+    "created": 1798069684,
+    "expires": 1798098484,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-graphics.md",
+      "docs/agenti/flow-ux.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-fix.js",
+      "flow/lazy/flow-names.js",
+      "flow/lazy/flow-pick.js",
+      "flow/lazy/flow-plan.js",
+      "flow/lazy/flow-ready.js",
+      "flow/lazy/flow-shell-css.js",
+      "flow/lazy/flow-shell.js",
+      "flow/lazy/flow-web-ident.js",
+      "mzlab/web/libreria-normative.js",
+      "tests/flow_ready_node.js",
+      "tests/test_flow_grafico.py",
+      "tests_e2e/e2e_flow.py",
+      "tests_e2e/e2e_flow_avvio.py",
+      "tests_e2e/e2e_flow_motore.py",
+      "tests_e2e/e2e_flow_pick.py",
+      "tests_e2e/lib_flow.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798069684
+  },
   "LIB-DOWNLOAD-FAST": {
     "branch": "claude/library-download-1798070000",
     "checkout": "5baf7557dcbd4e39a885687ef3d5328f",
