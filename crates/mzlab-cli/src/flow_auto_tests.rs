@@ -55,6 +55,8 @@ fn every_preset_makes_a_plan_that_passes_the_step_check_and_reruns_from_its_file
     let reg = crate::flow::steps();
     let cases = [
         (lr_series(), "q1"),
+        // an ion trap: the same MS1 and product-ion scans as a Q1 file with EPI
+        (vec![f("a.mzML", "dda", "lr", 1)], "q1"),
         (vec![f("a.mzML", "mrm", "lr", 1)], "mrm"),
         (
             vec![f("a.mzML", "dda", "hr", 1), f("b.mzML", "dda", "hr", 1)],

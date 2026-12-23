@@ -1,6 +1,6 @@
 # UIMF reader (`.uimf`, ion mobility runs of PNNL)
 
-`crates/mzlab-lettori/src/uimf/` (feature and `.wasm` module `uimf`, loaded at the first such file). Registry entry `uimf`. The format is described by its authors in the open UIMF Library (ECL-2.0) and by uimfpy (BSD-3). The reader is written new: no code of either is used.
+`crates/mzlab-lettori/src/uimf/` (feature `uimf`, in the `.wasm` module `bruker`, which has the same SQLite reader). Registry entry `uimf`. The format is described by its authors in the open UIMF Library (ECL-2.0) and by uimfpy (BSD-3). The reader is written new: no code of either is used.
 
 ## File (`tables.rs`)
 - One SQLite database, read by `bruker/sqlite_min`. `seek.rs` adds two reads: the first columns of every row without the overflow pages (the list of the scans), and the rows of a range of numbers (the scans of one frame).

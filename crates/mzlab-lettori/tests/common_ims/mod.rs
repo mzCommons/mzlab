@@ -71,6 +71,8 @@ pub struct Frame {
     pub bins: Vec<Vec<(usize, i32)>>,
     /// Counts the stored sum has and no bin does.
     pub stray: Vec<(usize, i32)>,
+    /// Counts `FrameTic` has and nothing else does: weak points a program dropped after the acquisition.
+    pub dropped: f64,
 }
 
 impl Frame {
@@ -230,7 +232,10 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
                 ("FragEnergy", f64::from(f.energy)),
                 ("FrameScanTime", f.time),
                 // of the bins, not of the sum
-                ("FrameTic", f.bins.iter().map(|p| tic(p)).sum()),
+                (
+                    "FrameTic",
+                    f.dropped + f.bins.iter().map(|p| tic(p)).sum::<f64>(),
+                ),
                 ("IsolationStartMz", a),
                 ("IsolationMz", t),
                 ("IsolationEndMz", z),
