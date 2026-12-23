@@ -1711,6 +1711,7 @@ usage: mzlab-cli file info FILE... [--sample LIST] [--out PATH]
   --sample LIST the samples of a file with several (.wiff) to read in full, by their ids (1,3,5 or 2-4); default the first. Every sample is listed with
               its id, name and scans; only the ones read carry `items` (items/1), `channels` (channels/1) and `kind`; an id the file does not have: exit 5
   --out PATH  write there instead of the standard output
+exit 1: with several files, one or more failed (the rest are read and written, `failed` lists each with its reason); a single unreadable file keeps exit 4
 --- stderr
 
 === mzlab-cli file info

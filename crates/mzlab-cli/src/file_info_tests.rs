@@ -313,3 +313,46 @@ fn numpress_mobility_array_survives_the_chromatogram_shell() {
     );
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn batch_one_bad_file_keeps_good_files_and_single_keeps_exit_4() {
+    let (dir, good1) = mzml_file("info_batch_a");
+    let good2 = dir.join("c_good.mzML");
+    let bad = dir.join("b_bad.mzML");
+    std::fs::copy(&good1, &good2).unwrap();
+    std::fs::write(&bad, b"NOT MZML").unwrap();
+    let bad_s = bad.display().to_string();
+    let g2_s = good2.display().to_string();
+
+    let single = run(&["file", "info", &bad_s]);
+    assert_eq!(single.code, 4, "{}", single.stderr);
+
+    let batch = run(&["file", "info", &good1, &bad_s, &g2_s]);
+    assert_eq!(batch.code, 1, "{}", batch.stderr);
+    let doc = text(&batch);
+    assert!(
+        doc.contains("info_batch_a") && doc.contains("c_good.mzML"),
+        "{doc}"
+    );
+    assert!(
+        doc.contains("b_bad.mzML") && doc.contains("err.file.notMzml"),
+        "{doc}"
+    );
+    assert!(
+        batch.stderr.contains("1 of 3 failed (2 read)"),
+        "{}",
+        batch.stderr
+    );
+    let report_path = dir.join("report.json");
+    let report_s = report_path.display().to_string();
+    let batch_out = run(&["file", "info", &good1, &bad_s, &g2_s, "--out", &report_s]);
+    assert_eq!(batch_out.code, 1, "{}", batch_out.stderr);
+    let written = std::fs::read_to_string(&report_path).unwrap();
+    assert!(
+        written.contains("info_batch_a")
+            && written.contains("c_good.mzML")
+            && written.contains("b_bad.mzML"),
+        "{written}"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
