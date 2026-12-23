@@ -5,6 +5,11 @@ use crate::error::Result;
 
 const MAX_POINTS: usize = 1 << 24;
 
+/// Whether two totals of ions agree: the files hold whole counts, and every run seen repeats them exactly.
+pub(super) fn agree(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 0.5 + 1e-6 * a.abs()
+}
+
 /// A block of `MSProfile.bin`: the time of the first point, the step, and the points that are not zero.
 pub(super) struct Block {
     x0: f64,
@@ -14,7 +19,8 @@ pub(super) struct Block {
 
 impl Block {
     /// `x0` and `dx` (`f64`), the number of points (24 bits, then 0x90) and the run-length stream; without a stream every point is zero.
-    pub(super) fn read(b: &[u8], points: u32) -> Result<Block> {
+    /// `total` is the ion current its record gives: a block of other counts is damaged.
+    pub(super) fn read(b: &[u8], points: u32, total: f64) -> Result<Block> {
         let head = b
             .get(..20)
             .ok_or_else(|| bad("a profile block without its header".into()))?;
@@ -29,13 +35,19 @@ impl Block {
         if !(x0.is_finite() && dx.is_finite() && dx > 0.0) {
             return Err(bad("a profile block without its flight times".into()));
         }
-        let mut y = Vec::new();
+        let (mut y, mut sum) = (Vec::new(), 0.0);
         if b.len() > 20 {
             run_points(&b[16..], n as usize, |i, v| {
                 if v > 0 {
                     y.push((i, v));
+                    sum += f64::from(v);
                 }
             })?;
+        }
+        if !agree(total, sum) {
+            return Err(bad(format!(
+                "a profile block of {sum} ions, its record says {total}"
+            )));
         }
         Ok(Block { x0, dx, y })
     }

@@ -3,7 +3,7 @@
 //! The points of the single bins, with their drift time, go to the mzML (`SpectrumExtra::frame`). `MSScan.bin` holds a record for every bin of the run,
 //! so it is read in pieces and only the place of each frame is kept.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use sha1::{Digest as _, Sha1};
 
@@ -17,7 +17,7 @@ use crate::mzmlwrite::Frame;
 
 #[path = "ims_block.rs"]
 mod block;
-use block::Block;
+use block::{agree, Block};
 #[path = "ims_row.rs"]
 mod row;
 use row::{start, Row, HEAD};
@@ -89,6 +89,8 @@ struct Place {
     /// Whether the stored sum is the one of the bins. The instrument counts now and then a few ions in the sum that no bin has: that frame is added here,
     /// so that the spectrum on screen is the one the mzML gives.
     exact: bool,
+    /// Where its last block ends in `MSProfile.bin`.
+    end: u64,
 }
 
 /// `MSScan.bin` of an ion-mobility run, and what turns a frame into points.
@@ -96,10 +98,10 @@ pub(super) struct Ims {
     scan: Box<dyn ReadAt>,
     row: Row,
     start: u64,
-    /// The size of `MSProfile.bin`.
-    profile: u64,
     /// One for each record of `AgilentD::records`.
     places: Vec<Kept>,
+    /// Frames with a whole sum whose bins do not decode: they have no drift times.
+    pub(super) flat: BTreeSet<usize>,
 }
 
 /// What a frame has besides its record.
@@ -180,8 +182,8 @@ impl Ims {
                 scan,
                 row,
                 start: start_scan,
-                profile,
                 places,
+                flat: BTreeSet::new(),
             },
         ))
     }
@@ -197,7 +199,7 @@ impl Ims {
         let points = if self.places[k].place.exact {
             let mut b = vec![0u8; usize::try_from(u64::from(r.bytes).min(MAX_FRAME)).unwrap_or(0)];
             data.read_at(r.offset, &mut b)?;
-            Block::read(&b, r.points)?.points(r.points as usize, |t, y| (t, y))
+            Block::read(&b, r.points, r.tic)?.points(r.points as usize, |t, y| (t, y))
         } else {
             let mut all: Vec<(f64, f64)> = Vec::new();
             for (t, _, y) in self.bins(k, limit_of(&d.records[k]), data)? {
@@ -269,21 +271,21 @@ impl Ims {
                 .row
                 .int(r, "DriftBin")
                 .and_then(|v| u16::try_from(v).ok())?;
-            Some((n, self.row.block(r)?)).filter(|(n, _)| *n > 0)
+            Some((
+                n,
+                self.row.block(r)?,
+                self.row.real(r, "TIC").unwrap_or(0.0),
+            ))
+            .filter(|(n, ..)| *n > 0)
         };
         let blocks: Vec<_> = b.chunks_exact(self.row.len).filter_map(bin).collect();
-        let end = |b: &(u16, (u64, u32, u32))| b.1 .0.saturating_add(u64::from(b.1 .1));
+        let end = |b: &(u16, (u64, u32, u32), f64)| b.1 .0.saturating_add(u64::from(b.1 .1));
         let (Some(from), Some(to)) = (
             blocks.iter().map(|b| b.1 .0).min(),
             blocks.iter().map(end).max(),
         ) else {
             return Ok(Vec::new());
         };
-        if to > self.profile {
-            return Err(bad(
-                "a drift bin points past the end of MSProfile.bin".into()
-            ));
-        }
         // the blocks of a frame lie side by side
         if to - from > MAX_FRAME {
             return Err(Error::memory_budget());
@@ -291,9 +293,9 @@ impl Ims {
         let mut raw = vec![0u8; (to - from) as usize];
         data.read_at(from, &mut raw)?;
         let mut out = Vec::new();
-        for (n, (at, len, points)) in blocks {
+        for (n, (at, len, points), tic) in blocks {
             let at = (at - from) as usize;
-            let b = Block::read(&raw[at..at + len as usize], points)?;
+            let b = Block::read(&raw[at..at + len as usize], points, tic)?;
             crate::budget::points_fit(
                 out.len() + b.y.len() * 3,
                 POINT,
@@ -330,21 +332,25 @@ fn join(
         .map(|(id, p, sum)| (id, (p, sum)))
         .collect();
     let (mut records, mut places, mut missing) = (Vec::new(), Vec::new(), 0);
+    let mut lack = None;
     for r in rows {
         let id = of.int(r, "FrameId").unwrap_or(0);
         let method_id = of.int(r, "FrameMethodId").unwrap_or(0);
-        let m = methods.get(&method_id).ok_or_else(|| {
-            bad(format!(
-                "frame {id}: no method {method_id} in IMSFrameMeth.xml"
-            ))
-        })?;
+        let Some(m) = methods.get(&method_id) else {
+            lack.get_or_insert((id, method_id));
+            by_id.remove(&id);
+            missing += 1;
+            continue;
+        };
         let time = of.real(r, "FrameScanTime");
         let Some(((mut place, sum), time)) = by_id.remove(&id).zip(time) else {
             missing += 1;
             continue;
         };
         let block = sum.as_deref().and_then(|s| row.block(s));
-        if block.is_some_and(|(at, n, _)| at + u64::from(n) > profile) {
+        // its own total is the one of its bins: with other bins one of the files is cut or damaged
+        let whole = of.real(r, "FrameTic").is_none_or(|t| agree(t, place.tic));
+        if !whole || place.end > profile {
             missing += 1;
             continue;
         }
@@ -366,6 +372,11 @@ fn join(
         });
     }
     missing += by_id.len();
+    if let Some((id, method)) = lack.filter(|_| records.is_empty()) {
+        return Err(bad(format!(
+            "frame {id}: no method {method} in IMSFrameMeth.xml"
+        )));
+    }
     Ok((records, places, missing))
 }
 
@@ -456,21 +467,27 @@ fn frames_of(scan: &mut dyn ReadAt, len: u64, start: u64, row: &Row) -> Result<F
                         count: 1,
                         tic: 0.0,
                         exact: false,
+                        end: 0,
                     };
                     out.push((id, p, None));
                 }
             }
             n += 1;
             let Some(l) = out.last_mut() else { continue };
+            let end = row.block(r).map_or(0, |b| b.0.saturating_add(b.1.into()));
+            l.1.end = l.1.end.max(end);
             match row.int(r, "DriftBin") {
                 Some(0) => l.2 = Some(r.to_vec()),
                 _ => l.1.tic += row.real(r, "TIC").unwrap_or(0.0),
             }
         }
     }
-    let mut ids: Vec<i64> = out.iter().map(|f| f.0).collect();
-    crate::sortc::slice_ord(&mut ids);
-    if ids.windows(2).any(|w| w[0] == w[1]) {
+    // a frame in two places is a damaged one, left to be counted (`join`)
+    let mut seen: HashMap<i64, u32> = HashMap::new();
+    out.iter().for_each(|f| *seen.entry(f.0).or_default() += 1);
+    let some = !out.is_empty();
+    out.retain(|f| seen[&f.0] == 1);
+    if some && out.is_empty() {
         return Err(bad(
             "MSScan.bin: the records of a frame are not together".into()
         ));

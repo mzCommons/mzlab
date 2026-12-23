@@ -2,6 +2,7 @@
 
 use super::super::ims::{self, Ims};
 use super::*;
+use crate::readers::{Losses, AGILENT_DAMAGED};
 
 /// The frames of the run.
 pub(super) const FRAMES: &str = "AcqData/IMSFrame.bin";
@@ -54,4 +55,31 @@ pub(super) fn note_peaks(d: &mut AgilentD, fs: &FileSet) {
             value: bytes.to_string(),
         });
     }
+}
+
+/// The points of frame `i` with their drift time. A frame whose bins do not decode is written as its sum `s` and counted (`losses`).
+#[cfg(feature = "mobility")]
+pub(super) fn frame(
+    ims: &mut Ims,
+    d: &AgilentD,
+    i: usize,
+    data: &mut dyn ReadAt,
+    s: &Spectrum,
+) -> Option<crate::mzmlwrite::Frame> {
+    ims.frame(d, i, data).unwrap_or_else(|_| {
+        // one without its sum is already counted among the damaged spectra
+        if !s.mz.is_empty() {
+            ims.flat.insert(i);
+        }
+        None
+    })
+}
+
+/// `l` with the frames that lost their drift times.
+pub(super) fn losses(ims: &Option<Ims>, l: Losses) -> Losses {
+    let flat = ims.as_ref().map_or(0, |i| i.flat.len());
+    if flat == 0 {
+        return l;
+    }
+    Losses::of(l.declared, l.read.saturating_sub(flat), AGILENT_DAMAGED)
 }

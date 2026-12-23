@@ -461,7 +461,7 @@ impl Reader for AgilentReader {
     fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> {
         let n = self.index(c)?.len();
         self.srm()?; // the MRM visits whose points do not decode are counted there
-        Ok(self.d.losses(c, n))
+        Ok(mobility::losses(&self.ims, self.d.losses(c, n)))
     }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
@@ -502,8 +502,7 @@ impl Reader for AgilentReader {
         let mut e = self.row_extra(c, k, s);
         #[cfg(feature = "mobility")]
         if let (Some(ims), Some(p), Some(&i)) = (&mut self.ims, &mut self.peak, self.scans.get(k)) {
-            // a frame whose bins do not decode is written as its sum
-            e.frame = ims.frame(&self.d, i, p).ok().flatten();
+            e.frame = mobility::frame(ims, &self.d, i, p, s);
         }
         e
     }

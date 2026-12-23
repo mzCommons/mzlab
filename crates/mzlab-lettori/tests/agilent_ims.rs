@@ -166,13 +166,68 @@ fn a_copy_cut_short_keeps_the_whole_frames() {
         b.truncate(b.len() - off);
         let mut l = open(&m);
         let n = l.index(0).unwrap().len();
-        assert!((3..=4).contains(&n), "{name}: {n}");
+        assert_eq!((n, l.losses(0).unwrap().lost()), (3, 1), "{name}");
         let mut same = open(&whole);
         for k in 0..3 {
             let (a, b) = (l.scan(0, k).unwrap(), same.scan(0, k).unwrap());
             assert_eq!((a.mz, a.intensity), (b.mz, b.intensity), "{name}");
         }
     }
+}
+
+/// The first count of the last frame is changed, first in its sum and then in a bin.
+#[test]
+fn a_block_of_other_counts_is_damaged() {
+    let whole = folder(&frames(), 1);
+    // 70,000 as the sum and a bin of the last frame hold it
+    let top = 70_000i32.to_le_bytes();
+    let prof = part(&mut whole.clone(), "MSProfile.bin").clone();
+    let bin = (0..prof.len() - 4)
+        .rfind(|&i| prof[i..i + 4] == top)
+        .unwrap();
+    let mut m = whole.clone();
+    part(&mut m, "MSProfile.bin")[bin] ^= 1;
+    let mut l = open(&m);
+    assert!((0..4).all(|k| l.scan(0, k).is_ok()));
+    assert_eq!(l.losses(0).unwrap().lost(), 0);
+    let (_, spectra) = written(&mut *l);
+    let with = |x: &[(Spectrum, Option<Mobility>)]| x.iter().filter(|s| s.1.is_some()).count();
+    assert_eq!((spectra.len(), with(&spectra)), (4, 3));
+    let losses = l.losses(0).unwrap();
+    assert_eq!((losses.declared, losses.read), (4, 3), "said once written");
+
+    // the sum of the first frame: 70,000, 400 and 30 of three bins
+    let sum = 70_430i32.to_le_bytes();
+    let at = (0..prof.len() - 4)
+        .find(|&i| prof[i..i + 4] == sum)
+        .unwrap();
+    let mut m = whole;
+    part(&mut m, "MSProfile.bin")[at] ^= 1;
+    let mut l = open(&m);
+    assert_eq!(l.scan(0, 0).err().unwrap().key, "err.file.agilent");
+    assert!((1..4).all(|k| l.scan(0, k).is_ok()));
+    assert_eq!(l.losses(0).unwrap().lost(), 1);
+}
+
+#[test]
+fn a_damaged_record_takes_its_frame_only() {
+    let whole = folder(&frames(), 1);
+    let left = |m: &Members| {
+        let mut l = open(m);
+        (l.index(0).unwrap().len(), l.losses(0).unwrap().lost())
+    };
+    // the method of the second frame, its second field of two bytes
+    let mut m = whole.clone();
+    let b = part(&mut m, "IMSFrame.bin");
+    let row = (b.len() - 100) / 4;
+    b[100 + row + 2] = 9;
+    assert_eq!(left(&m), (3, 1));
+    // a bin of the second frame says it is of the fourth: neither is whole
+    let mut m = whole;
+    let b = part(&mut m, "MSScan.bin");
+    let row = (b.len() - 296) / 28;
+    b[296 + 9 * row + 4] = 4;
+    assert_eq!(left(&m), (2, 2));
 }
 
 #[test]

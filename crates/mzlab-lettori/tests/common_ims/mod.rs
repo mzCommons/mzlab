@@ -229,7 +229,8 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
                 ("FragClass", f64::from(f.class)),
                 ("FragEnergy", f64::from(f.energy)),
                 ("FrameScanTime", f.time),
-                ("FrameTic", tic(&whole)),
+                // of the bins, not of the sum
+                ("FrameTic", f.bins.iter().map(|p| tic(p)).sum()),
                 ("IsolationStartMz", a),
                 ("IsolationMz", t),
                 ("IsolationEndMz", z),
