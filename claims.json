@@ -13,6 +13,7 @@
   },
   "FLOW-DIAPASEF-FACTS": {
     "branch": "claude/flow-diapasef-facts",
+    "checkout": "b6f134077b63454195fcbc213af4b6a9",
     "created": 1797995270,
     "expires": 1797998870,
     "lease": 3600,
