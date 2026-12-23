@@ -312,22 +312,6 @@
     ],
     "seen": 1797997226
   },
-  "MZML-VALIDATE-PWIZ": {
-    "branch": "claude/mzml-validate-pwiz-7311",
-    "checkout": "5a2b0b098415464192afb5cdabbc6f38",
-    "created": 1797997413,
-    "expires": 1798008213,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzml_validate.rs",
-      "crates/mzlab-core/src/mzml_validate/elements.rs",
-      "crates/mzlab-core/src/mzml_validate/index.rs",
-      "crates/mzlab-core/src/mzml_validate/structure.rs",
-      "crates/mzlab-core/src/mzml_validate/tests_other_writers.rs"
-    ],
-    "seen": 1797997413
-  },
   "SPECTRA-MANY-MEM": {
     "branch": "claude/pasef-reader-memory-1797992023",
     "checkout": "7f90253df71e4d6ca083dc9be8233499",
