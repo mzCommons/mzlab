@@ -91,17 +91,30 @@ fn model_name(t: &str, prefix: &str) -> Option<String> {
     (r.len() >= 3).then(|| format!("{prefix}{r}"))
 }
 
-/// The name of a triple quadrupole written without its family (`TQ8030`, then the version of its firmware) at the start of a text.
-fn triple_quadrupole(t: &str) -> Option<String> {
-    let digits = t.strip_prefix("TQ")?.split(' ').next()?;
-    let four = digits.len() == 4 && digits.bytes().all(|c| c.is_ascii_digit());
-    four.then(|| format!("GCMS-TQ{digits}"))
+/// The model in a text of `GCMS Configuration`: `GCMS-TQ8040`, or `TQ-8050` where the name was written without its family.
+fn gc_model(t: &str) -> Option<String> {
+    let short = || {
+        let digits = t.strip_prefix("TQ-")?;
+        let four = digits.len() == 4 && digits.bytes().all(|c| c.is_ascii_digit());
+        four.then(|| format!("GCMS-TQ{digits}"))
+    };
+    model_name(t, "GCMS-").or_else(short)
+}
+
+/// What the firmware in `GCMS Raw Data/Status` says of an instrument the configuration does not name: `TQ8030` stands there for every triple quadrupole, `GCMS-QP2010` for every single one, newer models too.
+fn gc_family(firmware: &str) -> Option<&'static str> {
+    if firmware.starts_with("TQ8030") {
+        Some("Shimadzu GC-MS, triple quadrupole")
+    } else {
+        firmware
+            .starts_with("GCMS-QP2010")
+            .then_some("Shimadzu GC-MS, single quadrupole")
+    }
 }
 
 /// The PSI-MS term of a model: only for the names whose term was asked for, the others stay a text beside the parent term.
 fn model_term(model: Option<&str>) -> (String, String) {
     let (accession, name) = match model {
-        Some("GCMS-TQ8030") => ("MS:1003574", "GCMS-TQ 8030"),
         Some("LCMS-IT-TOF") => ("MS:1000604", "LCMS-IT-TOF"),
         other => ("MS:1000031", other.unwrap_or("Shimadzu")),
     };
@@ -195,7 +208,7 @@ fn gc(ole: &Ole, m: &mut Meta) {
             .enumerate()
         {
             if m.model.is_none() {
-                m.model = model_name(&t, "GCMS-");
+                m.model = gc_model(&t);
             }
             // an instrument serial is a string with digits and letters, no more than a name
             let series = t.len() >= 8 && t.chars().any(|c| c.is_ascii_digit());
@@ -203,20 +216,11 @@ fn gc(ole: &Ole, m: &mut Meta) {
             m.fields.push(if series { c.id() } else { c });
         }
     }
-    if m.model.is_none() {
-        let st = ole
-            .read("GCMS Raw Data/Status")
-            .map(|b| texts(&b))
-            .unwrap_or_default();
-        // the name is followed by the number of the instrument (GCMS-QP2010 + 1)
-        let named = st.iter().find_map(|t| model_name(t, "GCMS-")).map(|n| {
-            if n.len() == 12 && n.ends_with(|c: char| c.is_ascii_digit()) {
-                n[..11].to_string()
-            } else {
-                n
-            }
-        });
-        m.model = named.or_else(|| st.iter().find_map(|t| triple_quadrupole(t)));
+    let status = ole.read("GCMS Raw Data/Status").map(|b| texts(&b));
+    let known = |t: &String| gc_family(t).map(|f| (f, t.clone()));
+    if let Some((family, firmware)) = status.unwrap_or_default().iter().find_map(known) {
+        field(m, "shimadzu:GCMS Raw Data/Status", "firmware", &firmware);
+        m.model.get_or_insert_with(|| family.into());
     }
 }
 

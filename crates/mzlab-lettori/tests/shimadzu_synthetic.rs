@@ -106,21 +106,36 @@ fn the_method_keeps_the_operator_apart() {
 }
 
 #[test]
-fn a_model_written_without_its_family_is_named_with_its_term() {
-    // the firmware after the name is no part of it, and a text that only starts like one is no model
-    for (status, name) in [
+fn the_configuration_names_the_model_and_the_firmware_only_its_family() {
+    let (triple, single) = (
+        "Shimadzu GC-MS, triple quadrupole",
+        "Shimadzu GC-MS, single quadrupole",
+    );
+    for (configuration, firmware, name) in [
+        (None, "TQ8030 9.99", triple),
+        (None, "GCMS-QP20109.99", single),
+        (None, "XX9999 9.99", "Shimadzu"),
         (
+            Some(("DetectorMS", "GCMS-TQ8050NX")),
             "TQ8030 9.99",
-            "accession=\"MS:1003574\" name=\"GCMS-TQ 8030\"",
+            "GCMS-TQ8050NX",
         ),
-        ("GCMS-QP2010 7", "value=\"GCMS-QP2010\""),
-        ("TQ80301 1.0", "value=\"Shimadzu\""),
-        ("TQxxxx 1.0", "value=\"Shimadzu\""),
+        (Some(("System", "TQ-8050")), "TQ8030 9.99", "GCMS-TQ8050"),
+        (Some(("System", "TQ-80501")), "TQ8030 9.99", triple),
+        (
+            Some(("System", "GCMS-QP2020NX")),
+            "GCMS-QP20109.99",
+            "GCMS-QP2020NX",
+        ),
     ] {
-        let status = [&[1u8, 0, 2, 0][..], status.as_bytes(), &[0; 8]].concat();
-        let mut l = open("a.qgd", qgd_status(status)).unwrap();
+        let mut l = open("a.qgd", qgd_named(configuration, firmware)).unwrap();
         let x = String::from_utf8(common::written_mzml(&mut l)).unwrap();
-        assert!(x.contains(name), "{name}");
+        assert!(
+            x.contains(&format!("value=\"{name}\"")),
+            "{configuration:?} {firmware}: {name}"
+        );
+        let told = l.method(0).unwrap().contains(firmware);
+        assert_eq!(told, !firmware.starts_with("XX"), "{firmware}");
     }
 }
 

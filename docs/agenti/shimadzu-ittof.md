@@ -22,4 +22,4 @@ The chain of an MS3 (no file tried), the collision energy, the isolation width. 
 
 ## Tests
 `cargo test -p mzlab-lettori --features shimadzu`: `ittof/tests.rs`, `tests/shimadzu_ittof.rs` on the containers of `tests/common/shimadzu_ittof.rs` (invented numbers), the damaged copies of `robustness_shimadzu.rs`, the session parity of `external_parity_shimadzu.rs`. Page: `tests_e2e/e2e_shimadzu.py` with `tools/shimadzu_sintetico.py`.
-Module size: the IT-TOF reader brings `lettori-shimadzu` to 396,457 B (local build), inside the tolerance of its cap. The module and the CLI wrote the same mzML, byte for byte, from two real files.
+Module size: the IT-TOF reader brings `lettori-shimadzu` to 396,021 B (local build), inside the tolerance of its cap. The module and the CLI wrote the same mzML, byte for byte, from two real files.

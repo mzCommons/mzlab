@@ -130,8 +130,9 @@
   "models": [
    "GCMS-QP2010",
    "GCMS-QP2020NX",
-   "GCMS-TQ8030",
-   "GCMS-TQ8040"
+   "GCMS-TQ8040",
+   "GCMS-TQ8050",
+   "GCMS-TQ8050NX"
   ]},
  {"id": "thermo-raw",
   "marks": [
