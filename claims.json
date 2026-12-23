@@ -37,18 +37,6 @@
     ],
     "seen": 1798028955
   },
-  "IDXREAD-SIZE": {
-    "branch": "claude/idxread-size-1798029913",
-    "created": 1798029940,
-    "expires": 1798044340,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxread_text.rs"
-    ],
-    "seen": 1798029940
-  },
   "WASM-JOIN-READERS": {
     "branch": "claude/project-thread-wtuu0p",
     "checkout": "f38a67cbc31f44cdbf7a5c9ebe254c32",
