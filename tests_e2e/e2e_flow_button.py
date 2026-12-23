@@ -23,7 +23,7 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
 ]});
 const F = {
  registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
- nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}),
+ nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}), inDa:()=>false,
  form:(inst,step,done,own)=>{
   const box=document.createElement("div");
   box.className="fl-form";
@@ -132,7 +132,7 @@ def check_results(modal):
     modal.get_by_text("All (101)", exact=True).click()
     modal.get_by_text("Show more").click()
     expect(modal.locator("tbody tr")).to_have_count(101)
-    assert numbers(modal, 1) == ["101.1235", "1.23", "1235"], numbers(modal, 1)
+    assert numbers(modal, 1) == ["101.1235", "1.23", "1.235E+03"], numbers(modal, 1)
     expect(modal.locator('[data-uid="uid1"] td.num').first).to_have_attribute("title", "101.12345")
     # The first file has no peak of the signal: the area comes from the file with the largest one.
     expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789 · light.mzML")
@@ -142,7 +142,7 @@ def check_results(modal):
     modal.get_by_text("Signal 0", exact=True).click()
     # An open row starts with the ion and ends with the key of the row.
     expect(modal.locator("td[colspan] p").first).to_have_text("m/z 100.1235, [M+H]+")
-    expect(modal.locator(".flow-detail > *").last).to_have_text("Row uid0")
+    expect(modal.locator(".flow-detail > *").last).to_have_text("Row ID in the reports: uid0")
     modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
     detail = modal.locator("td[colspan]")
     expect(detail).to_contain_text("uid17")
@@ -180,6 +180,7 @@ def check_molecule(pg, modal):
     field.press("Tab")
     said.get_by_role("button", name="Twin, C7H8O").click()
     expect(said).to_contain_text("Twin, C7H8OSearched from")
+    assert said.locator("sub").all_inner_texts()[:2] == ["7", "8"], "the numbers of a formula are subscripts"
     assert pg.evaluate("window.asked.tp.candidates.map(c => c.id)") == ["3"]
     field.fill("Testamol")
     field.press("Enter")
@@ -402,7 +403,8 @@ def check(browser, desktop, flag, width, height):
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};</script>
-    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
+    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
+    window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>
     <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):
@@ -433,7 +435,7 @@ def check(browser, desktop, flag, width, height):
     trigger.click()
     page = pg.locator("#flow-page")
     modal = pg.locator("#flow-review")
-    none = page.get_by_text("No file is selected")
+    none = page.get_by_text(re.compile("^No file is (open|in use)"))
     expect(none).to_be_visible()
     expect(modal).to_have_count(0)
     advanced = page.get_by_role("button", name="Advanced", exact=True)
