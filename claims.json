@@ -1,4 +1,18 @@
 {
+  "MRM-METHOD-NAMES": {
+    "branch": "claude/tsq-names",
+    "created": 1798025120,
+    "expires": 1798028720,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/compound.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/src/srm_tests.rs",
+      "docs/agenti/method.md"
+    ],
+    "seen": 1798025120
+  },
   "ROW-RANGE-RT-FRAME": {
     "branch": "claude/row-range-rt-frame",
     "checkout": "2faae1b1305140619891aa96d280e3f6",
