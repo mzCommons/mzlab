@@ -331,6 +331,12 @@ pub use super::open_modes::open_probe;
 use super::open_modes::Pick;
 pub use super::open_modes::{open_listing, open_only, open_only_id};
 
+/// The name of the sample `s` in its own data, if any.
+fn stated_name(ole: &Ole, s: u32) -> Option<String> {
+    let b = ole.read(&format!("{SAMPLES}Sample{s}/SampleDABE/DATA"))?;
+    crate::method_wiff::counted_strings(&b).into_iter().next()
+}
+
 pub(super) fn open_with(
     mut fs: FileSet,
     limits: &Limits,
@@ -369,11 +375,7 @@ pub(super) fn open_with(
             )?;
         }
         let (scans, size) = super::listing::counts_of(listing, &part);
-        raw_names.push((
-            s,
-            ole.read(&format!("{SAMPLES}Sample{s}/SampleDABE/DATA"))
-                .and_then(|b| crate::method_wiff::counted_strings(&b).into_iter().next()),
-        ));
+        raw_names.push((s, stated_name(&ole, s)));
         campioni.push(Sample {
             id: s,
             name: String::new(),
@@ -397,12 +399,8 @@ pub(super) fn open_with(
     if !listing {
         Wiff::all_refused(parti.iter().map(|p| &p.w))?;
     }
-    for (c, n) in campioni
-        .iter_mut()
-        .zip(super::names::display_names(&name, &raw_names))
-    {
-        c.name = n;
-    }
+    let names = super::names::display_names(&name, &raw_names);
+    campioni.iter_mut().zip(names).for_each(|(c, n)| c.name = n);
     Ok(Box::new(WiffReader {
         ole,
         name,
