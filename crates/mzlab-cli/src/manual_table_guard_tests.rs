@@ -150,6 +150,29 @@ fn max_shift_keeps_a_window_where_it_was_and_writes_the_shift_it_refused() {
         );
     }
     assert_eq!(row(&["--max-shift", "0.5"])[0], "shifted");
+    // the window that stayed leaves the peak out: a cell for the reader of the table, a note for the reader of the terminal
+    let kept = run(&[
+        "--traces",
+        &tp,
+        "--windows",
+        &wp,
+        "--columns",
+        "state",
+        "--max-shift",
+        "0",
+    ]);
+    let r = cells(&kept);
+    let at = |n: &str| r[0].iter().position(|c| c == n).unwrap();
+    let s1 = r[1..].iter().find(|x| x[1] == "s1").unwrap();
+    assert_eq!(s1[at("flag")], "cut_edge");
+    assert!(s1[at("cut_pct")].parse::<f64>().unwrap() > 50.0, "{s1:?}");
+    assert!(
+        kept.stderr.contains("1 followed window(s) cut the peak"),
+        "{}",
+        kept.stderr
+    );
+    let moved = run(&["--traces", &tp, "--windows", &wp]);
+    assert!(!moved.stderr.contains("cut the peak"), "{}", moved.stderr);
     let s = run(&[
         "--traces",
         &tp,
