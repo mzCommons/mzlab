@@ -87,8 +87,6 @@ pub mod run_pillars;
 pub mod run_trend;
 #[cfg(feature = "flow_package")]
 pub mod run_package;
-#[cfg(feature = "flow_emerging")]
-pub mod run_emerging;
 #[cfg(feature = "quant_targets")]
 pub mod run_quant;
 
