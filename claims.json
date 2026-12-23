@@ -1,1 +1,40 @@
-{}
+{
+  "AGILENT-CHEMSTATION-UV": {
+    "branch": "claude/agilent-chemstation-uv-1798065428",
+    "created": 1798067471,
+    "expires": 1798078271,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/agilent/datams.rs",
+      "crates/mzlab-core/src/agilent/detector.rs",
+      "crates/mzlab-core/src/agilent/detector_tests.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/src/agilent/reader_signals.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/tests/agilent_datams.rs",
+      "crates/mzlab-lettori-wasm/Cargo.toml",
+      "crates/mzlab-lettori-wasm/src/reading/dad.rs",
+      "crates/mzlab-lettori/Cargo.toml",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/tests/external_parity_agilent.rs",
+      "docs/agenti/agilent-detectors.md",
+      "docs/agenti/agilent-lcmsd.md",
+      "docs/agenti/dad.md",
+      "docs/agenti/index/agilent-detectors.md",
+      "mzlab/web/agilent-d.js",
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/rust-nativo.js",
+      "tests/test_agilent_d.py",
+      "tests_e2e/e2e_agilent_gc_datams.py",
+      "tools/agilent_sintetico.py",
+      "tools/moduli/lettori-agilent.toml"
+    ],
+    "seen": 1798067471
+  }
+}
