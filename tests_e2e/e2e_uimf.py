@@ -1,4 +1,4 @@
-"""An ion-mobility run of PNNL, one `.uimf` file (a SQLite database with invented numbers, written here by Python's own SQLite), is dropped on the site: the module `uimf` alone is
+"""An ion-mobility run of PNNL, one `.uimf` file (a SQLite database with invented numbers, written here by Python's own SQLite), is dropped on the site: the module `bruker` alone is
 downloaded, converts it, and the trace has one point for each MS frame (lettori-famiglie.js; docs/agenti/uimf.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/uimf
 import os, shutil, sqlite3, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,9 +62,9 @@ try:
         step("its ion mobility is read from the file in place, in ms", mobility)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"uimf"}, fams
+            fams.discard("manifest"); assert fams == {"bruker"}, fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
-        step("only the module uimf was downloaded and no route missed", module)
+        step("only the module bruker was downloaded and no route missed", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

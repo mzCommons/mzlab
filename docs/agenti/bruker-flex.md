@@ -1,6 +1,6 @@
 # Bruker flex reader (MALDI-TOF, `fid` with `acqus`)
 
-`crates/mzlab-lettori/src/brukerflex/` (feature and `.wasm` module `brukerflex`, loaded at the first such sample). Registry entry `bruker-flex`: microflex, autoflex, ultraflex, rapifleX. The formulas below were worked out on public files and their references. Do not take code from `readBrukerFlexData` (GPL-3) or `readbrukermaldi` (LGPL).
+`crates/mzlab-lettori/src/brukerflex/` (feature `brukerflex`; the site has it in the module `bruker`). Registry entry `bruker-flex`: microflex, autoflex, ultraflex, rapifleX. The formulas below were worked out on public files and their references. Do not take code from `readBrukerFlexData` (GPL-3) or `readbrukermaldi` (LGPL).
 
 ## Sample
 - A sample is a folder with any name: `<sample>/<spot>/<run>/[<parent>.LIFT/]1SRef/fid`. The spot is `0_B1` (chip, row, column) or `0_R00X012Y034` (a pixel). No file names the sample, so the names of the spots tell it: `flexname.rs` (core), `folder.rs` (`is_run`, for CLI and app), `BrukerFlex` in `agilent-d.js` and `flexOf` in `cartella-puntata.js` (page). Keep them alike.

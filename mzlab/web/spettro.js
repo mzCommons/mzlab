@@ -247,6 +247,10 @@ const stillOpen = (/** @type {Bag} */ f) => E.files[f.k]?.file === f.file;
 async function specOfFile(p, q, several, bg) {
   const { r0, r1, level, averageWindow: w } = p, pr = prk(q.prec, p.filt), t = (r0 + r1) / 2, f = q.f;
   const flt = (q.prec != null && q.prec !== "" ? `&precursor=${q.prec}` : "") + (p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "");
+  if (f.no_times && p.sid != null) {          // no time tells the scans of this file apart: the row of the scan does (banco-scans.js)
+    const own = await getSpec(f.k, r0, r1, level, pr, bg, p.sid);
+    if (own.scans) return own;                // another level or another file was chosen since: that row is not in it
+  }
   const d = await getSpec(f.k, r0, r1, level, pr, bg);
   if (!several || d.scans !== 0 || w?.[0] === r0 && w?.[1] === r1 || t < f.rt_min - NEAR || t > f.rt_max + NEAR || !stillOpen(f)) return d;
   const n = await J(`api/nearest_scan?k=${f.k}&rt=${t}&level=${level || 1}${flt}`).catch(() => null);

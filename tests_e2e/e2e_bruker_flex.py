@@ -1,5 +1,5 @@
 """A Bruker flex (MALDI) sample, a folder of spots with `fid` and `acqus` (invented numbers, written here), opens on the site as one native sample: picked as a folder, and inside a .zip.
-Only the module `brukerflex` is downloaded and the spectra are read through it (agilent-d.js `BrukerFlex`, zip-open.js, lettore-esterno.js; docs/agenti/bruker-flex.md).
+Only the module `bruker` is downloaded and the spectra are read through it (agilent-d.js `BrukerFlex`, zip-open.js, lettore-esterno.js; docs/agenti/bruker-flex.md).
 Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/agilent-d.js, mzlab/web/zip-open, mzlab/web/lettore-esterno.js, crates/mzlab-lettori/src/brukerflex
 import os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -56,9 +56,9 @@ try:
         step("the same sample inside a .zip opens too", zipped)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"brukerflex"}, fams
+            fams.discard("manifest"); assert fams == {"bruker"}, fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
-        step("only the module brukerflex was downloaded and no route missed", module)
+        step("only the module bruker was downloaded and no route missed", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]
