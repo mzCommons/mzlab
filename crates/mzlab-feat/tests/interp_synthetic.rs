@@ -28,8 +28,9 @@ const PARENT: &str = r#"{"neutral":"C22H31N3O4S"}"#;
 // the product +3C of the parent of the synthetic series, as the registry of hypotheses would hold it
 const REGISTRY: &str = r#"{"format":"hypotheses/3","hypotheses":[{"id":1,"label":"x","formula":"C25H31N3O4S","mz":470.210804,"level":3,"sources":["rule"]}]}"#;
 
-fn series() -> Option<PathBuf> {
-    let out = std::env::temp_dir().join(format!("mzlab_feat_interp_{}", std::process::id()));
+/// The series in a folder of the test `name`: the tests run side by side, each removes its own.
+fn series(name: &str) -> Option<PathBuf> {
+    let out = std::env::temp_dir().join(format!("mzlab_feat_{name}_{}", std::process::id()));
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let ok = Command::new("python3")
         .arg(root.join("tools/feat_synthetic.py"))
@@ -121,7 +122,7 @@ fn refiltered(sink: &[u8], meta: &Value, product: u32) {
 
 #[test]
 fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
-    let Some(out) = series() else { return };
+    let Some(out) = series("interp") else { return };
     let open = |_: usize| {
         let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
         let size = f.metadata().unwrap().len();
@@ -213,7 +214,9 @@ fn add_member(t: &mut Aligned, row: usize, mz: f64, role: u8) {
 
 #[test]
 fn a_product_known_by_another_ion_of_its_row_says_which() {
-    let Some(out) = series() else { return };
+    let Some(out) = series("interp_ion") else {
+        return;
+    };
     let open = |_: usize| {
         let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
         let size = f.metadata().unwrap().len();
@@ -260,6 +263,7 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
         read(ROLE_ISOTOPE).0.get("change").unwrap().is_null(),
         "an isotope peak gives no formula"
     );
+    let _ = std::fs::remove_dir_all(&out);
 }
 
 /// The table of the series with five products no hypothesis fits: one the network ties to `product`, one to the parent, one to the second, one linked by
@@ -335,7 +339,9 @@ fn products(t: &Aligned, sink: &[u8], rows: &[usize], ids: &[u32]) -> Value {
 
 #[test]
 fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
-    let Some(out) = series() else { return };
+    let Some(out) = series("interp_network") else {
+        return;
+    };
     let open = |_: usize| {
         let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
         let size = f.metadata().unwrap().len();
@@ -404,4 +410,5 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
         row(product).get("why").is_none(),
         "a row with a formula has no reason to give"
     );
+    let _ = std::fs::remove_dir_all(&out);
 }
