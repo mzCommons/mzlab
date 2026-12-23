@@ -111,3 +111,12 @@ console.log(JSON.stringify([errors,T.matrix()]));
     for message in result[0]:
         assert message.startswith("err.file.ambiguousTable")
         assert all(name in message for name in files + columns)
+
+
+@needs_node
+def test_a_table_that_mzlab_wrote_is_read_back():
+    # the provenance line comes first, a header in quotes keeps its commas and quotes, the ' of the formula guard goes
+    csv = '# mzLab 1.0.0 · table=features\nid,mz,rt,datafile:-20C:area,"datafile:a, ""b"":area"\n\'=1,300.5,5,10,\n'
+    r = js(f"console.log(JSON.stringify(T.parseTable({json.dumps(csv)}, ['-20C.mzML', 'a, \"b\".mzML'])))")
+    assert r["columns"] == ["-20C.mzML", 'a, "b".mzML']
+    assert r["features"] == [{"key": "=1", "id": "=1", "mz": 300.5, "rt": 5, "areas": {"-20C.mzML": 10, 'a, "b".mzML': 0}}]

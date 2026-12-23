@@ -14,6 +14,8 @@ const LAYOUT = `
   #v-draw #draw-summary #ds-precision {width:110px;max-width:none;min-width:88px;flex:0 1 auto;font-size:14px;padding-block:2px}
   #v-draw #anal-comp {margin-block:6px;line-height:1.6;font-variant-numeric:tabular-nums}
   #anal-comp span {white-space:nowrap}
+  #v-draw .brief>:not(.card,#ds-preview.on), #v-draw .brief .rq-h, #v-draw .brief .rq-b>:not(#cut-note,#mech-list,#mech-note,#cut-card-b>.bar), #v-draw .brief .bar>:not(#ds-apply),
+  #v-draw .brief:not(:has(#ds-preview.on:not([hidden]),#cut-note:not(:empty),#mech-list:not(:empty),#mech-note:not(:empty))) {display:none}
   @media (max-width:719.98px) and (orientation:portrait), (min-width:960px) and (max-width:1000px) and (orientation:portrait) {
     #v-draw:not(.noside) #kframe {height:48svh}
     #v-draw:not(.noside) aside {border-top:1px solid var(--line)}
@@ -52,9 +54,11 @@ export function mountToolGroups() {
     });
     group.hidden = true;
   };
-  function reveal(/** @type {HTMLElement} */ group) {
+  /** `brief`: a tool chosen from the toolbar keeps its options in its own menu, so the panel adds only what the menu cannot show (the result of a cut, the arrows drawn). */
+  function reveal(/** @type {HTMLElement} */ group, brief = false) {
     if (panel?.hidden) molecule?.click();
     for (const other of groups) if (group !== other && !other.hidden) hide(other);
+    group.classList.toggle("brief", brief);
     group.hidden = false;
     const toggle = group.querySelector(".rq-tg");
     if (toggle instanceof HTMLButtonElement && toggle.getAttribute("aria-expanded") === "false") toggle.click();
@@ -76,8 +80,8 @@ export function mountToolGroups() {
   }
   document.addEventListener("mzlab-draw-tool", e => {
     const label = /** @type {CustomEvent<string>} */ (e).detail;
-    if (label === "draw.cut.heading") reveal(cuts);
-    else if (label === "draw.mech.heading" || label === "draw.palette.scheme") reveal(scheme);
+    if (label === "draw.cut.heading") reveal(cuts, true);
+    else if (label === "draw.mech.heading" || label === "draw.palette.scheme") reveal(scheme, true);
   });
   document.addEventListener("mzlab-card-open", e => {
     const card = /** @type {CustomEvent<Element>} */ (e).detail;

@@ -194,7 +194,7 @@ pub fn run_facts_full(
     let cfg = instrument_record(&log);
     let model = cfg.and_then(|r| model_of(r)).map(str::to_string);
     let serial = cfg
-        .and_then(|r| field(r, "Serial Number:"))
+        .and_then(|r| field(r, "Serial Number:").or_else(|| field(r, "S/N:")))
         .map(str::to_string);
     let st = source_type(&log);
     let created = props.into_iter().find(|(i, _)| *i == 12).map(|p| p.1);
@@ -402,7 +402,8 @@ fn source_type(log: &[String]) -> Option<String> {
         .map(String::from)
 }
 
-/// The log record that names the instrument: `Config Table Version` in Analyst; SCIEX OS writes it with no such words, only the component.
+/// The log record that names the instrument: `Config Table Version` in Analyst; SCIEX OS writes it with no such words, only the component. The first Analyst QS
+/// can leave words of memory after the name of the device, which cut the record in two: its second part still opens with the table.
 fn instrument_record(log: &[String]) -> Option<&String> {
     let find = |tag: &str| {
         log.iter()
@@ -411,6 +412,12 @@ fn instrument_record(log: &[String]) -> Option<&String> {
     log.iter()
         .find(|r| r.starts_with("Mass Spectrometer:") && r.contains("Config Table"))
         .or_else(|| find("Component ID:"))
+        .or_else(|| {
+            log.iter().find(|r| {
+                r.trim_start_matches([',', ' ']).starts_with("Config Table")
+                    && field(r, "Component ID:").is_some()
+            })
+        })
 }
 
 /// The `instrument` section from the record of the instrument in the log, the acquisition software and its version (`CFR_INFO`).

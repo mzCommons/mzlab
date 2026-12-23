@@ -7,7 +7,7 @@ Goal: areas and concentrations from triple-quadrupole MRM files, with standards.
 3. Show the files. The panel with the quantifier and the qualifier opens by itself, with one file on screen. Tick the box of the MRM group in "Files" to show them all ([MRM transitions](../data/mrm.md)).
 4. Integrate all files at once. In the "Transitions" menu leave only the quantifier ticked, then drag over the peak: every visible file (up to 12 when the panel opens) is integrated in the same window. One Ctrl/⌘+Z undoes the whole drag. "Same window on all channels" in the right-click menu adds the qualifier. Adjust a single file by dragging its bars.
 5. Check the noise. The S/N of the table uses the whole trace; tick "S/N" to measure it on a zone without peaks that you choose ([Peak integration](../data/integration.md#signal-to-noise)). State the S/N definition in your report.
-6. Read the table. "Manual integrations", below the panels, lists file, RT, area, height, S/N and the concentration of each standard. A name typed with Enter goes to the same peak of every file (Alt+Enter: this file only).
+6. Read the table. "Integrations", below the panels, lists file, RT, area, height, S/N and the concentration of each standard. A name typed with Enter goes to the same peak of every file (Alt+Enter: this file only).
 7. Fit the calibration line. "Calibration line from the standards of the sample table" opens the Calibration window: choose the model and the weight, look at the accuracy of each standard, and read the amount in each sample ([Calibration line](../data/integration.md#calibration-line)). The choices stay with your work.
 8. Download. Both the table of areas and the calibration save as Excel files (.xlsx).
 

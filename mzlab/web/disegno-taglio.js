@@ -211,7 +211,7 @@ export function fragmentPreview(editor, h, /** @type {(bids:number[], at:{x:numb
   let sequence = 0;
   const refresh = async () => {
     const run = ++sequence, k = editor();
-    button.hidden = box.hidden = true;
+    button.hidden = box.hidden = true; box.classList.remove("on");   // on: more than the hint, so it shows beside the molecule too
     if (panel.hidden || !k?.editor) return;
     const sel = k.editor.selection() || {}, st = k.editor.struct();
     const bonds = sel.bonds || [], b = bonds.length === 1 && st.bonds.get(bonds[0]);
@@ -228,10 +228,10 @@ export function fragmentPreview(editor, h, /** @type {(bids:number[], at:{x:numb
       const cuts = await cutsOf(mf);
       if (run !== sequence) return;
       if (Array.isArray(cuts) && cuts.length) h.table(cutsTable(cuts, names, h.num, h.t));
-      else list.textContent = h.t(cuts ? "draw.cut.none" : "draw.frag.off");
+      else box.classList.add("on"), list.textContent = h.t(cuts ? "draw.cut.none" : "draw.frag.off");
     };
     if (!b || !ids.includes(b.begin) || !ids.includes(b.end)) return;
-    button.hidden = false;
+    button.hidden = false; box.classList.add("on");
     button.onclick = async () => {
       const current = k.editor.selection()?.bonds;
       if (run !== sequence || current?.length !== 1 || current[0] !== bonds[0] || h.pieceMolfile(ids) !== mf) return;

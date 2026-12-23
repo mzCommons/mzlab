@@ -30,7 +30,7 @@ MIN_OS, MAX_TESTED = "10.0.17763.0", "10.0.26100.0"
 
 def store_version(version: str) -> str:
     """X.Y.Z -> X.Y.Z.0 (the Store keeps the fourth part for itself and wants it 0)."""
-    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version.strip())
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-main\.\d+)?", version.strip())      # a build of main packs too (desktop.yml), it is never sent
     if not m:
         raise ValueError(f"version {version!r} is not X.Y.Z")
     parts = [int(p) for p in m.groups()]

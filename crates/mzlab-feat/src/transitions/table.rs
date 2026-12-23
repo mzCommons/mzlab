@@ -128,10 +128,8 @@ fn row(line: usize, c: &[String; 10], comma_is_point: bool) -> Result<Row, RowEr
 
 /// The rows of the table in `text`, in its order, or an error for every wrong row (lines of the text, from 1).
 pub fn parse(text: &str) -> Result<Vec<Row>, Vec<RowError>> {
-    let lines: Vec<(usize, &str)> = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim()))
+    let lines: Vec<(usize, &str)> = mzlab_core::csv_safe::records(text)
+        .map(|(i, l)| (i, l.trim()))
         .filter(|(_, l)| !l.is_empty() && !l.starts_with('#'))
         .collect();
     let Some(&(first_line, first)) = lines.first() else {
