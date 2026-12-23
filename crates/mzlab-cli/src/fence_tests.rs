@@ -121,3 +121,37 @@ fn a_cache_index_that_names_another_folder_is_not_used_and_deletes_nothing() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn a_cache_entry_made_from_a_file_elsewhere_is_made_again() {
+    let (dir, _) = fixture("fence_lineage");
+    let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
+    let run = |extra: &[&str]| {
+        let mut a = vec![p(&plan), "--in", p(&data), "--out", p(&out)];
+        a.extend(extra);
+        let o = flow_run(&a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        std::fs::read_to_string(out.join("prov.json")).unwrap()
+    };
+    run(&[]);
+    let index = out.join("cache").join("index.json");
+    let text = std::fs::read_to_string(&index).unwrap();
+    let away = dir.join("away.mzidx");
+    std::fs::copy(out.join("idx-s_t000.mzidx"), &away).unwrap();
+    let full = p(&away).replace('\\', "\\\\");
+    for (key, list) in [("first", false), ("index", true)] {
+        for name in [full.as_str(), "../away.mzidx"] {
+            let (a, b) = if list { ("[", "]") } else { ("", "") };
+            let old = format!("\"{key}\":{a}\"idx-s_t000.mzidx\"{b}");
+            assert!(text.contains(&old), "{old}: {text}");
+            let new = format!("\"{key}\":{a}\"{name}\"{b}");
+            std::fs::write(&index, text.replace(&old, &new)).unwrap();
+            let prov = run(&[]);
+            assert!(prov.matches("\"cached\":true").count() < 4, "{key} {name}");
+            assert!(!std::fs::read_to_string(&index)
+                .unwrap()
+                .contains("away.mzidx"));
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
