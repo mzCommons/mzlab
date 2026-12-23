@@ -30,18 +30,6 @@
     ],
     "seen": 1798054588
   },
-  "FLOW-BUTTON-APP-MOCK": {
-    "branch": "claude/flow-button-app-table",
-    "checkout": "6738644004234b2c8f74fe7343456eeb",
-    "created": 1798055931,
-    "expires": 1798066731,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_button.py"
-    ],
-    "seen": 1798055931
-  },
   "FLOW-LEVELS-ONCE": {
     "branch": "claude/flow-levels-once-1798044361",
     "checkout": "35766ecb07c2433dae1b26b76bbc351c",
