@@ -74,7 +74,7 @@
     let timer = 0, over = false;
     try {
       const b = await make(q), made = Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k))), ids = made.map(g => g.id);
-      const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g.files) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
+      const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
       b.free();
       const follow = async () => { await tell(o, seen, ids).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
       const job = call("start", { files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text })) });
