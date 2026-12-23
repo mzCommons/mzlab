@@ -26,6 +26,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
 | bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | brukerflex | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
+| bruker-yep | brukeryep | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
@@ -41,7 +42,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mz5 | hdf5 | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
 | mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
-Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .yep, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Reading a row
 

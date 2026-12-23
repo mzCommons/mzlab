@@ -62,7 +62,9 @@ impl Ms2Links {
 /// An MS2 scan of the polarity, triggered from an MS1 scan of the section.
 struct Cand {
     scan: u32,
+    /// The survey before it: its place among those of the features, and among the scans.
     ppos: u32,
+    own: u32,
     lo: f64,
     hi: f64,
     est: bool,
@@ -111,6 +113,7 @@ fn candidates<R: ReadAt>(
         out.push(Cand {
             scan: g as u32,
             ppos,
+            own: ppos,
             lo,
             hi,
             est,
@@ -216,7 +219,7 @@ fn purities<R: ReadAt>(
         let c = &cands[cid as usize];
         // the peaks of the parent MS1 scan in the window, in table order: by bisection, not by walking the window over every scan
         let win: Vec<(f64, f64)> = slab
-            .of_scan(c.ppos, a, b)?
+            .of_scan(c.own, a, b)?
             .iter()
             .map(|&j| (slab.mz[j as usize], slab.it[j as usize]))
             .collect();
@@ -254,14 +257,23 @@ pub fn link<R: ReadAt>(
     let Some(si) = index.survey_of(p.polarity) else {
         return Ok(links);
     };
-    let (ids, rt) = {
-        let a = index.arrays(si)?;
-        (a.scan_ids.clone(), a.rt.clone())
+    // the peaks are over the surveys the features read, the purity is of the one scan before the MS2
+    let own = index.own_of(1, p.polarity).unwrap_or(si);
+    let places = index.survey_places(p.polarity);
+    let rt = index.arrays(si)?.rt.clone();
+    let mut cands = {
+        let a = index.arrays(own)?;
+        let (ids, rt) = (a.scan_ids.clone(), a.rt.clone());
+        candidates(index, &ids, &rt, p.polarity, q)?
     };
-    let cands = candidates(index, &ids, &rt, p.polarity, q)?;
+    if let Some(at) = &places {
+        for c in &mut cands {
+            c.ppos = at.get(c.own as usize).copied().unwrap_or(0);
+        }
+    }
     let prs = pairs(f, &cands, &rt, margin_minutes(&rt, q.margin_s))?;
     let max_peaks = (p.budget / 24).clamp(1024, crate::trace_base::SLAB_PEAKS);
-    let mut tri = purities(index, si, f, &cands, &prs, q, max_peaks)?;
+    let mut tri = purities(index, own, f, &cands, &prs, q, max_peaks)?;
     sortc::by(&mut tri, |a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
     for &(i, scan, pur, est) in &tri {
         let i = i as usize;

@@ -15,4 +15,4 @@ def test_the_site_the_app_and_the_cli_give_the_same_match(tmp_path):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tmp_path / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm")))
     r = subprocess.run(["cargo", "test", "--locked", "-p", "mzlab-desktop", "--test", "parity_libmatch"], cwd=ROOT, capture_output=True, encoding="utf-8", env={**os.environ, "MZLAB_LIBMATCH_WASM_PKG": str(tmp_path / "pkg")})
     assert r.returncode == 0, f"cargo test exited {r.returncode}:\n{r.stdout[-3000:]}\n{r.stderr[-6000:]}"
-    assert "3 passed" in r.stdout, r.stdout[-2000:]
+    assert "4 passed" in r.stdout, r.stdout[-2000:]

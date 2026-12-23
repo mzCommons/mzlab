@@ -175,10 +175,12 @@ impl Table {
                 unit: unit.get(i).cloned().flatten(),
             })
         };
-        spans
+        let mut rows: Vec<Vec<Param>> = spans
             .into_iter()
             .map(|r| r.filter_map(&at).collect())
-            .collect()
+            .collect();
+        rows.resize(self.rows, Vec::new());
+        rows
     }
 
     /// A column inside a list (`scan_windows.list.item.scan_window_lower_limit`, a list of doubles): its numbers per row.

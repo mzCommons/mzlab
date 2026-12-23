@@ -146,7 +146,7 @@ fn banded_preview<R: ReadAt>(
     let mut p = r.detect.clone();
     if let Some(si) = index.survey_of(p.polarity) {
         let h = mzlab_feat::params::intensity_hist(index, si)?;
-        if let Some(n) = mzlab_feat::params::noise_from_hist(&h) {
+        if let Some(n) = mzlab_feat::params_height::noise_of(index, si, &h)? {
             p.floor = n.floor;
         }
     }

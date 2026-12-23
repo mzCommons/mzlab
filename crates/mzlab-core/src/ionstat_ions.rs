@@ -168,9 +168,10 @@ pub fn ions_log(i: &IonsOut) -> String {
     } else {
         "no scan type given"
     };
+    let trap = if i.kind.trap() { ionscale::TRAP } else { "" };
     match &i.factor {
         None => format!(
-            "ion scale: none ({from}: {} needs {} and no ion quantum was accepted); the cps values stand",
+            "ion scale: none ({from}: {} needs {} and no ion quantum was accepted{trap}); the cps values stand",
             i.kind.name(),
             i.kind.needs()
         ),
@@ -185,7 +186,7 @@ pub fn ions_log(i: &IonsOut) -> String {
                 .and_then(|r| r.check.as_ref())
                 .map_or(String::new(), |c| format!("; at one ion = {} cps: {}", crate::ionstat::rd(f.cps_per_ion()), c.rule));
             format!(
-                "ion scale: {} ions per cps ({} scan, {from}; {src}){tail}",
+                "ion scale: {} ions per cps ({} scan, {from}; {src}{trap}){tail}",
                 round(f.seconds, 9),
                 i.kind.name()
             )

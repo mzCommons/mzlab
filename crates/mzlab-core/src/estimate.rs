@@ -66,13 +66,24 @@ pub fn check_index(
     Ok(())
 }
 
-/// Peak heap of an index built straight from a maker's reader (`upload::index_reader_with`): the table of the rows as `table_bytes` counts it, what
-/// the builder holds per scan, and half of `peaks_budget`; `copies` is 2 when the centroid index comes from the same decoding (`index_reader_twice`).
+/// Peak per scan while the rows of a maker's file are made, with the engine's own copy of the index of the reader in the .wasm: measured 776 in the .wasm
+/// and 625 native (the reader apart) with `examples/reader_memory.rs` of `mzlab-lettori`, on a run of over a million scans.
+pub const READER_ROWS_PER_SCAN: usize = 780;
+/// The same once the rows are written and freed: the copy of the index of the reader and what the builder holds (`INDEX_PER_SCAN`).
+pub const READER_PEAKS_PER_SCAN: usize = 600;
+
+/// Peak heap of an index built straight from a maker's reader (`upload::index_reader_with`): the larger of the making of the rows, with the peaks kept so far
+/// (a quarter of `peaks_budget`; past that they are in the scratch file), and of the rounds of the peaks, which start when the rows are freed (`mzidx::RowsTo`) and
+/// take half of `peaks_budget`. `copies` is 2 when the centroid index comes from the same decoding (`index_reader_twice`).
 pub fn reader_index_bytes(scans: usize, peaks_budget: usize, copies: usize) -> usize {
-    let per = TABLE_PER_SCAN + INDEX_PER_SCAN + 18;
-    FIXED
-        .saturating_add(scans.saturating_mul(per).saturating_mul(copies.max(1)))
-        .saturating_add(peaks_budget / 2)
+    let scans = scans.saturating_mul(copies.max(1));
+    let rows = scans
+        .saturating_mul(READER_ROWS_PER_SCAN)
+        .saturating_add(peaks_budget / 4);
+    let peaks = scans
+        .saturating_mul(READER_PEAKS_PER_SCAN)
+        .saturating_add(peaks_budget / 2);
+    FIXED.saturating_add(rows.max(peaks))
 }
 
 /// Refuses in order (phase `index`), before a scan is decoded, the index of sample `c` of `l` that would not fit in the budget: the scan count is
@@ -99,6 +110,18 @@ pub fn max_scans(budget: &MemBudget) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A maker's run of over a million short spectra (Synchro-PASEF) fits the budget of a page on a small computer; half as many again do not.
+    #[test]
+    fn a_million_scans_of_a_reader_fit_in_a_gigabyte() {
+        let peaks = 256 * MB;
+        assert!(reader_index_bytes(1_250_000, peaks, 1) < 1024 * MB);
+        assert!(reader_index_bytes(1_900_000, peaks, 1) > 1024 * MB);
+        assert!(reader_index_bytes(1_250_000, peaks, 2) > 1024 * MB);
+        // few scans with many peaks: half of the budget of the peaks
+        assert_eq!(reader_index_bytes(0, peaks, 1), FIXED + peaks / 2);
+        assert_eq!(reader_index_bytes(usize::MAX, peaks, 2), usize::MAX);
+    }
 
     #[test]
     fn a_load_refused_at_192_mb_fits_with_the_high_budget() {

@@ -63,6 +63,20 @@ try:
             assert pg.evaluate("!document.querySelector('.pnl.map [data-ft=run]').disabled && document.querySelector('.pnl.map [data-ft=cancel]').disabled")
             assert pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-l li')].every(l => !/waiting/.test(l.textContent))"), txt(".mzft-l")
         step("Run: the table is under the map and the markers are on", run_it)
+        def open_rows():
+            # the table takes the width of the panel; an open row draws the XIC and the spectrum of that row, not a failure of the engine
+            w = pg.evaluate("(() => { const p = document.querySelector('.pnl.map .mzft'), h = p.querySelector('#ft-host'); return [h.getBoundingClientRect().width, p.getBoundingClientRect().width]; })()")
+            assert w[0] > 0.9 * w[1], w
+            ids = pg.evaluate("[...document.querySelectorAll('.pnl.map #ft-t tbody tr.clk')].slice(0, 3).map(t => t.dataset.id)"); assert len(ids) == 3, ids
+            seen = []
+            for i in ids:
+                pg.evaluate("i => document.querySelector(`.pnl.map #ft-t tbody tr.clk[data-id=\"${i}\"] [data-tg]`).click()", i)
+                wait_for_js(pg, "document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length >= 2 || /failed|Cannot|no index/.test((document.querySelector('.pnl.map #tp-det')||{}).textContent||'')")
+                q = pg.evaluate("i => ({ open: document.querySelector('.pnl.map #ft-t [data-tg][aria-expanded=true]').dataset.tg, n: document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length, tip: document.querySelector('.pnl.map #tp-det .tpr-ch svg')?.dataset.ttText || '', txt: document.querySelector('.pnl.map #tp-det').textContent.slice(0, 200) })", i)
+                assert q["open"] == i and q["n"] >= 2, q
+                seen.append(pg.evaluate("document.querySelector('.pnl.map #tp-det .tpr-ov .tpr-ch svg').innerHTML"))
+            assert len(set(seen)) == 3, "every row has its own chart"
+        step("An open row draws its own XIC and spectrum, in a table as wide as the panel", open_rows)
         def again():
             pg.evaluate("document.querySelector('.pnl.map [data-ft=run]').click()")
             wait_for_js(pg, "(() => { const t = (document.querySelector('.pnl.map .mzft-s')||{}).textContent||''; return /^Done/.test(t); })()")

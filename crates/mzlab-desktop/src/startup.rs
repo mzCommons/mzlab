@@ -105,7 +105,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .accept_first_mouse(true)
             .traffic_light_position(tauri::LogicalPosition::new(24.0, 23.0));
     }
-    // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js)
+    // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js); on Windows caption_win.rs gives them the manners of the system's
     #[cfg(not(target_os = "macos"))]
     {
         win = win.decorations(false);
@@ -149,6 +149,8 @@ fn after_build(
     crate::selfupdate_try::start(app.handle(), win);
     smoke::start(win);
     crate::menu::install(app.handle())?;
+    #[cfg(windows)]
+    crate::caption_cmd::start(app.handle(), win)?;
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

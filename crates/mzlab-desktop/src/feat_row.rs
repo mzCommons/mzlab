@@ -40,6 +40,22 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
             links,
         );
     }
+    if kind == "find_mass" {
+        use mzlab_ops::run::table::find_mass::{search, Query, DEFAULT_PPM};
+        let number = |key: &str| {
+            p[key]
+                .as_f64()
+                .ok_or_else(|| mzlab_core::error::Error::new("error.badView"))
+        };
+        let mz = number("mz")?;
+        let ppm = if p["ppm"].is_null() {
+            DEFAULT_PPM
+        } else {
+            number("ppm")?
+        };
+        let rt = (!p["rt"].is_null()).then(|| number("rt")).transpose()?;
+        return search(at, size, Query { mz, ppm, rt });
+    }
     if kind == "attrib" {
         return t::attrib_json(at, size, samples, p["request"].as_str().unwrap_or(""));
     }
@@ -93,4 +109,38 @@ pub(crate) fn traces<R: ReadAt, I: ReadAt>(
         return mzlab_ops::run::table::iso::row_iso_spectra_text(at, size, samples, &ids, open);
     }
     t::row_traces_set_text(at, size, samples, &ids, ppm, open)
+}
+
+#[test]
+fn desktop_finds_a_member_with_the_shared_defaults() {
+    use mzlab_feat::recipe::Recipe;
+    use mzlab_feat::store::{write_table, Origin, Slice};
+    use mzlab_feat::table::{Aligned, CELL_DETECTED, ROLE_ISF, ROLE_M};
+    use mzlab_ops::run::table::find_mass::{search, Query};
+    let t = Aligned {
+        n_files: 1,
+        mz: vec![500.0],
+        rt: vec![2.0],
+        area: vec![200.0],
+        height: vec![20.0],
+        apex_rt: vec![2.0],
+        width: vec![0.1],
+        state: vec![CELL_DETECTED],
+        member_start: vec![0, 2],
+        member_mz: vec![500.0, 250.001],
+        member_rt: vec![2.0, 2.0],
+        member_role: vec![ROLE_M, ROLE_ISF],
+        ..Default::default()
+    };
+    let data = write_table(&t, &Recipe::default(), &Origin::default());
+    let size = data.len() as u64;
+    let args = serde_json::json!({"mz":250.0,"rt":2.0});
+    let got = text("find_mass", &mut Slice(&data), size, &args).unwrap();
+    assert!(got.contains("in_source_fragment"));
+    let query = Query {
+        mz: 250.0,
+        ppm: 5.0,
+        rt: Some(2.0),
+    };
+    assert_eq!(got, search(&mut Slice(&data), size, query).unwrap());
 }
