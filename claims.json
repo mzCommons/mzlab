@@ -54,6 +54,18 @@
     ],
     "seen": 1797987559
   },
+  "DEAD-FOLDER-HANDLE": {
+    "branch": "claude/dead-folder-handle-1797992508",
+    "created": 1797993552,
+    "expires": 1798004352,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/archivio.js",
+      "tests_e2e/e2e_due_tab_reset.py"
+    ],
+    "seen": 1797993552
+  },
   "DIA-PSEUDO-LOCK": {
     "branch": "claude/dia-pseudo-lock",
     "checkout": "563708cca3984ee6a49de77b38364e73",
