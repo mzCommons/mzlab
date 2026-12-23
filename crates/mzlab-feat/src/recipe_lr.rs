@@ -118,8 +118,10 @@ impl Recipe {
         r.detect.min_width = LR_MIN_WIDTH;
         r.detect.min_snr = LR_MIN_SNR;
         // the criteria of the Dig were set on areas down to zero: without the background its noise rows seem to grow too, and match by chance
-        r.steps.quality.area_foot = false;
-        r.fill.foot = false;
+        let foot = std::env::var("X_FOOT").is_ok();
+        r.detect.min_sigma = std::env::var("X_SIG").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+        r.steps.quality.area_foot = foot;
+        r.fill.foot = foot;
         Ok(r)
     }
 

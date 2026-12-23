@@ -377,3 +377,29 @@ fn report() {
             .unwrap_or("VmHWM n/a")
     );
 }
+
+#[test]
+#[ignore]
+fn zz_rate() {
+    let p1 = |d: &lr::LrDig| d.chance.iter().find(|c| c.steps == 1).map(|c| (c.p, c.matched, c.by_chance));
+    let f = dig("C14H13F4N3O2S");
+    println!("FLUF rows {} p {:?} proposed {:?}", f.table.mz.len(), p1(&f), proposed(&f).iter().map(|x| (x.0.round(), x.1.unwrap_or(0.0))).collect::<Vec<_>>());
+    for f in ["C8H5N4", "C14H9N", "C9H12O4", "C11H6N4O", "C21H21O4", "C9H7N4"] {
+        let d = dig(f);
+        println!("OLD {f} ok {} p {:?} prop {}", d.parent_ok, p1(&d), proposed(&d).len());
+    }
+    let (mut n, mut ok, mut above, mut prop) = (0, 0, 0, 0);
+    for c in (8..24).step_by(1) {
+        for (nn, o) in [(0, 2), (1, 1), (2, 3), (3, 1), (3, 4), (1, 5)] {
+            let h = c + 4 + (nn % 2) + (c % 2);
+            let d = dig(&format!("C{c}H{h}N{}O{o}", nn.max(1)));
+            n += 1;
+            if d.parent_ok {
+                ok += 1;
+                above += d.chance.iter().any(|c| c.steps == 1 && c.above()) as i32;
+                prop += (!proposed(&d).is_empty()) as i32;
+            }
+        }
+    }
+    println!("RATE n {n} ok {ok} above {above} with_proposed {prop}");
+}
