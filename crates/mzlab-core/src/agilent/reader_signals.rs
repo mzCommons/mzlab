@@ -46,10 +46,10 @@ pub(super) fn open(
             }
         }
         None => {
-            return Err(failed
-                .into_iter()
-                .next()
-                .map_or_else(|| Error::new("err.file.notAgilentD"), |f| f.2))
+            return Err(failed.into_iter().next().map_or_else(
+                || Error::new("err.file.notAgilentD").with("name", name),
+                |f| f.2,
+            ))
         }
     }
     let acq = files.others.iter().find(|o| o.0 == lcmsd::ACQ).map(|o| o.1);

@@ -71,8 +71,8 @@ try:
         step("drop: the same folder, dropped, loads as one file, no notice", drop)
         def signals():
             pg = page(); pg.set_input_files("#pickdir", str(lc)); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
-            pg.wait_for_function("window.MZLAB_LR && MZLAB_LR.E.files.filter(f => !f._pre && f.polarity).length === 2", timeout=60000)
-            got = pg.evaluate("MZLAB_LR.E.files.map(f => [f.name, f.polarity]).sort()")
+            pg.wait_for_function("ST.files.filter(f => f.polarity).length === 2", timeout=60000)
+            got = pg.evaluate("ST.files.map(f => [f.name, f.polarity]).sort()")
             assert [x[1] for x in got] == ["positive", "negative"] and all(f"signal {i + 1}" in x[0] for i, x in enumerate(got)), got
         step("an LC/MSD .D of two signals: a row for each, with its polarity", signals)
         def notice():
