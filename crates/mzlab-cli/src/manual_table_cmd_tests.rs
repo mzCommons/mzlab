@@ -391,8 +391,10 @@ fn a_scan_file_cut_short_gives_the_points_before_the_cut_and_a_warning() {
         "{}",
         o.stderr
     );
+    // a partial read: the table is whole on stdout, the exit code is 3
+    assert_eq!(o.code, crate::exit::INTEGRITY, "{}", o.stderr);
     assert_eq!(
-        text(&o),
+        String::from_utf8(o.stdout).unwrap(),
         text(&table(&[&d.join("sim3.wiff")], &["--windows", &set]))
     );
     let c = windows(&d, r#"[{"file":3,"tr":0,"a":1.97,"b":2.27}]"#);

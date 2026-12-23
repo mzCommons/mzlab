@@ -229,9 +229,11 @@ export async function runFiles(p, extra = {}) {
     const f = E.files[l.s.k], c = l.s.name;
     return l.peaks.length ? T("canali.manint.log.line", { f: f.label, c, n: l.peaks.length, rt: l.peaks.map((/** @type {number} */ v) => +v.toFixed(2)).join(", ") }) : T("canali.manint.log.none", { f: f.label, c }); });
   const grp = new Set(add.map(it => it.key.replace(/^m\|\d+\|/, "") + "|" + it.grp)).size, un = add.filter(it => it.org === "unmatched").length;
-  const msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
+  let msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
     sm: pk.lrHalf ? T("canali.manint.auto.sm", { w: 2 * pk.lrHalf + 1 }) : T("int.lrAll.auto").replace(/^ \(|\)$/g, ""), split: T(pk.lrSplit ? "pk.split.1" : "pk.split.0") }) + (skip ? ". " + T("canali.manint.auto.skip", { n: skip }) : "")
     + (note ? ". " + note : "") + forcedTail(add.filter(it => it.gate).map(it => { const s = shown.find((/** @type {Bag} */ q) => q.key === it.key); return T("int.gate.peak", { rt: `${s ? E.files[s.k].label + " · " + s.name + " · " : ""}${it.gate.rt}`, why: it.gate.why }); }));
+  const part = /** @type {Bag[]} */ (r.partial || []).map(x => E.files[ks[x.file]].label).join(", ");
+  if (part) msg += ". " + T("canali.manint.auto.partial", { files: part });
   draw(p); uiSave();
   if (!G.MANINT) await loadScript("m:integrazioni-manuali.js");
   if (!current()) return;
