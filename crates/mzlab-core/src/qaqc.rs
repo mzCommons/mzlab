@@ -56,16 +56,18 @@ pub fn peak_near(rt: &[f64], y: &[f64], expected: f64, half: f64, hr: bool) -> O
     let summit = |i: &usize| y[*i] > 0.0 && y[i.saturating_sub(2)..=(i + 2).min(n - 1)].iter().all(|v| *v <= y[*i]);
     let top = (first..=last).filter(summit).reduce(|m, i| if y[i] > y[m] { i } else { m });
     let highest = y.iter().copied().fold(0.0, f64::max);
+    let above = |lo: usize, hi: usize, ya: f64, yb: f64| integrate(rt, y, lo, hi, |t| ya + (yb - ya) * (t - rt[lo]) / (rt[hi] - rt[lo]));
     let own = |top: usize, rel: f64| {
         let (lo, hi, ya, yb, area) = peaks_of(rt, y, hr, rel).into_iter().find(|k| k.0 < top && top < k.1 && k.4 > 0.0)?;
-        let span = rt[hi] - rt[lo];
-        let m = integrate(rt, y, lo, hi, |t| ya + (yb - ya) * (t - rt[lo]) / span);
+        let m = above(lo, hi, ya, yb);
         (inside(rt[m.apex]) && m.height > 0.0)
             .then(|| Peak { apex: rt[m.apex], area: area * 60.0, height: m.height, i0: lo, i1: hi, line: [rt[lo], ya, rt[hi], yb], own_limits: true })
     };
     top.and_then(|t| own(t, 1.0).or_else(|| if hr { own(t, y[t] / highest) } else { None })).or_else(|| {
-        let m = edges_measure(rt, y, rt[first], rt[last])?;
-        (m.height > 0.0).then_some(Peak { apex: m.rt, area: m.area, height: m.height, i0: first, i1: last, line: m.line, own_limits: false })
+        let line = edges_measure(rt, y, rt[first], rt[last])?.line;
+        let m = above(first, last, line[1], line[3]);
+        // only the part above the line: noise that swings around it would cancel out, and a blank with a weak signal would read as empty
+        (m.height > 0.0).then(|| Peak { apex: rt[m.apex], area: (m.area + m.below) * 60.0, height: m.height, i0: first, i1: last, line, own_limits: false })
     })
 }
 

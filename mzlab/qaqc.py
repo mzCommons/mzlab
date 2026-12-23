@@ -38,7 +38,7 @@ def peak_in_window(rt, y, rt_expected: float, half_window: float, line=None, sig
     """Apex RT, area (counts x s) and height of the ion above a baseline; None when the window rt_expected +- half_window (minutes) holds
     fewer than 3 scans or no signal. `line` = [t0, y0, t1, y1], the limits of the peak and the baseline there: the peak detection is Rust only, the
     reference measures what it found (`signed`: the part under the baseline is taken off, as at high resolution). Without `line` the whole window is
-    measured above the line between its ends."""
+    measured, the part above the line between its ends."""
     rt, y = np.asarray(rt, float), np.asarray(y, float)
     m = np.flatnonzero((rt >= rt_expected - half_window) & (rt <= rt_expected + half_window))
     if len(m) < 3 or not np.any(y[m] > 0):
@@ -55,7 +55,7 @@ def peak_in_window(rt, y, rt_expected: float, half_window: float, line=None, sig
     if net[i] <= 0:
         return None
     w = np.diff(t)
-    area = max(0.0, float(np.sum((net[1:] + net[:-1]) / 2 * w))) if signed or line is None else _above(net, w)
+    area = float(np.sum((net[1:] + net[:-1]) / 2 * w)) if signed and line is not None else _above(net, w)
     return {"apex": float(t[i]), "area": area * 60, "height": float(net[i]), "i0": i0, "i1": i1, "limits": "window" if line is None else "peak", "line": base}
 
 
