@@ -33,6 +33,21 @@
     ],
     "seen": 1797994003
   },
+  "FLOW-APP-SMOKE": {
+    "branch": "claude/flow-app-smoke-7277",
+    "created": 1797995894,
+    "expires": 1798017494,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/smoke.rs",
+      "crates/mzlab-desktop/src/smoke_flow.rs",
+      "crates/mzlab-desktop/tests/e2e_smoke.py",
+      "docs/agenti/rust-desktop.md"
+    ],
+    "seen": 1797995894
+  },
   "FLOW-RPT-CORE": {
     "branch": "claude/flow-report-join-179798771410614",
     "created": 1797995815,
