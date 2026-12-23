@@ -23,6 +23,22 @@
     ],
     "seen": 1798044738
   },
+  "FLOW-CANVAS-DDA-SAMPLES": {
+    "branch": "claude/flow-canvas-samples-errors",
+    "created": 1798045042,
+    "expires": 1798055842,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-meta-grid.js",
+      "flow/lazy/flow-samples.js",
+      "flow/lazy/flow-ui.js",
+      "tests/flow_modello_nodo.js",
+      "tests_e2e/e2e_flow_dda_samples.py",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798045042
+  },
   "FLOW-LEVELS-ONCE": {
     "branch": "claude/flow-levels-once-1798044361",
     "checkout": "35766ecb07c2433dae1b26b76bbc351c",
