@@ -41,15 +41,20 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
     doc.arr().iter().map(one).collect()
 }
 
-/// The options of the Flow button: the preset (empty = `auto`), the libraries (`[{"name","sha256","bytes"}]`) and the edits, one `INSTANCE.NAME=VALUE` per line.
+/// The options of the Flow button: the preset (empty = `auto`), the libraries (`[{"name","sha256","bytes","kind"}]`, `kind` `suspects` for a
+/// suspect list) and the edits, one `INSTANCE.NAME=VALUE` per line.
 pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
-    let mut libs = Vec::new();
+    let (mut libs, mut suspects) = (Vec::new(), Vec::new());
     for l in json::parse(libraries.as_bytes())?.arr() {
         let s = |k: &str| l.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
         if s("name").is_empty() {
             return Err(Error::new("err.flow.auto.preset").with("preset", "libraries"));
         }
-        libs.push(Library {
+        let to = match s("kind").as_str() {
+            "suspects" => &mut suspects,
+            _ => &mut libs,
+        };
+        to.push(Library {
             name: s("name"),
             sha256: s("sha256"),
             bytes: l.get("bytes").and_then(|v| v.f64()).map(|b| b as u64),
@@ -59,6 +64,7 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
     Ok(Options {
         preset: if preset.is_empty() { "auto" } else { preset }.into(),
         libraries: libs,
+        suspects,
         sets: edits.map(String::from).collect(),
         ..Options::default()
     })

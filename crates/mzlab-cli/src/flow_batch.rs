@@ -1,4 +1,4 @@
-//! `mzlab-cli flow batch FILES [--preset P] [--lib F]... [--set I.N=V]... --out DIR`: the batch of the Flow button. It compiles the plans of `flow auto`, runs each
+//! `mzlab-cli flow batch FILES [--preset P] [--lib F]... [--suspects F]... [--set I.N=V]... --out DIR`: the batch of the Flow button. It compiles the plans of `flow auto`, runs each
 //! group in `DIR/<group>/run` with the cache of `flow run`, and answers `flowbatch/1`. A file whose job fails is left out and named, the others go on to the table
 //! (the group is `partial`); the same command again redoes only the missing work and the alignment those files change. Nothing is decided without a record: every
 //! group, file and step has a state, and the document has no times, so the same files give the same bytes whatever the number of workers. Which files go on and what the
@@ -24,7 +24,7 @@ mod own;
 
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
-usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--lib FILE]...
+usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--lib FILE]... [--suspects FILE]...
                             [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME]
                             [--fresh] [--dry-run] [--json]
 
@@ -36,8 +36,9 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --file-role F=R  the role of the file F (repeatable), it wins over its name: sample, t0, blank, dark, qc, pool, std, calibration or infusion; NAME@ID for one
                    sample of a .wiff, NAME for all of them
   --lib FILE       a spectral library for the MS2 match (repeatable)
+  --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
-  --plan G=FILE    group G runs your plan (mzflow/2) as it is, not the automatic one; its other inputs (samples.json, parent.json, libraries) are read beside it,
+  --plan G=FILE    group G runs your plan (mzflow/2) as it is, not the automatic one; its other inputs (samples.json, parent.json, libraries, suspect lists) are read beside it,
                    as `flow auto --out DIR` writes them. --set does not change it. A file of the group that the plan does not read is left out
   --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
@@ -62,6 +63,7 @@ struct Args {
     polarity: Option<i8>,
     roles: Vec<(String, String)>,
     libs: Vec<PathBuf>,
+    suspects: Vec<PathBuf>,
     opts: Options,
     plans: Vec<own::Pick>,
     out: Option<PathBuf>,
@@ -86,6 +88,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         polarity: None,
         roles: vec![],
         libs: vec![],
+        suspects: vec![],
         opts: Options {
             preset: "auto".into(),
             ..Options::default()
@@ -117,6 +120,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
             "--polarity" => a.polarity = Some(facts::polarity_word(&value("pos or neg")?)?),
             "--file-role" => a.roles.push(facts::role_word(&value("FILE=ROLE")?)?),
             "--lib" => a.libs.push(PathBuf::from(value("a file")?)),
+            "--suspects" => a.suspects.push(PathBuf::from(value("a file")?)),
             "--set" => a.opts.sets.push(value("INSTANCE.NAME=VALUE")?),
             "--plan" => a.plans.push(own::pick(&value("GROUP=FILE")?)?),
             "--out" => a.out = Some(PathBuf::from(value("a folder")?)),
@@ -334,13 +338,18 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         return o;
     }
     let mut libs = Vec::new();
-    for l in &a.libs {
-        match facts::library_of(l) {
-            Ok(x) => {
-                libs.push((x.name.clone(), l.clone()));
-                opts.libraries.push(x);
+    for (from, to) in [
+        (&a.libs, &mut opts.libraries),
+        (&a.suspects, &mut opts.suspects),
+    ] {
+        for l in from {
+            match facts::library_of(l) {
+                Ok(x) => {
+                    libs.push((x.name.clone(), l.clone()));
+                    to.push(x);
+                }
+                Err(o) => return o,
             }
-            Err(o) => return o,
         }
     }
     let names: Vec<Facts> = facts.iter().map(|(_, f)| f.clone()).collect();

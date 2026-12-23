@@ -34,6 +34,8 @@ pub struct Request {
     pub opts: Options,
     /// The library files; the name of each is the one the plan gives it.
     pub libs: Vec<PathBuf>,
+    /// The suspect lists, as the libraries.
+    pub suspects: Vec<PathBuf>,
     /// The group and the file of each plan the user made (`--plan`).
     pub plans: Vec<(String, PathBuf)>,
     pub out: PathBuf,
@@ -64,7 +66,8 @@ pub fn run(mut q: Request, host: Host) -> Result<String> {
     .map_err(|m| Error::new("err.cli.usage").with("message", m))?;
     // `run_with` reads the libraries again from their files
     q.opts.libraries.clear();
-    (a.opts, a.libs, a.plans) = (q.opts, q.libs, q.plans);
+    q.opts.suspects.clear();
+    (a.opts, a.libs, a.suspects, a.plans) = (q.opts, q.libs, q.suspects, q.plans);
     (a.json, a.host) = (true, Some(host));
     let o = super::run_with(a, q.files, q.unreadable);
     if let Some(f) = o.error.filter(|_| o.stdout.is_empty()) {

@@ -69,6 +69,8 @@ pub struct Options {
     /// `auto` or the id of a preset.
     pub preset: String,
     pub libraries: Vec<Library>,
+    /// The suspect lists (`.mzsus` or CSV) to search in the high-resolution tables.
+    pub suspects: Vec<Library>,
     /// `INSTANCE.NAME=VALUE` edits of the user (they win over every other value).
     pub sets: Vec<String>,
     /// The TP option: one molecule whose transformation products are searched in every group.
@@ -347,10 +349,10 @@ pub(super) fn lead<'a>(members: &[&'a Facts]) -> &'a Facts {
 }
 
 /// Compiles the plans of `files` (any order: the result does not depend on it).
-/// Two libraries with one file name, or a name the plan keeps for its own inputs, would overwrite each other in the folder of a plan.
-fn check_library_names(libs: &[Library]) -> Result<()> {
+/// Two libraries or suspect lists with one file name, or a name the plan keeps for its own inputs, would overwrite each other in the folder of a plan.
+fn check_library_names(opts: &Options) -> Result<()> {
     let mut names: Vec<&str> = vec!["samples.json", "parent.json"];
-    for l in libs {
+    for l in opts.libraries.iter().chain(&opts.suspects) {
         if names.contains(&l.name.as_str()) {
             return Err(Error::new("err.flow.auto.library").with("name", l.name.clone()));
         }
@@ -401,7 +403,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     if !defs.iter().any(|d| d.id == want) {
         return Err(Error::new("err.flow.auto.preset").with("preset", want));
     }
-    check_library_names(&opts.libraries)?;
+    check_library_names(opts)?;
     let mut sorted: Vec<&Facts> = files.iter().collect();
     in_order(&mut sorted);
     let (mut skipped, mut keyed) = (Vec::new(), BTreeMap::<String, Vec<&Facts>>::new());
