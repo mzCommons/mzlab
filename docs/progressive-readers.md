@@ -34,7 +34,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |
 | mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. | `open_gz.rs` |
-| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. | `open_gz.rs` |
+| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML in browser storage, then read as a plain mzXML. The gzip reader entry itself is native. | `open_gz.rs` |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. | `open_wrapped.rs` |
 | mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
 | mzdata | aperti | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
@@ -46,17 +46,17 @@ Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2,
 
 ## Reading a row
 
-- Random access before completion is possible on H, R and T. N cannot seek to another scan through the preview packet. Keep the requested scan for the finished index. H and T can return a verified linked product before completion. A missing product stays missing.
+- Random access before completion is possible on H, R and T. On N the preview packet holds one scan. Another MS¹ asked before completion opens a second reader beside the builder (`tic-nativo.js`, op `scans`). Its linked products wait for the finished index. H and T can return a verified linked product before completion. A missing product stays missing.
 - In the mzXML fixture, compare survey times and totals with the generated spectra, then request scans out of order including a repeated time and a different polarity. A second index lookup reads no bytes. Each click reads only its scan. Run `cargo test -p mzlab-lettori --no-default-features --features aperti --test open_mzxml_reads -- --nocapture` for byte counts with and without declared totals.
 - These checks measure reader calls within one open session. They do not measure a warm application restart. Paused browser and desktop delivery for each fixture, cancellation latency, peak worker memory and end-to-end cold and warm timings remain unverified by this matrix.
 
 ## Routing evidence
 
 - Browser **H** starts at `mzlab/web/rust-nativo.js` and `tic-nativo.js` on a matching member. `idx-worker.js` serves warm, first and fallback requests. `rust-worker.js` sends `natscan` to that live native job. A reader's ability to decode spectra after opening does not imply a browser preview.
-- Browser **N** uses `build_mzidx_native` in `crates/mzlab-wasm/src/natives.rs`. `first_native.rs` accepts 2 to 262,144 survey rows with finite, nondecreasing times and finite, nonnegative totals including a positive value. Thermo keeps **H**. `rust-nativo.js` skips the snapshot if a trace already exists. `counted.rs` captures the first highest MS¹ when the indexer decodes it, without a second scan read. Forced centroid conversion, more than 250,000 points, invalid data or oversized metadata can leave only the TIC.
+- Browser **N** uses `build_mzidx_native` in `crates/mzlab-wasm/src/natives.rs`. `first_native.rs` accepts 2 to 262,144 survey rows with finite, nondecreasing times and finite, nonnegative totals including a positive value. Thermo keeps **H**. `rust-nativo.js` skips the snapshot if a trace already exists. `counted.rs` captures the first highest MS¹ when the indexer decodes it, without a second scan read. Forced centroid conversion, more than 1,000,000 points, invalid data or oversized metadata can leave only the TIC.
 - Browser **T** uses `idx-aiuti.js` from `idx-worker.js` or `una-passata.js`. See also `rust-worker.js` for precomputed tables and `gz-flusso.js` for gzip routing. Without MS¹ the table retains other levels. Do not label those traces MS¹. The existing preview requires more than one time point. Check for missing declared intensities before choosing an apex. A zero placeholder cannot establish a maximum.
 - For a freshly prepared **T** table, `idx-worker.js` opens the rows with `EarlyMzml` (`crates/mzlab-wasm/src/first_mzml.rs`) and reads the first highest MS¹ and its first MS². `crates/mzlab-core/src/early_scan/mzml.rs` limits the table to 32 MiB, the byte span to 4 MiB and the scan to 250,000 points. Arrays requiring file-level parameter groups wait for the index. The other scans are asked of a worker beside the builder (op `table`, started by `tic-nativo.js` at the first question with a copy of the rows).
-- On both **N** and **T**, `lr.js` serves the cached packet for its exact apex time. On **N** this does not enable random scan access or linked products. The file's declared totals can differ from sums of indexed peaks. Compare each trace with its own source.
+- On both **N** and **T**, `lr.js` serves the cached packet for its exact apex time. On **N** any other survey scan comes from the second reader and linked products wait for the index. The file's declared totals can differ from sums of indexed peaks. Compare each trace with its own source.
 - Desktop **T** uses `crates/mzlab-desktop/src/idxbuild.rs`, whose progress keeps the rows for `natscan` (`early.rs`, `Unindexed`) until the build ends. **R** uses `idxbuild_nat.rs` and `early.rs`. Check the payload in `crates/mzlab-core/src/early_scan.rs` before enabling any new child association.
 
 ## Acceptance checks for each new early route
