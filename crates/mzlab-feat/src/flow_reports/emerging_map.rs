@@ -3,7 +3,7 @@
 //! m/z, polarity and retention time after a per-campaign shift; each track is keyed by its
 //! smallest `row_uid`, so the key does not depend on row or file order. A join is never
 //! silent: two rows that both fit stay together as alternatives and the match is `ambiguous`.
-use super::{array, bad, field, input, key, Result, Value};
+use super::{array, bad, field, key, Result, Value};
 use mzlab_core::json::{parse, write_value};
 use mzlab_core::jsonb::{num, opt, text, Obj};
 use mzlab_core::sortc;
@@ -57,10 +57,10 @@ fn median(v: &mut [f64]) -> f64 {
     }
 }
 
-/// Campaign position of each usable file (a sample that is not excluded), and the files per campaign.
-fn campaigns<'a>(inputs: &'a Value, order: &[&str]) -> Result<BTreeMap<&'a str, usize>> {
+/// Campaign position of each usable file (a sample that is not excluded): `files` is `inputs.files` of the readiness document.
+fn campaigns<'a>(req: &'a Value, order: &[&str]) -> Result<BTreeMap<&'a str, usize>> {
     let mut out = BTreeMap::new();
-    for f in array(inputs, "files")? {
+    for f in array(req, "files")? {
         let c = f.get("campaign").and_then(Value::str).unwrap_or("");
         let usable = f.get("role").and_then(Value::str) == Some("sample")
             && f.get("sample_exclusion").and_then(Value::str) == Some("");
@@ -310,8 +310,8 @@ fn track(
     Ok((t, maps))
 }
 
-/// `emerging-map/1`: the tracks and the mappings for `settings.mappings`, from one request of the report inputs
-/// plus `settings` (`campaigns` in time order; optional `mz_ppm`, `rt_min`, `blank_ratio`, `drift`, `spectra`).
+/// `emerging-map/1`: the tracks and the mappings for `settings.mappings`, from `{attrib, files, settings}`: the attrib/1 table,
+/// `inputs.files` of the readiness document of `flow report --inputs` (campaign, role, exclusion) and the settings (`campaigns` in time order; optional `mz_ppm`, `rt_min`, `blank_ratio`, `drift`, `spectra`).
 pub fn run(bytes: &[u8]) -> Result<String> {
     let req = parse(bytes)?;
     let s = field(&req, "settings")?;
@@ -323,9 +323,7 @@ pub fn run(bytes: &[u8]) -> Result<String> {
     if order.is_empty() || order.iter().collect::<BTreeSet<_>>().len() != order.len() {
         return Err(bad());
     }
-    let data = input::prepare(&req)?;
-    let inputs = parse(data.json.as_bytes())?;
-    let place = campaigns(&inputs, &order)?;
+    let place = campaigns(&req, &order)?;
     let mut table = rows(field(&req, "attrib")?, &place)?;
     let shift = shifts(&table, order.len());
     align(&mut table, &shift);

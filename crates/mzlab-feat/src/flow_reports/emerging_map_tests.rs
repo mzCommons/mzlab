@@ -1,5 +1,7 @@
 //! Tracks proposed from synthetic tables: joins, ambiguity, order independence and the report that reads them.
+use super::super::input;
 use super::*;
+use mzlab_core::json::Out;
 use mzlab_core::samples::{self, Cell, Sample, Table};
 
 /// One sample per campaign; rows are (uid, mz, adduct, [(state, apex) per campaign]).
@@ -79,8 +81,23 @@ fn table() -> Vec<(&'static str, f64, &'static str, [(&'static str, f64); 3])> {
     ]
 }
 
+/// The request of the map: the attrib table and the files of the readiness document, as a caller of the CLI builds it.
+fn map_request(rev: bool) -> String {
+    let req = parse(request(&table(), rev).as_bytes()).unwrap();
+    let ready = parse(input::prepare(&req).unwrap().json.as_bytes()).unwrap();
+    let mut o = Out::default();
+    write_value(
+        &mut o,
+        &Obj::new()
+            .put("attrib", field(&req, "attrib").unwrap().clone())
+            .put("files", field(&ready, "files").unwrap().clone())
+            .put("settings", field(&req, "settings").unwrap().clone())
+            .done(),
+    );
+    o.0
+}
 fn out(rev: bool) -> Value {
-    parse(run(request(&table(), rev).as_bytes()).unwrap().as_bytes()).unwrap()
+    parse(run(map_request(rev).as_bytes()).unwrap().as_bytes()).unwrap()
 }
 fn track_of<'a>(v: &'a Value, row: &str) -> &'a Value {
     array(v, "tracks")

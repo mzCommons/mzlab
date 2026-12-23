@@ -114,20 +114,6 @@ fn full_and_partial_match_cli() {
 
 // The tracks of the emerging-signals report: the same bytes from the library, the CLI and the desktop route.
 fn history() -> Vec<u8> {
-    use mzlab_core::samples::{table_to_json, Cell, Sample, Table};
-    let mut first = Sample::new("run-1", "", 1);
-    first.sample_id = "p".into();
-    first.kind = "sample".into();
-    first.set_extra("camp", Cell::Text("a".into()));
-    let mut second = Sample::new("run-10", "", 2);
-    second.sample_id = "background".into();
-    second.kind = "sample".into();
-    second.set_extra("camp", Cell::Text("b".into()));
-    let table = table_to_json(&Table {
-        samples: vec![first, second],
-        columns: vec![],
-    });
-    let samples: serde_json::Value = serde_json::from_str(&table).unwrap();
     let cell = |state: &str| {
         if state == "absent" {
             json!(null)
@@ -145,8 +131,10 @@ fn history() -> Vec<u8> {
     );
     let measure = |r: &serde_json::Value| json!({"id":r["id"],"cells":r["cells"]});
     serde_json::to_vec(&json!({
-        "schema":"flow-report-input/1","provenance":{"schema":"prov/1","plan_sha256":"synthetic"},
-        "columns":{"campaign":"camp"},"samples":samples,"settings":{"campaigns":["a","b"]},
+        "files":[
+            {"file_uid":"2e730cdb1b58629f74ae","campaign":"a","role":"sample","sample_exclusion":""},
+            {"file_uid":"977593d903f5cef7db13","campaign":"b","role":"sample","sample_exclusion":""}],
+        "settings":{"campaigns":["a","b"]},
         "attrib":{"schema":"attrib/1","files":[
             {"file":"run-1","file_uid":"2e730cdb1b58629f74ae"},
             {"file":"run-10","file_uid":"977593d903f5cef7db13"}],

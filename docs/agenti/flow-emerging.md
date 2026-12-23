@@ -4,8 +4,8 @@
 
 ## Entry points
 
-- `mzlab-cli flow report --inputs request.json --map [--out tracks.json]`. The request is the report request plus `settings`.
-- Desktop route `flow/reports` with `{"op":"map"}` and the request as body. Site: `flow_report_map(request)` in the `mzlab_feat_wasm` module.
+- `mzlab-cli flow report --inputs request.json --map [--out tracks.json]`. The request is `{attrib, files, settings}`: the attrib/1 table, `inputs.files` of the readiness document that `flow report --inputs` gives for the same table (campaign, role, exclusion) and the settings.
+- Desktop route `flow/reports` with `{"op":"map"}` and the request as body. Site: `flow_report_map(request)` in the `.wasm` `flowemerging`, loaded when the report is opened. It is a module of its own because `flowreports` is near its cap; the engine is about 14 KB, the rest is the JSON reader every module carries.
 
 ## Request and answer
 
