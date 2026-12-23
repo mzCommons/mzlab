@@ -1,8 +1,9 @@
 //! Puts the arrays back in the XML: each placeholder (`MS:1002841` = `data:N`, `peaks:N`, `chrom:N`, `uv:N`) of the spectrum or chromatogram that the mzML reader asks for
-//! becomes its `<binaryDataArray>` elements, read from the signal files (plain base64, the precision the file has).
+//! becomes its `<binaryDataArray>` elements, read from the signal files (plain base64, the precision the file has), then its auxiliary arrays (`aux:N`, `aux-chrom:N`: these alone).
 use base64::Engine;
 use mzlab_core::error::Result;
 
+use super::auxiliary::Aux;
 use super::head::esc;
 use super::names;
 use super::signal::{Series, Signal};
@@ -15,6 +16,8 @@ pub struct Fill {
     pub chrom: Option<Signal>,
     pub uv: Option<Signal>,
     pub models: Vec<Vec<f64>>,
+    /// The auxiliary arrays of the spectra and of the chromatograms.
+    pub aux: (Aux, Aux),
     /// The members missing or damaged, and the cause.
     pub damaged: (usize, &'static str),
 }
@@ -50,7 +53,7 @@ impl Externals for Fill {
             at = end;
         }
         out.push_str(&s[at..]);
-        // the length that the metadata gives can differ from the arrays (a mobility frame is read as one spectrum): the arrays are the truth
+        // the length that the metadata gives can differ from the arrays: the arrays are the truth
         if let (Some(n), Some(a)) = (length, out.find("defaultArrayLength=\"")) {
             let (from, to) = (
                 a + 20,
@@ -85,14 +88,44 @@ impl Fill {
             "uv" => self.uv.as_mut(),
             _ => self.chrom.as_mut(),
         };
-        let series = sig
-            .ok_or_else(|| bad(format!("a {kind} array but no {kind} file")))?
-            .read(k, &model)?;
-        Ok((
-            series.iter().map(block).collect(),
-            series.first().map_or(0, |s| s.values.len()),
-        ))
+        let mut series = match sig {
+            _ if kind.starts_with("aux") => Vec::new(),
+            Some(s) => s.read(k, &model)?,
+            None => return Err(bad(format!("a {kind} array but no {kind} file"))),
+        };
+        let n = series.first().map_or(0, |s| s.values.len());
+        let trace = kind.ends_with("chrom");
+        let (row, aux) = match kind {
+            "uv" => (usize::MAX, &self.aux.0),
+            _ if trace => (k as usize, &self.aux.1),
+            _ => (k as usize, &self.aux.0),
+        };
+        let (more, alone) = aux.xml(row, (n > 0).then_some(n), trace);
+        if n == 0 && !more.is_empty() {
+            series.clear();
+        }
+        let text: String = series.iter().map(block).collect();
+        Ok((text + &more, alone.unwrap_or(0)))
     }
+}
+
+/// `<cvParam>` of an array; without a unit when `unit` is empty.
+pub fn term_xml(term: &str, name: &str, value: &str, unit: &str) -> String {
+    let unit = match unit {
+        "" => String::new(),
+        u => format!(
+            " unitCvRef=\"{}\" unitAccession=\"{}\" unitName=\"{}\"",
+            esc(names::cv_ref(u)),
+            esc(u),
+            esc(names::name(u))
+        ),
+    };
+    format!(
+        "<cvParam cvRef=\"MS\" accession=\"{}\" name=\"{}\" value=\"{}\"{unit}/>",
+        esc(term),
+        esc(name),
+        esc(value)
+    )
 }
 
 fn block(s: &Series) -> String {
@@ -124,23 +157,16 @@ fn block(s: &Series) -> String {
         ),
     };
     let text = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    let unit = s
-        .unit
-        .as_deref()
-        .filter(|u| !u.is_empty())
-        .map_or(String::new(), |u| {
-            format!(
-                " unitCvRef=\"{}\" unitAccession=\"{}\" unitName=\"{}\"",
-                esc(names::cv_ref(u)),
-                esc(u),
-                esc(names::name(u))
-            )
-        });
     format!(
-        "<binaryDataArray encodedLength=\"{}\"><cvParam cvRef=\"MS\" accession=\"{term}\" name=\"{}\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"{}\" name=\"{}\" value=\"\"{unit}/><binary>{text}</binary></binaryDataArray>",
+        "<binaryDataArray encodedLength=\"{}\">{}{}{}<binary>{text}</binary></binaryDataArray>",
         text.len(),
-        names::name(term),
-        esc(&s.array_type),
-        esc(names::name(&s.array_type)),
+        term_xml(term, names::name(term), "", ""),
+        term_xml("MS:1000576", "no compression", "", ""),
+        term_xml(
+            &s.array_type,
+            names::name(&s.array_type),
+            "",
+            s.unit.as_deref().unwrap_or("")
+        ),
     )
 }

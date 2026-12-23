@@ -286,7 +286,16 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The rows of `ask` on this sample (its polarity `pol`): bins by net intensity, highest first, at most `top` of them.
+    /// In a run that takes turns the scans are the full ones, unless the ask names a channel or the window has SIM scans alone.
     pub fn raw_scan(&mut self, ask: &Ask) -> Result<ScanOut> {
+        if ask.channel.is_some() {
+            return self.raw_scan_of(ask);
+        }
+        let keep = self.type_in(ask.level, ask.rt)?;
+        self.in_type(ask.level, keep, |r| r.raw_scan_of(ask))
+    }
+
+    fn raw_scan_of(&mut self, ask: &Ask) -> Result<ScanOut> {
         let off = ask
             .offset
             .as_ref()

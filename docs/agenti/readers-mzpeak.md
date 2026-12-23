@@ -28,16 +28,21 @@ Feature `mzpeak` of `crates/mzlab-lettori` (`src/mzpeak/`); the site has it in t
 - Optical (UV) spectra (`wavelength_spectra_metadata`, `wavelength_spectra_data`, `mzpeak/optical.rs`): each becomes an `MS:1000804` spectrum after the scans, never a scan.
 - The matrix of the optical spectra comes from `open/mzml_uv.rs`, which serves every file of the numpress reader (numpress and zstd mzML, mzMLb, mzPeak): `scantable` keeps where those spectra are (`Table::optical`), and one spectrum at a time is read by the scan parser with its wavelengths in the place of the m/z.
 - The map, the UV spectrum and the wavelength trace then come from `Reader::dad_data` (`dad.md`), and the mzML has the spectra with `conv.dad=true` (always in the page). A spectrum on another wavelength grid than the first is left out. In the `.wasm` the writer of UV spectra is the core feature `uv-out`.
+- Ion mobility: a mobility array of a frame stays in the mzML text, and `open/mzml_frame.rs` makes `SpectrumExtra::frame` of it (points by m/z, equal m/z in the order of the file, kind of the array kept). The spectrum shown adds the points of equal m/z, as for a timsTOF. `ion_mobility_value` and `ion_mobility_type` of a scan or a selected ion become a cvParam. The numpress, gz and mzMLb readers share this code (feature `mobility`).
+- Auxiliary arrays (`auxiliary.rs`): the arrays in the row of a spectrum or chromatogram. Uncompressed, zlib, numpress and zstd bytes are read. Charge and signal-to-noise arrays keep their term, any other becomes a named array (MS:1000786) with its name. They take the place of the columns when the signal file has no points for the row.
+- An auxiliary array that cannot stand beside the points (another length, not numbers, an unknown compression, a second array of one kind, any array of an optical spectrum) is named in the `mzPeak note`, with the reason.
+- The entries of a Parquet list are `item` (Arrow, the specification) or `element` (pyarrow today): `Table::load` takes both.
 - Profile or centroid per spectrum comes from `spectrum_representation`; the mzML written keeps it.
 
 ## Limits
-- Ion mobility arrays are not carried: the points of a frame are put in m/z order and points of equal m/z are merged (intensities added), so a frame reads as one spectrum.
-- Auxiliary arrays and the `checksum` of the index are not read.
+- An extra array of a frame that has equal m/z is left out of the mzML: it has one value per m/z, not per point.
+- The mobility of a selected ion is written only through its scan; when the two differ it is a userParam.
+- The `checksum` of the index is not read.
 - The intensity unit written with a UV spectrum is mAU, as for the other formats: the unit of the file is not compared with it.
 - Unknown CURIEs are named from a small local table (`names.rs`), not from the CV of the engine.
 
 ## Tests
-- `crates/mzlab-lettori/tests/mzpeak_read.rs` on the pyarrow archives of `tests/data/mzpeak` (`python3 tests/mzpeak_fixtures.py` writes them again; values by formula): point layout with null marking, chunk layout, grid encoding, an unpacked folder, a version this reader was not written for, damaged and cut copies, a missing table, a changed byte in each member.
-- The official examples (HUPO-PSI/mzPeak, commit 638597a) have no licence file, so they are in the private data repository (`dati/formati/aperti/mzPeak_ufficiali_psi`), where the tests find them (`MZLAB_DATI`; `MZPEAK_EXAMPLES=<folder>` wins). `small.mzpeak` and `small.chunked.mzpeak` are compared scan by scan with `small.mzML` (level, retention time, polarity, id, precursor, non-zero points, the TIC), `diaPASEF.grid.mzpeak` with its plain twin `diaPASEF.ref.mzpeak` (m/z within 1e-9, equal intensities; no mzML of that run exists); the other examples open.
+- `crates/mzlab-lettori/tests/mzpeak_read.rs` on the pyarrow archives of `tests/data/mzpeak` (`python3 tests/mzpeak_fixtures.py` writes them again; values by formula): point layout with null marking, chunk layout, grid encoding, an unpacked folder, a version this reader was not written for, damaged and cut copies, a missing table, a changed byte in each member, a drift time for each point (`synth_mobility`), auxiliary arrays (`synth_aux`; no official example has one).
+- The official examples (HUPO-PSI/mzPeak, commit 638597a) have no licence file, so they are in the private data repository (`dati/formati/aperti/mzPeak_ufficiali_psi`), where the tests find them (`MZLAB_DATI`; `MZPEAK_EXAMPLES=<folder>` wins). `small.mzpeak` and `small.chunked.mzpeak` are compared scan by scan with `small.mzML` (level, retention time, polarity, id, precursor, non-zero points, the TIC), `diaPASEF.grid.mzpeak` with its plain twin `diaPASEF.ref.mzpeak` (m/z within 1e-9, equal intensities and mobilities; no mzML of that run exists); the other examples open.
 - UV: `crates/mzlab-lettori/tests/uv_spectra.rs` (`synth_uv.mzpeak`, a numpress and a zstd mzML, the official example with UV when it is there).
 - Parity: `tests/test_lettori_parita.py`, `tests/test_lettori_parita_damaged.py` (module in Node = CLI, byte for byte).
