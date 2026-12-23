@@ -123,6 +123,7 @@
   },
   "MSE-FRAG-XIC": {
     "branch": "claude/mse-frag-xic",
+    "checkout": "c6a85dbd4f37490b965546076dfa9244",
     "created": 1798008986,
     "expires": 1798023386,
     "lease": 14400,
