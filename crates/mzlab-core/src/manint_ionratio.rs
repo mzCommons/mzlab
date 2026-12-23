@@ -1,8 +1,8 @@
 //! The `ionratio` columns of `manint::table_text`: for each qualifier window, its area over the area of the quantifier window of the same file and
 //! precursor, the median of that ratio in the standards, the historic band of Commission Decision 2002/657/EC (not the +-40 % of Regulation (EU) 2021/808) and the verdict. The quantifier of a
-//! precursor is the channel named `quant...`, else the one with the lowest Q3. A pass over the whole table, since the reference needs the standards.
+//! precursor is the channel named `quant...`, else the one with the lowest Q3, among the channels of the same compound (`compound.rs`). A pass over the whole table, since the reference needs the standards.
 
-use super::{Channel, Row, Sample};
+use super::{key_of, Channel, Row, Sample};
 use crate::json::round;
 
 /// The header cells of the group.
@@ -69,16 +69,22 @@ fn median(v: &mut [f64]) -> Option<f64> {
     })
 }
 
-/// The channel (index in `keys`) that is the quantifier of each precursor group: `quant...` by name, else the lowest Q3. Channels the page supplied itself
-/// (`key.0` = `i64::MIN`) have no precursor and no group.
-fn quantifiers(keys: &[Channel]) -> Vec<Option<usize>> {
-    let group = |c: usize| keys[c].0 .0;
+/// Whether two channels are transitions of one compound: the same Q1 (0.01), names that do not say two compounds and no opposite polarity.
+fn together(keys: &[Channel], pol: &[i8], a: usize, b: usize) -> bool {
+    keys[a].0 .0 == keys[b].0 .0
+        && pol[a] * pol[b] >= 0
+        && super::same_compound(&keys[a].2, &keys[b].2)
+}
+
+/// The channel (index in `keys`) that is the quantifier of each channel: `quant...` by name, else the lowest Q3, among the channels `together` with it.
+/// Channels the page supplied itself (`key.0` = `i64::MIN`) have no precursor and no quantifier.
+fn quantifiers(keys: &[Channel], pol: &[i8]) -> Vec<Option<usize>> {
     (0..keys.len())
         .map(|c| {
-            if group(c) == i64::MIN {
+            if keys[c].0 .0 == i64::MIN {
                 return None;
             }
-            let mine = (0..keys.len()).filter(|&o| group(o) == group(c));
+            let mine = (0..keys.len()).filter(|&o| together(keys, pol, o, c));
             let named = mine
                 .clone()
                 .find(|&o| keys[o].2.trim().to_lowercase().starts_with("quant"));
@@ -89,16 +95,31 @@ fn quantifiers(keys: &[Channel]) -> Vec<Option<usize>> {
 
 /// Fills `ion` of every row. `rows` are the measured windows by channel (`.0` is the index in `keys`).
 pub(super) fn fill(rows: &mut [(usize, Row)], samples: &[Sample], keys: &[Channel]) {
-    let quant = quantifiers(keys);
+    let pol: Vec<i8> = (keys.iter())
+        .map(|k| {
+            (samples.iter().flat_map(|s| &s.1))
+                .find(|t| key_of(t) == k.0)
+                .map_or(0, |t| t.pol)
+        })
+        .collect();
+    let quant = quantifiers(keys, &pol);
+    // two channels of one pair of masses (the same transition in two time windows) are the same ion
+    let same_ions =
+        |a: usize, b: usize| (keys[a].0 .0, keys[a].0 .1) == (keys[b].0 .0, keys[b].0 .1);
     // the ratio of each qualifier row to the nearest quantifier peak of its own file
     let mut ratio: Vec<Option<f64>> = vec![None; rows.len()];
     for (i, (ch, r)) in rows.iter().enumerate() {
-        let Some(q) = quant[*ch].filter(|&q| q != *ch) else {
+        let Some(q) = quant[*ch].filter(|&q| !same_ions(q, *ch)) else {
             continue;
         };
         let best = rows
             .iter()
-            .filter(|(c, o)| *c == q && o.file == r.file && o.area > 0.0)
+            .filter(|(c, o)| {
+                same_ions(*c, q)
+                    && together(keys, &pol, *c, *ch)
+                    && o.file == r.file
+                    && o.area > 0.0
+            })
             .map(|(_, o)| o)
             .filter(|o| (o.apex - r.apex).abs() <= APEX_TOL)
             .min_by(|a, b| (a.apex - r.apex).abs().total_cmp(&(b.apex - r.apex).abs()));

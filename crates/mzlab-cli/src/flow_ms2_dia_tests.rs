@@ -253,3 +253,67 @@ fn a_file_with_no_ms2_spectrum_is_said_in_the_run() {
     assert!(prov.contains("warn.flow.ms2.none"), "{prov}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The whole `dia` preset with a library: the row of a precursor gets the spectrum of its own fragments, the library entry with them and a level.
+#[test]
+fn the_dia_preset_names_the_rows_from_the_library() {
+    use mzlab_core::flow::auto::{compile, Facts, Library, Options};
+    let dir = fixture("ms2dia_preset");
+    let mzml = dia_mzml();
+    std::fs::write(dir.join("dia.mzML"), &mzml).unwrap();
+    let library = "Name: Invented\nPrecursorMZ: 250.0\nPrecursor_type: [M+H]+\nIon_mode: Positive\nNum Peaks: 3\n100.0555 333\n150.0666 667\n200.0777 1000\n\n";
+    std::fs::write(dir.join("lib.msp"), library).unwrap();
+    let sha = |b: &[u8]| mzlab_core::budget::sha256_hex(b);
+    let facts = Facts {
+        sha256: sha(&mzml),
+        bytes: Some(mzml.len() as u64),
+        name: "dia.mzML".into(),
+        kind: "mzml".into(),
+        acquisition: "dia".into(),
+        resolution: "hr".into(),
+        polarity: vec![1],
+        lc: "inst".into(),
+        windows_ok: true,
+        samples: 1,
+        sample: String::new(),
+        functions: String::new(),
+    };
+    let opts = Options {
+        preset: "auto".into(),
+        libraries: vec![Library {
+            name: "lib.msp".into(),
+            sha256: sha(library.as_bytes()),
+            bytes: Some(library.len() as u64),
+        }],
+        // the file has three peaks and no noise to measure
+        sets: vec!["det.floor=1000".into(), "det.min_height=10000".into()],
+        ..Options::default()
+    };
+    let auto = compile(&[facts], &opts, &crate::flow::steps()).unwrap();
+    let g = &auto.groups[0];
+    assert_eq!((g.preset.as_str(), g.problems.len()), ("dia", 0));
+    std::fs::write(dir.join("samples.json"), &g.samples_json).unwrap();
+    let plan = mzlab_core::flow::plan_json(&g.plan);
+    let work = dir.join("work");
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &dir, &work, 1, None).unwrap();
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    let text = |n: &str| std::fs::read_to_string(work.join(n)).unwrap();
+    let row = text("csv.csv")
+        .lines()
+        .find(|l| l.contains(",250.0") || l.contains(",250,"))
+        .map(|l| l.split(',').next().unwrap().to_string())
+        .unwrap_or_else(|| panic!("{}", text("csv.csv")));
+    assert_eq!(
+        peaks_of(&text("ms2.mgf"), &format!("dia.{row}.pseudo")),
+        ["100.05550", "150.06660", "200.07770"]
+    );
+    let level = text("lvl.json");
+    assert!(
+        level.contains(&format!("\"id\":\"{row}\"")) && level.contains("Invented"),
+        "{level}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

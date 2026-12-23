@@ -2,14 +2,15 @@
 "use strict";
 // SIM files in the interface (engine side: data-channels.md). A SIM file opens as an MRM-kind file whose transitions have a Q1 and no Q3; this module tells the two apart
 // (f.sim = number of ions, 0 for MRM), colours overlaid traces by sample and builds the entries of the ion menu of the chromatogram. Only glue: every number comes from the engine.
-// Classic helpers used by name: E, J, I18N, PAL, fwidth, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
+// Classic helpers used by name: trKey, E, J, I18N, PAL, fwidth, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
 (() => {
   /** @typedef {{ key: string, name: string, sim: boolean }} Ione */
   /** transitions of a file, read once, by the file object itself (never by its position k: moving a file in the list renumbers k) @type {WeakMap<object, Ione[]>} */
   const LIST = new WeakMap();
   /** a file of an experiment made of transitions (no spectra), the engine's «empty» kind (no experiment) and a panel of transitions: read from ESP, never by name */
   const isTr = (/** @type {any} */ f) => ESP.voce(f.kind)?.spettri === false, isNone = (/** @type {any} */ f) => !ESP.voce(f.kind), panelTr = (/** @type {any} */ p) => ESP.mrm(p), tabTr = (/** @type {any} */ p) => ESP.voce(p.tab)?.spettri === false;
-  const trKey = (/** @type {{q1?: any, q3?: any, idx?: number}} */ t) => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}`;
+  /** the transitions of one file as api/mrm lists them, each with its place (idx) and, from the second one of a pair of masses on, its number (dup) */
+  const numbered = (/** @type {any[]} */ list) => { const n = new Map(); return list.map((t, idx) => { const k = `${t.q1}>${t.q3}`, c = (n.get(k) || 0) + 1; n.set(k, c); return t.q3 != null && c > 1 ? { ...t, idx, dup: c } : { ...t, idx }; }); };
   /** the key of a SIM channel from its id: the Q1 m/z, or «i<N>» (its place in the experiment) when the reader gave no Q1 @param {string} id */
   const chKey = id => { const q = /Q1=([\d.]+)/.exec(id), t = /transition=(\d+)/.exec(id); return q ? String(+q[1]) : t ? `i${t[1]}` : ""; };
   /** what a key is called to the user: the m/z, or «ione N» for a channel without Q1 @param {string} key */
@@ -232,5 +233,5 @@
   AZIONI.register({ id: "mrm.estrai", group: "xic", views: ["chrom", "mrm"], visible: (/** @type {any} */ c) => c.p.kind !== "pda" && ions(c.p).length > 0,
     name: (/** @type {any} */ c) => I18N.t(ions(c.p).every(x => x.sim) ? "canali.sim.extract" : "canali.tr.extract"), submenu: (/** @type {any} */ c) => rows(c) });
 
-  window.SIMUI = { WIDTHS, chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
+  window.SIMUI = { WIDTHS, chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey: (/** @type {any} */ t) => trKey(t), numbered, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
 })();

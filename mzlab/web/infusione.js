@@ -63,7 +63,7 @@ const INF = (() => {
   }
   /** Starting layout of the infusion tab: the TIC of the richest node and its spectrum. */
   async function layout(/** @type {any} */ c, /** @type {any} */ sp, /** @type {any} */ f) {
-    try { const j = await tree(f.k), n = richest(j); if (n) await pick(c, n.id); } catch (e) { console.info("INF layout", e); }
+    try { const j = await tree(f.k), n = richest(j); if (n) { await pick(c, n.id); if (window.BANCO) BANCO.renderInfo(); } } catch (e) { console.info("INF layout", e); }
   }
   function reset() {
     for (const k of [...CACHE.keys()]) if (!k.startsWith("msn|")) CACHE.delete(k);       // the trees are kept: they do not change with the cells if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); }

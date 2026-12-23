@@ -1,15 +1,42 @@
-//! A scan event, in every layout the reader knows. Version 64: a preamble of 128 bytes and a body as long as what it holds. Version 66: a preamble
-//! of 136 bytes and one of four bodies, chosen per table: fixed (152 bytes, 288 in all), tribrid (96 bytes for a survey scan, 208 for a dependent
-//! one), counted (96 bytes and 56 more per reaction, for MSn chains) or described (as long as what it holds, with voltages and a name).
+//! A scan event. Every version writes the same self-describing record: a preamble of on/off codes, the counted reactions, the counted scan windows, the
+//! counted calibration, the counted source voltages, a count of source ranges and (version 66) the event's name. The sizes the reader knows are what
+//! that record weighs on each family: 288 bytes on a Q Exactive or an Exploris (one reaction, 5 coefficients, 2 voltages), 232 and 56 more a reaction
+//! on a tribrid (7 coefficients, no voltage), 344 for two reactions. Checked on public files of versions 57 to 66
+//! (`tools/raw_layout_check.py`).
 use crate::bytes::{put_f64, put_u32};
 
-const PREAMBLE: usize = 136;
 /// Bytes of the preamble of a version 64 scan event.
 pub const PREAMBLE_V64: usize = 128;
-/// Bytes of a version 66 scan event of the fixed layout.
+/// Bytes of a version 66 scan event of an Exploris with one window.
 pub const EVENT_LEN: usize = 288;
-/// Bytes a reaction takes in a counted or described version 66 event: its 32-byte record and 24 zero bytes.
-const SLOT: usize = 56;
+/// Coefficients of the calibration of a hybrid with an ion trap; an Exploris stores 5.
+const HYBRID_COEFFICIENTS: usize = 7;
+
+/// Bytes of a preamble.
+fn preamble_len(version: u32) -> usize {
+    match version {
+        0..=60 => 80,
+        61..=62 => 120,
+        63..=65 => PREAMBLE_V64,
+        _ => 136,
+    }
+}
+
+/// Which instruments a preamble imitates: the codes of an option the instrument does not have differ.
+#[derive(Clone, Copy, PartialEq)]
+enum Family {
+    /// Q Exactive, Exploris, Astral.
+    Beam,
+    /// Ion traps and hybrids with one.
+    Trap,
+    /// Triple quadrupoles.
+    Quad,
+}
+
+/// The codes of an option: on, off, not said.
+const ON: u8 = 0;
+const OFF: u8 = 1;
+const ANY: u8 = 2;
 
 /// One step of the precursor chain of a dependent scan.
 #[derive(Clone, Copy, Debug)]
@@ -18,7 +45,7 @@ pub struct Precursor {
     pub width: f64,
     pub energy: f64,
     /// The activation word of the reaction: bit 0 says the energy is set, the rest is the activation type (1 = CID, 11 = HCD); 0 leaves the
-    /// activation to the preamble.
+    /// activation to the preamble. A triple quadrupole writes 12: its filter strings have no energy.
     pub flag: u32,
 }
 
@@ -29,6 +56,8 @@ pub struct Event {
     pub profile: bool,
     pub level: u8,
     pub dependent: bool,
+    /// Byte 7 (0 = full, 2 = SIM, 3 = SRM).
+    pub scan_type: u8,
     /// Byte 11 (3 = ESI).
     pub ionization: u8,
     /// Byte 24 (4 = CID or HCD).
@@ -39,9 +68,11 @@ pub struct Event {
     pub precursors: Vec<Precursor>,
     pub low: f64,
     pub high: f64,
+    /// The scan windows after the first (SIM of several ranges, the products of an SRM event).
+    pub more_windows: Vec<(f64, f64)>,
     /// The mass calibration (Orbitrap: 5 coefficients, m/z = B / f² with B the fourth).
     pub coefficients: Vec<f64>,
-    /// The source voltages (source fragmentation, then FAIMS compensation); not written by the fixed version 66 layout.
+    /// The source voltages (source fragmentation, then FAIMS compensation).
     pub voltages: Vec<f64>,
     /// Source fragmentation (byte 8), turbo scan rate (byte 9) and FAIMS compensation (byte 122) on: a real event writes 0 for on, 1 for off.
     pub source_fragmentation: bool,
@@ -57,12 +88,14 @@ impl Event {
             profile,
             level: 1,
             dependent: false,
+            scan_type: 0,
             ionization: 3,
             activation: 0,
             analyzer: 4,
             precursors: Vec::new(),
             low,
             high,
+            more_windows: Vec::new(),
             coefficients: vec![0.0, 0.0, 0.0, b, 0.0],
             voltages: Vec::new(),
             source_fragmentation: false,
@@ -108,141 +141,173 @@ impl Event {
         }
     }
 
-    /// The preamble bytes the reader reads, in a preamble of `len` bytes.
-    fn preamble(&self, len: usize) -> Vec<u8> {
-        let mut p = vec![0u8; len];
+    /// An SRM event of a triple quadrupole: precursor `q1` (width 0.7) at `energy`, one window per product.
+    pub fn srm(q1: f64, energy: f64, products: &[(f64, f64)]) -> Self {
+        let &(low, high) = products.first().expect("one product at least");
+        Self {
+            level: 2,
+            scan_type: 3,
+            activation: 4,
+            analyzer: 6,
+            precursors: vec![Precursor {
+                mz: q1,
+                width: 0.7,
+                energy,
+                flag: 12,
+            }],
+            more_windows: products[1..].to_vec(),
+            coefficients: Vec::new(),
+            ..Self::ftms_full(false, low, high, 0.0)
+        }
+    }
+
+    fn preamble(&self, version: u32, family: Family) -> Vec<u8> {
+        let on = |x: bool, off: u8| if x { ON } else { off };
+        let (absent, isolation) = match family {
+            Family::Trap => (OFF, 0),
+            _ => (ANY, ANY),
+        };
+        let mut p = vec![0u8; 136];
+        // valid, corona, detector
+        (p[0], p[2], p[3]) = (1, ANY, 1);
         p[4] = u8::from(self.positive);
         p[5] = u8::from(self.profile);
         p[6] = self.level;
-        p[8] = u8::from(!self.source_fragmentation);
-        p[9] = u8::from(!self.turbo);
+        p[7] = self.scan_type;
+        p[8] = on(self.source_fragmentation, OFF);
+        p[9] = on(self.turbo, if family == Family::Trap { OFF } else { ANY });
         p[10] = u8::from(self.dependent);
         p[11] = self.ionization;
         p[24] = self.activation;
+        p[28..32].fill(255);
+        p[32] = isolation;
+        p[36] = ANY;
         p[40] = self.analyzer;
-        p[122] = u8::from(!self.compensation);
-        p
-    }
-
-    /// The 32-byte record of a reaction, then `pad` zero bytes.
-    fn reaction(p: &Precursor, pad: usize) -> Vec<u8> {
-        let mut b = Vec::with_capacity(32 + pad);
-        for x in [p.mz, p.width, p.energy] {
-            put_f64(&mut b, x);
-        }
-        put_u32(&mut b, p.flag);
-        put_u32(&mut b, 0);
-        b.resize(32 + pad, 0);
-        b
-    }
-
-    /// The scan window, the counted calibration and the counted voltages, as every layout but the fixed one ends.
-    fn window_and_lists(&self) -> Vec<u8> {
-        let mut b = Vec::new();
-        put_f64(&mut b, self.low);
-        put_f64(&mut b, self.high);
-        put_u32(&mut b, self.coefficients.len() as u32);
-        for x in &self.coefficients {
-            put_f64(&mut b, *x);
-        }
-        put_u32(&mut b, self.voltages.len() as u32);
-        for x in &self.voltages {
-            put_f64(&mut b, *x);
-        }
-        b
-    }
-
-    /// The version 64 bytes: preamble, precursors, one mass range, the calibration, the voltages, a closing word.
-    pub fn v64(&self) -> Vec<u8> {
-        let mut b = self.preamble(PREAMBLE_V64);
-        put_u32(&mut b, self.precursors.len() as u32);
-        for p in &self.precursors {
-            b.extend(Self::reaction(p, 0));
-        }
-        put_u32(&mut b, 1);
-        b.extend(self.window_and_lists());
-        put_u32(&mut b, 0);
-        b
-    }
-
-    /// The 288 bytes of the fixed version 66 layout (at most one precursor, no voltages).
-    pub fn v66(&self) -> Vec<u8> {
-        assert!(
-            self.precursors.len() <= 1,
-            "the fixed layout holds one reaction"
-        );
-        let mut p = self.preamble(EVENT_LEN);
-        let body = &mut p[PREAMBLE..];
-        if let Some(pr) = self.precursors.first() {
-            body[4..8].copy_from_slice(&1u32.to_le_bytes());
-            body[8..40].copy_from_slice(&Self::reaction(pr, 0));
-        }
-        body[64..72].copy_from_slice(&self.low.to_le_bytes());
-        body[72..80].copy_from_slice(&self.high.to_le_bytes());
-        let mut c = Vec::new();
-        put_u32(&mut c, self.coefficients.len() as u32);
-        for x in &self.coefficients {
-            c.extend(x.to_le_bytes());
-        }
-        assert!(80 + c.len() <= body.len(), "too many coefficients");
-        body[80..80 + c.len()].copy_from_slice(&c);
-        p
-    }
-
-    /// A tribrid version 66 event: 232 bytes for a survey scan (window at body byte 8), 344 for a dependent one (reaction count at 0, 32-byte
-    /// records from 4, window at 120). An independent MSn scan has a layout of its own that is not written.
-    pub fn v66_tribrid(&self) -> Vec<u8> {
-        let survey = self.level <= 1 && !self.dependent;
-        assert!(survey || self.dependent, "independent MSn not written");
-        let (len, window) = if survey { (96, 8) } else { (208, 120) };
-        let mut body = vec![0u8; window];
-        if !survey {
-            assert!(
-                4 + 32 * self.precursors.len() <= window,
-                "too many reactions"
-            );
-            body[0..4].copy_from_slice(&(self.precursors.len() as u32).to_le_bytes());
-            for (i, p) in self.precursors.iter().enumerate() {
-                body[4 + 32 * i..36 + 32 * i].copy_from_slice(&Self::reaction(p, 0));
+        p[41..44].fill(ANY);
+        p[44..46].fill(absent);
+        p[46] = OFF;
+        p[56] = OFF;
+        p[72..74].fill(ANY);
+        p[88] = ANY;
+        p[104] = ANY;
+        if family == Family::Beam {
+            // a beam instrument also writes the collision energy here
+            p[104] = OFF;
+            if let Some(r) = self.precursors.last() {
+                p[104] = ON;
+                p[112..120].copy_from_slice(&r.energy.to_le_bytes());
             }
         }
-        body.extend(self.window_and_lists());
-        assert!(body.len() <= len, "too many coefficients and voltages");
-        body.resize(len, 0);
-        let mut b = self.preamble(PREAMBLE);
-        b.extend(body);
+        p[120] = isolation;
+        p[121] = ANY;
+        p[122] = on(self.compensation, absent);
+        // how many values the voltage has: one, or not said
+        p[123] = if self.compensation { 1 } else { 4 };
+        if version >= 66 {
+            p[124..131].fill(ANY);
+            if family == Family::Trap {
+                (p[124], p[128], p[129]) = (0, 0, 0);
+            }
+        }
+        p.truncate(preamble_len(version));
+        p
+    }
+
+    /// The bytes of the event. A beam instrument writes a reaction on a survey scan too: the middle and the width of its window.
+    fn record(&self, version: u32, family: Family, name: &str) -> Vec<u8> {
+        let mut b = self.preamble(version, family);
+        let survey = (family == Family::Beam && self.precursors.is_empty()).then(|| Precursor {
+            mz: (self.low + self.high) / 2.0,
+            width: self.high - self.low,
+            energy: 0.0,
+            flag: 11,
+        });
+        put_u32(
+            &mut b,
+            self.precursors.len() as u32 + u32::from(survey.is_some()),
+        );
+        for p in self.precursors.iter().chain(survey.as_ref()) {
+            for x in [p.mz, p.width, p.energy] {
+                put_f64(&mut b, x);
+            }
+            put_u32(&mut b, p.flag);
+            put_u32(&mut b, u32::from(survey.is_some()));
+            if version >= 66 {
+                // the isolated range when the word before says so, then the isolation offset
+                let range = if survey.is_some() {
+                    [self.low, self.high, 0.0]
+                } else {
+                    [0.0; 3]
+                };
+                for x in range {
+                    put_f64(&mut b, x);
+                }
+            }
+        }
+        put_u32(&mut b, 1 + self.more_windows.len() as u32);
+        for (low, high) in std::iter::once(&(self.low, self.high)).chain(&self.more_windows) {
+            put_f64(&mut b, *low);
+            put_f64(&mut b, *high);
+        }
+        for list in [&self.coefficients, &self.voltages] {
+            put_u32(&mut b, list.len() as u32);
+            for x in list {
+                put_f64(&mut b, *x);
+            }
+        }
+        // source ranges
+        put_u32(&mut b, 0);
+        if version >= 66 {
+            b.extend(crate::bytes::pascal(name));
+        }
         b
     }
 
-    /// A counted version 66 event (MSn chains): the reaction count opens a body of 96 bytes and 56 more per reaction; the window follows the
-    /// reactions after 4 zero bytes.
+    /// The event with the calibration of a hybrid; `traps_too`: also a trap scan, all zeros.
+    fn hybrid(&self, traps_too: bool) -> Self {
+        let mut e = self.clone();
+        if traps_too || !e.coefficients.is_empty() {
+            e.coefficients.resize(HYBRID_COEFFICIENTS, 0.0);
+        }
+        e
+    }
+
+    /// An event of version 57 to 64 of an ion trap or a hybrid.
+    pub fn before_v66(&self, version: u32) -> Vec<u8> {
+        assert!(version < 66);
+        self.hybrid(false).record(version, Family::Trap, "")
+    }
+
+    /// The version 64 bytes.
+    pub fn v64(&self) -> Vec<u8> {
+        self.before_v66(64)
+    }
+
+    /// An event of a triple quadrupole of version 57 to 64.
+    pub fn quadrupole(&self, version: u32) -> Vec<u8> {
+        assert!(version < 66);
+        self.record(version, Family::Quad, "")
+    }
+
+    /// A version 66 event of an Exploris: 288 bytes with one window (at most one precursor).
+    pub fn v66(&self) -> Vec<u8> {
+        assert!(self.precursors.len() <= 1, "an Exploris has no MSn");
+        let mut e = self.clone();
+        // source fragmentation and FAIMS compensation
+        e.voltages.resize(2, 0.0);
+        let b = e.record(66, Family::Beam, "");
+        debug_assert!(!e.more_windows.is_empty() || b.len() == EVENT_LEN);
+        b
+    }
+
+    /// A version 66 event of a tribrid: 232 bytes and 56 more per reaction.
     pub fn v66_counted(&self) -> Vec<u8> {
-        let n = self.precursors.len();
-        let mut b = self.preamble(PREAMBLE);
-        put_u32(&mut b, n as u32);
-        for p in &self.precursors {
-            b.extend(Self::reaction(p, SLOT - 32));
-        }
-        put_u32(&mut b, 0);
-        b.extend(self.window_and_lists());
-        let len = PREAMBLE + 96 + SLOT * n;
-        assert!(b.len() <= len, "too many coefficients and voltages");
-        b.resize(len, 0);
-        b
+        assert!(self.voltages.is_empty(), "described events carry voltages");
+        self.hybrid(true).record(66, Family::Trap, "")
     }
 
-    /// A described version 66 event, as long as what it holds: the counted reactions in 56-byte slots, one window, the calibration, the
-    /// voltages, a closing word and the event's `name` (a targeted scan carries its compound's).
+    /// A version 66 event of a tribrid with voltages or a `name` (a targeted scan carries its compound's).
     pub fn v66_described(&self, name: &str) -> Vec<u8> {
-        let mut b = self.preamble(PREAMBLE);
-        put_u32(&mut b, self.precursors.len() as u32);
-        for p in &self.precursors {
-            b.extend(Self::reaction(p, SLOT - 32));
-        }
-        put_u32(&mut b, 1);
-        b.extend(self.window_and_lists());
-        put_u32(&mut b, 0);
-        b.extend(crate::bytes::pascal(name));
-        b
+        self.hybrid(false).record(66, Family::Trap, name)
     }
 }

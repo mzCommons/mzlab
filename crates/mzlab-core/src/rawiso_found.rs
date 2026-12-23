@@ -228,6 +228,16 @@ fn ion_of(
     }
 }
 
+/// The share of the signal of M found beside its region from which M is a signal that does not come and go.
+const CONTINUOUS: f64 = 0.8;
+
+/// Whether the trace `y` of M goes on beside its region as inside it (an infusion): a background taken there would be the ion itself.
+pub(crate) fn continuous(y: &[f64], inside: &[usize], sides: &[usize]) -> bool {
+    let mean = |at: &[usize]| at.iter().map(|&i| y[i]).sum::<f64>() / at.len().max(1) as f64;
+    let m = mean(inside);
+    m > 0.0 && mean(sides) > CONTINUOUS * m
+}
+
 /// The region of M: the peak the integrator finds in the window, else the window itself; its scans, those of the sides and the flags it raises.
 fn region_of(
     ask: &Ask,
@@ -318,7 +328,14 @@ pub(crate) fn found_of(
     if j.verdict == "no_data" {
         return Ok(f);
     }
-    let (region, inside, sides, flags) = region_of(ask, rt, &y[0]);
+    let (mut region, mut inside, mut sides, mut flags) = region_of(ask, rt, &y[0]);
+    if continuous(&y[0], &inside, &sides) {
+        // an infusion, or an ion of the eluent: the sides hold the ion itself, so the whole window is read and nothing is subtracted
+        (inside, sides) = (scans_of(rt, ask.rt, ask.rt, &ask.p.x).0, Vec::new());
+        (region.source, region.lo, region.hi) = ("window", ask.rt.0, ask.rt.1);
+        (region.apex, region.n, region.left, region.right) = (None, inside.len(), 0, 0);
+        flags = vec!["continuous_signal"];
+    }
     f.region = Some(region);
     f.flags.extend(flags);
     f.ions = (0..3)
