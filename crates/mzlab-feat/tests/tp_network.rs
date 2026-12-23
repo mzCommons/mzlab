@@ -85,6 +85,10 @@ fn the_network_explains_the_chain_up_to_the_third_step() {
     );
     assert!(b.via[1..4].iter().all(|&v| v == VIA_NETWORK));
     assert_eq!(b.via[4], 0);
+    let links: Vec<(u32, u32)> = b.network.iter().map(|x| (x.row, x.from)).collect();
+    assert_eq!(links, [(1, 0), (2, 1), (3, 2)], "each row says where it comes from");
+    assert!(b.network.iter().all(|x| x.rule == "oh" && x.delta == "+O"));
+    assert!(without.network.is_empty());
     assert_eq!(b.status[5], ST_UNEXPLAINED, "a flat row has no arc");
     // a network explanation, a kinetic proof for and nothing against make the row probable
     let mut s = signs.clone();

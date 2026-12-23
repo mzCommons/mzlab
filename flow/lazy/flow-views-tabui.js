@@ -40,6 +40,8 @@
     const ch = j.change || {}, ms2 = j.ms2 || {}, scans = ms2.scans || [], vp = j.vs_parent || {}, site = j.site || {}, p = j.parent || {};
     add("Row", j.id); add("Parent", [p.ion_formula, p.mz !== undefined ? `m/z ${fx(p.mz, 4)}` : ""].filter(Boolean).join(", "));
     add("Change", ch.delta); add("Product ion formula", ch.ion_formula); add("Found on another ion", ch.on ? `m/z ${fx(ch.on.mz, 4)}${ION[ch.on.role] ? ` (${ION[ch.on.role]})` : ""}` : ""); add("Mass error (ppm)", fx(ch.ppm, 2));
+    add("Read through the network", ch.from ? `from row ${ch.from} by the rule ${ch.rule}` : "");
+    add("No formula", !j.change && j.why ? { network: `linked by the network to row ${j.why.from} by the rule ${j.why.rule}, which has no formula`, ms2: "linked by its MS2 only", hypothesis: "its hypothesis has no formula within the tolerance" }[/** @type {"network" | "ms2" | "hypothesis"} */ (j.why.by)] : "");
     add("Other changes considered", (ch.alternatives || []).map((/** @type {any} */ a) => a.delta).join(", "));
     add("MS2 scans", scans.length); add("Files with MS2", ms2.files_with_ms2); add("Mixed spectra left out", scans.filter((/** @type {any} */ s) => s.chimeric).length || "");
     add("Modified cosine to the parent", fx(vp.cos_mod, 3)); add("Spectral entropy similarity", fx(vp.entropy, 3));

@@ -18,7 +18,7 @@ use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{read_table, write_table, Origin, Slice};
 use mzlab_feat::table::{Aligned, ROLE_ADDUCT, ROLE_ISOTOPE};
 
-use mzlab_feat::tp::{TpBlock, NO_PARENT, ST_PARENT, ST_TP};
+use mzlab_feat::tp::{NetworkLink, TpBlock, NO_PARENT, ST_PARENT, ST_TP, VIA_MS2};
 use mzlab_feat::trace::Params;
 
 const PARENT: &str = r#"{"neutral":"C22H31N3O4S"}"#;
@@ -253,5 +253,100 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
     assert!(
         read(ROLE_ISOTOPE).get("change").unwrap().is_null(),
         "an isotope peak gives no formula"
+    );
+}
+
+#[test]
+fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
+    let Some(out) = series() else { return };
+    let open = |_: usize| {
+        let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
+        let size = f.metadata().unwrap().len();
+        Index::open(f, size)
+    };
+    let (mut t, parent, product) = table_of(&open);
+    let mut free = (0..t.len()).filter(|&r| r != parent && r != product);
+    let (oxide, lost, next, ms2, bare) = (
+        free.next().unwrap(),
+        free.next().unwrap(),
+        free.next().unwrap(),
+        free.next().unwrap(),
+        free.next().unwrap(),
+    );
+    // far from the hypothesis and from each other: only the links tie them
+    for (r, mz) in [
+        (oxide, t.mz[product] + 15.994915),
+        (lost, 700.1),
+        (next, 710.2),
+        (ms2, 720.3),
+        (bare, 730.4),
+    ] {
+        t.mz[r] = mz;
+        let k = t.members(r).next().unwrap();
+        t.member_mz[k] = mz;
+    }
+    t.tp.via[ms2] = VIA_MS2;
+    let link = |row: usize, from: usize, rule: &str, delta: &str| NetworkLink {
+        row: row as u32,
+        from: from as u32,
+        rule: rule.into(),
+        delta: delta.into(),
+    };
+    t.tp.network = vec![
+        link(oxide, product, "hydroxylation", "+O"),
+        // the parent holds no chlorine: no formula, and none for the row after it
+        link(lost, parent, "dechlorination", "-Cl+H"),
+        link(next, lost, "hydroxylation", "+O"),
+    ];
+    let bytes = write_table(&t, &Recipe::default(), &Origin::default());
+    let (back, _) = read_table(&bytes).unwrap();
+    assert_eq!(back.tp.network, t.tp.network, "the links survive the file");
+    let mut sink = Vec::new();
+    let none = None::<&mut Index<std::fs::File>>;
+    run_to(
+        &mut Slice(&bytes),
+        bytes.len() as u64,
+        PARENT,
+        REGISTRY,
+        1,
+        &mut |k| open(k),
+        none,
+        &mut sink,
+    )
+    .unwrap();
+    let row = |r: usize| {
+        let text = store::read_row(&mut Slice(&sink), sink.len() as u64, t.id(r)).unwrap();
+        parse(text.unwrap().as_bytes()).unwrap()
+    };
+    let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).map(str::to_string);
+    let of = |r: usize| Some(f64::from(t.id(r)));
+    let c = row(oxide).get("change").unwrap().clone();
+    assert_eq!(text(&c, "neutral_formula").as_deref(), Some("C25H31N3O5S"));
+    assert_eq!(
+        (text(&c, "source").as_deref(), text(&c, "rule").as_deref()),
+        (Some("network"), Some("hydroxylation"))
+    );
+    assert_eq!(c.get("from").and_then(Value::f64), of(product));
+    assert!(c.get("ppm").and_then(Value::f64).unwrap().abs() < 5.0);
+    for (r, by, from) in [
+        (lost, "network", of(parent)),
+        (next, "network", of(lost)),
+        (ms2, "ms2", None),
+        (bare, "hypothesis", None),
+    ] {
+        let v = row(r);
+        assert!(v.get("change").unwrap().is_null());
+        let why = v.get("why").unwrap();
+        assert_eq!(
+            (
+                text(why, "by").as_deref(),
+                why.get("from").and_then(Value::f64)
+            ),
+            (Some(by), from)
+        );
+    }
+    assert!(
+        row(product).get("why").is_none(),
+        "a row with a formula has no reason to give"
     );
 }

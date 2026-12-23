@@ -81,6 +81,21 @@
     }
    }
   },
+  "network": {
+   "description": "the arc that explains each row of the bit `network` of `tp_via`, a source before the rows it explains; absent when no row is explained that way",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["row", "from", "rule", "delta"],
+    "additionalProperties": false,
+    "properties": {
+     "row": {"type": "integer", "minimum": 1, "description": "row of the table, from 1"},
+     "from": {"type": "integer", "minimum": 1, "description": "the row it comes from: the parent or a product"},
+     "rule": {"type": "string", "description": "id of the rule (`regole_tp/3`)"},
+     "delta": {"type": "string", "description": "the change of formula of the rule, as the rule writes it"}
+    }
+   }
+  },
   "fit_candidates": {
    "description": "formula candidates of the rows formed and not explained (high resolution only): at most 3 per row, sorted by total, a lead and never a verdict",
    "type": "array",

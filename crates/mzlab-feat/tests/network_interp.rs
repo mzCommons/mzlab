@@ -49,6 +49,8 @@ fn interp(row: usize, neutral: &str, vs: Option<VsParent>) -> RowInterp {
             provenance: String::new(),
         }],
         on: None,
+        from: None,
+        why: None,
         iso: None,
         mz_obs: None,
         scans: vec![],

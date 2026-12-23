@@ -24,8 +24,21 @@
     "ppm": {"type": "number"},
     "source": {"enum": ["rule", "cleavage", "network", "imported", "formula"]},
     "provenance": {"type": "string", "description": "where an imported hypothesis came from (BioTransformer: tool, reaction, enzyme, biosystem, precursor), as `hypotheses/3` gives it; written only for an imported hypothesis"},
+    "from": {"type": "integer", "description": "id of the row the network ties this one to, written only when no hypothesis fits the row: the formula is that of the row `from` changed by `rule`, weaker evidence than a hypothesis on the ion (`source` = `network`)"},
+    "rule": {"type": "string", "description": "id of the rule of that arc"},
     "on": {"type": "object", "required": ["mz", "role"], "additionalProperties": false, "description": "the ion of the row the change was read on, written only when it is not the reference ion: `ppm` is of this ion, and `ms1`, `site` and `drawing` are null", "properties": {"mz": {"type": "number"}, "role": {"enum": ["M", "adduct", "isf", "dimer", "undetermined", ""]}}},
     "alternatives": {"type": "array", "items": {"type": "object", "required": ["delta", "ion_formula", "ppm"], "properties": {"delta": {"type": "string"}, "ion_formula": {"type": "string"}, "ppm": {"type": "number"}}}}
+   }
+  },
+  "why": {
+   "type": "object",
+   "required": ["by"],
+   "additionalProperties": false,
+   "description": "written only on a product with a null `change`: what tied it to the parent without giving a formula",
+   "properties": {
+    "by": {"enum": ["network", "ms2", "hypothesis"], "description": "`network`: an arc from a row that has no formula either (`from`, `rule`); `ms2`: its MS2 is related to that of the parent; `hypothesis`: one with no formula, or outside `match_ppm`"},
+    "from": {"type": "integer"},
+    "rule": {"type": "string"}
    }
   },
   "ms1": {

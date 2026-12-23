@@ -5,6 +5,7 @@ use mzlab_core::elements::{mass, parse_formula, Formula};
 use mzlab_core::idxread::{Index, ReadAt};
 
 use super::apex::apex_ms1_many;
+use super::change::{Change, Changes};
 use super::comparison::{self, VsParent};
 use super::drawing::{self, Drawing};
 use super::edit::{self, Candidate, IsoCheck};
@@ -16,7 +17,7 @@ use crate::chem::positions::{Peak, Pol};
 use crate::finder_base::ms2::{Consensus, Ms2Sorted};
 use crate::finder_base::series::{Hyp, Parent};
 use crate::prof::{report, time};
-use crate::table::{no_peak, Aligned, ROLE_ISOTOPE, ROLE_M};
+use crate::table::{no_peak, Aligned};
 use crate::tp::{NO_PARENT, ST_PARENT, ST_TP, ST_UNEXPLAINED};
 
 pub type Res<T> = Result<T, String>;
@@ -39,6 +40,10 @@ pub struct RowInterp {
     pub change: Vec<Candidate>,
     /// The ion of the row (m/z, role) the change was read on, when the reference ion of the row fits no hypothesis and another ion of its family does.
     pub on: Option<(f64, u8)>,
+    /// The row (id) and the rule the network explains this one with, when no hypothesis fits it.
+    pub from: Option<(u32, String)>,
+    /// Why a product has no change: `network` (its source has no formula either), `ms2` or `hypothesis` (one with no formula, or outside `match_ppm`).
+    pub why: Option<&'static str>,
     pub iso: Option<IsoCheck>,
     /// Observed m/z of the monoisotopic peak at the apex and the file where it was read.
     pub mz_obs: Option<(f64, usize)>,
@@ -251,12 +256,13 @@ pub fn build<R: ReadAt>(
         })
         .collect();
     let hyps: Vec<&Hyp> = inp.hyps.iter().collect();
+    let changes = Changes::of(inp, &hyps);
     let rows = work
         .into_iter()
         .map(|w| {
             interpret(
                 inp,
-                &hyps,
+                (&hyps, &changes),
                 &dda,
                 &nodes,
                 &entries,
@@ -286,7 +292,7 @@ pub fn build<R: ReadAt>(
 #[allow(clippy::too_many_arguments)]
 fn interpret(
     inp: &Inputs,
-    hyps: &[&Hyp],
+    (hyps, changes): (&[&Hyp], &Changes),
     dda: &Consensus,
     nodes: &[LibNode],
     entries: &[LibNode],
@@ -298,7 +304,12 @@ fn interpret(
 ) -> RowInterp {
     let t = inp.table;
     let mz = t.mz[w.row];
-    let (change, on) = time("candidates", || change_of(inp, hyps, w.row));
+    let Change {
+        list: change,
+        on,
+        from,
+        why,
+    } = time("candidates", || changes.row(inp, hyps, w.row));
     // the isotopes, the mass error, the MS2 and the site speak of the reference ion: a change read on another ion says nothing on them
     let own = change.first().filter(|_| on.is_none());
     let iso = own
@@ -349,6 +360,8 @@ fn interpret(
         id: t.id(w.row),
         change,
         on,
+        from,
+        why,
         iso,
         mz_obs,
         scans: w.scans,
@@ -360,27 +373,6 @@ fn interpret(
         drawing,
         hidden,
     }
-}
-
-/// The candidates of a row and, when they come from another ion of its family, that ion: the reference ion first, then the others in the order of the link
-/// (`evid::match_hypotheses_in`: the roots, then the rest). An isotope peak is never the ion of a hypothesis.
-fn change_of(inp: &Inputs, hyps: &[&Hyp], row: usize) -> (Vec<Candidate>, Option<(f64, u8)>) {
-    let t = inp.table;
-    let at = |mz: f64| edit::candidates_with(mz, &inp.parent.neutral, hyps, inp.link.match_ppm);
-    let own = at(t.mz[row]);
-    if !own.is_empty() || t.tp.status.get(row) != Some(&ST_TP) {
-        return (own, None);
-    }
-    let of = |root: bool| {
-        t.members(row)
-            .filter(move |&k| (t.member_role[k] == ROLE_M) == root)
-            .filter(|&k| t.member_role[k] != ROLE_ISOTOPE)
-    };
-    of(true)
-        .chain(of(false))
-        .map(|k| (at(t.member_mz[k]), (t.member_mz[k], t.member_role[k])))
-        .find(|(c, _)| !c.is_empty())
-        .map_or((own, None), |(c, ion)| (c, Some(ion)))
 }
 
 /// The position of the change of a row and its drawing; none without the structure of the parent or a change.

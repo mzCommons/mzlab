@@ -64,6 +64,12 @@ fn change(o: &mut Out, r: &RowInterp) {
     o.raw(",\"change\":");
     let Some(c) = r.change.first() else {
         o.raw("null");
+        // only a product with no change, so the other rows keep their bytes
+        if let Some(why) = r.why {
+            o.raw(",\"why\":{\"by\":").str(why);
+            from(o, r);
+            o.raw("}");
+        }
         return;
     };
     o.raw("{\"delta\":")
@@ -87,6 +93,7 @@ fn change(o: &mut Out, r: &RowInterp) {
             .str(crate::table::role_name(role))
             .raw("}");
     }
+    from(o, r);
     o.raw(",\"alternatives\":[");
     for (i, a) in r.change[1..].iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -99,6 +106,13 @@ fn change(o: &mut Out, r: &RowInterp) {
             .raw("}");
     }
     o.raw("]}");
+}
+
+/// The row and the rule of the network, when they explain the row.
+fn from(o: &mut Out, r: &RowInterp) {
+    if let Some((id, rule)) = &r.from {
+        o.raw(",\"from\":").int(i64::from(*id)).raw(",\"rule\":").str(rule);
+    }
 }
 
 fn ms1(o: &mut Out, r: &RowInterp) {
