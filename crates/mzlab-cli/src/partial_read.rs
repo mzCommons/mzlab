@@ -118,10 +118,12 @@ pub(crate) fn to_text(p: Option<&Partial>) -> String {
     match p {
         None => "complete\n".to_string(),
         // counts and cause only: the line is made again with the name of the file read now, never with the one that built the entry. A fourth line
-        // keeps the damaged chromatograms and headers, and the lost detectors, that a read of whole spectra can still have.
+        // keeps the damaged chromatograms and headers, the lost detectors and the damaged archive members that a read of whole spectra can still have.
         Some(p) => {
             let l = &p.losses;
-            let more = if l.detectors > 0 {
+            let more = if l.members > 0 {
+                format!("{} {} {} {}\n", l.traces, l.headers, l.detectors, l.members)
+            } else if l.detectors > 0 {
                 format!("{} {} {}\n", l.traces, l.headers, l.detectors)
             } else if l.traces + l.headers > 0 {
                 format!("{} {}\n", l.traces, l.headers)
@@ -141,13 +143,14 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
     let mut l = t.lines();
     let (declared, read): (usize, usize) = (l.next()?.parse().ok()?, l.next()?.parse().ok()?);
     let cause = l.next()?.to_string();
-    let (mut traces, mut headers, mut detectors) = (0, 0, 0);
+    // the third and the fourth number are there only when a detector is lost or an archive member is damaged
+    let mut more = [0usize; 4];
     if let Some(t) = l.next() {
-        let mut n = t.split(' ').map(|x| x.parse::<usize>().ok());
-        (traces, headers) = (n.next()??, n.next()??);
-        // the third number is there only when a detector is lost
-        detectors = n.next().map_or(Some(0), |x| x)?;
+        for (k, x) in t.split(' ').enumerate() {
+            *more.get_mut(k)? = x.parse().ok()?;
+        }
     }
+    let [traces, headers, detectors, members] = more;
     Some(Known {
         partial: Some(Partial {
             declared,
@@ -160,7 +163,8 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
                 headers,
                 &cause,
             )
-            .with_detectors(detectors),
+            .with_detectors(detectors)
+            .with_members(members, static_cause(&cause)),
             cause,
             message: String::new(),
             printed: false,

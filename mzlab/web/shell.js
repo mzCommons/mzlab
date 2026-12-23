@@ -27,7 +27,7 @@ function nice(/** @type {number} */ a,/** @type {number} */ b,/** @type {number}
 function smooth(/** @type {number[]} */ y,/** @type {number} */ k){if(!k)return y;const n=y.length,o=new Array(n);for(let i=0;i<n;i++){const v=y[i],a=i?y[i-1]??v:v,c=i<n-1?y[i+1]??v:v;o[i]=(a+2*v+c)/4}return o}
 const M={l:66,r:14,t:14,b:40};   // plot margins (px): room for tick labels and axis titles
 
-async function init(){try{await bootSession();await Promise.all(E.panels.map((/** @type {{ ready?: unknown }} */ p)=>p.ready).filter(Boolean)).catch(()=>{});
+async function init(){try{await window.scriptsListed;await bootSession();await Promise.all(E.panels.map((/** @type {{ ready?: unknown }} */ p)=>p.ready).filter(Boolean)).catch(()=>{});
   const d=await api("api/state");fail();window.qqReady=true;if(typeof AVVIO!=="undefined")AVVIO.segnaPronto();if(window.ldClearBootTimer)window.ldClearBootTimer();setTimeout(prefetchIdle,3000);if(typeof loadScript==="function"){loadScript("leggera.js").catch(()=>{});loadScript("print-page.js").catch(()=>{})}const hasSess=!!(d.app||S.sess);if(typeof AVVIO!=="undefined")AVVIO.segnaSessione(!!S.sess);$("#newrun").hidden=!hasSess;if(!S.sess)showStart(d);else{if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();restoreRows(d);applyView();if(window.QQRESET)QQRESET.remind()}if(window.BARRA)BARRA.init()}catch(e){fail(e);if(typeof AVVIO!=="undefined")AVVIO.segnaFallito(e)}finally{if(!$("#loading").hidden)loading(false)}}
 
 // ------------------------------------------------------------------ views: Dati (landing, loading table or panels), Disegno
@@ -307,7 +307,7 @@ async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown
     let ready=null;CONVROWS.set(nm,"open");const ui=g.start(i,nm),dest=`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.mzML`;
     try{if(/\.mzxml\.gz$/i.test(f.name)){const x=await window.GZFLUSSO.mzxml(f,(/** @type {number} */ fr)=>CONVROWS.set(nm,"run",Math.floor(50*fr)),ui.signal);temp=x.mzlabTemp;mem=[{name:x.name,blob:x}]}      // its mzXML, inflated into conv/ (half of the row's bar)
       const blob=await M.toMzml(jobs.get(f),mem,lot?lot.c:0,dest,(/** @type {{ scans: number, scansTotal: number, opened?: number }} */ p)=>{ui.update(p);if(p.opened!=null)CONVROWS.set(nm,"open",p.opened);else CONVROWS.set(nm,"run",p.scansTotal?Math.floor(100*p.scans/p.scansTotal):0)},ui.signal);
-      ui.done();CONV.add(nm,blob,temp?{fam:jobs.get(f),mem:[],c:0,gz:f}:{fam:jobs.get(f),mem,c:lot?lot.c:0});if(/** @type {any} */ (blob).mzlabMissing){M.missing.set(nm,/** @type {any} */ (blob).mzlabMissing);M.read.set(nm,/** @type {any} */ (blob).mzlabRead||0);M.report.set(nm,/** @type {any} */ (blob).mzlabReport||"")};ready=CartCarica.setDir(new File([blob],nm),FOLDERS.of(f));out.push(ready)}
+      ui.done();CONV.add(nm,blob,temp?{fam:jobs.get(f),mem:[],c:0,gz:f}:{fam:jobs.get(f),mem,c:lot?lot.c:0});M.note(nm,blob);ready=CartCarica.setDir(new File([blob],nm),FOLDERS.of(f));out.push(ready)}
     catch(e_){const e=/** @type {Lanciato} */(e_);ui.done();if(!e.cancelled){const x=e.json?I18N.err(e.json):e,m=x.message,who=f.mzlabModulo?.shown||f.name;(rep.errs[m]=rep.errs[m]||[]).push(who);if(!(rep.diag||(rep.diag={}))[m])rep.diag[m]=DIAG.da(Object.assign(x,{fase:x.fase||"decode"}),{name:who,size:NATIVO.size(f)},await DIAG.leggiTesta(f.mzlabNat||f.mzlabModulo?new Blob([]):f))}}
     finally{CONVROWS.drop(nm);if(temp)window.GZFLUSSO.drop(temp)}
     if(ready){given.add(nm);if(onFile)onFile(ready,g)}}

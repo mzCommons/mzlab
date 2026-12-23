@@ -85,7 +85,7 @@ pub(crate) fn ms1(o: &Opt, rng: &mut Rng) -> Scan {
             first: f_first(),
             step: -DF,
             bins: nbins_total,
-            layout: 1, // one m/z correction per chunk
+            layout: mzlab_rawsynth::LAYOUT, // one m/z correction per chunk
             chunks,
         }),
         resolutions: cents
@@ -132,6 +132,9 @@ pub(crate) fn ms2(o: &Opt, rng: &mut Rng, precursor: f64) -> Scan {
         low: LOW as f32,
         high: precursor as f32 + 10.0,
         centroids: cents,
+        descriptors: (0..if o.charges { n as u32 } else { 0 })
+            .map(|k| k | (k % 4) << 24)
+            .collect(),
         resolutions: vec![30_000.0; n],
         noise: (0..4)
             .map(|k| [(LOW + (precursor - LOW) * k as f64 / 3.0) as f32, 50.0, 5.0])

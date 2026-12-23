@@ -3,8 +3,7 @@
 
 use std::sync::Arc;
 
-use crate::idxread::{Index, ReadAt, ScanArrays, Section};
-use crate::json::Value;
+use crate::idxread::{Index, ReadAt, Scan, Section};
 
 /// The place in a view of a scan that is not in it.
 pub(crate) const OUT: u32 = u32::MAX;
@@ -28,11 +27,33 @@ impl<R: ReadAt> Index<R> {
         Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
     }
 
-    /// `section_of(1, pol)` without the scans of a lock mass: the section itself in a file that has none among its MS1 scans, `None` when there is nothing else.
+    /// The survey scans of the section `pol`, by the rule that made it.
+    pub(crate) fn survey_scans(&self, pol: Option<i8>) -> impl Iterator<Item = &Scan> {
+        (self.scans.iter())
+            .filter(move |s| s.level == 1 && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+    }
+
+    /// A view of the section `si` as a section of its own, with `n` places.
+    pub(crate) fn push_view(&mut self, si: usize, n: usize, view: Vec<u32>, joined: bool) -> usize {
+        self.sections.push(Section {
+            n_scans: n,
+            view: Some(Arc::new(view)),
+            joined,
+            ..self.sections[si].clone()
+        });
+        self.arrays.push(None);
+        self.arrays_tick.push(0);
+        self.fences.push(None);
+        let sums = self.crcs.get(si * 10..si * 10 + 10).map(<[f64]>::to_vec);
+        self.crcs.extend(sums.unwrap_or_else(|| vec![f64::NAN; 10]));
+        self.sections.len() - 1
+    }
+
+    /// `section_of(level, pol)` without the scans of a lock mass: the section itself in a file that has none among the scans of the level, `None` when there is nothing else.
     /// The positions the walks and `arrays` give are those of the scans left; the ranges of `search` stay those of the table.
-    pub fn survey_of(&mut self, pol: Option<i8>) -> Option<usize> {
-        let si = self.section_of(1, pol)?;
-        if !self.scans.iter().any(|s| s.level == 1 && s.is_lock()) {
+    pub fn own_of(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
+        let si = self.section_of(level, pol)?;
+        if !self.scans.iter().any(|s| s.level == level && s.is_lock()) {
             return Some(si);
         }
         if let Some(v) = self.surveys.iter().find(|v| v.0 == si) {
@@ -41,7 +62,7 @@ impl<R: ReadAt> Index<R> {
         // the scans of the section, by the rule that made it
         let mut left = 0;
         let view: Vec<u32> = (self.scans.iter())
-            .filter(|s| s.level == 1 && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+            .filter(|s| s.level == level && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
             .map(|s| {
                 if s.is_lock() {
                     return OUT;
@@ -50,27 +71,50 @@ impl<R: ReadAt> Index<R> {
                 left - 1
             })
             .collect();
-        let whole = self.sections.get(si)?.clone();
-        let to = if view.len() != whole.n_scans || left as usize == view.len() {
+        let whole = self.sections.get(si)?.n_scans;
+        let to = if view.len() != whole || left as usize == view.len() {
             Some(si)
         } else if left == 0 {
             None
         } else {
-            self.sections.push(Section {
-                n_scans: left as usize,
-                view: Some(Arc::new(view)),
-                ..whole
-            });
-            self.arrays.push(None);
-            self.arrays_tick.push(0);
-            self.fences.push(None);
-            let sums = self.crcs.get(si * 10..si * 10 + 10).map(<[f64]>::to_vec);
-            self.crcs.extend(sums.unwrap_or_else(|| vec![f64::NAN; 10]));
-            Some(self.sections.len() - 1)
+            Some(self.push_view(si, left as usize, view, false))
         };
         self.surveys.push((si, to));
         to
     }
+
+    /// The section a trace or a mean spectrum of the level is made of: `own_of`, or the lock mass itself when the level has no other scan.
+    pub fn trace_section(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
+        self.own_of(level, pol)
+            .or_else(|| self.section_of(level, pol))
+    }
+
+    /// The scans of `trace_section`.
+    pub fn trace_scans(&self, level: u8, pol: Option<i8>) -> usize {
+        let Some(si) = self.section_of(level, pol) else {
+            return 0;
+        };
+        let all = self.sections[si].n_scans;
+        let lock = (self.scans.iter())
+            .filter(|s| s.is_lock() && s.level == level)
+            .filter(|s| pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+            .count();
+        if lock < all {
+            all - lock
+        } else {
+            all
+        }
+    }
+}
+
+/// One section's arrays that are small enough to keep (per scan).
+#[derive(Debug, Clone, Default)]
+pub struct ScanArrays {
+    pub rt: Vec<f64>,
+    pub scan_ids: Vec<i64>,
+    pub sumint: Vec<f64>,
+    pub bp_mz: Vec<f64>,
+    pub bp_inten: Vec<f64>,
 }
 
 impl ScanArrays {
@@ -79,6 +123,9 @@ impl ScanArrays {
         let Some(view) = s.view.as_deref() else {
             return self;
         };
+        if s.joined {
+            return self.by_cycle(view, s.n_scans);
+        }
         ScanArrays {
             rt: seen(view, &self.rt),
             scan_ids: seen(view, &self.scan_ids),

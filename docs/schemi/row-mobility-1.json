@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "row-mobility/1",
+  "title": "row-mobility/1: ion mobility and CCS of the rows of a feature table",
+  "description": "Written by `mzlab-cli table mobility`, by `table_mobility` of the .wasm `table` and by `feat/table` `mobility` of the app (one engine, crates/mzlab-feat/src/row_mobility.rs). Each row is read in the file where its area is largest, over its peak there. It lives beside the table, never in the .mzfeat. It is also the `mobility` key of a view spec: an export of such a view gets the columns mobility_k0 (or mobility_ms), mobility_width and ccs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "unit",
+    "gas",
+    "temp",
+    "ppm",
+    "z",
+    "files",
+    "missing",
+    "rows",
+    "empty"
+  ],
+  "properties": {
+    "schema": {
+      "const": "row-mobility/1"
+    },
+    "unit": {
+      "enum": [
+        "k0",
+        "ms"
+      ],
+      "description": "k0: 1/K0 in V s/cm2; ms: drift time in milliseconds"
+    },
+    "gas": {
+      "type": "number",
+      "description": "mean molecular mass of the gas, Da"
+    },
+    "temp": {
+      "type": "number",
+      "description": "temperature of the gas, K"
+    },
+    "ppm": {
+      "type": "number",
+      "description": "half the m/z window"
+    },
+    "z": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "the charge the user gave for the rows that have none in the table; 0: none given"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "the files of the table; `file` and `missing` count them from 0"
+    },
+    "missing": {
+      "type": "object",
+      "description": "the files that gave nothing, with an error key or `unit` (a file in the other unit)",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "rows": {
+      "type": "object",
+      "description": "by row id",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mob",
+          "width",
+          "ccs",
+          "z",
+          "file"
+        ],
+        "properties": {
+          "mob": {
+            "type": "number",
+            "description": "the apex of the mobilogram"
+          },
+          "width": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "width at half height; null when an edge is not on the ramp"
+          },
+          "ccs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "square angstrom"
+          },
+          "z": {
+            "type": "integer",
+            "description": "charge used; 0: not known"
+          },
+          "file": {
+            "type": "integer"
+          },
+          "why": {
+            "enum": [
+              "charge",
+              "unit"
+            ],
+            "description": "why the CCS is null"
+          }
+        }
+      }
+    },
+    "empty": {
+      "type": "integer",
+      "description": "rows without a value"
+    }
+  }
+}

@@ -36,6 +36,25 @@ pub(super) fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
     charge.chars().map(named).find(|s| *s != 0).unwrap_or(0)
 }
 
+/// One signed charge only. Multiple candidates in a CHARGE list do not identify a unique ion.
+pub(super) fn charge(field: &str, adduct: &str, pol: i8) -> i8 {
+    let raw = field.trim();
+    if raw.is_empty() {
+        return crate::spec::adduct_charge(adduct).unwrap_or(0);
+    }
+    let (digits, sign) = if let Some(n) = raw.strip_suffix('+').or_else(|| raw.strip_prefix('+')) {
+        (n, 1)
+    } else if let Some(n) = raw.strip_suffix('-').or_else(|| raw.strip_prefix('-')) {
+        (n, -1)
+    } else {
+        (raw, pol)
+    };
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return 0;
+    }
+    digits.parse::<i8>().unwrap_or(0) * sign
+}
+
 #[cfg(test)]
 mod tests {
     use super::pol_from;

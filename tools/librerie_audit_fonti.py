@@ -23,6 +23,7 @@ import zipfile
 import librerie_ampliate as expanded
 import librerie_extra as extra
 import librerie_pacchetti as packages
+import librerie_recupero as recovery
 from library_build_audit import accession
 
 BASE = ("massbank", "msnlib", "gnps")
@@ -197,6 +198,8 @@ def read_massbank(audit, path):
             pol = {"POSITIVE": "pos", "NEGATIVE": "neg"}.get(mode.upper())
             if kept:
                 reason = "ei" if kept[0] == "ei" else "baseline"
+            elif recovery.recovered(text):
+                reason = "completed"
             elif packages.licence_of(text) not in packages.KEEP_LICENSES:
                 reason = "terms"
             else:
