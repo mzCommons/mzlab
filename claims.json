@@ -1,6 +1,7 @@
 {
   "RAW-XIC-HR-WINDOW": {
     "branch": "claude/raw-xic-hr-window",
+    "checkout": "d994171f6c70467ab47034e529fca50d",
     "created": 1798055717,
     "expires": 1798070117,
     "lease": 14400,
