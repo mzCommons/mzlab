@@ -1,4 +1,4 @@
-"""The structure bridge of mzFinder in WebAssembly (crates/mzlab-feat-grafo-wasm) answers a SMILES with the formula, the groups and the cleavage products that
+"""The structure bridge of mzFinder in WebAssembly (crates/mzlab-mol-wasm) answers a SMILES with the formula, the groups and the cleavage products that
 the Rust library gives natively, the piece labels (also with the delta of a bracket), the bond cuts and the analysis card (`analysis/1`, every golden molecule) the selection info (`selection/1`) and the lookup URLs (`link/1`, every golden case) of the Drawing byte for byte like the CLI (checked by the formula and the sets), and a bad SMILES with a JSON error. Skipped without cargo, the wasm32 target,
 wasm-bindgen or node."""
 import json
@@ -20,8 +20,8 @@ def run(*a):
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     out = tmp_path_factory.mktemp("grafo")
-    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-grafo-wasm", runner=run)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_feat_grafo_wasm.wasm")
+    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm", runner=run)
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_mol_wasm.wasm")
     return out
 
 

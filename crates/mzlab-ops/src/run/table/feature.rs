@@ -71,7 +71,7 @@ pub fn card_docs<R: ReadAt>(
     ))
 }
 
-/// The `feature-card/1` page of the row with `id` (the app and the CLI; the site draws the same `card_docs` with the `.wasm` `msnfigura`): `traces` is its
+/// The `feature-card/1` page of the row with `id` (the app and the CLI; the site draws the same `card_docs` with the `.wasm` `msngrafo`): `traces` is its
 /// `row_traces/2` (empty: none), `uv` its `feature-uv/1` (empty: none), `decisions` the user's `feature-decisions/1` with its picture drawn
 /// (`chem::card_draw::drawn`; empty: none) and `table_sha256` the SHA-256 of the table's bytes, which the caller holds; `build` is its display version (`cite::build_version`).
 #[allow(clippy::too_many_arguments)]

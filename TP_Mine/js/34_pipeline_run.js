@@ -35,13 +35,13 @@
   }
   const msg = (t, err) => { const e = $("#pipe-run-msg"); if (e) { e.textContent = t || ""; e.className = err ? "err" : "mut"; } };
 
-  /** grafo/1 JSON of a SMILES (the .wasm «grafo» of wasm-feat/manifest.json, verified against its SHA-256); "" without a SMILES */
+  /** grafo/1 JSON of a SMILES (the .wasm «molkit» of wasm-feat/manifest.json, verified against its SHA-256); "" without a SMILES */
   let grafo = null;
   async function structureOf(smiles) {
     if (!smiles) return "";
     if (window.MZLAB_DESKTOP) return (await st.ctx.pool()).analyse(smiles);      // the app: the native route feat/grafo
     if (!grafo) {
-      const u = p => new URL("wasm-feat/" + p, window.QTOOLS.ctx.base).href, g = (await (await fetch(u("manifest.json"))).json()).grafo;
+      const u = p => new URL("wasm-feat/" + p, window.QTOOLS.ctx.base).href, g = (await (await fetch(u("manifest.json"))).json()).molkit;
       if (!g) throw Object.assign(new Error("error.featFailed"), { key: "error.featFailed" });
       const bytes = await (await fetch(u(g.wasm))).arrayBuffer(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
       if (g.sha256 && hex(await crypto.subtle.digest("SHA-256", bytes)) !== g.sha256) throw Object.assign(new Error("error.featWasmHash"), { key: "error.featWasmHash" });

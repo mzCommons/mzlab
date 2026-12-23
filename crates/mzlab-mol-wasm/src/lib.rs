@@ -1,22 +1,32 @@
 //! wasm-bindgen bridge of the molecule kit of Draw on the mol/1 record (`mzlab-mol` linked once): `check` gives `check/1`, what is wrong in the
 //! drawing; `substructure` gives `substructure/1` (`substructure_db/1` over a structure list), where a drawn moiety occurs; `cip` gives `cip/1`, its R/S and E/Z; `descriptors` gives `descriptors/1`, its logP, TPSA and formula analysis;
-//! `card_decisions` the `feature-decisions/1` of a feature card with its structure drawn; `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `structure_task` and `structure_proposals` give the assistant's structure task of one feature card and its checked answer; `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). A `.wasm` of its own (`molkit`), so the grafo one does not carry the record;
+//! `card_decisions` the `feature-decisions/1` of a feature card with its structure drawn; `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `structure_task` and `structure_proposals` give the assistant's structure task of one feature card and its checked answer; `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). `parent` gives `parent/1`, the parent card of the Flow; `graph.rs` the labels, the cuts and the groups of a structure. One `.wasm` (`molkit`) for every function on a structure (`docs/agenti/wasm-join.md`);
 //! the CLI (`mol check`, `mol search`, `mol cip`, `mol measure`, `mol export`, `mol draw`, `mol open`, `mol ecosar`) and the app (`feat/grafo`, kinds `check`, `sub`, `cip`, `descriptors`, `sdf`, `draw`, `open`) run the same
 //! `mzlab_feat::chem` functions. `flow_moiety` is the Flow step `structure.moiety` (`moiety::moiety_text`, the function `flow run` calls).
 //! Errors are JSON `{"error_key", "params"}` strings.
 use mzlab_core::error::Error;
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "molkit/2";
+mod graph;
+pub use graph::*;
 
-fn js_err(e: Error) -> JsValue {
+/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
+const BRIDGE: &str = "molkit/3";
+
+pub(crate) fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
 }
 
 #[wasm_bindgen]
 pub fn version() -> String {
     BRIDGE.to_string()
+}
+
+/// `parent/1`, the parent card of the Flow input `parent` (formula, masses, adducts per polarity, isotope pattern, logP and pKa as predictions, the link to a
+/// reference MS2), of a request `{"spec", "db", "name", "adduct", "rt", "ms2"}` or of a stored card (`{"card", ...}`): the same bytes as `mzlab-cli mol parent --json`.
+#[wasm_bindgen]
+pub fn parent(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::chem::parent_card::parent_json(request).map_err(js_err)
 }
 
 /// `check/1` of a request `{"molfile"}`, the same bytes as `mzlab-cli mol check`.
@@ -116,7 +126,7 @@ pub fn flow_moiety(params_json: &str, table: &[u8]) -> std::result::Result<Strin
 }
 
 /// The user's `feature-decisions/1` of a feature card with the picture of its structure drawn (`chem::card_draw::drawn`), the text `card_page` of
-/// `msnfigura` reads; the app's `feat/table` `card` and `mzlab-cli table card --decisions` draw the same bytes.
+/// `msngrafo` reads; the app's `feat/table` `card` and `mzlab-cli table card --decisions` draw the same bytes.
 #[wasm_bindgen]
 pub fn card_decisions(decisions: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::chem::card_draw::drawn(decisions).map_err(js_err)

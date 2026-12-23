@@ -1,6 +1,6 @@
 // @ts-check
 // The cut tool of the Drawing: a cut line drawn across bonds, or the selected bonds, breaks them the way the student chooses: homolytic (default, a
-// radical mark on each end), heterolytic (+ on one piece, − on the other) or the «+H» shorthand. The Rust engine (`cut` of the grafo .wasm, `cut/1`)
+// radical mark on each end), heterolytic (+ on one piece, − on the other) or the «+H» shorthand. The Rust engine (`cut` of the molkit .wasm, `cut/1`)
 // says which atoms change and how far each piece moves; the page writes that into the .ket (one undo step) and the labels under each piece follow.
 import { loadWasm, cutsOf, cutsTable } from "./disegno-frammenti.js";
 import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";

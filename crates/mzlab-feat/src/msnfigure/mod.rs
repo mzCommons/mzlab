@@ -341,7 +341,7 @@ pub fn bad_param(name: &str, value: &str) -> Error {
         .with("detail", value)
 }
 
-/// The text of `msn.figure@1` in a format a library writes (`svg`, `html`), the bytes of `flow run` and of the `.wasm` `msnfigura`; `png` needs the
+/// The text of `msn.figure@1` in a format a library writes (`svg`, `html`), the bytes of `flow run` and of the `.wasm` `msngrafo`; `png` needs the
 /// rasteriser of the CLI and answers `err.msnfigura.png` here.
 pub fn figure_text(graph: &[u8], format: &str, view: &str) -> Result<String> {
     let graph = std::str::from_utf8(graph).map_err(|_| Error::new("err.msnfigura.bad"))?;

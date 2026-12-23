@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-mol-wasm"
-description = "wasm-bindgen bridge of the molecule kit of Draw on the mol/1 record (check/1 of mzlab_feat::chem::check, substructure/1 and substructure_db/1 of mzlab_feat::chem::substructure); a .wasm of its own (molkit), loaded by the page only when the user asks for it"
+description = "wasm-bindgen bridge of the functions on a structure (mzlab_feat::chem: checks, labels, cuts, substructures, drawings, the parent card); the .wasm `molkit`, loaded by the page at the first of them"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# `isotopi-tutti`: the natural abundances of every element for the `analysis/1` inside `descriptors/1`, as the app and the CLI have them (same bytes)
+# `isotopi-tutti`: the natural abundances of every element for `analysis/1` (also inside `descriptors/1` and `parent/1`), as the app and the CLI have them (same bytes)
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "isotopi-tutti"] }
-mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["check", "sub"] }
+mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["check", "sel", "sub"] }
 wasm-bindgen = "0.2"

@@ -5,7 +5,7 @@ also after a selection change; a click on the bracket line picks it, Delete remo
 TPDraw.smiles() has no CXSMILES «|…|» and TPDraw.partial() gives {smiles, delta, level: 3, info: formula and m/z with the delta}; «Remove brackets» takes them away. Multicentre: ring atoms +
 the substituent atom selected, «Attached to one of these atoms» = a bond into the ring and circles on the candidates, and TPDraw.partial() gives
 positionUnknown and a V3000 with a «*» atom and ENDPTS ... ATTACH=ANY.
-Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
+Needs site/static/wasm-feat/molkit (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-frammenti.js, mzlab/web/disegno-parziali.js, mzlab/web/disegno-molfile.js, mzlab/web/parentesi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

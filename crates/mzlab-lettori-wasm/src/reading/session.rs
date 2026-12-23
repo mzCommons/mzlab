@@ -99,12 +99,7 @@ impl Sessions {
     }
 
     /// Scan `k` of sample `c` with the mobility of its points (`mobility_frames::pack`).
-    #[cfg(any(
-        feature = "aperti",
-        feature = "bruker",
-        feature = "agilent",
-        feature = "uimf"
-    ))]
+    #[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
     pub fn frame(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         mzlab_core::mobility_frames::pack(&mut **self.reader(h)?, c, k)
     }
