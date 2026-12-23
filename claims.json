@@ -1,19 +1,4 @@
 {
-  "BAF-AMI-REFERENCE": {
-    "branch": "claude/baf-ami-reference",
-    "checkout": "9f24b7f218a04ba19094d99b90e06a19",
-    "created": 1798046534,
-    "expires": 1798057334,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
-      "crates/mzlab-lettori/src/brukerbaf/calib_tests.rs",
-      "crates/mzlab-lettori/src/brukerbaf/reader.rs",
-      "docs/agenti/bruker-baf.md"
-    ],
-    "seen": 1798046534
-  },
   "NOVELTY-ONE": {
     "branch": "claude/version-guess-7590",
     "checkout": "aea969947a694224ad3153d66af2ca69",
