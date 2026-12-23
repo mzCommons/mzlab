@@ -1,21 +1,4 @@
 {
-  "FLOW-TP-FAMILY-HIDES": {
-    "branch": "claude/flow-tp-family-hides",
-    "checkout": "f4814657689d46058d78f4426453a8e6",
-    "created": 1798018869,
-    "expires": 1798022469,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
-      "crates/mzlab-feat/src/famalign.rs",
-      "crates/mzlab-feat/tests/famalign_contaminant.rs",
-      "docs/agenti/mzfeat.md",
-      "tests/test_feat_wasm.py"
-    ],
-    "seen": 1798018869
-  },
   "PAGE-MANY-SPECTRA": {
     "branch": "claude/page-many-spectra-1798010561",
     "checkout": "e60ed786caea4a27a5381003eb33e621",
