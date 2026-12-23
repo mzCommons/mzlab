@@ -18,6 +18,7 @@ ds.full_scan(D / "S_t0.mzML", 0, np.random.default_rng(1)); ds.full_scan(D / "S_
 rng = np.random.default_rng(3)
 ds._write(D / "Blank_1.mzML", [ds._spec(i, 0.5 + i * 0.0175, list(rng.uniform(120, 480, 45)), list(rng.lognormal(np.log(4e3), 0.9, 45))) for i in range(1111)], [])
 ds.full_scan(D / "N_t0.mzML", 0, np.random.default_rng(4), neg=True)
+ds.mrm(D / "M_t0.mzML", 1e5, np.random.default_rng(5), 1)
 H = synth("hrqaqc")
 
 def load(pg, files, n):
@@ -121,6 +122,13 @@ try:
             got = pg.evaluate("QAQC.state.ions[0].mz")
             assert got == want and abs(got - other) > 1.9, (got, want, other)
         step("negative mode: a formula is read as [M-H]-", neg_formula)
+
+        r.close(); r = Run(port=8934, wd="/tmp/wdqaqcmrm"); pg = r.page(p)
+        load(pg, [D / "M_t0.mzML"], 1)
+        def no_series():
+            drawer(pg, "qaqc"); pg.wait_for_selector("#qq-roles td")
+            assert pg.inner_text("#qq-roles") == pg.evaluate("I18N.t('qaqc.err.nofiles')")
+        step("an MRM file alone: the panel says at once that it needs Full Scan files", no_series)
 
         r.close(); r = Run(port=8932, wd="/tmp/wdqaqchr"); pg = r.page(p)
         load(pg, [H / ds.HR_NAMES["exploris"], H / ds.HR_NAMES["fusion"]], 4)

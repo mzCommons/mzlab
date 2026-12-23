@@ -178,7 +178,7 @@ const QAQC_CORPO = (() => {
   }
 
   // ---------------------------------------------------------------- panel
-  const roleRows = () => series().map((f, k) => `<tr><td><span class="qq-n">${k + 1}</span> ${eh(f.label || f.file)}</td><td><select data-role="${eh(f.file)}" aria-label="${eh(t("qaqc.role.of", { f: f.label || f.file }))}">${ROLES.map(r => `<option value="${r}"${roleOf(f) === r ? " selected" : ""}>${eh(roleName(r))}</option>`).join("")}</select></td></tr>`).join("");
+  const roleRows = () => series().map((f, k) => `<tr><td><span class="qq-n">${k + 1}</span> ${eh(f.label || f.file)}</td><td><select data-role="${eh(f.file)}" aria-label="${eh(t("qaqc.role.of", { f: f.label || f.file }))}">${ROLES.map(r => `<option value="${r}"${roleOf(f) === r ? " selected" : ""}>${eh(roleName(r))}</option>`).join("")}</select></td></tr>`).join("") || `<tr><td>${t("qaqc.err.nofiles")}</td></tr>`;      // SIM and MRM have no scans to measure
   // what the panel measures: the files with their names and types
   const seen = () => JSON.stringify([isHr(), series().map(f => [f.k, f.file, f.label, !!f._pre, roleOf(f)])]);
   let live = /** @type {any} */ (null), drawn = "", timer = 0;
