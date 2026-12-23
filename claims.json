@@ -79,27 +79,6 @@
     ],
     "seen": 1797999918
   },
-  "OPEN-READERS": {
-    "branch": "claude/open-formats-measure-1797994854",
-    "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
-    "created": 1797999189,
-    "expires": 1798013589,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/mzpeak/child.rs",
-      "crates/mzlab-lettori/src/mzpeak/mod.rs",
-      "crates/mzlab-lettori/src/mzpeak/spectra.rs",
-      "crates/mzlab-lettori/src/mzpeak/table.rs",
-      "docs/agenti/map-loading.md",
-      "docs/agenti/readers-mzpeak.md",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/nativo.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_lettori_modulo.py"
-    ],
-    "seen": 1797999189
-  },
   "READ-STRAY-NAMES": {
     "branch": "claude/read-stray-names",
     "checkout": "ee1baf7e879041ce99fdbda296898ce1",
