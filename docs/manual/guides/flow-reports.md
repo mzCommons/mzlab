@@ -21,4 +21,6 @@ Check roles, units, methods and exclusions in the attribution table. Readiness l
 
 Select an injection to open its trace. Its file must be open in Data. In the run chart a ring marks a control with a reason, a cross one without a value. Add limits, pairs and aliquots with a report inputs file (JSON).
 
+For library revisions choose the new library file, with the raw files open in Data.
+
 Save the plan, settings, file and row IDs. Check exclusions in partial results. See [Export and report](export.md) and [Quantify with MRM](quantify-mrm.md).
