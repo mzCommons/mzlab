@@ -2,7 +2,8 @@
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
 # covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
-import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 MRM = ["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-15min.mzML"]
@@ -153,6 +154,60 @@ def other_work(pg):
     drop_file(pg, "FullScan-0min"); pg.set_input_files("#pick", [str(EX / FULL[1])])
     wait_for_js(pg, "E.files.length === 1 && OPENNOW.busy() === 0 && E.panels.length === 2", 60000); assert not pg.evaluate("E.panels.some(p => p.note)"), "the panels of the missing file do not open on another one"
     pg.wait_for_selector("#session-away"); pg.set_input_files("#pick", [str(EX / FULL[0])]); wait_for_js(pg, "E.files.length === 2 && E.panels.some(p => p.note === 'old work')", 60000)
+def roles_by_content(pg):
+    """The saved work holds the SHA-256 of each file: written with the two exchanged it is the work of two files that swapped names, with an unknown one that of a replaced file."""
+    show(pg, FULL); pg.evaluate("() => { SAMPLES.apply([{ file: E.files[0].file, role: 'blank' }]); uiSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    state = "Promise.all([E.files.map(f => [f.file, SAMPLES.kindOf(f), f.type]), fetch('api/session').then(r => r.json()).then(j => j.session.map(s => s.type)), document.querySelector('#session-away')?.innerText || ''])"
+    def again(change, want):
+        pg.evaluate("async change => { const n = await (await fetch('api/notebook')).json(), e = n.session; if (change === 'swap') [e[0].sha256, e[1].sha256] = [e[1].sha256, e[0].sha256]; else e.find(x => x.kind === 'blank').sha256 = 'f'.repeat(64); n._t = n._f.session = Date.now(); window.uiSave = window.nbSave = () => {}; await fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", change)
+        pg.goto(pg.url.split("#")[0] + "static/version.js"); pg.goto(pg.url.split("static/")[0]); ready_page(pg); wait_for_js(pg, "E.files.length === 2 && E.panels.length > 0", 60000)
+        got = pg.evaluate(state); assert got[:2] == want[:2] and (want[2] in got[2] if want[2] else not got[2]), (got, want)
+    again("swap", [[[FULL[0], "sample", "sample"], [FULL[1], "blank", "blank"]], ["sample", "blank"], ""])
+    again("replace", [[[FULL[0], "sample", "sample"], [FULL[1], "sample", "sample"]], ["sample", "sample"], FULL[0]])
+def panels_by_content(pg):
+    """Integrations, labels, colours and the values of the sample table, in a work saved with the same trick as above."""
+    integrated(pg); pg.evaluate("() => { E.files.forEach((f, i) => { f.label = 'made on ' + i; f.color = '#11111' + i; f.colorSet = true; }); NB.sampleEx = Object.fromEntries(E.files.map((f, i) => [f.file, { v: i }])); uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    state = """[E.files.map(f => [f.file, f.label, f.color.startsWith('#11111') ? f.color : '', NB.sampleEx[f.file]?.v ?? null]), E.panels.flatMap(p => p.ints || []).map(i => [i.file, E.files[i.k].file, E.files[+i.key.split('|')[1]].file]).sort(),
+      E.panels.flatMap(p => p.away || []).filter(a => a.int).map(a => a.int.file), document.querySelector('#session-away')?.innerText || '']"""
+    label = [m[:-5] for m in MRM]
+    def again(change):
+        pg.evaluate("async change => { const n = await (await fetch('api/notebook')).json(), e = n.session; if (change === 'swap') [e[0].sha256, e[1].sha256] = [e[1].sha256, e[0].sha256]; else if (change === 'none') delete e[2].sha256; else e[2].sha256 = 'f'.repeat(64); n._t = n._f.session = Date.now(); window.uiSave = window.nbSave = () => {}; await fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", change)
+        pg.goto(pg.url.split("#")[0] + "static/version.js"); pg.goto(pg.url.split("static/")[0]); ready_page(pg); wait_for_js(pg, "E.files.length === 3 && E.panels.some(p => p.ints?.length)", 60000)
+        return pg.evaluate(state)
+    # the work of the first file is on the second and the other way round
+    files, ints, away, notice = again("swap")
+    assert files == [[MRM[0], "made on 1", "#111111", 1], [MRM[1], "made on 0", "#111110", 0], [MRM[2], "made on 2", "#111112", 2]], files
+    want = sorted([[label[0], MRM[1], MRM[1]], [label[1], MRM[0], MRM[0]], [label[2], MRM[2], MRM[2]]]); assert ints == want and not away and not notice, (ints, away, notice)
+    pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)"); assert again("none")[1] == want, "one SHA-256 missing: the name"
+    # the third file was replaced: nothing of the old one shows on it, all of it waits, also after one more reload
+    pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    for change in ("replace", None):
+        if change: files, ints, away, notice = again(change)
+        else: reload(pg); files, ints, away, notice = pg.evaluate(state)
+        assert files[2][1:] == [label[2], "", None] and ints == [x for x in want if x[0] != label[2]] and away == [label[2]] and MRM[2] in notice and "?" not in notice, (files, ints, away, notice)
+LOOK = "E.files.map(f => [f.file, f.label, f.colorSet ? f.color : '', f.ugrp || '', SAMPLES.kindOf(f), f.time ?? null])"
+def given_again(pg):
+    """Every file of the work goes away and the person gives them again, one of them with another content; before that, files are added to the open ones."""
+    files = [MRM[0], MRM[1], MRM[2], "MRM-Std-18ppm.mzML"]
+    show(pg, files[:2])
+    pg.evaluate("() => { E.files.forEach((f, i) => { f.label = 'mine ' + i; f.color = '#22222' + i; f.colorSet = true; f.ugrp = 'one'; }); SAMPLES.apply([{ file: E.files[0].file, role: 'blank' }, { file: E.files[1].file, role: 'sample', time: 7, tconf: false }]); renderFileList(); }")
+    two = pg.evaluate(LOOK); assert two == [[MRM[0], "mine 0", "#222220", "one", "blank", None], [MRM[1], "mine 1", "#222221", "one", "sample", 7]], two
+    stage(pg, [EX / f for f in files[2:]]); wait_for_js(pg, "E.files.length === 4 && OPENNOW.busy() === 0", 60000); assert pg.evaluate(LOOK)[:2] == two, pg.evaluate(LOOK)
+    pg.evaluate("() => { SAMPLES.apply([{ file: E.files[2].file, role: 'qc' }]); E.files.forEach(f => { f.vis = true; }); S.ref.k = 1; renderFileList(); ensureLayout(); redrawAll(); }"); wait_for_js(pg, "new Set((E.panels.find(p => p.type === 'mrm')?._a?.sr || []).map(s => s.k)).size === 4", 60000)
+    pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'), done = new Set(); for (const s of p._a.sr) if (!done.has(s.k)) { done.add(s.k); p.ints.push(intRec(p, s, s.x[2], s.x[12])); } draw(p); uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); want = pg.evaluate(LOOK)
+    for f in files: drop_file(pg, f)
+    with tempfile.TemporaryDirectory() as d:
+        for f in files: shutil.copy(EX / (f if f != MRM[2] else "MRM-Sample-30min.mzML"), Path(d) / f)
+        stage(pg, [Path(d) / f for f in files]); wait_for_js(pg, "E.files.length === 4 && OPENNOW.busy() === 0 && E.panels.some(p => p.ints?.length === 3)", 60000)
+    # the QC was replaced: its role, colour and integration wait; the rest is as it was saved, also after a reload
+    state = f"[{LOOK}, E.files.map(f => f.tconf !== false), E.files[S.ref.k]?.file, E.panels.flatMap(p => p.ints || []).map(i => E.files[i.k].file).sort(), E.panels.flatMap(p => p.away || []).length, document.querySelector('#session-away')?.innerText || '']"
+    for again in (False, True):
+        if again: reload(pg)
+        got, sure, ref, ints, away, notice = pg.evaluate(state); by = {r[0]: r for r in got}
+        assert [by[f] for f in files if f != MRM[2]] == [r for r in want if r[0] != MRM[2]] and by[MRM[2]][4] == "sample", (got, want)
+        assert sure.count(False) == 1 and ref == MRM[1] and ints == sorted(f for f in files if f != MRM[2]) and away == 1 and MRM[2] in notice, (sure, ref, ints, away, notice)
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -177,6 +232,9 @@ step("two tabs saving at the same moment, one closed: every change stays", close
 step("a hidden transition numbered another way: the same masses stay hidden", lambda: session(8893, hidden_renumbered))
 step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
 step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
+step("a saved role goes to the file with its content, never to another file with its name", lambda: session(8894, roles_by_content))
+step("integrations, labels and colours go to the file with their content; those of a replaced file wait", lambda: session(8895, panels_by_content))
+step("files added, then all of them missing and given again: colours, groups, roles, times and the reference stay", lambda: session(8896, given_again))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]

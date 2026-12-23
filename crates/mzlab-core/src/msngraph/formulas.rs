@@ -36,6 +36,19 @@ pub(super) fn addotto(text: &str, pol: i8) -> Option<&'static str> {
     })
 }
 
+/// The ion of the root from a formula and an adduct given apart (the parameters `formula` and `adduct` of `spectra.msn_graph`): a neutral formula takes the
+/// adduct, a text that already has a charge or an adduct (`C8H11N4O2+`, `C8H10N4O2+Na`, `C8H10N4O2 [M+H]+`) stays as it is, and so does any text when the
+/// adduct is empty. An unknown adduct is written too: `ione` then refuses the text and the graph says so.
+pub fn with_adduct(formula: &str, adduct: &str) -> String {
+    let (f, a) = (formula.trim(), adduct.trim());
+    let is_ion = f.contains(['+', '-']) || f.contains("[M");
+    if f.is_empty() || a.is_empty() || is_ion {
+        f.to_string()
+    } else {
+        format!("{f} {a}")
+    }
+}
+
 /// Whether the text is an ion the graph can use in either polarity (a manifest is checked before any file is read; the polarity of the file is not known yet).
 pub fn ion_is_valid(text: &str) -> bool {
     [1, -1].iter().any(|&pol| ione(text, pol).is_ok())

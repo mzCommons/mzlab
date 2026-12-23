@@ -21,6 +21,8 @@ mod flow_batch;
 mod flow_facts;
 #[path = "../flow_package_cmd.rs"]
 mod flow_package_cmd;
+#[path = "../flow_report_libraries.rs"]
+mod flow_report_libraries;
 #[path = "../flow_tp_args.rs"]
 mod flow_tp_args;
 #[path = "../recipe_cmd.rs"]
@@ -56,6 +58,12 @@ fn command(args: Vec<String>) -> Outcome {
 }
 
 fn report(args: Vec<String>) -> Outcome {
+    if args
+        .iter()
+        .any(|a| matches!(a.as_str(), "--lib" | "--help" | "-h"))
+    {
+        return flow_report_libraries::run(args);
+    }
     crate::flow_report::run(args)
 }
 
@@ -67,7 +75,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps", crate::steps_cmd::run),
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   feature tables of a run", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),
     Entry::new("flow defaults", "mzlab-cli flow defaults STEP[@V] [--json]   step parameters", crate::flow_defaults::run).schema("step-params/1").exits(&[0, 2, 5]),
-    Entry::new("flow report", "mzlab-cli flow report RUNDIR [--out FILE]   run report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
+    Entry::new("flow report", "mzlab-cli flow report RUNDIR [--lib F...] [--out FILE]   run report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
     Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record", crate::flow_mzrun::record).schema("mzrun/2"),
     Entry::new("flow bp4nta", "mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA", crate::flow_mzrun::bp4nta::run).schema("bp4nta/1"),
     Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
