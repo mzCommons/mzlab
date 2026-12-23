@@ -6,10 +6,14 @@
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const TIMED = ["sample", "dark"];
 
-  /** the document of the files open in the Data tab, or null when none is open */
+  /** the document of the files open in the Data tab, or null when none is open. A file with full scan and MS2 is open as parts ("name#MS1", "name#MS2") and is one sample here */
   F.samplesFromData = () => {
-    const files = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre) : [];
-    return files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre) : [], files = new Map();
+    for (const f of open) {
+      const file = String(f.file).split("#")[0];
+      if (!files.has(file)) files.set(file, { ...f, file });
+    }
+    return files.size && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc([...files.values()]) : null;
   };
 
   /** what the files open in Data say of themselves: the polarity of all of them (±1, null for a mix or none) and the resolution of their MS1 scans ("hr", "lr", null for a mix or when unknown)

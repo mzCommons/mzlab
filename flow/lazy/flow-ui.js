@@ -158,8 +158,8 @@
     // a memory refusal is told by the page's catalogue (IT+EN, the notice of its phase with the next step), as browser.js does
     const I = /** @type {any} */ (globalThis).I18N;
     if (p.key === "error.memoryBudget" && I) return I.err({ error_key: p.key, params: q }).message;
-    // the engine errors of the statistics steps have their text in the page's catalogue
-    if (!M[p.key] && I && /^err\.kinclass\./.test(p.key)) return I.err({ error_key: p.key, params: q }).message;
+    // the other errors of the engine have their text in the page's catalogue, as the CLI says them
+    if (!M[p.key] && I && /^err(or)?\./.test(p.key)) return I.err({ error_key: p.key, params: q, error: p.key }).message;
     return M[p.key] || p.key;
   };
 

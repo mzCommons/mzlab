@@ -21,6 +21,7 @@
   let settling = false;
   const reg = window.QTOOLS = {
     ctx: /** @type {any} */ (null),                                     // set before the scripts run: {base: URL of the site static folder, meta, files}
+    guidedPlan: /** @type {File | null} */ (null),                      // a saved plan opened on the Flow page, until its settings take it
     list: () => on ? tools.slice() : [],
     register(t) { if (!t || !t.id || typeof t.open !== "function") throw new Error("QTOOLS.register: id and open() are required"); const i = tools.findIndex(x => x.id === t.id); if (i >= 0) tools[i] = t; else tools.push(t); if (t.nav && on && !settling) addTab(t); render(); },
   };
@@ -198,7 +199,7 @@
     title.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
     advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
-    pick.type = "file"; pick.accept = ".flowpkg"; pick.hidden = last.hidden = true;
+    pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow"; pick.hidden = last.hidden = true;
     pick.onchange = () => { const f = pick.files?.[0]; pick.value = ""; if (f) load(f); };
     head.className = "fp-hd"; none.className = "fp-none";
     head.append(title, last, open, pick, advanced);
@@ -254,7 +255,7 @@
     function reason() {
       clearTimeout(waits);
       if (none.hidden || !visible()) return;
-      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : "flow.page.none");
+      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : "flow.page.none", { name: reg.guidedPlan?.name });
       if (said.textContent !== text) said.textContent = text;
       if (busy) waits = window.setTimeout(reason, 500);
     }
@@ -288,7 +289,11 @@
     function load(source) {
       show();
       if (phase === "run") return;
-      next = source;
+      if (source !== "last" && !/\.flowpkg$/i.test(source.name)) {      // a plan: the settings take it (flow-button-canvas.js), now or when files are open
+        reg.guidedPlan = source;
+        document.dispatchEvent(new CustomEvent("flowplan"));
+        if (phase === "settings") return;
+      } else next = source;
       // An open visit ends first: its end calls refresh, which takes `next`.
       if (phase === "settings" || phase === "results") guide.cancel?.();
       else { phase = ""; refresh(); }

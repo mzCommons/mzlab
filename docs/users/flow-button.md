@@ -38,6 +38,8 @@ Before you start, each file says whether it has MS2 spectra. A library search ne
 ## Every step and setting
 
 Select Advanced to open the canvas. It fills the window and shows the plan of the page. Add steps, change every setting and save the plan there. If the files make more than one group, choose the group next to **Back to Flow**.
+
+Select **Open…** at the top of the page to use a saved plan again. If its files are open, Flow runs that plan. If other files are open, Flow takes its settings for them and names the steps it could not use.
 Main steps and All steps set how much of the plan the canvas shows. Undo gives back what the canvas had before.
 Select **Back to Flow** to return. A changed value becomes a setting of the page. A larger change, such as a new step or another sample list, makes a **custom plan** for that group: Start runs it as you built it, and the settings of the page do not change it. **Use the automatic plan** drops it.
 Files are chosen on the page. A file that the custom plan does not read is left out and named. With some added steps, a run in the browser has no complete record and cannot be saved as one file. Its single outputs can.
