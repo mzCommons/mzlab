@@ -38,8 +38,8 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 - **Coverage table.** The SCIEX rows of `docs/reader-coverage.md` come from a sweep of every `.wiff` of the data repository (`--only wiff`, 21 Dec 2026); the rows of the other formats are those of the last full sweep. A full sweep (`tools/reader_coverage.py sweep`, then `table --write`) needs the big files of the reference library and still has to be run on the owner machine or in a workflow.
 - **Header checks that differ from msconvert.** TripleTOF 5600 SWATH is the one TOF run with a reference mzML; its data checks are all equal (level, time, points, m/z, intensity, window, selected ion, collision energy). Differing:
   - `count` and `paired`: mzLab keeps the 30 scans of the unfinished last cycle (point 5).
-  - `scan_terms`: mzLab writes the `analyst scan type` userParam, a stated choice.
-  - The ZenoTOF TOF-MS run differs in `scan_terms` only. The TripleTOF 5600 IDA, 6600 SWATH and ZenoTOF SWATH files have no msconvert mzML in the data repository: proof `none`.
+  - `scan_terms`: no longer differs. Every scan has the number of its experiment as `MS:1000616`, as msconvert writes it (`SpectrumExtra::preset`). The `analyst scan type` userParam is a choice of mzLab and no check counts it.
+  - The ZenoTOF TOF-MS run differed in `scan_terms` only. The TripleTOF 5600 IDA, 6600 SWATH and ZenoTOF SWATH files have no msconvert mzML in the data repository: proof `none`.
 - **Real parity.** The site and the app run the same Rust code; a byte-for-byte parity run on a real TOF file needs the library in CI.
 
 The `.wiff2` is not a follow-up: its bytes look random (8.0 bits per byte) and `LEGAL.md` rules out reading encrypted formats. Rebuild only from the open format of the `.wiff` and `.wiff.scan` and from public files.

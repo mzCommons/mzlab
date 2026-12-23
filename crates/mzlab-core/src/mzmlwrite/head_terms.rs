@@ -122,6 +122,9 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     }
     #[cfg(feature = "precursori")]
     t.extend(extra.scan_params.iter().map(given));
+    if let Some(v) = extra.preset {
+        t.push(term("MS:1000616", "preset scan configuration", v, None));
+    }
     if let Some(v) = extra.declustering {
         let volt = ("UO:0000218", "volt");
         t.push(term("MS:1000875", "declustering potential", v, Some(volt)));
