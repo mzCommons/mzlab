@@ -414,25 +414,6 @@ fn instrument_record(log: &[String]) -> Option<&String> {
         .or_else(|| find("Component ID:"))
 }
 
-/// The model in the record of the instrument: its `Component ID`, or the name in `Mass Spectrometer:NAME:0:` where the component is only described
-/// («Quadrupole LC/MS/MS Mass Spectr», «5500+ MASS SPECTROMETER»), as some firmware does.
-fn model_of(rec: &str) -> Option<&str> {
-    let id = field(rec, "Component ID:");
-    let described = id.is_none_or(|m| find_ci(m.as_bytes(), b"mass spectr").is_some());
-    let named = || {
-        let name = rec
-            .strip_prefix("Mass Spectrometer:")?
-            .split([':', ','])
-            .next()?;
-        Some(name.trim()).filter(|n| !n.is_empty())
-    };
-    if described {
-        named().or(id)
-    } else {
-        id
-    }
-}
-
 /// The `instrument` section from the record of the instrument in the log, the acquisition software and its version (`CFR_INFO`).
 fn strumento(cfg: Option<&String>, software: &str, version: Option<&String>) -> Option<V> {
     let f = |k| cfg.and_then(|r| field(r, k)).and_then(text);
@@ -485,7 +466,9 @@ fn warnings(_ole: &Ole, _sample: &str, no_log: bool) -> Vec<Option<V>> {
 
 mod filetime;
 mod log;
+mod model;
 use filetime::filetime;
+use model::model_of;
 
 #[cfg(test)]
 mod tests;
