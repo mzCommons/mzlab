@@ -1,18 +1,4 @@
 {
-  "FLOW-FILE-OPENING": {
-    "branch": "claude/flow-file-opening",
-    "checkout": "a3b4602fd1e643ab9e11908229cfc683",
-    "created": 1798023480,
-    "expires": 1798037880,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_plain_words.py"
-    ],
-    "seen": 1798023480
-  },
   "FLOW-RPT-13": {
     "branch": "claude/flow-library-revision-page-1797999937-v2",
     "checkout": "6b97984403f5427fb1bc1d9ad8d3d67e",
