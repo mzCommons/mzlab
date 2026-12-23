@@ -5,5 +5,5 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 385024
-misura = 369021
-nota = "with the Q-TOF reader 395,862 B locally (before it 378,349 B), inside the 5 % tolerance"
+misura = 396457
+nota = "with the IT-TOF reader 396,457 B locally, inside the 5 % tolerance"

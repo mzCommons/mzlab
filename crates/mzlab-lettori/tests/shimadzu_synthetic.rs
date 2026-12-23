@@ -106,6 +106,25 @@ fn the_method_keeps_the_operator_apart() {
 }
 
 #[test]
+fn a_model_written_without_its_family_is_named_with_its_term() {
+    // the firmware after the name is no part of it, and a text that only starts like one is no model
+    for (status, name) in [
+        (
+            "TQ8030 9.99",
+            "accession=\"MS:1003574\" name=\"GCMS-TQ 8030\"",
+        ),
+        ("GCMS-QP2010 7", "value=\"GCMS-QP2010\""),
+        ("TQ80301 1.0", "value=\"Shimadzu\""),
+        ("TQxxxx 1.0", "value=\"Shimadzu\""),
+    ] {
+        let status = [&[1u8, 0, 2, 0][..], status.as_bytes(), &[0; 8]].concat();
+        let mut l = open("a.qgd", qgd_status(status)).unwrap();
+        let x = String::from_utf8(common::written_mzml(&mut l)).unwrap();
+        assert!(x.contains(name), "{name}");
+    }
+}
+
+#[test]
 fn pda_only_is_refused_with_a_key() {
     let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
     assert_eq!(e.key, "err.file.shimadzu");

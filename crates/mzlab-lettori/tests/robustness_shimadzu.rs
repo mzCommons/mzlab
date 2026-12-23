@@ -5,6 +5,7 @@
 mod common;
 
 use common::shimadzu::*;
+use common::shimadzu_ittof::lcd_ittof;
 use common::shimadzu_pda::pda;
 use common::shimadzu_qtof::*;
 use mzlab_core::readers::{FileSet, Limits, Member};
@@ -68,6 +69,7 @@ fn seeds() -> Vec<Vec<u8>> {
             profile: false,
             ..RUN
         }),
+        lcd_ittof(2),
         lcd_pda_only(),
     ];
     v.extend(real());
