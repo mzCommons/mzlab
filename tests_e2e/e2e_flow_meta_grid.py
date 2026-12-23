@@ -1,4 +1,4 @@
-"""Flow, the metadata grid of the Import data card (docs/agenti/flow-graphics.md): virtual rows, keyboard, paste of a spreadsheet block, sort, filter, name pattern, free columns, CSV, SHA of the saved document, axe.
+"""Flow, the metadata grid of the Data files card (docs/agenti/flow-graphics.md): virtual rows, keyboard, paste of a spreadsheet block, sort, filter, name pattern, free columns, CSV, SHA of the saved document, axe.
 Run from the repo root: python3 tests_e2e/e2e_flow_meta_grid.py"""
 import json, subprocess, sys, tempfile, socket
 from pathlib import Path
@@ -24,10 +24,10 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
-        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
         pg.evaluate("MZLAB_RUST_READY.then(() => fetch('api/session').then(r => r.text()))"); frames(pg, 30)      # the first sync of the session empties E.files: push after it
         pg.evaluate("n => { for (let i = 0; i < n; i++) E.files.push({file: 'run' + String(i).padStart(3, '0') + '.mzML', name: 'run' + i}); }", N)
-        pg.click('.fln:has-text("Import data")'); wait_for_js(pg, "!!document.querySelector('.flx-imp [role=grid]')")
+        pg.click('.fln:has-text("Data files")'); wait_for_js(pg, "!!document.querySelector('.flx-imp [role=grid]')")
         wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N + 1}'")
         g = ".flx-imp [role=grid]"
         check("opens by itself", pg.locator(g).count() == 1)

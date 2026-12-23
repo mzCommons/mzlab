@@ -16,6 +16,7 @@ def test_double_failure_arms_the_prompt_and_offers_a_retry():
     assert out["stale_answer"]["dirty"] == ["notebook"], "a late answer for an older write does not clear it"
     assert out["retry_still_failing"]["dirty"] == ["notebook"] and out["retry_still_failing"]["state"] == "nb.lost.still", "a retry that fails says so"
     assert out["retry_ok"] == {"calls": ["remove:beforeunload"], "dirty": [], "notice": []}, "a retry that a store takes releases the prompt and removes the notice"
+    assert out["quits"] == 2, "in the app the page answers the close button and Quit, once each, also when Draw was never opened"
     assert out["again"] == 2, "Try again calls the page save once per click"
     assert out["copy_only"] == {"calls": [], "dirty": [], "notice": []}, "the pending copy alone is enough: silent"
     assert out["late_ok"]["dirty"] == [] and out["late_ok"]["notice"] == [], "an engine confirmation clears the state"

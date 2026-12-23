@@ -3,6 +3,12 @@ pacchetto = "mzlab-search-wasm"
 chiavi = { search = 55 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 266240
-misura = 249748
-nota = "the calculations (SEARCH-CALC-ANSWERS) are in the module `calc`: this one answers {delegate: calc} to a text with their shape (`search_box::route_light`): 240,573 -> 245,201 B (local build), cap unchanged; the search box (`search_box::route`, search/1, `mzlab-cli search`); lazy, loaded by rust-worker.js at the first api/search request; a module of its own because inside the engine it grew `mzlab-wasm` 2547825 -> 2599682 B (+2.0 %), over the engine cap (SEARCH-ROUTE-CLI); NEW module: 237,064 B after wasm-opt (local build; the CI size step is authoritative), cap 249,856 = measurement x 1.05 rounded up to 4 KiB"
+tetto = 606208
+misura = 576888
+nota = "the routes that read a short text or names and no raw file: search box with its calculations, SMILES and commands, typed text, reference ions, sample names, roles and pairing, Thermo sequence; lazy, loaded at the first of them. WASM-JOIN-TEXT (23 Dec 2026): `calc`, `ion`, `cmdfuzzy`, `textread`, `reflist`, `rolewords`, `samplepair` and `sequence` joined, measured 576,888 B (local build) against 1,648,171 B of the nine, cap 266,240 -> 606,208 (x 1.05, 4 KiB; the nine caps summed to 1,826,816)"
+
+# the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
+[exception]
+cap = 606208
+date = "2026-12-23"
+reason = "owner request 23 Dec 2026: fewer modules; one file for the short-text routes, it replaces nine"

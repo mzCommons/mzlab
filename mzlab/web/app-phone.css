@@ -102,7 +102,7 @@ html.flow-canvas #v-data{display:block;padding:0}
 .flow-canvas header>:not(#flow-back,#flow-group:not([hidden]),#fs-btn,#win-ctl){display:none!important}
 .flow-canvas #flow-back:not(:has(+#flow-group:not([hidden]))),.flow-canvas #flow-group{margin-inline-end:auto}
 #flow-canvas{padding:var(--sp-2,8px)}
-@media(min-width:901px){.flow-canvas .flx :is(.fl-cv,.fl-insp){height:max(26rem,calc(100dvh - 13rem));max-height:none}}
+@media(min-width:901px){.flow-canvas .flx :is(.fl-cv){height:max(26rem,calc(100dvh - 7.5rem));max-height:none}}
 #flow-review .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #flow-review .primary:disabled{opacity:var(--off)}
 html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}

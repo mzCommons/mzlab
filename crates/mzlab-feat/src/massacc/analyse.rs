@@ -43,11 +43,21 @@ pub struct FileResult {
     pub model: Model,
     pub coef: [f64; 3],
     pub fitted: bool,
+    /// The m/z of the first and of the last ion the fit rests on.
+    pub mz_range: (f64, f64),
     pub points: Vec<Point>,
     pub istds: Vec<Istd>,
     pub warnings: Vec<&'static str>,
     pub tolerance_ppm: Option<f64>,
     pub lock_mass: Option<Value>,
+}
+
+impl FileResult {
+    /// The error of the fit at a point, in ppm. Beyond the ions it rests on the line is a guess: the error of the nearest end holds there.
+    pub fn error_at(&self, mz: f64, rt: f64) -> f64 {
+        let (lo, hi) = self.mz_range;
+        self.model.predict(&self.coef, mz.max(lo).min(hi), rt)
+    }
 }
 
 /// Error of a trace in ppm: the intensity-weighted m/z against the theoretical one.
@@ -58,6 +68,19 @@ fn trace_error(t: &Trace, theo: f64) -> f64 {
         .zip(&t.mz)
         .fold((0.0, 0.0), |(a, b), (w, m)| (a + w, b + w * m));
     (sm / sw - theo) / theo * 1e6
+}
+
+/// What the fit leaves of the error of a trace: each scan against the fit at its own RT, with the weights of `trace_error`. The RT of the strongest scan
+/// alone would count the drift along the run as an error.
+fn trace_left(t: &Trace, theo: f64, res: &FileResult) -> f64 {
+    let (sw, se) = t
+        .inten
+        .iter()
+        .zip(&t.rt)
+        .fold((0.0, 0.0), |(a, b), (w, rt)| {
+            (a + w, b + w * res.error_at(theo, *rt))
+        });
+    trace_error(t, theo) - se / sw
 }
 
 /// Index of the most intense scan of a trace (the first on a tie).
@@ -106,6 +129,7 @@ pub fn analyse_file(spec: &FileSpec, m: &FileMeasure, refs: &[RefIon], p: &Param
         model: Model::None,
         coef: [0.0; 3],
         fitted: false,
+        mz_range: (0.0, 0.0),
         points: Vec::new(),
         istds: Vec::new(),
         warnings: Vec::new(),
@@ -181,7 +205,7 @@ fn describe(res: &mut FileResult, m: &FileMeasure, refs: &[RefIon], obs: &[Obs],
     if p.model != Model::None {
         let fitted: Option<(Fit, Vec<bool>)> = if p.model.uses_rt() {
             let (scans, owner) = scan_obs(&m.traces, refs);
-            fit_down(p.model, p.robust, &scans).map(|f| {
+            fit_down(p.model, p.robust, &scans, obs).map(|f| {
                 // a reference is an outlier when most of its scans are
                 let mut votes = vec![(0usize, 0usize); obs.len()];
                 for (k, &o) in owner.iter().enumerate() {
@@ -192,7 +216,7 @@ fn describe(res: &mut FileResult, m: &FileMeasure, refs: &[RefIon], obs: &[Obs],
                 (f, keep)
             })
         } else {
-            fit_down(p.model, p.robust, obs).map(|f| {
+            fit_down(p.model, p.robust, obs, obs).map(|f| {
                 let keep = f.inlier.clone();
                 (f, keep)
             })
@@ -201,11 +225,17 @@ fn describe(res: &mut FileResult, m: &FileMeasure, refs: &[RefIon], obs: &[Obs],
             res.model = f.model;
             res.coef = f.coef;
             res.fitted = true;
-            let r: Vec<f64> = obs
+            let none = !keep.contains(&true);
+            let kept = || obs.iter().zip(&keep).filter(|&(_, &k)| k || none);
+            res.mz_range = kept().fold((f64::MAX, f64::MIN), |(a, b), (o, _)| {
+                (a.min(o.mz), b.max(o.mz))
+            });
+            let r: Vec<f64> = m
+                .traces
                 .iter()
                 .zip(&keep)
                 .filter(|&(_, &k)| k)
-                .map(|(o, _)| o.err - f.model.predict(&f.coef, o.mz, o.rt))
+                .map(|(t, _)| trace_left(t, refs[t.r].mz, res))
                 .collect();
             residual = Some(rms(r));
             inlier = keep;

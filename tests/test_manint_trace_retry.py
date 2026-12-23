@@ -12,7 +12,7 @@ const panel = {id: 1, title: "XIC", _a: {sr: [trace("a")]}, ints: [{k: 0, key: "
 let attempts = 0;
 const sizes = [];
 Object.assign(globalThis, {
-  window: globalThis, ESP: {mrm: () => false}, SAMPLES: {kindOf: () => "sample"}, ptitle: t => t,
+  window: globalThis, ESP: {mrm: () => false}, CANALI: {areaUnitOf: () => "counts x s"}, SAMPLES: {kindOf: () => "sample"}, ptitle: t => t,
   E: {panels: [panel], files: [{file: "a"}, {file: "b"}]}, MANINT: {opts: () => "", wrap: w => w},
   seriesOf: async p => {
     assert.equal(p._only, 1);

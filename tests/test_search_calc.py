@@ -43,21 +43,6 @@ def test_the_series_xic_passes_its_members_to_the_xic_window():
     assert "XIC_MAXROWS = 10" in js
 
 
-def test_a_calculation_goes_from_the_light_module_to_the_calc_module():
-    # the page, the node parity script and the Rust route agree on the delegation answer
-    worker = (ROOT / "mzlab" / "web" / "rust-worker.js").read_text(encoding="utf-8")
-    node = (ROOT / "tests" / "rotte_wasm_node.js").read_text(encoding="utf-8")
-    marker = '{"schema":"search/1","delegate":"calc"'
-    assert marker in worker and marker in node and 'loadModule("calc")' in worker
-    assert marker.replace('"', '\\"') in (ROOT / "crates" / "mzlab-core" / "src" / "search_box.rs").read_text(encoding="utf-8")
-    assert "route_light" in (ROOT / "crates" / "mzlab-search-wasm" / "src" / "lib.rs").read_text(encoding="utf-8")
-    assert "route_calc(" in (ROOT / "crates" / "mzlab-calc-wasm" / "src" / "lib.rs").read_text(encoding="utf-8")
-    ion = '{"schema":"search/1","delegate":"ion"'
-    assert ion in worker and ion in node and 'loadModule("ion")' in worker
-    assert ion.replace('"', '\\"') in (ROOT / "crates" / "mzlab-core" / "src" / "search_box.rs").read_text(encoding="utf-8")
-    assert "search_box::route(" in (ROOT / "crates" / "mzlab-ion-wasm" / "src" / "lib.rs").read_text(encoding="utf-8")
-
-
 def test_the_kmd_row_opens_the_statistics_tab_on_the_unit_typed():
     kmd = (ROOT / "mzlab/web/kmd.js").read_text(encoding="utf-8")
     rs = (BOX / "series.rs").read_text(encoding="utf-8")

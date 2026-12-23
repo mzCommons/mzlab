@@ -9,6 +9,8 @@ use super::*;
 /// Packet types of the index rows.
 const FIELD: u32 = 10;
 const CHANNELS: u32 = 12;
+/// Evenly spaced values: a sampled signal, or the inputs of the A/D converter of the mass spectrometer.
+const EVEN: u32 = 13;
 /// More values than any run holds (as the matrix of an mzML): a larger claim is a damaged header.
 const MAX_VALUES: u64 = 64_000_000;
 /// Wavelength channels of one spectrum, and channels per sample of a detector: more is a damaged header.
@@ -83,6 +85,18 @@ pub(super) fn label_unit<'a>(label: &'a str, name: &str) -> &'a str {
         .and_then(|t| t.rsplit_once('('))
         .map(|(_, unit)| unit);
     bracket.or(after).unwrap_or_default().trim()
+}
+
+/// The unit in the channel label: [`label_unit`], or the whole label where Chromeleon writes only the unit (`bar`, `counts`).
+pub(super) fn channel_unit<'a>(label: &'a str, name: &str) -> &'a str {
+    const LONGEST: usize = 8;
+    let (unit, bare) = (label_unit(label, name), label.trim());
+    let is_unit = bare != name && bare.len() <= LONGEST && !bare.contains(char::is_whitespace);
+    if unit.is_empty() && is_unit {
+        bare
+    } else {
+        unit
+    }
 }
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
@@ -249,9 +263,10 @@ impl RawFileReader {
         Ok(out)
     }
 
-    /// The channels of a detector that writes several per sample (`f64` in millionths of an absorbance unit, one after the other): one trace each in mAU, named
-    /// `UV channel A`, `B`... as the instrument method letters them. Empty when the controller is not one.
-    pub(super) fn uv_channels<R: Read + Seek>(
+    /// The channels of a controller that writes several per sample (`f64`, one after the other), one trace each. A UV detector writes millionths of an absorbance
+    /// unit: traces in mAU named `UV channel A`, `B`... as the instrument method letters them. The A/D converter of the mass spectrometer writes the volts of its
+    /// inputs, named `Analog Input 1`, `2`... as the scan trailer does. Empty when the controller is neither.
+    pub(super) fn many_channels<R: Read + Seek>(
         &self,
         r: &mut BinaryReader<R>,
         controller: usize,
@@ -263,10 +278,14 @@ impl RawFileReader {
         let Some(n) = samples(&rh).filter(|_| !self.is_ms_run(&rh)) else {
             return Ok(Vec::new());
         };
-        if !packet_type(r, &rh).is_ok_and(|t| t == CHANNELS) {
+        // the index row counts the channels after the packet type: of a detector, then of an A/D converter
+        let kind = packet_type(r, &rh).unwrap_or(0);
+        let volts = kind == EVEN;
+        if !volts && kind != CHANNELS {
             return Ok(Vec::new());
         }
-        let per_sample = r.read_u32()?;
+        let (detector, inputs) = (r.read_u32()?, r.read_u32()?);
+        let per_sample = if volts { inputs } else { detector };
         let stride = 8 * u64::from(per_sample);
         // one channel per sample is a plain trace (`analog_trace`), and the Dionex ones write their time after the value
         if !(2..=MAX_CHANNELS).contains(&per_sample)
@@ -282,25 +301,38 @@ impl RawFileReader {
                 .map(|t| t.trim().to_string())
                 .unwrap_or_default()
         };
-        let time_min = channel_times(&Rows::read(r, &rh, n, self.version)?, &rh);
+        // the inputs are read at each scan: their index has the true, uneven times
+        let indexed = volts.then(|| self.sample_times(r, &rh, n)).flatten();
+        let time_min = match indexed {
+            Some(t) => t,
+            None => channel_times(&Rows::read(r, &rh, n, self.version)?, &rh),
+        };
         if !time_min.iter().all(|t| t.is_finite()) {
             return Err(DAMAGED);
         }
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let data = r.read_bytes((n * stride) as usize)?;
+        let (unit, per_unit) = if volts { ("V", 1.0) } else { ("mAU", 1000.0) };
+        let name = |c: usize| {
+            if volts {
+                format!("Analog Input {}", c + 1)
+            } else {
+                format!("UV channel {}", char::from(b'A' + c as u8))
+            }
+        };
         Ok((0..per_sample as usize)
             .map(|c| AnalogTrace {
                 controller,
-                name: format!("UV channel {}", char::from(b'A' + c as u8)),
-                unit: "mAU".into(),
+                name: name(c),
+                unit: unit.into(),
                 driver: text(1),
                 model: text(2),
                 serial: text(3),
                 time_min: time_min.clone(),
                 values: data
                     .chunks_exact(stride as usize)
-                    .map(|b| f64_at(b, 8 * c) / 1000.0)
+                    .map(|b| f64_at(b, 8 * c) / per_unit)
                     .collect(),
             })
             .collect())

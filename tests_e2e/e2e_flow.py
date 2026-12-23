@@ -7,7 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib_flow import choose_table_during_refresh
+from lib_flow import add_step, choose_table_during_refresh, more
 from lib import free_port, wait_for_js; PORT = free_port()
 CEILING = 8          # tab + four steps + export (+ slack for one correction); a flow that needs more is a regression
 ADMIN = 5            # clicks on the logo that show the tab, once per browser
@@ -50,7 +50,7 @@ try:
         pg.wait_for_selector(TAB, timeout=60000); pg.evaluate(COUNT)
         pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000)
         # the list view is the editor under the canvas: the same plan, started empty here; the setup clicks are not part of the budget below
-        pg.click('[data-tab="list"]'); pg.click('button:is([title="Start new plan"],[data-tip="Start new plan"])'); pg.evaluate("document.querySelector('.flx-pal').remove()")
+        more(pg, "List of steps"); pg.click('button:is([title="Start new plan"],[data-tip="Start new plan"])')
         def palette():
             n = pg.evaluate("document.querySelector('.flx-list').__flow.reg.steps.length")      # every step of the registry is offered once; the registry grows with the steps
             assert n >= 52 and pg.locator(".fl-it").count() == n and pg.locator(".fl-pal details").count() == 3, (n, pg.locator(".fl-it").count())
@@ -159,12 +159,12 @@ try:
         pg.wait_for_selector(TAB, timeout=60000); pg.evaluate(COUNT)
         pg.click(TAB); pg.wait_for_selector(".fln", timeout=30000)
         def first_screen():
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
-            assert "Import data" in pg.inner_text(".fln") and pg.locator(".fl-lines path").count() == 1
-            assert pg.locator(".fln .fln-chip").count() == 2 and pg.locator(".fln .fln-chip.warn").count() == 1 and pg.locator(".flx-tpl.show").count() == 1 and pg.locator(".flx-tc").count() == 11 and pg.locator(".flx-tpl > .flx-tpls > .flx-tc").count() == 5 and pg.locator(".flx-more .flx-tc").count() == 6 and pg.locator(".flx-more[open]").count() == 0 and pg.inner_text(".flx-more summary") == "More templates" and pg.inner_text(".fl-insp h3") == "Build feature table"
-            assert pg.get_attribute('[data-mode="simple"]', "aria-pressed") == "true"
-            assert pg.locator(".flx-pal").is_hidden()
-        step("canvas: the base is already there and connected, templates are offered, Simple is the default", first_screen)
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
+            assert pg.locator(".fl-col").all_inner_texts() == ["Files", "Find signals", "Align", "Identify", "Export"] and pg.locator(".fl-add").count() == 5
+            assert pg.locator(".fln .fln-t").all_inner_texts() == ["Data files", "Centroid spectra", "Import data", "Find features", "Align samples", "Fill gaps"]
+            assert pg.locator(".fl-lines path").count() >= 5 and pg.locator(".fln .fln-chip.warn").count() == 1, "one card asks for something: the data files"
+            assert pg.inner_text(".fl-insp h3") == "Find features" and pg.locator(".flx-tpl").is_hidden(), "the settings of the table are open, no card covers the steps"
+        step("canvas: the base is already there and connected, in the five columns of the page of Flow", first_screen)
         def file_list_untouched():
             # the stylesheet of Flow is now in the page: a file-list row (class «fl», the same bare class Flow once used as its root) must keep its own layout, dark theme included
             pg.evaluate("document.documentElement.setAttribute('data-theme','dark')")
@@ -174,15 +174,16 @@ try:
         step("the stylesheet of Flow leaves the rows of the file list alone (class «fl»)", file_list_untouched)
         def template():
             ids = pg.evaluate("[...document.querySelectorAll('.flx-tc')].map(b => b.dataset.tpl)")
-            assert ids == ["tp", "table", "lrtable", "identify", "msn", "bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"], ids; pg.click(".flx-more summary"); assert pg.locator(".flx-more .flx-tc").first.is_visible()
+            assert ids == ["tp", "table", "lrtable", "identify", "msn", "bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"], ids
+            more(pg, "Start from template"); assert pg.locator(".flx-tpl > .flx-tpls > .flx-tc:visible").count() == 5 and pg.locator(".flx-more[open]").count() == 0 and pg.inner_text(".flx-more summary") == "More templates"
             assert pg.evaluate("[...document.querySelectorAll('.flx-tc small:not(.flx-help)')].every(s => s.textContent.startsWith('Good for:'))")
             pg.click('.flx-tc[data-tpl="identify"]')
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 8"); assert pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", "the focus fell with the card"
-            assert "Ready" in pg.inner_text("#flx-status"), pg.inner_text("#flx-status")
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 12"); assert pg.evaluate("document.activeElement.id") == "flx-more", "the focus fell with the card"
+            assert not pg.inner_text("#flx-status").strip(), "nothing to fix: " + pg.inner_text("#flx-status")
             n = pg.evaluate("window.__n"); total = n["click"] + n["key"]
-            print(f"MISURA clic_canvas: tab 1 + Advanced 1 + templates 2 = {total} clicks to a complete valid chain; with the {ADMIN} clicks of the logo {total + ADMIN}")
-            print(f"MISURA clic_modello: {total} clicks from the empty sheet to a ready plan (5 templates on the first row, 6 under More templates)")
-            assert total <= 4, n      # Flow, Advanced, More templates, the template: the canvas is one click behind the page of Flow (owner, 22 Dec 2026)
+            print(f"MISURA clic_canvas: tab 1 + Advanced 1 + More 1 + templates 2 = {total} clicks to a complete valid chain; with the {ADMIN} clicks of the logo {total + ADMIN}")
+            print(f"MISURA clic_modello: {total} clicks from the empty sheet to a ready plan (5 templates in sight, 6 under More templates)")
+            assert total <= 5, n      # Flow, Advanced, More, Start from template, the template: the plan of the page is what Advanced opens (owner, 23 Dec 2026)
         step("canvas: one template click gives a complete valid chain", template)
         def inspector():
             pg.click('.fln:has-text("Match table rows to library")')
@@ -193,25 +194,25 @@ try:
             assert pg.locator(".fl-insp button:has-text('Remove step')").count() == 0 and "cannot remove" not in pg.inner_text(".fl-insp") and "part of the base" not in pg.inner_text(".fl-insp")
         step("canvas: the inspector explains the step; the base cannot be removed", inspector)
         def needs_and_fix():
-            pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Regulatory lists")')
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 9")
+            add_step(pg, "Regulatory lists")
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
             pg.click('.fln:has-text("Regulatory lists")')
-            assert pg.locator(".fln.sel .fln-chip.ok").count() == 1
-            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
+            assert pg.locator(".fln.sel .fln-chip").count() == 0, "a step that can run says nothing"
+            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")
             assert "Removed" in pg.inner_text("#flx-live")
-            pg.click('#flx-live button:has-text("Undo")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 9")
-            pg.click('button[aria-label="Redo undone change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
-            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 9")
-            pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
-            pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 9 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
+            pg.click('#flx-live button:has-text("Undo")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
+            pg.click('button[aria-label="Redo undone change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")
+            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
+            pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")
+            pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
             choose_table_during_refresh(pg)
-            pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
+            add_step(pg, "Confidence level"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
             pg.click('.fln:has-text("Confidence level")')
             assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 1, pg.inner_text(".fl-insp")
             pg.click('.fl-fix:has-text("Match to library")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 0")
             assert "Remove" in pg.inner_text(".fl-insp")
             # the fix is one change: Undo brings the need back, and the next step reads it in Issues
-            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
+            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
         step("canvas: a missing input is said on the card with a one-click fix; removing can be undone", needs_and_fix)
         def issues_and_hints():
             # after the previous step «Confidence level» still needs the library match: Issues lists it with its remedy; an estimated value says how and can be fixed; each step of the base has a «?» to the Theory
@@ -220,38 +221,38 @@ try:
             pg.click('.flx-issues li button:has-text("Show")'); wait_for_js(pg, "document.querySelector('.fln.sel')")
             pg.click('.flx-issues button:has-text("Add “Match to library”")'); wait_for_js(pg, "document.querySelectorAll('.flx-issues li').length === 0")
             assert pg.locator(".flx-issues").is_hidden(), "no needs: the Issues box is not shown"
-            pg.click('.fln:has-text("Build feature table")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Build feature table'")
+            pg.click('.fln:has-text("Find features")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Find features'")
             for m in pg.locator('.fl-insp summary:has-text("More")').all(): m.click()
             assert pg.locator('.fl-insp .flx-est').count() >= 1, pg.inner_text(".fl-insp")[:400]
             pg.locator('.fl-insp .flx-est button:has-text("Use fixed")').first.click(); wait_for_js(pg, "FLOW.current.plan.steps.some(s => s.params && Object.values(s.params).length)")
         step("canvas: Issues lists the needs with their remedy; an estimated value says how and can be fixed", issues_and_hints)
-        def advanced_and_keys():
-            pg.click('[data-mode="advanced"]'); wait_for_js(pg, "!document.querySelector('.flx-pal').offsetParent === false")
-            assert pg.locator(".flx-pal").is_visible() and pg.locator(".fln").count() > 3
-            pg.click('[data-mode="simple"]')
+        def columns_and_keys():
             pg.focus('.fln:has-text("Import data")'); pg.keyboard.press("Enter")
             wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Import data'")
-            pg.focus("#fl-canvas"); before = pg.evaluate("document.querySelector('.fl-stage').style.transform")
-            pg.keyboard.press("ArrowLeft"); assert pg.evaluate("document.querySelector('.fl-stage').style.transform") != before
+            pg.set_viewport_size({"width": 1000, "height": 700}); wait_for_js(pg, "(() => { const v = document.querySelector('#fl-canvas'); return v.scrollWidth > v.clientWidth; })()")
+            pg.focus("#fl-canvas"); pg.keyboard.press("ArrowRight"); wait_for_js(pg, "document.querySelector('#fl-canvas').scrollLeft > 0")
+            pg.set_viewport_size({"width": 1400, "height": 1000}); wait_for_js(pg, "(() => { const v = document.querySelector('#fl-canvas'); return v.scrollWidth <= v.clientWidth; })()")
+            over = pg.evaluate("""() => { const c = [...document.querySelectorAll('.fln, .fl-add')].map(n => n.getBoundingClientRect()); return c.filter((a, i) => c.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length; }""")
+            assert over == 0, f"{over} cards on top of another"
             assert pg.evaluate("getComputedStyle(document.querySelector('.fln')).animationName") == "none"
         def menus_and_redraw():
             # a redraw after an edit does not replay the entrance of the cards that were already there
             pg.focus('.fln:has-text("Import data")'); pg.keyboard.press("Enter")
             wait_for_js(pg, "document.querySelectorAll('.fln').length > 0")
             assert pg.locator(".fln.fl-new").count() == 0
-            assert "Process" in pg.get_attribute(".fln >> nth=1", "aria-label") or "Data in" in pg.get_attribute(".fln >> nth=0", "aria-label")
-            pg.click("#flx-add"); assert pg.get_attribute("#flx-add", "aria-haspopup") == "menu" and pg.get_attribute("#flx-add", "aria-expanded") == "true"
-            pg.keyboard.press("Escape"); assert pg.get_attribute("#flx-add", "aria-expanded") == "false"
+            assert pg.get_attribute('.fln:has-text("Import data")', "aria-current") == "true"
+            add = '.fl-add[data-add="identify"]'; pg.click(add); assert pg.get_attribute(add, "aria-haspopup") == "menu" and pg.get_attribute(add, "aria-expanded") == "true"
+            pg.keyboard.press("Escape"); assert pg.get_attribute(add, "aria-expanded") == "false" and pg.evaluate("document.activeElement.dataset.add") == "identify"
             assert pg.get_attribute(".flx-tpl", "role") == "dialog"
         step("canvas: menus say they are open, the template card is a dialog, a redraw does not replay the entrance", menus_and_redraw)
-        step("canvas: Advanced shows every step and the palette; Enter selects, arrows move the view, reduced motion stops the animation", advanced_and_keys)
+        step("canvas: Enter selects, a narrow window scrolls the columns, no card covers another, reduced motion stops the animation", columns_and_keys)
         def sheets():
-            pg.click("#flx-more"); assert pg.locator('[role=menuitem]:has-text("Plan (JSON)")').count() == 0; pg.keyboard.press("Escape")
-            pg.click('[data-mode="advanced"]'); pg.click("#flx-more"); pg.click('[role=menuitem]:has-text("Plan (JSON)")'); assert '"format": "mzflow/2"' in pg.inner_text(".flx-plan")
-            pg.click('[data-tab="list"]'); wait_for_js(pg, "document.querySelectorAll('.fl-card').length >= 3"); pg.click('[data-tab="canvas"]'); pg.click('[data-mode="simple"]')
+            more(pg, "Plan (JSON)"); assert '"format": "mzflow/2"' in pg.inner_text(".flx-plan")
+            more(pg, "List of steps"); wait_for_js(pg, "document.querySelectorAll('.fl-card').length >= 3"); pg.click("#flx-steps")
+            assert pg.locator("#fl-canvas").is_visible() and pg.locator("#flx-steps").is_hidden() and pg.evaluate("document.activeElement.id") == "flx-more"
         step("canvas: the plan view and the list view show the same plan", sheets)
         def results_from_disk():
-            pg.click('.fln:has-text("Build feature table")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Build feature table'")
+            pg.click('.fln:has-text("Fill gaps")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Fill gaps'")
             pg.set_input_files('.fl-insp input[type=file][accept]', files=[{"name": "peaks.csv", "mimeType": "text/csv", "buffer": b'mz,rt,area\n241.3,3.0,"1,5"\n257.3,4.2,7\n'}])
             wait_for_js(pg, "document.querySelectorAll('.flx-res-body .flx-tablewrap')[1].querySelectorAll('tbody tr').length === 2")
             data = '.flx-res-body > .flx-tablewrap:last-child .flx-table'
@@ -264,7 +265,7 @@ try:
         step("results: a table chosen from disk opens under the canvas as a real table, readable by keyboard and closable", results_from_disk)
         def identification_views():
             # JSON results of the identification steps become tables; an MGF file gets a list, a stick chart and its peak table
-            pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Match to a spectral library")'); pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")')
+            add_step(pg, "Match to a spectral library"); add_step(pg, "Confidence level")
             pg.click('.fln:has-text("Match table rows to library")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Match table rows to library'")
             hits = b'{"format":"candidates/1","hits":[{"query":"q1","name":"Caffeine","formula":"C8H10N4O2","score":0.9123,"shared":5,"mass_ppm":1.2,"source":"lib","algorithm":"cosine"}]}'
             pg.set_input_files('.fl-insp input[type=file][accept]', files=[{"name": "hits.json", "mimeType": "application/json", "buffer": hits}])
@@ -430,7 +431,7 @@ try:
 
         step("results: the Review screen asks for a note only when the level changes and moves to the next feature", review_view)
         def mgf_view():
-            pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Check mixed spectra")')
+            add_step(pg, "Check mixed spectra")
             pg.click('.fln:has-text("Check mixed spectra")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Check mixed spectra'")
             mgf = b"BEGIN IONS\nTITLE=s1\nPEPMASS=195.09 1000\nCHARGE=1+\nRTINSECONDS=12.5\n138.07 40\n110.07 100\nEND IONS\nBEGIN IONS\nTITLE=s2\nPEPMASS=300.2\n100 5\nEND IONS\n"
             pg.set_input_files('.fl-insp input[type=file][accept]', files=[{"name": "ms2.mgf", "mimeType": "text/plain", "buffer": mgf}])
@@ -442,7 +443,7 @@ try:
         step("results: an MGF file lists its spectra, draws one as sticks and gives its peak table", mgf_view)
         def tabui_views():
             # the products table with its conditions (bars + data table), and the reactivity of the parent as a table of atoms
-            pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Transformation products")'); pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Where it reacts")')
+            add_step(pg, "Transformation products"); add_step(pg, "Where it reacts")
             pg.click('.fln:has-text("Link product spectra")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Link product spectra'")
             tp = b'{"schema":"tptab/1","times":[0,30],"rows":[{"row":1,"id":7,"mz":200.1,"rt":4.5,"status":0,"kinship":3,"via":1,"n_det":4,"max_area":1500,"tmax":30,"in_t0":false,"in_blank":false},{"row":2,"id":8,"mz":216.1,"rt":5.1,"status":0,"kinship":2,"via":1,"n_det":3,"max_area":800,"tmax":30,"in_t0":false,"in_blank":false}],"groups":{"format":"groups/1","conditions":[{"id":"O2","parent":{"k":0.05,"half_life":13.9,"remaining":0.2}},{"id":"N2","parent":{}}],"rows":[{"row":1,"tp_name":"TP 7","mz":200.1,"rt":4.5,"neutral_formula":"C8H9","cond":[{"present":true,"area":900,"ratio_ref":1},{"present":false,"area":0}]},{"row":2,"tp_name":"TP 8","mz":216.1,"rt":5.1,"neutral_formula":"C8H9O","cond":[{"present":true,"area":300,"ratio_ref":1},{"present":true,"area":120}]}],"sets":[{"conditions":["O2"],"rows":[1]},{"conditions":["O2","N2"],"rows":[2]}]}}'
             pg.set_input_files('.fl-insp input[type=file]', files=[{"name": "tp.json", "mimeType": "application/json", "buffer": tp}])
@@ -481,7 +482,7 @@ try:
             assert "Running" in pg.inner_text(".fl-cli .fl-note") and "waiting" in pg.inner_text(slots + ":last-child").lower()
             wait_for_js(pg, "document.querySelector('.fl-cli .fl-note').textContent.startsWith('Finished')")
             assert "done in 1.2 s" in pg.inner_text(slots + ":first-child") and "reused" in pg.inner_text(slots + ":last-child") and "1 steps reused" in pg.inner_text(".fl-cli .fl-note") and "/tmp/mzlab-flow/out" in pg.inner_text(".fl-cli .fl-note")
-            wait_for_js(pg, "document.querySelector('.fl-cli [data-reuse]').textContent === '%d steps reused, 0 to compute'" % n); pg.click('button[aria-label="Fit all steps in view"]'); pg.click('.fln:has-text("Build feature table")'); pg.click('.fl-insp button:has(> span:text-is("t.csv"))')
+            wait_for_js(pg, "document.querySelector('.fl-cli [data-reuse]').textContent === '%d steps reused, 0 to compute'" % n); pg.click('.fln:has-text("Fill gaps")'); pg.click('.fl-insp button:has(> span:text-is("t.csv"))')
             wait_for_js(pg, "document.querySelector('.flx-table td') && document.querySelector('.flx-table td').textContent === '1'")
         step("desktop: «Run on this computer» says which file to open first, then lists each step as done", desktop_run)
         def desktop_cards():

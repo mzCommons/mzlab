@@ -43,8 +43,10 @@ pub const ENGINE_HEAD: &str = ",area_pos,sn_engine";
 pub const NEGATIVE_AREA: &str = "negative_area";
 /// The flag of an engine window (`peak table --auto`) that missed a shape gate: its state is `forced`.
 pub const BAD_SHAPE: &str = "bad_shape";
+/// The flag of a window of another sample that kept its edges and cuts the peak, which comes earlier or later there (`manint_follow::cut_of`).
+pub const CUT_EDGE: &str = "cut_edge";
 /// Which quantity each name of the table is, as `--json` prints it (`definitions`).
-pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced\"}";
+pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced; cut_edge = the window of another sample kept its edges and cuts the peak: moved by shift_min it would hold more area (cut_pct)\"}";
 
 /// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state", "engine", "noise", "auto"], "auto_params": {...}}` to add the optional columns.
 /// `auto`: the cells of the `auto` group this table can write; asking for the group without them is `err.manint.autoIons` (the ion scale leaves it out).
@@ -93,7 +95,7 @@ impl Cols {
             + 2 * usize::from(self.engine)
             + 3 * usize::from(self.noise)
             + 5 * usize::from(self.auto)
-            + 4 * usize::from(self.ion)
+            + 5 * usize::from(self.ion)
     }
     pub(super) fn any(&self) -> bool {
         self.count() > 0
@@ -169,10 +171,14 @@ impl Cols {
             } else {
                 w
             };
-            let flags: Vec<&str> = [(neg, NEGATIVE_AREA), (gate, BAD_SHAPE)]
-                .iter()
-                .filter_map(|&(on, f)| on.then_some(f))
-                .collect();
+            let flags: Vec<&str> = [
+                (neg, NEGATIVE_AREA),
+                (gate, BAD_SHAPE),
+                (r.cut.is_some(), CUT_EDGE),
+            ]
+            .iter()
+            .filter_map(|&(on, f)| on.then_some(f))
+            .collect();
             s += &format!(",{w},{}", flags.join(";"));
         }
         if self.engine {

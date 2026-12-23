@@ -177,12 +177,15 @@ fn chromatograms_match_the_msconvert_mzml() {
             .clone();
         let m = l.chromatogram(0, &id).unwrap();
         assert_eq!(m.time.len(), t.time.len(), "{}", t.id);
-        for (a, b) in m
-            .time
-            .iter()
-            .zip(&t.time)
-            .chain(m.intensity.iter().zip(&t.intensity))
-        {
+        // msconvert leaves the pressure in the psi of the file, mzLab writes it in pascal
+        let unit = if m.unit == "pascal" {
+            6_894.757_293_168
+        } else {
+            1.0
+        };
+        assert_eq!(unit != 1.0, want.contains("Pressure"), "{want}: {}", m.unit);
+        let mine_y: Vec<f64> = m.intensity.iter().map(|y| y / unit).collect();
+        for (a, b) in (m.time.iter().zip(&t.time)).chain(mine_y.iter().zip(&t.intensity)) {
             assert!(
                 (a - b).abs() <= 1e-6 * b.abs().max(1.0),
                 "{}: {a} {b}",

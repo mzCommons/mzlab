@@ -94,10 +94,14 @@
     { key: "import", title: "Import data", why: F.NAMES["index.mzidx"][2], steps: ["spectra.centroid", "index.mzidx"] },
     { key: "table", title: "Build feature table", why: "Finds peaks in every file, aligns them and fills gaps: one row per compound.", steps: ["features.detect", "features.align", "features.gapfill"] },
   ];
-  /** groups of steps that Simple draws as one card beside the base (Advanced shows the steps apart); a group is drawn only when the plan has one of its steps */
-  F.GROUPS = [
-    { key: "export", title: "Export", why: "Saves the graph as a library and as tables.", steps: ["msn.library_export", "msn.table_export"], cat: "output" },
-  ];
+  /** the columns of the canvas are the steps of the page, with its words */
+  F.COLUMNS = [["files", "flow.step.files"], ["find", "flow.step.find"], ["align", "flow.step.align"], ["identify", "flow.step.identify"], ["export", "flow.step.export"]];
+  /** the step of the page a step of the plan belongs to @param {string} id */
+  F.stageOf = id => {
+    if (/^(spectra\.(centroid|ms2|chimeric)|index\.|import\.|convert\.|chrom\.|features\.(estimate|detect|mrm|table))/.test(id)) return "find";
+    if (/^(features\.|table\.(filter|merge|drift))/.test(id)) return "align";
+    return F.nameOf(id)[1] === "output" || id.startsWith("export.") ? "export" : "identify";
+  };
   /** steps that read the infusion open in Data with no file in the plan: the canvas joins them to the raw files */
   F.INFUSION_STEPS = ["spectra.msn_graph"];
   /** steps with a view: a card beside the step, off until the run made a result of this type (a view is not a step of the plan) */
