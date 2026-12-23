@@ -88,7 +88,7 @@ const NATIVO = {
   // the same for a dataset the readers module wrote as mzML in this page (it has no stub in OPFS for natsame): the sample of `list` whose source members (CONV.sources: names, sizes, dates) are these; lost with the page
   cachedModulo(mem, list) {
     const id = (/** @type {{ name: string, blob: any }[]} */ a) => a.map(m => m.name + "|" + m.blob.size + "|" + (m.blob.lastModified || 0)).sort().join("\n"), want = id(mem);
-    return NATIVO.cachedRows(list.filter(x => { const s = CONV.sources.get(x.name); return !!s && id(s.gz ? [{ name: s.gz.name, blob: s.gz }] : s.mem) === want; }));
+    return NATIVO.cachedRows(list.filter(x => { const s = CONV.sources.get(x.name); return !!s && s.mem.length === mem.length && id(s.mem) === want; }));
   },
   // the text key of a phase of the loading of a sample (the event mzlab-index carries `phase`), for CONVROWS and the rows of the loading
   rowState(phase) { return { read: "nread", open: "nopen", scans: "nscan", chrom: "nchrom" }[phase] || "index"; },

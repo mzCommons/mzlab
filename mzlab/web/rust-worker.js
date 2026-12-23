@@ -262,7 +262,7 @@ async function lrPut(m) {                                              // an upl
   await tilesDrop(m.name, null);
   let f;
   if (m.nat) {                                                        // a sample of a maker's file: its members go to OPFS (the progress is the copy), the file of the program is the stub
-    try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }); }      // «Cancel» of the page: the copy stops at the next piece
+    try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }, plain.gunzipTo); }      // «Cancel» of the page: the copy stops at the next piece
     catch (e) { ARCH.release(m.name); natSweep(); throw e; }      // a member copied whole before the stop (the .wiff of a pair) has no stub: the sweep takes it
     lrFile.set(m.name, f);
     await ARCH.persistOnce();
@@ -332,7 +332,6 @@ async function lrOp(m) {
       }
       return { info: JSON.stringify(out.map(({ file, ...r }) => r)), files: out.map(o => [o.name, o.file]) };
     }
-    case "lr_gunzip": { CANCELLED.delete(m.name); await ARCH.ensureRoom(await gzRoom(m.blob), m.name); return { info: "{}", files: [[m.dest, await plain.gunzipTo(m)]] }; }      // a .mzXML.gz: its mzXML into conv/ for the readers module (gz-flusso.js)
     case "lr_put": if (m.nat && nativo.ready(m.nat)) return lrPut(m); return copies.through(m.name, m.copies | 0, m.rank ?? -1, () => postMessage({ op: "progress", id: m.id, frac: 0, phase: m.nat ? "read" : "load", wait: true, copies: m.copies | 0 }), () => lrPut(m)); case "lr_warm": case "lr_warm_claim": return (await scalda())[m.op](m);      // lr_put queued behind the copies running: the row says «Queued»; one whose members the dialog copied ahead (all held) copies nothing and does not wait
     case "lr_cancel": { for (const n of m.names || []) { CANCELLED.add(n); copies.drop(n, cancelled()); idxPool().cancel(n); ARCH.release(n); } return { info: "{}" }; }      // «Cancel» of the loading: the builders of these files end now
     case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); lrPrints.delete(m.name); }
