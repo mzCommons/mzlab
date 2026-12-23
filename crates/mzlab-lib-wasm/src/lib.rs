@@ -154,12 +154,34 @@ impl Source for JsIo {
     }
 }
 
+fn is_quota_err(e: &JsValue) -> bool {
+    let name = js_sys::Reflect::get(e, &"name".into())
+        .ok()
+        .and_then(|v| v.as_string());
+    if name.as_deref() == Some("QuotaExceededError") {
+        return true;
+    }
+    let msg = js_sys::Reflect::get(e, &"message".into())
+        .ok()
+        .and_then(|v| v.as_string())
+        .or_else(|| e.as_string())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    msg.contains("storage full") || msg.contains("quotaexceeded")
+}
+
 impl Sink for JsIo {
     fn write_at(&mut self, off: u64, data: &[u8]) -> Result<()> {
         let f = self.write.as_ref().ok_or_else(io_err)?;
         let a = Uint8Array::from(data);
         f.call2(&JsValue::NULL, &(off as f64).into(), &a)
-            .map_err(|_| io_err())?;
+            .map_err(|e| {
+                if is_quota_err(&e) {
+                    Error::new("error.quota")
+                } else {
+                    io_err()
+                }
+            })?;
         self.len = self.len.max(off + data.len() as u64);
         Ok(())
     }

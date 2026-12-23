@@ -129,7 +129,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   /** @returns {Promise<LibSync>} */
   async function openSyncFile(/** @type {string} */ name) {
     const h = await (await (await root()).getFileHandle(name, { create: true })).createSyncAccessHandle(); try { h.truncate(0); } catch (e) { h.close(); throw e; }
-    return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw new Error("storage full"); }, size: () => h.getSize(),
+    return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" }); }, size: () => h.getSize(),
       async close(remove) { try { h.flush(); h.close(); } catch (e) { /* closed */ } if (remove) { try { await (await root()).removeEntry(name); } catch (e) { /* not there */ } } } };
   }
   /** @returns {LibMem} */
@@ -394,7 +394,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     download: (m, reqId) => downloadCmd(m, reqId),
     cancel: () => { if (DL.abort) DL.abort.abort(); return {}; }, ...SCARICA.auto.commands({ FOLD, setFolder, catalogCmd, reader: SCARICA.READER }),      // autoplan: the weekly update (LIB-UPDATE-AUTO), always on
     list: listCmd,
-    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
+    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { if (!isFull(e) && !(typeof e === "string" && e.includes('"error.quota"'))) throw e; const er = await fullError(m.file.size); if (er.params.libero_mb * 1048576 >= m.file.size) { er.key = "error.quotaWrite"; er.params = { serve_mb: er.params.serve_mb, scritti_mb: 0, libero_mb: er.params.libero_mb }; } throw er; } },
     index: indexCmd,
     remove: m => LIBPKG.hold(true, async () => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; }),
     search: m => LIBPKG.hold(false, () => runSearch(m)),
