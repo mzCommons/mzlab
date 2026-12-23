@@ -135,20 +135,6 @@
     ],
     "seen": 1798041425
   },
-  "TOF-TAIL-ROWS": {
-    "branch": "claude/tof-tail-rows",
-    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
-    "created": 1798041317,
-    "expires": 1798055717,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/post.rs",
-      "crates/mzlab-feat/src/post_tests.rs",
-      "docs/agenti/mzfeat.md"
-    ],
-    "seen": 1798041317
-  },
   "WASM-JOIN-RAW": {
     "branch": "claude/wasm-join-raw-1798024000",
     "checkout": "42f7c752c5ed4d6bbc2cd6880e889f19",
