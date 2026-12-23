@@ -73,10 +73,10 @@ fn mass_part(stream: &[u8]) -> Result<Vec<u8>> {
     )))
 }
 
-/// The compound of the event: bytes up to the first zero, UTF-8 or one character per byte.
+/// The compound of the event: bytes up to the first zero or control character, UTF-8 or one character per byte.
 fn name_of(head: &[u8]) -> String {
     let raw = &head[12..140];
-    let raw = &raw[..raw.iter().position(|&b| b == 0).unwrap_or(raw.len())];
+    let raw = &raw[..raw.iter().position(|&b| b < b' ').unwrap_or(raw.len())];
     match std::str::from_utf8(raw) {
         Ok(t) => t.trim().to_string(),
         Err(_) => raw.iter().map(|&b| char::from(b)).collect(),
@@ -106,18 +106,23 @@ fn opened(head: &[u8], n: usize) -> Result<Kind> {
     }
 }
 
+/// The transition a block of that length holds, of the compound `name`.
+fn transition(block: &[u8], name: &str) -> Transition {
+    Transition {
+        q1: mz(block, 6),
+        q3: mz(block, 10),
+        dwell: f64::from(le(block, 18, 4)) / 10.0,
+        name: name.to_string(),
+        ce: Some(energy(block)),
+        ..Default::default()
+    }
+}
+
 /// Adds what a later block of the event says.
 fn add(kind: &mut Kind, block: &[u8], name: &str) {
     let len = block.len();
     match kind {
-        Kind::Mrm(rows) if len == TRANSITION => rows.push(Transition {
-            q1: mz(block, 6),
-            q3: mz(block, 10),
-            dwell: f64::from(le(block, 18, 4)) / 10.0,
-            name: name.to_string(),
-            ce: Some(energy(block)),
-            ..Default::default()
-        }),
+        Kind::Mrm(rows) if len == TRANSITION => rows.push(transition(block, name)),
         Kind::Scan { ce, .. } if len == TRANSITION => ce.push(energy(block)),
         // Q1 from and to, Q3 from and to, before the last 100 bytes of the settings
         Kind::Scan {
@@ -151,6 +156,32 @@ pub fn read(name: &str, data: Vec<u8>) -> Result<Method> {
         ),
         None => "no method of a Shimadzu mass spectrometer".into(),
     }))
+}
+
+/// The transitions of each event of the method a run (`.lcd`) was acquired with; `None` when it holds none that can be read. Apart from `read`, because the reader of the
+/// runs is a module of the site at its size cap and needs only these.
+pub fn transitions(ole: &Ole) -> Option<Vec<Vec<Transition>>> {
+    let path = ole.paths_list().find(|p| {
+        p.strip_prefix(ANY)
+            .is_some_and(|m| m.starts_with(TRIPLE) && m.ends_with("/GUM.METHOD"))
+    })?;
+    let b = mass_part(&ole.read(path)?).ok()?;
+    let mut events: Vec<Vec<Transition>> = Vec::new();
+    let (mut at, mut name) = (HEADER, String::new());
+    while at + TAIL < b.len() {
+        let block = b[at..].get(..le(&b, at, 4) as usize)?;
+        match block.len() {
+            0..=4 => return None,
+            EVENT => {
+                name = name_of(block);
+                events.push(Vec::new());
+            }
+            TRANSITION => events.last_mut()?.push(transition(block, &name)),
+            _ => {}
+        }
+        at += block.len();
+    }
+    Some(events)
 }
 
 /// The method of the spectrometer part `b`.

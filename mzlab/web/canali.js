@@ -29,12 +29,12 @@
   /** @param {number} k @param {string} group @returns {Canale | null} */
   const find = (k, group) => { const c = cached(k); return c && c.channels.find(x => x.group === group) || null; };
 
-  /** transition key «q1>q3» of an srm channel (the key of the MRM panel) @param {Canale} c */
-  const srmKey = c => c.family === "sim" || c.id.startsWith("sim:") ? SIMUI.chKey(c.id) : c.id.slice(4).replace(/@.*$/, "");
+  /** transition key of an srm channel, «q1>q3» or «q1>q3 #2» (trKey of the MRM panel; its group ends with the number) @param {Canale} c */
+  const srmKey = c => c.family === "sim" || c.id.startsWith("sim:") ? SIMUI.chKey(c.id) : c.id.slice(4).replace(/[@#].*$/, "") + (/#\d+$/.exec(c.group || "")?.[0].replace("#", " #") || "");
   /** a row of the MRM picker: a transition (srm) or a SIM ion (sim) @param {Nodo} n */
   const isTr = n => n.family === "srm" || n.family === "sim";
   /** the MRM transition of the file that an srm channel names @param {Canale} c @param {any} t */
-  const srmIs = (c, t) => `${t.q1}>${t.q3}` === srmKey(c) && (!/@/.test(c.id) || Math.abs(+c.id.split("@")[1] - (t.ce ?? 0)) < 0.5);
+  const srmIs = (c, t) => trKey(t) === srmKey(c) && (!/@/.test(c.id) || Math.abs(+c.id.split("@")[1] - (t.ce ?? 0)) < 0.5);
 
   /** the trace of channel c of file k: { rt, y }, or null for a channel the engine has no trace for @param {number} k @param {Canale} c @param {{ kind?: string, mz0?: number | null, mz1?: number | null }} [o] */
   async function traccia(k, c, o = {}) {
@@ -154,7 +154,7 @@
   /** the engine's name without the scan-mode word that the «Acquisition mode» column already shows («MS¹ EMS» → «MS¹») @param {Nodo} n */
   const bare = n => n.code ? n.label.split(" ").filter(w => w !== n.code).join(" ") || n.label : n.label;
   /** a transition in the notation of the legend, «precursor>product role», from the engine's «MRM q1→q3 @CE «role»» @param {string} et */
-  const srmLabel = et => { const m = /^MRM\s+([\d.]+)→([\d.]+)(?:\s+@[\d.]+)?(?:\s+«(.*)»)?\s*$/.exec(et); return m ? `${m[1]}>${m[2]}${m[3] ? " " + m[3] : ""}` : et; };
+  const srmLabel = et => { const m = /^MRM\s+([\d.]+)→([\d.]+(?:\s#\d+)?)(?:\s+@[\d.]+)?(?:\s+«(.*)»)?\s*$/.exec(et); return m ? `${m[1]}>${m[2]}${m[3] ? " " + m[3] : ""}` : et; };
   /** the text of the button: what the panel plots, «TIC + 1» for several channels @param {any} p @param {Nodo[]} tree @param {Ctx} cx */
   function summary(p, tree, cx) {
     if (p.kind === "pda" && p.mz0 != null && window.TITOLI) return TITOLI.di({ type: "chrom", kind: "pda", mz0: p.mz0, mz1: p.mz1 });      // one wavelength band: its nm, not the name of the total trace
@@ -217,7 +217,7 @@
   const kindRows = (p, list, cur = p.kind, temps = /** @type {string[]} */ ([])) => list.map(([v, et, t, detail]) =>
     `<div class="can-row" role="treeitem" aria-level="1" aria-selected="${v.startsWith("reg:") ? cur === "reg" && v === "reg:" + p.reg : v === "reg" ? cur === "reg" && !temps.includes(p.reg) : cur === v}" tabindex="-1" data-kind="${EH(v)}" aria-label="${EH(et)}"${detail ? ` aria-description="${EH(detail)}"` : ""}${t ? ` title="${EH(t)}"` : ""}><span class="can-in"><span class="can-car" aria-hidden="true"></span>${v === "events" ? '<span class="can-ev" aria-hidden="true">≡</span>' : '<span class="can-ck can-rd" aria-hidden="true"></span>'}<span class="can-et">${EH(et)}</span>${detail ? `<span class="can-detail">${EH(detail)}</span>` : ""}</span></div>`).join("");
   /** transition key of a merged srm row @param {Nodo} n */
-  const nodeKey = n => srmKey(/** @type {any} */ ({ id: n.ids[0] }));
+  const nodeKey = n => srmKey(/** @type {any} */ ({ id: n.ids[0], group: n.group }));
   /** the byGroup that the panel shows as ticked @param {any} p @param {Nodo[]} tree */
   function ticked(p, tree) {
     if (!ESP.mrm(p)) return isOther(p) ? new Set() : new Set(chosen(p));

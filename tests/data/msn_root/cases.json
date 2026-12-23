@@ -1,0 +1,12 @@
+[
+  {"name": "a neutral formula with the adduct left at its default", "params": {"formula": "C14H14N3O5"}, "ion": "C14H14N3O5 [M+H]+", "warnings": []},
+  {"name": "a neutral formula with a supported adduct", "params": {"formula": "C14H14N3O5", "adduct": "[M+Na]+"}, "ion": "C14H14N3O5 [M+Na]+", "warnings": ["warn.msngrafo.rootMissing"]},
+  {"name": "a neutral formula with the adduct of the other polarity", "params": {"formula": "C14H14N3O5", "adduct": "[M-H]-"}, "ion": "C14H14N3O5 [M-H]-", "warnings": ["warn.msngrafo.polarity"]},
+  {"name": "a neutral formula with an unknown adduct", "params": {"formula": "C14H14N3O5", "adduct": "unknown_option"}, "ion": "C14H14N3O5 unknown_option", "warnings": ["warn.msngrafo.badFormula"]},
+  {"name": "an empty adduct: the formula is the ion as written", "params": {"formula": "C14H14N3O5", "adduct": ""}, "ion": "C14H14N3O5", "warnings": ["warn.msngrafo.rootMissing"]},
+  {"name": "an ion with its charge keeps its atoms", "params": {"formula": "C14H15N3O5+", "adduct": "[M+Na]+"}, "ion": "C14H15N3O5+", "warnings": []},
+  {"name": "an ion written as a sum keeps its adduct", "params": {"formula": "C14H14N3O5+H", "adduct": "[M+K]+"}, "ion": "C14H14N3O5+H", "warnings": []},
+  {"name": "an ion written with its adduct keeps it", "params": {"formula": "C14H14N3O5 [M+H]+", "adduct": "unknown_option"}, "ion": "C14H14N3O5 [M+H]+", "warnings": []},
+  {"name": "a labelled neutral formula has a bracket and still takes the adduct", "params": {"formula": "[13C]C13H14N3O5", "adduct": "[M+H]+"}, "ion": "[13C]C13H14N3O5 [M+H]+", "warnings": ["warn.msngrafo.rootMissing"]},
+  {"name": "an adduct with no formula: masses only", "params": {"adduct": "[M+Na]+"}, "ion": "", "warnings": []}
+]
