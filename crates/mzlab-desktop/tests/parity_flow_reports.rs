@@ -173,3 +173,32 @@ fn emerging_map_matches_cli_and_desktop() {
     };
     assert_eq!(rpc, expected);
 }
+
+/// The page of the app posts the report input as the body, so `op` and `run` travel in the query of the route (`flow/lazy/flow-reports-desktop.js`):
+/// that path must answer what `rpc` answers, and `op=progress` and `op=cancel` must reach the same batch.
+#[test]
+fn the_route_with_the_body_of_the_post_answers_what_rpc_answers() {
+    let state = State::new();
+    let input = example("blank");
+    let want = reports(&state, &input);
+    let got = mzlab_desktop::protocol::handle_body(&state, "flow/reports", "", &input);
+    assert_eq!(got.status, 200);
+    assert_eq!(String::from_utf8(got.body).unwrap(), want);
+
+    let asked = mzlab_desktop::protocol::handle_body(&state, "flow/reports", "op=progress", &[]);
+    assert_eq!(asked.status, 200);
+    let seen: serde_json::Value = serde_json::from_slice(&asked.body).unwrap();
+    assert_eq!(seen, progress(&state));
+
+    // the tracks of the emerging-signals report take the same route with op=map
+    let tracks = history();
+    let expected = mzlab_feat::flow_reports::emerging_map(&tracks).unwrap();
+    let mapped = mzlab_desktop::protocol::handle_body(&state, "flow/reports", "op=map", &tracks);
+    assert_eq!(mapped.status, 200);
+    assert_eq!(String::from_utf8(mapped.body).unwrap(), expected);
+
+    // a body that is not a report input: the key of the engine, never an empty answer
+    let bad = mzlab_desktop::protocol::handle_body(&state, "flow/reports", "", b"{}");
+    assert_eq!(bad.status, 400);
+    assert!(String::from_utf8_lossy(&bad.body).contains("error_key"));
+}
