@@ -124,7 +124,7 @@ fn a_folder_that_cannot_be_read_is_an_error() {
     let shut = d.path().join("shut");
     fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
     if fs::read_dir(&shut).is_err() {
-        let o = run(vec![shut.display().to_string()]);
+        let o = crate::execute(&["file".into(), "list".into(), shut.display().to_string()]);
         assert_eq!(o.code, 4, "{}", o.stderr);
     }
     fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).unwrap();
