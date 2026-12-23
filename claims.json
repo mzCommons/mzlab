@@ -151,6 +151,7 @@
   },
   "WASM-JOIN-RAW": {
     "branch": "claude/wasm-join-raw-1798024000",
+    "checkout": "42f7c752c5ed4d6bbc2cd6880e889f19",
     "created": 1798041506,
     "expires": 1798070306,
     "lease": 28800,
