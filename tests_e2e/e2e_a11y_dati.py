@@ -68,6 +68,12 @@ try:
         step("axe: MSn tree window", msn)
         pg.set_input_files("#pick", [mz("B_FullMass-t0"), mz("B_FullMass-t15"), mz("B_MRM-t0")]); pg.wait_for_timeout(1000)
         pg.click("text=Load data"); ready(pg); pg.wait_for_timeout(1200)
+        for k in range(6):
+            LOG.append(f"LOAD {k} " + str(pg.evaluate("""async () => { const o = []; const walk = async (d, p) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, p + n + '/'); else { let z = -1; try { z = (await h.getFile()).size; } catch (e) { z = String(e); } o.push(p + n + ':' + z); } } };
+              try { await walk(await navigator.storage.getDirectory(), ''); } catch (e) { o.push('OPFS ' + e); }
+              return JSON.stringify({unopen: (document.querySelector('#unopen') || {}).textContent, err: (document.querySelector('#err') || {}).textContent, loading: (document.querySelector('#loading') || {}).innerText, flist: (document.querySelector('#flist') || {}).innerText, pending: (E.pending || []).length, files: E.files.length, st: (typeof ST !== 'undefined' && ST.files || []).map(f => [f.name, f.use, f._pre]), upb: typeof UPBUSY === 'undefined' ? null : UPBUSY, lr: window.MZLAB_LR ? [[...MZLAB_LR.files.keys()], [...(MZLAB_LR.causes || [])]] : null, resetting: window.QQ_RESETTING, opfs: o.slice(0, 40)}).slice(0, 3500); }""")))
+            pg.wait_for_timeout(1500)
+        LOG.append("ERRS " + str(r.errs)[:3000])
         pg.add_script_tag(path=AXE)
         pg.evaluate(DIAG)
         step("axe: file loaded (Full Scan panels)", lambda: axe_ok(pg))
