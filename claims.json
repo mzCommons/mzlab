@@ -210,6 +210,7 @@
   },
   "TIMS-BINS-ONE-PEAK": {
     "branch": "claude/tims-bins-7550",
+    "checkout": "15db653847734f4295657b61613210cf",
     "created": 1798038944,
     "expires": 1798067744,
     "lease": 28800,
