@@ -1,6 +1,7 @@
 {
   "AGENT-DOCS-TRUTH": {
     "branch": "claude/project-thread-t8j1qy",
+    "checkout": "3a07fff3dad746738d170c21d991ba58",
     "created": 1797990003,
     "expires": 1798018803,
     "lease": 28800,
