@@ -180,6 +180,7 @@
   },
   "MOBILITY-WASM-PASSES": {
     "branch": "claude/mobility-wasm-passes-1797999964",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1798003512,
     "expires": 1798010712,
     "lease": 7200,
