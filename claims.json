@@ -200,30 +200,6 @@
     ],
     "seen": 1797991351
   },
-  "PUBLICATION-LEGAL": {
-    "branch": "claude/privacy-stored-items",
-    "checkout": "ede3eb9587d44d8eb080c143d33c22a1",
-    "created": 1797990923,
-    "expires": 1798005323,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/adr/002-local-storage.md",
-      "docs/agenti/data.md",
-      "docs/agenti/export-data.md",
-      "docs/manual/about/privacy.md",
-      "docs/users/README.md",
-      "docs/users/privacy.md",
-      "docs/users/stored-data.md",
-      "mzlab/web/app-panels.css",
-      "tests/settings_kept.json",
-      "tests/test_settings_kept.py",
-      "tests/test_stored_data.py",
-      "tests_e2e/e2e_report_privacy.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797990923
-  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
