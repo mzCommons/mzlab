@@ -87,27 +87,6 @@
     ],
     "seen": 1798034831
   },
-  "NAT-SOURCE-CHANGED": {
-    "branch": "claude/file-changed-direct-read-1798030670",
-    "checkout": "7b9ae8ecbcdd4d9fb13c2146c1f516a0",
-    "created": 1798036561,
-    "expires": 1798058161,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/readers-open.md",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/lettura-sync.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/rust-carica.js",
-      "mzlab/web/rust-nativo.js",
-      "mzlab/web/steady-source.js",
-      "tests/test_native_first.py",
-      "tests_e2e/e2e_source_changed.py",
-      "tools/tipi/worker.json"
-    ],
-    "seen": 1798036561
-  },
   "SCAN-NO-TIMES-7480": {
     "branch": "claude/no-scan-time",
     "checkout": "a77043a888d746ff85b0759d2b9cf94a",
