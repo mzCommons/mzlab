@@ -23,6 +23,8 @@ esac
 # `flowplan` and `flowtp` (one package): names and small JSON in, one call per plan; 23-24 % smaller, 1,000 files in 57 ms instead of 42 (section 15).
 # `lettori-shimadzu` and `lettori-sciexmetodo` too: 12 and 16 % smaller, 6 % slower on real files (section 16).
 case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
-# `lettori-thermo` and `lettori-thermo-cold` at "s": 7 % smaller. "z" saves 7 % more but the method of a file takes 40 % longer (section 17).
-case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# "s", 3 to 8 % smaller, for the modules that were over their cap (sections 17 and 19): two of Thermo, five more readers, four of mzlab-feat-wasm, and three small
+# ones. "z" saves more but the method of a Thermo file and the formulas take 40 % longer. Not `lettori-sciex`: its scans take 87 % longer. The space after a
+# feature keeps `sciex-cold` apart from `sciex`, `bruker` from `brukerbaf`.
+case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features waters "*|*" -p mzlab-lettori-wasm "*"--features bruker "*|*" -p mzlab-lettori-wasm "*"--features hdf5 "*|*" -p mzlab-lettori-wasm "*"--features mzpeak "*|*" -p mzlab-lettori-wasm "*"--features sciex-cold "*|*" -p mzlab-feat-wasm "*"--features flow_stat "*|*" -p mzlab-feat-wasm "*"--features flow_tab "*|*" -p mzlab-feat-wasm "*"--features flow_formula "*|*" -p mzlab-feat-wasm "*"--features detect,proofs,"*|*" -p mzlab-mobility-wasm "*|*" -p mzlab-manions-wasm "*|*" -p mzlab-rolewords-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

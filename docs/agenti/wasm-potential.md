@@ -189,3 +189,12 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - The median of a map column selects instead of sorting; the difference of two spectra uses `order_by_f64`; the tile keys use `sortc`; two small `BTreeMap` are not built with `collect`, which brings a sort of its own.
 - Same results. Native time, best of 9 to 15: median of 1,000 columns of 1,000 values 17.9 -> 3.6 ms, difference of 100,000 lines 5.8 -> 4.3 ms, 4,000 tile keys 0.09 -> 0.35 ms. No browser timing.
 - **Discarded: a shared hasher for the `HashMap`s.** The growth code of a map is about 1.6 kB per type with or without SipHash inside; the engine grew by 5 kB.
+
+## 19. `mzlab-core` at `s` in twelve more modules (WASM-CAPS-ROUND, 23 Dec 2026)
+- All were over their cap and inside the tolerance. No cap is changed. Local builds, 3 -> `s`, with section 18 where the module holds that code:
+  readers `waters` 402,087 -> 382,267 B, `bruker` 545,457 -> 521,185, `hdf5` 636,378 -> 601,038, `mzpeak` 708,344 -> 676,340, `sciex-cold` 580,420 -> 549,379;
+  `hr` 1,964,774 -> 1,916,607, `flowtab` 599,391 -> 583,069, `flowstat` 529,546 -> 505,319, `formula` 530,018 -> 504,704, `mobility` 293,413 -> 281,753, `rolewords` 235,065 -> 214,873, `manions` 210,642 -> 194,974.
+- `formula` also needed three maps of the isotope ladder built without `collect` (-7 kB): with `s` alone it stayed 40 B over.
+- Same answers in Node for every reader on private real files (index, scans, method, traces, mzML) and for the other modules on the calls below.
+- Time in Node, `s` over 3, best of 3 to 9: `waters` 1.04 (scans 1.13), `bruker` 1.03, `hdf5` and `mzpeak` 0.99, `sciex-cold` 1.03; `hr` detection 0.96 on two real files; a mobility map 1.06; the formulas of 120 ions 1.10 (0.83 -> 0.92 s with wide limits); mass defect of a table 0.93, pairs 1.05; 1,000 sample names 19 -> 23 ms. `manions` was not timed. No browser timing.
+- **Not adopted:** `lettori-sciex` (scans 1.87), `z` for `formula` (1.40). `flowreports` grows with both levels. `flowpkg` stays 942 B over with `s`, so it keeps level 3. These three, and `chem` (#7222), are still over their caps.
