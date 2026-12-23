@@ -190,6 +190,7 @@
   },
   "SPECTRA-MANY-MEM": {
     "branch": "claude/pasef-reader-memory-1797992023",
+    "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
     "created": 1797996618,
     "expires": 1798011018,
     "lease": 14400,
