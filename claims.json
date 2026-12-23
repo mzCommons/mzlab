@@ -48,22 +48,6 @@
     ],
     "seen": 1798052811
   },
-  "RAW-EMPTY-NAN": {
-    "branch": "claude/raw-empty-nan",
-    "checkout": "089e184a3ea341c9952df43d94ed9bc7",
-    "created": 1798049970,
-    "expires": 1798057170,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/damage.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/extra_tests.rs",
-      "crates/mzlab-lettori/src/brukerflex/header.rs"
-    ],
-    "seen": 1798049970
-  },
   "SHIMADZU-ITTOF": {
     "branch": "claude/shimadzu-ittof-1798048942",
     "checkout": "50eac0b3e3754eaeafe877b37d411b9b",
