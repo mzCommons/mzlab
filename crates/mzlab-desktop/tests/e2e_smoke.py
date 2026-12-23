@@ -71,6 +71,9 @@ def check_flow(f: dict | None) -> list[str]:
     """The Flow batch the page ran on the open files: every group complete, with a table that has rows."""
     if f is None:
         return ["the report carries no Flow run"]
+    if f.get("skipped"):                   # the app folder of a build without the plan module: CI always builds it, a local folder may not
+        print(f"Flow not run: {f['skipped']}")
+        return []
     if f.get("error"):
         # the probe of the engine route goes with it: a route that already answers the page says where the fault is
         return [f"Flow did not finish: {f['error']} | engine route: {json.dumps(f.get('route'))}"]

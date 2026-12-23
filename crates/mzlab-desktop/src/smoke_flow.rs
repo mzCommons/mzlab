@@ -19,6 +19,9 @@ pub const RUN: &str = r#"
       const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
       window.__smokeFlowRoute = await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/room" }) })
         .then(async r => ({ status: r.status, head: (await r.text()).slice(0, 60) }), e => ({ error: String((e && e.message) || e) }));
+      // the plan compiler is a module of its own (`wasm-feat/flowplan`): a folder built without it cannot run a batch, and says so instead of failing on its first fetch
+      const man = await fetch("static/wasm-feat/manifest.json").then(r => r.json()).catch(() => null);   // a folder without it answers the page itself, which is no JSON
+      if (!man || !man.flowplan) return { skipped: "no flowplan module in the folder of the app" };
       await window.QTOOLS.ensure();
       const { F } = await window.QTOOLS.flowBoot(window.QTOOLS.ctx);
       F.goLate(); await F.whenLate;
