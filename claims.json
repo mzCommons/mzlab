@@ -1,20 +1,4 @@
 {
-  "AGILENT-PROFILE-ZEROS": {
-    "branch": "claude/agilent-profile-zeros-1798056931",
-    "checkout": "ab255723b113425485be90607ed126f5",
-    "created": 1798057030,
-    "expires": 1798071430,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/lcms.rs",
-      "crates/mzlab-core/src/agilent/lcms_tests.rs",
-      "crates/mzlab-core/tests/agilent_dual_spectra.rs",
-      "crates/mzlab-core/tests/agilent_msconvert.rs",
-      "docs/agenti/agilent-lcms.md"
-    ],
-    "seen": 1798057030
-  },
   "FILELIST-ON2": {
     "branch": "ag/filelist-on2",
     "created": 1798057001,
