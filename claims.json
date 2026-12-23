@@ -46,6 +46,7 @@
   },
   "FLOW-ADD-RESULTS": {
     "branch": "claude/flow-add-results",
+    "checkout": "a1512ede8502409788aca319badd1f8d",
     "created": 1797984162,
     "expires": 1798012962,
     "lease": 28800,
