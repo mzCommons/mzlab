@@ -146,7 +146,11 @@ impl Reader for WatersReader {
             // MSe: the whole range is fragmented, msconvert's 775 +- 725 m/z "precursor" is only the scan range
             out.push(field(
                 "acquisition",
-                "MSe, no precursor selection".into(),
+                [
+                    "MSe, no precursor selection",
+                    "SONAR, summed over the quadrupole positions",
+                ][usize::from(f.ext.sonar)]
+                .into(),
                 None,
             ));
         }
