@@ -1,0 +1,104 @@
+"""The follow-up report: the plan as tables, and the inclusion list of an MS2 action once its targets are reviewed. The payload and the list are
+the engine's own answers to an invented request (tests/data/flow_reports, kept fresh by crates/mzlab-feat/tests/flow_follow_list.rs)."""
+# covers: flow/lazy/flow-report-follow.js, flow/lazy/flow-report-tables.js, flow/lazy/flow-button-reports.js
+import json
+import re
+from e2e_flow_button_reports import ROOT, serve_reports, sync_playwright, expect
+
+DATA = ROOT / "tests/data/flow_reports"
+REQUEST = json.loads((DATA / "follow_request.json").read_text())
+RESULT = json.loads((DATA / "follow_result.json").read_text())
+LIST = (DATA / "follow_msms.csv").read_bytes().decode().rstrip("\n")
+WORKER = """
+window.asked = [];
+window.Worker = class {
+  postMessage(m) {
+    if (m.inclusion) window.asked.push(m.inclusion);
+    setTimeout(() => this.onmessage({ data: m.inclusion ? (window.broken ? { failed: true } : { csv: window.list }) : { result: window.answer } }));
+  }
+  terminate() {}
+};
+null;  // lib.py evaluates the script: a class as its last value would be called
+"""
+
+
+def box(area, name):
+    return area.locator("details").filter(has=area.page.locator("summary", has_text=re.compile("^" + name)))
+
+
+def mount(page):
+    page.goto("https://example.test/?flow=1")
+    page.add_script_tag(content=WORKER)
+    page.evaluate("""([answer, doc, list]) => { Object.assign(window, { answer, list }); QTOOLS.ctx ??= {base: location.href};
+      const host = document.createElement("div"), area = document.createElement("div");
+      host.id = "flow-review"; host.append(area); document.body.replaceChildren(host);
+      window.mount = () => QTOOLS.guided.mountReports(area, new Set(["follow_up"]),
+        {group: {record: {prov: {schema: "prov/1"}}}, samples: "{}", doc, prefix: ""}); }""", [RESULT, REQUEST["attrib"], LIST])
+    page.evaluate("""async () => { await TPLAZY.load("flow-button.js"); await TPLAZY.load("flow-button-reports.js"); window.mount(); }""")
+    return page.locator("#flow-review")
+
+
+def check_plan(area):
+    plan = box(area, "Recommended actions · 2")
+    plan.locator("summary").click()
+    expect(plan.get_by_role("row").nth(1)).to_contain_text("msmsTargeted MS2vial 12Signal A: spectrum; Signal B: spectrum1")
+    expect(plan.get_by_role("row").nth(2)).to_contain_text("solventBlankvial 11Signal A: blank0")
+    left = box(area, "Actions not recommended · 2")
+    left.locator("summary").click()
+    expect(left.get_by_role("row").nth(1)).to_contain_text("swathanother acquisition mode")
+    expect(left.get_by_role("row").nth(2)).to_contain_text("againits questions are already covered")
+    # nothing stays open in this plan: no empty table
+    assert box(area, "Questions that stay open").count() == 0
+
+
+def check_list(page, area):
+    # only the MS2 action has a list
+    save = area.get_by_role("button", name="Save inclusion list (CSV)")
+    expect(save).to_have_count(1)
+    # what has to be reviewed is open from the start
+    targets = box(area, "Targets · 2")
+    expect(targets.get_by_role("row").nth(1)).to_contain_text("Signal B400.122.63.6spectrum")
+    expect(targets.get_by_role("row").nth(2)).to_contain_text("Signal A200.05—2.63.6spectrum")
+    expect(save).to_be_disabled()
+    expect(save).to_have_attribute("title", "Review the targets first")
+    done = area.get_by_label("I reviewed these targets")
+    done.focus()
+    page.keyboard.press("Space")
+    expect(save).to_be_enabled()
+    with page.expect_download() as d:
+        save.click()
+    assert d.value.suggested_filename == "inclusion-msms.csv"
+    assert open(d.value.path(), encoding="utf-8").read() == LIST
+    expect(area.get_by_role("status").filter(has_text="Inclusion list saved")).to_be_visible()
+    asked = page.evaluate("window.asked")
+    assert [a["id"] for a in asked] == ["msms"] and asked[0]["payload"] == RESULT["nodes"][0]["payload"], asked
+    # a failure of the engine is said, and the button can be used again
+    page.evaluate("window.broken = true")
+    save.click()
+    expect(area.get_by_role("status").filter(has_text="Report unavailable")).to_be_visible()
+    expect(save).to_be_enabled()
+    done.uncheck()
+    expect(save).to_be_disabled()
+
+
+def run(browser, width, height, theme, contrast):
+    page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
+    errors, unexpected = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    serve_reports(page, [], unexpected, "")
+    area = mount(page)
+    expect(area.get_by_role("heading", name="Follow-up · Partial evidence")).to_be_visible()
+    check_plan(area)
+    check_list(page, area)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors and not unexpected, (errors, unexpected)
+    page.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for config in [(1280, 800, "light", "none"), (1440, 900, "dark", "none"), (1180, 820, "light", "active"), (820, 1180, "dark", "none")]:
+            run(browser, *config)
+            print("OK", config)
+        browser.close()

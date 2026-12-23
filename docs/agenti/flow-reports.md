@@ -4,7 +4,8 @@
 
 ## Entry points
 
-- Run `mzlab-cli flow report --inputs request.json [--out result.json]`. Omit the flag to read a run folder as usual.
+- Run `mzlab-cli flow report request.json [--out result.json]`. A file is a request, a folder is a run. `--inputs` says the same and is still read.
+- Run `mzlab-cli flow report FILE --inclusion ID [--out list.csv]` for the list of one MS2 action. FILE is a request or a saved result. See [the follow-up plan](#the-follow-up-plan-and-its-inclusion-lists).
 - The MCP tool `flow_report` accepts `{"args":["request.json"],"flags":{"inputs":true}}`. Keep the file inside the MCP root. The server retains its sharing policy and size limits. Only tables mode returns the whole document within its size limit.
 - In the lazy `flowtab` module use `new ReportSession()`, call `run(bytes)` for each UTF-8 request and call `free()` when done. Native clients can keep a `flow_reports::Cache`. Both call the same Rust code. The picker is separate.
 
@@ -152,3 +153,22 @@ A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button
 Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
 `mzlab-cli flow report --inputs`, from `request.json` and `studies_request.json` in that folder.
+
+## The follow-up plan and its inclusion lists
+
+`follow_up.rs` ranks the candidate injections of the request. `reports.follow_up.candidates` holds them, with their stock, cost and questions.
+It never writes a file and never talks to an instrument. A recommended `ms2` action keeps its checked `targets`: `row_uid`, `name`, `mz`, `charge`
+when given, `start_min` and `end_min`. A target is a row of the table, so it needs no TP study. A charge that is not a whole number of 1 or more
+rejects the action with `invalid_target`.
+
+`follow_list.rs` turns one action into a list, with the columns of every mzLab inclusion list (`inclusion_row.rs`). Rules:
+
+- One list for one action. An action is one injection with its own cycle capacity, so two actions are never joined.
+- Only an id in `ranked` has a list. A rejected action gives `err.flow.followUp.action`, another kind of action gives `err.flow.followUp.ms2`.
+- A target without a charge gets 1. The note holds the action, the name of the row and its open questions.
+- Rows are in order of start time, then m/z. Equal rows are written once.
+
+`flow/lazy/flow-report-follow.js` draws the plan. The button of a list stays off until the user ticks "I reviewed these targets".
+The worker of the reports writes the list with `flow_follow_inclusion` of the `flowreports` module. The CLI writes the same bytes with `--out`.
+Tests: `crates/mzlab-feat/tests/flow_follow_list.rs`, `tests_e2e/e2e_flow_report_follow.py` and `tools/parity_flow_reports.py --flowreports`.
+All three read `tests/data/flow_reports/follow_request.json`, `follow_result.json` and `follow_msms.csv`.

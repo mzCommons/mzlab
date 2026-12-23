@@ -98,6 +98,7 @@ mod histbin;
 pub mod hypo;
 pub mod iimn;
 pub mod import;
+pub mod inclusion_row;
 #[cfg(feature = "interp")]
 pub mod interp;
 pub mod interp_read;
