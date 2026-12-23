@@ -1,6 +1,7 @@
 {
   "EXPORT-EI-MSP": {
     "branch": "claude/ei-export-honest",
+    "checkout": "ac80a0fb950b4d48af9be8a89d19a302",
     "created": 1798008828,
     "expires": 1798023228,
     "lease": 14400,
