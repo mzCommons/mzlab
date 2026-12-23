@@ -52,5 +52,22 @@
       "tests_e2e/e2e_flow_library_revision.py"
     ],
     "seen": 1798015350
+  },
+  "NIGHT-0618-REDS": {
+    "branch": "claude/night-0618-reds-1798015920",
+    "created": 1798015940,
+    "expires": 1798023140,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/integra-base.js",
+      "mzlab/web/rust-sul-posto.js",
+      "tests/sul_posto_boot_node.mjs",
+      "tests/test_sul_posto_boot.py",
+      "tests_e2e/e2e_tabui_tags.py",
+      "tools/ci_night_plan.py"
+    ],
+    "seen": 1798015940
   }
 }
