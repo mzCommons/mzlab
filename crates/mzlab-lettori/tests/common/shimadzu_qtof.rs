@@ -188,6 +188,11 @@ fn dda(r: &Run) -> Vec<u8> {
 
 /// The container of `r`.
 pub fn lcd_qtof_run(r: Run) -> Vec<u8> {
+    lcd_qtof_with(r, Vec::new())
+}
+
+/// The same container with more streams.
+pub fn lcd_qtof_with(r: Run, more: Vec<(&str, Vec<u8>)>) -> Vec<u8> {
     let per = 1 + u32::from(r.dependent);
     let (mut p, mut c, mut pi, mut ci, mut times, mut sums) =
         (vec![], vec![], vec![], vec![], vec![], vec![]);
@@ -214,7 +219,7 @@ pub fn lcd_qtof_run(r: Run) -> Vec<u8> {
     let polarity = if r.negative { 20 } else { 10 };
     let line = sub(10, &[double(10, 0.0), double(20, 1.0 + 40e-6)]);
     let correction = sub(30, &[sub(polarity, &[line])]);
-    ole(&[
+    let mut all = vec![
         ("Mass Raw Data/MS Raw Data", Vec::new()),
         ("TLM Raw Data/MS Raw Data", Vec::new()),
         ("QTFL RawData/Profile Data", p),
@@ -233,5 +238,7 @@ pub fn lcd_qtof_run(r: Run) -> Vec<u8> {
             "Mass Data Load Format/Mass Correction Cache",
             if r.corrected { correction } else { Vec::new() },
         ),
-    ])
+    ];
+    all.extend(more);
+    ole(&all)
 }

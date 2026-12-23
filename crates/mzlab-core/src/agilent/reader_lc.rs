@@ -127,19 +127,31 @@ pub(super) struct LcRead {
     pub(super) unread: Vec<String>,
 }
 
-/// The bytes of member `i`, counted against what is left of `Limiti::byte`.
+/// The bytes of member `i`, counted against what is left of `Limiti::byte`: in transfers of at most 1 MiB, so a host can stop between two of them. The first
+/// is the window the browser already read to recognise `MSScan.bin`.
 pub(super) fn read_all(
     fs: &mut FileSet,
     i: usize,
     left: &mut u64,
     limits: &Limits,
 ) -> Result<Vec<u8>> {
+    const WINDOW: usize = 256 << 10;
+    const BLOCK: usize = 1 << 20;
     let m = &mut fs.members[i];
     limits.fits_in(m.dim, *left)?;
     *left -= m.dim;
     let mut b = vec![0u8; m.dim as usize];
-    m.data.read_at(0, &mut b)?;
+    let (first, rest) = b.split_at_mut(WINDOW.min(m.dim as usize));
+    m.data.read_at(0, first)?;
+    for (k, part) in rest.chunks_mut(BLOCK).enumerate() {
+        m.data.read_at((WINDOW + k * BLOCK) as u64, part)?;
+    }
     Ok(b)
+}
+
+/// A cancelled read stops the open also when the member is optional.
+fn cancelled(e: &Error) -> bool {
+    matches!(e.key, "err.load.cancelled" | "err.flow.cancelled")
 }
 
 /// Side member `n` (not the scan index, its layout or `data.ms`): one that cannot be read (I/O, byte budget) is left out and named in `unread`, never the run.
@@ -149,21 +161,28 @@ pub(super) fn side(
     left: &mut u64,
     unread: &mut Vec<String>,
     limits: &Limits,
-) -> Option<Vec<u8>> {
-    let i = find(fs, n)?;
-    read_all(fs, i, left, limits)
-        .map_err(|_| unread.push(n.to_string()))
-        .ok()
+) -> Result<Option<Vec<u8>>> {
+    let Some(i) = find(fs, n) else {
+        return Ok(None);
+    };
+    match read_all(fs, i, left, limits) {
+        Ok(b) => Ok(Some(b)),
+        Err(e) if cancelled(&e) => Err(e),
+        Err(_) => {
+            unread.push(n.to_string());
+            Ok(None)
+        }
+    }
 }
 
 /// Reads the calibration, the method report and the small members of `AcqData` (a binary too large to hash is named by its size).
-pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> LcRead {
+pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Result<LcRead> {
     let mut unread = Vec::new();
     let cal = (
-        side(fs, MASS_CAL, left, &mut unread, limits),
-        side(fs, DEFAULT_CAL, left, &mut unread, limits),
+        side(fs, MASS_CAL, left, &mut unread, limits)?,
+        side(fs, DEFAULT_CAL, left, &mut unread, limits)?,
     );
-    let method = side(fs, ACQ_METHOD, left, &mut unread, limits);
+    let method = side(fs, ACQ_METHOD, left, &mut unread, limits)?;
     let mut files = Vec::new();
     let mut sizes = Vec::new();
     for (i, rel) in lc_extras(fs) {
@@ -173,17 +192,18 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> LcRe
         } else {
             match read_all(fs, i, left, limits) {
                 Ok(b) => files.push((rel, b)),
+                Err(e) if cancelled(&e) => return Err(e),
                 Err(_) => unread.push(rel),
             }
         }
     }
-    LcRead {
+    Ok(LcRead {
         cal,
         method,
         files,
         sizes,
         unread,
-    }
+    })
 }
 
 impl LcRead {

@@ -17,7 +17,7 @@ pub(super) fn read_small(
         // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
         if let (Some(i), true) = (find(fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
             small.push((n, lc::read_all(fs, i, left, limits)?));
-        } else if let Some(b) = lc::side(fs, n, left, &mut unread, limits) {
+        } else if let Some(b) = lc::side(fs, n, left, &mut unread, limits)? {
             small.push((n, b));
         }
     }

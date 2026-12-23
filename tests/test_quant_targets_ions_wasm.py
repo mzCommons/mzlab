@@ -1,6 +1,6 @@
 """`quant.targets@1` with the opt-in ion scale (`ions`): the `quantions` .wasm (feature `quant_ions`, which the page loads when `ions` is on; `flow_quant_targets`
 through Node, the function the browser calls over the .mzidx of OPFS) gives the same table and log bytes as `mzlab-cli quant targets --ions` and as the native step of a `flow run`, on the synthetic unit-resolution
-files of `tools/lr_synthetic.py`: with the method values given (`scan_type`, `fill_ms`), with the factor read from the data (no method value) and with the
+files of `tools/lr_synthetic.py`: with the method values given (`scan_type`, `dwell_ms`), with the factor read from the data (no method value) and with the
 step defaults (no ion column at all, in `quantions` and in the smaller `quanttargets`, which refuses `ions` on). Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one
 fails the run, never skips it. Run by the `rest` shards of test.yml."""
 import json
@@ -46,7 +46,7 @@ def work(tmp_path_factory):
     for pkg, feature in (("pkg", "quant_ions"), ("pkg_base", "quant_targets")):
         run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", feature)))
     build("-p", "mzlab-cli")
-    for tag, params in (("method", {"ions": True, "scan_type": "ems", "fill_ms": 5, "blank_pattern": BLANK}),
+    for tag, params in (("method", {"ions": True, "scan_type": "sim", "dwell_ms": 5, "blank_pattern": BLANK}),
                         ("data", {"ions": True, "blank_pattern": BLANK}),
                         ("off", {"blank_pattern": BLANK})):
         plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "targets.csv", "type": "report"}],
@@ -79,17 +79,17 @@ def same_three(work, tag, params, *flags):
 
 
 def test_the_method_values_give_the_same_ion_columns_and_log_in_the_wasm_the_cli_and_flow_run(work):
-    got = same_three(work, "method", {"ions": True, "scan_type": "ems", "fill_ms": 5}, "--ions", "--scan-type", "ems", "--set", "fill_ms=5")
+    got = same_three(work, "method", {"ions": True, "scan_type": "sim", "dwell_ms": 5}, "--ions", "--scan-type", "sim", "--set", "dwell_ms=5")
     lines = got["csv"].splitlines()
     assert lines[0].endswith(ION_COLUMNS), lines[0]
     cells = [l.split(",")[-6:] for l in lines[1:]]
     # a detected row has its ions and the factor 0.005 ions per cps (5 ms) from the method; an absent row has empty ion cells
-    assert any(c[3] == "0.005" and c[4] == "method" and c[5] == "ems" and c[0] for c in cells), cells[:5]
+    assert any(c[3] == "0.005" and c[4] == "method" and c[5] == "sim" and c[0] for c in cells), cells[:5]
     assert any(l.split(",")[7] == "absent" and not l.split(",")[-6] for l in lines[1:])
     log = json.loads(got["log"])
     assert all(f["ion_scale"] and f["ion_scale"][0]["ion_scale_choice"] for f in log["files"]), log["files"]
     assert any(c["key"] == "ion_scale" for c in log["choices"]), log["choices"]
-    assert log["params"]["ions"] is True and log["params"]["scan_type"] == "ems" and log["params"]["fill_ms"] == 5
+    assert log["params"]["ions"] is True and log["params"]["scan_type"] == "sim" and log["params"]["dwell_ms"] == 5
 
 
 def test_the_factor_read_from_the_data_gives_the_same_bytes_in_the_wasm_the_cli_and_flow_run(work):
@@ -138,13 +138,13 @@ def card_lines(work, log_text):
 
 def test_the_card_reads_one_line_per_file_and_polarity_with_the_factor_the_log_holds(work):
     """The data the card of the step reads (`ionLines` of flow-web-quanttargets.js over the log of the `quantions` .wasm): the method factor, 5 ms = 0.005 ions per cps."""
-    log = wasm(work, {**PARAMS, "ions": True, "scan_type": "ems", "fill_ms": 5}, "run_method")["log"]
+    log = wasm(work, {**PARAMS, "ions": True, "scan_type": "sim", "dwell_ms": 5}, "run_method")["log"]
     lines = card_lines(work, log)
     assert len(lines) == len(NAMES), lines
     for name, line in zip(NAMES, lines):
         key, params = line.split(" ", 1)
         assert key == "note.quant.targets.ionScale", line
-        assert json.loads(params) == {"file": name, "polarity": "any", "factor": 0.005, "source": "method", "scan_type": "ems"}, line
+        assert json.loads(params) == {"file": name, "polarity": "any", "factor": 0.005, "source": "method", "scan_type": "sim"}, line
 
 
 def test_the_card_names_a_file_without_a_factor_and_a_run_without_ions_gets_no_line(work):

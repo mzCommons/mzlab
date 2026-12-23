@@ -312,7 +312,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .filter(|&i| fs.members[i].dim > 0 && frames.is_none())
         .or_else(|| find(&fs, PROFILE))
         .or(peak_at);
-    let mut lc = lc::read_lc(&mut fs, &mut left, limits);
+    let mut lc = lc::read_lc(&mut fs, &mut left, limits)?;
     lc.unread.splice(0..0, unread);
     let data_file = match peak_at {
         Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,

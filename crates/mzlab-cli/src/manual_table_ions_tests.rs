@@ -79,14 +79,14 @@ fn each_scan_type_gives_its_factor_in_the_columns_and_the_log() {
     let cases: [(&[&str], &str, &str, &str); 5] = [
         (
             &["--scan-type", "ems", "--set", "fill_ms=100"],
-            "0.1",
-            "method",
+            "0.05",
+            "data",
             "ems",
         ),
         (
             &["--scan-type", "epi", "--set", "fill_ms=250"],
-            "0.25",
-            "method",
+            "0.05",
+            "data",
             "epi",
         ),
         (

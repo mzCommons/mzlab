@@ -210,6 +210,29 @@ fn reader_index_refused_in_order_with_a_tiny_budget() {
     assert!(reader_index_bytes(100_000, 48 << 20, 1) < 192 << 20);
 }
 
+/// The rows of an index written straight to it, each freed as it goes (`write_rows`), are the text of the rows kept whole, at its place.
+#[test]
+fn the_rows_written_while_freed_are_the_same() {
+    use crate::mzidx_reader::{righe, rows_json, write_rows};
+    let mut l = alternato(9_000);
+    for (k, e) in l.indice.iter_mut().enumerate().skip(1) {
+        e.position = Some(crate::readers::Position {
+            membro: 0,
+            offset: 100 * k as u64,
+            length: 90,
+        });
+    }
+    let mut whole = righe(&mut l, 0).unwrap();
+    let mut freed = righe(&mut l, 0).unwrap();
+    let mut out = std::io::Cursor::new(Vec::new());
+    let n = write_rows(&mut freed, &l.indice, &mut out, 8).unwrap();
+    let json = rows_json(&mut whole, &l.indice);
+    assert!(json.contains("[0,100,90]"), "{}", &json[..200]);
+    assert_eq!(n as usize, json.len());
+    assert_eq!(&out.get_ref()[8..], json.as_bytes());
+    assert!(freed.rows.is_empty());
+}
+
 /// Every `Reader` method is forwarded by the wrapper except `scan_data`, whose default calls the wrapper's own `scan` (so it centroids).
 #[test]
 fn the_wrapper_forwards_every_reader_method() {

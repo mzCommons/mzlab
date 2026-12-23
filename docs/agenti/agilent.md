@@ -114,7 +114,7 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 
 ## As `Lettore` (`src/agilent/reader.rs`, `tests/agilent_reader.rs`)
 - Registered in `LETTORI` as `agilent-d` (extension `.d`). The members of the `FileSet` have the folder's names (`AcqData/MSScan.bin`, `acqmeth.txt`, …; a prefix `x.D/` gives the run name). `riconosci`: `Si` with an `MSScan.bin` whose head has a plausible record offset (byte 88) and an `MSPeak.bin`, `Forse` without `MSPeak.bin`; a `data.ms` (or `MSD1.MS`) with the bytes `01 32` is `Si`. Nothing else counts, the extension alone does not.
-- `open` reads whole only the index and the small files (counted against `Limiti::byte`, the entries against `Limiti::voci`); `MSPeak.bin` stays a `ReadAt`: `scansione(0, k)` reads only the bytes of scan `k` (same `Spectrum` as `AgilentD::run`, tested on all runs). A run with only `data.ms` is served from the text read at opening.
+- `open` reads whole only the index and the small files (counted against `Limiti::byte`, the entries against `Limiti::voci`); they come in transfers of at most 1 MiB, and a cancelled read (`err.load.cancelled`, `err.flow.cancelled`) stops the open also when the member is optional (`tests/agilent_open_reads.rs`); `MSPeak.bin` stays a `ReadAt`: `scansione(0, k)` reads only the bytes of scan `k` (same `Spectrum` as `AgilentD::run`, tested on all runs). A run with only `data.ms` is served from the text read at opening.
 - `indice`: the scans with points, with `Posizione` in `MSPeak.bin`; the SIM filter has no ions (they are in the spectrum). `intestazione`: every field of the record (also the extra ones of the xsd) with the CV where there is one. `cromatogrammi`: TIC, BPC and a SIC for each ion of the SIM groups of the method; the SIC is computed by reading the SIM scans on request. `metodo`: the `method/1` document without the SHA-1 of `MSPeak.bin` (not everything is read to compute it).
 
 ## How it becomes `Run`/mzML
@@ -133,6 +133,20 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 - Browser test: `tests_e2e/e2e_agilent.py` (synthetic folder of `tools/agilent_sintetico.py`: two `.D` and an mzML, warning, TIC, no request to Pyodide), `tests_e2e/e2e_lettori.py`, `tests_e2e/e2e_agilent_riaggiunto.py` (the same folder again stays one sample: `docs/agenti/native-reading.md`). A `.D` dragged or chosen without "Load a folder" (loose files) is not recognised; the desktop uses the same native readers.
 - Weight: the reader is in the engine (no on-demand loading); the `.wasm` limit is in `pages.yml`.
 - Memory: whole `MSScan.bin` (184 bytes per scan) plus the records (about 130 bytes): 100,000 scans = about 30 MB of the 192 MB budget; if the allocation fails the error is `error.memoryBudget`. Spectra pass one at a time; no mzML is in memory during loading.
+
+## Opening times (23 December 2026, 4 vCPU cloud)
+Four public Q-TOF folders, medians. Site: Chromium 153, 3-4 openings each; app: the engine without the window, 9-15 openings. Cold = files out of the page cache (site: also a new browser profile); a cloud disk is fast, so cold and warm are close.
+
+| Folder | Site: chart / spectrum / ready (s) | Site: peak memory (MB) | App: chart / one scan / index (s) | App: peak memory (MB) |
+|---|---|---|---|---|
+| centroid, 6-17 MB, cold | 0.7-0.8 / 0.8 / 1.2-1.4 | 258-289 | 0.02-0.03 / 0.02-0.03 / 0.1-0.2 | 41-66 |
+| the same, warm | 0.5-0.6 / 0.6-0.7 / 1.0-1.2 | 296-331 | 0.01-0.02 / 0.01-0.03 / 0.1 | 41-69 |
+| profile, 48 MB, cold | 1.1 / 10.6 / 9.7 | 398 | 0.15 / 0.17 / 3.1 | 297 |
+| the same, warm | 1.0 / 10.1 / 9.4 | 484 | 0.16 / 0.17 / 3.3 | 298 |
+
+- On the profile folder the site shows the spectrum only after the index; the app reads one scan at once. A QQQ folder with only transitions has no scan to show early.
+- Transfers of at most 1 MiB cost 5-9 more reads on the site and no measurable time.
+- App, «Cancel» 0.2 s after the start of the 48 MB folder: the build ends in 3 ms (median of 9), 1.4-1.5 s when only the writes looked at the flag. The site ends the worker.
 
 ## Not verified
 - A layout the reader does not know (xsd with nested types, another spectrum format or number of bytes per point) gives `err.file.agilent` with the numbers found, never a guess.

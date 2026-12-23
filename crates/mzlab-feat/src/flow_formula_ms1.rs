@@ -5,6 +5,7 @@
 //! compared at the resolving power the scan declares, which the row says (`r200`), else at the default of the formula search.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxcycle::join_run;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::mzml::{Run, Spectrum};
@@ -87,7 +88,7 @@ fn run_of_index(d: &mut Data) -> Result<Run> {
     let mut ix = Index::open(d.at(), size)?;
     let mut spectra: Vec<Spectrum> = Vec::new();
     for pol in [1i8, -1, 0] {
-        let Some(si) = ix.survey_of(Some(pol)) else {
+        let Some(si) = ix.own_of(1, Some(pol)) else {
             continue;
         };
         let ids = ix.arrays(si)?.scan_ids.clone();
@@ -321,12 +322,13 @@ pub fn ms1_rows_of(
         return Ok(Vec::new());
     }
     mzml_estimate::check(decoded_bytes(file.1, held)?, cap)?;
-    let run = if is_index(file.1)? {
+    let mut run = if is_index(file.1)? {
         run_of_index(file.1)?
     } else {
         file.1.run()?
     };
     let res = declared_res(file.1, &run)?;
+    join_run(&mut run);
     let warn;
     (o.ion, warn) = ion_of_file(params, &run);
     rows.into_iter()

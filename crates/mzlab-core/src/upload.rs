@@ -167,32 +167,6 @@ fn source_head(o: &mut Out, name: &str, size: u64, probe: &str, sha256: &str) {
         .str(sha256);
 }
 
-fn prepared(
-    t: &Table,
-    scans_json: Vec<u8>,
-    source_json: String,
-    sha256: String,
-    probe: String,
-) -> Prepared {
-    let run = t.run_json();
-    let table = ScanTable {
-        level: t.rows.iter().map(|s| s.level).collect(),
-        polarity: t.rows.iter().map(|s| s.polarity).collect(),
-        rt: t.rows.iter().map(|s| s.rt).collect(),
-        tic: t.rows.iter().map(|s| s.tic).collect(),
-        scans_json,
-        source_json,
-        run_json: run,
-        hr1: t.hr1,
-        declared: t.declared,
-    };
-    Prepared {
-        table,
-        sha256,
-        probe,
-    }
-}
-
 /// The fingerprints of one member of a vendor file set (`fingerprint`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fingerprint {
@@ -334,7 +308,8 @@ pub fn index_reader_with(
         mzidx_reader::rows_before(l, c, budget, spill)?
     };
     let sample = sample_of(l, c)?;
-    let p = table(t, l, c, String::new(), String::new(), String::new())?;
+    let mut t = t;
+    let p = table_without_rows(&t);
     phase(3);
     let n = l.index(c)?.len();
     // the members are asked for last, where the source is written (`build_after`): their hash may still be running
@@ -349,7 +324,7 @@ pub fn index_reader_with(
         Ok(with_centroids(source, l.centroids_note(c)))
     };
     let st = crate::mzidx::build_after(
-        &p.table,
+        &p,
         before,
         &mut |on| {
             (0..n).try_for_each(|k| mzidx_reader::spettro(*l.borrow_mut(), c, k).map(&mut *on))
@@ -358,6 +333,7 @@ pub fn index_reader_with(
         budget,
         true,
         Some(&mut late),
+        Some(&mut |out, off| mzidx_reader::write_rows(&mut t, l.borrow_mut().index(c)?, out, off)),
     )?;
     Ok((st, sha256))
 }
@@ -403,7 +379,21 @@ fn table(
     probe: String,
 ) -> Result<Prepared> {
     let scans_json = mzidx_reader::rows_json(&mut t, l.index(c)?).into_bytes();
-    Ok(prepared(&t, scans_json, source, sha256, probe))
+    let table = ScanTable {
+        scans_json,
+        source_json: source,
+        ..table_without_rows(&t)
+    };
+    Ok(Prepared {
+        table,
+        sha256,
+        probe,
+    })
+}
+
+/// The table of the builder from the rows of `t`, whose text is not written yet (`mzidx_reader::write_rows`) and whose source comes late.
+fn table_without_rows(t: &Table) -> ScanTable {
+    late::scan_table(t, (String::new(), t.columns()), String::new())
 }
 
 fn sample_of(l: &mut dyn Reader, c: usize) -> Result<crate::readers::Sample> {
