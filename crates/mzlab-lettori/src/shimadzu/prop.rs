@@ -119,8 +119,51 @@ fn time_at(b: &[u8], at: usize) -> Option<String> {
     filetime_iso(u64::from_le_bytes(b.get(at..at + 8)?.try_into().ok()?))
 }
 
-/// The fields of the `File Property` of a `.qgd`, `(key, value)` in file order. The offsets are those of the seven files at hand (docs/agenti/shimadzu.md); an empty field is left out.
+/// Where the fields of a binary `File Property` are: the head (up to the modified time) is the same in the two layouts.
+struct Places {
+    software: usize,
+    vial: Option<usize>,
+    sample: usize,
+    id: usize,
+    operator: usize,
+    acquired: usize,
+    /// The data file; the other names follow it, 256 bytes each.
+    files: usize,
+}
+
+/// The seven `.qgd` at hand (docs/agenti/shimadzu.md).
+const QGD: Places = Places {
+    software: 148,
+    vial: None,
+    sample: 204,
+    id: 236,
+    operator: 300,
+    acquired: 508,
+    files: 580,
+};
+/// The `.lcd` of LCMSsolution, the program of the LCMS-IT-TOF (docs/agenti/shimadzu-ittof.md).
+const LCMSSOLUTION: Places = Places {
+    software: 150,
+    vial: Some(196),
+    sample: 210,
+    id: 242,
+    operator: 338,
+    acquired: 548,
+    files: 652,
+};
+
+/// The fields of the `File Property` of a `.qgd`, `(key, value)` in file order; an empty field is left out.
 pub(super) fn qgd(b: &[u8]) -> Vec<(String, String)> {
+    record(b, &QGD)
+}
+
+/// The same fields of a `.lcd` of LCMSsolution.
+pub(super) fn lcmssolution(b: &[u8]) -> Vec<(String, String)> {
+    record(b, &LCMSSOLUTION)
+}
+
+fn record(b: &[u8], p: &Places) -> Vec<(String, String)> {
+    let file = |k: usize| str_at(b, p.files + 256 * k, 256);
     let mut out: Vec<(String, String)> = Vec::new();
     for (k, v) in [
         ("fileFormatVersion", str_at(b, 4, 16)),
@@ -128,15 +171,22 @@ pub(super) fn qgd(b: &[u8]) -> Vec<(String, String)> {
         ("generatedTime", time_at(b, 52).unwrap_or_default()),
         ("modifiedBy", str_at(b, 60, 32)),
         ("modifiedTime", time_at(b, 92).unwrap_or_default()),
-        ("softwareVersion", str_at(b, 148, 16)),
-        ("sampleName", str_at(b, 204, 32)),
-        ("sampleId", str_at(b, 236, 32)),
-        ("operator", str_at(b, 300, 32)),
-        ("acquisitionTime", time_at(b, 508).unwrap_or_default()),
-        ("dataFile", str_at(b, 580, 256)),
-        ("methodFile", str_at(b, 836, 256)),
-        ("tuneFile", str_at(b, 1092, 256)),
-        ("batchFile", str_at(b, 1604, 256)),
+        ("softwareVersion", str_at(b, p.software, 16)),
+        (
+            "vial",
+            p.vial.map_or_else(String::new, |at| str_at(b, at, 8)),
+        ),
+        ("sampleName", str_at(b, p.sample, 32)),
+        ("sampleId", str_at(b, p.id, 32)),
+        ("operator", str_at(b, p.operator, 32)),
+        (
+            "acquisitionTime",
+            time_at(b, p.acquired).unwrap_or_default(),
+        ),
+        ("dataFile", file(0)),
+        ("methodFile", file(1)),
+        ("tuneFile", file(2)),
+        ("batchFile", file(4)),
     ] {
         if !v.is_empty() {
             out.push((k.to_string(), v));

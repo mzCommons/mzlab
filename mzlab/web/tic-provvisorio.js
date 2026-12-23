@@ -291,9 +291,10 @@ function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type 
 }
 // A file without declared TIC can expose zero placeholders until the peaks have been summed.
 // A flat zero trace has no usable apex. Wait for the indexed view instead of selecting row zero.
+// The same for scans that state no time (one time for all): there is no axis to draw them on, and no «0.00 min» to show.
 function usableTic(/** @type {any} */ t) {
   const y = t?.y || t?.tic;
-  return !!(t?.rt?.length > 1 && y?.length === t.rt.length && y.some((/** @type {number} */ v) => Number.isFinite(v) && v > 0));
+  return !!(t?.rt?.length > 1 && y?.length === t.rt.length && t.rt.some((/** @type {number} */ v) => v > t.rt[0]) && y.some((/** @type {number} */ v) => Number.isFinite(v) && v > 0));
 }
 function onIndex(/** @type {any} */ d) {
   if (!d?.name || (!d.early_tic && shownKey !== d.name)) return;

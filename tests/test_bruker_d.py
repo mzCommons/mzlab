@@ -37,8 +37,8 @@ def test_an_agilent_folder_is_not_bruker():
 
 def test_a_baf_folder_is_a_bruker_run_with_its_recalibration():
     code = """(()=>a.group(['analysis.baf','analysis.baf_idx','Calibrator.ami','fid'].map(n=>F(n,'t/b.d/')).concat([F('analysis.baf','t/c.d/')]))
-      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.family(r)]))()"""
-    assert run(code) == [[True, [], ["baf", "ami"], "brukerbaf"], [True, [], ["baf"], "brukerbaf"]]
+      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
+    assert run(code) == [[True, [], ["baf", "ami"], "baf"], [True, [], ["baf"], "baf"]]
 
 
 def test_a_baf_beside_timstof_data_is_not_the_run():
@@ -51,13 +51,13 @@ def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
     code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
-    assert json.loads(out) == ["bruker", "agilent", "brukerbaf", "brukerflex", "brukeryep"]
+    assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker"]
 
 
-def test_an_ion_trap_folder_is_a_run_of_its_module():
+def test_an_ion_trap_folder_is_a_run_of_its_kind():
     code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('desktop.ini','t/y.d/'),F('analysis.yep','t/z.d/'),F('analysis.baf','t/z.d/')])
-      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.family(r)]))()"""
-    assert run(code) == [[True, [], ["yep"], "brukeryep"], [True, [], ["baf"], "brukerbaf"]]
+      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
+    assert run(code) == [[True, [], ["yep"], "yep"], [True, [], ["baf"], "baf"]]
 
 
 def test_an_ftms_folder_without_a_baf_has_nothing_to_read():
@@ -70,9 +70,9 @@ def test_a_flex_sample_is_one_run_whatever_its_spots():
     """A folder with any name: the spectra of every spot are its members with their parameters, the maker's results are left, the other files go on."""
     code = """(()=>{const fs=[F('fid','plate/mix/0_B1/1/1SRef/'),F('acqus','plate/mix/0_B1/1/1SRef/'),F('procs','plate/mix/0_B1/1/1SRef/pdata/1/'),F('fid','plate/mix/0_B2/1/650.5.LIFT/1SRef/'),
         F('acqu','plate/mix/0_B2/1/650.5.LIFT/1SRef/'),F('fid','plate/other/0_A1/1/1SLin/'),F('acqus','plate/other/0_A1/1/1SLin/'),F('a.mzML','plate/')];
-      const g=a.group(fs);return [g.runs.map(r=>[r.name,r.bruker,a.BrukerD.family(r),r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.map(f=>f.name)]})()"""
+      const g=a.group(fs);return [g.runs.map(r=>[r.name,r.bruker,a.BrukerD.kind(r),r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.map(f=>f.name)]})()"""
     runs, rest = run(code)
-    assert runs[0] == ["mix", True, "brukerflex", ["mix/0_B1/1/1SRef/fid", "mix/0_B1/1/1SRef/acqus", "mix/0_B2/1/650.5.LIFT/1SRef/fid", "mix/0_B2/1/650.5.LIFT/1SRef/acqu"], "mix.mzML"]
+    assert runs[0] == ["mix", True, "flex", ["mix/0_B1/1/1SRef/fid", "mix/0_B1/1/1SRef/acqus", "mix/0_B2/1/650.5.LIFT/1SRef/fid", "mix/0_B2/1/650.5.LIFT/1SRef/acqu"], "mix.mzML"]
     assert runs[1][0] == "other" and rest == ["a.mzML"]
 
 

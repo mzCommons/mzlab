@@ -63,4 +63,4 @@ The gear opens Settings: light or dark theme and its color tint, font, text size
 
 ## The information button
 
-The "i" in the header opens "About mzLab": the version, the guided tour, "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.
+The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages, beside your data), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.

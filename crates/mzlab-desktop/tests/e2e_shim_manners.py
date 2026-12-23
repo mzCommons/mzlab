@@ -47,9 +47,13 @@ try:
             pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html")
             pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
             def stays():
-                pg.evaluate("() => navigator.serviceWorker.ready.then(() => new Promise(r => setTimeout(r, 1500)))")
+                pg.evaluate("() => new Promise(r => setTimeout(r, 1500))")
                 assert pg.evaluate("performance.getEntriesByType('navigation')[0].type") != "reload", "the page reloaded by itself: files it had just taken are lost"
-            step(f"{system}: the first start never reloads the page (the site does it once, for its service worker)", stays)
+                # the Windows window serves the page on a trustworthy origin, so the registration of the site would succeed there and cache the program again (#7648)
+                regs = pg.evaluate("async () => (await navigator.serviceWorker.getRegistrations()).map(r => r.scope)")
+                assert not regs and not pg.evaluate("() => !!navigator.serviceWorker.controller"), f"the app registered a service worker: {regs}"
+                assert not (DIST / "sw.js").exists(), "the package carries sw.js, which the page of the site registers"
+            step(f"{system}: the first start never reloads the page and registers no service worker", stays)
             pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header')", timeout=60000)
             pg.evaluate(MAKE)
             ev = lambda kind, init=None, sel=None: pg.evaluate(CANCELLED, [kind, init or {}, sel])

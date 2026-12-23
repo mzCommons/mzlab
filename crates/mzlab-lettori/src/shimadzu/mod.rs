@@ -1,8 +1,9 @@
 //! The family `shimadzu`: LabSolutions / GCMSsolution files, OLE2 containers read with `mzlab_core::ole`. `.qgd` (GC/MS, `GCMS Raw Data`) and `.lcd` of a single quadrupole (`Mass Raw Data`:
-//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms, product-ion scans as MS2 spectra), and of a Q-TOF (`QTFL RawData`, `qtof`).
+//! scans and SIM) and of a triple quadrupole (`TLM Raw Data`: MRM as SRM chromatograms, product-ion scans as MS2 spectra), and of a Q-TOF (`QTFL RawData`, `qtof`) and of an ion trap TOF (`TTFL Raw Data`, `ittof`).
 //! Written from the files themselves (stream layout in docs/agenti/shimadzu.md); the Apache-2.0 crate `openszraw` was read to learn where the streams are, not copied.
 
 mod dir;
+mod ittof;
 mod load;
 mod meta;
 mod mrm;
@@ -37,6 +38,7 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
 enum Content {
     Data,
     QTof,
+    ItTof,
     LcOnly,
     Ignoto(String),
     Broken,
@@ -48,6 +50,8 @@ fn content(names: &[String]) -> Option<Content> {
         Some(Content::Data)
     } else if ha("QTFL RawData") {
         Some(Content::QTof)
+    } else if ha(ittof::STORAGE) {
+        Some(Content::ItTof)
     } else if ha("LSS Raw Data") {
         Some(Content::LcOnly)
     } else {
@@ -86,7 +90,7 @@ fn other(m: &mut mzlab_core::readers::Member) -> Option<Content> {
 
 fn recognize(fs: &mut FileSet) -> Fiducia {
     match find(fs) {
-        Some((_, Content::Data | Content::QTof)) => Fiducia::Si,
+        Some((_, Content::Data | Content::QTof | Content::ItTof)) => Fiducia::Si,
         Some((_, Content::LcOnly | Content::Ignoto(_) | Content::Broken)) => Fiducia::Forse,
         None => Fiducia::No,
     }
@@ -173,6 +177,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let ole = Ole::open(data, &m.name, limits)?;
     let cut = ole.cut_short();
     let Some(fam) = load::choose(&ole) else {
+        if ittof::holds(&ole) {
+            let r = ittof::open(ole, (base_name(&m.name), m.dim), cut, limits)?;
+            return Ok(Box::new(r));
+        }
         // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`
         if !matches!(c, Content::QTof) && !holds_qtof(&ole) {
             return Err(refusal("the file holds no mass spectrometer data"));

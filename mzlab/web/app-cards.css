@@ -80,8 +80,8 @@ button.imp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var
 @media(pointer:coarse){.newinfo .answers .imp-solo button,.newinfo .hp-row button{min-height:44px}}
 
 /* On-demand documentation beside the active view. */
-#docs-panel:not([hidden]){display:flex;flex-direction:column;position:fixed;inset:0 0 0 auto;width:min(100%,max(28rem,42vw));background:var(--panel);color:var(--ink);border-left:1px solid var(--line);box-shadow:-6px 0 24px #0002;z-index:2000}
-#docs-panel>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+#docs-panel:not([hidden]){display:flex;flex-direction:column;position:fixed;inset:var(--hh,48px) 0 0 auto;width:min(100%,max(28rem,42vw));background:var(--panel);color:var(--ink);border-left:1px solid var(--line);box-shadow:-6px 0 24px #0002;z-index:2000}
+#docs-panel>div{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--line)}
 #docs-panel strong{margin-right:auto}
-#docs-panel a,#docs-panel button{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:inherit}
+#docs-panel :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);font-size:20px;cursor:pointer}#docs-panel :is(a,button):hover{background:var(--soft);color:var(--ink)}@media(pointer:coarse){#docs-panel :is(a,button){min-width:44px;min-height:44px}}
 #docs-panel iframe{flex:1;min-height:0;width:100%;border:0}
