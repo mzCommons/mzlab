@@ -29,7 +29,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `db normative pack`
 
-Pack regulatory lists.
+Pack lists.
 
 ```
 mzlab-cli db normative pack ...
@@ -61,7 +61,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
 
 ## `db normative import-official`
 
-Import official lists.
+Official lists.
 
 ```
 mzlab-cli db normative import-official ...
@@ -77,7 +77,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `db insilico pack`
 
-In-silico candidates.
+In-silico list.
 
 ```
 mzlab-cli db insilico pack CSV OUT
