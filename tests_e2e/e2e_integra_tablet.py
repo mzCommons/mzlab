@@ -78,7 +78,14 @@ def history_guard(pg):
         f.sha256=hash; delete it.peakHistory; if (AZIONI.shown(a,c)) return false;
         it.peakHistory=structuredClone(h);
         await row.run();
-        return !saved;
+        if (saved) return false;
+        // a repaint while the menu is open puts another peak's label under the pointer: the row still exports the peak it was opened on
+        it.peakHistory=h;
+        const own=a.rows(c)[0], all=p._a.lbls, other=all.find(q=>q.copy!=null&&q.int&&q.int!==it);
+        if (!other) return false;
+        p._a.lbls=all.map(q=>q===b?{...b,int:other.int}:q);
+        try { await own.run(); } finally { p._a.lbls=all; }
+        return saved;
       } finally { p._cmp=old; f.sha256=hash; it.peakHistory=h; window.dl=save; }
     }""")
 
