@@ -1,10 +1,12 @@
 //! mzPeak (HUPO-PSI, draft 0.9): a ZIP (or folder) of Parquet files and `mzpeak_index.json`. Read only. The reader turns the metadata tables into an mzML text and
 //! hands the arrays to `fill::Fill`, which reads them from the signal files one spectrum at a time, so the mzML reader of `open` does the rest and the file is never expanded.
+//! A member that is missing or fails its checksum leaves the archive open with what can be read, counted in `Reader::losses` and named in the same note (`damage.rs`).
 //! The draft is pinned in `DRAFT`: another version is opened with what can be read and the problem is written in the file content (`mzPeak note`).
 //! Written from the specification (hupo-psi.github.io/mzPeak-specification); the Parquet side is the crate `mzlab-parquet`.
 mod child;
 mod chroms;
 mod container;
+mod damage;
 mod fill;
 mod frames;
 mod grid;
@@ -24,6 +26,7 @@ use mzlab_parquet::ParquetFile;
 
 use crate::open::mzml_numpress::open_data;
 use container::{Archive, Part};
+use damage::Damage;
 use signal::Signal;
 use spectra::{Inputs, Mapped};
 use table::Table;
@@ -206,19 +209,19 @@ struct Ctx {
     a: Archive,
     index: Value,
     rows: u64,
+    damage: Damage,
 }
 
 impl Ctx {
     fn table(&self, entity: &str, kind: &str, default: &str) -> Result<Option<Table>> {
-        table(
-            &self.a,
-            &member(&self.index, entity, kind, default),
-            self.rows,
-        )
+        let name = member(&self.index, entity, kind, default);
+        self.damage
+            .tolerate(&name, table(&self.a, &name, self.rows))
     }
 
     fn signal(&self, entity: &str, kind: &str, default: &str) -> Result<Option<Signal>> {
-        signal(&self.a, &member(&self.index, entity, kind, default), entity)
+        let name = member(&self.index, entity, kind, default);
+        self.damage.tolerate(&name, signal(&self.a, &name, entity))
     }
 
     /// Adds the spectra to the mzML text and gives the spacing model of each (null marking).
@@ -234,7 +237,7 @@ impl Ctx {
             "metadata",
             "spectra_metadata.parquet",
         );
-        let Some(m) = table(&self.a, &sm, self.rows)? else {
+        let Some(m) = self.damage.tolerate(&sm, table(&self.a, &sm, self.rows))? else {
             return Ok(Vec::new());
         };
         let scan_name = member(
@@ -243,7 +246,9 @@ impl Ctx {
             "scans",
             "spectra_metadata_scans.parquet",
         );
-        let scans = table(&self.a, &scan_name, self.rows)?;
+        let scans = self
+            .damage
+            .tolerate(&scan_name, table(&self.a, &scan_name, self.rows))?;
         let prec = self.table(
             "spectrum",
             "precursors",
@@ -296,6 +301,11 @@ impl Ctx {
     }
 }
 
+/// How many entities the rows of a signal file belong to; none when it cannot be read.
+fn entities(s: Option<&mut Signal>) -> usize {
+    s.and_then(|s| s.entities().ok()).unwrap_or(0)
+}
+
 fn file_name(fs: &FileSet) -> String {
     let first = fs.members.first().map(|m| m.name.as_str());
     first
@@ -313,15 +323,22 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let index =
         json::parse(&idx.bytes(64 << 20)?).map_err(|_| bad("mzpeak_index.json is not JSON"))?;
     let meta = index.get("metadata").cloned().unwrap_or(Value::Null);
+    let damage = Damage::of(&a, &index);
+    let note = [note_of(&meta), damage.note()];
+    let note = note.into_iter().flatten().collect::<Vec<_>>().join("; ");
     let mut xml = head::head(&meta);
-    xml.push_str(&head::run_open(&meta, note_of(&meta).as_deref()));
+    xml.push_str(&head::run_open(
+        &meta,
+        (!note.is_empty()).then_some(note.as_str()),
+    ));
     let cx = Ctx {
         a,
         index,
         rows: limits.entries as u64,
+        damage,
     };
-    let data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
-    let peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
+    let mut data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
+    let mut peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
     let list = xml.len();
     let models = cx.spectra(data.as_ref(), peaks.as_ref(), &mut xml)?;
     let uv = cx.signal(
@@ -330,7 +347,13 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         "wavelength_spectra_data.parquet",
     )?;
     let (uv_xml, n_uv) = cx.optical(uv.as_ref(), models.len())?;
-    let n = models.len() + n_uv;
+    // the table of the spectra is gone: the arrays say how many there were
+    let lost = if models.is_empty() && cx.damage.any() {
+        entities(data.as_mut()).max(entities(peaks.as_mut()))
+    } else {
+        0
+    };
+    let n = models.len() + n_uv + lost;
     if n > 0 {
         // the text of a long run is tens of MB: it is written once, in place
         xml.insert_str(list, &format!("<spectrumList count=\"{n}\">"));
@@ -338,7 +361,11 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         xml.push_str("</spectrumList>");
     }
     let chrom = cx.signal("chromatogram", "data_arrays", "chromatograms_data.parquet")?;
-    xml.push_str(&cx.chromatograms(chrom.as_ref())?);
+    let traces = cx.chromatograms(chrom.as_ref())?;
+    if n == 0 && traces.is_empty() {
+        cx.damage.nothing_read()?;
+    }
+    xml.push_str(&traces);
     xml.push_str("</run></mzML>\n");
     let dim = xml.len() as u64;
     let fill = fill::Fill {
@@ -347,6 +374,7 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         chrom,
         uv,
         models,
+        damaged: cx.damage.count(),
     };
     open_data(
         name,

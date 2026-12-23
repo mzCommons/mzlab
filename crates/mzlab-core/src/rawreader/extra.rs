@@ -6,7 +6,7 @@ use opentfraw::{Activation, ExtraFields, ScanParams};
 
 use super::{header_fields, raw_error, Field, RawReader, Stream};
 use crate::error::Result;
-use crate::mzml::Spectrum;
+use crate::mzml::{Extra, Spectrum};
 use crate::mzmlwrite::{CvPar, Precursore, SpectrumExtra};
 use crate::readers::ScanEntry;
 use opentfraw::RawFileReader;
@@ -418,10 +418,24 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         }
     }
     e.params = user_params(&l.raw, params, &m, row);
+    if !row && !s.profile {
+        e.arrays.extend(charges(l, first + idx, s.mz.len()));
+    }
     if e.params.iter().any(|(n, _)| n == DAMAGED_HEADER) {
         l.headers.insert(k);
     }
     Some(e)
+}
+
+/// The charge the instrument gave each of the `n` centroids of a scan (`MS:1000516`, 0 where it gave none); `None` when no peak has one.
+fn charges(l: &mut RawReader, scan: u32, n: usize) -> Option<Extra> {
+    let z = l.raw.read_scan_labels(&mut l.src, scan).ok()?.charges;
+    (z.len() == n && z.iter().any(|z| *z > 0.0)).then(|| Extra {
+        index: 0,
+        cv: "MS:1000516".to_string(),
+        name: "charge array".to_string(),
+        values: z.into_iter().map(f64::from).collect(),
+    })
 }
 
 fn median(mut v: Vec<f32>) -> f32 {

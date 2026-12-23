@@ -259,6 +259,9 @@ impl Reader for MzdataReader {
         let byte = self.byte(k)?;
         let t = String::from_utf8_lossy(&byte);
         let d = sc::desc(&t)?;
+        if let Some(why) = d.broken {
+            return Err(Error::new("err.file.xml").with("detail", why));
+        }
         *self.last.borrow_mut() = Some((k, self.extra(&d)));
         let v = self
             .indice
@@ -336,6 +339,16 @@ impl Reader for MzdataReader {
         } else {
             one
         };
+        // a spectrum whose time is no time takes the one before it, as its row does behind the readers' guard
+        let mut last = 0.0;
+        let time = k
+            .iter()
+            .map(|&i| {
+                let rt = self.indice[i].rt;
+                last = if rt.is_finite() { rt } else { last };
+                last
+            })
+            .collect();
         Ok(Chromatogram {
             index,
             id: id.to_string(),
@@ -343,7 +356,7 @@ impl Reader for MzdataReader {
             q1: None,
             q3: None,
             unit: UNITS.to_string(),
-            time: k.iter().map(|&i| self.indice[i].rt).collect(),
+            time,
             intensity: k
                 .iter()
                 .map(|&i| if tic { self.indice[i].tic } else { self.bpi[i] })
@@ -413,18 +426,21 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry
                 let d = sc::desc(&t)?;
                 break (
                     native(&d, k),
-                    d.level,
+                    // a level that cannot be read: a precursor still says that it is not an MS1
+                    d.level
+                        .or((d.broken.is_some() && !d.precursors.is_empty()).then_some(2)),
                     d.rt,
                     d.polarity,
                     filter(&d),
                     d.precursors.iter().rev().find_map(|p| p.mz),
+                    d.broken.is_some(),
                 );
             }
             n = (n * 4).min(r.end - r.start);
         };
         index.push(ScanEntry {
             id: d.0,
-            rt: d.2.unwrap_or(0.0),
+            rt: d.2.unwrap_or(if d.6 { f64::NAN } else { 0.0 }),
             livello: d.1.unwrap_or(1).max(1),
             polarita: d.3,
             tic: 0.0,

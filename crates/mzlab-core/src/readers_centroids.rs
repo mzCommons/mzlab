@@ -205,6 +205,16 @@ impl Reader for Centroidato {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.l.index_without_tic(c)
     }
+    // the scans change: what was worked out on the old ones goes
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        let joined = self.l.join_moving_windows(c)?;
+        if joined.is_some() {
+            self.params[c] = None;
+            self.counted[c] = 0;
+            self.last = None;
+        }
+        Ok(joined)
+    }
     // Centroid estimation is serial and must never pass through an uncentroided worker result.
     fn worker_scan(&mut self, _c: usize, _k: usize, _input_limit: usize) -> Option<Spectrum> {
         None

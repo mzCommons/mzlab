@@ -166,6 +166,7 @@ fn flag_warnings(a: &Ask, file: &str, sample: Option<u32>, result: &str) -> Vec<
                 &[("formula", jstr(a.formula.as_deref().unwrap_or("")))],
             ),
             "no_peak_region" => warning("warn.raw.isotopes.noPeak", file, sample, &[]),
+            "continuous_signal" => warning("warn.raw.isotopes.continuous", file, sample, &[]),
             _ => continue,
         };
         out.push(w);
@@ -378,7 +379,7 @@ fn render(p: &Parsed, a: &IsoAsk, command: &[String], mut g: Gathered) -> Outcom
     g.choices.push(choice(
         "region",
         "null",
-        "the peak the integrator of `quant targets` finds on the trace of M inside --rt (start to end of the peak); the window itself when there is none (flag no_peak_region). The background is the mean of the scans on both sides (as raw xic)",
+        "the peak the integrator of `quant targets` finds on the trace of M inside --rt (start to end of the peak); the window itself when there is none (flag no_peak_region). The background is the mean of the scans on both sides (as raw xic); an ion as strong there (over 80 %) is a continuous signal, an infusion: the whole window is read, nothing subtracted (flag continuous_signal)",
     ));
     g.choices.push(choice(
         "bins",

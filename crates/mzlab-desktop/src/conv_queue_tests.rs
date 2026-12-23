@@ -414,3 +414,46 @@ fn a_cause_is_found_by_the_label_of_its_sample_not_by_order() {
     assert_eq!(crate::conv_run::cause_of(job, 2), "cause two");
     assert_eq!(crate::conv_run::cause_of(job, 3), "cause three");
 }
+
+#[test]
+fn failed_reconversion_keeps_the_previous_file_without_a_success_marker() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("sample.mzXML");
+    let out = dir.path().join("out");
+    std::fs::create_dir(&out).unwrap();
+    let convert = || crate::conv_run::convert_fresh(&input, &out, crate::conv_stamp::stamp(&input));
+    mzxml_file(&input, 4);
+    // A previous app build may have cached an mzML without a CLI ownership table.
+    std::fs::write(out.join("sample.mzML"), b"legacy").unwrap();
+    let path = convert().unwrap().files.remove(0);
+    let original = std::fs::read(&path).unwrap();
+    let queued = crate::conv_stamp::stamp(&input);
+    std::fs::write(&input, b"broken").unwrap();
+    assert!(crate::conv_run::convert_fresh(&input, &out, queued).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert!(!out.join(".stamp").exists());
+    if let Ok(result) = convert() {
+        assert!(result.files.is_empty());
+    }
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert!(!out.join(".stamp").exists());
+    mzxml_file(&input, 5);
+    assert_eq!(convert().unwrap().files, [path]);
+    assert!(out.join(".stamp").exists());
+}
+
+/// The report names the files by the resolved folder: another text than the folder the app gave (a link, `\\?\` on Windows), the same files.
+#[cfg(unix)]
+#[test]
+fn a_folder_reached_through_a_link_keeps_the_file_just_made() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("sample.mzXML");
+    let (real, out) = (dir.path().join("real"), dir.path().join("link"));
+    std::fs::create_dir(&real).unwrap();
+    std::os::unix::fs::symlink(&real, &out).unwrap();
+    std::fs::write(real.join("old.mzML"), b"of the bytes before").unwrap();
+    mzxml_file(&input, 4);
+    let done = crate::conv_run::convert_fresh(&input, &out, crate::conv_stamp::stamp(&input));
+    assert!(done.unwrap().files[0].is_file());
+    assert!(!real.join("old.mzML").exists());
+}

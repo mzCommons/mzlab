@@ -91,6 +91,24 @@ fn damaged_chromatograms_and_an_empty_file_are_counted() {
 }
 
 #[test]
+fn an_archive_with_a_damaged_member_is_partial_even_when_every_scan_is_read() {
+    let l = Losses::complete(4).with_members(1, "warn.file.checksum");
+    assert!(l.partial() && l.lost() == 0);
+    let r = build(&l, &[], None);
+    assert_eq!(r.get("complete").unwrap().bool(), Some(false));
+    let parts = r.get("parts").unwrap().arr();
+    assert_eq!(parts[0].get("state").unwrap().str(), Some(READ));
+    assert_eq!(
+        parts[1].get("detail").unwrap().str(),
+        Some("parts of the archive missing or damaged: 1")
+    );
+    assert_eq!(l.note().get("members").unwrap().f64(), Some(1.0));
+    let line = l.report(std::path::Path::new("a.mzpeak")).unwrap();
+    assert!(line.starts_with("warn.file.checksum: a.mzpeak: 4 of 4 spectra read, parts of"));
+    assert_eq!(Losses::complete(4).with_members(0, ""), Losses::complete(4));
+}
+
+#[test]
 fn a_lost_detector_makes_the_read_partial_and_leaves_the_scans_whole() {
     let l = Losses::complete(40).with_detectors(2);
     assert_eq!(

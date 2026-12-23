@@ -6,6 +6,12 @@ Family `mzpeak` (`crates/mzlab-lettori/src/mzpeak/`, feature `mzpeak`, cap in `t
 - The version this reader is written for is `DRAFT = "0.9"` in `mzpeak/mod.rs` (the specification pages and the example files of HUPO-PSI/mzPeak of December 2026). The UI says it where it lists the formats (`err.file.notAccepted`, the file association of the app).
 - An archive that says another version, or none, is opened with what can be read. The problem is written as the userParam `mzPeak note` of `<run>` in the mzML we write (`note_of`); nothing is refused for its version.
 
+## Damaged archives (`mzpeak/damage.rs`)
+- An archive opens with what can be read, and the read is partial (`Losses::members`, CLI exit 3): a member that the index lists and the archive lacks gives `warn.file.memberMissing`; a member whose bytes do not match the CRC-32 of the ZIP gives `warn.file.checksum`, because a changed byte can give wrong values that still decode. The `mzPeak note` names the members.
+- Without the table of the spectra the arrays say how many scans there were (`Signal::entities`): 0 of N read, never 0 of 0. A damaged member that does not open is left out; when nothing is left to read, its error is the answer. The error of a member with a good checksum stays an error.
+- The checksum reads each member once at opening, in pieces of 1 MB. A folder has no checksum: there only a missing file is seen.
+- The page: the module gives the cause with the read report (`LETTORI_MOD.causes`), the row of the loading and the chip of the file list show it (`conv.row.checksum`, `conv.row.memberMissing`), also after a reload (`lossStore` in `lr.js`). «Open folder» takes every extension that a family opens alone (`OK` in `cartella-carica.js`).
+
 ## The Parquet reader (`crates/mzlab-parquet`)
 - Written from the Apache Parquet format specification: no Arrow, no C library, no memory map (`ruzstd` and `flate2` only, both features that a build can turn off). Read by byte ranges from a `Source`, so a file in OPFS is never loaded whole. Every size comes from the file and is checked against `Limits` first (`Error::Memory`), never trusted for an allocation.
 - Carried: PLAIN, RLE and bit-packed hybrid, RLE_DICTIONARY, DELTA_BINARY_PACKED, DELTA_LENGTH_BYTE_ARRAY, DELTA_BYTE_ARRAY, BYTE_STREAM_SPLIT; data pages v1 and v2; codecs UNCOMPRESSED, SNAPPY, GZIP, ZSTD, LZ4_RAW; nested lists with definition and repetition levels; footer statistics (row group bounds).
@@ -31,7 +37,7 @@ Family `mzpeak` (`crates/mzlab-lettori/src/mzpeak/`, feature `mzpeak`, cap in `t
 - Unknown CURIEs are named from a small local table (`names.rs`), not from the CV of the engine.
 
 ## Tests
-- `crates/mzlab-lettori/tests/mzpeak_read.rs` on the pyarrow archives of `tests/data/mzpeak` (`python3 tests/mzpeak_fixtures.py` writes them again; values by formula): point layout with null marking, chunk layout, grid encoding, an unpacked folder, a version this reader was not written for, damaged and cut copies.
+- `crates/mzlab-lettori/tests/mzpeak_read.rs` on the pyarrow archives of `tests/data/mzpeak` (`python3 tests/mzpeak_fixtures.py` writes them again; values by formula): point layout with null marking, chunk layout, grid encoding, an unpacked folder, a version this reader was not written for, damaged and cut copies, a missing table, a changed byte in each member.
 - The official examples (HUPO-PSI/mzPeak, commit 638597a) have no licence file, so they are in the private data repository (`dati/formati/aperti/mzPeak_ufficiali_psi`), where the tests find them (`MZLAB_DATI`; `MZPEAK_EXAMPLES=<folder>` wins). `small.mzpeak` and `small.chunked.mzpeak` are compared scan by scan with `small.mzML` (level, retention time, polarity, id, precursor, non-zero points, the TIC), `diaPASEF.grid.mzpeak` with its plain twin `diaPASEF.ref.mzpeak` (m/z within 1e-9, equal intensities; no mzML of that run exists); the other examples open.
 - UV: `crates/mzlab-lettori/tests/uv_spectra.rs` (`synth_uv.mzpeak`, a numpress and a zstd mzML, the official example with UV when it is there).
-- Parity: `tests/test_lettori_parita.py` (module in Node = CLI, byte for byte).
+- Parity: `tests/test_lettori_parita.py`, `tests/test_lettori_parita_damaged.py` (module in Node = CLI, byte for byte).

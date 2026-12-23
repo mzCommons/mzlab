@@ -113,3 +113,88 @@ fn sparse_mrm_blocks_without_a_scheduled_method_are_a_variant() {
         assert!(t.iter().zip(&w).all(|(a, b)| (a - b).abs() < 1e-6), "{id}");
     }
 }
+
+fn pair(wiff: &[u8], scan: &[u8]) -> FileSet {
+    let member = |name: &str, b: &[u8]| Member {
+        name: name.into(),
+        dim: b.len() as u64,
+        data: Box::new(b.to_vec()),
+        sha1: None,
+    };
+    FileSet {
+        members: vec![member("a.wiff", wiff), member("a.wiff.scan", scan)],
+    }
+}
+
+/// What the page acts on: the samples (id and name) and `variant`, or the key of the refusal.
+fn verdict(l: mzlab_core::Result<Box<dyn Reader>>) -> Result<(Vec<(u32, String)>, bool), String> {
+    let mut l = l.map_err(|e| e.key.to_string())?;
+    let samples: Vec<_> = l.samples().iter().map(|s| (s.id, s.name.clone())).collect();
+    let variant = mzlab_lettori::reasons(&mut *l, 0).contains(&"variant");
+    Ok((samples, variant))
+}
+
+/// The probe from the block heads says what the index of sample 0 says, for every synthetic pair, whole, cut and with a damaged block at the start, in every
+/// block or in the ones after the first.
+#[test]
+fn the_probe_from_the_heads_says_what_the_index_says() {
+    use mzlab_core::wiff::reader::{open_only, open_probe};
+    let tools = [
+        "wiff_riferimento.py",
+        "wiff_mixed_pi.py",
+        "wiff_mrm_sparse.py",
+        "wiff_mrm_edges.py",
+    ];
+    let (mut pairs, mut variants, mut refused) = (0, 0, 0);
+    for dir in tools.iter().filter_map(|t| generate(t)) {
+        for e in std::fs::read_dir(&dir).unwrap() {
+            let w = e.unwrap().path();
+            let s = PathBuf::from(format!("{}.scan", w.display()));
+            if w.extension().is_none_or(|x| x != "wiff") || !s.exists() {
+                continue;
+            }
+            let (wiff, scan) = (std::fs::read(&w).unwrap(), std::fs::read(&s).unwrap());
+            for damage in 0..6 {
+                let bad = damaged(&scan, damage);
+                let limits = Limits::sito();
+                let full = verdict(open_only(pair(&wiff, &bad), &limits, Some(0)));
+                let heads = verdict(open_probe(pair(&wiff, &bad), &limits));
+                assert_eq!(heads, full, "{} damage {damage}", w.display());
+                pairs += 1;
+                match full {
+                    Ok((_, v)) => variants += usize::from(v),
+                    Err(_) => refused += 1,
+                }
+            }
+        }
+    }
+    eprintln!("{pairs} pairs, {variants} variants, {refused} refused");
+}
+
+/// `scan` as it is (0), cut (1), or with the scan blocks changed: the stream of the first (2), of all (3), of all but the first (4), the version of all (5).
+fn damaged(scan: &[u8], how: usize) -> Vec<u8> {
+    let mut b = scan.to_vec();
+    if how == 1 {
+        b.truncate(b.len() * 2 / 3);
+    }
+    let heads: Vec<usize> = (0..b.len().saturating_sub(8))
+        .filter(|&i| b[i..i + 4] == [0xfe, 0xff, 0xff, 0xff] && b[i + 5..i + 8] == [0; 3])
+        .collect();
+    for (k, &i) in heads.iter().enumerate() {
+        let count = i + 8 + 32 * b[i + 4] as usize;
+        match how {
+            2 if k == 0 => {}
+            3 => {}
+            4 if k > 0 => {}
+            5 => {
+                b[i + 4] = 3;
+                continue;
+            }
+            _ => continue,
+        }
+        if let Some(n) = b.get_mut(count) {
+            *n = n.wrapping_add(1);
+        }
+    }
+    b
+}
