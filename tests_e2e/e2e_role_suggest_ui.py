@@ -1,4 +1,4 @@
-"""Suggested roles in the sample metadata table: the fold asks the `role_suggest` op (lazy .wasm `rolewords`), lists the blank, QC and wash
+"""Suggested roles in the sample metadata table: the fold asks the `role_suggest` op (lazy .wasm `search`), lists the blank, QC and wash
 words of the names with the word marked, writes nothing until a row is accepted, never replaces a role set by hand with «Accept all», and
 one undo step restores the roles. Synthetic files with invented names."""
 # covers: mzlab/web/samples-words.js, mzlab/web/samples-table.js, mzlab/web/rust-rolewords.js

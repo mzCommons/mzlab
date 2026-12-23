@@ -5,6 +5,7 @@
 use super::folder::{base, f32_at, text, Folder};
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
+use mzlab_core::pressure_unit::pascal_per;
 
 const CHROMS_INF: &str = "_CHROMS.INF";
 const HEADER: usize = 128;
@@ -227,15 +228,21 @@ pub(super) fn traces(
                 why.join(", ")
             ));
         }
+        let kind = analog_kind(a);
+        let (mut unit, mut intensity) = (a.units.clone(), p.intensity);
+        if let (ChromKind::Pressure, Some(k)) = (kind, pascal_per(&unit)) {
+            intensity.iter_mut().for_each(|y| *y *= k);
+            unit = "pascal".into();
+        }
         out.push(Chromatogram {
             index: first + out.len(),
             id: a.name.clone(),
-            kind: analog_kind(a),
+            kind,
             q1: None,
             q3: None,
-            unit: a.units.clone(),
+            unit,
             time: p.time,
-            intensity: p.intensity,
+            intensity,
         });
     }
     (out, notices)

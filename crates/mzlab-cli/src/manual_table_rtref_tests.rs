@@ -216,7 +216,7 @@ fn a_follow_window_starts_from_each_sample_reference_and_shifts_agrees() {
     let late: Vec<&str> = csv.lines().nth(2).unwrap().split(',').collect();
     // start, end, origin, shift_min, shape, rt_shift_min: the reference explains the whole drift, the apex search adds nothing, the peak is the same
     assert_eq!(
-        (late[6], late[7], late[13], late[16], late[17], late[19]),
+        (late[6], late[7], late[13], late[16], late[18], late[20]),
         ("3.1", "3.5", "applied", "0.000", "1.000", "0.3")
     );
     let s = run(&[&args[..], &["--rt-ref", "300.2@5", "--shifts"]].concat());

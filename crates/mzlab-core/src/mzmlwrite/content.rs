@@ -24,12 +24,34 @@ fn kind(k: ChromKind, id: &str, unit: &str) -> Term {
             let name = id.to_ascii_lowercase();
             if name.contains("temperature") || matches!(unit, "°C" | "degree Celsius" | "kelvin") {
                 ("MS:1002715", "temperature chromatogram")
-            } else if name.contains("flow rate") || name.contains("flowrate") {
+            } else if name.contains("flow rate")
+                || name.contains("flowrate")
+                || (name.contains("flow") && unit.ends_with("/min"))
+            {
                 ("MS:1003020", "flow rate chromatogram")
             } else {
                 ("MS:1000626", "chromatogram type")
             }
         }
+    }
+}
+
+/// The array and the unit of the values of a trace, as `Encoder::array` names them. A unit that PSI-MS gives an array is written on it (a percentage as
+/// msconvert does); any other one (`mL/min`, `mAU`) leaves the counts, and the userParam `unit` says it. The values are never scaled to fit a term.
+pub(super) fn values(k: ChromKind, unit: &str) -> (&'static str, &'static str) {
+    match (k, unit.trim()) {
+        (ChromKind::Pressure, "pascal") => ("pressure", "pascal"),
+        (ChromKind::Analog | ChromKind::Other | ChromKind::Pda, u) => match u {
+            "µL/min" | "μL/min" | "uL/min" | "ul/min" | "microliters per minute" => {
+                ("flow", "ul/min")
+            }
+            "°C" | "degree Celsius" => ("temperature", "celsius"),
+            "kelvin" => ("temperature", "kelvin"),
+            "%" | "percent" => ("intensity", "percent"),
+            "AU" | "absorbance unit" => ("intensity", "au"),
+            _ => ("intensity", "counts"),
+        },
+        _ => ("intensity", "counts"),
     }
 }
 

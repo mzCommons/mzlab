@@ -1,5 +1,5 @@
 """On-demand documentation, navigation and keyboard focus."""
-# covers: mzlab/web/help.js, mzlab/web/docs-panel.js, mzlab/web/app-cards.css
+# covers: mzlab/web/help.js, mzlab/web/help-about.js, mzlab/web/docs-panel.js, mzlab/web/app-cards.css
 import os
 from pathlib import Path
 import sys

@@ -111,7 +111,7 @@ fn channels_answer_what_the_old_routes_answer() {
     );
     assert_eq!(
         trace(&mut m, &chroms, "an:1", 50).unwrap(),
-        analog_route(&mut m, &chroms, 1, 50).unwrap()
+        crate::itemroutes::analog(&mut m, &chroms, 1, 50).unwrap()
     );
     assert_eq!(
         spettro(&mut m, "uv:twc", 0.0, 0.01).unwrap(),

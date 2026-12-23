@@ -36,9 +36,9 @@ try:
         step("the sequence file is not a sample of the session", no_sample)
         def module():
             fams = {u.split("wasm-feat/")[1].split("/")[0].split(".")[0] for u in asked}
-            assert any(f.startswith("sequence") for f in fams), fams
+            assert any(f == "search" for f in fams), fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
-        step("the module sequence was loaded and no route missed", module)
+        step("the module search, which reads the sequence, was loaded and no route missed", module)
         def a11y():
             assert pg.locator("#bigbody [role=region][tabindex='0']").count() == 1
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#bigdlg[open]')")

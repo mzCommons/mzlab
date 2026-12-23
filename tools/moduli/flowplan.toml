@@ -1,6 +1,6 @@
 uscita = "wasm-feat/flowplan"
 pacchetto = "mzlab-flowplan-wasm"
-chiavi = { flowplan = 67 }
+chiavi = { flowplan = 53 }
 wasm_opt = "@motore"
 parte = "a"
 app = true

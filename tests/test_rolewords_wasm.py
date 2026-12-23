@@ -1,4 +1,4 @@
-"""The role words of a lab in the site: the lazy .wasm `rolewords` (crates/mzlab-rolewords-wasm, `samples_model`, the call rust-rolewords.js makes for an
+"""The role words of a lab in the site: the lazy .wasm `search` (crates/mzlab-search-wasm, `samples_model`, the call rust-rolewords.js makes for an
 `api/samples/model` request with `roles`) answers tests/dati/role_words.json byte for byte, like the app (crates/mzlab-desktop/tests/parity_role_words.rs);
 its `samples` part is what `mzlab-cli sample table --role` prints. A bad role is a keyed JSON error. Skipped without cargo, wasm-bindgen or node on a
 machine, never in CI."""
@@ -17,7 +17,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("rolewords")
     build("-p", "mzlab-cli")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rolewords-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-search-wasm")))
     return d / "pkg"
 
 

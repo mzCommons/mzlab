@@ -1,4 +1,4 @@
-"""`file sequence` in the site: the lazy .wasm `sequence` (mzlab-sequence-wasm, through Node: `sequence(bytes, name)`, the call rust-sequence.js makes for `api/sequence`) gives
+"""`file sequence` in the site: the lazy .wasm `search` (mzlab-search-wasm, through Node: `sequence(bytes, name)`, the call rust-sequence.js makes for `api/sequence`) gives
 byte for byte what `mzlab-cli file sequence` prints for the synthetic v66 sequence file; a file that is not a sequence gives the engine's error key. The app answers the same op
 (`crates/mzlab-desktop/tests/parity_sequence.rs`). Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one fails."""
 import json
@@ -13,7 +13,7 @@ FILE = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "sequence" / "syntheti
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, path, name] = process.argv.slice(2);
-const { sequence } = require(dir + '/mzlab_sequence_wasm.js'), fs = require('fs');
+const { sequence } = require(dir + '/mzlab_search_wasm.js'), fs = require('fs');
 let out; try { out = { s: sequence(new Uint8Array(fs.readFileSync(path)), name) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
@@ -22,7 +22,7 @@ process.stdout.write(JSON.stringify(out));"""
 def work(tmp_path_factory):
     w = tmp_path_factory.mktemp("sequence")
     build("-p", "mzlab-cli")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-sequence-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-search-wasm")))
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
 

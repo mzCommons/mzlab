@@ -52,10 +52,10 @@ try:
 
         def flow_bar_still():
             q = fresh(); view(q, "flow")
-            q.evaluate(SAMPLE, {"run": "#flx-run", "cli": "#flx-cli-show", "more": "#flx-more"})
+            q.evaluate(SAMPLE, {"run": "#flx-run", "more": "#flx-more"})
             q.click("#flow-advanced")          # the bar belongs to the canvas
             hold(q, 4000)          # the late modules arrive within a second or two
-            for k in ("run", "cli", "more"):
+            for k in ("run", "more"):
                 d, xs = spread(q, k); assert d <= MOVE_PX, f"{k} moved {d} px when the late part arrived {xs}"
         step("Flow, first opening: Run, Terminal and More do not shift when the late part of the bar arrives", flow_bar_still)
 

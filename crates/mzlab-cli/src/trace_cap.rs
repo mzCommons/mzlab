@@ -38,11 +38,6 @@ impl Cap {
         }
     }
 
-    /// The `n` the analog route takes (it thins by itself, 2000 by default).
-    pub(crate) fn analog(self) -> i64 {
-        self.n().map_or(i64::MAX / 4, |n| n as i64)
-    }
-
     /// The default cap is silent on a trace it did not touch, so small traces keep their bytes.
     pub(crate) fn quiet_if_whole(self) -> bool {
         self == Cap::Default
