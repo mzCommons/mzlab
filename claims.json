@@ -17,6 +17,7 @@
   },
   "FLOW-EI-POLARITY": {
     "branch": "claude/flow-polarity",
+    "checkout": "ab3cb840707344c19fad7fd9d403d7b5",
     "created": 1798010976,
     "expires": 1798025376,
     "lease": 14400,
