@@ -13,7 +13,7 @@ fn file(an: &str, noise: f64) -> Index<Vec<u8>> {
     w.open_spectra(30).unwrap();
     for s in 0..30usize {
         let height = |k: usize| {
-            let up = if k % 11 == 0 { 30.0 } else { 1.0 };
+            let up = if k.is_multiple_of(11) { 30.0 } else { 1.0 };
             (noise * up * (1.0 + 0.3 * ((k * 7 + s * 3) % 10) as f64 / 10.0)) as f32
         };
         w.spectrum(&Spectrum {
