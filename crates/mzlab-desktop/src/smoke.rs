@@ -44,6 +44,7 @@ const PROBE: &str = r#"(final => {
     setTimeout(() => { location.href = 'https://example.org/mzlab-plain'; }, 300);
   }
   if (LINKS && !final && window.__smokeLinks && Date.now() - window.__smokeLinks < 2000) return;
+  /*FLOW-RUN*/
   window.__smoke = 1;
   const state = { failed: failed && String(failed), ready, opened, rust: !!window.MZLAB_RUST, url: location.href, ms: Math.round(performance.now()),
     inner: [innerWidth, innerHeight], links: !!window.__smokeLinks,
@@ -51,6 +52,7 @@ const PROBE: &str = r#"(final => {
     // why nothing opened: the page's hand-over of the files and what it saw (a failed check says where it stopped)
     page: { deskdef: typeof window.DESKDEF, tofile: typeof window.MZLAB_TOFILE, upload: typeof window.upload, resetting: !!window.QQ_RESETTING,
       readyState: document.readyState, files: ready ? document.querySelectorAll('#flst input[type=checkbox]').length : null, pending: ready ? E.pending.length : null, errors: window.__smokeErrs } };
+  /*FLOW-STATE*/
   const send = () => window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
   if (!opened || !/Windows/.test(navigator.userAgent)) { send(); return; }
   // Windows: the title bar drawn by the page against the window below it (caption_win.rs); each entry is what the driver compares
@@ -205,7 +207,7 @@ pub fn apply_web(app: &AppHandle) {
     }
 }
 
-fn report_file() -> Option<PathBuf> {
+pub fn report_file() -> Option<PathBuf> {
     std::env::var_os("MZLAB_SMOKE")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
@@ -214,9 +216,12 @@ fn report_file() -> Option<PathBuf> {
 /// The probe for this run's number of files (the side list also holds the group's box).
 fn probe() -> String {
     let links = std::env::var_os("MZLAB_OPEN_LOG").is_some();
+    let flow = super::smoke_flow::on();
     PROBE
         .replace("FILES", &files_wanted().to_string())
         .replace("LINKS", &links.to_string())
+        .replace("/*FLOW-RUN*/", if flow { super::smoke_flow::RUN } else { "" })
+        .replace("/*FLOW-STATE*/", if flow { super::smoke_flow::STATE } else { "" })
 }
 
 /// Polls the page ten times a second (the times are read at that grain); a page that never answers is reported by the app itself.
