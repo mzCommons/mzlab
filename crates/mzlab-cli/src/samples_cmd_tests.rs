@@ -464,7 +464,7 @@ fn the_help_of_sample_table_names_the_steps_that_read_its_roles() {
 #[path = "samples_check_tests.rs"]
 mod check_tests;
 
-/// The folder of a maker is one sample of the table, like a file; it has no SHA-256 of its own.
+/// The folder of a maker is one sample of the table, like a file.
 #[test]
 fn table_takes_the_folder_of_a_maker() {
     let d = tempfile::tempdir().unwrap();

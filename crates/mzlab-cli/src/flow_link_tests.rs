@@ -449,6 +449,8 @@ fn a_registry_made_with_a_user_rule_file_is_linked_through_the_rules_port() {
 // `lib.rs` is at its line limit, so the plan with BioTransformer lists hangs here.
 #[path = "flow_link_biot_tests.rs"]
 mod biot;
+#[path = "flow_link_member_tests.rs"]
+mod member;
 
 /// The `.mzfeat` of `tp.link` cannot carry the pairing notes: they are its `pairing` output (`tp-pairing/1`), which the run record lists. A sample whose file
 /// is not in the series is left out and a file with no sample takes the role of its name; the hr `.wasm` gives the same bytes (`tests/test_link_biot_wasm.py`).

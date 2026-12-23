@@ -251,7 +251,7 @@ fn filter() -> Step {
         }],
         ..tabui_step(
             "tp.filter",
-            "Filters of the products",
+            "Filter products",
             "Hides a row for the first filter it fails: F1 peak quality, F2 isotopologue of another row, F3 as strong in the controls as in the treated samples, F4 constant ratio to the parent (in-source fragment or adduct), F5 formula error beyond the tolerance of the file. Rows are marked, not deleted. The decoys (rule deltas shifted by a mass defect) say how many matches are by chance.",
             INTERP_WASM,
             INTERP_CEILING,
