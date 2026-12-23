@@ -193,6 +193,7 @@
   },
   "LIB-CHARGE-ROUNDTRIP": {
     "branch": "claude/lib-charge-roundtrip",
+    "checkout": "b8bc74d123a048018dd78aa76b283bb4",
     "created": 1797986857,
     "expires": 1798001257,
     "lease": 14400,
