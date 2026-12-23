@@ -217,21 +217,15 @@ pub struct Section {
     pub(crate) off: [u64; 10],
     /// Of a view (`idxsample`), the place of each scan of the file in it.
     pub(crate) view: Option<std::sync::Arc<Vec<u32>>>,
+    /// Of a view, whether a place can be several scans (`idxcycle`).
+    pub(crate) joined: bool,
 }
 
 pub(crate) const NAMES: [&str; 10] = [
     "rt", "tic", "scan_ids", "sumint", "bp_mz", "bp_inten", "fence", "mz", "inten", "pos",
 ];
 
-/// One section's arrays that are small enough to keep (per scan).
-#[derive(Debug, Clone, Default)]
-pub struct ScanArrays {
-    pub rt: Vec<f64>,
-    pub scan_ids: Vec<i64>,
-    pub sumint: Vec<f64>,
-    pub bp_mz: Vec<f64>,
-    pub bp_inten: Vec<f64>,
-}
+pub use crate::idxsample::ScanArrays;
 
 pub struct Index<R: ReadAt> {
     pub(crate) r: R,
@@ -249,6 +243,8 @@ pub struct Index<R: ReadAt> {
     pub(crate) fences: Vec<Option<Vec<f64>>>, // per section, the first m/z of each block (the `fence` array), read at the first search
     /// Each MS1 section asked for with `survey_of`, and what it gave.
     pub(crate) surveys: Vec<(usize, Option<usize>)>,
+    /// Each section `survey_of` joined by FAIMS cycle, and the section it gave.
+    pub(crate) cycles: Vec<(usize, usize)>,
     pub(crate) crcs: Vec<f64>, // the `crc32` of the 10 arrays of each section in turn (NaN when the section has none)
     /// The chromatogram list and facts of the mzML, read once for all the open routes (`entry`, `items`, `canali`): see `layout.rs`.
     pub layout: crate::layout::Layout,
@@ -377,6 +373,7 @@ impl<R: ReadAt> Index<R> {
                 n_fence: n("n_fence")? as usize,
                 off: o,
                 view: None,
+                joined: false,
             });
             crate::idxcheck::crcs(s, &mut crcs)?;
         }
@@ -406,6 +403,7 @@ impl<R: ReadAt> Index<R> {
             arrays_tick: vec![0; n],
             fences: vec![None; n],
             surveys: Vec::new(),
+            cycles: Vec::new(),
             crcs,
             layout,
             label: None,
@@ -429,6 +427,7 @@ impl<R: ReadAt> Index<R> {
             arrays_tick: vec![0; n],
             fences: vec![None; n],
             surveys: self.surveys.clone(),
+            cycles: self.cycles.clone(),
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,

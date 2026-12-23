@@ -113,7 +113,7 @@ fn rd(v: f64) -> f64 {
 impl<R: ReadAt> Routes<R> {
     /// The chromatogram of the product-ion (or survey) scans of a level: time and summed intensity of each scan, for the precursor when the level has one.
     fn level_trace(&mut self, level: u8, precursor: Option<f64>) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok((Vec::new(), Vec::new()));
         };
         let want = if level > 1 { precursor } else { None };
@@ -140,7 +140,7 @@ impl<R: ReadAt> Routes<R> {
         precursor: Option<f64>,
         cells: Cells,
     ) -> Result<(Vec<f64>, Vec<f64>, usize)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok((Vec::new(), Vec::new(), 0));
         };
         let want = if level > 1 { precursor } else { None };
@@ -163,6 +163,7 @@ impl<R: ReadAt> Routes<R> {
         // cells come in order because the peaks do
         let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
         let (mut cm, mut cy) = (Vec::new(), Vec::new());
+        let mut together = crate::linejoin::Together::default();
         let total = self.idx.sections[si].n_peaks;
         self.idx.each_peak(si, 0, total, |pos, m, v| {
             if !ok[pos] {
@@ -177,6 +178,9 @@ impl<R: ReadAt> Routes<R> {
                 (cell, acc) = (c, Default::default());
             }
             acc.add(v, m);
+            if matches!(cells, Cells::Hr(_)) {
+                together.see(pos, cm.len());
+            }
         })?;
         if cell != i64::MIN {
             cm.push(acc.mz());
@@ -185,6 +189,9 @@ impl<R: ReadAt> Routes<R> {
         if matches!(cells, Cells::Nominal) {
             let (mz, y) = per_nominal(&cm, &cy);
             return Ok((mz, y, n));
+        }
+        if let Cells::Hr(ppm) = cells {
+            (cm, cy) = together.join(&cm, &cy, ppm);
         }
         Ok((cm, cy, n))
     }

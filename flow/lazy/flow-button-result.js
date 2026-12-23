@@ -4,7 +4,6 @@
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
   const { node, button, save } = U;
-  const DIR = "mzlab/flow/batch/";
   /** the presets of unit-resolution files: their m/z has one decimal */
   const UNIT = ["q1", "mrm"];
   /** @type {Record<string, string>} */
@@ -12,8 +11,8 @@
   /** The table of a group: the rows of tp.link when the run searched for the products of a molecule, the same rows with their role. @param {any} F @param {any} g @param {any} plan */
   async function tableOf(F, g, plan) {
     const link = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
-    const path = link && g.run + "/" + link.id + ".mzfeat", pool = await F.runners.web.kit.getPool();
-    return path && await pool.fs.exists(DIR + path) ? path : g.table.file;
+    const path = link && g.run + "/" + link.id + ".mzfeat";
+    return path && await F.batch.read(path).then(() => true, () => false) ? path : g.table.file;
   }
   /** @param {any} F @param {string} path @param {string} samples @param {string} annot */
   async function attribution(F, path, samples, annot) {
@@ -22,10 +21,9 @@
     const { table } = await (await fetch(url("manifest.json"))).json();
     const mod = await import(/* webpackIgnore: true */ url(table.js));
     await mod.default({ module_or_path: url(table.wasm) });
-    const pool = await F.runners.web.kit.getPool();
-    const data = await pool.fs.read(DIR + path);
-    const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
-    return JSON.parse(mod.table_attrib(read, data.length, samples, annot ? JSON.stringify({ annot }) : "{}"));
+    const data = await F.batch.read(path);
+    const piece = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
+    return JSON.parse(mod.table_attrib(piece, data.length, samples, annot ? JSON.stringify({ annot }) : "{}"));
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
   /** @param {any[]} files */

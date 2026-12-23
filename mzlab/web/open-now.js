@@ -1,7 +1,7 @@
 // @ts-check
 // Files open as soon as they are read: upload0 (shell.js) calls OPENNOW.add(name) when a file is in the loading table. The first file of a session starts it (api/explore),
 // the others are appended (api/explore append) in the order of the drop (a file read early waits for the ones dropped before it), with one bootSession at most every 200 ms; a new file starts hidden (bootSession0):
-// the first file read of an upload (not a blank) is then shown by showFirst (starting layout, once per session); the others open on the student's click (area-lavoro.js). The world of the session (low or high resolution) is the world of the first file read: the other world stays unticked and #hrmix
+// the first file read of an upload (a blank only when no sample comes) is then shown by showFirst (starting layout, once per session); the others open on the student's click (area-lavoro.js). The world of the session (low or high resolution) is the world of the first file read: the other world stays unticked and #hrmix
 // offers the switch. Also the write-through of the sample table to the open files (roles, times, concentrations: SAMPLES.apply). Used by shell.js and ruoli-carica.js.
 "use strict";
 
@@ -38,7 +38,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     fresh.forEach((/** @type {FileRiga} */ f) => sent.add(f.name));
     if (fresh.length) RUOLI.commit(fresh);
     showFirst();
-    /** @type {any} */ (window).TICPROV?.settle();      // the provisional TIC not taken over by the first layout (a blank, MS2 or MRM file, another file first) goes
+    /** @type {any} */ (window).TICPROV?.settle();      // the provisional TIC not taken over by the first layout (an MS2 or MRM file, another file first) goes
     applyView(); FILETAB.soon(); uiSave();
   }
   /** the first file read of an upload opens by itself (its starting layout, as the first click on the list would); once the student has a file or a panel, or after the first show, nothing opens by itself */
@@ -47,7 +47,8 @@ const OPENNOW = /** @type {any} */ ((() => {
     if (E.panels.some((/** @type {Pannello} */ p) => !p._pre) || E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)) autoShown = true;
     if (autoShown) return;
     const f = E.files[firstOpenK(S.sess)];
-    if (!f || f.gone || isBlankFile(f)) return;
+    // a blank leaves the place to a sample that is still coming; alone, or with other blanks only, it is shown (note asks again at the end of the batch)
+    if (!f || f.gone || (isBlankFile(f) && (q.length || (UPBUSY > 0 && CONVROWS.running().some((/** @type {ConvRow} */ r) => !isOpen(r.name)))))) return;
     autoShown = batchShown = true;
     const last = HISTORY?.stack.v.at(-1); soloFile(f);
     const own = HISTORY?.stack.v.at(-1); if (own && own !== last) { HISTORY.stack.drop(own); HISTORY.sync(); }      // nobody asked for it: not a step to undo
@@ -118,6 +119,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     const { m } = tally; tally.n = tally.m = 0;
     // a veil raised for this loading (the example of the tour) drops with it
     if (UPBUSY === 0 && !(/** @type {HTMLElement} */ (document.querySelector("#loading")).hidden)) loading(false);
+    if (S.sess) showFirst();      // only blanks were opened, or the sample they waited for failed
     if (m) directNote("files.drop.mixed", { m });
     renderNav();
   }

@@ -1,10 +1,12 @@
 //! A set of small synthetic `.raw` files, one per layout the writer knows, for the comparison with other readers (msconvert on the owner's Mac,
 //! `tools/rawsynth_msconvert.py`) and for a test that opens each of them. Invented numbers; each file holds a few scans of every kind it shows.
+use crate::channel::{Analog, Pda};
 use crate::checksum::Checksum;
-use crate::event::Event;
-use crate::packet::{FtPacket, Orbitrap, Profile, Window};
-use crate::tsq::Raw;
-use crate::writer::{Analog, IndexRow, Instrument, MsTail, RawWriter};
+use crate::event::{Event, Precursor};
+use crate::index::FlatPeaks;
+use crate::logs::{logs, trailer_record, TRAILER};
+use crate::packet::{FtPacket, Orbitrap, Profile, Window, LAYOUT};
+use crate::writer::{IndexRow, Instrument, MsTail, RawWriter, NO_METHOD_EVENT};
 use std::io::Cursor;
 
 /// One file of the set.
@@ -51,7 +53,6 @@ const ASTRAL: Instrument<'static> = Instrument::Ms([
 enum Events {
     V64,
     Fixed,
-    Tribrid,
     Counted,
     Described,
 }
@@ -84,7 +85,7 @@ fn profile_scan(shift: f64) -> FtPacket {
         first: CAL.freq(LOW),
         step: -0.2,
         bins: 1_000_000,
-        layout: 1,
+        layout: LAYOUT,
         chunks: Vec::new(),
     };
     let apex = [
@@ -121,6 +122,16 @@ fn hcd(mz: f64) -> Event {
     e
 }
 
+/// An ion-trap scan: peaks only.
+fn trap(low: f64, high: f64, peaks: Vec<(f32, f32)>) -> FtPacket {
+    FtPacket {
+        low: low as f32,
+        high: high as f32,
+        centroids: peaks,
+        ..FtPacket::default()
+    }
+}
+
 /// Writes one MS run of `scans`, its events written as `events`.
 fn ms_run(
     f: &mut RawWriter<Cursor<Vec<u8>>>,
@@ -129,9 +140,8 @@ fn ms_run(
     scans: &[(FtPacket, Event)],
 ) {
     let mut ms = f.ms();
-    let mut cycle = 0u16;
+    logs(&mut ms);
     for (k, (p, e)) in scans.iter().enumerate() {
-        cycle = if e.level <= 1 { 1 } else { cycle + 1 };
         let (tic, base_intensity, base_mz) = p.stats();
         let row = IndexRow {
             rt: 0.01 * (k + 1) as f64,
@@ -140,13 +150,25 @@ fn ms_run(
             base_mz,
             low: e.low,
             high: e.high,
-            event_number: cycle,
+            event_number: NO_METHOD_EVENT,
             index_offset: None,
         };
         ms.scan(&p.bytes(), row).expect("memory");
     }
+    let mut master = 0;
+    let trailers: Vec<Vec<u8>> = scans
+        .iter()
+        .enumerate()
+        .map(|(k, (_, e))| {
+            if e.level <= 1 {
+                master = k + 1;
+            }
+            trailer_record(e.level, master)
+        })
+        .collect();
+    let schema = TRAILER.map(|(t, label)| (t, label.to_string()));
     let tail = MsTail {
-        schema: &[],
+        schema: &schema,
         instrument,
         times: (0.01, 0.01 * scans.len() as f64),
         mass: (LOW, HIGH),
@@ -156,12 +178,12 @@ fn ms_run(
         match events {
             Events::V64 => e.v64(),
             Events::Fixed => e.v66(),
-            Events::Tribrid => e.v66_tribrid(),
             Events::Counted => e.v66_counted(),
             Events::Described => e.v66_described(if e.level > 1 { "target" } else { "" }),
         }
     };
-    ms.finish(&tail, event, |_| Vec::new()).expect("memory");
+    ms.finish(&tail, event, |k| trailers[k].clone())
+        .expect("memory");
 }
 
 /// A set file of one MS run; `then` adds controllers after it.
@@ -241,7 +263,9 @@ fn variants_file() -> SetFile {
         ..FtPacket::default()
     };
     let mut sim_event = full(false);
-    (sim_event.low, sim_event.high) = (300.0, 720.0);
+    sim_event.scan_type = 2;
+    (sim_event.low, sim_event.high) = (300.0, 320.0);
+    sim_event.more_windows = vec![(500.0, 520.0), (700.0, 720.0)];
     let s = [
         (profile_scan(0.0), full(true)),
         (sim, sim_event),
@@ -273,11 +297,11 @@ fn ms3_file() -> SetFile {
     let s = [
         (centroided(LOW, HIGH, centroids(500.0, 3)), full(false)),
         (
-            centroided(135.0, 1010.0, centroids(200.0, 4)),
+            trap(135.0, 1010.0, centroids(200.0, 4)),
             Event::itms_msn(&[502.5], 135.0, 1010.0),
         ),
         (
-            centroided(85.0, 650.0, centroids(150.0, 3)),
+            trap(85.0, 650.0, centroids(150.0, 3)),
             Event::itms_msn(&[502.5, 320.5], 85.0, 650.0),
         ),
     ];
@@ -292,16 +316,22 @@ fn ms3_file() -> SetFile {
 }
 
 fn tribrid_file() -> SetFile {
+    let mut ms3 = hcd(403.75);
+    ms3.level = 3;
+    ms3.precursors.push(Precursor {
+        mz: 301.25,
+        ..ms3.precursors[0]
+    });
     let s = [
         (centroided(LOW, HIGH, centroids(400.0, 3)), full(false)),
         (centroided(LOW, 412.5, centroids(150.0, 3)), hcd(402.5)),
-        (centroided(LOW, 413.75, centroids(160.0, 2)), hcd(403.75)),
+        (centroided(LOW, 413.75, centroids(160.0, 2)), ms3),
     ];
-    let what = "tribrid events: 232-byte survey, 344-byte dependent";
+    let what = "tribrid events: 232-byte survey, 288-byte MS2, 344-byte MS3";
     file(
         "eclipse_tribrid_v66.raw",
         what,
-        (66, ECLIPSE, Events::Tribrid),
+        (66, ECLIPSE, Events::Counted),
         &s,
         |_| (),
     )
@@ -355,7 +385,7 @@ fn uv_file() -> SetFile {
     let uv2: Vec<(f64, f64)> = uv.iter().map(|&(t, y)| (t, 0.5 * y)).collect();
     file(
         "exploris_uv_v66.raw",
-        "MS run and two UV (PDA) channels",
+        "MS run and two UV channels",
         EXPLORIS,
         &dda(),
         |f| {
@@ -363,17 +393,32 @@ fn uv_file() -> SetFile {
                 ("UV_VIS_1", "UV_VIS_1 mAU", &uv),
                 ("UV_VIS_2", "UV_VIS_2 mAU", &uv2),
             ] {
-                let instrument = Instrument::analog(name, "Dionex", "DAD", "SN-UV", label);
+                let instrument =
+                    Instrument::analog(name, "Thermo.Vanquish.DAD", "VF-D11-A", "SN-UV", label);
                 let a = Analog {
                     points,
                     with_times: true,
                     instrument,
-                    mass: (LOW, HIGH),
+                    mass: (0.0, 0.0),
                 };
                 f.analog(&a).expect("memory");
             }
         },
     )
+}
+
+/// A band of absorbance in the middle of a small diode-array field.
+fn pda_file() -> SetFile {
+    let times: Vec<f64> = (0..20).map(|k| 0.003 * f64::from(k)).collect();
+    let near = |i: i32, top: i32| (8 - (i - top).abs()).max(0);
+    let row = |k: i32| (0..21).map(|j| 1000 * near(k, 10) * near(j, 12)).collect();
+    let rows: Vec<Vec<i32>> = (0..20).map(row).collect();
+    let (name, what) = ("exploris_pda_v66.raw", "MS run and a diode array");
+    file(name, what, EXPLORIS, &dda(), |f| {
+        let nm = (200.0, 300.0, 5.0);
+        let (times, rows) = (&times, &rows);
+        f.pda(&Pda { times, nm, rows }).expect("memory");
+    })
 }
 
 fn two_ms_file() -> SetFile {
@@ -387,6 +432,53 @@ fn two_ms_file() -> SetFile {
     )
 }
 
+/// Eight SRM scans of one precursor and three products, as a TSQ Vantage writes them.
+fn tsq_file() -> SetFile {
+    const PRODUCTS: [f64; 3] = [152.1, 210.2, 305.3];
+    let mut f = RawWriter::memory(63, "synthetic");
+    let mut ms = f.ms();
+    logs(&mut ms);
+    let n = 8;
+    for k in 0..n {
+        let peaks: Vec<(f32, f32)> = PRODUCTS
+            .iter()
+            .enumerate()
+            .map(|(i, &m)| (m as f32, (100 * (k + 1) * (i + 1)) as f32))
+            .collect();
+        let row = IndexRow {
+            rt: 0.01 * (k + 1) as f64,
+            tic: peaks.iter().map(|p| f64::from(p.1)).sum(),
+            base_intensity: peaks[2].1.into(),
+            base_mz: peaks[2].0.into(),
+            low: PRODUCTS[0] - 0.002,
+            high: PRODUCTS[2] + 0.002,
+            event_number: NO_METHOD_EVENT,
+            index_offset: None,
+        };
+        ms.flat_scan(&FlatPeaks(peaks), row).expect("memory");
+    }
+    let schema = [(8, "Micro Scan Count:".to_string())];
+    let tail = MsTail {
+        schema: &schema,
+        instrument: Instrument::Ms(["TSQ", "TSQ Vantage", "SN00003", "2.3", "1.0"]),
+        times: (0.01, 0.01 * n as f64),
+        mass: (PRODUCTS[0], PRODUCTS[2]),
+    };
+    let event = Event::srm(456.7, 20.0, &PRODUCTS.map(|m| (m - 0.002, m + 0.002)));
+    ms.finish(
+        &tail,
+        |_| event.quadrupole(63),
+        |_| 1u32.to_le_bytes().to_vec(),
+    )
+    .expect("memory");
+    SetFile {
+        name: "tsq_v63.raw",
+        what: "TSQ version 63: flat peak lists, one SRM event a scan",
+        levels: vec![2; n],
+        bytes: f.bytes_with(None, Checksum::Right),
+    }
+}
+
 /// Every file of the set.
 pub fn files() -> Vec<SetFile> {
     vec![
@@ -398,12 +490,8 @@ pub fn files() -> Vec<SetFile> {
         faims_file(),
         v64_file(),
         uv_file(),
+        pda_file(),
         two_ms_file(),
-        SetFile {
-            name: "tsq_v63.raw",
-            what: "TSQ version 63: flat peak lists, no scan events",
-            levels: Vec::new(),
-            bytes: Raw::tsq(63, 8).bytes(),
-        },
+        tsq_file(),
     ]
 }
