@@ -15,28 +15,6 @@
     ],
     "seen": 1798057030
   },
-  "APP-MAC-DOCK-QUIT": {
-    "branch": "claude/mac-dock-quit",
-    "checkout": "1d13ad689fbc4dad90ca7710b3397409",
-    "created": 1798057468,
-    "expires": 1798086268,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/quit_guard.rs",
-      "crates/mzlab-desktop/src/quit_mac.rs",
-      "crates/mzlab-desktop/src/smoke_quit.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/tests/e2e_quit.py",
-      "docs/agenti/quit-results.md",
-      "mzlab/web/nb-non-salvato.js",
-      "tests/nb_lost_node.mjs",
-      "tests/test_nb_lost.py"
-    ],
-    "seen": 1798057468
-  },
   "FILELIST-ON2": {
     "branch": "ag/filelist-on2",
     "created": 1798057001,
