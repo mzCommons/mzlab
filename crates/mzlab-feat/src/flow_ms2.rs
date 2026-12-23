@@ -308,13 +308,31 @@ fn fits(p: &Ms2Params, files: &mut [Source]) -> Result<Vec<usize>> {
     Ok(bounds)
 }
 
-/// The features of the table present in the file `file` (area above zero) as precursors. The RT range is `rt ± rt_tol`, wider when the peak of the
+/// The charge without sign of every row, 0 when it is not known.
+fn charges(t: &Table) -> Vec<u32> {
+    let of = |r: &Vec<String>| r.get(t.charge?)?.parse::<i32>().ok();
+    t.rows
+        .iter()
+        .map(|r| of(r).map_or(0, i32::unsigned_abs))
+        .collect()
+}
+
+/// The highest charge a row of unknown charge can have: 1 in a table of small molecules (under a quarter of the known charges are 2 or more). With more of them, or
+/// no known charge, nothing says it (0).
+fn unknown_charge(z: &[u32]) -> u32 {
+    let count = |least: u32| z.iter().filter(|z| **z >= least).count();
+    u32::from(count(2) * 4 < count(1))
+}
+
+/// The features of the table present in the file `file` (area above zero) as precursors, and their charges. The RT range is `rt ± rt_tol`, wider when the peak of the
 /// table is; the edges of that peak, when the row has them, say which peak of the range is the feature.
-fn precursors(t: &Table, file: &str, rt_tol: f64) -> Vec<Prec> {
+fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<u32>) {
     let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
     let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
-    let mut precs = Vec::new();
-    for r in &t.rows {
+    let all = charges(t);
+    let unknown = unknown_charge(&all);
+    let (mut precs, mut known) = (Vec::new(), Vec::new());
+    for (r, &charge) in t.rows.iter().zip(&all) {
         let (Some(mz), Some(rt), Some(id)) = (num(r, t.mz), num(r, t.rt), r.get(t.id)) else {
             continue;
         };
@@ -327,17 +345,17 @@ fn precursors(t: &Table, file: &str, rt_tol: f64) -> Vec<Prec> {
             .filter(|(a, b)| a < b);
         // half a width of baseline on each side of a peak wider than the tolerance
         let (lo, hi) = edges.map_or((rt, rt), |(a, b)| (1.5 * a - 0.5 * b, 1.5 * b - 0.5 * a));
-        let charge = t.charge.and_then(|k| num(r, k));
         precs.push(Prec {
             id: id.clone(),
             mz,
-            charge: charge.map_or(0, |z| z.abs() as u32),
+            max_charge: if charge == 0 { unknown } else { charge },
             rt_lo_s: lo.min(rt - rt_tol) * 60.0,
             rt_hi_s: hi.max(rt + rt_tol) * 60.0,
             peak_s: edges.map(|(a, b)| (a * 60.0, b * 60.0)),
         });
+        known.push(charge);
     }
-    precs
+    (precs, known)
 }
 
 /// Whether each scan of the run is a reference scan of a Waters lock mass: they take no part in the pseudo spectra.
@@ -414,9 +432,9 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 int,
             })
             .collect();
-        let precs = precursors(t, stem(name), rt_tol);
+        let (precs, known) = precursors(t, stem(name), rt_tol);
         for ps in pseudo_ms2(&scans, &precs, &p) {
-            let Some(prec) = precs.iter().find(|q| q.id == ps.id) else {
+            let Some(k) = precs.iter().position(|q| q.id == ps.id) else {
                 continue;
             };
             let at = run
@@ -428,7 +446,7 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 level: 2,
                 rt: ps.apex_rt_s / 60.0,
                 polarity: at.map_or(0, |s| s.polarity),
-                precursor: Some(prec.mz),
+                precursor: Some(precs[k].mz),
                 ..Spectrum::default()
             };
             let peaks: Vec<(f64, f64)> = ps.peaks.iter().map(|q| (q.0, q.1)).collect();
@@ -438,7 +456,7 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 (&title, &ps.id),
                 (&head, head.precursor),
                 Extra {
-                    charge: Some(prec.charge.into()),
+                    charge: Some(known[k].into()),
                     ..Extra::default()
                 },
                 &peaks,
@@ -449,4 +467,26 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
         return Err(Error::new("err.flow.port.missing").with("port", "source"));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_of_unknown_charge_follows_the_table() {
+        let of = |text: &str| unknown_charge(&charges(&read_table(text.as_bytes()).unwrap()));
+        let table = |z: &[&str]| {
+            let rows: String = z.iter().map(|z| format!("a,300.1,5,{z}\n")).collect();
+            of(&format!("id,mz,rt,charge\n{rows}"))
+        };
+        assert_eq!(
+            table(&["1", "-1", "1", "1", "2", "0", ""]),
+            1,
+            "small molecules"
+        );
+        assert_eq!(table(&["1", "2", "-2", "3", "0"]), 0, "peptides");
+        assert_eq!(table(&["0", ""]), 0, "no known charge");
+        assert_eq!(of("id,mz,rt\na,300.1,5\n"), 0, "no column of the charge");
+    }
 }

@@ -19,8 +19,8 @@ pub struct DiaScan<'a> {
 pub struct Prec {
     pub id: String,
     pub mz: f64,
-    /// Without sign; 0 when it is not known (then read as 1).
-    pub charge: u32,
+    /// The highest charge it can have, without sign; 0 when nothing says it: no fragment is then too heavy.
+    pub max_charge: u32,
     pub rt_lo_s: f64,
     pub rt_hi_s: f64,
     /// The edges (seconds) of the peak inside that range, when they are known.
@@ -57,7 +57,10 @@ const ISOTOPES_DA: f64 = 4.5;
 impl Prec {
     /// The highest m/z a fragment can have: all the mass of the precursor on one charge. A heavier ion only elutes at the same time.
     fn max_fragment(&self) -> f64 {
-        self.mz * f64::from(self.charge.max(1)) + ISOTOPES_DA
+        match self.max_charge {
+            0 => f64::INFINITY,
+            z => self.mz * f64::from(z) + ISOTOPES_DA,
+        }
     }
 }
 

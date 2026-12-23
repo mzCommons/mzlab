@@ -165,7 +165,7 @@ fn prec(id: usize, s: &Spec) -> Prec {
     Prec {
         id: id.to_string(),
         mz: s.mz,
-        charge: 0,
+        max_charge: 0,
         rt_lo_s: s.apex - 5.0 * s.sigma,
         rt_hi_s: s.apex + 5.0 * s.sigma,
         peak_s: None,
@@ -270,7 +270,7 @@ fn no_cycles_gives_nothing() {
     let p = Prec {
         id: "x".into(),
         mz: 150.0,
-        charge: 0,
+        max_charge: 0,
         rt_lo_s: 0.0,
         rt_hi_s: 10.0,
         peak_s: None,
@@ -340,16 +340,16 @@ fn no_fragment_is_heavier_than_the_precursor() {
         s.2 = None;
     }
     let scans = view(&run);
-    let kept = |charge: u32| {
+    let kept = |max_charge: u32| {
         let p = Prec {
-            charge,
+            max_charge,
             ..prec(0, &light)
         };
         let out = pseudo_ms2(&scans, &[p], &DiaParams::default());
         out[0].peaks.iter().map(|k| k.0).collect::<Vec<_>>()
     };
-    assert_eq!(kept(0), [120.0, 241.0034], "unknown charge: 1");
-    assert_eq!(kept(1), kept(0));
+    assert_eq!(kept(1), [120.0, 241.0034]);
     assert_eq!(kept(2), [120.0, 241.0034, 300.0]);
     assert_eq!(kept(3), [120.0, 241.0034, 300.0, 520.0]);
+    assert_eq!(kept(0), kept(3), "nothing says the charge: no limit");
 }
