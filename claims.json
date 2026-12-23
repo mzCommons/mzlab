@@ -174,22 +174,6 @@
     ],
     "seen": 1797988406
   },
-  "FLOW-RPT-TABLES": {
-    "branch": "claude/flow-report-tables-1797985061",
-    "created": 1797985630,
-    "expires": 1798000030,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/tests/flow_report_tables.rs",
-      "docs/manual/guides/flow-reports.md",
-      "flow/lazy/flow-report-tables.js",
-      "tests/data/flow_reports/request.json",
-      "tests/data/flow_reports/result.json",
-      "tests_e2e/e2e_flow_report_tables.py"
-    ],
-    "seen": 1797985630
-  },
   "INFUSION-IONS": {
     "branch": "claude/project-thread-tf4qi3",
     "created": 1797980817,
