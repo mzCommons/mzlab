@@ -35,6 +35,7 @@ try:
         parts = pg.evaluate("E.files.map(f => f.file)")
         assert all("#MS" in x for x in parts), parts
         pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list')?.__flow", 120000)
+        wait_for_js(pg, "document.querySelector('.flx-list').__flow.plan.steps.some(s => s.step.startsWith('tp.'))", 120000)      # the canvas has taken the plan of the page
 
         def sentences():
             said = pg.evaluate("['error.filterNoBlank', 'error.badSamples'].map(key => FLOW.message({ key })).concat(FLOW.message({ key: 'error.qc.tooFew', params: { have: 1 } }))")
