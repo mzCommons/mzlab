@@ -74,5 +74,11 @@ fn blocks_of_version_4_are_read_and_the_method_says_so() {
         method.contains("meta.versionGuessed") && method.contains("scan block version 4"),
         "{method}"
     );
+    let doc = mzlab_core::json::parse(method.as_bytes()).unwrap();
+    let v = readers::report::version_in(doc.get("warnings").unwrap().arr()).unwrap();
+    assert_eq!(
+        (v.format, v.mark, v.found, v.read_as),
+        ("sciex-wiff", "scan block version", "4", "3")
+    );
     let _ = std::fs::remove_dir_all(&out);
 }

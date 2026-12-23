@@ -8,6 +8,10 @@
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 
+#[path = "pairs.rs"]
+mod pairs;
+use pairs::pairs;
+
 pub const PAYLOAD_SKIP: u64 = 44;
 pub const MARKER: [u8; 4] = [0xfe, 0xff, 0xff, 0xff];
 
@@ -331,7 +335,14 @@ fn read_block_with(
     let b = match read_sized(scan, scan_len, r.at, r.data_end(), r.size as usize, keep)? {
         Ok(Some(Scanned::Points(p))) => Block::Scan(p),
         Ok(Some(Scanned::Counted { n, version })) => Block::Counted { n, version },
-        Ok(None) => Block::Other,
+        Ok(None) => match pairs(scan, scan_len, r)? {
+            Some(p) if keep => Block::Scan(p),
+            Some(p) => Block::Counted {
+                n: p.mz.len(),
+                version: p.version,
+            },
+            None => Block::Other,
+        },
         Err(c) => {
             if let Some(t) = tally {
                 t.damaged += 1;

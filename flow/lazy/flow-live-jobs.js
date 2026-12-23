@@ -13,7 +13,6 @@
   const job = (/** @type {any} */ spec) => ({ instance: spec.instance, item: spec.item ?? null });
   /** a file of OPFS is there (a folder that is gone is not an error) @param {any} p @param {string} path */
   const has = async (p, path) => { try { return await p.fs.exists(path); } catch (_) { return false; } };
-  const budgetMb = () => Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0;
 
   /** a failed or cancelled job reported to the scheduler: a cancelled one is not an error of the step @param {any} x @param {any} spec @param {any} inst @param {any} e */
   const fail = async (x, spec, inst, e) => {
@@ -95,7 +94,7 @@
       else await rb.flowCentroid(it.input, it.size || 0, "");
       // detection starts as soon as this job ends and must find the new index: without the Flow page (the map's «Feature table») `F.live.change` does not read the files again
       const made = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name), now = x.item(spec.item);
-      if (made && now) now.cen = made.cen;
+      if (made && now) { now.cen = made.cen; x.made.set(now.stem, made.cen); }      // `made`: for a list of the files being read right now
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
       F.live.change();
     });
@@ -194,7 +193,7 @@
     let stored;
     try { stored = await detections(p, up.map(u => u.key)); } catch (_) { stored = []; }
     if (!stored.length || stored.length !== up.length) { await x.call("started", { job: j }); await fail(x, spec, inst, Object.assign(new Error("err.flow.lineage"), { key: "err.flow.lineage", params: { step: inst.step } })); return {}; }
-    const est = await k.stima(stored, recipe), jk = x.jk(spec), high = k.highMb(), budget = budgetMb();
+    const est = await k.stima(stored, recipe), jk = x.jk(spec), high = k.highMb(), budget = safeMb();
     x.info.set(inst.id, { mb: est.mb, modo: est.via });
     const raise = est.via === "refused" && x.allowed.has(jk);
     if (est.via === "refused" && !raise) {
@@ -437,7 +436,7 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: budgetMb(), peaks, paths });
+      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: safeMb(), peaks, paths });
       const out = await p.linkInterp({ table: ev.table, parent: ev.parent, registry: ev.registry, polarity: ev.polarity, params: JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), infusion: ev.infusion, paths });
       await p.fs.write(path, out.slice());
       await p.fs.write(notes, new TextEncoder().encode(ev.pairing));

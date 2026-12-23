@@ -4,6 +4,8 @@
 // in pieces), `source` (the file an index was made from); `recipe` is `flow_job_recipe` of `rotte`, which holds the planner. Only these live here; the steps run in the pool of feat-worker.js. Used by flow-web-run.js and flow-web-prov.js.
 /** @type {any} */ let mod = null;
 /** @type {any} */ let rotte = null;
+// what this worker and the ones of the pool measured on the files
+const known = import(new URL("../feat-known.js", self.location.href).href).then(x => x.knownHere(() => [mod]));
 
 /** the module of the entry `m` of the pool: { jsUrl, wasmUrl, sha256? } @param {any} m */
 async function fetchModule(m) {
@@ -90,7 +92,11 @@ async function facts(m) {
 self.onmessage = async (/** @type {MessageEvent} */ ev) => {
   const m = ev.data;
   try {
-    if (m.op) { self.postMessage({ id: m.id, ok: true, json: await facts(m) }); return; }
+    if (m.op) {
+      const r = await (await known).around(m.known, async () => ({ json: await facts(m) }));
+      self.postMessage({ id: m.id, ok: true, ...r });
+      return;
+    }
     await load(m.wasm);
     const files = m.files.map((/** @type {ArrayBuffer} */ b) => new Uint8Array(b));
     self.postMessage({ id: m.id, ok: true, json: mod.estimate_series(files, m.recipe || "", m.budgetMb || 0) });

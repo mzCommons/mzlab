@@ -89,6 +89,16 @@ pub const BRUKER_NO_MOBILITY: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of an LCMS-IT-TOF `.lcd`.
+pub const SHIMADZU_ITTOF: &[(&str, &str)] = &[
+    (
+        "charge of the precursor, collision energy and isolation width, method, tuning, temperature and error logs",
+        NOT_DECODED,
+    ),
+    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
+    ("operator, computer, paths and file names", IDENTITY),
+];
+
 /// Gaps of the reader of a Q-TOF `.lcd`.
 pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
     ("centroids of a scan that has a profile", OUT_OF_MODEL),

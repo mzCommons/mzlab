@@ -29,16 +29,21 @@ try:
         def dlg():
             pg.evaluate("Object.assign(PK, PK_DEF); peakParams()"); pg.wait_for_selector("#pk-ok", timeout=5000)
             assert pg.locator("#bigbody [data-pk]").count() == 17 and pg.locator("#bigbody fieldset.pk-sec").count() == 6   # the low, the high resolution, the click guard, the baseline, every LR peak, its shape gates (hidden while off)
-            pg.fill("[data-pk=edgeFrac]", "7"); pg.fill("[data-pk=hrSmooth]", "6"); pg.select_option("[data-pk=bmode]", "1"); pg.click("#pk-ok"); pg.wait_for_timeout(300)
-            assert pg.evaluate("PK.edgeFrac") == 7 and pg.evaluate("PK.hrSmooth") == 7 and pg.evaluate("PK.bmode") == 1          # edges chosen; the smoothing window is odd
-            assert json.loads(pg.evaluate("localStorage.getItem('mzlab.peaks')")) == {**pg.evaluate("PK_DEF"), "edgeFrac": 7, "hrSmooth": 7, "bmode": 1}
-            pg.evaluate("peakParams()"); pg.click("#pk-def"); assert pg.evaluate("PK.edgeFrac") == 3 and pg.evaluate("PK.hrSmooth") == 5 and pg.evaluate("PK.bmode") == 0
+            pg.fill("[data-pk=edgeFrac]", "7"); pg.fill("[data-pk=hrSmooth]", "6"); pg.select_option("[data-pk=bmode]", "0"); pg.click("#pk-ok"); pg.wait_for_timeout(300)
+            assert pg.evaluate("PK.edgeFrac") == 7 and pg.evaluate("PK.hrSmooth") == 7 and pg.evaluate("PK.bmode") == 0          # zero chosen; the smoothing window is odd
+            assert json.loads(pg.evaluate("localStorage.getItem('mzlab.peaks')")) == {**pg.evaluate("PK_DEF"), "edgeFrac": 7, "hrSmooth": 7, "bmode": 0}
+            pg.evaluate("peakParams()"); pg.click("#pk-def"); assert pg.evaluate("PK.edgeFrac") == 3 and pg.evaluate("PK.hrSmooth") == 5 and pg.evaluate("PK.bmode") == 1
             pg.evaluate("document.querySelector('#bigdlg').close()")
         step("the dialog sets, remembers and resets the settings", dlg)
         def dropped():
             pg.evaluate("localStorage.setItem('mzlab.peaks', JSON.stringify({areaNoise: 40, noise: 'rms', hrProm: 50, win: 0.8, tail: -1}))")
             pg.reload(); pg.wait_for_function("typeof PK === 'object'", timeout=20000)
             assert pg.evaluate("PK") == {**pg.evaluate("PK_DEF"), "win": 0.8}, pg.evaluate("PK")
+            # zero was the default and was saved with every setting: without the mark of the new default it is no choice, with it it stays
+            for saved, want in (({"bmode": 0}, 1), ({"bmode": 0, "bver": 1}, 0), ({"bmode": 2}, 2)):
+                pg.evaluate("v => localStorage.setItem('mzlab.peaks', JSON.stringify(v))", saved)
+                pg.reload(); pg.wait_for_function("typeof PK === 'object'", timeout=20000)
+                assert pg.evaluate("PK.bmode") == want, (saved, want)
             pg.evaluate("localStorage.removeItem('mzlab.peaks')")
         step("stored keys outside the dialog are dropped silently", dropped)
         def fits():

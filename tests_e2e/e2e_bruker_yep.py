@@ -1,5 +1,5 @@
 """A Bruker ion-trap run, a `.d` folder with `Analysis.yep` (invented numbers, written here), opens on the site as one native sample when its folder is picked.
-Only the module `brukeryep` is downloaded and the spectra are read through it (agilent-d.js `BrukerD`, lettore-esterno.js; docs/agenti/bruker-yep.md).
+Only the module `bruker` is downloaded and the spectra are read through it (agilent-d.js `BrukerD`, lettore-esterno.js; docs/agenti/bruker-yep.md).
 Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/agilent-d.js, mzlab/web/lettore-esterno.js, crates/mzlab-lettori/src/brukeryep
 import os, shutil, struct, sys, tempfile, zlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -49,9 +49,9 @@ try:
         step("its trace is the sum of each spectrum", opens)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"brukeryep"}, fams
+            fams.discard("manifest"); assert fams == {"bruker"}, fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
-        step("only the module brukeryep was downloaded and no route missed", module)
+        step("only the module bruker was downloaded and no route missed", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

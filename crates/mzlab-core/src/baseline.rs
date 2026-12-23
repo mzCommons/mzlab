@@ -1,9 +1,9 @@
-//! The baseline of a peak integration: `zero` (y = 0, the default), `edges` (the straight line each engine draws between the boundaries, the
-//! numbers of records made before `zero` was the default) or `line` (a line the user sets: a level or two points, which may cut through the peak). The area against `zero` or `line` is
+//! The baseline of a peak integration: `edges` (the straight line each engine draws between the boundaries, the default: the background under a peak is no
+//! part of it), `zero` (y = 0, the choice of the user) or `line` (a line the user sets: a level or two points, which may cut through the peak). The area against `zero` or `line` is
 //! the signed trapezoid integral of the trace minus the line; the part of the trace under the line is reported apart (`below`), never dropped.
 //! A `line` never runs under the floor of its trace (`floor`): 0 for counts, the lowest point of a trace that goes below zero (an absorbance that drifts under
 //! its own zero). It is held there wherever it would go lower (`at`), and the area it would have counted is reported apart (`clamped`, only when it applies).
-//! One function for the Data view (`peak_area` of mzlab-wasm, `mzlab-cli peak area`), `peak auto`, `chrom.transitions@2` and the SIM table.
+//! One function for the Data view (`peak_area` of mzlab-wasm, `mzlab-cli peak area`), `peak auto`, `chrom.transitions@3` and the SIM table.
 
 use crate::peakq_lr::near_idx;
 
@@ -21,8 +21,8 @@ pub enum Baseline {
 /// The parameter names, the same in `--set`, the flow steps and the page.
 pub const MODES: [&str; 3] = ["edges", "zero", "line"];
 
-/// The mode of an integration that names none: from zero (the background under the peak is part of the area).
-pub const DEFAULT: Baseline = Baseline::Zero;
+/// The mode of an integration that names none: the line between the edges (the background under the peak is left out).
+pub const DEFAULT: Baseline = Baseline::Edges;
 
 /// The lowest level a line may have on the trace `y`: 0, or its lowest point when it goes below zero (a UV trace whose baseline drifts under its zero has
 /// its peaks there too; ions are never counted under zero, so their floor is 0).

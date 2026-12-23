@@ -56,9 +56,25 @@ for kind in ("hr", "lr"):
                       const it=[...p.ints].sort((u,w)=>u.a-w.a);const z=await Promise.all(it.map(i=>QUALITA.peakArea(s.x,s.y,i.a,i.b,1,[])));
                       return it.map((i,k)=>[i.area,JSON.parse(z[k]).area,!!i.base,i.bm,r[k].area])})()""")
                     for page, zero, has_base, bm, over in v:
-                        assert bm == "zero" and has_base and abs(page - zero) <= 1e-6 * zero, v       # from zero by default: the Rust area from y = 0 (counts x s)
+                        assert bm == "edges" and has_base and abs(page - over) <= 1e-6 * over, v     # over its own baseline by default: the area of the engine (counts x s)
                         assert over > 0 and over <= zero * (1 + 1e-6), v                              # the engine's own baseline only takes background away (its area is counts x s as well, the default unit)
-                step("the area shown is the Rust area from zero; the engine's baseline is kept on the record", parity)
+                step("the area shown is the engine's, over the baseline kept on the record", parity)
+                def moved_end():
+                    # the engine's line stopped high on the tail: an end moved further out goes down with the trace, a wider window never loses area to a line above it
+                    P = "E.panels.find(q=>q.type==='xic')"; L = f"{P}.ints.slice().sort((u,v)=>u.a-v.a)[0]"
+                    was = pg.evaluate(f"JSON.stringify({P}.ints)")
+                    h = pg.evaluate(f"Math.max(...{P}._a.sr[0].y)")
+                    pg.evaluate(f"(i=>{{delete i.zero;i.bm='edges';const s={P}._a.sr[0];i.b=s.x[nearIdx(s.x,9.05)];i.base=[i.a,0,i.b,{h}*0.3]}})({L})"); pg.evaluate(f"draw({P}).then(()=>1)")
+                    def measured():      # the area shown is the engine's for the window and the line of now, not the one before
+                        w = json.loads(pg.evaluate(f"(i=>{{const s={P}._a.sr[0];return QUALITA.peakArea(s.x,s.y,i.a,i.b,2,i.base)}})({L})"))["area"]; wait_for_js(pg, f"Math.abs({L}.area-({w!r}))<=1e-6*Math.abs({w!r})")
+                    measured(); v0 = pg.evaluate(f"(i=>[i.b,i.base,i.area])({L})")
+                    pg.evaluate(f"{P}._ep.find(q=>q._it==={L}&&q.dataset.e==='1').focus()"); pg.keyboard.press("Shift+ArrowRight")
+                    wait_for_js(pg, f"{L}.b>{v0[0]!r}"); measured(); v = pg.evaluate(f"(i=>[i.b,i.base,i.area])({L})")
+                    assert v[1][2] == v[0] and v[1][3] < v0[1][3] and v[2] > v0[2], (v0, v)
+                    pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('.icmp')")
+                    assert pg.evaluate(f"(i=>[i.b,i.base])({L})") == v0[:2]
+                    pg.evaluate(f"{P}.ints=JSON.parse({was!r})"); pg.evaluate(f"draw({P}).then(()=>1)")
+                step("an end of the engine's line moved out goes down with the trace, Esc gives it back", moved_end)
                 def undo_redo():
                     pg.evaluate("HISTORY.undo()"); wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length===0")
                     click_at(pg, 10.2); wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length===2")

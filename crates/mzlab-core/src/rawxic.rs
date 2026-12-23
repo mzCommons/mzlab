@@ -17,6 +17,9 @@ use crate::scanturn::Turn;
 
 use crate::rawxic_judge::{judge_filled, step_seconds};
 
+#[path = "rawxic_window.rs"]
+mod window;
+
 /// `raw xic` with no index (native: one reader per thread).
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "rawxic_reader.rs"]
@@ -192,6 +195,10 @@ pub(crate) fn ions_of(
 pub struct Ask {
     pub mz: Vec<f64>,
     pub da: f64,
+    /// No `da` in the question: how far the digits of each mass leave it open (429.2: 0.05), one per mass. Empty when `da` is given.
+    pub open: Vec<f64>,
+    /// The high-resolution analyzer that chose the window of a question with no `da` (`for_analyzer`).
+    pub analyzer: Option<String>,
     pub rt: (f64, f64),
     pub level: u8,
     pub offset: Option<Spec>,
@@ -262,6 +269,8 @@ impl Ask {
         }
         Ok(Ask {
             mz,
+            open: window::open_of(q),
+            analyzer: None,
             da: range("da", num("da")?, 0.5, 1e-4, 5.0)?,
             rt,
             level: count("ms_level", num("ms_level")?, 1, 10.0)? as u8,
@@ -309,6 +318,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// The rows of `ask` on this sample (its polarity `pol`), one per mass in the order given, and the members that say how they were made.
     pub fn raw_xic(&mut self, ask: &Ask) -> Result<XicOut> {
+        let ask = &ask.for_analyzer(self.level_analyzer(ask.level)?);
         let keep = self.mz_off;
         let r = match self.turns(ask.level) {
             Ok(Some(_)) => self.raw_xic_by_type(ask),
@@ -323,8 +333,8 @@ impl<R: ReadAt> Routes<R> {
     /// alone. The members are those of the full scans when a mass reads them.
     fn raw_xic_by_type(&mut self, ask: &Ask) -> Result<XicOut> {
         self.shift(ask)?;
-        let of: Vec<Turn> = (ask.mz.iter())
-            .map(|&m| self.type_at(m, ask.da, ask.level))
+        let of: Vec<Turn> = (ask.mz.iter().enumerate())
+            .map(|(i, &m)| self.type_at(m, ask.half(i), ask.level))
             .collect::<Result<_>>()?;
         let mut rows = vec![String::new(); ask.mz.len()];
         let mut members = None;
@@ -334,10 +344,7 @@ impl<R: ReadAt> Routes<R> {
             if mine.is_empty() && !(of.is_empty() && keep == Turn::Full) {
                 continue;
             }
-            let part = Ask {
-                mz: mine.iter().map(|&i| ask.mz[i]).collect(),
-                ..ask.clone()
-            };
+            let part = ask.part(&mine);
             let out = self.in_type(ask.level, keep, |r| r.raw_xic_at(&part))?;
             for (i, mut row) in mine.into_iter().zip(out.rows) {
                 row.pop();
@@ -463,7 +470,8 @@ impl<R: ReadAt> Routes<R> {
             let m = if n == 0 {
                 None
             } else {
-                Some(self.sweep_matrix(&centres, &vec![ask.da; centres.len()], ask.level, None)?)
+                let halves: Vec<f64> = chunk.iter().map(|&i| ask.half(i)).collect();
+                Some(self.sweep_matrix(&centres, &halves, ask.level, None)?)
             };
             let rt: Vec<f64> = m
                 .as_ref()
@@ -480,7 +488,7 @@ impl<R: ReadAt> Routes<R> {
                 } else {
                     judge_filled(&rt, &y, ask.rt, counting.by(), &ask.t)
                 };
-                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
+                let mut row = row_json(ask.mz[i], ask.half(i), ask.rt, &j, (dt_s, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();
