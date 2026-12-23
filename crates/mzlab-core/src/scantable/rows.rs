@@ -229,15 +229,18 @@ impl Rows {
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
         drop((level_of, pool));
-        let by_native: HashMap<&str, usize> = rows
-            .iter()
-            .enumerate()
-            .map(|(i, r)| (&*r.native, i))
-            .collect();
+        // the rows that others name as their parent (the last one of a repeated id), not every row: a run of a million MS2 scans names a few thousand
+        let mut by_native: HashMap<&str, Option<usize>> =
+            refs.iter().map(|r| (&*r.1, None)).collect();
+        for (i, r) in rows.iter().enumerate() {
+            if let Some(at) = by_native.get_mut(&*r.native) {
+                *at = Some(i);
+            }
+        }
         let mut parents: Vec<Option<usize>> = vec![None; rows.len()];
         let named = |i: usize| {
             let k = refs.binary_search_by_key(&i, |r| r.0).ok()?;
-            by_native.get(&*refs[k].1).copied()
+            *by_native.get(&*refs[k].1)?
         };
         // the last MS1 row of each polarity (-1, 0, 1)
         let mut last: [Option<usize>; 3] = [None; 3];
@@ -246,7 +249,9 @@ impl Rows {
         let is_aside = |s: &Row| {
             crate::functions::of_native(&s.native).is_some_and(|f| aside.contains(&(f, s.polarity)))
         };
+        // the last row of each path, looked for by the rows one level deeper: a run with no such row fills no map (a key per scan, for a million MS2 scans)
         let mut last_path: HashMap<PathKey, usize> = HashMap::new();
+        let deepest = rows.iter().map(|r| r.level).max();
         for (i, s) in rows.iter().enumerate() {
             if s.level == 1 {
                 if !aside.is_empty() && is_aside(s) {
@@ -269,7 +274,9 @@ impl Rows {
                 let j = named(i);
                 parents[i] = j.filter(|&j| rows[j].level == s.level - 1);
             }
-            if let Some(pa) = &s.d().path {
+            if Some(s.level) < deepest
+                && let Some(pa) = &s.d().path
+            {
                 last_path.insert((s.level, path_key(pa)), i);
             }
         }

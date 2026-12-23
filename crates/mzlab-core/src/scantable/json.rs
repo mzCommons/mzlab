@@ -1,7 +1,8 @@
 //! The scan table as the JSON rows of `SCAN_COLUMNS` (what the `.mzidx` stores), written straight from the rows: `Table::rows_json` for a table that stays, `Table::drain_json` when
 //! the rows can be freed as they are written.
 
-use super::{Row, Table};
+use super::{Row, Table, Where};
+use crate::error::Result;
 use crate::json::Out;
 
 /// Columns 21 (type), 22 (mobility `[value, unit]`), 23 (fill time in ms) and 24 (end time of a combined spectrum, minutes) only for the scans that have one,
@@ -95,40 +96,52 @@ impl Table {
     /// The JSON is written in pieces of about `PIECE` bytes and joined at the end, when the rows are gone: a vector that doubles would hold the old and
     /// the new buffer together at the point where it is largest.
     pub fn drain_json(&mut self) -> (String, Columns) {
-        let rows = std::mem::take(&mut self.rows);
-        let n = rows.len();
-        let mut c = Columns::default();
-        c.level.reserve_exact(n);
-        c.polarity.reserve_exact(n);
-        c.rt.reserve_exact(n);
-        c.tic.reserve_exact(n);
+        let c = self.columns();
         let mut pieces: Vec<String> = Vec::new();
-        let mut o = Out(String::with_capacity(PIECE + SLACK));
-        o.raw("[");
-        let mut total = 1;
-        for (i, r) in rows.into_iter().enumerate() {
-            if o.0.len() >= PIECE {
-                total += o.0.len();
-                pieces.push(std::mem::replace(
-                    &mut o.0,
-                    String::with_capacity(PIECE + SLACK),
-                ));
-            }
-            o.raw(if i > 0 { ",[" } else { "[" });
-            write_row(&mut o, &r);
-            c.level.push(r.level);
-            c.polarity.push(r.polarity);
-            c.rt.push(r.rt);
-            c.tic.push(r.tic);
-        }
-        total += o.0.len() + 1;
-        pieces.push(o.0);
-        let mut all = String::with_capacity(total);
+        // the sink never fails, so neither does the drain
+        let _ = self.drain_pieces(&mut |_| None, &mut |p| {
+            pieces.push(std::mem::replace(p, String::with_capacity(PIECE + SLACK)));
+            Ok(())
+        });
+        let mut all = String::with_capacity(pieces.iter().map(String::len).sum());
         for p in pieces {
             all.push_str(&p);
         }
-        all.push(']');
         (all, c)
+    }
+
+    /// The columns of the rows.
+    pub(crate) fn columns(&self) -> Columns {
+        Columns {
+            level: self.rows.iter().map(|r| r.level).collect(),
+            polarity: self.rows.iter().map(|r| r.polarity).collect(),
+            rt: self.rows.iter().map(|r| r.rt).collect(),
+            tic: self.rows.iter().map(|r| r.tic).collect(),
+        }
+    }
+
+    /// The bytes of `rows_json` given to `sink` in pieces of about `PIECE`, each row freed as it is written. `at` gives the place of row `i` of a vendor
+    /// file at that moment, so no row holds one. The sink may take the text; what it leaves is cleared and used again.
+    pub(crate) fn drain_pieces(
+        &mut self,
+        at: &mut dyn FnMut(usize) -> Option<Box<Where>>,
+        sink: &mut dyn FnMut(&mut String) -> Result<()>,
+    ) -> Result<()> {
+        let mut o = Out(String::with_capacity(PIECE + SLACK));
+        o.raw("[");
+        for (i, mut r) in std::mem::take(&mut self.rows).into_iter().enumerate() {
+            if o.0.len() >= PIECE {
+                sink(&mut o.0)?;
+                o.0.clear();
+            }
+            o.raw(if i > 0 { ",[" } else { "[" });
+            if let Some(place) = at(i) {
+                r.at = Some(place);
+            }
+            write_row(&mut o, &r);
+        }
+        o.raw("]");
+        sink(&mut o.0)
     }
 }
 

@@ -126,16 +126,18 @@ impl BrukerReader {
     }
 
     fn build_index(&mut self) {
-        for d in &self.desc {
+        self.indice.reserve_exact(self.desc.len());
+        for d in &mut self.desc {
             let f = &self.data.frames[d.frame];
+            let (id, filtro) = d.names.take().map_or_else(Default::default, |n| *n);
             self.indice.push(ScanEntry {
-                id: d.id.clone(),
+                id,
                 rt: f.moment / 60.0,
                 livello: d.livello,
                 polarita: f.polarity,
                 tic: if d.livello == 1 { f.raw_sum() } else { 0.0 },
                 base_peak: None,
-                filtro: d.filter.clone(),
+                filtro,
                 precursore: d.mz_prec,
                 position: None,
             });

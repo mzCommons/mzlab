@@ -714,11 +714,16 @@ pub fn build_with_spill(
         let read = pass(&mut on);
         failure.map_or(read, Err)?;
     }
-    build_after(table, before, pass, out, budget, nativo, late_source)
+    build_after(table, before, pass, out, budget, nativo, late_source, None)
 }
 
+/// Writes the scan rows at an offset of the index and says how long they are.
+pub(crate) type RowsTo<'a> = &'a mut dyn FnMut(&mut dyn Output, u64) -> Result<u64>;
+
 /// The rest of the build once pass 1 has run (`prima`, which counted `table.level.len()` scans): the layout, the arrays of the scans and the peaks,
-/// in rounds of buckets decoded again by `pass` when they did not fit.
+/// in rounds of buckets decoded again by `pass` when they did not fit. `rows` writes the scan rows at an offset, before the peaks are loaded, and returns their
+/// length: a reader's rows are then freed instead of standing in `table.scans_json` (empty) through the build.
+#[allow(clippy::too_many_arguments)]
 #[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // the indexes come from the table, checked against `n_scans`
 pub(crate) fn build_after(
     table: &ScanTable,
@@ -728,6 +733,7 @@ pub(crate) fn build_after(
     budget: usize,
     nativo: bool,
     late_source: Option<&mut dyn FnMut() -> Result<String>>,
+    rows: Option<RowsTo<'_>>,
 ) -> Result<Stats> {
     let (version, flags) = if nativo {
         (5u32, crate::idxread::READER_FLAG)
@@ -859,6 +865,9 @@ pub(crate) fn build_after(
         out.write_at(s.off.scan_ids, &ids)?;
     }
 
+    let scans_off = pos;
+    let early = rows.map(|write| write(out, scans_off)).transpose()?;
+
     // -- the peaks, in rounds of buckets
     if keep {
         for (s, sec) in infos.iter().zip(secs.iter_mut()) {
@@ -944,8 +953,13 @@ pub(crate) fn build_after(
     }
 
     // -- the tables, the metadata and last the header
-    let scans_off = pos;
-    out.write_at(scans_off, &table.scans_json)?;
+    let scans_len = match early {
+        Some(n) => n,
+        None => {
+            out.write_at(scans_off, &table.scans_json)?;
+            table.scans_json.len() as u64
+        }
+    };
     let mut meta =
         format!("{{\"format\":\"mzidx\",\"version\":{version},\"block\":16384,\"source\":");
     match late_source {
@@ -965,20 +979,14 @@ pub(crate) fn build_after(
     meta.push_str("},\"sections\":");
     meta.push_str(&crc::sections_json(&infos, out));
     meta.push('}');
-    let meta_off = scans_off + table.scans_json.len() as u64;
+    let meta_off = scans_off + scans_len;
     out.write_at(meta_off, meta.as_bytes())?;
     let total = meta_off + meta.len() as u64;
     let mut head = Vec::with_capacity(HEADER);
     head.extend_from_slice(b"MZIDX001");
     head.extend_from_slice(&version.to_le_bytes());
     head.extend_from_slice(&flags.to_le_bytes());
-    for v in [
-        meta_off,
-        meta.len() as u64,
-        scans_off,
-        table.scans_json.len() as u64,
-        total,
-    ] {
+    for v in [meta_off, meta.len() as u64, scans_off, scans_len, total] {
         head.extend_from_slice(&v.to_le_bytes());
     }
     head.resize(HEADER, 0);
