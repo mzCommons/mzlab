@@ -16,6 +16,21 @@
     ],
     "seen": 1798060892
   },
+  "FILELIST-ON2": {
+    "branch": "claude/filelist-on2-7661",
+    "created": 1798061550,
+    "expires": 1798075950,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/open-now.js",
+      "tests_e2e/e2e_filelist_scale.py"
+    ],
+    "seen": 1798061550
+  },
   "KETCHER-OFFLINE-CHUNK": {
     "branch": "claude/ketcher-offline-7651",
     "checkout": "356c887ad94349f3af6a7745fcdaa960",
