@@ -256,11 +256,18 @@ fn document(l: &AgilentReader) -> String {
     })
 }
 
-/// The chromatogram `id`: the TIC and the BPC from the records, a SIC by reading the SIM scans.
+/// The chromatogram `id`: the TIC and the BPC from the records, a trace of an LC module as read, a SIC by reading the SIM scans.
 fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
     let bad = || Error::new("err.channel.unknown").with("id", id);
     if let Some(h) = l.d.survey_chromatograms().into_iter().find(|h| h.id == id) {
         return Ok(h);
+    }
+    if let Some(k) = l.d.traces.iter().position(|h| h.id == id) {
+        let index = 2 + l.sim_ions().len() + l.srm()?.len() + k;
+        return Ok(Chromatogram {
+            index,
+            ..l.d.traces[k].clone()
+        });
     }
     if id.starts_with("SRM SIC ") {
         return l
@@ -424,7 +431,7 @@ pub struct AgilentReader {
     sic: Option<SicTraces>,
 }
 
-/// The chromatograms of the run without their points: the TIC, the BPC and one SIC per ion of the SIM groups.
+/// The chromatograms of the run without their points: the TIC, the BPC one SIC per ion of the SIM groups, the SRM ones and the traces of the LC modules.
 fn listed(l: &mut AgilentReader) -> Result<Vec<ChromatogramEntry>> {
     let survey = l.d.survey_chromatograms().into_iter();
     let mut v: Vec<ChromatogramEntry> = survey
@@ -440,6 +447,11 @@ fn listed(l: &mut AgilentReader) -> Result<Vec<ChromatogramEntry>> {
         unita: "number of detector counts".into(),
     }));
     v.extend(l.srm()?.iter().map(|h| ChromatogramEntry {
+        id: h.id.clone(),
+        tipo: h.kind,
+        unita: h.unit.clone(),
+    }));
+    v.extend(l.d.traces.iter().map(|h| ChromatogramEntry {
         id: h.id.clone(),
         tipo: h.kind,
         unita: h.unit.clone(),

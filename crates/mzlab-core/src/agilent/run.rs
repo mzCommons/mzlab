@@ -107,6 +107,12 @@ impl AgilentD {
             out.push(sic_chromatogram(out.len(), key, time, intensity));
         }
         out.extend(self.srm_chromatograms(peak, out.len())?.0);
+        for t in &self.traces {
+            out.push(Chromatogram {
+                index: out.len(),
+                ..t.clone()
+            });
+        }
         Ok(out)
     }
 
