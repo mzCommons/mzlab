@@ -63,15 +63,24 @@ try:
         assert abs(ion["apex"]["mob"] - 1.1) < 0.01 or abs(ion["apex"]["mob"] - 0.9) < 0.01, ion["apex"]
         assert len(mod()) == 1, mod()
         print("OK  the map, a region and a mobilogram are the bytes of mzlab-cli; the module fetched once")
-        for f, level in ((GZ, 1), (PEAK, 1), (PEAK, 2)):
-            if level == 1:
-                have = pg.evaluate("E.files.length")
-                pg.set_input_files("#pick", [str(f)])
-                pg.wait_for_function("n => E.files.length > n && E.pending.length === 0", arg=have, timeout=120000)
-            one, ims = pg.evaluate("n => { const f = E.files.find(f => String(f.file).startsWith(n)); return [f.k, f.ims]; }", f.name.split(".")[0])
+        def as_the_cli(w, f, levels):
+            """`f`, opened in the page `w`, has a mobility and the map of the CLI for each of `levels`; the first entry of a file is its positive scans."""
+            have = w.evaluate("E.files.length")
+            w.set_input_files("#pick", [str(f)])
+            w.wait_for_function("n => E.files.length > n && E.pending.length === 0", arg=have, timeout=120000)
+            one, ims = w.evaluate("n => { const f = E.files.find(f => String(f.file).startsWith(n)); return [f.k, f.ims]; }", f.name.split(".")[0])
             assert ims, (f.name, ims)
-            st, txt = pg.evaluate(get, f"api/mobility?k={one}&level={level}")
-            assert st == 200 and txt == cli("--ms-level", str(level), f=f), (f.name, level, st, txt[:300])
+            for level in levels:
+                st, txt = w.evaluate(get, f"api/mobility?k={one}&level={level}")
+                assert st == 200 and txt == cli("--ms-level", str(level), "--polarity", "+", f=f), (f.name, level, st, txt[:300])
+
+        as_the_cli(pg, GZ, (1,))
+        # a high resolution file is set aside in a session of low resolution: its own session
+        hr = r.b.new_page()
+        hr.goto(pg.url)
+        hr.wait_for_selector("#drop", timeout=120000)
+        as_the_cli(hr, PEAK, (1, 2))
+        hr.close()
         print("OK  a gz mzML and an mzPeak have the map of mzlab-cli")
         st, txt = pg.evaluate(get, f"api/mobility?k={no}&level=1")
         assert st == 400 and json.loads(txt)["error_key"] == "err.mobility.none", (st, txt[:300])
