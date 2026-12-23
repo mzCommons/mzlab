@@ -2198,7 +2198,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used"
+                    "description":"Fill time of an ems or epi scan (ions on); it never changes the ions, they follow the step time"
                   },
                   {
                     "type":"number",
@@ -2210,20 +2210,25 @@
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Scan time of a q1 scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"
-                  },
-                  {"type":"number","minimum":0,"default":0,"description":"Step of a q1 scan (ions on); 0 = not given"},
-                  {
-                    "type":"number",
-                    "minimum":0,
-                    "default":0,
-                    "description":"Lowest mass of a q1 scan (ions on); 0 = not given"
+                    "description":"Scan time of a q1, ems or epi scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"
                   },
                   {
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Highest mass of a q1 scan (ions on); 0 = not given"
+                    "description":"Step of a q1, ems or epi scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Lowest mass of a q1, ems or epi scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Highest mass of a q1, ems or epi scan (ions on); 0 = not given"
                   },
                   {
                     "type":"string",

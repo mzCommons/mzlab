@@ -14,9 +14,8 @@ fn opt4(o: &mut Out, v: Option<f64>) {
 pub(crate) fn members_json(
     ask: &Ask,
     n: usize,
-    probe: &crate::rawinfo::Probe,
+    counting: &crate::ionfill::Counting,
     off: Option<&crate::mzcal::Offset>,
-    counts: bool,
 ) -> String {
     let mut o = Out::default();
     o.raw("\"ms_level\":")
@@ -24,9 +23,13 @@ pub(crate) fn members_json(
         .raw(",\"n_level_scans\":")
         .int(n as i64);
     o.raw(",\"ion_quantum\":")
-        .raw(&crate::rawinfo::quantum_json(Some(probe)))
+        .raw(&counting.json)
         .raw(",\"counts\":")
-        .raw(if counts { "true" } else { "false" });
+        .raw(if counting.q.is_some() {
+            "true"
+        } else {
+            "false"
+        });
     o.raw(",\"mz_offset\":");
     match (&ask.offset, off) {
         (Some(s), Some(of)) => o
