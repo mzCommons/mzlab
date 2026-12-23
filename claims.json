@@ -1,4 +1,19 @@
 {
+  "AGILENT-IMS-REDUCED": {
+    "branch": "claude/agilent-ims-reduced-1798055351",
+    "created": 1798055595,
+    "expires": 1798059195,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/agilent/ims.rs",
+      "crates/mzlab-lettori/tests/agilent_ims.rs",
+      "crates/mzlab-lettori/tests/common_ims/mod.rs",
+      "docs/agenti/agilent-ims.md"
+    ],
+    "seen": 1798055595
+  },
   "DOCS-UNHIDE-2": {
     "branch": "claude/docs-visible",
     "created": 1798054588,
