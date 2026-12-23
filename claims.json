@@ -179,33 +179,6 @@
     ],
     "seen": 1797987248
   },
-  "LIB-CHARGE-ROUNDTRIP": {
-    "branch": "claude/lib-charge-roundtrip",
-    "checkout": "b8bc74d123a048018dd78aa76b283bb4",
-    "created": 1797986857,
-    "expires": 1798001257,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/build_parts/dedup.rs",
-      "crates/mzlab-lib/src/build_parts/record.rs",
-      "crates/mzlab-lib/src/find.rs",
-      "crates/mzlab-lib/src/parse.rs",
-      "crates/mzlab-lib/src/parse/pol.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/src/read.rs",
-      "crates/mzlab-lib/src/spec.rs",
-      "crates/mzlab-lib/src/specexport.rs",
-      "crates/mzlab-lib/tests/charge_roundtrip.rs",
-      "crates/mzlab-lib/tests/common/mod.rs",
-      "docs/schemi/lib-find-1.json",
-      "mzlab/web/lang/contesto/library-candidate.json",
-      "mzlab/web/lang/en/library-candidate.js",
-      "mzlab/web/libreria-trova.js",
-      "tests_e2e/e2e_library_find.py"
-    ],
-    "seen": 1797986857
-  },
   "LIB-ZSTD-DELIVERY": {
     "branch": "claude/lib-full-disk",
     "checkout": "151159fce36741bf8c70b0f3cea0c8f5",
