@@ -1,4 +1,15 @@
 {
+  "EXPORT-EI-MSP": {
+    "branch": "claude/ei-export-honest",
+    "created": 1798008828,
+    "expires": 1798023228,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/errors-file.js"
+    ],
+    "seen": 1798008828
+  },
   "FLOW-TP-PARENT-MEMBER": {
     "branch": "claude/flow-tp-parent-member",
     "checkout": "a387e08820fc4fdaba12bd3cec0c51f8",
