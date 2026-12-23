@@ -1,16 +1,4 @@
 {
-  "CLI-TABLE-MS2": {
-    "branch": "claude/table-ms2-page-check",
-    "checkout": "b4fe96bd27674d29809fc57d97cb0912",
-    "created": 1798017528,
-    "expires": 1798028328,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798017528
-  },
   "INFUSION-IONS": {
     "branch": "claude/infusion-ions",
     "checkout": "7391993bc6a24ea5b0d9df6ae6e78cb3",
