@@ -456,3 +456,11 @@ fn dia_window_search_is_not_a_selected_ion() {
         .is_empty());
     assert_ne!(search(199., 209., "ms1_mz=215").code, 0);
 }
+
+#[test]
+fn match_request_keeps_declared_precursor_charge() {
+    let doc = r#"{"mz":[50,60],"it":[1,2],"prec":300,"polarity":-1,"charge":2}"#;
+    let req = request(doc, &[]).unwrap();
+    let v = parse(req.as_bytes()).unwrap();
+    assert_eq!(v.get("charge").and_then(Value::f64), Some(2.0));
+}
