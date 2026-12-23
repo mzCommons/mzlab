@@ -20,6 +20,37 @@
     ],
     "seen": 1798064317
   },
+  "MCP-LINK-OUT": {
+    "branch": "claude/mcp-shell-hunt-1798061597",
+    "created": 1798065121,
+    "expires": 1798079521,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/argv.rs",
+      "crates/mzlab-cli/src/cmd/completions.rs",
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/cmd/mcp/paths.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_guard.rs",
+      "crates/mzlab-cli/src/convert_mzml_tests.rs",
+      "crates/mzlab-cli/src/convert_scan.rs",
+      "crates/mzlab-cli/src/features_note_tests.rs",
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-cli/src/folder_cmd_tests.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/pack_cmd.rs",
+      "crates/mzlab-cli/src/pack_cmd_tests.rs",
+      "crates/mzlab-cli/src/stderr.rs",
+      "crates/mzlab-cli/src/stdout.rs",
+      "crates/mzlab-core/src/textread/expr.rs",
+      "crates/mzlab-core/src/textread/formula.rs",
+      "crates/mzlab-core/src/textread/tests.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/mcp.md"
+    ],
+    "seen": 1798065121
+  },
   "SERVE-IDLE-CONNECTION": {
     "branch": "claude/serve-idle-connection",
     "checkout": "e135b4860dd94a7abbd3339985239af2",
