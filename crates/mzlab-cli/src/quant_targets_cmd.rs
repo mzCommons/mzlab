@@ -7,15 +7,18 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
-use mzlab_feat::quant_targets::{FilePass, Job as Prepared, Outcome as Integrated, MAX_WORKERS};
+use mzlab_feat::quant_targets::{Outcome as Integrated, MAX_WORKERS};
 
 use crate::extract;
-use crate::partial_read;
 use crate::Outcome;
+
+#[path = "quant_targets_batch.rs"]
+mod batch;
+use batch::{finish_failed, integrate, Item};
 
 #[path = "quant_targets_read.rs"]
 mod list;
-use list::{read, read_targets};
+use list::read_targets;
 
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.
 
@@ -65,7 +68,7 @@ Every row is written: area counts x s, height counts, rt min. State: detected (S
 forced (a peak under a threshold, numbers kept and flagged), absent (no peak) or na (not measured). Flags (;-joined, ok when none):
 no_scans (na: no scan of that level and polarity, or the run ended before the middle of the window), no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
 A damaged or cut file keeps its rows: stderr names it, --json lists it in `partial` (file, declared, read, cause) and the exit code is 3.
-Exit codes: 0 ok; 2 usage (bad option or parameter, --scan-type or a method value without --ions); 3 a file read only in part; 4 targets table or a file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
+Exit codes: 0 ok; 1 with several files, one or more failed (the rest are integrated and written, `failed` lists each with its reason); 2 usage (bad option or parameter, --scan-type or a method value without --ions); 3 a file read only in part; 4 targets table or a single file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
 
 struct Job {
     targets: PathBuf,
@@ -244,13 +247,6 @@ fn default_workers(files: usize) -> usize {
         .max(1)
 }
 
-/// A file of the run: its dataset, the label that picks its sample (empty: the first or only one) and the name its rows carry.
-struct Item {
-    path: PathBuf,
-    label: String,
-    name: String,
-}
-
 /// The items of the run, the `members` of the answer (empty without `--sample`) and the stderr notes. Without `--sample` an input that holds several samples
 /// is its first and a note names the way to the others; with it each chosen sample is an item named by `sample_members` (the label rule of `features`).
 fn items(paths: &[PathBuf], sample: &Option<Vec<u32>>) -> Result<(Vec<Item>, String, String)> {
@@ -315,32 +311,14 @@ fn items(paths: &[PathBuf], sample: &Option<Vec<u32>>) -> Result<(Vec<Item>, Str
     Ok((items, o.0, notes))
 }
 
-/// The passes in file order, with what each read left out recorded for this thread (exit 3) and, when there is some, the member
-/// `"partial":[{"file","declared","read","cause"}]` of the answer.
-fn told(
-    passes: Vec<(Result<FilePass>, Vec<partial_read::Partial>)>,
-    items: &[Item],
-) -> Result<(Vec<FilePass>, Option<String>)> {
-    let mut whole = Vec::with_capacity(passes.len());
-    let mut partial = Vec::new();
-    for ((made, lost), item) in passes.into_iter().zip(items) {
-        whole.push(made?);
-        partial.extend(lost.first().map(|p| {
-            let name = crate::extract::jstr(&item.name);
-            format!("{{\"file\":{name},{}}}", partial_read::fields(p))
-        }));
-        partial_read::give(lost);
-    }
-    let member = (!partial.is_empty()).then(|| format!("\"partial\":[{}]", partial.join(",")));
-    Ok((whole, member))
-}
-
-fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
+type JobOut = (String, String, Vec<(String, Error)>, usize);
+fn run_job(j: &Job, said: &mut String) -> Result<JobOut> {
     let targets = read_targets(&j.targets)?;
     let found = files(&j.inputs)?;
     let (items, members, notes) = items(&found, &j.sample)?;
     *said = notes;
     let names: Vec<String> = items.iter().map(|i| i.name.clone()).collect();
+    let total = items.len();
     if j.dry {
         let plan = mzlab_feat::quant_targets::plan(&names, &targets, &j.params)?;
         let plan = if members.is_empty() {
@@ -348,19 +326,17 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
         } else {
             with_key(plan, &members)
         };
-        return Ok((plan, String::new()));
+        return Ok((plan, String::new(), Vec::new(), total));
     }
-    // parameters and table are checked before any index is built
-    let workers = j.workers.unwrap_or_else(|| default_workers(items.len()));
+    let workers = j.workers.unwrap_or_else(|| default_workers(total));
     let job =
         mzlab_feat::quant_targets::prepare(&names, &targets, &j.params)?.with_workers(workers);
-    let (out, partial) = integrate(&job, &items, workers)?;
+    let (out, partial, failed) = integrate(&job, &items, workers)?;
     say_warnings(&out);
     for h in &out.hints {
         crate::said::say(&hint_line(h));
     }
-    // the hints also go in the --json answer, beside the log and only when there are some: the log file stays the bytes of the site, whose
-    // .wasm has no hints (docs/agenti/quant-targets.md)
+    // hints go in --json beside the log; the log stays identical to the site (docs/agenti/quant-targets.md)
     let mut table = if j.json { out.json() } else { out.csv };
     if j.json && !members.is_empty() {
         table = with_key(table, &members);
@@ -368,54 +344,19 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
     if let Some(p) = partial.filter(|_| j.json) {
         table = with_key(table, &p);
     }
-    Ok(match hints_json(&out.hints) {
-        Some(h) if j.json => (with_key(table, &h), out.log),
-        _ => (table, out.log),
-    })
+    if let Some(h) = hints_json(&out.hints).filter(|_| j.json) {
+        table = with_key(table, &h);
+    }
+    Ok((table, out.log, failed, total))
 }
 
 fn say_warnings(out: &Integrated) {
     for w in &out.warnings {
-        let text = crate::error_text::catalog_text(w).unwrap_or_default();
-        crate::said::say(&format!("warning: {text} ({w})"));
+        crate::said::say(&format!(
+            "warning: {} ({w})",
+            crate::error_text::catalog_text(w).unwrap_or_default()
+        ));
     }
-}
-
-/// The passes of `job` over the files of `items` on `workers` threads, joined, with the `partial` member of the answer when a read left something out.
-fn integrate(
-    job: &Prepared,
-    items: &[Item],
-    workers: usize,
-) -> Result<(Integrated, Option<String>)> {
-    let n = items.len();
-    // the bytes do not depend on the workers, so the count is said on stderr and not in the log
-    eprintln!("note: {n} files on {workers} workers");
-    let budget =
-        mzlab_core::budget_auto::index_budget(mzlab_core::budget_auto::native_auto_mb(), workers);
-    extract::with_tmp("quant", |tmp| {
-        // each file is one pass on its own thread: its index (built here unless given), then every target; the passes are joined in file order
-        let pass = |k: usize| {
-            let it = &items[k];
-            let p = &it.path;
-            eprintln!("[{}/{n}] {}", k + 1, it.name);
-            if is_index(p) {
-                return job.file(k, crate::flow_base::open(p)?);
-            }
-            let idx = tmp.join(format!("{k}.mzidx"));
-            crate::flow_pace::build_index_of(p, &it.label, &idx, budget)?;
-            let pass = job.file(k, crate::flow_base::open(&idx)?);
-            let _ = std::fs::remove_file(&idx);
-            pass
-        };
-        // what a read left out is recorded by its thread: taken here with the pass, said in file order by `told`
-        let passes = crate::par::par_map_with(workers, n, |k| {
-            let seen = partial_read::count();
-            let made = pass(k);
-            (made, partial_read::take(seen))
-        });
-        let (whole, partial) = told(passes, items)?;
-        Ok((job.finish(whole), partial))
-    })
 }
 
 /// The run of `quant ion-ratio --targets`: the list integrated in every file with the defaults of `quant targets`, `standard` saying from the names of the
@@ -426,7 +367,8 @@ pub(crate) fn ion_ratios(
     standard: Vec<bool>,
 ) -> Result<Option<Integrated>> {
     let bytes = read_targets(Path::new(targets))?;
-    let items: Vec<Item> = (inputs.iter())
+    let items: Vec<Item> = inputs
+        .iter()
         .map(|p| Item {
             path: p.into(),
             label: String::new(),
@@ -441,12 +383,14 @@ pub(crate) fn ion_ratios(
     if !job.has_ratios() {
         return Ok(None);
     }
-    let (out, _) = integrate(&job, &items, workers)?;
+    let (out, _, failed) = integrate(&job, &items, workers)?;
+    if let Some((_, e)) = failed.into_iter().next() {
+        return Err(e);
+    }
     say_warnings(&out);
     Ok(Some(out))
 }
 
-/// `"hints":[{"key","params":{...},"text"}]` of the run, or `None` when the data pointed at no switch.
 fn hints_json(hints: &[mzlab_feat::quant_targets::Hint]) -> Option<String> {
     if hints.is_empty() {
         return None;
@@ -468,7 +412,6 @@ fn hints_json(hints: &[mzlab_feat::quant_targets::Hint]) -> Option<String> {
     Some(o.0 + "]")
 }
 
-/// `json` (an object) with the member `member` added at its end.
 fn with_key(mut json: String, member: &str) -> String {
     if let Some(i) = json.rfind('}') {
         json.insert_str(i, &format!(",{member}"));
@@ -476,7 +419,6 @@ fn with_key(mut json: String, member: &str) -> String {
     json
 }
 
-/// The catalogue text of a hint with its `{name}` words filled.
 fn hint_text(h: &mzlab_feat::quant_targets::Hint) -> String {
     let mut t = crate::error_text::catalog_text(h.key)
         .unwrap_or_default()
@@ -487,7 +429,6 @@ fn hint_text(h: &mzlab_feat::quant_targets::Hint) -> String {
     t
 }
 
-/// A hint as one stderr line: its text, then the key.
 fn hint_line(h: &mzlab_feat::quant_targets::Hint) -> String {
     format!("hint: {} ({})", hint_text(h), h.key)
 }
@@ -499,7 +440,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(&e),
     };
     let mut said = String::new();
-    let (table, log) = match run_job(&j, &mut said) {
+    let (table, log, failed, total) = match run_job(&j, &mut said) {
         Ok(t) => t,
         Err(e) => return crate::sample_select::fail(&e),
     };
@@ -512,7 +453,10 @@ pub fn run(args: Vec<String>) -> Outcome {
                 .with("detail", e),
         );
     }
-    let mut done = crate::emit(table, &j.out);
-    done.stderr += &said;
-    done
+    if failed.is_empty() {
+        let mut done = crate::emit(table, &j.out);
+        done.stderr += &said;
+        return done;
+    }
+    finish_failed(table, j.json, &j.out, said, failed, total)
 }
