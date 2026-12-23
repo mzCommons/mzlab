@@ -9,6 +9,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
+use mzlab_core::readers::DETECTOR_LOST;
 use mzlab_core::readers::{
     cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry,
     BRUKER_RECALIBRATION, EVENTS_REFUSED, HEADER_REBUILT, RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED,
@@ -415,6 +416,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             EVENTS_REFUSED => Losses::of(n, n.saturating_sub(lacking), EVENTS_REFUSED),
             RAW_DAMAGED => Losses::of(n, n.saturating_sub(lacking), RAW_DAMAGED),
             HEADER_REBUILT => Losses::complete(n).with_rebuilt_header(true),
+            DETECTOR_LOST => Losses::complete(n).with_detectors(lacking),
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
             k => Losses::of(n + lacking, n, cause_key(k).unwrap_or(TRUNCATED)),

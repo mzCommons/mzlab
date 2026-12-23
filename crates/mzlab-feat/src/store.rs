@@ -174,8 +174,11 @@ fn meta_json(
         j.raw(if i > 0 { ",{\"name\":" } else { "{\"name\":" })
             .str(name)
             .raw(",\"sha256\":")
-            .str(sha)
-            .raw("}");
+            .str(sha);
+        if let Some(original) = o.original(i) {
+            j.raw(",\"original\":").str(original);
+        }
+        j.raw("}");
     }
     j.raw("]");
     if !o.facts.is_empty() {

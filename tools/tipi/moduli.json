@@ -293,6 +293,7 @@
     "../../mzlab/web/rust-filemethod.js",
     "../../mzlab/web/rust-manions.js",
     "../../mzlab/web/rust-rolewords.js",
+    "../../mzlab/web/rust-lists.js",
     "../../mzlab/web/rust-textread.js",
     "../../mzlab/web/rust-sequence.js",
     "../../mzlab/web/rust-functions.js",

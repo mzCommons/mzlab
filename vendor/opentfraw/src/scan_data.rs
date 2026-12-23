@@ -74,7 +74,7 @@ fn decode_peaks_into(b: &[u8], wide_mz: bool, mz: &mut Vec<f64>, int: &mut Vec<f
 /// The stable order that puts `mz` ascending, `None` when it already is (the file's order is kept as it is). An Orbitrap Astral run stores a
 /// few centroids a few mDa apart in falling order (16 of 82,673 scans of a public DDA run); mzML wants the m/z of a spectrum ascending, so
 /// those peaks are put in order, each with its own intensity and label.
-fn ascending_order(mz: impl Fn(usize) -> f64, n: usize) -> Option<Vec<usize>> {
+fn ascending_order(mz: &dyn Fn(usize) -> f64, n: usize) -> Option<Vec<usize>> {
     if (1..n).all(|i| !(mz(i) < mz(i - 1))) {
         return None;
     }
@@ -93,7 +93,7 @@ fn permute<T: Clone>(v: &mut [T], p: &[usize]) {
 
 /// The peaks of a packet (and their resolutions, when there is one per peak) in ascending m/z: see `ascending_order`.
 fn peaks_ascending(peaks: &mut [Peak], resolutions: &mut [f32]) {
-    if let Some(p) = ascending_order(|i| peaks[i].mz, peaks.len()) {
+    if let Some(p) = ascending_order(&|i| peaks[i].mz, peaks.len()) {
         permute(peaks, &p);
         if resolutions.len() == p.len() {
             permute(resolutions, &p);
@@ -357,7 +357,7 @@ impl ScanDataPacket {
         check_word_count(&header, wide_mz, (mz.len() - start) as u64)?;
         // only the peaks of this packet: the vectors may already hold others
         let (m, i) = (&mut mz[start..], &mut int[start..]);
-        if let Some(p) = ascending_order(|k| m[k], m.len()) {
+        if let Some(p) = ascending_order(&|k| m[k], m.len()) {
             permute(m, &p);
             permute(i, &p);
         }
@@ -1699,7 +1699,7 @@ mod tests {
                 want
             );
         }
-        assert_eq!(ascending_order(|i| [1.0, 2.0, 2.0, 3.0][i], 4), None);
+        assert_eq!(ascending_order(&|i| [1.0, 2.0, 2.0, 3.0][i], 4), None);
     }
 
     /// The reads a scan costs do not depend on its peaks: before, every field was a read of its own (2 per peak).

@@ -11,7 +11,7 @@ pub(crate) fn read_report(
     spectra: usize,
 ) -> String {
     use mzlab_core::json::Value::{Obj, Str};
-    let heads = lost.map_or(0, |l| l.3);
+    let heads = lost.map_or(0, |l| l.3 as usize);
     let losses = match conv.and_then(partial_of) {
         Some((d, r, c)) => {
             mzlab_core::readers::Losses::of(d, r, crate::partial_read::static_cause(&c))
@@ -19,7 +19,8 @@ pub(crate) fn read_report(
         None => mzlab_core::readers::Losses::complete(spectra),
     };
     let cause = lost.map_or("", |l| l.2.as_str());
-    let losses = crate::partial_read::with_heads(losses, heads, cause);
+    let losses = crate::partial_read::with_heads(losses, heads, cause)
+        .with_detectors(lost.map_or(0, |l| l.4 as usize));
     let notes: Vec<_> = notes
         .iter()
         .map(|(k, d)| {

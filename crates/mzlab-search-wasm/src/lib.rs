@@ -29,3 +29,9 @@ pub fn start() {
 pub fn search_box(req: &str) -> Result<String, JsValue> {
     mzlab_core::search_box::route_light(req).map_err(|e| JsValue::from_str(&e.to_json()))
 }
+
+/// `mz-match/1` (`api/ricerca`): what a number is compatible with, the numeric match the search box is built on (`mzlab_core::search`).
+#[wasm_bindgen]
+pub fn search_number(req: &str) -> Result<String, JsValue> {
+    mzlab_core::search::match_number(req).map_err(|e| JsValue::from_str(&e.to_json()))
+}
