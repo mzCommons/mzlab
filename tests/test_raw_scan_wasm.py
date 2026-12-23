@@ -1,4 +1,4 @@
-"""`raw scan` in the site: the lazy .wasm `rawscan` (mzlab-rawscan-wasm, through Node: `raw_scan(size, read, pol, query)`, the call rust-raw.js makes for the route
+"""`raw scan` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `raw_scan(size, read, pol, query)`, the call rust-raw.js makes for the route
 `/api/rawscan` over the .mzidx of OPFS) gives the same members, summary and rows, byte for byte, as `mzlab-cli raw scan` on the synthetic files of
 `tools/dati_sintetici.py` (full scan, profile, MS2, alternating polarity, a two-sample .wiff); a question the route refuses has the same `error_key` in both. The
 desktop answers the same route (`crates/mzlab-desktop/tests/parity_routes.rs`). Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { raw_scan } = require(dir + '/mzlab_rawscan_wasm.js'), fs = require('fs');
+const { raw_scan } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: raw_scan(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
@@ -58,7 +58,7 @@ def work(tmp_path_factory):
     run(sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(w / "wiff"))
     shutil.copy(w / "wiff" / "two.wiff", w / "two.wiff")
     shutil.copy(w / "wiff" / "two.wiff.scan", w / "two.wiff.scan")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawscan-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w

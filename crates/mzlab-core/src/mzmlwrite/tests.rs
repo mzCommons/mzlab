@@ -118,6 +118,9 @@ fn the_base_peak_of_equal_intensities_is_the_last_and_a_short_wide_array_counts_
         "{head}"
     );
     assert!(head.contains("name=\"total ion current\" value=\"24\""));
+    // a scan whose source states no time is written without one, never with a 0
+    let untimed = SpectrumExtra { untimed: true, ..SpectrumExtra::default() };
+    assert!(head.contains("MS:1000016") && !spectrum_head(0, &sp, &untimed).contains("MS:1000016"));
     let short = Spectrum {
         wide: Some(vec![5.0, 9.0]),
         ..sp

@@ -33,7 +33,7 @@ VERDICT = {
     "flow/lazy/flow-web-tp.js": ("worker", "the TP steps of that runner; in the app the engine of `mzlab-cli flow batch` runs them"),
     "flow/lazy/flowplan-wasm.js": ("package", ["flowplan", "flowtp"]),
     "flow/lazy/flow-button-result.js": ("native", "the table of the result is held in the app and read over `feat/table`", "MZLAB_DESKTOP"),
-    "flow/lazy/worker-flow-wasm.js": ("gap", "reports and package of the Flow page: routes `flow/reports`, `flow/report`, `flow/package` and `flow/library-revision` answer them in the app, #7518"),
+    "flow/lazy/worker-flow-wasm.js": ("gap", "the inclusion list of a follow-up report (flow-report-follow.js) still starts this worker: `mzlab_feat::flow_reports::inclusion` has no route yet, #7518"),
     "mzlab/web/disegno-frammenti.js": ("native", "nativo() on the first cut", "MZLAB_DESKTOP"),
     "mzlab/web/disegno-verifica.js": ("native", "the routes of the app for the checks of Draw", "MZLAB_DESKTOP"),
     "mzlab/web/figure-scene.js": ("native", "the figure of the app is drawn by the engine", "MZLAB_DESKTOP"),

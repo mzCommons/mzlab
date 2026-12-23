@@ -33,18 +33,23 @@
   /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
     const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files).filter(f => !f?._pre) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
-    const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
-    for (const f of items) {
-      const name = String(f && f.file || "").split("#")[0];
-      if (!name || f.gone || seen.has(name) || (names && !names.includes(name))) continue;
-      seen.add(name);
+    const list = await kit().listIdx(), files = /** @type {any[]} */ ([]), unreadable = [], seen = new Set(), work = /** @type {Promise<void>[]} */ ([]);
+    /** @param {string} name @param {any} f @param {number} at its place in the list */
+    const read = async (name, f, at) => {
       const row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
       const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
       const mine = items.filter(i => i && !i.gone && String(i.file || "").split("#")[0] === name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
       const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
-      files.push(await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc }));
+      files[at] = await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
+    };
+    for (const f of items) {
+      const name = String(f && f.file || "").split("#")[0];
+      if (!name || f.gone || seen.has(name) || (names && !names.includes(name))) continue;
+      work.push(read(name, f, seen.size));
+      seen.add(name);
     }
+    await Promise.all(work);
     for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
     return { files, unreadable };
   };
@@ -80,11 +85,11 @@
         const g = JSON.parse(b.group(k)), det = g.plan.steps.find((/** @type {any} */ s) => base(s) === "features.detect");
         /** @type {any} */ let most = null;
         const recipe = det ? await kit().recipeOf(g.plan, reg.steps, det) : "";
-        for (const file of det ? g.files : []) {
-          const idx = indexOf(list, file);
-          const est = idx ? await kit().ask({ op: "detect", paths: [(idx.cen || idx).path], recipe, budgetMb: a.doc.groups[k].preflight.budget_mb }).catch(() => null) : null;
-          if (est && (!most || est.mb > most.mb)) most = { file, mb: est.mb, via: est.via };
-        }
+        await Promise.all((det ? g.files : []).map(async (/** @type {string} */ file, /** @type {number} */ at) => {
+          const idx = indexOf(list, file), est = idx ? await kit().stimaDetect(idx.cen || idx, recipe, a.doc.groups[k].preflight.budget_mb).catch(() => null) : null;
+          if (est && (!most || est.mb > most.mb || (est.mb === most.mb && at < most.at))) most = { file, mb: est.mb, via: est.via, at };      // the first of two equal ones, whichever answers first
+        }));
+        if (most) delete most.at;
         groups.push({ group: g.id, state: a.doc.groups[k].state, ...a.doc.groups[k].preflight, detect: most, high_mb: kit().highMb() });
       }
       return { ...a, groups };
@@ -96,7 +101,7 @@
     const al = x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), up = al ? x.upstream(al) : [];
     if (!up.length || !x.items.length) return null;
     const first = x.source(x.items[0]).path;
-    const m = await kit().ask({ op: "meta", budgetMb: (await room()).mb, paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
+    const m = x.facts?.get(al.id) || await kit().ask({ op: "meta", budgetMb: (await room()).mb, paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
     return m.mem || null;
   };
 

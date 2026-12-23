@@ -38,7 +38,9 @@ impl<R: ReadAt> Routes<R> {
             return c.clone();
         }
         let s = &self.msn.channels;
-        let c = Arc::new(Channels::da(&self.idx.scans, &s.chroms, &s.facts, &s.name));
+        let mut c = Channels::da(&self.idx.scans, &s.chroms, &s.facts, &s.name);
+        c.no_times = self.idx.no_times();
+        let c = Arc::new(c);
         self.msn.channels.cache = Some(c.clone());
         c
     }
@@ -55,7 +57,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `/api/channel_scans?channel=<id>[&...]`: the scans of an `ms:` or `dd:` channel as ranges of the scan table (`scans`), and `query`: the rest of the
-    /// request with the channel resolved (its level unless `level` is given, and `scans=`), the request `/api/specsum` takes, so that the lazy `rawxic`
+    /// request with the channel resolved (its level unless `level` is given, and `scans=`), the request `/api/specsum` takes, so that the lazy `raw`
     /// `.wasm` carries no channel code. `tic` and `bpc` keep the request as it is (every scan, `scans` null), as `with_channel` does for a spectrum;
     /// `None` for a channel with no scans here (a transition, a UV trace) or a request with no channel.
     pub(crate) fn channel_scans(&mut self, q: &Query) -> Result<Option<String>> {
