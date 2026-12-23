@@ -189,3 +189,7 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - The median of a map column selects instead of sorting; the difference of two spectra uses `order_by_f64`; the tile keys use `sortc`; two small `BTreeMap` are not built with `collect`, which brings a sort of its own.
 - Same results. Native time, best of 9 to 15: median of 1,000 columns of 1,000 values 17.9 -> 3.6 ms, difference of 100,000 lines 5.8 -> 4.3 ms, 4,000 tile keys 0.09 -> 0.35 ms. No browser timing.
 - **Discarded: a shared hasher for the `HashMap`s.** The growth code of a map is about 1.6 kB per type with or without SipHash inside; the engine grew by 5 kB.
+
+## 19. `mzlab-core` at `s` in the HDF5 reader (WASM-CAPS-ROUND, 23 Dec 2026)
+- `lettori-hdf5` passed its tolerance on `main` by 351 B after three merges of one day. Local builds of one commit, 3 -> `s`: 645,471 -> 609,005 B (cap 614,400). No cap is changed.
+- Same mzML from six synthetic files and two public examples (mzMLb and mz5). Conversion in Node, best of 5 rounds of 60: not slower on any of them.
