@@ -156,28 +156,24 @@ impl<R: ReadAt> Routes<R> {
             let c = cells.key(m);
             if c != cell {
                 if cell != i64::MIN {
-                    (
-                        key.push(cell),
-                        mz.push(acc.mz()),
-                        y.push(acc.sy),
-                        n.push(points),
-                    );
+                    key.push(cell);
+                    mz.push(acc.mz());
+                    y.push(acc.sy);
+                    n.push(points);
                 }
                 (cell, acc, points) = (c, Default::default(), 0);
             }
             acc.add(v, m);
             points += 1;
             if hr_lines {
-                together.see(row as usize, mz.len());
+                together.see(row, mz.len());
             }
         })?;
         if cell != i64::MIN {
-            (
-                key.push(cell),
-                mz.push(acc.mz()),
-                y.push(acc.sy),
-                n.push(points),
-            );
+            key.push(cell);
+            mz.push(acc.mz());
+            y.push(acc.sy);
+            n.push(points);
         }
         let scans = t.n as f64;
         Ok(match cells {
@@ -219,7 +215,7 @@ impl<R: ReadAt> Routes<R> {
                 at += 1;
             }
             if at < lines.len() && m >= lines[at].span.0 {
-                let x = &mut of[row as usize];
+                let x = &mut of[row];
                 *x = if profile { x.max(v) } else { *x + v };
             }
         })?;

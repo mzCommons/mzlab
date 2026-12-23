@@ -16,10 +16,10 @@ use crate::specsum::fill_of;
 mod cells;
 #[path = "specpeak_floor.rs"]
 mod floor;
-#[path = "specpeak_out.rs"]
-mod out;
 #[path = "specions.rs"]
 mod ions;
+#[path = "specpeak_out.rs"]
+mod out;
 use cells::Cells;
 use floor::Floor;
 use out::{background_json, emit, head, without, Found};
