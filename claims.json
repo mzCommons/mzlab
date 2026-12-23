@@ -15,6 +15,7 @@
   },
   "RAW-EVENT-LAYOUTS": {
     "branch": "claude/ptr-isolation",
+    "checkout": "49efcadaf81149b6b5892f956422fbee",
     "created": 1798010621,
     "expires": 1798014221,
     "lease": 3600,
