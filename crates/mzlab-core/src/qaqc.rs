@@ -143,7 +143,7 @@ fn summary(rows: &[Option<Row>], roles: &[String], expected: f64) -> Obj {
     let series = |f: &dyn Fn(&Row) -> Option<f64>| -> Vec<Option<f64>> { rows.iter().map(|r| r.as_ref().and_then(f)).collect() };
     Obj::new().put("rows", Value::Arr(rows.iter().map(|r| r.as_ref().map_or(Value::Null, |r| row_value(r, expected, med))).collect()))
         .put("median_area", opt(if refs.is_empty() { None } else { Some(median(&refs)) }))
-        .put("rt_drift_per_file", opt(slope(&series(&|r| Some(r.rt).filter(|_| r.own_limits))))).put("area_drift_per_file", opt(slope(&series(&|r| Some(r.area)))))
+        .put("rt_drift_per_file", opt(slope(&series(&|r| r.own_limits.then_some(r.rt))))).put("area_drift_per_file", opt(slope(&series(&|r| Some(r.area)))))
         .put("cv_area", opt(cv_percent(&area_of(&live)))).put("cv_area_qc", opt(cv_percent(&area_of(&|ro| ro == "qc"))))
         .put("mass_accuracy", accuracy)
 }
