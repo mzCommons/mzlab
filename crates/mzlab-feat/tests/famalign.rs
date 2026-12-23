@@ -191,3 +191,43 @@ fn matches_the_frozen_answer() {
     let want: serde_json::Value = serde_json::from_slice(&std::fs::read(&p).unwrap()).unwrap();
     assert_eq!(now, want);
 }
+
+/// Two files. In both, an ion at 401.17 and the same ion inside the family of another one: in the first it stands on its own (`alone`), in the second it is
+/// covered by the 37Cl of an ion 2 Da below.
+fn covered(alone: u8) -> [FileFeatures; 2] {
+    let file = |ions: &[(f64, u8, u32)]| {
+        let mut f = FileFeatures::default();
+        for &(mz, role, family) in ions {
+            f.mz.push(mz);
+            f.rt.push(5.0);
+            f.left.push(4.95);
+            f.right.push(5.05);
+            f.area.push(1e7);
+            f.height.push(1e6);
+            f.flags.push(FLAG_GOOD);
+            f.role.push(role);
+            f.charge.push(1);
+            f.family_id.push(family);
+        }
+        f
+    };
+    [
+        file(&[(401.1705, alone, if alone == ROLE_M { 1 } else { 2 }), (431.181, ROLE_M, 2)]),
+        file(&[(399.1735, ROLE_M, 1), (401.1705, ROLE_ISOTOPE, 1), (431.181, ROLE_M, 3)]),
+    ]
+}
+
+#[test]
+fn an_ion_that_stands_alone_in_as_many_files_is_no_isotope() {
+    for alone in [ROLE_M, ROLE_ISF] {
+        let [a, b] = covered(alone);
+        let role = |files: &[&FileFeatures]| {
+            let t = align_families(files, &FamAlignParams::default()).unwrap();
+            let k = t.member_mz.iter().position(|m| (m - 401.1705).abs() < 1e-3).unwrap();
+            t.member_role[k]
+        };
+        assert_eq!(role(&[&a, &b]), alone);
+        assert_eq!(role(&[&b, &a]), alone, "the order of the files does not count");
+        assert_eq!(role(&[&a, &b, &b]), ROLE_ISOTOPE, "an isotope in most files");
+    }
+}

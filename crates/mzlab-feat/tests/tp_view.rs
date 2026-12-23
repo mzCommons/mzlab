@@ -5,7 +5,7 @@ use mzlab_feat::evid::rowproofs::{Signs, AGAINST, FOR, NONE};
 use mzlab_feat::hypo::{Dir, Hypothesis, SRC_RULE};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{read_table, write_table, Origin};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, ROLE_ISF, ROLE_ISOTOPE, ROLE_M};
 use mzlab_feat::tp::*;
 
 /// Files: blank, t0, then 0, 5, 10, 20 and 40 minutes of treatment.
@@ -128,6 +128,30 @@ fn the_gates_give_a_status_to_every_row() {
     assert_eq!(b.notes[4] & NOTE_T0_PRESENT, NOTE_T0_PRESENT);
     assert_eq!(b.parent_row, 0);
     assert_eq!(b.count(ST_TP), 3);
+}
+
+#[test]
+fn an_isotope_peak_that_fits_a_hypothesis_makes_no_product() {
+    // row 5 forms at m/z 343; its other ion fits the hypothesis at 345
+    let status = |role: u8| {
+        let mut t = table();
+        t.mz[5] = 343.0;
+        for r in 0..t.len() {
+            t.member_start.push(t.member_mz.len() as u32);
+            t.member_mz.push(t.mz[r]);
+            t.member_role.push(ROLE_M);
+            if r == 5 {
+                t.member_mz.push(345.0);
+                t.member_role.push(role);
+            }
+        }
+        t.member_start.push(t.member_mz.len() as u32);
+        t.member_rt = t.member_mz.iter().map(|_| 7.0).collect();
+        let b = run_table(&t, &MINUTES, &signs(), (None, None));
+        (b.status[5], b.via[5])
+    };
+    assert_eq!(status(ROLE_ISOTOPE), (ST_UNEXPLAINED, 0), "formed, not linked");
+    assert_eq!(status(ROLE_ISF), (ST_TP, VIA_RULE), "another ion of the row still links it");
 }
 
 #[test]

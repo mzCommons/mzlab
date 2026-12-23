@@ -149,7 +149,8 @@ pub struct Identity {
 }
 
 /// Row -> index of the hypothesis it confirms: the closest in m/z within the window (and in RT when the hypothesis has one). A row stands for its whole
-/// family: the ion that roots it (the [M+H]+ of a product) confirms first, then the reference ion of the row (an [M+Na]+, say), then the others.
+/// family: the ion that roots it (the [M+H]+ of a product) confirms first, then the reference ion of the row (an [M+Na]+, say), then the others. An
+/// isotope peak never does: the m/z of a hypothesis is that of the monoisotopic ion.
 pub fn match_hypotheses(hyps: &[Hypothesis], aligned: &Aligned) -> Vec<Option<usize>> {
     match_hypotheses_in(hyps, aligned, HYPOTHESIS_PPM)
 }
@@ -175,13 +176,24 @@ pub fn match_hypotheses_in(hyps: &[Hypothesis], aligned: &Aligned, win: f64) -> 
     (0..aligned.len())
         .map(|r| {
             let at = |k: usize| closest(aligned.member_mz[k], f64::from(aligned.member_rt[k]));
-            let roots = aligned.members(r).filter(|&k| aligned.member_role[k] == ROLE_M);
+            let role = |k: usize| aligned.member_role[k];
+            let roots = aligned.members(r).filter(|&k| role(k) == ROLE_M);
+            // the first member is the reference ion
+            let isotope = aligned
+                .members(r)
+                .next()
+                .is_some_and(|k| role(k) == ROLE_ISOTOPE);
             // the root of the family speaks first, then the reference ion of the row, then the other ions
             roots
                 .clone()
                 .find_map(at)
-                .or_else(|| closest(aligned.mz[r], aligned.rt[r]))
-                .or_else(|| aligned.members(r).filter(|&k| aligned.member_role[k] != ROLE_M).find_map(at))
+                .or_else(|| closest(aligned.mz[r], aligned.rt[r]).filter(|_| !isotope))
+                .or_else(|| {
+                    aligned
+                        .members(r)
+                        .filter(|&k| !matches!(role(k), ROLE_M | ROLE_ISOTOPE))
+                        .find_map(at)
+                })
         })
         .collect()
 }
