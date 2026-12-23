@@ -128,6 +128,7 @@ I18N.add("en", {
   "panel.tlink.aria": "Link zoom and cursor to the other chromatograms",
   "msg.xic": "Add an XIC with the XIC button of the panel bar, or right-click a peak of the spectrum.",
   "msg.chrom": "No file visible (or no chromatogram in this type of file).",
+  "msg.noTimes": "This file states no retention time: there is nothing to draw against time.",
   "msg.mrm": "No MRM file visible.",
   "empty.channel": "Choose a channel",
   "empty.channel.above": "Choose a channel above",

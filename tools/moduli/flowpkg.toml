@@ -2,7 +2,7 @@ uscita = "wasm-feat/flowpkg"
 pacchetto = "mzlab-feat-wasm"
 feature = "flow_package"
 senza_default = true
-chiavi = { flowpkg = 68 }
+chiavi = { flowpkg = 33 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 126976

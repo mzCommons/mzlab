@@ -1,4 +1,4 @@
-"""`raw ms2` in the site: the lazy .wasm `rawms2` (mzlab-rawms2-wasm, through Node: `raw_ms2(size, read, pol, query)`, the call rust-raw.js makes for the route
+"""`raw ms2` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `raw_ms2(size, read, pol, query)`, the call rust-raw.js makes for the route
 `/api/rawms2` over the .mzidx of OPFS) gives the same members, summary and rows, byte for byte, as `mzlab-cli raw ms2` on the synthetic files of
 `tools/dati_sintetici.py` (two targeted precursors, an IDA look-alike with survey scans, a full scan without MS2); a question the route refuses has the same
 `error_key` in both, and a precursor that matches no group is exit 5 in the CLI. The desktop answers the same route (`crates/mzlab-desktop/tests/parity_routes/raw_ms2.rs`).
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { raw_ms2 } = require(dir + '/mzlab_rawms2_wasm.js'), fs = require('fs');
+const { raw_ms2 } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: raw_ms2(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
@@ -61,7 +61,7 @@ def work(tmp_path_factory):
     d.full_scan(w / "FS.mzML", 3.0, r)
     d.ms2(w / "MS2.mzML", r, 15)
     d.mixed_ida(w / "IDA.mzML", r)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawms2-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w

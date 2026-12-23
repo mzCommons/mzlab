@@ -59,7 +59,8 @@
             "type": "integer"
           },
           "rt_min": {
-            "type": "number"
+            "type": ["number", "null"],
+            "description": "Retention time, minutes; null when the file states no retention time."
           },
           "tic": {
             "type": "number"
