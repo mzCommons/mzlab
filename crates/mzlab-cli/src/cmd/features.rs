@@ -10,7 +10,6 @@ mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
 #[path = "../table_attrib_cmd.rs"]
 mod table_attrib_cmd;
-pub(crate) use table_attrib_cmd::{decisions_of, set_aside};
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]

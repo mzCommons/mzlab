@@ -103,6 +103,22 @@ impl Losses {
             ..self
         }
     }
+    /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
+    /// is said as a damaged header is, and the cause is `BRUKER_RECALIBRATION` when no item is missing.
+    pub fn with_lost_recalibration(self, lost: bool) -> Losses {
+        if !lost {
+            return self;
+        }
+        Losses {
+            cause: if self.cause.is_empty() || self.cause == HEADER_DAMAGED {
+                BRUKER_RECALIBRATION
+            } else {
+                self.cause
+            },
+            headers: self.read,
+            ..self
+        }
+    }
     /// The same read with `n` spectra read at the width their bytes prove.
     pub fn with_rewidth(self, n: usize) -> Losses {
         Losses { rewidth: n, ..self }
@@ -185,7 +201,9 @@ impl Losses {
         } else {
             String::new()
         };
-        let heads = if self.headers > 0 {
+        let heads = if self.cause == BRUKER_RECALIBRATION {
+            ", m/z of the acquisition calibration".to_string()
+        } else if self.headers > 0 {
             format!(", damaged headers: {}", self.headers)
         } else {
             String::new()
@@ -269,6 +287,10 @@ pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
 /// Cause of the spectra of a Bruker `.d` whose frame has no usable `MzCalibration`: their m/z cannot be computed, so they are left out.
 pub const BRUKER_NO_CALIBRATION: &str = "warn.bruker.noCalibration";
 
+/// Cause of a Bruker `.d` whose `Calibrator.ami` cannot be used (cut short, damaged, too large, no calibration of this run): every spectrum is read, with
+/// the m/z of the acquisition calibration.
+pub const BRUKER_RECALIBRATION: &str = "warn.bruker.recalibration";
+
 /// Cause of the scans a run lists without their scan event: the table of events was refused, the scans are read with level and polarity unknown.
 pub const EVENTS_REFUSED: &str = "warn.raw.eventsRefused";
 
@@ -297,6 +319,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_DAMAGED,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
+        BRUKER_RECALIBRATION,
         super::SPECTRUM_DAMAGED,
     ]
     .into_iter()

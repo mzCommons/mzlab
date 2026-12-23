@@ -158,6 +158,19 @@ impl Slab {
         reserve(&mut self.it, n)?;
         reserve(&mut self.pos, n)?;
         let (it, pos) = (&mut self.it, &mut self.pos);
+        if index.sections[si].is_view() {
+            // a view leaves peaks of the run out: their m/z go too
+            self.mz.clear();
+            let mz = &mut self.mz;
+            for &(a, b) in parts {
+                index.each_peak(si, a, b, |p, m, y| {
+                    mz.push(m);
+                    it.push(y);
+                    pos.push(p as u32);
+                })?;
+            }
+            return Ok(());
+        }
         for &(a, b) in parts {
             index.each_inten(si, a, b, |p, y| {
                 it.push(y);

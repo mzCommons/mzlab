@@ -83,6 +83,7 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
             mz: vec![100.0, 150.5],
             it: vec![1.0, 0.04],
             files: 1,
+            charge: 0,
         })
     };
     let sp = vec![one(250.1), one(400.2)];
@@ -102,4 +103,37 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
         "{ms}"
     );
     assert!(ms.contains("150.5 0.04\n"), "{ms}");
+}
+
+/// The scan of a row with no isotopes says the charge; the isotopes of a row win over what its scan says.
+#[test]
+fn a_row_of_unknown_charge_takes_the_one_its_ms2_declares() {
+    let (t, s) = (table(), samples());
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: None,
+        table_sha256: "ab",
+        polarity: 1,
+    };
+    let said = |charge| {
+        Some(Ms2 {
+            mz: vec![100.0, 150.5],
+            it: vec![1.0, 2.0],
+            files: 1,
+            charge,
+        })
+    };
+    let sp = vec![said(3), said(1)];
+    let m = mgf(&c, &sp);
+    assert!(
+        m.contains("SCANS=1\nRTINSECONDS=300.00\nCHARGE=3+\n"),
+        "{m}"
+    );
+    assert!(
+        m.contains("SCANS=2\nRTINSECONDS=300.00\nCHARGE=2+\n"),
+        "{m}"
+    );
+    let ms = sirius(&c, &sp);
+    assert!(ms.contains("[M+3H]3+") && ms.contains("[M+2H]2+"), "{ms}");
 }

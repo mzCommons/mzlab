@@ -91,7 +91,7 @@ pub(crate) fn file(bad: Bad, trace: bool) -> Vec<u8> {
 /// The items and the losses of one parse with `helpers` threads.
 fn run(b: &[u8], helpers: usize) -> (Vec<Item>, crate::readers::Losses) {
     let mut out = Vec::new();
-    let l = super::help::pool::parse_helped(b, &mut |it| out.push(it), helpers).unwrap();
+    let l = super::help::pool::parse_helped(b, &mut |it| out.push(it), helpers, false).unwrap();
     (out, l)
 }
 

@@ -2,7 +2,7 @@
 
 The Drawing view holds the Ketcher chemical editor, for molecules, fragments and transformation pathways.
 
-![The Drawing view with one structure, its formula and exact mass under it, and the analysis cards on the left](../img/draw.png)
+![The Drawing view with one structure, its formula and exact mass under it, and the side panel on the left](../img/draw.png)
 
 ## What it adds to Ketcher
 
@@ -18,11 +18,27 @@ Export the drawing as PNG, JPEG, SVG, MOL, SDF or `.ket` (Ketcher's own format, 
 
 Structures can also be checked and labelled from the command line (`mzlab-cli mol check`, `mzlab-cli mol label`, `mzlab-cli mol draw`).
 
-## Side cards
+## Side panel
 
-The cards beside the editor work on the structure on the canvas, and each has a command in `mzlab-cli mol`. Ctrl/⌘+B hides them, so the canvas takes the whole window, and brings them back. The cards you use now and then ("Labels", "Substructure search", "Drawing check" and "Stereodescriptors (CIP)") are in the Editor menu at the bottom of the panel, and in the command palette (Ctrl or Cmd K) while you draw:
+The panel beside the editor follows the molecule you draw or select. Its formula and exact mass are at the top. Ctrl/⌘+B hides the panel and brings it back.
 
-- [Check and stereodescriptors](draw-check.md): "Drawing check" and "Stereodescriptors (CIP)".
-- [Substructure search and evidence colors](draw-search.md): "Substructure search" and "Evidence colors".
-- [Cuts, mechanism and formula](draw-pieces.md): "Bond cuts" ("Fragments" tab), "Mechanism" ("Scheme" tab) and "Formula analysis" ("Structure" tab).
-- [Reactivity](draw-reactivity.md): where the molecule may react, with the Fukui indices.
+- "Molecule" gives the charge, the average molar mass, the DBE (rings plus double bonds) and the nitrogen rule. It also gives estimates (TPSA, hydrogen bonds, logP, logS), the theoretical isotope pattern and the composition by mass. A drawing mistake is written here.
+- "Reactivity" shows [where the molecule may react](draw-reactivity.md), with the Fukui indices.
+
+"PubChem" searches that site for the molecule. "BioTransformer" copies the SMILES and opens the site. "MassBank" only opens the site.
+
+## Tools in the palette
+
+The last buttons of the palette, on the left of the canvas, are "Bond cuts", "Mechanism", "Scheme" and "Groups". A click uses the tool in the icon. Right-click the button, hold it or click its corner to see the others.
+
+- [Bond cuts and mechanism](draw-pieces.md).
+- "Scheme" has the reaction arrows and the text above and below them.
+- "Groups" has the brackets and the variable bond, for a group in an unknown position.
+
+## Editor menu
+
+"Editor", at the bottom of the panel, holds the cards you use now and then. The command palette (Ctrl or Cmd K) finds them too:
+
+- "Labels": what is written on the drawing.
+- [Drawing check and stereodescriptors](draw-check.md).
+- [Substructure search](draw-search.md).

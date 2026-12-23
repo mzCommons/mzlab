@@ -208,7 +208,7 @@ pub(crate) fn fill_ranges<R: ReadAt>(
     gaps: &[Gap],
     p: &GapParams,
 ) -> Result<Vec<Option<Feature>>> {
-    let Some(si) = ix.section_of(1, p.polarity) else {
+    let Some(si) = ix.survey_of(p.polarity) else {
         return Ok(vec![None; gaps.len()]);
     };
     let mut out = Vec::with_capacity(gaps.len());

@@ -80,6 +80,7 @@ pub mod blocks;
 mod idxcheck;
 pub mod idxread;
 mod idxrows;
+mod idxsample;
 mod idxscan;
 mod readat;
 pub mod idxsearch;
