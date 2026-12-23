@@ -26,6 +26,8 @@ pub(crate) struct Progress {
     size: AtomicU64,
     /// `{"rt":[..],"tic":[..]}`, handed out once
     tic: Mutex<Option<String>>,
+    /// an mzML: its scans can be asked while it is indexed (`early.rs`)
+    pub(crate) scans: std::sync::OnceLock<crate::early::Unindexed>,
 }
 
 impl Progress {
@@ -95,6 +97,12 @@ impl Board {
     pub(crate) fn json(&self, name: &str) -> String {
         let g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         g.get(name).map_or("{}".into(), |p| p.json())
+    }
+
+    /// The running build of `name`.
+    pub(crate) fn of(&self, name: &str) -> Option<Arc<Progress>> {
+        let g = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        g.get(name).cloned()
     }
 }
 

@@ -4,6 +4,8 @@ mod emerging_map;
 mod input;
 mod payload;
 pub use emerging_map::run as emerging_map;
+#[cfg(feature = "flow_formula")]
+pub mod search;
 pub use payload::{with_payloads, with_progress};
 #[cfg(test)]
 mod tests;
