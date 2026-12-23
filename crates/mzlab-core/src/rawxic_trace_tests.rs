@@ -84,8 +84,8 @@ fn xic_y(r: &mut Rt, smooth: Option<&str>) -> Vec<f64> {
 #[test]
 fn each_scan_type_gives_the_factor_of_its_method_fields_and_the_ions_follow_xic() {
     let cases = [
-        ("ems", "fill_ms=5"),
-        ("epi", "fill_ms=5"),
+        ("ems", "scan_s=5&step_da=0.1&mass_lo=100&mass_hi=200"),
+        ("epi", "scan_s=5&step_da=0.1&mass_lo=100&mass_hi=200"),
         ("sim", "dwell_ms=5"),
         ("q1", "scan_s=5&step_da=0.1&mass_lo=100&mass_hi=200"),
     ];
