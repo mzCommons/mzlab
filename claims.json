@@ -1,28 +1,4 @@
 {
-  "AGILENT-RECENT-MASSHUNTER": {
-    "branch": "claude/agilent-xsd-prefix",
-    "checkout": "39872bc3dc574d7782f2d0c74dd92656",
-    "created": 1798044738,
-    "expires": 1798059138,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/allions.rs",
-      "crates/mzlab-core/src/agilent/datams.rs",
-      "crates/mzlab-core/src/agilent/lcms.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent/reader_index.rs",
-      "crates/mzlab-core/src/agilent/run.rs",
-      "crates/mzlab-core/src/agilent/scan.rs",
-      "crates/mzlab-core/src/agilent/scan_lc.rs",
-      "crates/mzlab-core/src/agilent/scan_spectra.rs",
-      "crates/mzlab-core/tests/agilent_dual_spectra.rs",
-      "crates/mzlab-core/tests/robustness_agilent.rs",
-      "docs/agenti/agilent-lcms.md",
-      "docs/agenti/reader-coverage.md"
-    ],
-    "seen": 1798044738
-  },
   "FLOW-ALIGN-SWITCHES": {
     "branch": "claude/flow-align-switches-1798039608",
     "checkout": "2669284a5de441ac8d73e82206caf2ee",
