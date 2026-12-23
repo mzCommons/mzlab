@@ -96,34 +96,5 @@
       "tools/external_reference.json"
     ],
     "seen": 1798018024
-  },
-  "SCAN-SIM-REST": {
-    "branch": "claude/scan-sim-rest",
-    "checkout": "d6e0171b42c74015acb30fbf17562d08",
-    "created": 1798017065,
-    "expires": 1798031465,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxsample.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/qaqc.rs",
-      "crates/mzlab-core/src/rawcomp.rs",
-      "crates/mzlab-core/src/rawiso.rs",
-      "crates/mzlab-core/src/rawscan.rs",
-      "crates/mzlab-core/src/rawxic.rs",
-      "crates/mzlab-core/src/rawxic_reader.rs",
-      "crates/mzlab-core/src/scanturn.rs",
-      "crates/mzlab-core/src/scanturn_view.rs",
-      "crates/mzlab-core/src/specpeak.rs",
-      "crates/mzlab-core/src/specsum.rs",
-      "crates/mzlab-core/src/spectrum.rs",
-      "crates/mzlab-core/tests/scan_sim_means.rs",
-      "docs/agenti/xic-before-index.md",
-      "docs/manual/cli/ref-raw.md",
-      "docs/schemi/raw-xic-1.json"
-    ],
-    "seen": 1798017065
   }
 }
