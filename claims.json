@@ -86,5 +86,25 @@
       "tests_e2e/e2e_xic_bianco.py"
     ],
     "seen": 1798034831
+  },
+  "NAT-SOURCE-CHANGED": {
+    "branch": "claude/file-changed-direct-read-1798030670",
+    "created": 1798036561,
+    "expires": 1798058161,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/readers-open.md",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/lettura-sync.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/rust-carica.js",
+      "mzlab/web/rust-nativo.js",
+      "mzlab/web/steady-source.js",
+      "tests/test_native_first.py",
+      "tests_e2e/e2e_source_changed.py",
+      "tools/tipi/worker.json"
+    ],
+    "seen": 1798036561
   }
 }
