@@ -14,7 +14,7 @@ fn spectra(text: &str) -> Vec<&str> {
 /// that switch the prevalent polarity is not the same.
 fn part(text: &str, file: usize, polarity: i8) -> Vec<&str> {
     let mut all = spectra(text);
-    if (file % 2 == 0) == (polarity < 0) {
+    if file.is_multiple_of(2) == (polarity < 0) {
         let level1 = |s: &&str| s.contains("name=\"ms level\" value=\"1\"");
         all.truncate(all.iter().rposition(level1).unwrap());
     }
