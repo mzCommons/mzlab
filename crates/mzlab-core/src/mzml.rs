@@ -12,7 +12,6 @@ mod trace;
 use trace::{finish_chromatogram, trace_points};
 mod peaks;
 mod peaks_mobility;
-pub use peaks_mobility::added as add_equal_mz;
 mod scan_extra;
 pub use scan_extra::ScanExtra;
 #[cfg(test)]

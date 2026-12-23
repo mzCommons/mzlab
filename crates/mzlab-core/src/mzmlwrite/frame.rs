@@ -67,6 +67,8 @@ impl Column {
         }
     }
 
+    // a call: inlined, each loop over the points is compiled once per width
+    #[inline(never)]
     fn get(&self, i: usize) -> f64 {
         match self {
             Column::F32(v) => f64::from(v[i]),
@@ -109,23 +111,23 @@ impl Frame {
         if self.intensity.len() != n || self.mobility.len() != n {
             return false;
         }
-        let mut points = self.mz.iter().enumerate().peekable();
+        let mut k = 0;
         for (i, mz) in sp.mz.iter().enumerate() {
+            let from = k;
             let mut sum = 0.0;
-            let mut any = false;
-            while let Some((k, _)) = points.next_if(|p| p.1 == mz) {
+            while self.mz.get(k) == Some(mz) {
                 sum += self.intensity.get(k);
-                any = true;
+                k += 1;
             }
             let same = match &sp.wide {
                 Some(w) => w.get(i) == Some(&sum),
                 None => sp.intensity.get(i) == Some(&(sum as f32)),
             };
-            if !any || !same {
+            if k == from || !same {
                 return false;
             }
         }
-        points.next().is_none()
+        k == n
     }
 }
 

@@ -1,6 +1,6 @@
 //! The points of a spectrum with an ion mobility array, for the mzML that is written and for the mobility map (`SpectrumExtra::frame`): the parser adds
 //! the points of equal m/z, as the readers of the makers' files do, and keeps the points of the file beside them.
-use mzlab_core::mzml::{add_equal_mz, Extra, Mobility, Spectrum};
+use mzlab_core::mzml::{Extra, Mobility, Spectrum};
 use mzlab_core::mzmlwrite::{Column, Frame, MOBILITY_ARRAYS};
 
 /// The frame of `s`, whose bytes are `xml`, from its mobility `m`; `None` when `m` has no value for each point. A file that orders its points by
@@ -20,30 +20,37 @@ pub(super) fn take(
         return None;
     }
     let order = crate::order::ascending(mz.len(), &|i| mz[i]);
+    let sorted = |v: &[f64]| -> Vec<f64> {
+        let at = |k: usize| order.as_ref().map_or(k, |o| o[k]);
+        (0..v.len()).map(|k| v[at(k)]).collect()
+    };
+    let (points, y) = (sorted(&mz), sorted(&y));
     if order.is_some() {
-        crate::order::sort_points(s, extras);
-        let mut points = (
-            std::mem::take(&mut s.mz),
-            std::mem::take(&mut s.intensity),
-            s.wide.take(),
-            extras
-                .iter_mut()
-                .map(|e| (String::new(), std::mem::take(&mut e.values)))
-                .collect(),
-        );
-        add_equal_mz(&mut points);
-        for (e, (_, v)) in extras.iter_mut().zip(points.3) {
-            e.values = v;
+        // sums the values of the points of equal m/z, already in order
+        let added = |v: &[f64]| -> Vec<f64> {
+            let mut out: Vec<f64> = Vec::new();
+            for (k, x) in v.iter().enumerate() {
+                match out.last_mut() {
+                    Some(sum) if points[k] == points[k - 1] => *sum += x,
+                    _ => out.push(*x),
+                }
+            }
+            out
+        };
+        for e in extras.iter_mut().filter(|e| e.values.len() == mz.len()) {
+            e.values = added(&sorted(&e.values));
         }
-        (s.mz, s.intensity, s.wide) = (points.0, points.1, points.2);
+        let sums = added(&y);
+        s.intensity = sums.iter().map(|v| *v as f32).collect();
+        s.wide = s.wide.take().map(|_| sums);
+        s.mz = points.clone();
+        s.mz.dedup();
     }
-    let at = |k: usize| order.as_ref().map_or(k, |o| o[k]);
-    let column = |v: &[f64]| Column::of((0..v.len()).map(|k| v[at(k)]).collect());
     Some(Frame {
-        intensity: column(&y),
-        mobility: column(&mob),
+        intensity: Column::of(y),
+        mobility: Column::of(sorted(&mob)),
         array: array_of(xml),
-        mz: (0..mz.len()).map(|k| mz[at(k)]).collect(),
+        mz: points,
     })
 }
 
