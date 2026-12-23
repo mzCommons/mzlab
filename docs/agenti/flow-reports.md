@@ -152,3 +152,11 @@ A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button
 Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
 `mzlab-cli flow report --inputs`, from `request.json` and `studies_request.json` in that folder.
+
+## Results kept between two runs
+
+The dialog keeps one worker until it closes, a run is cancelled or fails, or a minute passes. The worker holds a `ReportSession` (readiness)
+and a `PayloadSession` (results of the engines, `flow_reports/payload/cache.rs`). After one setting changes, only that report runs again.
+A result is reused only for the same inputs, settings, status and version; the cache computes the digests itself. It keeps one result per report,
+up to 512 KiB each, for requests up to 16 MiB: above that every report runs again. The CLI, MCP and the app run once and keep nothing.
+`report/2` and `run-report/2` are not touched by these reports.

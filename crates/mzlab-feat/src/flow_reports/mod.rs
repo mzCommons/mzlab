@@ -2,7 +2,7 @@
 //! Engines consume this contract separately from report/2 and run-report/2.
 mod input;
 mod payload;
-pub use payload::{with_payloads, with_progress};
+pub use payload::{with_payloads, with_progress, PayloadCache};
 #[cfg(test)]
 mod tests;
 mod validate;
