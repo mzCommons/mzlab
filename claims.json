@@ -14,6 +14,34 @@
     ],
     "seen": 1798035572
   },
+  "DAD-DELAY-TRUST": {
+    "branch": "claude/dad-delay-trust",
+    "created": 1798037208,
+    "expires": 1798044408,
+    "lease": 7200,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/dad_cmd.rs",
+      "crates/mzlab-cli/src/dad_msat.rs",
+      "crates/mzlab-cli/src/table_uv_cmd.rs",
+      "crates/mzlab-core/src/analog.rs",
+      "crates/mzlab-core/src/profspec.rs",
+      "crates/mzlab-lettori/tests/thermo_pda.rs",
+      "crates/mzlab-rawsynth/src/channel.rs",
+      "docs/agenti/dad.md",
+      "mzlab/analog.py",
+      "mzlab/app.py",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/visualizza.js",
+      "tests/test_analog.py",
+      "tools/dam_reference.py",
+      "vendor/opentfraw/src/reader/pda.rs"
+    ],
+    "seen": 1798037208
+  },
   "LIB-PARSE-COMMA": {
     "branch": "ag/lib-parse-comma",
     "checkout": "b1b0ba2f066d48eaa05b3c896fd96dc7",
