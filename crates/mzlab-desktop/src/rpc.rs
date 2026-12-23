@@ -414,8 +414,10 @@ impl State {
             "flow/progress" => return self.flow_progress(p),
             "flow/reports" => return self.flow_reports(p, body),
             "flow/report" => return self.flow_report(p),
+            "flow/library-revision" => return text(mzlab_feat::flow_reports::search::revise_packed(body)?),   // a saved run searched with a new library, the `.wasm`'s bytes
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)
             "flow/run" => return self.flow_run(p),                                      // a whole plan: it does not hold the engine
+            _ if op.starts_with("flow/batch/") => return self.flow_batch(&op[11..], p),   // the batch of the Flow page (`flow_batch.rs`)
             _ if op.starts_with("flow/live/") => return self.flow_live(&op[10..], p),   // a plan that takes changes while it runs (`flow_live.rs`)
             _ => {}
         }

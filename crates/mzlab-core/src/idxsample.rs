@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use crate::idxread::{Index, ReadAt, ScanArrays, Section};
-use crate::json::Value;
 
 /// The place in a view of a scan that is not in it.
 pub(crate) const OUT: u32 = u32::MAX;
@@ -28,11 +27,16 @@ impl<R: ReadAt> Index<R> {
         Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
     }
 
-    /// `section_of(1, pol)` without the scans of a lock mass: the section itself in a file that has none among its MS1 scans, `None` when there is nothing else.
-    /// The positions the walks and `arrays` give are those of the scans left; the ranges of `search` stay those of the table.
+    /// `own_of` for the survey scans.
     pub fn survey_of(&mut self, pol: Option<i8>) -> Option<usize> {
-        let si = self.section_of(1, pol)?;
-        if !self.scans.iter().any(|s| s.level == 1 && s.is_lock()) {
+        self.own_of(1, pol)
+    }
+
+    /// `section_of(level, pol)` without the scans of a lock mass: the section itself in a file that has none among the scans of the level, `None` when there is nothing else.
+    /// The positions the walks and `arrays` give are those of the scans left; the ranges of `search` stay those of the table.
+    pub fn own_of(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
+        let si = self.section_of(level, pol)?;
+        if !self.scans.iter().any(|s| s.level == level && s.is_lock()) {
             return Some(si);
         }
         if let Some(v) = self.surveys.iter().find(|v| v.0 == si) {
@@ -41,7 +45,7 @@ impl<R: ReadAt> Index<R> {
         // the scans of the section, by the rule that made it
         let mut left = 0;
         let view: Vec<u32> = (self.scans.iter())
-            .filter(|s| s.level == 1 && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+            .filter(|s| s.level == level && pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
             .map(|s| {
                 if s.is_lock() {
                     return OUT;
@@ -70,6 +74,29 @@ impl<R: ReadAt> Index<R> {
         };
         self.surveys.push((si, to));
         to
+    }
+
+    /// The section a trace or a mean spectrum of the level is made of: `own_of`, or the lock mass itself when the level has no other scan.
+    pub fn trace_section(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
+        self.own_of(level, pol)
+            .or_else(|| self.section_of(level, pol))
+    }
+
+    /// The scans of `trace_section`.
+    pub fn trace_scans(&self, level: u8, pol: Option<i8>) -> usize {
+        let Some(si) = self.section_of(level, pol) else {
+            return 0;
+        };
+        let all = self.sections[si].n_scans;
+        let lock = (self.scans.iter())
+            .filter(|s| s.is_lock() && s.level == level)
+            .filter(|s| pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
+            .count();
+        if lock < all {
+            all - lock
+        } else {
+            all
+        }
     }
 }
 

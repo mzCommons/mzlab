@@ -64,6 +64,7 @@ function samplesEdit(entries) { return COMMANDS.run("samples.meta", COMMANDS.GLO
         FILESICURI.readText(file).then(tx => {
           const r = COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => importTsv(tx));
           paint(box);
+          if (r.ambiguous) return msg(box, t("err.file.ambiguousTable", { list: r.ambiguous.join(", ") }), true);
           msg(box, r.changed ? t("meta.imported", { n: r.changed }) + (r.unknown.length ? " " + t("meta.unknown", { list: r.unknown.join(", ") }) : "") : t("meta.imported.none"), !r.changed);
         }, x => msg(box, I18N.t(x.key || "workflow.err.invalidFormat", x.params), true));
         return;
