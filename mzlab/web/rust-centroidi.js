@@ -30,7 +30,8 @@ export function makeConvertCentroids(h) {
       throw Object.assign(new Error(e.error_key), { json: { error: e.error_key, ...e } });
     }
     if (r.none) return null;
-    return r.file || new Blob(r.parts, { type: "application/xml" });
+    // `mzlabNote`: what the record of a run says of these centroids (`centroids::Note` of the engine)
+    return Object.assign(r.file || new Blob(r.parts, { type: "application/xml" }), { mzlabNote: r.note || "" });
   };
 }
 
@@ -43,7 +44,7 @@ export function makeFlowCentroid(h, convert) {
     if (have.have) return have.have;
     const blob = await convert(name, size, onProgress, signal);
     if (!blob) return "none";
-    const r = await h.rpc({ op: "lr_cen_adopt", name: n, params, blob: blob instanceof Blob ? blob : new Blob([blob]) });
+    const r = await h.rpc({ op: "lr_cen_adopt", name: n, params, note: blob.mzlabNote || "", blob: blob instanceof Blob ? blob : new Blob([blob]) });
     if (r.dead || r.error) throw Object.assign(new Error("err.engine.index"), { json: { error: "err.engine.index", error_key: "err.engine.index", params: {} } });
     return "made";
   };

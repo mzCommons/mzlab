@@ -242,8 +242,32 @@ struct Answer {
     choices: Vec<String>,
 }
 
+fn partial_warnings(
+    seen: usize,
+    file: &str,
+    sample: Option<u32>,
+    warnings: &mut Vec<String>,
+    note: &mut String,
+) {
+    // Keep the engine sample unchanged. A cached index can report the same loss as a fresh read.
+    for lost in crate::partial_read::since(seen) {
+        warnings.push(format!(
+            r#"{{"key":{},"params":{{"file":{},"sample":{},"declared":{},"read":{}}}}}"#,
+            jstr(&lost.cause),
+            jstr(file),
+            sample.map_or("null".into(), |id| id.to_string()),
+            lost.declared,
+            lost.read
+        ));
+        if !lost.printed {
+            *note += &format!("warning: {}\n", lost.message);
+        }
+    }
+}
+
 fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
     extract::with_tmp("raw", |tmp| {
+        let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         let members = s.routes.raw_info(a.probe, a.offset)?;
         let sha = s
@@ -302,7 +326,8 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
             ));
         }
         let prov = prov_file(&s.name, &sha, size, s.sample);
-        let note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
+        let mut note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
+        partial_warnings(seen, &s.name, s.sample, &mut warnings, &mut note);
         Ok((
             Answer {
                 entry: o.0,
