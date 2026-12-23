@@ -25,21 +25,6 @@
     ],
     "seen": 1798052687
   },
-  "FLOW-PRM-REFUSED": {
-    "branch": "claude/flow-prm",
-    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
-    "created": 1798053147,
-    "expires": 1798067547,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_facts_tests.rs",
-      "crates/mzlab-core/data/flow-presets-1.json",
-      "crates/mzlab-core/src/flow/auto_facts.rs",
-      "docs/agenti/cli-flow.md"
-    ],
-    "seen": 1798053147
-  },
   "KETCHER-OFFLINE-CHUNK": {
     "branch": "ag/ketcher-offline-quota",
     "created": 1798053382,
