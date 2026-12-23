@@ -44,7 +44,7 @@ FAMILIES = {
 
 
 # commands that exit 3 on a partial read (crates/mzlab-cli/src/partial_read.rs, PARTIAL)
-PARTIAL_READ = {"file info", "trace chrom", "trace xic", "spectrum get", "spectrum list", "lib default"}
+PARTIAL_READ = {"file info", "trace chrom", "trace xic", "spectrum get", "spectrum list", "lib default", "peak qc"}
 
 def catalogue(path: list[str]) -> dict:
     cli = [os.environ["MZLAB_CLI"]] if os.environ.get("MZLAB_CLI") else ["cargo", "run", "-q", "-p", "mzlab-cli", "--locked", "--"]

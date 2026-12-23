@@ -23,6 +23,7 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        role: String::new(),
         polarity_from: String::new(),
     }
 }

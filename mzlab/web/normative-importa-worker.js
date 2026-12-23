@@ -7,10 +7,18 @@ const hex = (/** @type {ArrayBuffer} */ b) => [...new Uint8Array(b)].map(x => x.
 
 async function load(/** @type {string} */ base) {
   if (normative) return normative;
-  const m = (await (await fetch(base + "manifest.json")).json()).normative;
-  const bytes = await (await fetch(base + m.wasm)).arrayBuffer();
-  if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== m.sha256) throw Object.assign(new Error("error.featWasmHash"), { key: "error.featWasmHash" });
-  const x = await import(base + m.js);
+  let m = (await (await fetch(base + "manifest.json")).json()).normative;
+  let bytes = await (await fetch(base + m.wasm)).arrayBuffer();
+  let refreshed = false;
+  if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== m.sha256) {
+    refreshed = true;
+    m = (await (await fetch(base + "manifest.json", { cache: "no-cache" })).json()).normative;
+    bytes = await (await fetch(base + m.wasm, { cache: "no-cache" })).arrayBuffer();
+    if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== m.sha256) throw Object.assign(new Error("error.featWasmHash"), { key: "error.featWasmHash" });
+  }
+  const js = new URL(base + m.js, location.href);
+  if (refreshed) js.searchParams.set("sha", String(m.sha256).slice(0, 12));
+  const x = await import(js.href);
   await x.default({ module_or_path: bytes });
   return (normative = x);
 }

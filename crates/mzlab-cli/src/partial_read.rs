@@ -18,6 +18,7 @@ pub(crate) const PARTIAL: &[&str] = &[
     "spectrum list",
     "lib default",
     "peak table",
+    "peak qc",
     "quant targets",
 ];
 
