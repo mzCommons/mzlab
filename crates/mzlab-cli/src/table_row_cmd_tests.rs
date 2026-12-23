@@ -24,13 +24,13 @@ fn a(args: &[&str]) -> Vec<String> {
         .collect()
 }
 
-pub(super) struct Case {
-    pub(super) dir: PathBuf,
+pub(crate) struct Case {
+    pub(crate) dir: PathBuf,
     pub(super) table: Vec<u8>,
     pub(super) samples: String,
 }
 
-pub(super) fn case(tag: &str) -> Case {
+pub(crate) fn case(tag: &str) -> Case {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_row_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("idx")).unwrap();

@@ -81,6 +81,9 @@ fn sample(o: &mut Out, d: &Value, path: &str) -> Result<()> {
     }
     o.raw("{\"name\":");
     o.str(&name);
+    if name != file {
+        o.raw(",\"source\":").str(file);
+    }
     o.raw(",\"transitions\":[");
     for (i, t) in traces.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });

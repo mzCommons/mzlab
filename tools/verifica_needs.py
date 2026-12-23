@@ -24,6 +24,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_boot_late_modules": {"sito"},
     "e2e_bruker_flex": {"sito"},
     "e2e_bruker_native": {"sito"},
+    "e2e_bruker_yep": {"sito"},
     "e2e_budget_avvio": {"sito"},
     "e2e_carico_stabile": {"sito"},
     "e2e_compressione": {"sito"},
@@ -43,6 +44,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
     "e2e_disegno_sottostruttura": {"wasm"},
     "e2e_disegno_verifica": {"wasm"},
+    "e2e_draw_drop_late": {"sito"},  # holds back the editor and a script of the built site
     "e2e_draw_input": {"wasm"},
     "e2e_draw_sidebar": {"wasm"},  # the active molecule panel loads molkit
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine grafo

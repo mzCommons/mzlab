@@ -96,7 +96,7 @@ pub(super) fn halogen() -> Step {
         errors: vec!["error.badStatInput", "error.stats.param"],
         ..Step::core(
             "table.halogen",
-            "Halogen groups and series",
+            "Halogen groups",
             "Finds the rows with the isotope pattern of chlorine or bromine and the series of rows that differ by CH2 or CF2, with the ratios, ppm errors and RT steps behind each. Every row stays; a group or a series is a candidate with its evidence, never an identification.",
         )
     }
