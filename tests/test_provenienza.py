@@ -9,8 +9,8 @@ WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 DLX = {"pannelli.js": 1, "bianco.js": 1, "pca.js": 1, "kmd.js": 1, "pfas.js": 1, "profilo-corpo.js": 1, "origine.js": 1,
        "composizione.js": 2, "libreria-corpo.js": 1, "libreria-finestra.js": 1, "libreria-tutti.js": 1, "riferimento-corpo.js": 1, "mappa-tabella.js": 1, "integrazioni-manuali.js": 1,
        "quancurve.js": 1}
-DL = {"riferimento-corpo.js": 1, "liste.js": 1, "liste-lab.js": 1, "samples-table.js": 1}                       # CSV / TSV files
-CLIP = {"banco.js": 1, "mappa-tabella.js": 1, "tdati.js": 1, "libreria-corpo.js": 1, "libreria-finestra.js": 1, "samples-table.js": 1, "profilo-corpo.js": 1}      # tables copied to the clipboard
+DL = {"riferimento-corpo.js": 1, "liste.js": 1, "liste-lab.js": 1, "samples-panel.js": 1}                       # CSV / TSV files
+CLIP = {"banco.js": 1, "mappa-tabella.js": 1, "tdati.js": 1, "libreria-corpo.js": 1, "libreria-finestra.js": 1, "samples-panel.js": 1, "profilo-corpo.js": 1}      # tables copied to the clipboard
 
 
 def call(src, i):

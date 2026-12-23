@@ -112,7 +112,7 @@ def remove_all(pg):
 
 
 def render_cost(pg):
-    return pg.evaluate("""() => { const out = {}, realS = ST.files, realE = E.files, box = document.createElement('div'),
+    return pg.evaluate("""async () => { await loadScript("m:samples-panel.js"); const out = {}, realS = ST.files, realE = E.files, box = document.createElement('div'),
       st = n => Array.from({length: n}, (_, i) => ({name: 'S' + i + '.mzML', size: 1e6, use: true, kind: 'full', time: i, hr: false, polarity: 'pos'})),
       ef = n => Array.from({length: n}, (_, i) => ({k: i, file: 'S' + i + '.mzML', label: 'S' + i, kind: 'full', time: i, lv: 1, type: 'sample'}));
       try { for (const n of [50, 300, 1000]) {
