@@ -1,6 +1,7 @@
 {
   "LIB-ZSTD-DELIVERY": {
     "branch": "claude/lib-energies-6250",
+    "checkout": "6e830d764e104b028d84855d2db70b3c",
     "created": 1798027612,
     "expires": 1798056412,
     "lease": 28800,
