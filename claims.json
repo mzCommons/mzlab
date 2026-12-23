@@ -1,1 +1,23 @@
-{}
+{
+  "APP-MAC-DOCK-QUIT": {
+    "branch": "claude/mac-dock-quit",
+    "created": 1798061030,
+    "expires": 1798089830,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/quit_guard.rs",
+      "crates/mzlab-desktop/src/quit_mac.rs",
+      "crates/mzlab-desktop/src/smoke_quit.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/tests/e2e_quit.py",
+      "docs/agenti/quit-results.md",
+      "mzlab/web/nb-non-salvato.js",
+      "tests/nb_lost_node.mjs",
+      "tests/test_nb_lost.py"
+    ],
+    "seen": 1798061030
+  }
+}
