@@ -2,6 +2,7 @@
 //! hands the arrays to `fill::Fill`, which reads them from the signal files one spectrum at a time, so the mzML reader of `open` does the rest and the file is never expanded.
 //! The draft is pinned in `DRAFT`: another version is opened with what can be read and the problem is written in the file content (`mzPeak note`).
 //! Written from the specification (hupo-psi.github.io/mzPeak-specification); the Parquet side is the crate `mzlab-parquet`.
+mod child;
 mod chroms;
 mod container;
 mod fill;
