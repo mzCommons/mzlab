@@ -94,6 +94,23 @@
     ],
     "seen": 1798044385
   },
+  "SCAN-NO-TIME-PICK": {
+    "branch": "claude/scan-no-time-pick",
+    "created": 1798045112,
+    "expires": 1798055912,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/banco-scans.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/scroll.js",
+      "mzlab/web/spettro.js",
+      "tests_e2e/e2e_no_scan_times.py"
+    ],
+    "seen": 1798045112
+  },
   "WASM-CAPS-ROUND": {
     "branch": "claude/wasm-caps-round-1798022900",
     "checkout": "a2cb81c81624414e81ab00d7728ed63f",
