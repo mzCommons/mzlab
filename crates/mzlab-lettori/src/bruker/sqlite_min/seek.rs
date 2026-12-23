@@ -2,28 +2,36 @@
 //! is listed once and then read one frame at a time.
 
 use super::*;
+use mzlab_core::readers::damages_one;
+
+/// Numbers of the first and of the last row.
+pub type Range = (i64, i64);
 
 impl Sqlite {
     /// Gives `f` the number and the first `columns` columns of every row of the tree at `root`, from the part of the record that lies in its page.
-    pub fn heads<F>(&mut self, root: u32, columns: usize, mut f: F) -> Result<()>
+    /// A damaged page is left out with what hangs from it: returned are the ranges some of whose rows are not read.
+    pub fn heads<F>(&mut self, root: u32, columns: usize, mut f: F) -> Result<Vec<Range>>
     where
         F: FnMut(i64, &[Val]) -> Result<()>,
     {
-        self.leaves(root, (i64::MIN, i64::MAX), |s, p, at| {
+        let mut gaps = Vec::new();
+        let all = (i64::MIN, i64::MAX);
+        self.leaves(root, all, Some(&mut gaps), |s, p, at| {
             let (tot, rowid, start) = head(p, at)?;
             let local = p.get(start..start + s.local(tot, false));
             let local = local.ok_or_else(|| broken("cell payload"))?;
             f(rowid, &first(local, columns)?)
-        })
+        })?;
+        Ok(gaps)
     }
 
     /// Gives `f` the rows of the tree at `root` whose number is in `range`, ends included, in order.
-    pub fn rows_in<F>(&mut self, root: u32, range: (i64, i64), mut f: F) -> Result<()>
+    pub fn rows_in<F>(&mut self, root: u32, range: Range, mut f: F) -> Result<()>
     where
         F: FnMut(i64, &[Val]) -> Result<()>,
     {
         let (mut q, mut row) = (Vec::new(), Vec::new());
-        self.leaves(root, range, |s, p, at| {
+        self.leaves(root, range, None, |s, p, at| {
             let (_, rowid, _) = head(p, at)?;
             if (range.0..=range.1).contains(&rowid) {
                 s.cell(p, at, false, None, &mut q, &mut row)?;
@@ -33,55 +41,88 @@ impl Sqlite {
         })
     }
 
-    /// Gives `f` every cell of the leaves that may hold a row of `range`: the page and where the cell starts.
-    fn leaves<F>(&mut self, root: u32, range: (i64, i64), mut f: F) -> Result<()>
+    /// Gives `f` every cell of the leaves that may hold a row of `range`: the page and where the cell starts. With `gaps` a damaged page adds its rows
+    /// there, without it is an error.
+    fn leaves<F>(
+        &mut self,
+        root: u32,
+        range: Range,
+        mut gaps: Option<&mut Vec<Range>>,
+        mut f: F,
+    ) -> Result<()>
     where
         F: FnMut(&mut Sqlite, &[u8], usize) -> Result<()>,
     {
-        let (mut stack, mut seen, mut p) = (vec![(root, 0)], HashSet::new(), Vec::new());
-        while let Some((n, depth)) = stack.pop() {
+        let (mut stack, mut seen, mut p) = (
+            vec![(root, 0, (i64::MIN, i64::MAX))],
+            HashSet::new(),
+            Vec::new(),
+        );
+        while let Some((n, depth, own)) = stack.pop() {
             self.limits.profondita_ok(depth)?;
-            if !seen.insert(n) {
-                return Err(broken("page cycle"));
-            }
-            self.page_in(n, &mut p)?;
-            let (base, kind, cells, cap) = self.page_header(&p, n)?;
-            let page = self.page;
-            let cell = |p: &[u8], i: usize| {
-                let at = u16_be(p, cap + 2 * i).filter(|&c| c < page);
-                at.ok_or_else(|| broken("cell offset"))
+            let read = match seen.insert(n) {
+                true => self.leaf(n, &mut p, own, &mut f),
+                false => Err(broken("page cycle")),
             };
-            match kind {
-                LEAF_TAB => {
-                    for i in 0..cells {
-                        let at = cell(&p, i)?;
-                        f(self, &p, at)?;
-                    }
+            match (read, &mut gaps) {
+                (Ok(below), _) => {
+                    let of = |r: &Range| r.1 >= range.0 && r.0 <= range.1;
+                    let below = below.into_iter().rev().filter(|b| of(&b.1));
+                    stack.extend(below.map(|(n, r)| (n, depth + 1, r)));
                 }
-                INT_TAB => {
-                    // the rows below a child go up to its key; those after the last key are below the right-most one
-                    let mut below = Vec::new();
-                    let mut before = i64::MIN;
-                    for i in 0..cells {
-                        let at = cell(&p, i)?;
-                        let child = u32_be(&p, at).ok_or_else(|| broken("cell"))?;
-                        let key = p.get(at + 4..).and_then(varint);
-                        let key = key.ok_or_else(|| broken("cell"))?.0 as i64;
-                        if key >= range.0 && before < range.1 {
-                            below.push((child, depth + 1));
-                        }
-                        before = key;
-                    }
-                    if before < range.1 {
-                        let right = u32_be(&p, base + 8).ok_or_else(|| broken("page"))?;
-                        below.push((right, depth + 1));
-                    }
-                    stack.extend(below.into_iter().rev());
-                }
-                _ => return Err(broken("page type")),
+                (Err(e), Some(g)) if damages_one(&e) => g.push(own),
+                (Err(e), _) => return Err(e),
             }
         }
         Ok(())
+    }
+
+    /// Page `n`, whose rows are in `own`: a leaf gives its cells to `f`, an interior page returns its children with their rows.
+    fn leaf<F>(
+        &mut self,
+        n: u32,
+        p: &mut Vec<u8>,
+        own: Range,
+        f: &mut F,
+    ) -> Result<Vec<(u32, Range)>>
+    where
+        F: FnMut(&mut Sqlite, &[u8], usize) -> Result<()>,
+    {
+        self.page_in(n, p)?;
+        let (base, kind, cells, cap) = self.page_header(p, n)?;
+        let page = self.page;
+        let cell = |p: &[u8], i: usize| {
+            let at = u16_be(p, cap + 2 * i).filter(|&c| c < page);
+            at.ok_or_else(|| broken("cell offset"))
+        };
+        let mut below = Vec::new();
+        match kind {
+            LEAF_TAB => {
+                for i in 0..cells {
+                    let at = cell(p, i)?;
+                    f(self, p, at)?;
+                }
+            }
+            INT_TAB => {
+                // the rows below a child go up to its key; those after the last key are below the right-most one
+                let mut from = own.0;
+                for i in 0..cells {
+                    let at = cell(p, i)?;
+                    let child = u32_be(p, at).ok_or_else(|| broken("cell"))?;
+                    let key = p.get(at + 4..).and_then(varint);
+                    let key = key.ok_or_else(|| broken("cell"))?.0 as i64;
+                    if key < from || key > own.1 {
+                        return Err(broken("the rows are not in order"));
+                    }
+                    below.push((child, (from, key)));
+                    from = key.saturating_add(1);
+                }
+                let right = u32_be(p, base + 8).ok_or_else(|| broken("page"))?;
+                below.push((right, (from, own.1)));
+            }
+            _ => return Err(broken("page type")),
+        }
+        Ok(below)
     }
 }
 

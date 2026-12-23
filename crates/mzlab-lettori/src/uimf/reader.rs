@@ -11,7 +11,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{self, Header, SpectrumExtra};
 use mzlab_core::readers::{
     damages_one, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader,
-    ReaderEntry, Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO,
+    ReaderEntry, Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO, SPECTRUM_DAMAGED,
 };
 
 const UNITS: &str = "number of detector counts";
@@ -45,14 +45,15 @@ struct UimfReader {
     dim: u64,
     sha1: Option<Option<String>>,
     db: Sqlite,
-    scans: (u32, usize, usize),
+    scans: (u32, [usize; 3]),
     limits: Limits,
     header: UimfHeader,
     frames: Vec<Frame>,
     index: Vec<ScanEntry>,
     samples: Vec<Sample>,
-    /// Frames without a calibration.
+    /// Frames without a calibration, and frames on a damaged page.
     lost: usize,
+    damaged: usize,
     /// The points of the frame read last: its spectrum and its drift times are asked one after the other.
     last: Option<(usize, Vec<Point>)>,
     /// The base peak of the frames read so far.
@@ -89,6 +90,8 @@ impl UimfReader {
         if t.frames.is_empty() {
             return Err(broken(if t.lost > 0 {
                 "no frame has an m/z calibration"
+            } else if t.damaged > 0 {
+                "no frame is whole"
             } else {
                 "no scan"
             }));
@@ -114,6 +117,7 @@ impl UimfReader {
             limits: *limits,
             frames: t.frames,
             lost: t.lost,
+            damaged: t.damaged,
             last: None,
         })
     }
@@ -135,14 +139,25 @@ impl UimfReader {
         if self.last.as_ref().is_none_or(|l| l.0 != k) {
             self.last = None;
             let (rows, law) = (self.frame(k)?.rows.clone(), self.frame(k)?.law);
-            let (root, scan, values) = self.scans;
+            let (root, [scan, sum, values]) = self.scans;
             let (limits, mut out) = (self.limits, Vec::new());
             for r in rows {
                 let read = self.db.rows_in(root, r, |_, v| {
                     let n = v.get(scan).and_then(Val::i64);
                     let n = n.and_then(|n| u32::try_from(n).ok());
                     match (n, v.get(values)) {
-                        (Some(n), Some(Val::Blob(b))) => points::decode(b, n, &limits, &mut out),
+                        (Some(n), Some(Val::Blob(b))) => {
+                            let from = out.len();
+                            points::decode(b, n, &limits, &mut out)?;
+                            // the row repeats the sum of its counts: other counts are of a damaged page
+                            let got: f64 = out[from..].iter().map(|p: &Point| f64::from(p.2)).sum();
+                            match v.get(sum).and_then(Val::f64) {
+                                Some(t) if (t - got).abs() > 0.5 + 1e-6 * t.abs() => {
+                                    Err(broken(format!("a scan of {got} counts, its row says {t}")))
+                                }
+                                _ => Ok(()),
+                            }
+                        }
                         // a scan with no ions
                         (Some(_), Some(Val::Null)) => Ok(()),
                         _ => Err(broken("a scan without its intensities")),
@@ -220,13 +235,17 @@ impl Reader for UimfReader {
     }
 
     fn missing(&mut self, _c: usize) -> usize {
-        self.lost
+        self.lost + self.damaged
     }
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.frames.len();
-        Ok(Losses::of(n + self.lost, n, BRUKER_NO_CALIBRATION))
+        let cause = match self.damaged {
+            0 => BRUKER_NO_CALIBRATION,
+            _ => SPECTRUM_DAMAGED,
+        };
+        Ok(Losses::of(n + self.lost + self.damaged, n, cause))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {

@@ -2,7 +2,7 @@
 //! parameter in `Global_Params` and `Frame_Params`, named by `Frame_Param_Keys`. A file may hold both: the newer one is complete and wins.
 
 use super::{broken, own};
-use crate::bruker::sqlite_min::{Sqlite, Val};
+use crate::bruker::sqlite_min::{Range, Sqlite, Val};
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
 use std::collections::BTreeMap;
@@ -73,10 +73,12 @@ pub struct Frame {
 pub struct Tables {
     pub run: Values,
     pub frames: Vec<Frame>,
-    /// Root of the table of the scans, with the columns of the scan number and of the intensities.
-    pub scans: (u32, usize, usize),
+    /// Root of the table of the scans, with the columns of the scan number, of the sum and of the intensities.
+    pub scans: (u32, [usize; 3]),
     /// Frames with scans that have no m/z: without parameters or with a calibration that gives none.
     pub lost: usize,
+    /// Frames some of whose scans or parameters are on a damaged page.
+    pub damaged: usize,
 }
 
 /// The rows of `name` as names and values; none when there is no such table.
@@ -102,6 +104,14 @@ fn at<'a>(columns: &[String], v: &'a [Val], name: &str) -> Option<&'a Val> {
     v.get(i)
 }
 
+/// Refuses the file when a page of the table read last, which every frame needs, is damaged.
+fn whole(db: &mut Sqlite, name: &str) -> Result<()> {
+    match db.take_skips() {
+        (0, 0) => Ok(()),
+        _ => Err(broken(format!("{name} is damaged"))),
+    }
+}
+
 fn run(db: &mut Sqlite) -> Result<Values> {
     let mut out = Values::new();
     rows(db, "Global_Params", |c, v| {
@@ -115,16 +125,18 @@ fn run(db: &mut Sqlite) -> Result<Values> {
             }
         })?;
     }
+    whole(db, "the table of the run parameters")?;
     Ok(out)
 }
 
-/// The parameters of each frame by its number.
-fn frames(db: &mut Sqlite) -> Result<BTreeMap<i64, Values>> {
+/// The parameters of each frame by its number, and whether some are lost: a frame without all of its own is then left out.
+fn frames(db: &mut Sqlite) -> Result<(BTreeMap<i64, Values>, bool)> {
     let mut names = BTreeMap::new();
     rows(db, "Frame_Param_Keys", |c, v| {
         let id = at(c, v, "ParamID").and_then(Val::i64);
         names.extend(id.zip(at(c, v, "ParamName").and_then(Val::as_text)));
     })?;
+    whole(db, "Frame_Param_Keys")?;
     let mut out: BTreeMap<i64, Values> = BTreeMap::new();
     rows(db, "Frame_Params", |c, v| {
         let int = |n: &str| at(c, v, n).and_then(Val::i64);
@@ -134,6 +146,11 @@ fn frames(db: &mut Sqlite) -> Result<BTreeMap<i64, Values>> {
             out.entry(f).or_default().push(p);
         }
     })?;
+    let mut lost = db.take_skips() != (0, 0);
+    if lost {
+        let most = out.values().map(Vec::len).max().unwrap_or(0);
+        out.retain(|_, v| v.len() == most);
+    }
     if out.is_empty() {
         rows(db, "Frame_Parameters", |c, v| {
             if let Some(f) = at(c, v, "FrameNum").and_then(Val::i64) {
@@ -141,7 +158,8 @@ fn frames(db: &mut Sqlite) -> Result<BTreeMap<i64, Values>> {
             }
         })?;
     }
-    Ok(out)
+    lost |= db.take_skips() != (0, 0);
+    Ok((out, lost))
 }
 
 /// The rows of a frame, its first scan and the sum of its counts.
@@ -152,14 +170,28 @@ struct Scans {
     tic: f64,
 }
 
+impl Scans {
+    /// Whether rows that are not read (`gaps`) may be of this frame: they lie among its own or beside them.
+    fn cut(&self, gaps: &[Range]) -> bool {
+        let (Some(a), Some(b)) = (self.rows.first(), self.rows.last()) else {
+            return false;
+        };
+        let (from, to) = (a.0.saturating_sub(1), b.1.saturating_add(1));
+        gaps.iter().any(|g| g.1 >= from && g.0 <= to)
+    }
+}
+
 impl Tables {
     pub fn read(db: &mut Sqlite, limits: &Limits) -> Result<Tables> {
+        // a damaged page takes the frames it holds, not the run
+        db.tolerant = true;
         let run = run(db)?;
         // "ADC is int, TDC is short, FOLDED is float": no file of the last two has been seen
         if let Some(t) = word(&run, &["TOFIntensityType"]).filter(|t| !t.starts_with("ADC")) {
             return Err(broken(format!("intensities of type {t} are not read")));
         }
-        let mut parameters = frames(db)?;
+        let (mut parameters, some_lost) = frames(db)?;
+        let all = parameters.len();
         let t = db.table("Frame_Scans").cloned();
         let t = t.ok_or_else(|| broken("no table of scans"))?;
         let column = |n: &str| t.col(n).ok_or_else(|| broken(format!("no column {n}")));
@@ -171,33 +203,46 @@ impl Tables {
         // the intensities stay unread: they come after the numbers, most of them on pages of their own
         let mut found: BTreeMap<i64, Scans> = BTreeMap::new();
         let mut n = 0u64;
-        db.heads(t.radice, last + 1, |row, v| {
-            n += 1;
-            limits.ok_entries(n)?;
-            let int = |i: usize| v.get(i).and_then(Val::i64);
-            let (f, s) = int(frame)
-                .zip(int(scan))
-                .ok_or_else(|| broken("a scan without its number"))?;
-            let e = found.entry(f).or_default();
-            match e.rows.last_mut() {
-                Some(r) if r.1.checked_add(1) == Some(row) => r.1 = row,
-                _ => e.rows.push((row, row)),
-            }
-            e.first = Some(e.first.map_or(s, |x| x.min(s)));
-            e.tic += v.get(sum).and_then(Val::f64).unwrap_or(0.0);
-            Ok(())
-        })
-        .map_err(own)?;
+        let gaps = db
+            .heads(t.radice, last + 1, |row, v| {
+                n += 1;
+                limits.ok_entries(n)?;
+                let int = |i: usize| v.get(i).and_then(Val::i64);
+                let (f, s) = int(frame)
+                    .zip(int(scan))
+                    .ok_or_else(|| broken("a scan without its number"))?;
+                let e = found.entry(f).or_default();
+                match e.rows.last_mut() {
+                    Some(r) if r.1.checked_add(1) == Some(row) => r.1 = row,
+                    _ => e.rows.push((row, row)),
+                }
+                e.first = Some(e.first.map_or(s, |x| x.min(s)));
+                e.tic += v.get(sum).and_then(Val::f64).unwrap_or(0.0);
+                Ok(())
+            })
+            .map_err(own)?;
+        let of = found.len();
+        found.retain(|_, s| !s.cut(&gaps));
+        let mut damaged = of - found.len();
+        // the frames that have their parameters and no scan left
+        if !gaps.is_empty() {
+            damaged = all.saturating_sub(found.len()).max(damaged);
+        }
         let of = found.len();
         let frames: Vec<Frame> = found
             .into_iter()
             .filter_map(|(k, s)| one(k, parameters.remove(&k)?, s, &run))
             .collect();
+        let mut lost = of - frames.len();
+        if some_lost {
+            damaged += std::mem::take(&mut lost);
+        }
         Ok(Tables {
-            lost: of - frames.len(),
+            lost,
+            damaged,
             run,
             frames,
-            scans: (t.radice, scan, points),
+            scans: (t.radice, [scan, sum, points]),
         })
     }
 }

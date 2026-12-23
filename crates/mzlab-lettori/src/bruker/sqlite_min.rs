@@ -19,6 +19,8 @@ mod cols;
 use cols::{record_in, value};
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 mod seek;
+#[cfg(any(feature = "uimf", feature = "tutte"))]
+pub use seek::Range;
 mod walk;
 
 const MAGIC: &[u8; 16] = b"SQLite format 3\0";
@@ -269,6 +271,10 @@ impl Sqlite {
         };
         let start = c + a + b;
         let u = self.useful;
+        // every overflow page holds u - 4 bytes and comes once: a payload larger than the pages of the file, or a chain that meets a page again, is not read
+        if tot > self.pagine.saturating_mul(u as u64) {
+            return Err(broken("overflow payload"));
+        }
         self.limits.fits(tot)?;
         let local = self.local(tot, index);
         let local_p = p
@@ -278,10 +284,6 @@ impl Sqlite {
             // no overflow: the record is read where it lies in the page
             record_in(local_p, &self.limits, want, out)?;
             return Ok(rowid as i64);
-        }
-        // every overflow page holds u - 4 bytes and comes once: a payload larger than the pages of the file, or a chain that meets a page again, is not read
-        if tot > self.pagine.saturating_mul(u as u64 - 4) {
-            return Err(broken("overflow payload"));
         }
         let mut data = local_p.to_vec();
         let mut next = u32_be(p, start + local).ok_or_else(|| broken("overflow"))?;

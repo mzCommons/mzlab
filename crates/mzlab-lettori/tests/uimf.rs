@@ -187,3 +187,52 @@ fn what_is_not_a_run_is_refused_with_its_reason() {
     let e = mzlab_lettori::open(fileset(b"not a database".to_vec()), &Limits::sito());
     assert_eq!(e.err().unwrap().key, "err.file.notThisFormat");
 }
+
+/// Every page of a run in turn is zeroed or filled with rubbish, and the file is cut at every page: a frame is read as in the whole file or counted.
+#[test]
+fn a_damaged_page_never_changes_a_frame_in_silence() {
+    let mut run = run();
+    for f in 1..=4 {
+        let more = (100..180).map(|n| Scan {
+            frame: f,
+            scan: n,
+            points: vec![(bin(12) + n as u32, 3 + f as i32)],
+        });
+        run.scans.extend(more);
+    }
+    run.scans.sort_by_key(|s| (s.frame, s.scan));
+    let whole = file(&run);
+    let mut l = mzlab_lettori::open(fileset(whole.clone()), &Limits::sito()).unwrap();
+    let ids: Vec<String> = l.index(0).unwrap().iter().map(|e| e.id.clone()).collect();
+    let first: Vec<_> = (0..4).map(|k| l.scan(0, k).unwrap()).collect();
+    assert_eq!(l.losses(0).unwrap().lost(), 0);
+
+    let page = common_sqlite::PAG;
+    let mut some = [0; 2];
+    for (at, how) in (1..whole.len() / page).flat_map(|p| [(p, 0), (p, 0xab), (p, 1)]) {
+        let mut b = whole.clone();
+        match how {
+            1 => b.truncate(at * page),
+            v => b[at * page..(at + 1) * page].fill(v),
+        }
+        let b = fileset(b);
+        let Ok(mut l) = mzlab_lettori::open(b, &Limits::sito()) else {
+            some[0] += 1;
+            continue;
+        };
+        let ix = l.index(0).unwrap().to_vec();
+        let mut same = 0;
+        for (k, e) in ix.iter().enumerate() {
+            let Ok(s) = l.scan(0, k) else { continue };
+            let w = &first[ids.iter().position(|i| *i == e.id).unwrap()];
+            assert_eq!((&s.mz, &s.intensity), (&w.mz, &w.intensity), "page {at}");
+            assert_eq!((s.level, s.rt), (w.level, w.rt), "page {at}");
+            same += 1;
+        }
+        let lost = l.losses(0).unwrap().lost();
+        assert!(same == 4 || lost > 0, "page {at} {how}: {same} read");
+        some[1] += usize::from((1..4).contains(&same));
+    }
+    // most pages take some of the frames with them, not the run
+    assert!(some[0] > 0 && some[1] > 9, "{some:?}");
+}
