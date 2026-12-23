@@ -13,6 +13,7 @@
   },
   "FLOW-LIBRARY-UNUSED-NOTE": {
     "branch": "claude/flow-library-note",
+    "checkout": "d4101e1989c94d988dad832dd4c6fd17",
     "created": 1797992720,
     "expires": 1797996320,
     "lease": 3600,
