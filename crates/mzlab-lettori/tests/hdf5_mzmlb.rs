@@ -1,4 +1,4 @@
-//! The module `hdf5` reads mzMLb (docs/agenti/readers-hdf5.md). The files in `tests/data/hdf5` come from h5py (`tests/hdf5_fixtures.py`, values by formula): chunked with
+//! The module `aperti` reads mzMLb (docs/agenti/readers-hdf5.md). The files in `tests/data/hdf5` come from h5py (`tests/hdf5_fixtures.py`, values by formula): chunked with
 //! deflate + shuffle + Fletcher-32 (and zstd chunks, filter 32015), contiguous, big-endian and with hundreds of chunks (a B-tree of two levels). The official PSI sample runs when `MZLAB_DATI` is set.
 #![cfg(feature = "hdf5")]
 

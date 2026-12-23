@@ -69,3 +69,26 @@ fn a_chunk_that_fails_its_checksum_is_an_error() {
     }
     assert!(verified(vec![0; 3]).is_err());
 }
+
+/// The records of a damaged mz5 name rows that are not there; the reader used to count to the end they name, up to billions of rows.
+#[test]
+fn a_range_of_a_table_stops_at_its_end() {
+    use super::mz5::part;
+    use super::value::Val;
+    let rows: Vec<Val> = (0..4).map(Val::U).collect();
+    let read = |a: u64, b: u64| -> Vec<u64> {
+        let p = Val::R(vec![("a".into(), Val::U(a)), ("b".into(), Val::U(b))]);
+        part(&rows, &p, "a", "b").iter().map(Val::u).collect()
+    };
+    assert_eq!(read(1, 3), [1, 2]);
+    assert_eq!(read(2, u64::MAX), [2, 3]);
+    assert!(read(3, 1).is_empty() && read(9, u64::MAX).is_empty());
+}
+
+#[test]
+fn a_datatype_of_size_zero_is_refused() {
+    use super::value::parse_type;
+    let int = |size: u8| [0x10, 8, 0, 0, size, 0, 0, 0, 0, 0, 8, 0];
+    assert!(parse_type(&int(1), 8, 0).is_ok());
+    assert!(parse_type(&int(0), 8, 0).is_err());
+}

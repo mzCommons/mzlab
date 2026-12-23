@@ -93,6 +93,10 @@ pub(crate) fn parse_type(m: &[u8], osz: usize, depth: usize) -> Result<(Ty, usiz
     let (class, version) = (first & 0x0F, first >> 4);
     let bits = c.take(3)?.to_vec();
     let size = c.u32()? as usize;
+    // no HDF5 type is empty: the rows of a table and the sign bit of an integer are found from the size
+    if size == 0 {
+        return Err(bad("datatype of size 0"));
+    }
     let ty = match class {
         0 => {
             c.skip(4)?;
