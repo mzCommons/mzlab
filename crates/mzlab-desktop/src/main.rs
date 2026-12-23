@@ -20,6 +20,8 @@ mod menu;
 mod open;
 mod pick;
 mod quit_guard;
+#[cfg(target_os = "macos")]
+mod quit_mac;
 mod recent_cmd;
 mod selfupdate_app;
 mod selfupdate_here;
@@ -28,6 +30,7 @@ mod selfupdate_quit;
 mod selfupdate_try;
 mod selfupdate_wait;
 mod smoke;
+mod smoke_quit;
 mod startup;
 mod update_watch;
 mod zoom_app;
@@ -443,7 +446,7 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {

@@ -322,7 +322,7 @@ jobs:
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y webkit2gtk-driver xvfb openbox
+          sudo apt-get install -y webkit2gtk-driver xvfb openbox wmctrl
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
@@ -340,6 +340,8 @@ jobs:
           # macOS: the app ended by itself at some starts only (an exception of the system while the page reloads), so one good start proves little
           [ "$RUNNER_OS" = macOS ] && starts=6 || starts=1
           for i in $(seq "$starts"); do python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app" || exit 1; done
+          # a quit with unsaved work asks first, also when the system asks for it (the Dock)
+          python crates/mzlab-desktop/tests/e2e_quit.py --app "$app"
       # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
       - name: App as command line (mzlab cli, every system)
         shell: bash
