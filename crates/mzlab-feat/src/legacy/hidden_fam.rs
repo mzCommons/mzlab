@@ -34,7 +34,7 @@ struct Trace {
 
 fn measure<R: ReadAt>(ix: &mut Index<R>, mz: f64, rt: f64) -> Res<Trace> {
     let e = |e: mzlab_core::error::Error| e.to_string();
-    let Some(si) = ix.section_of(1, None) else {
+    let Some(si) = ix.survey_of(None) else {
         return Ok(Trace {
             area: 0.0,
             height: 0.0,

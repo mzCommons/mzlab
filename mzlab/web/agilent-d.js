@@ -15,17 +15,17 @@ const BrukerD = {
   legacyKey: (/** @type {any} */ r) => r.files.yep ? "err.file.brukerYep" : "err.file.brukerFtms",
   /** the members the module takes: `analysis.baf` with its recalibration, or the timsTOF files (a BAF beside them is not the run) */
   taken: (/** @type {any} */ r) => Object.keys(BrukerD.BRUKER).filter(k => r.files[k] && !BrukerD.LEGACY.includes(k) && (k === "baf" || k === "ami") === !(r.files.tdf || r.files.tsf)),
-  family: (/** @type {any} */ r) => r.files.tdf || r.files.tsf ? "bruker" : "brukerbaf",
+  family: (/** @type {any} */ r) => r.flex ? "brukerflex" : r.files.tdf || r.files.tsf ? "bruker" : "brukerbaf",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
   /** a Bruker run: an error with a key, or a sample the module writes as mzML (shell.js moduloToMzml) */
   async toModulo(/** @type {any} */ r, /** @type {any} */ out, /** @type {any} */ T, /** @type {string} */ nm, /** @type {any} */ rb) {
-    const M = window.LETTORI_MOD, mem = BrukerD.taken(r).map(n => ({ name: r.name + "/" + BrukerD.BRUKER[n], blob: r.files[n] }));
+    const M = window.LETTORI_MOD, mem = r.flex || BrukerD.taken(r).map(n => ({ name: r.name + "/" + BrukerD.BRUKER[n], blob: r.files[n] }));
     if (r.missing.length) out.errs.push([T("err.file.brukerNoBin", { name: r.name, file: r.missing[0] }), r.name]);
     else if (!mem.length) out.errs.push([T(BrukerD.legacyKey(r)), r.name]);
     else if (!M) out.errs.push([T("err.file.notAccepted", { name: r.name }), r.name]);
     else if (rb && !rb.disabled && rb.nativeSamples) {
-      // read as it is: the members are copied into OPFS and the engine reads them through the module `bruker` or `brukerbaf` (lettore-esterno.js), no mzML in between
+      // read as it is: the members are copied into OPFS and the engine reads them through the module of the family (lettore-esterno.js), no mzML in between
       try {
         if (await NATIVO.cachedOne(rb, mem, ST.files || [])) return;      // the same folder again (same members, its copy and index stored): its sample stays the one of the list
         const s = (await rb.nativeSamples(mem)).samples;
@@ -34,6 +34,35 @@ const BrukerD = {
     }
     else if (NATIVO.cachedModulo(mem, ST.files || [])) return;      // the same folder again: its sample stays the one of the list
     else out.files.push(M.stand(nm, mem, 0, BrukerD.family(r)));
+  },
+};
+
+// A Bruker flex (MALDI) sample is a folder with any name: below it one folder for each spot (`0_B1`), run and spectrum, with `fid` and `acqus` (docs/agenti/bruker-flex.md).
+// The same rule as `flexname.rs` of the engine and `folder.rs` of the readers.
+const BrukerFlex = {
+  SPOT: /^\d+_[A-Z][A-Z\d]*\d$/,
+  /** the sample folder of the spectrum folder `dir` («plate/mix/0_B1/1/1SRef/»): above the spot, the spot itself when nothing is above it, `dir` when there is no spot */
+  root(/** @type {string} */ dir) {
+    const p = dir.split("/").filter(Boolean), i = p.findIndex((s, k) => BrukerFlex.SPOT.test(s) && /^\d+$/.test(p[k + 1] || ""));
+    return (i < 0 ? p : p.slice(0, Math.max(i, 1))).join("/") + "/";
+  },
+  /** the samples among the files (every spectrum with its parameters, as the members of the dataset), and the files outside them; the maker's results inside a sample are left */
+  group(/** @type {File[]} */ files, /** @type {(f: File) => string} */ dirOf) {
+    const acqu = new Set(files.filter(f => /^acqus?$/i.test(f.name)).map(dirOf)), roots = new Map();
+    for (const f of files) if (/^fid$/i.test(f.name) && acqu.has(dirOf(f))) { const r = BrukerFlex.root(dirOf(f)); if (!roots.has(r)) roots.set(r, []); }
+    if (!roots.size) return { runs: [], rest: files };
+    const rest = [];
+    for (const f of files) {
+      const d = dirOf(f), parts = d.split("/");
+      const root = parts.map((_, i) => parts.slice(0, i + 1).join("/") + "/").find(r => roots.has(r));
+      if (!root) rest.push(f);
+      else if (/^(fid|acqus?)$/i.test(f.name)) roots.get(root).push(f);
+    }
+    const runs = [...roots].map(([root, fs]) => {
+      const name = root.split("/").filter(Boolean).pop() || "";
+      return { name, root, files: {}, found: [], bruker: true, missing: [], flex: fs.map((/** @type {File} */ f) => ({ name: name + "/" + (dirOf(f) + f.name).slice(root.length), blob: f })) };
+    });
+    return { runs, rest };
   },
 };
 
@@ -67,7 +96,8 @@ const AgilentD = (() => {
       const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
     const list = [...runs.values()].map(r => ({ name: r.name, root: r.root, files: r.files, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || r.files.msd ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }));
-    return { runs: list, rest };
+    const flex = BrukerFlex.group(rest, dirOf);
+    return { runs: [...list, ...flex.runs], rest: flex.rest };
   }
 
   // method folders *.m outside any .D run (the acquisition method of a GC/MS, e.g. «Geosmin and MIB method for scan.m»): their files are not data and not «ignored»; they are held
@@ -121,6 +151,6 @@ const AgilentD = (() => {
     return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, BrukerD, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
+  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

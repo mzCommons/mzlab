@@ -21,6 +21,8 @@ pub struct Losses {
     pub rewidth: usize,
     /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`).
     pub headers: usize,
+    /// Detectors of a Thermo `.raw` (UV, diode array, pressure) the file declares and does not give (`warn.raw.detectorLost`): the scans are read.
+    pub detectors: usize,
 }
 
 impl Losses {
@@ -34,6 +36,7 @@ impl Losses {
             traces: 0,
             rewidth: 0,
             headers: 0,
+            detectors: 0,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -47,6 +50,7 @@ impl Losses {
             traces: 0,
             rewidth: 0,
             headers: 0,
+            detectors: 0,
         }
     }
     /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
@@ -101,6 +105,26 @@ impl Losses {
             },
             headers: self.read,
             ..self
+        }
+    }
+    /// The same read without `n` detectors the file declares: the scans are whole, so the cause is `DETECTOR_LOST` only when nothing else is missing.
+    pub fn with_detectors(self, n: usize) -> Losses {
+        Losses {
+            detectors: n,
+            cause: if n > 0 && self.cause.is_empty() {
+                DETECTOR_LOST
+            } else {
+                self.cause
+            },
+            ..self
+        }
+    }
+    /// The number the page shows with the cause: the items missing, or the detectors when only they are.
+    pub fn shown(&self) -> usize {
+        if self.cause == DETECTOR_LOST {
+            self.detectors
+        } else {
+            self.lost()
         }
     }
     /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
@@ -173,7 +197,7 @@ impl Losses {
         }
     }
     pub fn partial(&self) -> bool {
-        self.read < self.declared || self.traces > 0 || self.headers > 0
+        self.read < self.declared || self.traces > 0 || self.headers > 0 || self.detectors > 0
     }
     pub fn lost(&self) -> usize {
         self.declared - self.read
@@ -212,10 +236,15 @@ impl Losses {
         } else {
             String::new()
         };
+        let detectors = if self.detectors > 0 {
+            format!(", detectors not read: {}", self.detectors)
+        } else {
+            String::new()
+        };
         let width = self.width_notice(file);
         let partial = self.partial().then(|| {
             format!(
-                "{}: {}: {} of {} {} read{end}{traces}{heads}",
+                "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}",
                 self.cause,
                 file.display(),
                 self.read,
@@ -243,6 +272,9 @@ impl Losses {
         }
         if self.headers > 0 {
             v.push(("headers".into(), Value::Num(self.headers as f64)));
+        }
+        if self.detectors > 0 {
+            v.push(("detectors".into(), Value::Num(self.detectors as f64)));
         }
         Value::Obj(v)
     }
@@ -280,6 +312,9 @@ pub const HEADER_DAMAGED: &str = "warn.raw.headerDamaged";
 
 /// Cause of a Thermo `.raw` read whole though its run header is damaged: the scan numbers and the run range come from the scan index.
 pub const HEADER_REBUILT: &str = "warn.raw.headerRebuilt";
+
+/// Cause of a Thermo `.raw` whose scans are read and which lacks a detector it declares (a copy cut after the scans, a damaged detector block).
+pub const DETECTOR_LOST: &str = "warn.raw.detectorLost";
 
 /// Cause of the scans of an Agilent `.D` whose index record is damaged (no time, points outside the data file, a `data.ms` record that does not frame):
 /// left out of the index, the others are read.
@@ -323,6 +358,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         RAW_DAMAGED,
         HEADER_DAMAGED,
         HEADER_REBUILT,
+        DETECTOR_LOST,
         MEMBER_MISSING,
         RECORD_WIDTH,
         WATERS_DAMAGED,

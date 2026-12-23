@@ -140,36 +140,55 @@ fn apply_params(r: &mut Recipe, v: &Value) {
     r.ms2.background = v.get("ms2_background").and_then(Value::bool) == Some(true);
 }
 
+/// The file a detection writes in the meta: its name and, for an index made from a copy (`spectra.centroid`), the SHA-256 of the file before it (empty: no
+/// copy, or not known). A plain name is a file that is no copy.
+#[derive(Clone, Copy)]
+pub struct Source<'a> {
+    pub name: &'a str,
+    pub original: &'a str,
+}
+
+impl<'a, S: AsRef<str> + ?Sized> From<&'a S> for Source<'a> {
+    fn from(name: &'a S) -> Self {
+        Source {
+            name: name.as_ref(),
+            original: "",
+        }
+    }
+}
+
 /// Layer L1-L3 of one file written to `sink`: the `.mzfeatf` (the name and SHA-256 of the source go in the meta; no times, so the bytes repeat).
-pub fn detect_to<R: ReadAt, W: WriteAt>(
+pub fn detect_to<'a, R: ReadAt, W: WriteAt>(
     index: &mut Index<R>,
-    name: &str,
+    source: impl Into<Source<'a>>,
     r: &Recipe,
     sink: &mut W,
 ) -> Result<()> {
-    detect_to_with(index, name, r, sink, &mut |_, _| {})
+    detect_to_with(index, source, r, sink, &mut |_, _| {})
 }
 
 /// `detect_to` telling `progress(done, total)` how far the detection is; the bytes written are the same with any `progress`.
-pub fn detect_to_with<R: ReadAt, W: WriteAt>(
+pub fn detect_to_with<'a, R: ReadAt, W: WriteAt>(
     index: &mut Index<R>,
-    name: &str,
+    source: impl Into<Source<'a>>,
     r: &Recipe,
     sink: &mut W,
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<()> {
     let f = analyse_file_with(index, r, progress)?;
-    let o = Origin {
-        inputs: vec![(name.to_string(), source_sha256(index))],
-        ..Origin::default()
-    };
+    let s: Source = source.into();
+    let o = Origin::of_file(s.name, source_sha256(index), s.original);
     write_file_to(sink, &f, r, &o)
 }
 
 /// Layer L1-L3 of one file: the `.mzfeatf` bytes.
-pub fn detect<R: ReadAt>(index: &mut Index<R>, name: &str, r: &Recipe) -> Result<Vec<u8>> {
+pub fn detect<'a, R: ReadAt>(
+    index: &mut Index<R>,
+    source: impl Into<Source<'a>>,
+    r: &Recipe,
+) -> Result<Vec<u8>> {
     let mut v = Vec::new();
-    detect_to(index, name, r, &mut v)?;
+    detect_to(index, source, r, &mut v)?;
     Ok(v)
 }
 
@@ -187,7 +206,7 @@ pub fn read_files<B: AsRef<[u8]>>(
     let (mut out, mut origin) = (Vec::new(), Origin::default());
     for b in files {
         let (f, meta) = read_file(b.as_ref())?;
-        origin.inputs.extend(origin_from_meta(&meta).inputs);
+        origin.add_inputs(origin_from_meta(&meta));
         out.push(f);
     }
     Ok((out, origin))
@@ -222,7 +241,7 @@ pub fn origin_of(src: &mut dyn Stored) -> Result<Origin> {
     let mut origin = Origin::default();
     for k in 0..src.count() {
         let (meta, _) = mzlab_feat::slabs::meta_rows_of(src, k)?;
-        origin.inputs.extend(origin_from_meta(&meta).inputs);
+        origin.add_inputs(origin_from_meta(&meta));
     }
     Ok(origin)
 }
@@ -481,7 +500,7 @@ pub use super::run_evid::{evidence_roles_to, evidence_sources_to, RowSources};
 /// Preview of one file (see `mzlab_feat::params`): the floor of the recipe is used if it was given, else the one estimated from the intensities.
 pub fn preview<R: ReadAt>(index: &mut Index<R>, r: &Recipe, floor_given: bool) -> Result<String> {
     let mut p = r.detect.clone();
-    if !floor_given && let Some(si) = index.section_of(1, p.polarity) {
+    if !floor_given && let Some(si) = index.survey_of(p.polarity) {
         let h = mzlab_feat::params::intensity_hist(index, si)?;
         if let Some(n) = mzlab_feat::params::noise_from_hist(&h) {
             p.floor = n.floor;
