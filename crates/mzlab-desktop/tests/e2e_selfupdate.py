@@ -33,6 +33,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 VERSION = "99.0.0"
@@ -469,7 +470,10 @@ def main() -> int:
             if k == "release" and os.environ.get(OWNER) != "owner":
                 print("release: skipped, the published version only trusts the owner's key", file=sys.stderr)
             elif k in host.cases:
-                fails += case(host, k, package, a.timeout)
+                try:
+                    fails += case(host, k, package, a.timeout)
+                except (OSError, subprocess.SubprocessError, KeyError, ValueError):          # red, but the cases after it still say what they find
+                    fails.append(f"{host.__name__} {k}: {traceback.format_exc()}")
     if wm:
         wm.terminate()
     for f in fails:
