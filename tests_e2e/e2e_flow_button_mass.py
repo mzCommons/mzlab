@@ -39,6 +39,7 @@ def check(browser):
     expect(rows).to_have_count(2)
     expect(rows.first).to_contain_text("adduct in the family of Alpha")
     expect(rows.first).to_contain_text("in source fragment in the family of Alpha")
+    expect(rows.first).to_contain_text("m/z 201.0001, ")
     expect(rows.first).to_contain_text("+0.50 ppm")
     expect(rows.first).to_contain_text("-0.50 ppm")
     expect(rows.last).to_contain_text("7.000 min")

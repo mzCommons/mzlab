@@ -66,7 +66,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 Row, ions by mass, XICs, MS1, MS2.
 
 ```
-mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE [--rt MIN]) [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |

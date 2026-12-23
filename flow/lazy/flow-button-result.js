@@ -93,6 +93,7 @@
   function massSearch(host, doc, find, filters, draw) {
     let generation = 0;
     const hits = new Map(), form = document.createElement("form"), note = node("span");
+    form.className = "flow-mass";
     note.setAttribute("role", "status");
     function field(/** @type {string} */ key, value = "") {
       const label = node("label", I18N.t(key) + " "), input = document.createElement("input");
@@ -137,13 +138,13 @@
     };
     return { hits, clear };
   }
-  /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r */
-  function ionNames(name, show, ions, r) {
+  /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r @param {number} digits */
+  function ionNames(name, show, ions, r, digits) {
     name.append(show);
     for (const ion of ions) {
-      const family = I18N.t("flow.mass.family", { name: r.name || r.row_uid });
-      name.append(node("div", ["m/z " + ion.mz, ion.role.replace(/_/g, " ") + " " + family,
-        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(" · ")));
+      const family = I18N.t("flow.mass.family", { name: U.steps.named(r) ? r.name : I18N.t("flow.start.signal") + " " + r.id });
+      name.append(node("div", ["m/z " + ion.mz.toFixed(digits), ion.role.replace(/_/g, " ") + " " + family,
+        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(", ")));
     }
   }
   /** @param {any} doc @param {string} annot */
@@ -206,7 +207,7 @@
             cell.append(node("p", I18N.t("flow.start.row") + r.row_uid));
           });
           show.setAttribute("aria-expanded", "false");
-          ionNames(tr.insertCell(), show, hits.get(String(r.id)) || [], r);
+          ionNames(tr.insertCell(), show, hits.get(String(r.id)) || [], r, digits);
           tr.append(node("td", level ?? "—"));
           for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
             const cell = number("td", text ?? "—");
