@@ -79,7 +79,9 @@ try:
         pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
         pg.select_option("body select[data-o=mapKind]", "pda"); ready(pg)
         wait_for_js(pg, "E.panels.find(q => q.type === 'map')?._a?.pda && !!E.panels.find(q => q.type === 'map')._img")
-        px = pg.evaluate("""() => { const m = E.panels.find(q => q.type === 'map')._img, g = m.off.getContext('2d'), n = m.off.width, h = m.off.height;
+        # read from a scratch canvas made for readback: several getImageData on the page's own canvas make Chromium log a warning, an error for lib.Run
+        px = pg.evaluate("""() => { const m = E.panels.find(q => q.type === 'map')._img, n = m.off.width, h = m.off.height;
+          const g = Object.assign(document.createElement('canvas'), { width: n, height: h }).getContext('2d', { willReadFrequently: true }); g.drawImage(m.off, 0, 0);
           const at = (rt, nm) => [...g.getImageData(Math.round(rt / 20 * (n - 1)), h - 1 - (nm - 190), 1, 1).data]; return { floor: at(1, 300), below: at(18, 192), peak: at(6.4, 280), ref: m.ref }; }""")
         far = lambda a, b: max(abs(x - y) for x, y in zip(px[a], px[b]))
         assert far("below", "floor") < 8 and far("peak", "floor") > 100, px
