@@ -329,4 +329,3 @@ fn a_level_of_zero_states_no_level() {
     );
     assert_eq!(parse(&with_precursor, &Groups::new()).unwrap().level(), 2);
 }
-
