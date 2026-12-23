@@ -605,7 +605,9 @@ const TOUR = (() => {
     mostraInvito: () => {
       if (document.getElementById("tour-invito")) return;
       ensureStyles();
-      invClose = TOURINVITO.apri(() => TOUR.inizia(1, 0));
+      let off = false;
+      invClose = () => { off = true; };   // closed before its script is in: nothing opens
+      loadScript("tour-dopo.js").then(() => { if (!off) invClose = TOURINVITO.apri(() => TOUR.inizia(1, 0)); }).catch(console.error);
     },
 
     chiudiInvito: () => {
@@ -616,6 +618,7 @@ const TOUR = (() => {
 
     inizia: (cap = 1, step = 0) => {
       TOUR.chiudiInvito();
+      if (cap === 4 && !window.TOURHR) { loadScript("tour-hr.js").then(() => TOUR.inizia(cap, step)).catch(console.error); return; }
       ensureStyles();
       const act = document.activeElement;
       prevFocus = (act && act !== document.body && !act.closest("#helppop")) ? act : infoButton();
@@ -623,7 +626,7 @@ const TOUR = (() => {
       curCap = cap;
       curStep = step;
       if (cap === 1) cap1 = passiVisibili([...PASSI_INIZIALI, ...STEPS_CAP1]);
-      if (cap === 4 && window.TOURHR) capHr = passiVisibili(TOURHR.steps);
+      if (cap === 4) capHr = passiVisibili(TOURHR.steps);
       if (cap === 2) cap2 = passiVisibili(STEPS_CAP2);   // the file picker is not shown with one file: its step waits for the second
 
       window.addEventListener("scroll", onScrollOrResize, { passive: true });
@@ -697,7 +700,7 @@ const TOUR = (() => {
       const ask = curCap !== 3 && exampleLive().length > 0;
       TOUR.chiudi();
       if (!ask) return;
-      TOURSCELTA.apri({ keep: () => { exampleName = null; }, remove: () => TOUR.togliEsempio() });
+      loadScript("tour-dopo.js").then(() => TOURSCELTA.apri({ keep: () => { exampleName = null; }, remove: () => TOUR.togliEsempio() })).catch(console.error);
     },
 
     // closes the example file and what came from it (panels, XICs, integrations, selection) as «Remove all files» does, but at once and with no Undo:
