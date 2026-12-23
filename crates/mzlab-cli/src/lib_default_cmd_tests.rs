@@ -191,7 +191,7 @@ fn fragment_scans_without_a_precursor_decide_too() {
         w.spectrum(&Spectrum {
             index: s,
             id: format!("function={} process=0 scan={}", s % 2 + 1, s / 2 + 1),
-            level: (s % 2 + 1) as i32,
+            level: if s % 2 == 0 { 1 } else { 2 },
             rt: s as f64 * 0.01,
             polarity: -1,
             mz: vec![150.5, 420.25],
