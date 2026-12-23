@@ -3,13 +3,87 @@
 use super::SpectrumExtra;
 use crate::mzml::Spectrum;
 
+/// The arrays of ion mobility of the vocabulary: accession, name. The first is what a frame holds when its reader does not say (`Frame::array`).
+pub const ARRAYS: [(&str, &str); 10] = [
+    ("MS:1003008", "raw inverse reduced ion mobility array"),
+    ("MS:1003006", "mean inverse reduced ion mobility array"),
+    (
+        "MS:1003155",
+        "deconvoluted inverse reduced ion mobility array",
+    ),
+    ("MS:1003153", "raw ion mobility drift time array"),
+    ("MS:1002477", "mean ion mobility drift time array"),
+    ("MS:1003156", "deconvoluted ion mobility drift time array"),
+    ("MS:1003007", "raw ion mobility array"),
+    ("MS:1002816", "mean ion mobility array"),
+    ("MS:1003154", "deconvoluted ion mobility array"),
+    ("MS:1002893", "ion mobility array"),
+];
+
+/// The values of the points of a frame, at the width the file has them.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Column {
+    F32(Vec<f32>),
+    F64(Vec<f64>),
+}
+
+impl Default for Column {
+    fn default() -> Column {
+        Column::F32(Vec::new())
+    }
+}
+
+impl From<Vec<f32>> for Column {
+    fn from(v: Vec<f32>) -> Column {
+        Column::F32(v)
+    }
+}
+
+impl Column {
+    /// 32-bit when no value changes for it.
+    pub fn of(v: Vec<f64>) -> Column {
+        if v.iter().all(|x| f64::from(*x as f32) == *x) {
+            Column::F32(v.iter().map(|x| *x as f32).collect())
+        } else {
+            Column::F64(v)
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        match self {
+            Column::F32(v) => v.len(),
+            Column::F64(v) => v.len(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn wide(self) -> Vec<f64> {
+        match self {
+            Column::F32(v) => v.into_iter().map(f64::from).collect(),
+            Column::F64(v) => v,
+        }
+    }
+
+    fn get(&self, i: usize) -> f64 {
+        match self {
+            Column::F32(v) => f64::from(v[i]),
+            Column::F64(v) => v[i],
+        }
+    }
+}
+
 /// One point per m/z and mobility, sorted by m/z (equal m/z in the order of the mobility ramp). The three arrays have one length.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Frame {
     pub mz: Vec<f64>,
-    pub intensity: Vec<f32>,
-    /// Inverse reduced ion mobility, 1/K0 in V·s/cm².
-    pub mobility: Vec<f32>,
+    pub intensity: Column,
+    /// The mobility of each point: 1/K0 in V·s/cm², a drift time in ms, or what `array` says.
+    pub mobility: Column,
+    /// Which array of `ARRAYS` the mobility is.
+    pub array: u8,
 }
 
 /// The frame of `extra` when it is the one of `sp`: what the writer puts in place of its points.
@@ -18,6 +92,16 @@ pub(super) fn of<'a>(sp: &Spectrum, extra: &'a SpectrumExtra) -> Option<&'a Fram
 }
 
 impl Frame {
+    /// Accession and name of the mobility array.
+    pub fn term(&self) -> (&'static str, &'static str) {
+        ARRAYS[usize::from(self.array) % ARRAYS.len()]
+    }
+
+    /// `k0`, `ms` or empty (`mzml::mobility_of`).
+    pub fn unit(&self) -> &'static str {
+        crate::mzml::mobility_of(self.term().0).unwrap_or("")
+    }
+
     /// Whether these are the points of `sp`: added by equal m/z they give its m/z and intensities. A step that changed the points of the spectrum
     /// (a filter, a centroid pass) leaves a frame that no longer belongs to it, and the spectrum is written as it is.
     pub(super) fn belongs(&self, sp: &Spectrum) -> bool {
@@ -25,19 +109,19 @@ impl Frame {
         if self.intensity.len() != n || self.mobility.len() != n {
             return false;
         }
-        let mut points = self.mz.iter().zip(&self.intensity).peekable();
+        let mut points = self.mz.iter().enumerate().peekable();
         for (i, mz) in sp.mz.iter().enumerate() {
             let mut sum = 0.0;
             let mut any = false;
-            while let Some((_, y)) = points.next_if(|p| p.0 == mz) {
-                sum += f64::from(*y);
+            while let Some((k, _)) = points.next_if(|p| p.1 == mz) {
+                sum += self.intensity.get(k);
                 any = true;
             }
-            let shown = match &sp.wide {
-                Some(w) => w.get(i).copied(),
-                None => sp.intensity.get(i).copied().map(f64::from),
+            let same = match &sp.wide {
+                Some(w) => w.get(i) == Some(&sum),
+                None => sp.intensity.get(i) == Some(&(sum as f32)),
             };
-            if !any || shown != Some(sum) {
+            if !any || !same {
                 return false;
             }
         }

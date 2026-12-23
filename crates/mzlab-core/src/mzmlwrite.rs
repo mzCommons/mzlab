@@ -437,7 +437,7 @@ pub mod reindex;
 #[cfg(feature = "mobility")]
 mod frame;
 #[cfg(feature = "mobility")]
-pub use frame::Frame;
+pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS};
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused
