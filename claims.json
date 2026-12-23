@@ -118,6 +118,7 @@
   },
   "WATERS-DRIFT-NOTICE": {
     "branch": "claude/waters-drift-notice",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1798019154,
     "expires": 1798033554,
     "lease": 14400,
