@@ -1,1 +1,15 @@
-{}
+{
+  "ALLION-ENERGY-CHANNELS": {
+    "branch": "claude/allion-energy-channels",
+    "created": 1798010191,
+    "expires": 1798024591,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels/groups.rs",
+      "crates/mzlab-core/src/channels/tests.rs",
+      "docs/agenti/data-channels.md"
+    ],
+    "seen": 1798010191
+  }
+}
