@@ -17,5 +17,18 @@
       "docs/agenti/mzfeat-table.md"
     ],
     "seen": 1798024193
+  },
+  "QGD-SIM-EMPTY-SLOT": {
+    "branch": "claude/qgd-sim-empty-slot",
+    "created": 1798024699,
+    "expires": 1798039099,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/tests/shimadzu_scan_sim.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798024699
   }
 }
