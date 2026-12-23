@@ -9,7 +9,7 @@ use std::fmt::Write;
 use std::path::Path;
 use std::process::Command;
 
-const QUERIES: [&str; 10] = [
+const QUERIES: [&str; 12] = [
     "",
     "&rt0=0.02&rt1=0.05&mz0=299&mz1=302&nmz=40&nmob=7",
     "&mz=300.1&ppm=30",
@@ -20,6 +20,8 @@ const QUERIES: [&str; 10] = [
     "&nmz=0",
     "&mz=-1",
     "&level=2",
+    "&ions=[[7,300.1,0,0.05,2],[3,450.2,0.03,0.03,0],[9,700,0,1,1]]&gas=N2",
+    "&ions=[[7,300.1]]",
 ];
 
 fn array(cv: &str, v: &[f64]) -> String {

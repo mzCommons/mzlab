@@ -73,7 +73,7 @@ pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Re
 fn note(line: String) {
     match ctx() {
         Some(c) => c.notes.lock().unwrap_or_else(|e| e.into_inner()).push(line),
-        None => eprintln!("{line}"),
+        None => crate::said::say(&line),
     }
 }
 

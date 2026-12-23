@@ -1,9 +1,9 @@
-//! Build-time merging of duplicates (`BuildOpts::dedup`): a spectrum whose compound, polarity, precursor (0.001) and six highest peaks (0.01 Da)
-//! repeat one already added is left out, so a public package ships each measured spectrum once. Same key as the `libset` sidecar, with the
+//! Build-time merging of duplicates (`BuildOpts::dedup`): a spectrum whose compound, polarity, charge, precursor (0.001) and six highest peaks (0.01 Da)
+//! repeat one already added is left out, so a public package ships each measured spectrum once. The `libset` key plus charge, with the
 //! normalised name standing in for a missing InChIKey; a spectrum with neither is always kept.
 //! Only the native builder of the packages (CI, `--example build --dedup`) merges: in the `.wasm` the option keeps nothing apart, so the
 //! libraries module stays under its cap (user imports never ask for it).
-//! `BuildOpts::near_dup` replaces that rule by a looser one: a spectrum is left out when a spectrum of the same compound, polarity and precursor (0.001)
+//! `BuildOpts::near_dup` replaces that rule by a looser one: a spectrum is left out when a spectrum of the same compound, polarity, charge and precursor (0.001)
 //! already kept has an entropy similarity (0.01 Da window) of at least `NEAR_SIMILARITY` with it (an exact repeat scores about 1); the first one stays.
 //! Two spectra of one compound that differ (another collision energy) both stay, even if their six highest peaks are the same ions.
 
@@ -41,11 +41,14 @@ mod native {
     use crate::util::{le_u16, le_u32};
     use std::collections::{HashMap, HashSet};
 
+    /// Compound, polarity, charge and precursor.
+    type Ion = (u64, i8, i8, i64);
+
     #[derive(Default)]
     pub(crate) struct Dedup {
-        seen: HashSet<(u64, i8, i64, u64)>,
-        /// With `near_dup`: the spectra kept so far for each compound, polarity and precursor.
-        near: Option<HashMap<(u64, i8, i64), Vec<Spec>>>,
+        seen: HashSet<(Ion, u64)>,
+        /// With `near_dup`: the spectra kept so far for each compound, polarity, charge and precursor.
+        near: Option<HashMap<Ion, Vec<Spec>>>,
         mz: Vec<u32>,
         it: Vec<u16>,
     }
@@ -74,9 +77,9 @@ mod native {
                 self.mz.push(le_u32(rec, 34 + j * 6));
                 self.it.push(le_u16(rec, 34 + j * 6 + 4));
             }
-            let at = (who, s.pol, (s.prec * 1000.0).round() as i64);
+            let at = (who, s.pol, s.meta.charge, (s.prec * 1000.0).round() as i64);
             let Some(groups) = self.near.as_mut() else {
-                let key = (at.0, at.1, at.2, top_peaks_hash(&self.mz, &self.it));
+                let key = (at, top_peaks_hash(&self.mz, &self.it));
                 return !self.seen.insert(key);
             };
             let spec = Spec {

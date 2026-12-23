@@ -261,3 +261,42 @@ fn the_plan_written_after_a_run_names_2_and_an_old_set_name_is_read_as_the_new_o
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The warnings about the ion of the root, the only ones the shared cases list.
+const ROOT_WARNINGS: [&str; 3] = [
+    "warn.msngrafo.badFormula",
+    "warn.msngrafo.polarity",
+    "warn.msngrafo.rootMissing",
+];
+
+/// `tests/data/msn_root/cases.json`: the ion a formula and an adduct make, and the warnings of its graph. The page runs the same cases (`tests/test_msngrafo_wasm.py`).
+#[test]
+fn a_formula_and_an_adduct_make_the_ion_of_the_shared_cases() {
+    let d = dir("root");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/data/msn_root/cases.json"
+    );
+    let cases: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    for case in cases.as_array().unwrap() {
+        let (name, ion) = (&case["name"], case["ion"].as_str().unwrap());
+        let got = graph(&d, &case["params"].to_string()).unwrap();
+        let args: &[&str] = if ion.is_empty() {
+            &[]
+        } else {
+            &["--formula", ion]
+        };
+        assert_eq!(got, cli(args), "{name}");
+        let g: serde_json::Value = serde_json::from_str(&got).unwrap();
+        let keys: Vec<&str> = g["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|w| w["key"].as_str().unwrap())
+            .filter(|k| ROOT_WARNINGS.contains(k))
+            .collect();
+        assert_eq!(serde_json::json!(keys), case["warnings"], "{name}");
+        let _ = std::fs::remove_dir_all(d.join("work"));
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

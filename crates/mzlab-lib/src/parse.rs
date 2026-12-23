@@ -406,6 +406,9 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         if starts_with_ci(t, "END IONS") {
             if self.cur.is_some() {
                 self.emit();
+            } else {
+                // A closing marker without the opening one is a broken record, not a global setting.
+                self.drop_broken();
             }
             return;
         }

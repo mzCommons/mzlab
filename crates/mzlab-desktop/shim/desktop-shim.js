@@ -71,9 +71,21 @@
     return file;
   });
   // files of a folder carry their path: they are grouped (a .D or a Waters .raw is one sample) as on the site; a web part older than this shim has no CartCarica.give
-  const give = (/** @type {File[]} */ files, /** @type {string} */ into) => {
+  const upload = (/** @type {File[]} */ files, /** @type {string} */ into) => {
     if (!files.length || typeof window.upload !== "function") return undefined;
     return typeof CartCarica !== "undefined" && CartCarica.give ? CartCarica.give(files, into) : window.upload(files, into);
+  };
+  // a saved Flow result (.flowpkg) opens in the Flow page, as on the site (drop-unico.js): the page reads this one itself, so it gets the bytes, not a stub
+  const saved = f => /\.flowpkg$/i.test(f.name) && !f.err && !f.mzlabZipError;
+  const openSaved = async (/** @type {File} */ stub) => {
+    const r = await fetch(BASE + "file?id=" + stub.type.split("=")[1] + "&off=0&len=" + stub.size);
+    if (r.ok) document.dispatchEvent(new CustomEvent("flowpkg", { detail: new File([await r.blob()], stub.name) }));
+    else upload([toFile({ id: 0, name: stub.name, size: 0, err: await r.text() })], "data");      // moved or not readable: the page says so
+  };
+  const give = async (/** @type {File[]} */ files, /** @type {string} */ into) => {
+    await upload(files.filter(f => !saved(f)), into);
+    const result = files.find(saved);
+    if (result) await openSaved(result);
   };
   const deliver = (files, into) => give(files.map(toFile), into);
   // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
@@ -104,7 +116,7 @@
     const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
     const lone = f => /\.(dam|exp|lcm)$/i.test(f.name) && !f.name.includes("/");          // a method inside a folder comes with its folder
-    if ((!d || !d.offsetParent) && files.some(f => !lone(f)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
+    if ((!d || !d.offsetParent) && files.some(f => !lone(f) && !saved(f)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
     await deliver(files.filter(f => !lone(f)), "data");
     await deliver(files.filter(lone), "dam");
   });
