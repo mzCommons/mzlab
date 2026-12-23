@@ -224,11 +224,33 @@ pub fn mrm_diff(files: &str, reference: &str, q: &Query) -> Option<std::result::
         let trs = f.get("transitions").map_or(&[][..], Value::arr);
         let file_area = mrm_area(trs, &o);
         let sc = o.factor * if o.norm == Norm::None { 1.0 } else { norm_factor(true, file_area, ref_area) };
-        let done = trs.iter().map(|t| match rf.arr().iter().rev().find(|r| same_pair(t, r)) {
-            Some(r) => mrm_one(t, r, sc, &o),
-            None => with(t, vec![("nodiff", Value::Bool(true))]),
+        let done = trs.iter().enumerate().map(|(i, t)| {
+            // the n-th channel of a pair of masses (one per time window) against the n-th of the reference
+            let n = trs[..i].iter().filter(|o| same_pair(t, o)).count();
+            match rf.arr().iter().filter(|r| same_pair(t, r)).nth(n) {
+                Some(r) => mrm_one(t, r, sc, &o),
+                None => with(t, vec![("nodiff", Value::Bool(true))]),
+            }
         });
         out.push(with(f, vec![("transitions", Value::Arr(done.collect()))]));
     }
     Some(Ok(write(&Obj::new().put("files", Value::Arr(out)).put("ref", int(o.reference as i64)).done())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One pair of masses in two time windows: each channel is subtracted against the one of the reference in the same place, not both against one of them.
+    #[test]
+    fn a_repeated_pair_of_masses_is_subtracted_window_by_window() {
+        let t = |id: u32, rt: &str, y: u32| format!(r#"{{"id":{id},"q1":300.1,"q3":100.1,"rt":[{rt}],"y":[{y},{y},{y}]}}"#);
+        let file = |a, b| format!("[{},{}]", t(0, "1,1.1,1.2", a), t(1, "5,5.1,5.2", b));
+        let files = format!(r#"[{{"k":0,"transitions":{}}}]"#, file(50, 70));
+        let answer = mrm_diff(&files, &file(20, 30), &Query::parse("ref=1")).unwrap().unwrap();
+        let j = parse(answer.as_bytes()).unwrap();
+        let ts = j.get("files").unwrap().at(0).unwrap().get("transitions").unwrap().arr();
+        assert_eq!([column(&ts[0], "y"), column(&ts[1], "y")], [[30.0; 3], [40.0; 3]], "{answer}");
+        assert_eq!(column(&ts[1], "rt"), [5.0, 5.1, 5.2]);
+    }
 }

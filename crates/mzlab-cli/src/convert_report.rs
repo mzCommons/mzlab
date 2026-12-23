@@ -1,6 +1,9 @@
 //! What `mzlab-cli file convert` says of each file it converted: spectra and `conversion/1` read back from the head of the mzML (so a file taken from the cache is
 //! described the same way) and the `--report` JSON, one object per input.
 
+#[path = "convert_counts.rs"]
+mod counts;
+
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -410,36 +413,19 @@ fn note_lines(items: &[Item]) -> String {
 
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
-    let skipped = items
-        .iter()
-        .filter(|i| matches!(i, Item::Done { skipped: true, .. }))
-        .count();
-    let failed = items
-        .iter()
-        .filter(|i| matches!(i, Item::Failed { .. }))
-        .count();
-    let left = items
-        .iter()
-        .filter(|i| matches!(i, Item::Left { .. }))
-        .count();
-    let converted = items.len() - skipped - failed - left;
-    let stdout: String = items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Done { output, .. } => Some(format!("{output}\n")),
-            Item::Failed { .. } | Item::Left { .. } | Item::Planned { .. } => None,
-        })
-        .collect();
+    let (skipped, converted, failed, changed) = counts::conversion_counts(items);
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
     let notes = note_lines(items);
     let partial = partial_lines(items);
     let notes = notes + &crate::convert::delay::spectrum_lines(items) + &merged_lines(items);
-    let hint = if converted + skipped == 0 {
+    let hint = if changed {
+        "wait for the acquisition or copy to finish, then try again"
+    } else if converted + skipped == 0 {
         NONE_WRITTEN
     } else {
         RETRY
     };
-    let (code, stderr) = if failed == 0 {
+    let (mut code, stderr) = if failed == 0 {
         (
             if partial.is_empty() { 0 } else { 3 },
             format!(
@@ -450,13 +436,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     } else {
         let causes: String = items
             .iter()
-            .filter_map(|i| match i {
-                Item::Failed { input, cause, .. } => Some(format!(
-                    "error: {input}: {}\n",
-                    crate::error_text::human(cause)
-                )),
-                _ => None,
-            })
+            .filter_map(|i| crate::convert::failure_line(i, out))
             .collect();
         let total = items.len();
         let line = format!(
@@ -467,19 +447,35 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
             notes + &partial + &causes + &line + &format!("hint: {hint}\n"),
         )
     };
-    let error = (failed > 0).then(|| {
-        let message = format!(
-            "{failed} of {} failed ({converted} converted, {skipped} skipped)",
-            items.len()
+    let error = if let Some(cause) = items.iter().find_map(crate::convert::output_cause) {
+        let failed = Outcome::fail_error(
+            &mzlab_core::Error::new("err.cli.out")
+                .with("path", out.display())
+                .with("detail", crate::error_text::human(cause)),
         );
-        failure(&[failed, items.len(), converted, skipped], message, hint)
-    });
+        code = failed.code;
+        failed.error
+    } else {
+        (failed > 0).then(|| {
+            let counts = [failed, items.len(), converted, skipped];
+            let message = format!(
+                "{failed} of {} failed ({converted} converted, {skipped} skipped)",
+                items.len()
+            );
+            let mut error = failure(&counts, message, hint);
+            if changed {
+                code = crate::exit::GROWING;
+                error.key = "err.file.gone".into();
+            }
+            error
+        })
+    };
     Outcome {
         code,
         stdout: if json {
             report(items, out, false)
         } else {
-            stdout
+            counts::output_names(items)
         }
         .into_bytes(),
         stderr,
@@ -508,13 +504,10 @@ pub(crate) fn failure(n: &[usize; 4], message: String, hint: &str) -> Box<crate:
     })
 }
 
-/// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 2) when the file cannot be written.
+/// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 6) when the file cannot be written.
 pub(crate) fn write_report(path: Option<&Path>, items: &[Item], out: &Path) -> Option<Outcome> {
     let path = path?;
-    let e = crate::emit::write_whole(path, report(items, out, false).as_bytes()).err()?;
-    Some(fail(
-        2,
-        &format!("{}: {e}", path.display()),
-        "--report must be a file that can be written",
-    ))
+    crate::emit::save(path, report(items, out, false).as_bytes())
+        .err()
+        .map(|e| Outcome::fail_error(&e))
 }

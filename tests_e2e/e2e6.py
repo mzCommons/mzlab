@@ -161,11 +161,24 @@ try:
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS:", rows)
             # default: charge excluded -> the ion is computed on its neutral form (4-aminophenol, C6H7NO)
             assert len(rows) == 2 and rows[1][0] == "C6H7NO" and rows[1][1] != "\u2013" and rows[0][1] != "\u2013", rows
+            # the charged piece is shown on its neutral form: the same logP the panel gives for that form (#7260)
+            assert float(rows[1][1]) == 0.97, rows
             # untick "Exclude charge": the charged species has no logP
             pg.evaluate("(()=>{const c=document.querySelector('#prop-neut');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_function("(()=>{const r=document.querySelectorAll('#prop-body tr');return r.length===3&&r[2].cells[1].textContent==='\\u2013'})()", timeout=20000)
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS (charge kept):", rows)
             assert len(rows) == 2 and rows[1][1] == "\u2013" and rows[0][1] != "\u2013", rows
         step("properties: ions on the neutral form by default, no logP with the charge kept", props_ion)
+        def one_logp():
+            # #7260: the molecule panel (one structure) and the table of the selection must show the same logP, both from the engine
+            SIDE = "(()=>{const r=[...document.querySelectorAll('#ds-properties .ds-row')].find(r=>r.children[0].textContent==='logP');return r?r.children[1].textContent:null})()"
+            pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); wait_for_js(pg, f"{LBL}.length === 2")
+            wait_for_js(pg, f"{SIDE} !== null", timeout=20000)
+            side = float(pg.evaluate(SIDE).replace("\u2212", "-")); print("SIDE logP:", side)
+            pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc([NH3+])cc1')"); wait_for_js(pg, f"{LBL}.length === 4"); pg.evaluate(SELALL)
+            pg.wait_for_function("document.querySelectorAll('#prop-body tr').length===3", timeout=20000)
+            table = float(pg.inner_text("#prop-body tr:nth-child(2) td:nth-child(2)"))
+            assert table == side, (table, side)
+        step("the same logP in the molecule panel and in the table of the selection", one_logp)
         def hires():
             w = pg.evaluate("""async()=>{const b=await TPDraw.image('png');const i=await createImageBitmap(b);return [i.width,i.height]}"""); print("PNG px:", w)
             assert w[0] >= 3000, w
