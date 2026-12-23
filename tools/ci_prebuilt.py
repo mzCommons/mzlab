@@ -67,7 +67,7 @@ LANES = {
         # the modules on mzlab-core with every isotope, then the MSn graph
         _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm"),
         # Attributio and the regulatory lists
-        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
+        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula", "flow_emerging")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
     "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "mzxml", "zstd", "bruker", "brukerbaf", "brukerflex", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],

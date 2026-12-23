@@ -20,9 +20,10 @@ def mount(page, files):
     page.goto("https://example.test/?flow=1")
     page.add_script_tag(content=WORKER)
     page.evaluate("""([answer, proposal, doc, files]) => { window.answer = answer; window.proposal = proposal; window.calls = []; QTOOLS.ctx ??= {base: location.href};
-      E.files = files.map((file, i) => ({file, k: i + 1})); E.panels = [];
+      E.files = files.map((file, i) => ({file, k: i + 1, vis: true})); E.panels = [];
       window.setView = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
-      window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.file]); E.panels.push({_a: true}); };
+      window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a: true}); };
+      window.newSpec = () => { calls.push(["spec"]); return {}; }; window.reveal = () => {};
       window.ricGoRt = rt => calls.push(["rt", rt]);
       const host = document.createElement("div"), area = document.createElement("div");
       host.id = "flow-review"; host.append(area); document.body.replaceChildren(host);
