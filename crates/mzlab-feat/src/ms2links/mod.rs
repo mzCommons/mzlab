@@ -1,4 +1,4 @@
-//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT window, one link
+//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT (between the edges of the peak, else inside a window around its apex), one link
 //! per (row, file, collision energy), each with its provenance (file, SHA-256 of its index, scan numbers, CE, apex RT, scan count) and the nitrogen-rule
 //! parity of the precursor. Manual links and unlinks (`decisions`, actor user) are applied after the automatic pass and reported, never silently.
 //! `flow run` (`mzlab-cli`) and the browser (`mzlab-feat-wasm`) call `link_text`, so the `ms2links/1` text is the same bytes.
@@ -16,7 +16,7 @@ use mzlab_core::json::{round, Value};
 
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
-/// Mass of a proton, for the neutral nominal mass of `[M+H]+` / `[M-H]-`.
+/// Mass of a proton, for the neutral nominal mass of the (de)protonated ion.
 const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 
 /// The thresholds of the step; the defaults are those of the descriptor.
@@ -25,7 +25,7 @@ pub struct Params {
     pub tol_ppm: f64,
     /// Da on every file when set; else ppm on a high-resolution index and `UNIT_TOL` on a unit-resolution one.
     pub tol_da: Option<f64>,
-    /// Minutes on each side of the row RT within which an MS2 scan may belong to it.
+    /// Minutes on each side of the row RT within which an MS2 scan outside the edges of the peak may belong to it.
     pub rt_window: f64,
 }
 
@@ -85,6 +85,8 @@ pub(crate) struct Ms2 {
     pub prec: f64,
     pub ce: Option<f64>,
     pub polarity: i8,
+    /// The charge the scan declares, without sign; 0: none.
+    pub charge: u64,
     pub tic: f64,
 }
 
@@ -107,8 +109,25 @@ impl File {
     }
 }
 
-/// A row of the table: id, m/z, RT (min).
-pub(crate) type Row = (u32, f64, f64);
+/// A row of the table: id, m/z, RT and the edges of its peak, min (the RT twice when the table has none).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Row {
+    pub id: u32,
+    pub mz: f64,
+    pub rt: f64,
+    pub edges: (f64, f64),
+}
+
+impl Row {
+    fn holds(&self, rt: f64) -> bool {
+        (self.edges.0..=self.edges.1).contains(&rt)
+    }
+
+    /// Whether a scan at `rt` can be of the row: inside its peak, or within `window` of its apex.
+    pub fn reaches(&self, rt: f64, window: f64) -> bool {
+        self.holds(rt) || (rt - self.rt).abs() <= window
+    }
+}
 
 /// A link of scans of one file to one row, at one collision energy.
 #[derive(Clone, Debug)]
@@ -125,6 +144,8 @@ pub(crate) struct Link {
 pub(crate) struct Run {
     pub params: Params,
     pub rows: Vec<Row>,
+    /// The charge the isotopes of each row gave, without sign; 0: none.
+    pub charges: Vec<u64>,
     pub files: Vec<File>,
     pub links: Vec<Link>,
     pub decisions: Vec<apply::Applied>,
@@ -153,6 +174,7 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
                 prec: s.isolated_ion()?,
                 ce: s.collision_energy,
                 polarity: s.polarity,
+                charge: s.charge.map_or(0, i64::unsigned_abs),
                 tic: s.tic,
             })
         })
@@ -166,12 +188,32 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
     })
 }
 
-/// The rows of the table and the polarity it was detected in (`None` when the detection took the file as it came).
-fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Option<i8>)> {
+/// The rows of the table, their charges and the polarity it was detected in (`None` when the detection took the file as it came).
+fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Vec<u64>, Option<i8>)> {
     let (t, meta) = crate::store_read::read_table(table)?;
     let pol = crate::recipe::polarity_text(meta.get("recipe").and_then(|x| x.str()).unwrap_or(""));
+    let charges = (0..t.len())
+        .map(|r| match t.meta.is_empty() {
+            true => 0,
+            false => u64::from(t.meta.get(r).charge.unsigned_abs()),
+        })
+        .collect();
     Ok((
-        (0..t.len()).map(|r| (t.id(r), t.mz[r], t.rt[r])).collect(),
+        (0..t.len())
+            .map(|r| Row {
+                id: t.id(r),
+                mz: t.mz[r],
+                rt: t.rt[r],
+                edges: match t.meta.is_empty() {
+                    true => (t.rt[r], t.rt[r]),
+                    false => (
+                        f64::from(t.meta.get(r).rt_lo),
+                        f64::from(t.meta.get(r).rt_hi),
+                    ),
+                },
+            })
+            .collect(),
+        charges,
         pol,
     ))
 }
@@ -186,20 +228,21 @@ pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     }
 }
 
-/// The closest row to a scan: m/z within the file window and RT within `rt_window`; the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
+/// The closest row to a scan: m/z within the file window and RT inside the peak or within `rt_window` of its apex. A peak that holds the scan comes before one
+/// that does not (isomers have the same m/z, and only the RT tells them apart); then the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
 fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
     let w = f.window(s.prec);
-    let mut best: Option<(f64, f64, usize)> = None;
-    for (k, &(_, mz, rt)) in rows.iter().enumerate() {
-        let (dm, dt) = ((s.prec - mz).abs(), (s.rt - rt).abs());
-        if dm > w || dt > rt_window {
-            continue;
-        }
-        if best.is_none_or(|(bm, bt, _)| dm.total_cmp(&bm).then(dt.total_cmp(&bt)).is_lt()) {
-            best = Some((dm, dt, k));
-        }
-    }
-    best.map(|b| b.2)
+    let near = |r: &Row| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window);
+    let rank = |r: &Row| (!r.holds(s.rt), (s.prec - r.mz).abs(), (s.rt - r.rt).abs());
+    let of_mz = rows.iter().enumerate().filter(|(_, r)| near(r));
+    of_mz
+        .min_by(|a, b| {
+            let (x, y) = (rank(a.1), rank(b.1));
+            (x.0.cmp(&y.0))
+                .then(x.1.total_cmp(&y.1))
+                .then(x.2.total_cmp(&y.2))
+        })
+        .map(|(k, _)| k)
 }
 
 /// The CE of a scan as a group key (0.1 V steps; `None` when the file does not record it).
@@ -247,13 +290,14 @@ pub(crate) fn apex<'a>(f: &'a File, l: &Link) -> &'a Ms2 {
     best
 }
 
-/// Neutral nominal mass of the precursor as `[M+H]+` (polarity + or not recorded) or `[M-H]-`, and the ion assumed.
-pub(crate) fn nominal(prec: f64, polarity: i8) -> (i64, &'static str) {
-    if polarity < 0 {
-        ((prec + PROTON).round() as i64, "[M-H]-")
-    } else {
-        ((prec - PROTON).round() as i64, "[M+H]+")
-    }
+/// Neutral nominal mass of the precursor of `charge` as its protonated ion (polarity + or not recorded) or its deprotonated one, and the ion assumed.
+pub(crate) fn nominal(prec: f64, polarity: i8, charge: u64) -> (i64, String) {
+    let proton = if polarity < 0 { -PROTON } else { PROTON };
+    let mass = (prec - proton) * charge.max(1) as f64;
+    (
+        mass.round() as i64,
+        mzlab_core::specwrite::proton_ion(polarity < 0, charge),
+    )
 }
 
 pub(crate) fn r4(x: f64) -> f64 {
@@ -270,7 +314,7 @@ pub fn link_text(
     params: &Value,
 ) -> Result<String> {
     let p = Params::from_value(params)?;
-    let (rows, pol) = rows_of(table)?;
+    let (rows, charges, pol) = rows_of(table)?;
     let mut files = Vec::with_capacity(names.len());
     for (k, n) in names.iter().enumerate() {
         let (r, size) = open(k)?;
@@ -285,6 +329,7 @@ pub fn link_text(
     let run = Run {
         params: p,
         rows,
+        charges,
         files,
         links,
         decisions,

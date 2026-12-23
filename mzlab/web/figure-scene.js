@@ -200,6 +200,31 @@ export function svgScene(source, { scale, top, lines, pad, step, font, paper, tr
   return {width, height, background, primitives};
 }
 
+/** Draw a scene on a canvas: the same geometry as the SVG with the panel's font, sharp at any scale.
+ * @param {CanvasRenderingContext2D} g @param {ReturnType<typeof svgScene>} scene */
+export function paintScene(g, {background, primitives}) {
+  const css = (/** @type {readonly number[]} */ c) => `rgb(${c.join()})`;
+  if (background) {
+    g.fillStyle = css(background);
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  }
+  g.lineJoin = "round";
+  for (const {Label, Polyline} of primitives) {
+    if (Label) {
+      g.font = Label.size + "px system-ui";
+      g.textAlign = Label.anchor === "middle" ? "center" : Label.anchor || "start";
+      g.fillStyle = css(Label.color);
+      g.fillText(Label.text, Label.at[0], Label.at[1]);
+    } else {
+      g.lineWidth = Polyline.width;
+      g.strokeStyle = css(Polyline.color);
+      g.beginPath();
+      for (const [x, y] of Polyline.points) g.lineTo(x, y);
+      g.stroke();
+    }
+  }
+}
+
 // The app's RPC returns the core encoder's bytes directly. Only frozen scene JSON
 // goes to this local protocol, with no reference to files or to a live panel.
 /** @param {string} body @param {boolean} pdf @param {AbortSignal} signal */

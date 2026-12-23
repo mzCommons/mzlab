@@ -18,3 +18,5 @@ def test_guard_and_quit_question_follow_the_dirty_areas():
     assert out[5] == ["quit_guard:false", "remove:beforeunload"], "all clean: released"
     assert out[6] == ["quit_confirmed", "destroy"], "a clean quit asks nothing"
     assert out[7].count("many:a+b") == 1 and out[7].count("destroy") == 1, "two quit requests at once: one question"
+    assert out[8] == ["quit_jobs_ask", "stay"], "the close button with jobs running: the window stays and only the jobs are asked about"
+    assert out[9][-1] == "quit_jobs_ask" and "stay" not in out[9], "the close button with nothing running and nothing unsaved: it closes"

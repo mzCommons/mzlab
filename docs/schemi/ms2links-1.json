@@ -15,7 +15,7 @@
    "properties": {
     "tol_ppm": {"type": "number"},
     "tol_da": {"type": ["number", "null"]},
-    "rt_window": {"type": "number", "description": "minutes on each side of the row RT"}
+    "rt_window": {"type": "number", "description": "minutes on each side of the row RT within which a scan outside the edges of its peak may belong to it"}
    }
   },
   "files": {

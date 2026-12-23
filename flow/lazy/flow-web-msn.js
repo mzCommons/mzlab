@@ -78,7 +78,7 @@
   /** the infusion of S: the position in Data of the file the plan names first @param {any} S */
   const infusion = S => {
     const names = F.runPlanFromData(S).names, open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files : [];
-    const k = names.length ? open.findIndex((/** @type {any} */ f) => f && !f.gone && String(f.file).split("#")[0] === names[0]) : -1;
+    const k = names.length ? open.findIndex((/** @type {any} */ f) => f && !f.gone && !f._pre && String(f.file).split("#")[0] === names[0]) : -1;
     if (k < 0) throw fail("err.flow.msn.open", { input: names[0] || "" });
     return k;
   };

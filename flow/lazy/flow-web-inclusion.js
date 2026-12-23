@@ -34,7 +34,7 @@
     const check = F.refs(inst, "table").length > 0 || F.refs(inst, "samples").length > 0, samples = check ? samplesText(x, inst) : "";
     const tab = check && samples !== null ? await J().tableOf(x, p, inst, "table") : null;
     if (!tp || (check && !tab)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(tp.salt) + (tab ? "\n" + await J().sha(samples) + "\n" + tab.key : "")), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(tp.salt) + (tab ? "\n" + await J().sha(samples) + "\n" + tab.key : "")), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });

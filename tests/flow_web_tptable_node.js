@@ -15,7 +15,7 @@ globalThis.FLOW = {
   liveJobs: { job: () => "job", sha: async s => "sha:" + s, has: (p, k) => p.fs.exists(k), DIR: "d/", detached: async (x, spec, inst, fn) => fn() },
 };
 new Function(fs.readFileSync(path.join(root, "flow/lazy/flow-web-tptable.js"), "utf8")).call(globalThis);
-const x = { files: new Map([["gen", { id: "gen", name: "gen.ipotesi.json", text: "{HYP}" }]]), S: { reg: {} }, call: async n => { log.calls.push(n); } };
+const x = { files: new Map([["gen", { id: "gen", name: "gen.json", text: "{HYP}" }]]), S: { reg: {} }, call: async n => { log.calls.push(n); } };
 (async () => {
   let error = null;
   const run = () => globalThis.FLOW.webTpTable.run(x, { key: "spec" }, { id: "sus", params: { rt: 4.5 } });

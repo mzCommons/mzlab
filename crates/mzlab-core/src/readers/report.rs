@@ -49,34 +49,20 @@ pub fn read_percent(l: &Losses) -> f64 {
     }
 }
 
-/// What a read lost beside its items: chromatograms, values of the headers, detectors.
-fn beside_the_items(losses: &Losses) -> Vec<Value> {
-    let mut out = Vec::new();
-    if losses.traces > 0 {
-        out.push(part(
-            "chromatograms",
-            SKIPPED,
-            &format!("{} damaged, kept without points", losses.traces),
-            losses.cause,
-        ));
+/// The part of the scans whose header is damaged, or whose m/z are not those of the recalibration of the run.
+fn headers(l: &Losses) -> Option<Value> {
+    if l.cause == super::BRUKER_RECALIBRATION {
+        let used = "acquisition calibration: Calibrator.ami cannot be used";
+        return Some(part("m/z calibration", ASSUMED, used, l.cause));
     }
-    if losses.headers > 0 {
-        out.push(part(
-            "headers",
-            NOT_DECODED,
-            &format!("damaged headers: {} scans", losses.headers),
-            losses.cause,
-        ));
-    }
-    if losses.detectors > 0 {
-        out.push(part(
-            "detectors",
-            SKIPPED,
-            &format!("detectors not read: {}", losses.detectors),
-            losses.cause,
-        ));
-    }
-    out
+    let detail = format!("damaged headers: {} scans", l.headers);
+    (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
+}
+
+/// The part of the detectors the file declares and that cannot be read.
+fn detectors(l: &Losses) -> Option<Value> {
+    let detail = format!("detectors not read: {}", l.detectors);
+    (l.detectors > 0).then(|| part("detectors", SKIPPED, &detail, l.cause))
 }
 
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
@@ -97,7 +83,16 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
             "",
         )
     }];
-    parts.extend(beside_the_items(losses));
+    if losses.traces > 0 {
+        parts.push(part(
+            "chromatograms",
+            SKIPPED,
+            &format!("{} damaged, kept without points", losses.traces),
+            losses.cause,
+        ));
+    }
+    parts.extend(headers(losses));
+    parts.extend(detectors(losses));
     if let Some(v) = version.filter(|v| !v.verified) {
         parts.push(part(
             "version",

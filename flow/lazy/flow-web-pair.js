@@ -15,7 +15,7 @@
   const run = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), pos = await J().tableOf(x, p, inst, "pos"), neg = await J().tableOf(x, p, inst, "neg");
     if (!pos || !neg) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + pos.key + "\n" + neg.key), hit = await J().recall(p, key), hitDoc = hit && await J().recall(p, key + "-pair");
+    const key = await J().sha(spec.key + "\n" + pos.key + "\n" + neg.key), hit = await J().recall(p, key, inst.id), hitDoc = hit && await J().recall(p, key + "-pair", inst.id + ".pair");
     const keepBoth = async (/** @type {any} */ r) => {
       await F.webMsn.keep(r.name, r.text); await F.webMsn.keep(r.docName, r.doc);
       x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text }); x.files.set(inst.id + ".pair", { id: inst.id, name: r.docName, text: r.doc });
