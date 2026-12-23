@@ -13,6 +13,7 @@ window.Worker = class {
   postMessage() { setTimeout(() => this.onmessage({ data: { result: window.answer } })); }
   terminate() {}
 };
+null;  // tests_e2e/lib.py calls a script that ends with a class
 """
 
 
