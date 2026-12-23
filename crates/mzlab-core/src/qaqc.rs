@@ -212,7 +212,7 @@ impl Plan {
     }
 
     fn measure_in<R: ReadAt>(&self, k: u32, r: &mut Routes<R>, tol: f64) -> Result<Option<Option<Row>>> {
-        let Some(si) = r.idx.trace_section(self.level, r.pol) else { return Ok(Some(None)) };
+        let Some(si) = r.idx.trace_cycles(self.level, r.pol) else { return Ok(Some(None)) };
         let (rt, y) = r.xic_raw(self.mz, tol, self.level)?;
         // the digits of the trace the page draws and `trace xic` writes: the same points give the same limits and the same area
         let (rt, y): (Vec<f64>, Vec<f64>) = rt.iter().zip(&y).map(|(&t, &v)| (round(t, 4), round(v, 1))).unzip();

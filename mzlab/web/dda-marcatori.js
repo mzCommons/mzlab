@@ -132,8 +132,8 @@ export function full(I, p, g, X, Y, W, c) {
   if (here != null && D.parent[here] === d0.sid && D.lo[here] != null) {          // band of the isolation window of the chosen MS2 when its parent is this scan
     isoBand(p, g, X, W, D.lo[here], D.hi[here], D.tgt[here] ?? D.prec[here]);
   }
-  autoPick(I, p, s2, d0, kids);
   const near = nearby(I, p, D, d0, f, kids);
+  autoPick(I, p, s2, d0, kids, near);
   p._a.markN = kids.length + near.size;
   const lvl = markLvl(p), seen = (/** @type {number | string} */ k, /** @type {number} */ need = 1) => lvl >= need || p._mk === k;           // the triangles of the peak under the pointer only, unless the switch is on (▼ from state 1, ▽ from state 2)
   g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
@@ -187,13 +187,20 @@ export function full(I, p, g, X, Y, W, c) {
 }
 /** The MS2 panel follows the Full Scan like the other linked panels: when the scan shown changes it opens the MS2 of the first precursor of that scan (flag 1),
  * as long as the user has not picked something else (a flag, an arrow, an average, a followed ion: `s2.auto` is then false). A scan with no MS2 empties
- * an automatic panel, so it says why instead of keeping the MS2 of another scan. @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids */
-function autoPick(I, p, s2, d0, kids) {
-  if (p._auto === d0.sid) return; p._auto = d0.sid;
+ * an automatic panel, so it says why instead of keeping the MS2 of another scan. Only the scan the file opens on takes, with no MS2 of its own, that of its tallest ion fragmented nearby (the ▽), the nearest in time.
+ * @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids @param {Map<number, number[]>} near */
+function autoPick(I, p, s2, d0, kids, near) {
+  if (p._auto === d0.sid) return;
+  const opening = p._auto == null; p._auto = d0.sid;
   const empty = s2.sid == null && !(s2.avg && s2.avg.length);
   if (s2.ion != null || !(empty || s2.auto)) return;
   const D = I.ready(p.k); if (!D) return;
   if (kids.length) { I.selectMs2(s2, D.sid[kids[0]], { parent: false, zoom: false, auto: true }); return; }
+  if (opening && near.size) {
+    const top = [...near.keys()].reduce((a, b) => (d0.y[b] > d0.y[a] ? b : a)), rt = D.ms1.rt[D.ms1pos.get(d0.sid)];
+    const j = /** @type {number[]} */ (near.get(top)).reduce((a, b) => (Math.abs(D.rt[b] - rt) < Math.abs(D.rt[a] - rt) ? b : a));
+    I.selectMs2(s2, D.sid[j], { parent: false, zoom: false, auto: true }); return;
+  }
   if (s2.auto) { Object.assign(s2, { sid: null, auto: false, title: "MS2", r0: null, r1: null }); ctl(s2); drawSoon(s2); }      // the header too: no ion and no time of the MS2 that went
 }
 /** The isolation window of the MS2 shown, as a band over the Full Scan of a DIA file (any scan: every cycle has the same windows).
