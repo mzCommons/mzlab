@@ -113,4 +113,5 @@ def test_a_generated_command_page_keeps_its_headings_and_a_clipped_body():
     run = [r for r in e if r[3] == "`x run`" or r[3] == "x run"]
     assert run and len(run[0][4]) <= manual_search.GENERATED_BODY + 1 and run[0][4].endswith("…")
     full = manual_search.sections("data/x.md", body)
-    assert max(len(r[4]) for r in full) > 1000   # a written page is never clipped
+    # a written page keeps far more of its text, up to the cap of a section
+    assert manual_search.GENERATED_BODY * 2 < max(len(r[4]) for r in full) <= manual_search.WRITTEN_BODY + 1

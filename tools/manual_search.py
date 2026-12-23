@@ -29,18 +29,21 @@ def plain(text: str) -> str:
 
 # The generated command pages (cli/ref-*.md) are most of the index; their entries keep the heading and the first words of the text.
 GENERATED_BODY = 150
+# A section of a written page keeps this much text. The pages themselves hold everything; the index is one file every reader of the manual downloads,
+# and its limit (tests/test_manual.py) is a size the manual must stay under as it grows. Only the longest sections of all are cut.
+WRITTEN_BODY = 700
 # What every command page repeats (table headings, exit codes, the line on --json): it matches every query the same way, so it stays out of the index.
 REPEATED = re.compile(r"Every command also has --json and --help; the overview lists the families\.\s*|Argument Kind Required |Flag Type Meaning |--out path output file |Exit codes: \d+ \([^)]*\)(?:, \d+ \([^)]*\))*\.\s*")
 
 
 def clip(text: str, page: str) -> str:
-    """The body of an entry: whole for a written page, without the repeated parts and cut at a word for a generated command page."""
-    if not page.startswith("cli/ref-"):
+    """The body of an entry, cut at a word: at WRITTEN_BODY for a written page, and shorter for a generated command page, without the parts every one of them repeats."""
+    cap = WRITTEN_BODY
+    if page.startswith("cli/ref-"):
+        text, cap = REPEATED.sub("", text).strip(), GENERATED_BODY
+    if len(text) <= cap:
         return text
-    text = REPEATED.sub("", text).strip()
-    if len(text) <= GENERATED_BODY:
-        return text
-    return text[:GENERATED_BODY].rsplit(" ", 1)[0] + "…"
+    return text[:cap].rsplit(" ", 1)[0] + "…"
 
 
 def sections(page: str, source: str) -> list[list[str]]:
