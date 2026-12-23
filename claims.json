@@ -19,32 +19,6 @@
     ],
     "seen": 1797997823
   },
-  "FAIMS-FEATURE-CYCLE": {
-    "branch": "claude/faims-feature-cycle",
-    "checkout": "f65bfe38c589461ebc32685e8be88500",
-    "created": 1797997381,
-    "expires": 1798011781,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/idxcycle.rs",
-      "crates/mzlab-core/src/idxcycle_tests.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxsample.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-feat/src/attributio/review/window.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1.rs",
-      "crates/mzlab-feat/src/interp/apex.rs",
-      "crates/mzlab-feat/src/interp/ms2link.rs",
-      "crates/mzlab-feat/src/ms2.rs",
-      "crates/mzlab-feat/src/row.rs",
-      "crates/mzlab-feat/src/untargeted/flow_isofinder.rs",
-      "crates/mzlab-feat/tests/faims_cycle.rs",
-      "docs/agenti/faims.md",
-      "docs/agenti/index/faims.md"
-    ],
-    "seen": 1797997381
-  },
   "FLOW-APP-SMOKE": {
     "branch": "claude/flow-app-smoke-7277",
     "created": 1797995894,
