@@ -121,6 +121,12 @@
                             "-"
                           ]
                         },
+                        "ionization": {
+                          "enum": [
+                            "EI"
+                          ],
+                          "description": "only for an electron ionization file: the table then has no adducts and no dimers"
+                        },
                         "table": {
                           "type": "array",
                           "items": {
