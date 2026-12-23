@@ -330,5 +330,19 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1797990178
+  },
+  "WINGET-FIRST-PR": {
+    "branch": "claude/winget-validate",
+    "created": 1797991590,
+    "expires": 1798005990,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      "docs/agenti/packaging.md",
+      "tests/test_package_indexes.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1797991590
   }
 }
