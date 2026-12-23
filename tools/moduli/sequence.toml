@@ -1,8 +1,0 @@
-uscita = "wasm-feat/sequence"
-pacchetto = "mzlab-sequence-wasm"
-chiavi = { sequence = 65 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 90112
-misura = 0
-nota = "the rows of a Thermo sequence file (`sequence::read`, `sequence/1`, `file sequence`); lazy, loaded by rust-sequence.js when the first .sld is dropped; a module of its own because the file is rare (SLD-SURFACES); NEW module: measure and cap to be set from the CI size step"
