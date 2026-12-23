@@ -184,7 +184,7 @@ function attach(p) {
     else if (p.type !== "spec") {
       const tt = p.ms2tri && p._a.tri && d.y0 < M.t + 14 ? p._a.tri.reduce((b, q) => (Math.abs(q.px - d.x0) < 12 && (!b || Math.abs(q.px - d.x0) < Math.abs(b.px - d.x0)) ? q : b), null) : null;
       if (tt) { if (window.DDA && DDA.onTri(p, tt)) return; goMs2(tt); return; }          // a triangle: that MS2 scan (in the DDA trio, or in the MS2 tab)
-      const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); const dt = scanStep(); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else if (pk) pushLinked(p, xs - dt / 2, xs + dt / 2, nearestFile(p, xs)); else { const k0 = nearestFile(p, xs); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs).then(n => { if (!n || p.cur !== xs || p.sel) return; const own = p.kind === "pda" || isAnalog(p.kind); if (!own) { p.cur = n.rt; draw(p); } pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0, false, { ms: own });      /* a detector trace has its own times: the cursor and the UV spectrum stay, only the mass spectrum goes to its nearest scan */ }); }
+      const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); const dt = scanStep(); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else { const k0 = nearestFile(p, xs); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs, p).then(n => { if (!n || p.cur !== xs || p.sel) return; const own = p.kind === "pda" || isAnalog(p.kind); if (!own && !pk) { p.cur = n.rt; draw(p); } pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0, false, { ms: own });      /* a detector trace has its own times: the cursor and the UV spectrum stay, only the mass spectrum goes to its nearest scan */ }); }
     }
   };
   addEventListener("mouseup", p._up, { signal: p._ac.signal });
@@ -233,10 +233,12 @@ function attach(p) {
   cv.oncontextmenu = e => { if (p.type === "map" && window.MAPPA && MAPPA.ctx(p, e, rect(e), recty(e))) return; if (p.type === "spec" && p._a && measCtx(p, rect(e), recty(e))) { e.preventDefault(); hideHover(p); return; } hideHover(p); const pk = window.ETPK && ETPK.hit(p, rect(e), recty(e)); if (pk) ctxFor(p, e, pk.rt, pk.ax, pk.ay); else ctxFor(p, e, xd(rect(e)), rect(e), recty(e)); };   // map: right click locks (mappa.js)
   if (p.type === "map" && window.MAPPA) MAPPA.init(p);
 }
-// high resolution only: the scan of the file (survey or product ions) closest in time to x, found by the server; null for any other file (the window around x is used)
-async function nearScan(k, x) {
+// high resolution only: the scan of the file (survey or product ions) closest in time to x, found by the server; null for any other file (the window around x is used). With p, an XIC, its ion goes too: with several FAIMS voltages it may not pass in the nearest scan
+async function nearScan(k, x, p = /** @type {any} */ (null)) {
   const f = E.files[k]; if (!f || !window.HR || !HR.isHr(f, f.lv)) return null;
-  try { const j = await J(`api/nearest_scan?k=${k}&rt=${x}&level=${f.lv || 1}`); return j && j.rt != null ? j : null; } catch (e) { return null; }
+  const at = /** @param {any} s */ s => s.ys[nearIdx(s.x, x)], own = p?.type === "xic" ? (p._a?.sr || []).filter(/** @param {any} s */ s => s.k === k && s.mz > 0) : [];
+  const mz = own.length ? own.reduce(/** @param {any} a @param {any} b */ (a, b) => (at(b) > at(a) ? b : a)).mz : 0;
+  try { const j = await J(`api/nearest_scan?k=${k}&rt=${x}&level=${f.lv || 1}${mz ? `&mz=${mz}&tol=${mz * 1e-5}` : ""}`); return j && j.rt != null ? j : null; } catch (e) { return null; }
 }
 const NEAR = 1e-4;                                      // half width (min) of the window around the RT of one exact scan
 const scanStep = () => { const f = scanFiles(tabFiles())[0]; return f ? Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005) : 0.02; };
@@ -408,7 +410,7 @@ function ctxFor(p, e, x, px, py) {
       const { p, x, k } = c, dt = scanStep(), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
       let r0 = x - dt / 2, r1 = x + dt / 2, kk = k, at = x;
       if (sn) { r0 = sn.rt - sn.g / 2; r1 = sn.rt + sn.g / 2; kk = sn.k; at = sn.rt; }
-      else { const n = await nearScan(kk, x); if (n) { r0 = n.rt - NEAR; r1 = n.rt + NEAR; at = n.rt; } }
+      else { const n = await nearScan(kk, x, p); if (n) { r0 = n.rt - NEAR; r1 = n.rt + NEAR; at = n.rt; } }
       if (c.dbl) p.sel = null;
       p.cur = at; newSpec(p, r0, r1, kk);          // every new spectrum is LIVE right under the chromatogram; the previous ones freeze
       if (c.dbl) draw(p);
