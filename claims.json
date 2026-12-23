@@ -1,1 +1,15 @@
-{}
+{
+  "FLOW-TP-BENCH": {
+    "branch": "claude/flow-tp-bench",
+    "created": 1798006354,
+    "expires": 1798009954,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-quality.md",
+      "tests/test_bench_flow.py",
+      "tools/bench/flow_tp.py"
+    ],
+    "seen": 1798006354
+  }
+}
