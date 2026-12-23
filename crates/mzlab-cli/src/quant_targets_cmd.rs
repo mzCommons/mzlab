@@ -14,7 +14,7 @@ use crate::Outcome;
 
 #[path = "quant_targets_batch.rs"]
 mod batch;
-use batch::{finish_failed, integrate, Item};
+use batch::{finish_failed, integrate, FailedFile, Item};
 
 #[path = "quant_targets_read.rs"]
 mod list;
@@ -311,7 +311,7 @@ fn items(paths: &[PathBuf], sample: &Option<Vec<u32>>) -> Result<(Vec<Item>, Str
     Ok((items, o.0, notes))
 }
 
-type JobOut = (String, String, Vec<(String, Error)>, usize);
+type JobOut = (String, String, Vec<FailedFile>, usize);
 fn run_job(j: &Job, said: &mut String) -> Result<JobOut> {
     let targets = read_targets(&j.targets)?;
     let found = files(&j.inputs)?;
@@ -329,6 +329,7 @@ fn run_job(j: &Job, said: &mut String) -> Result<JobOut> {
         return Ok((plan, String::new(), Vec::new(), total));
     }
     let workers = j.workers.unwrap_or_else(|| default_workers(total));
+    // parameters and table are checked before any index is built
     let job =
         mzlab_feat::quant_targets::prepare(&names, &targets, &j.params)?.with_workers(workers);
     let (out, partial, failed) = integrate(&job, &items, workers)?;
@@ -336,7 +337,8 @@ fn run_job(j: &Job, said: &mut String) -> Result<JobOut> {
     for h in &out.hints {
         crate::said::say(&hint_line(h));
     }
-    // hints go in --json beside the log; the log stays identical to the site (docs/agenti/quant-targets.md)
+    // the hints also go in the --json answer, beside the log and only when there are some: the log file stays the bytes of the site, whose
+    // .wasm has no hints (docs/agenti/quant-targets.md)
     let mut table = if j.json { out.json() } else { out.csv };
     if j.json && !members.is_empty() {
         table = with_key(table, &members);
@@ -384,13 +386,14 @@ pub(crate) fn ion_ratios(
         return Ok(None);
     }
     let (out, _, failed) = integrate(&job, &items, workers)?;
-    if let Some((_, e)) = failed.into_iter().next() {
-        return Err(e);
+    if let Some(f) = failed.into_iter().next() {
+        return Err(f.err);
     }
     say_warnings(&out);
     Ok(Some(out))
 }
 
+/// `"hints":[{"key","params":{...},"text"}]` of the run, or `None` when the data pointed at no switch.
 fn hints_json(hints: &[mzlab_feat::quant_targets::Hint]) -> Option<String> {
     if hints.is_empty() {
         return None;
@@ -412,6 +415,7 @@ fn hints_json(hints: &[mzlab_feat::quant_targets::Hint]) -> Option<String> {
     Some(o.0 + "]")
 }
 
+/// `json` (an object) with the member `member` added at its end.
 fn with_key(mut json: String, member: &str) -> String {
     if let Some(i) = json.rfind('}') {
         json.insert_str(i, &format!(",{member}"));
@@ -419,6 +423,7 @@ fn with_key(mut json: String, member: &str) -> String {
     json
 }
 
+/// The catalogue text of a hint with its `{name}` words filled.
 fn hint_text(h: &mzlab_feat::quant_targets::Hint) -> String {
     let mut t = crate::error_text::catalog_text(h.key)
         .unwrap_or_default()
@@ -429,6 +434,7 @@ fn hint_text(h: &mzlab_feat::quant_targets::Hint) -> String {
     t
 }
 
+/// A hint as one stderr line: its text, then the key.
 fn hint_line(h: &mzlab_feat::quant_targets::Hint) -> String {
     format!("hint: {} ({})", hint_text(h), h.key)
 }

@@ -193,3 +193,65 @@ fn quant_targets_unwritable_out_keeps_exit_6_even_with_bad_file() {
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn quant_targets_warns_and_tags_role_for_failed_blank_and_standard() {
+    let dir = temp_dir("roles");
+    let targets = write_targets(&dir);
+    let good = dir.join("sample_ok.mzML");
+    let bad_blank = dir.join("blank_bad.mzML");
+    let bad_std = dir.join("std_bad.mzML");
+    let bad_smp = dir.join("sample_bad.mzML");
+    fs::copy(demo("FullScan-0min.mzML"), &good).unwrap();
+    for p in [&bad_blank, &bad_std, &bad_smp] {
+        fs::write(p, b"not an mzml file").unwrap();
+    }
+    let res = Command::new(cli())
+        .args(["quant", "targets", "--targets"])
+        .arg(&targets)
+        .args([&good, &bad_blank, &bad_std, &bad_smp])
+        .args([
+            "--blank-pattern",
+            "*blank*",
+            "--standards",
+            "*std*",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(res.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&res.stderr);
+    let out = String::from_utf8_lossy(&res.stdout);
+    assert!(
+        err.contains("warning: blank blank_bad.mzML was not read: in_blank is checked without it"),
+        "stderr: {err}"
+    );
+    assert!(
+        err.contains(
+            "warning: standard std_bad.mzML was not read: ion ratios are checked without it"
+        ),
+        "stderr: {err}"
+    );
+    assert!(
+        !err.contains("sample_bad.mzML was not read"),
+        "sample must not get blank/std warning: {err}"
+    );
+    assert!(
+        out.contains("\"file\":\"blank_bad.mzML\"") && out.contains("\"role\":\"blank\""),
+        "stdout: {out}"
+    );
+    assert!(
+        out.contains("\"file\":\"std_bad.mzML\"") && out.contains("\"role\":\"standard\""),
+        "stdout: {out}"
+    );
+    let smp_entry = out
+        .split("\"sample_bad.mzML\"")
+        .nth(1)
+        .and_then(|s| s.split('}').next())
+        .unwrap_or("");
+    assert!(
+        !smp_entry.contains("\"role\""),
+        "sample entry must not carry role: {smp_entry}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

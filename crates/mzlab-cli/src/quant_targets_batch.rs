@@ -8,9 +8,16 @@ use mzlab_feat::quant_targets::{FilePass, Job as Prepared, Outcome as Integrated
 
 use crate::{extract, partial_read, Outcome};
 
-type Failed = Vec<(String, Error)>;
-type Batch = (Vec<FilePass>, Option<String>, Failed);
-type Joined = (Integrated, Option<String>, Failed);
+/// A file that failed with a non-fatal error in a multi-file run, carrying its matched blank/standard roles.
+pub(super) struct FailedFile {
+    pub(super) name: String,
+    pub(super) err: Error,
+    pub(super) blank: bool,
+    pub(super) standard: bool,
+}
+
+type Batch = (Vec<FilePass>, Option<String>, Vec<FailedFile>);
+type Joined = (Integrated, Option<String>, Vec<FailedFile>);
 
 /// A file of the run: its dataset, the label that picks its sample (empty: the first or only one) and the name its rows carry.
 pub(super) struct Item {
@@ -19,8 +26,10 @@ pub(super) struct Item {
     pub(super) name: String,
 }
 
-/// Passes in file order, keeping partial reads (exit 3) and non-fatal per-file failures (exit 1); fatal codes (2|5|6) and all-failed batches return Err.
+/// The passes in file order, with what each read left out recorded for this thread (exit 3) and, when there is some, the member
+/// `"partial":[{"file","declared","read","cause"}]` of the answer. Non-fatal per-file failures are collected (exit 1); fatal codes (2|5|6) and all-failed batches return Err.
 pub(super) fn told(
+    job: &Prepared,
     passes: Vec<(Result<FilePass>, Vec<partial_read::Partial>)>,
     items: &[Item],
 ) -> Result<Batch> {
@@ -40,24 +49,32 @@ pub(super) fn told(
                 partial_read::give(lost);
             }
             Err(e) if matches!(crate::sample_select::fail(&e).code, 2 | 5 | 6) => return Err(e),
-            Err(e) => failed.push((item.name.clone(), e)),
+            Err(err) => failed.push(FailedFile {
+                blank: job.is_blank(&item.name),
+                standard: job.is_standard(&item.name),
+                name: item.name.clone(),
+                err,
+            }),
         }
     }
     if whole.is_empty() && !failed.is_empty() {
-        return Err(failed.remove(0).1);
+        return Err(failed.remove(0).err);
     }
     let member = (!partial.is_empty()).then(|| format!("\"partial\":[{}]", partial.join(",")));
     Ok((whole, member, failed))
 }
 
-/// The passes of `job` over `items` on `workers` threads, joined, with `partial` and non-fatal per-file failures.
+/// The passes of `job` over the files of `items` on `workers` threads, joined, with the `partial` member of the answer when a read left something out
+/// and any non-fatal per-file failures.
 pub(super) fn integrate(job: &Prepared, items: &[Item], workers: usize) -> Result<Joined> {
     let n = items.len();
+    // the bytes do not depend on the workers, so the count is said on stderr and not in the log
     eprintln!("note: {n} files on {workers} workers");
     let budget =
         mzlab_core::budget_auto::index_budget(mzlab_core::budget_auto::native_auto_mb(), workers);
     extract::with_tmp("quant", |tmp| {
         let stop = AtomicBool::new(false);
+        // each file is one pass on its own thread: its index (built here unless given), then every target; the passes are joined in file order
         let pass = |k: usize| {
             let it = &items[k];
             eprintln!("[{}/{n}] {}", k + 1, it.name);
@@ -79,6 +96,7 @@ pub(super) fn integrate(job: &Prepared, items: &[Item], workers: usize) -> Resul
                     Vec::new(),
                 );
             }
+            // what a read left out is recorded by its thread: taken here with the pass, said in file order by `told`
             let seen = partial_read::count();
             let made = pass(k);
             if let Err(ref e) = made
@@ -88,29 +106,49 @@ pub(super) fn integrate(job: &Prepared, items: &[Item], workers: usize) -> Resul
             }
             (made, partial_read::take(seen))
         });
-        let (whole, partial, failed) = told(passes, items)?;
+        let (whole, partial, failed) = told(job, passes, items)?;
         Ok((job.finish(whole), partial, failed))
     })
 }
 
 /// Emit the table of good files and return exit 1 listing each failed file on stderr (and in `failed` for `--json`).
+/// Failed blanks and standards also warn explicitly and carry `"role"` in `failed` so a missing reference is never silent.
 pub(super) fn finish_failed(
     mut table: String,
     json: bool,
     out: &Option<PathBuf>,
     mut said: String,
-    failed: Vec<(String, Error)>,
+    failed: Vec<FailedFile>,
     total: usize,
 ) -> Outcome {
     let ok = total - failed.len();
     let mut bad = Vec::with_capacity(failed.len());
-    for (name, err) in &failed {
-        let msg = crate::error_text::human_error(err);
-        said += &format!("error: {name}: {msg}\n");
+    for f in &failed {
+        let msg = crate::error_text::human_error(&f.err);
+        said += &format!("error: {}: {msg}\n", f.name);
+        if f.blank {
+            said += &format!(
+                "warning: blank {} was not read: in_blank is checked without it\n",
+                f.name
+            );
+        }
+        if f.standard {
+            said += &format!(
+                "warning: standard {} was not read: ion ratios are checked without it\n",
+                f.name
+            );
+        }
+        let role = if f.blank {
+            ",\"role\":\"blank\""
+        } else if f.standard {
+            ",\"role\":\"standard\""
+        } else {
+            ""
+        };
         bad.push(format!(
-            "{{\"file\":{},\"error_key\":{},\"message\":{}}}",
-            extract::jstr(name),
-            extract::jstr(err.key),
+            "{{\"file\":{},\"error_key\":{},\"message\":{}{role}}}",
+            extract::jstr(&f.name),
+            extract::jstr(f.err.key),
             extract::jstr(&msg)
         ));
     }
