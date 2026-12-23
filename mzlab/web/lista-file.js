@@ -473,22 +473,23 @@ function partsText(/** @type {string} */ file) {
 
 // a file the engine indexed itself (an mzML, a .raw) with something missing or damaged: the same words as its row of the loading. No link: a cut copy is to be copied again, not donated
 function lossChip(/** @type {string} */ file) {
-  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file);
-  if (!n) return "";
+  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
+  if (!n && !lr?.broken?.(file)) return "";
   const row = lr.files.get(file) || {}, read = row.n_spectra || row.scans || 0, note = lr.noteKey(file), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
-  const txt = note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
+  const txt = note === "conv.row.checksum" ? I18N.t("files.row.damaged") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
   const tip = EH(I18N.t(note || "conv.row.missing", { read: fix(read), declared: fix(read + n), n: fix(n) }) + (note ? "" : "\n" + I18N.t("warn.file.truncated")));
   return `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}" aria-label="${txt}. ${tip}">${txt}</abbr>`;
 }
 
 // a file the reader understood only in part: a short chip, the count in the tooltip (the conversion table says the rest, with «Donate this file»)
 function partialChip(/** @type {FileAperto} */ f) {
-  const n = window.LETTORI_MOD && window.LETTORI_MOD.missing.get(f.file);
-  if (!n) return lossChip(f.file);
-  const got = window.LETTORI_MOD.read.get(f.file) || 0, pct = got ? Math.round(got * 1000 / (got + n)) / 10 : 0;   // the percent needs the scans read: without them the chip only says "in part"
-  const txt = got ? I18N.t("conv.row.readpct", { percent: I18N.fix(pct, 1) }) : I18N.t("files.row.partial"), tip = EH(I18N.t("files.row.partial.tip", { n: I18N.fix(n, 0) }) + partsText(f.file));
+  const file = f.file.split("#")[0];      // the items of a mixed run (full scan and MS2) are parts of one file
+  const n = window.LETTORI_MOD && window.LETTORI_MOD.missing.get(file);
+  if (!n || window.LETTORI_MOD.causes.get(file)) return lossChip(file);      // a damaged archive is to be copied again, not donated
+  const got = window.LETTORI_MOD.read.get(file) || 0, pct = got ? Math.round(got * 1000 / (got + n)) / 10 : 0;   // the percent needs the scans read: without them the chip only says "in part"
+  const txt = got ? I18N.t("conv.row.readpct", { percent: I18N.fix(pct, 1) }) : I18N.t("files.row.partial"), tip = EH(I18N.t("files.row.partial.tip", { n: I18N.fix(n, 0) }) + partsText(file));
   // the chip is the «Donate this file» link: the public form, filled with the format only (diagnosi.js offerta)
-  const url = typeof DIAG !== "undefined" && DIAG.offerta({ codice: "", causa: "partial", dettagli: { format: (/\.([A-Za-z0-9]{1,6})$/.exec(f.file) || ["", "?"])[1].toLowerCase() } }, window.MZLAB_VERSION, "partial");
+  const url = typeof DIAG !== "undefined" && DIAG.offerta({ codice: "", causa: "partial", dettagli: { format: (/\.([A-Za-z0-9]{1,6})$/.exec(file) || ["", "?"])[1].toLowerCase() } }, window.MZLAB_VERSION, "partial");
   return url ? `<a class="ftag lnk" data-partial="${n}" href="${EH(url)}" target="_blank" rel="noopener" title="${tip}">${txt}</a>` : `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}">${txt}</abbr>`;
 }
 

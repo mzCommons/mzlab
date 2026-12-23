@@ -72,6 +72,9 @@
         const key = JSON.stringify([v.algorithm, v.preset || "", v.params || {}]);
         if (seen.has(key)) add("err.flow.compare.sameVariant", {}); seen.add(key);
       }
+      // the tolerances against the descriptor; `step` and `variants` are read above
+      const own = Object.entries(p).filter(([name]) => name !== "step" && name !== "variants");
+      if (reg.compare) out.push(...F.paramProblems({ id: inst.id, params: own }, reg.compare));
     }
     return out;
   };

@@ -12,6 +12,7 @@
   "files.ions.positive": "Description of + in the file list, with no assumption about the ion source.",
   "files.ions.negative": "Description of − in the file list, with no assumption about the ion source.",
   "files.ions.mixed": "Description of ± for a file with scans of both polarities.",
+  "files.row.damaged": "Short chip on a file row of the file list when a part of the archive does not match its checksum; the tooltip says that some values may be wrong.",
   "files.row.partial": "Short chip on a file row of the file list when the file was read only in part.",
   "files.row.partial.tip": "Tooltip of that chip; {n} = the number of scans that could not be read.",
   "files.row.remove": "Label and tooltip of the × on a file row of the file list; {name} = the label of the file it removes.",
