@@ -1,6 +1,7 @@
 {
   "DIA-PSEUDO-LOCK": {
     "branch": "claude/dia-pseudo-lock",
+    "checkout": "563708cca3984ee6a49de77b38364e73",
     "created": 1797997823,
     "expires": 1798012223,
     "lease": 14400,
