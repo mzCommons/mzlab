@@ -12,16 +12,17 @@ const OPENNOW = /** @type {any} */ ((() => {
   const held = new Set();      // «Choose» of a large folder: these files stay unticked until the student ticks them
   const sent = new Set();      // files whose roles and times went to the open files once
   const tally = { n: 0, m: 0 };      // files opened and set aside since the last note of the side list
-  let busy = 0, last = 0, late = false, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
+  let busy = 0, last = 0, late = false, lateTm = 0, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
   /** @type {(() => void)[]} */ let calm = [];
   const src = (/** @type {string} */ n) => String(n).split("#")[0];
+  const openNames = () => { const s = new Set(); for (let i = 0; i < E.files.length; i++) { const x = E.files[i]; if (!x.gone && !x._pre) s.add(src(x.file)); } return s; };
   const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && !x._pre && src(x.file) === name);
   const isOpen = (/** @type {string} */ name) => openOf(name).length > 0;
   /** the file is queued or being opened right now: not open yet, but not set aside either */
   const coming = (/** @type {string} */ name) => q.includes(name) || cur === name;
   const rowOf = (/** @type {string} */ name) => ST.files.find((/** @type {FileRiga} */ f) => f.name === name);
   /** the world of the open files: true = high resolution, null = no file open */
-  const world = () => { const r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && isOpen(f.name)); return r ? !!r.hr : null; };
+  const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && op.has(f.name)); return r ? !!r.hr : null; };
   // the time of a dark is negative whatever way it got here (name, table, old project)
   const sample = (/** @type {FileRiga} */ f) => { if (RUOLI.roleOf(f) === "dark") f.time = darkTime(f.time); return { file: f.name, time: f.time, type: f.type, conc: isCal(f) ? f.conc : null, cunit: CU[ST.unit][0], label: null }; };
   /** the row of the table as an entry of SAMPLES.apply */
@@ -32,9 +33,10 @@ const OPENNOW = /** @type {any} */ ((() => {
     return e;
   }
   async function boot() {
+    if (lateTm) { clearTimeout(lateTm); lateTm = 0; }
     last = Date.now(); late = false;
     await bootSession();
-    const fresh = ST.files.filter((/** @type {FileRiga} */ f) => !sent.has(f.name) && isOpen(f.name));
+    const op = openNames(), fresh = ST.files.filter((/** @type {FileRiga} */ f) => !sent.has(f.name) && op.has(f.name));
     fresh.forEach((/** @type {FileRiga} */ f) => sent.add(f.name));
     if (fresh.length) RUOLI.commit(fresh);
     showFirst();
@@ -76,11 +78,14 @@ const OPENNOW = /** @type {any} */ ((() => {
         f.use = true; cur = name; t0 = Date.now();
         try {
           if (w === null) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
-          else { await post("api/explore", { samples: [sample(f)], append: true }); if (Date.now() - last >= 200 || !q.length) await boot(); else late = true; }
+          else { await post("api/explore", { samples: [sample(f)], append: true }); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
           tally.n++;
         } catch (e_) { f.use = false; fail(e_); } finally { cur = ""; }
       }
-      if (late) await boot();
+      if (late) {
+        if (!UPBUSY || Date.now() - last >= 500) await boot();
+        else if (!lateTm) lateTm = setTimeout(() => { lateTm = 0; if (late) boot(); }, Math.max(50, 500 - (Date.now() - last)));
+      }
     // stopped behind a file dropped earlier that is still read: try again soon (its end may come with no other call to drain)
     } finally { busy = 0; FILETAB.soon(); if (q.length) setTimeout(drain, 150); else calm.splice(0).forEach(ok => ok()); }
   }
@@ -106,7 +111,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   function edit(/** @type {FileRiga} */ f) { if (isOpen(f.name)) samplesEdit([entry(f)]); }
   /** proposals that landed after the files opened: quietly, for the cells the student did not touch */
   function sync() {
-    const fs = ST.files.filter((/** @type {FileRiga} */ f) => f.use && !f.ed && (f.gR || f.gT) && isOpen(f.name));
+    const op = openNames(), fs = ST.files.filter((/** @type {FileRiga} */ f) => f.use && !f.ed && (f.gR || f.gT) && op.has(f.name));
     if (fs.length) SAMPLES.apply(fs.map(entry), true);
   }
   // the rare paths (the switch of world, the question of a large folder) load on first use: open-now-raro.js
@@ -117,6 +122,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   async function note() {
     drain();      // a file held back by one dropped before it that then failed or never ended
     await idle();
+    if (late) await boot();
     const { m } = tally; tally.n = tally.m = 0;
     // a veil raised for this loading (the example of the tour) drops with it
     if (UPBUSY === 0 && !(/** @type {HTMLElement} */ (document.querySelector("#loading")).hidden)) loading(false);
