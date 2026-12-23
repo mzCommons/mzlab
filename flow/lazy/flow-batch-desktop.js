@@ -1,0 +1,113 @@
+// @ts-check
+// Flow: the batch of the Flow button in the desktop app. In the app the files and their indexes belong to the native engine and not to the storage of the page, so the groups are run by
+// the engine of `mzlab-cli flow batch` (routes `flow/batch/*`, flow_batch.rs) and the results are read from its folder. The page plans with the same facts and the same compiler as the
+// site; this file only takes the place of the parts of F.batch that touch the browser: flow-web-batch.js describes each function. No DOM. Docs: docs/agenti/flow-batch.md.
+(() => {
+  "use strict";
+  const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
+  if (!G.MZLAB_DESKTOP) return;
+  const web = F.batch, BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+  /** the words of a step event of the page for the states of the scheduler */
+  const WORDS = /** @type {Record<string, string>} */ ({ running: "running", done: "done", reused: "reused", error: "error", refused: "refused", blocked: "skipped", skipped: "skipped", cancelled: "skipped" });
+  const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
+  const call = (/** @type {string} */ op, /** @type {any} */ body) => F.desktopPost("flow/batch/" + op, body || {}).then((/** @type {string} */ t) => ({ text: t, value: JSON.parse(t) }));
+  /** @type {any} */ let last = null;
+  let running = false, cancelled = false;
+
+  /** the plans of a request, made by the compiler of the page; the caller frees it @param {any} q */
+  const make = async q => {
+    const { lists } = await G.QTOOLS.flowBoot(G.QTOOLS.ctx), steps = JSON.stringify(F.registry(lists).steps);
+    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
+  };
+
+  /** the estimate before Start: the budget is the one of the engine; how much each detection needs is known to the engine only @param {any} q */
+  const preflight = async q => {
+    const b = await make(q);
+    try {
+      const room = (await call("room")).value, json = b.document(room.mb, room.workers, ""), doc = JSON.parse(json);
+      return { json, doc, groups: doc.groups.map((/** @type {any} */ g) => ({ group: g.group, state: g.state, ...g.preflight, detect: null, high_mb: room.mb })) };
+    } finally { b.free(); }
+  };
+
+  /** the bytes of an output, piece by piece: each piece begins with the size of the file @param {string} path under the folder of the batch */
+  const read = async path => {
+    /** @type {Uint8Array | null} */ let all = null;
+    for (let at = 0; ;) {
+      const r = await fetch(BASE + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", path, at }) });
+      if (r.status !== 200) { const e = await r.json().catch(() => ({})); throw oops(e.error_key || "err.flow.run", e.params); }
+      const got = new Uint8Array(await r.arrayBuffer()), size = Number(new DataView(got.buffer).getBigUint64(0, true));
+      if (!all) all = new Uint8Array(size);
+      all.set(got.subarray(8, 8 + size - at), at);
+      at += got.length - 8;
+      if (at >= size) return all;
+      if (got.length === 8) throw oops("err.flow.run");      // the file became shorter while it was read
+    }
+  };
+  const readText = async (/** @type {string} */ path) => new TextDecoder().decode(await read(path));
+
+  /** what a group left: the texts its steps wrote, as `F.batch.start` of the site gives them, and its record @param {any} g a group of flowbatch/1 */
+  const left = async g => {
+    const none = { group: g.group, files: [], samples: null, record: null };
+    if (!g.run) return none;
+    const prov = await readText(g.run + "/prov.json").catch(() => "");
+    if (!prov) return none;
+    const made = Object.values(JSON.parse(prov).entity || {}).map((/** @type {any} */ e) => String(e.label || "")), files = [];
+    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
+    return { group: g.group, files, samples: await readText(g.group + "/samples.json"), record: { prov, run_report: await readText(g.run + "/report.json").catch(() => null), plan: await readText(g.run + "/plan.json").catch(() => null) } };
+  };
+
+  /** the events of the engine since the last look, for the cards and the bar of the page @param {any} o @param {{ n: number }} seen @param {string[]} ids */
+  const tell = async (o, seen, ids) => {
+    const list = (await call("events", { since: seen.n })).value;
+    seen.n += list.length;
+    for (const { group, event: e } of list) {
+      const stato = e.kind === "node" ? WORDS[e.state] : "";
+      if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
+    }
+  };
+
+  /** @param {any} q @param {{ onEvent?: (e: any) => void }} [o] */
+  const start = async (q, o = {}) => {
+    if (running) throw oops("err.cli.run.busy", { path: web.DIR });
+    running = true; cancelled = false; last = q;
+    const seen = { n: 0 };
+    let timer = 0, over = false;
+    try {
+      const b = await make(q), made = Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k))), ids = made.map(g => g.id);
+      const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g.files) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
+      b.free();
+      const follow = async () => { await tell(o, seen, ids).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
+      const job = call("start", { files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text })) });
+      timer = window.setTimeout(follow, 300);
+      if (cancelled) call("cancel");
+      const { text, value: doc } = await job.finally(() => { over = true; clearTimeout(timer); });
+      await tell(o, seen, ids).catch(() => { /* the document says how each file ended */ });
+      const groups = [];
+      for (const g of doc.groups) groups.push(await left(g));
+      return { json: text, doc, groups };
+    } finally { running = false; }
+  };
+
+  const cancel = () => { cancelled = true; if (running) call("cancel").catch(() => { /* nothing runs any more */ }); };
+  const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
+  const keep = async (/** @type {string} */ path, /** @type {string | null} */ text) => { await call("keep", { path, text }); };
+
+  /** as `tables` of the site, with the engine of the app: it is given a table once, by its SHA-256, and opens the indexes by the name of the file */
+  const tables = async () => {
+    const mod = await import(/* webpackIgnore: true */ new URL("mzfinder/feat-desktop-pool.js", G.QTOOLS.ctx.base).href), engine = mod.createDesktopPool();
+    const held = async (/** @type {any} */ a) => {
+      if (!JSON.parse(await engine.table("hold", { sha256: a.sha })).held) await engine.table("hold", { sha256: a.sha, base64: G.PIPEQC.base64Of(a.table) });
+      return a;
+    };
+    return {
+      files: (await engine.listIdx()).map((/** @type {string} */ name) => ({ name, path: name })),
+      pool: {
+        rowTraces: async (/** @type {any} */ a) => engine.rowTraces(await held(a)),
+        ms2File: async (/** @type {any} */ a) => engine.ms2File(await held(a)),
+        tableFile: async (/** @type {any} */ a) => { await held(a); return G.PIPEX.blobOf(await mod.tableFile({ samples: a.samples, spec: "", sha256: a.sha, export_kind: a.kind })); },
+      },
+    };
+  };
+
+  F.batch = { ...web, preflight, start, retry, cancel, running: () => running, read, keep, tables };
+})();

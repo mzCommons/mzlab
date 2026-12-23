@@ -93,7 +93,7 @@
       const { paths, away } = await U.programs.indexes(F, o.files);
       if (away.length) { said.textContent = t("away", { files: away.join(", ") }); return; }
       await G.TPLAZY.whenLoaded();
-      const pool = await F.runners.web.kit.getPool(), table = await o.table(), facts = await o.row(row.id);
+      const { pool } = await F.batch.tables(), table = await o.table(), facts = await o.row(row.id);
       const doc = JSON.parse(await pool.rowTraces({ table, samples: o.samples, sha: await G.UNT.sha256Hex(table), id: row.id, ppm: 0, paths }));
       if (!cell.isConnected) return;
       const model = G.PIPEQC.traceModel(doc, facts.cells, row.mz);

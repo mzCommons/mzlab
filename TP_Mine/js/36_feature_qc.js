@@ -281,5 +281,5 @@
     };
   }
 
-  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel };
+  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel, base64Of };
 })();

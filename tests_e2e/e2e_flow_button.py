@@ -49,12 +49,14 @@ const F = {
     return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
       {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
       {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
-  },cancel(){window.finish()}
+  },cancel(){window.finish()},
+  // an output of the last batch, by its path in the folder of the batch
+  read:async path=>{ if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); }
  },
  planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
    {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
- tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{listIdx:async()=>[],getPool:async()=>({fs:{exists:async path=>!path.endsWith('.hits.json'),read:async path=>(window.tableRead=path,new Uint8Array())}})}}}
+ tpCtx:async()=>QTOOLS.ctx
 };
 QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
@@ -304,7 +306,7 @@ def check_run(pg, page, modal, start):
     study(modal)
     start.click()
     expect(tab(modal, "Identify")).to_contain_text("1 product")
-    assert pg.evaluate("window.tableRead") == "mzlab/flow/batch/one/run/tpl.mzfeat"
+    assert pg.evaluate("window.tableRead") == "one/run/tpl.mzfeat"
     # A molecule that is not in the files: the reason, with its values, and the table stay.
     modal.get_by_role("button", name="New run").click()
     pg.evaluate("window.labels['err.demo'] = 'No feature at m/z {mz}, {other}'")

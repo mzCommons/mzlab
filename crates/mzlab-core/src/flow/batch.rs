@@ -26,7 +26,7 @@ pub struct Problem {
 }
 
 impl Problem {
-    fn of((instance, error_key): (String, String)) -> Self {
+    pub(super) fn of((instance, error_key): (String, String)) -> Self {
         Self {
             instance,
             error_key,
@@ -42,7 +42,8 @@ pub struct Pass {
     pub lost: Vec<Lost>,
     /// The first failure that is not about a file: the instance and the error key.
     pub whole: Option<(String, String)>,
-    /// The first failure of a step that is an extra, as the search of the TP option (a molecule absent from the files): the table of the group stands.
+    /// The first failure of a step the table does not need: the search of the TP option (a molecule absent from the files), the spectra, the library. It is an
+    /// extra, so the table of the group stands.
     pub search: Option<Problem>,
     /// The first step whose work this program does not do (the page leaves it to a computer): the table of the group stands without it.
     pub undone: Option<(String, String)>,
@@ -50,18 +51,6 @@ pub struct Pass {
     pub stopped: bool,
     /// The memory the alignment asked for and the way it took.
     pub align: Option<Mem>,
-}
-
-impl Pass {
-    /// Takes a failure that is not about a file: of a step the table does not need (`extra`, as `Batch::extra` says), or of the table.
-    pub fn failed(&mut self, extra: bool, p: Problem) {
-        if extra {
-            self.search.get_or_insert(p);
-        } else {
-            // its values can be of this computer (a path, its memory), so the document does not have them
-            self.whole.get_or_insert((p.instance, p.error_key));
-        }
-    }
 }
 
 /// Where a group is.
@@ -120,6 +109,15 @@ pub(super) fn after(plan: &Plan, first: &str) -> Vec<String> {
     }
     hit.remove(0);
     hit
+}
+
+/// The table of the plan is made without the step `id`: it is not the export of the table, nor something the export reads. A plan with no export has no such step.
+pub(super) fn extra(plan: &Plan, id: &str) -> bool {
+    let csv = |s: &&super::Instance| s.step == "export.table_csv";
+    let Some(csv) = plan.steps.iter().find(csv) else {
+        return false;
+    };
+    csv.id != id && plan.steps.iter().any(|s| s.id == id) && !after(plan, id).contains(&csv.id)
 }
 
 impl Batch {

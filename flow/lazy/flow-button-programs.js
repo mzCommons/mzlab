@@ -45,9 +45,9 @@
 
   /** The indexes of the files of the table, in its order, and the names of those that are not open. @param {any} F @param {string[]} files */
   async function indexes(F, files) {
-    const all = await F.runners.web.kit.listIdx(), paths = [], away = [];
+    const { files: all } = await F.batch.tables(), paths = [], away = [], stem = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
     for (const name of files) {
-      const idx = all.find((/** @type {any} */ f) => f.name === name + ".mzidx") || all.find((/** @type {any} */ f) => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
+      const idx = all.find((/** @type {any} */ f) => f.name === name + ".mzidx") || all.find((/** @type {any} */ f) => f.name === stem(name) + ".mzidx");
       if (idx) paths.push(idx.path); else away.push(name);
     }
     return { paths, away };
@@ -72,14 +72,14 @@
       const { paths, away } = await indexes(F, o.files), [facts] = (await F.batch.fromData(o.files)).files;      // the files of a group have one polarity
       if (!facts) away.push(...o.files);
       if (away.length) return t("away", { files: away.join(", ") });
-      const table = await o.table(), pool = await F.runners.web.kit.getPool();
+      const table = await o.table(), { pool } = await F.batch.tables();
       const file = await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol: facts.polarity[0] ?? 1, kind: "mgf", paths });
       const text = typeof file === "string" ? file : await file.text();
       if (!text.includes("BEGIN IONS")) return t("none");
       save(o.prefix + o.name + ".mgf", text);
     }));
     const areas = button(t("areas"), () => work(async () => {
-      const table = await o.table(), pool = await F.runners.web.kit.getPool(), { paths } = await indexes(F, o.files);
+      const table = await o.table(), { pool } = await F.batch.tables(), { paths } = await indexes(F, o.files);
       const file = await pool.tableFile({ table, samples: o.samples, sha: await hex(table), kind: "quant", paths });
       save(o.prefix + o.name + "-quant.csv", typeof file === "string" ? file : await file.text());
     }));

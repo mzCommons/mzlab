@@ -11,6 +11,7 @@ The `flow batch` command of `crates/mzlab-cli` (next to `flow auto` and `flow ru
 - TP option: `--tp MOLECULE` (with `--tp-adduct`, `--tp-max`, `--tp-confirmed`) is read as in `flow auto` (`flow_tp_args.rs`). The document has `tp` (how the molecule was read) and, per group, the `tp` of `flowauto/1`; each group folder holds `parent.json` next to `samples.json`, an input of its plan, and a group run again keeps the molecule. A molecule that is ambiguous, unknown or impossible runs the groups without TP, exit 5. Without `--tp` the bytes do not change.
 - Only steps of the TP option fail (`tp.steps` of the group: `tp.link` stops with `err.flow.link.parent` if no row is near the molecule): the group is `partial`: `table` is there, `problem` names the step with the values of the error (`params`), exit 1.
 - `--plan GROUP=FILE` (`flow_batch_plan.rs`, core `flow/batch_own.rs`): the group runs this `mzflow/2` as it is, and has `own_plan: true`. Its other inputs are read beside the file, as `flow auto --out` writes them; a sample list there gives the roles. A file of the group that the plan does not read is `left_out` (`not_in_plan`); one that fails leaves the plan, which is not compiled again. `--set` does not change it. The failure of a step after the table keeps the table (`partial`). Unknown group: exit 2; an input with no file: `err.flow.input.missing`, exit 3.
+- A step that the table does not need fails (the MS2 spectra or the library search of a DIA group, `extra` in `batch.rs`): the group is `partial`, with its table and the `problem` of that step.
 - MRM group: `features.mrm` and `export.table_csv`, no transition list asked (`flow-mrm.md`); the step reads the whole group in one job, so a damaged file is named by its error (`file`), taken out and the group ends `partial`. `rt_correction` is `none: MRM`.
 
 ## Core and site
@@ -28,3 +29,14 @@ Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core
 A caller without the Flow page loads the package first: `await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate;`.
 
 The browser does not do every step (`table.match` with some libraries, `spectra.ms2` of an mzML that is not open). A step it leaves to a computer ends the group `partial`, with `problem` `err.flow.unavailable` and the table as it is. While a batch runs the live session does not follow the plan of the Flow page. Tests: `batch_tests.rs`, `tests/test_flowplan_wasm.py` (bytes of the CLI), `tests_e2e/e2e_flow_web_batch.py` (a run, partial, retry, cancel).
+
+## Desktop app
+In the app the files and their indexes belong to the native engine, not to OPFS. `flow/lazy/flow-batch-desktop.js` takes the place of `preflight`, `start`, `retry`, `cancel`, `running` and `read` of `F.batch`; the plans still come from the compiler of the page. The engine is the one of `flow batch` (`flow_batch_page.rs`), so the output folder has the same bytes.
+- Routes (`crates/mzlab-desktop/src/flow_batch.rs`): `flow/batch/room` (budget and workers), `start`, `events` (step events since a number), `cancel`, `read` (8-byte little-endian size, then a piece of at most 8 MB), `keep` (`TABLE.hits.json` beside a table: what SIRIUS or GNPS2 said of its rows; null takes it away, and a new start too).
+- `start` takes `plans` (`[{group, plan, texts}]`, the plans changed in Advanced) and writes them in `batch-plans` as `flow batch --plan` reads them. A library whose text is `installed:ID` is the file of the Libraries folder, checked by its SHA-256 (`flow_installed.rs`).
+- `F.batch.tables()` gives the pool that reads a table with the scans (row traces, spectra for SIRIUS, areas) and the open indexes. In the app the pool hands the table to the engine once (`feat/table` `hold`).
+- The outputs are in `mzlab-flow/batch` of the app folder. A file of a maker waits for the mzML that the queue of the app writes, and the run reads that mzML.
+- A file whose name on disk is not its name in the page (a sample of a `.wiff`, the second of two files with one name) is given as a link with the name of the page (`batch-files`).
+- `cancel` stops the running jobs too: their files are `not processed`, and a new start reuses what was finished.
+- `F.batch.read(path)` gives an output of the last batch: from OPFS on the site, from the folder of the engine in the app. The table, the package (`flow-button-package.js`) and "last results" read with it.
+- Test: `crates/mzlab-desktop/tests/parity_flow_batch.rs` (the folder of the app against the one of the command, byte for byte).

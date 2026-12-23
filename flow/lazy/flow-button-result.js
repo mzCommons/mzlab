@@ -4,7 +4,6 @@
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
   const { node, button, save } = U;
-  const DIR = "mzlab/flow/batch/";
   /** the presets of unit-resolution files: their m/z has one decimal */
   const UNIT = ["q1", "mrm"];
   /** @type {Record<string, string>} */
@@ -12,8 +11,8 @@
   /** The table of a group: the rows of tp.link when the run searched for the products of a molecule, the same rows with their role. @param {any} F @param {any} g @param {any} plan */
   async function tableOf(F, g, plan) {
     const link = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
-    const path = link && g.run + "/" + link.id + ".mzfeat", pool = await F.runners.web.kit.getPool();
-    return path && await pool.fs.exists(DIR + path) ? path : g.table.file;
+    const path = link && g.run + "/" + link.id + ".mzfeat";
+    return path && await F.batch.read(path).then(() => true, () => false) ? path : g.table.file;
   }
   /** The table engine on the bytes of one table. @param {any} F @param {Uint8Array} data @param {string} samples */
   async function engine(F, data, samples) {
@@ -213,13 +212,13 @@
    * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed
    * @param {any[]} [libraries] the library files of the run; a result that is opened again has none */
   async function shown(host, panel, F, g, group, plan, prefix, changed, libraries) {
-    const { fs } = await F.runners.web.kit.getPool(), box = node("div"), annot = annotation(group?.files || []);
-    const path = group?.attrib ? "" : DIR + await tableOf(F, g, plan), beside = path.replace(/\.mzfeat$/, ".hits.json");
-    const bytes = async () => group?.table || await fs.read(path);
+    const box = node("div"), annot = annotation(group?.files || []);
+    const path = group?.attrib ? "" : await tableOf(F, g, plan), beside = path.replace(/\.mzfeat$/, ".hits.json");
+    const bytes = async () => group?.table || await F.batch.read(path);
     // The plan predates any per-file failure. Use the final engine pass for both consumers.
     const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
     const doc = group?.attrib || JSON.parse((await engine(F, await bytes(), samples)).attrib(annot ? { annot } : {}));
-    let hits = group?.hits || (path && await fs.exists(beside) ? new TextDecoder().decode(await fs.read(beside)) : null);
+    let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals */
@@ -237,7 +236,7 @@
     };
     /** @param {string | null} text */
     async function keep(text) {
-      if (path) await (text ? fs.write(beside, new TextEncoder().encode(text)) : fs.remove(beside));
+      if (path) await F.batch.keep(beside, text);
       else group.bytes = await U.package.put(group.bytes, "hits/" + group.stem + ".json", text);
       hits = text;
       draw();
