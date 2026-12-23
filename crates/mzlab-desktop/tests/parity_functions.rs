@@ -96,3 +96,32 @@ fn the_app_reads_a_function_as_the_user_says_like_the_cli() {
     assert_eq!(e.key, "err.function.unknown");
     assert!(std::fs::read(&index).unwrap() == auto);
 }
+
+#[test]
+fn a_lock_mass_written_as_ms1_is_corrected_like_the_cli() {
+    let data = tempfile::tempdir().unwrap();
+    let file = data.path().join("six.mzML");
+    let six = fixture::Waters {
+        surveys: 300,
+        every: 20,
+        step: 0.013,
+        energy: Some(6.0),
+        reference: true,
+        declared: false,
+    };
+    std::fs::write(&file, six.six_functions()).unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    let (id, _) = st.pick(file).unwrap();
+    text(&st, "lr_put", json!({"name": "six.mzML", "fid": id}));
+    text(&st, "lr_index", json!({"name": "six.mzML"}));
+    let set = json!({"name": "six.mzML", "set": "6=ms1"});
+    let app = text(&st, "lr_functions_set", set);
+    assert!(app.contains("\"read\":\"ms1\",\"by_user\":true"), "{app}");
+    assert_eq!(
+        app + "\n",
+        cli(&["file", "functions", &path, "--function", "6=ms1"])
+    );
+}

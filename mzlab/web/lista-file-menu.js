@@ -30,7 +30,7 @@ function colorFile(f, ev) {
 }
 async function fileCtx(e, f) {
   if (!f) return; e.stopPropagation(); e.preventDefault();
-  await Promise.all([loadScript("groups.js"), loadScript("groups-dnd.js")]); const fun = f.functions || f.acq?.includes("LOCK") || f.acq?.includes("DIA") ? await loadScript("file-functions.js").then(() => FILEFUN.entry(f), () => []) : [];      // the submenu «Move to group» is asked for while the pointer is on it
+  await Promise.all([loadScript("groups.js"), loadScript("groups-dnd.js")]); const fun = f.functions || f.acq?.includes("LOCK") || f.acq?.includes("DIA") || f.scan_names?.some((/** @type {string} */ n) => /^Lock mass$| \(functions /.test(n)) ? await loadScript("file-functions.js").then(() => FILEFUN.entry(f), () => []) : [];      // the submenu «Move to group» is asked for while the pointer is on it
   // «Group files» with two or more ticked files, the right-clicked one among them; «Ungroup» dissolves the user group of this file
   const grp = f.vis && ugBases().size > 1, own = f.ugrp;
   const live = E.files.filter(g => !g.gone);

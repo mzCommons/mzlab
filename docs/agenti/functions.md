@@ -1,9 +1,9 @@
-# Reading of a Waters function: lock mass or MS2
+# Reading of a Waters function: lock mass or scans of the sample
 
 An mzML of a Waters file does not always say which function holds the reference scans. The rule is in `raw-ms2.md` (lock mass); this page is the correction of the user (LOCK-MASS-CORRECT, #6737).
 
-- **What it changes**: an MS2 function (`function=N` of the native id, every scan at level 2) is read as `ms2` (scans of the sample) or `lock` (reference scans, kind `LOCK`). Other kinds of scan and MS1 functions cannot be corrected.
-- **One engine function**: `mzlab_core::functions` (`parse`, `text`, `for_file`, `list`, `list_json`, `apply`). `apply` rewrites only the scan rows and the meta of the `.mzidx`: the peaks stay where they are. Text: `[FILE:]N=lock|ms2`, comma separated; the entry with the name of the file wins.
+- **What it changes**: a function (`function=N` of the native id, every scan at one level) is read as `ms2` or `ms1` (scans of the sample, by its level) or `lock` (reference scans, kind `LOCK`). An MS1 function can be corrected when it is not the main survey, the one with the most scans (LOCK-MS1-CORRECT, #7266). The word of the other level, the survey and other kinds of scan are refused.
+- **One engine function**: `mzlab_core::functions` (`parse`, `text`, `for_file`, `list`, `list_json`, `apply`). `apply` rewrites only the scan rows and the meta of the `.mzidx`: the peaks stay where they are. Text: `[FILE:]N=lock|ms1|ms2`, comma separated; the entry with the name of the file wins.
 - **What stays visible**: the meta has `run.functions` = `{"2":{"auto":"lock","set":"ms2"}}`. The item has `functions` (`"2=ms2"`), and `acq_why.reason` is `set_by_user` when the choice decides the mode. A choice equal to the automatic reading is no correction. With no correction left the index is the automatic one, byte for byte.
 - **CLI**: `file functions FILE` gives `functions/1` (automatic and used reading). The global `--function` works on every command that reads the scan index; one that no file uses is an error. The cache keeps the automatic index. MCP: the same commands from the catalog.
 - **Site**: the entry «Scan functions» of the context menu of a file (`file-functions.js`), route `api/functions` (`lr-functions.js`), worker ops `lr_functions` and `lr_functions_set` (`rust-functions.js`, lazy .wasm `functions`). The index in OPFS changes in place through a SyncAccessHandle, and the index as centroids takes the same correction. The parts of the file change name (`#LOCK`, `#MS2`), so the items are made again.

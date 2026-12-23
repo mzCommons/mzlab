@@ -1,4 +1,4 @@
-//! The global flag `--function [FILE:]N=lock|ms2` (repeatable): the user's correction of how a Waters function was read (`mzlab_core::functions`), applied to
+//! The global flag `--function [FILE:]N=lock|ms1|ms2` (repeatable): the user's correction of how a Waters function was read (`mzlab_core::functions`), applied to
 //! every index the command builds or takes from the cache. The cache keeps the automatic reading. A correction no file used is an error: it never passes unseen.
 
 use std::cell::RefCell;
@@ -34,7 +34,9 @@ pub(crate) fn take_flag(name: &str, args: &mut Vec<String>) -> std::result::Resu
     let mut list = Vec::new();
     while let Some(i) = args.iter().position(|a| a == "--function") {
         let Some(v) = args.get(i + 1).filter(|v| !v.starts_with("--")) else {
-            return Err(usage("--function needs [FILE:]N=lock or [FILE:]N=ms2"));
+            return Err(usage(
+                "--function needs [FILE:]N=lock, [FILE:]N=ms1 or [FILE:]N=ms2",
+            ));
         };
         let more = functions::parse(v).map_err(|e| Outcome::fail_error(&e))?;
         list.extend(more);

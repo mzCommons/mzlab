@@ -1,7 +1,8 @@
 """Synthetic mzML of a Waters file as msconvert writes it, all peaks invented: function 1 is the survey, function 2 full-range MS2 scans that the file does not
 say are a lock mass (the Python twin of `crates/mzlab-core/src/scantable/waters_fixture.rs`).
-    python3 tools/waters_mzml.py <out.mzML> [--reference]
-`--reference`: function 2 always has the same tallest ion, so mzLab reads it as a lock mass; without it the scans are the MS2 of the sample."""
+    python3 tools/waters_mzml.py <out.mzML> [--reference | --ms1]
+`--reference`: function 2 always has the same tallest ion, so mzLab reads it as a lock mass; without it the scans are the MS2 of the sample.
+`--ms1`: function 2 is the MS2 of the sample, one scan for each survey, and function 3 the lock mass, which msconvert writes as MS1."""
 
 import base64
 import struct
@@ -36,7 +37,7 @@ def spectrum(index: int, function: int, scan: int, minutes: float, reference: bo
     y = [1000.0 + i * 37 % 500 + (9000.0 if i == 3 * top else 0.0) for i in range(len(mz))]
     time = f'<cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{minutes:.4f}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/>'
     window = f'{cv("MS:1000501", "scan window lower limit", 50)}{cv("MS:1000500", "scan window upper limit", 750)}'
-    return (f'<spectrum index="{index}" id="function={function} process=0 scan={scan}" defaultArrayLength="{len(mz)}">{cv("MS:1000511", "ms level", function)}'
+    return (f'<spectrum index="{index}" id="function={function} process=0 scan={scan}" defaultArrayLength="{len(mz)}">{cv("MS:1000511", "ms level", 2 if function == 2 else 1)}'
             f'{cv("MS:1000130", "positive scan")}{cv("MS:1000127", "centroid spectrum")}{cv("MS:1000285", "total ion current", 100000 + 1000 * (scan % 7))}'
             f'<scanList count="1"><scan>{time}<scanWindowList count="1"><scanWindow>{window}</scanWindow></scanWindowList></scan></scanList>{PRECURSOR if function == 2 else ""}'
             f'<binaryDataArrayList count="2">{array(mz, "MS:1000514", "m/z array")}{array(y, "MS:1000515", "intensity array")}</binaryDataArrayList></spectrum>\n')
@@ -48,5 +49,15 @@ def text(reference: bool, surveys: int = 200, every: int = 20) -> str:
     return f'{HEAD}<run id="r" defaultInstrumentConfigurationRef="IC1"><spectrumList count="{len(rows)}">\n{"".join(rows)}</spectrumList></run></mzML>\n'
 
 
+def text_ms1(surveys: int = 300, every: int = 20) -> str:
+    """Functions 1 and 2 take turns; function 3, the lock mass, runs once every `every` turns."""
+    rows: list[str] = []
+    for i in range(surveys):
+        rows += [spectrum(len(rows) + f - 1, f, i + 1, 0.01 * i + 0.002 * f, False) for f in (1, 2)]
+        if i % every == 0:
+            rows.append(spectrum(len(rows), 3, i // every + 1, 0.01 * i + 0.008, True))
+    return f'{HEAD}<run id="r" defaultInstrumentConfigurationRef="IC1"><spectrumList count="{len(rows)}">\n{"".join(rows)}</spectrumList></run></mzML>\n'
+
+
 if __name__ == "__main__":
-    Path(sys.argv[1]).write_text(text("--reference" in sys.argv), encoding="utf-8")
+    Path(sys.argv[1]).write_text(text_ms1() if "--ms1" in sys.argv else text("--reference" in sys.argv), encoding="utf-8")

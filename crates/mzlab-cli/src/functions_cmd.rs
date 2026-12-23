@@ -1,4 +1,4 @@
-//! `mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]`: the MS2 functions of a Waters file and how each is read, lock mass or MS2, as `functions/1`
+//! `mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]`: the functions of a Waters file that can be a lock mass and how each is read, as `functions/1`
 //! (`mzlab_core::functions`, the bytes the site and the app give). With the global `--function` the reading asked is beside the automatic one.
 
 use std::path::{Path, PathBuf};
@@ -9,18 +9,18 @@ use mzlab_core::functions;
 use crate::items_cmd::{io, sample_id};
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli file functions: how each MS2 function of a Waters file is read, as the MS2 of the sample or as the lock mass (the reference scans), as JSON (functions/1).
+pub const HELP: &str = "mzlab-cli file functions: how each function of a Waters file is read, as scans of the sample (MS1 or MS2) or as the lock mass (the reference scans), as JSON (functions/1).
 
 usage: mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH] [--function N=ms2]
 
   FILE        an mzML of a Waters file, or any single file the app reads
   --sample ID the sample of a file with several, by its id from `sample list`; default the first
-  --function  N=ms2 or N=lock: the reading you want for function N, for this and every other command that reads the scans (flow auto writes it in the plan)
+  --function  N=lock, or N=ms1 or N=ms2 by the level of its scans: the reading you want for function N, for this and every other command that reads the scans (flow auto writes it in the plan)
   --json      accepted for scripts: the output is always JSON
   --out PATH  write there instead of the standard output
 
-functions[]: function (its number), scans, auto (the automatic reading: ms2 or lock), read (the one in use), by_user (true when --function changed it).
-Functions of MS1 scans are not listed; a file with no function to correct gives an empty list.
+functions[]: function (its number), scans, level (1 or 2), auto (the automatic reading: ms1, ms2 or lock), read (the one in use), by_user (true when --function changed it).
+The main survey (the MS1 function with the most scans) is not listed; a file with no function to correct gives an empty list.
 exit codes: 0 ok, 2 usage, 4 file unreadable, 5 a sample id or a function the file does not have, 6 --out not writable";
 
 fn document(file: &Path, id: Option<u32>, tmp: &Path) -> Result<String> {

@@ -200,7 +200,7 @@ mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
-| `--function` | set | Waters: 2=lock\|ms2 |
+| `--function` | set | Waters: 2=lock\|ms1\|ms2 |
 
 Output: JSON, schema `functions/1`.
 

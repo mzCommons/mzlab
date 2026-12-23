@@ -5,7 +5,7 @@ from lib import *
 from lib_saved import saved
 import pathlib
 D = pathlib.Path(__file__).resolve().parent / "shots" / "functions_tmp"; shutil.rmtree(D, ignore_errors=True); D.mkdir(parents=True)
-for name, flags in (("lock.mzML", ["--reference"]), ("mse.mzML", [])): subprocess.run([sys.executable, str(ROOT / "tools" / "waters_mzml.py"), str(D / name), *flags], check=True)
+for name, flags in (("lock.mzML", ["--reference"]), ("mse.mzML", []), ("ms1.mzML", ["--ms1"])): subprocess.run([sys.executable, str(ROOT / "tools" / "waters_mzml.py"), str(D / name), *flags], check=True)
 SHOTS = os.environ.get("MZLAB_FUNCTIONS_SHOTS")
 steps = []
 def step(name, fn):
@@ -33,10 +33,10 @@ r = Run(port=free_port(), wd="/tmp/wd_functions")
 try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1280, "height": 860})
-        pg.set_input_files("#pickdir", str(D)); loaded(pg); wait_for_js(pg, f"{PARTS}.length === 4", 60000)
+        pg.set_input_files("#pickdir", str(D)); loaded(pg); wait_for_js(pg, f"{PARTS}.length === 6", 60000)
         auto = pg.evaluate(HASH, "lock.mzML")
         def automatic():
-            assert pg.evaluate(PARTS) == ["lock.mzML#LOCK", "lock.mzML#MS1", "mse.mzML#MS1", "mse.mzML#MS2"], pg.evaluate(PARTS)
+            assert pg.evaluate(PARTS)[:2] + pg.evaluate(PARTS)[4:] == ["lock.mzML#LOCK", "lock.mzML#MS1", "mse.mzML#MS1", "mse.mzML#MS2"], pg.evaluate(PARTS)
             open_menu(pg, "lock.mzML"); pg.locator("#ctx > *").filter(has_text="Scan functions").first.hover(); pg.wait_for_selector("#ctx .ctxsub [role=menuitemcheckbox]", state="visible", timeout=10000)
             assert pg.evaluate(ROWS) == [["Function 2: MS2", "false"], ["Function 2: lock mass (automatic)", "true"]], pg.evaluate(ROWS)
             shot(pg, "menu-1280"); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
@@ -45,7 +45,7 @@ try:
             choose(pg, "lock.mzML", "Function 2: MS2"); wait_for_js(pg, f"{PARTS}.includes('lock.mzML#MS2')", 30000)
             f = pg.evaluate("(({acq, functions}) => ({acq, functions}))(E.files.find(f => f.file === 'lock.mzML#MS2'))")
             assert f["functions"] == "2=ms2" and "DIA" in f["acq"], f
-            assert pg.evaluate("E.files.filter(f => !f.gone).length") == 4
+            assert pg.evaluate("E.files.filter(f => !f.gone).length") == 6
             assert pg.evaluate(HASH, "lock.mzML") != auto
             shot(pg, "corrected-1280")
         step("Lock mass to MS2: the part, its mode and the index", correct)
@@ -55,7 +55,7 @@ try:
             assert any(len(t.get("y", [])) for t in (y.get("traces") or [y])), str(y)[:200]
         step("The corrected part has its chromatogram", draws)
         def reload():
-            saved(pg); pg.reload(); loaded(pg); wait_for_js(pg, f"{PARTS}.length === 4", 60000)
+            saved(pg); pg.reload(); loaded(pg); wait_for_js(pg, f"{PARTS}.length === 6", 60000)
             assert "lock.mzML#MS2" in pg.evaluate(PARTS), pg.evaluate(PARTS)
         step("The choice survives a reload", reload)
         def back():
@@ -66,6 +66,16 @@ try:
             choose(pg, "mse.mzML", "Function 2: lock mass"); wait_for_js(pg, f"{PARTS}.includes('mse.mzML#LOCK')", 30000)
             choose(pg, "mse.mzML", "Function 2: MS2 (automatic)"); wait_for_js(pg, f"{PARTS}.includes('mse.mzML#MS2')", 30000)
         step("MS2 to lock mass and back", other)
+        def ms1():
+            names = "E.files.find(f => f.file === 'ms1.mzML#MS1')?.scan_names.join()"; auto1 = pg.evaluate(HASH, "ms1.mzML")
+            assert pg.evaluate(names) == "MS,Lock mass", pg.evaluate(names)
+            choose(pg, "ms1.mzML", "Function 3: MS1"); wait_for_js(pg, f"{names} === 'MS (functions 1, 3)'", 30000)
+            open_menu(pg, "ms1.mzML"); pg.locator("#ctx > *").filter(has_text="Scan functions").first.hover(); pg.wait_for_selector("#ctx .ctxsub [role=menuitemcheckbox]", state="visible", timeout=10000)
+            assert pg.evaluate(ROWS)[2:] == [["Function 3: MS1", "true"], ["Function 3: lock mass (automatic)", "false"]], pg.evaluate(ROWS)
+            pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
+            choose(pg, "ms1.mzML", "Function 3: lock mass (automatic)"); wait_for_js(pg, f"{names} === 'MS,Lock mass'", 30000)
+            assert pg.evaluate(HASH, "ms1.mzML") == auto1, "the automatic index is not back"
+        step("A lock mass written as MS1 (#7266): to MS1 and back", ms1)
         def keyboard():
             for w, h in ((1024, 768), (768, 1024), (1440, 900)):
                 pg.set_viewport_size({"width": w, "height": h}); drawer(pg); wait_still(pg, "#flst"); open_menu(pg, "lock.mzML")
