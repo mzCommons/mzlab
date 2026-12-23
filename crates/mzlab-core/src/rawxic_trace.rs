@@ -1,6 +1,6 @@
 //! `/api/xicions` (`mzlab-cli trace xic --ions`, `docs/agenti/raw-access.md`): the ion-scale companion of `/api/xic`. For a list of ions it answers the
 //! cps-to-ions factor of the level (`ionscale::factor`, with its evidence and the log of the choice) and, per ion, the trace of `/api/xic` in ions: the
-//! intensity as `/api/xic` rounds it times the seconds one point accumulates ions (of its own scan when the fill time changes, `ionfill.rs`). The CLI, the app and the site (the lazy `.wasm` `rawxic`) answer
+//! intensity as `/api/xic` rounds it times the seconds one point accumulates ions (of its own scan when the fill time changes, `ionfill.rs`). The CLI, the app and the site (the lazy `.wasm` `raw`) answer
 //! through here, so the bytes are one.
 
 use crate::error::{Error, Result};

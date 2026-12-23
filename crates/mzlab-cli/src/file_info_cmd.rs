@@ -85,6 +85,7 @@ fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
             mzlab_core::readers::Losses::complete(s.routes.idx.scans.len()),
             |p| p.losses,
         );
+        let losses = losses.with_no_times(s.routes.idx.no_times());
         let mut rep = Out::default();
         mzlab_core::json::write_value(&mut rep, &report::build(&losses, &[], version));
         let read_report = rep.0;

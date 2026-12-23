@@ -1,4 +1,4 @@
-"""`raw xic` in the site: the lazy .wasm `rawxic` (mzlab-rawxic-wasm, through Node: `raw_xic(size, read, pol, query)`, the call rust-raw.js makes for the route
+"""`raw xic` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `raw_xic(size, read, pol, query)`, the call rust-raw.js makes for the route
 `/api/rawxic` over the .mzidx of OPFS) gives the same members and the same rows, byte for byte, as `mzlab-cli raw xic` on the synthetic files of
 `tools/dati_sintetici.py` (full scan, profile, MS2, alternating polarity); a question the route refuses has the same `error_key` in both. The wasm row also
 holds, directly, the cells of `quant targets` and the tallest peak of `trace xic | peak auto-lr`. The desktop answers the same route
@@ -21,13 +21,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { raw_xic } = require(dir + '/mzlab_rawxic_wasm.js'), fs = require('fs');
+const { raw_xic } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: raw_xic(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
 # RAW-SIDECAR-INDEX: the same questions over two indexes in turn, each opened afresh (no key) and through the index the module keeps open (a key per file)
 NODE_HELD = """const [dir, a, b, ...queries] = process.argv.slice(2);
-const { raw_xic, forget } = require(dir + '/mzlab_rawxic_wasm.js'), fs = require('fs');
+const { raw_xic, forget } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const files = [a, b].map(p => { const x = fs.readFileSync(p); return { x, read: (off, len) => new Uint8Array(x.subarray(off, off + len)), key: p }; });
 const ask = (f, q, key) => { try { return raw_xic(f.x.length, f.read, 0, q, key); } catch (e) { return String(e); } };
 const out = [];
@@ -101,7 +101,7 @@ def work(tmp_path_factory):
     shutil.copy(w / "wiff" / "two.wiff.scan", w / "two.wiff.scan")
     shutil.copy(w / "wiff" / "prodotto.wiff", w / "prodotto.wiff")
     shutil.copy(w / "wiff" / "prodotto.wiff.scan", w / "prodotto.wiff.scan")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawxic-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     (w / "run_trace.js").write_text(NODE_TRACE, encoding="utf-8")

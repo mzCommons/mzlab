@@ -120,7 +120,7 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
         sc.precursor
     };
     o.raw(",\"prec\":").opt(prec);
-    o.raw(",\"rt\":").num(sc.rt);
+    o.raw(",\"rt\":").num(s.routes.idx.stated(sc.rt));
     o.raw(",\"sid\":").int(sc.number(i));
     o.raw(",\"file\":").str(&s.name);
     o.raw(",\"polarity\":").int(i64::from(sc.polarity));

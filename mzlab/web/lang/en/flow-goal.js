@@ -10,5 +10,8 @@ I18N.add("en", {
   "flow.goal.role.weak": "Weak proposal",
   "flow.goal.again": "Look for the products of one molecule",
   "flow.step.identify.none": "Nothing was searched: the run had no library and no molecule.",
-  "flow.mass.da": "Tolerance (Da)"
+  "flow.mass.da": "Tolerance (Da)",
+  "flow.trend.time": "Trend, {from} to {to} min",
+  "flow.trend.files": "Area by file",
+  "flow.trend.top": "Largest at {at}"
 });
