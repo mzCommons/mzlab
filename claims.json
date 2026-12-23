@@ -70,22 +70,6 @@
     ],
     "seen": 1797990538
   },
-  "CONV-SOURCE-CHANGED-WEB": {
-    "branch": "claude/conv-source-changed-web",
-    "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
-    "created": 1797985828,
-    "expires": 1798000228,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/readers-module.md",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lettori-worker.js",
-      "tests_e2e/e2e_source_changed.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797985828
-  },
   "DAMAGED-FILES-AG": {
     "branch": "claude/project-thread-k2ably",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
