@@ -101,7 +101,7 @@ try:
             hrms = percorso("dati/HRMS")
             raws = glob.glob(os.path.join(str(hrms), "*", "*.raw")) if hrms else []
             if not raws: print("   (skipped: no .raw in the data repository)"); return
-            assert ".raw" in pg.inner_text("#drop"), "the drop area does not name .raw"
+            assert ".raw" in pg.get_attribute("#pick", "accept").split(","), "the file picker does not offer .raw"
             n0 = len(pg.query_selector_all("#flist input[data-k=use]"))
             pg.set_input_files("#pick", raws[0])
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length > {n0}", timeout=240000)
