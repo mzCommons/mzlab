@@ -1,5 +1,6 @@
 //! The indexed-mzML write of `convert.mzml`: one sample of a dataset to a file, the losses and the decisions it reports.
 
+use super::Source;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -42,12 +43,24 @@ pub(crate) fn write_mzml_with(
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
 ) -> Result<Written> {
-    let (mut reader, sample) = open_label(path, label)?;
-    write_reader(&mut *reader, sample, path, target, (how, None), step, stop)
+    let (mut reader, sample, source) = open_label(path, label)?;
+    write_reader(
+        &mut *reader,
+        sample,
+        source,
+        target,
+        (how, None),
+        step,
+        stop,
+    )
 }
 
 /// The reader of the dataset at `path` and the place of the sample `label` names (`ID` of a `NAME@ID` input; the first when empty).
-pub(crate) fn open_label(path: &Path, label: Option<&str>) -> Result<(Box<dyn Reader>, usize)> {
+pub(crate) fn open_label<'a>(
+    path: &'a Path,
+    label: Option<&str>,
+) -> Result<(Box<dyn Reader>, usize, Source<'a>)> {
+    let source = Source::open(path)?;
     let label = label.unwrap_or("");
     let reader = mzlab_lettori::open_sample(
         crate::flow_set::file_set(path)?,
@@ -56,19 +69,20 @@ pub(crate) fn open_label(path: &Path, label: Option<&str>) -> Result<(Box<dyn Re
     )?;
     let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
     let sample = crate::flow_set::sample_index(label, &ids)?;
-    Ok((reader, sample))
+    Ok((reader, sample, source))
 }
 
 /// `write_mzml_with` of a sample of an open reader of `path`. `fixed`: the spectrum-type term already decided, the points are then not looked at.
 pub(crate) fn write_reader(
     reader: &mut dyn Reader,
     sample: usize,
-    path: &Path,
+    source: Source<'_>,
     target: &Path,
     ((peaks, opz, spectrum), fixed): ((Peaks, Options, SpectrumType), Option<TypeChoice>),
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
 ) -> Result<Written> {
+    let path = source.path;
     // written under a temporary name and renamed when whole, so a dead run leaves no half file under the real one
     let out_buf = crate::flow_out::lock::part_of(target);
     let out = out_buf.as_path();
@@ -101,24 +115,30 @@ pub(crate) fn write_reader(
     let note = Decided(choice.text(), conv.delay.map(|a| a.json()));
     // The file keeps its profile points: the index of the next step picks the peaks, and the run says so.
     let profile = first.is_some_and(|(p, l)| p && choice.keeps(p, l));
-    let written = File::create(out).map_err(io).and_then(|f| {
-        let sink = BufWriter::new(HashWrite::new(Stopping::new(f, stop.clone())));
-        let (mut w, flagged) =
-            conv.write_counted(&mut *reader, sample, sink, &mut |d, t| pace.at(d, t))?;
-        w.flush().map_err(io)?;
-        let (_, bytes, sha256) = w.into_inner().map_err(|e| io(e.into_error()))?.finish();
-        // the file is read again by the validator: a conversion its own `validate` would call INVALID fails here (a `.wasm` build of the CLI, the
-        // workflow study's harness, has no validator: the site checks through its `valida` module)
-        #[cfg(not(target_family = "wasm"))]
-        mzlab_core::mzml_validate::check_written(std::io::BufReader::new(
-            File::open(out).map_err(io)?,
-        ))?;
-        Ok((bytes, sha256, flagged))
-    });
-    match written {
+    let written = File::create(out)
+        .map_err(|e| crate::emit::output_error(target, e))
+        .and_then(|f| {
+            let sink = BufWriter::new(HashWrite::new(Stopping::new(f, stop.clone())));
+            let (mut w, flagged) =
+                conv.write_counted(&mut *reader, sample, sink, &mut |d, t| pace.at(d, t))?;
+            w.flush()
+                .map_err(|e| crate::emit::output_error(target, e))?;
+            let (_, bytes, sha256) = w
+                .into_inner()
+                .map_err(|e| crate::emit::output_error(target, e.into_error()))?
+                .finish();
+            // the file is read again by the validator: a conversion its own `validate` would call INVALID fails here (a `.wasm` build of the CLI, the
+            // workflow study's harness, has no validator: the site checks through its `valida` module)
+            #[cfg(not(target_family = "wasm"))]
+            mzlab_core::mzml_validate::check_written(std::io::BufReader::new(
+                File::open(out).map_err(io)?,
+            ))?;
+            Ok((bytes, sha256, flagged))
+        });
+    match source.check().and(written) {
         // asked again once the scans are decoded: a Thermo scan that does not decode is counted only then (`warn.raw.damaged`)
         Ok((bytes, sha256, flagged)) => {
-            std::fs::rename(out, target).map_err(io)?;
+            crate::flow_out::lock::finish_part(out, target, Ok(()))?;
             let after = reader.losses(sample)?;
             match after.report(path) {
                 Some(t) if after != lost => crate::said::say(&t),
