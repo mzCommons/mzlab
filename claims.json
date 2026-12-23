@@ -52,6 +52,26 @@
     ],
     "seen": 1798004444
   },
+  "NATIVE-CLICK-EARLY": {
+    "branch": "claude/native-click-early-1798002119",
+    "created": 1798004505,
+    "expires": 1798018905,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-wasm/src/natives_engine.rs",
+      "crates/mzlab-wasm/src/natives_xic.rs",
+      "docs/agenti/tic-provisional.md",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/tic-nativo.js",
+      "tests/native_scans_node.js",
+      "tests/test_native_scans.py",
+      "tests/test_tic_nativo.py",
+      "tools/api_byte_ammesse.txt"
+    ],
+    "seen": 1798004505
+  },
   "NOISE-BY-SCAN": {
     "branch": "claude/noise-by-scan",
     "checkout": "85b4cc955aa540b9b4ff59a9f5e6ddb6",
