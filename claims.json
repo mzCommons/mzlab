@@ -109,6 +109,13 @@
     "created": 1798046832,
     "expires": 1798054032,
     "lease": 7200,
+    "notes": [
+      {
+        "at": 1798046898,
+        "by": "unknown",
+        "text": "From PAGES-CHOICES-23 (#7592): my ready PR already edits eventi.js lines 4-9 (intAll/intMenu) and one line of startup.md. Your lines are different. Please free these two files for 15 minutes so I can push; it also takes 316 bytes off the start-up."
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "docs/agenti/startup.md",
