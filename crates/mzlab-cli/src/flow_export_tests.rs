@@ -367,16 +367,19 @@ fn a_streamed_file_is_the_text_of_the_page_with_its_hash() {
         assert_eq!(got, want.as_bytes(), "{kind}");
         assert_eq!((bytes, sha), (got.len() as u64, sha256_hex(&got)), "{kind}");
     }
-    // a destination that cannot be written is the I/O error of the flow
+    // A failed destination must not be classified as an unreadable input.
+    let missing = d.join("no/such/dir/x.csv");
     let e = crate::flow_export::export_file(
         &table,
         samples_text().as_bytes(),
         "full",
         &[],
         "",
-        &d.join("no/such/dir/x.csv"),
+        &missing,
     )
     .unwrap_err();
-    assert_eq!(e.key, "err.flow.io");
+    assert_eq!(e.key, "err.cli.out");
+    assert_eq!(crate::exit::code_of_key(e.key), crate::exit::OUTPUT);
+    assert!(e.params.contains(&("path", missing.display().to_string())));
     let _ = std::fs::remove_dir_all(&d);
 }

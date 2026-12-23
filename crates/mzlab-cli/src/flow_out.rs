@@ -36,16 +36,20 @@ pub(crate) fn write_run(
     meter: Option<Meter>,
     opts: (bool, Option<f64>, Style, Option<Limit>),
 ) -> Outcome {
-    write_run_kept(plan, ready, found, out, workers, meter, opts).0
+    write_run_kept(plan, ready, found, out, (workers, None), meter, opts).0
 }
 
+/// Told every `flowlive/1` event of a run, one line each.
+pub(crate) type Tell<'a> = &'a dyn Fn(&str);
+
 /// `write_run` that also hands back the `Run` (None when the folder could not be written or the plan could not start): `flow batch` reads from it which files failed.
+/// With `tell` the events of the run go to it, and nothing to stdout.
 pub(crate) fn write_run_kept(
     plan: &Plan,
     ready: &Plan,
     found: HashMap<String, PathBuf>,
     out: PathBuf,
-    workers: usize,
+    (workers, tell): (usize, Option<Tell>),
     meter: Option<Meter>,
     (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
 ) -> (Outcome, Option<Run>) {
@@ -83,8 +87,13 @@ pub(crate) fn write_run_kept(
     let written = whole(&out.join("plan.json"), text.as_bytes());
     let mut lost = None;
     let ran = written.map_err(crate::flow::io).and_then(|_| {
-        if st.events {
-            run_events(ready, text.as_bytes(), runner, (&out, workers), &mut lost)
+        let at = (out.as_path(), workers);
+        if let Some(t) = tell {
+            run_events(ready, text.as_bytes(), runner, at, &mut |line| t(line))
+        } else if st.events {
+            run_events(ready, text.as_bytes(), runner, at, &mut |line| {
+                print(line, &mut lost)
+            })
         } else {
             run_checked(ready, text.as_bytes(), &runner, workers)
         }
@@ -227,26 +236,30 @@ pub fn run_plan_notify(
     run_checked(&plan, text, &runner, workers)
 }
 
-/// Runs the checked plan `ready` like `run_checked` and prints the `flowlive/1` events on stdout, one line each, as they happen (`flow run --events`);
-/// returns the run and its `prov/1` text (`text` is the plan as it was read). The first line that cannot be written goes to `lost` and ends the
-/// lines, not the run: its result is the folder.
+/// Prints an event on stdout. The first line that cannot be written goes to `lost` and ends the lines, not the run: its result is the folder.
+fn print(line: &str, lost: &mut Option<std::io::Error>) {
+    use std::io::Write;
+    if lost.is_none() {
+        let mut out = std::io::stdout().lock();
+        *lost = writeln!(out, "{line}").and_then(|_| out.flush()).err();
+    }
+}
+
+/// Runs the checked plan `ready` like `run_checked` and gives `tell` the `flowlive/1` events, one line each, as they happen (`flow run --events` prints
+/// them); returns the run and its `prov/1` text (`text` is the plan as it was read).
 pub(crate) fn run_events(
     ready: &Plan,
     text: &[u8],
     runner: FileRunner,
     (dir, workers): (&Path, usize),
-    lost: &mut Option<std::io::Error>,
+    tell: &mut dyn FnMut(&str),
 ) -> mzlab_core::Result<(Run, String)> {
-    use std::io::Write;
     let live = LiveRun::with_runner(ready.clone(), steps(), runner, dir, (workers, &|_| false))?;
     let mut seq = 0;
     loop {
         let idle = live.wait_idle(std::time::Duration::from_millis(100));
-        let mut out = std::io::stdout().lock();
         for (n, line) in live.event_lines(seq) {
-            if lost.is_none() {
-                *lost = writeln!(out, "{line}").and_then(|_| out.flush()).err();
-            }
+            tell(&line);
             seq = n;
         }
         if idle {

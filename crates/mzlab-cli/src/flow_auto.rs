@@ -15,7 +15,8 @@ use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
-usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--out FOLDER] [--dry-run] [--json]
+usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]...
+                           [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
