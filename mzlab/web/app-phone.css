@@ -236,7 +236,7 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 @container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}}
 @media(pointer:coarse){#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
 .flow-trend{display:block;width:100%;min-width:96px;max-width:26rem;overflow:visible}
-#flow-review .flow-curve{width:32%}
+#flow-review .flow-curve{width:28%}
 @media(hover:hover){#flow-review .flow-table tbody>tr[data-uid]:hover{background:var(--soft)}}
 .flow-trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .flow-trend :is(circle,rect){fill:var(--accent)}
