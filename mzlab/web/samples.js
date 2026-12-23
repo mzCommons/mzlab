@@ -269,7 +269,7 @@ const SAMPLES = (() => {
   /** the fields of the entries of NB.session set on the files just built (first loading); returns the entries that found their file */
   const restore = list => restoreSamples(files(), Array.isArray(list) ? list : []);
   /** what a file keeps when the list is rebuilt (a file added later) */
-  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
+  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, place: old.place, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
   return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();

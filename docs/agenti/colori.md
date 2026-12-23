@@ -4,7 +4,7 @@ One colour, one meaning. Read before you add or change a colour in the site or t
 
 ## Rules
 1. **Interface**: one neutral slate, the CSS variable `--accent` (always six hex digits: `mappa3d.js` reads it as `#rrggbb`). Text on an accent fill uses `--on-accent`, never `#fff`. The blue stays only in the logo.
-2. **Files**: one colour everywhere (list, traces, legend, selector), from `PALS.file` in `explore.js`. The palette is checked by `tests/test_palette_file.py` (OKLab distance with protanopia and deuteranopia simulated, line contrast 3:1). Blanks stay grey.
+2. **Files**: one colour everywhere (list, traces, legend, selector), from `PALS.file` in `explore.js`. The palette is checked by `tests/test_palette_file.py` (OKLab distance with protanopia and deuteranopia simulated, line contrast 3:1). Blanks stay grey. `placeFiles` (`sfumature.js`) gives one place per physical file: its Full Scan and MS2 parts share the colour. A place stays with its file when others are added or removed and is saved with the session; a new file takes the first free one. From the ninth file the colours start again with a thicker line (`fwidth`), which the list then shows beside every checkbox. «By time» is only a choice in the settings, never automatic (#4621).
 3. **Ions, transitions, multiple XICs, UV channels**: the same palette by position, only inside the panel that has a legend; samples differ by dash. With one sample the first ion takes the file colour (`SIMUI.style`).
 3b. **Active controls** (pressed tool, side-bar toggle, `.ovb.on`): soft fill `--tint` with `--accent` text and a border of 35 % accent over `--line`, never a solid accent fill; Ketcher takes the same two values (`disegno-tinta.js`). The file palette `PALS.file` is the soft one of the same theme.
 4. **States**: green `--ok`, amber `--warn`, red `--bad`, always with an icon or a word, never colour alone.
@@ -15,4 +15,4 @@ One colour, one meaning. Read before you add or change a colour in the site or t
 9. **Themes**: the default light theme is «Luce» with the Slate tint (`data-tone=slate`, slate-blue accent `#2f4b7c`, `--bg` `#f2f5f9`; the other tints in Settings are Daylight (petrol accent `#1f5f6d`, `--bg` `#f7f7f5`), Paper, Sage, Lavender, Graphite, Sky (sky-blue accent `#1a5f94`; the tint never changes the fixed file palette); settings saved before Slate became the default keep Daylight); every colour has a light and a dark version; high contrast uses black on white (white in the dark theme).
 
 ## Checks
-`python3 -m pytest tests/test_palette_file.py`; MRM colours: `tests_e2e/e2e_sim_colore_file.py`.
+`python3 -m pytest tests/test_palette_file.py`; many files: `tests_e2e/e2e_file_colors.py`; MRM colours: `tests_e2e/e2e_sim_colore_file.py`.

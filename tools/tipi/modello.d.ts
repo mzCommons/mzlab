@@ -15,7 +15,7 @@ interface MzFile {
   kind: Scheda;            // «full» / «ms2» / «mrm»: the experiment of the file
   lv: number;              // MS level shown by default (2 for ms2)
   vis: boolean;            // shown in the graphs
-  color?: string; colorSet?: boolean;
+  color?: string; colorSet?: boolean; place?: number;
   conc?: number | null; cunit?: string | null; rep?: number;
   gone?: boolean;          // removed from the session, still listed until the next reload
   rt_min?: number; rt_max?: number; ms1?: number; ms2?: number;
