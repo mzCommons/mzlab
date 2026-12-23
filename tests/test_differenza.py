@@ -125,6 +125,20 @@ def test_spectrum_difference_keeps_negatives(app):
     assert min(c["y"]) >= 0                                                              # default of the older callers: clipped at zero
 
 
+def test_mrm_difference_of_one_pair_of_masses_in_two_windows(tmp_path):
+    """A scheduled method measures the same masses twice: each window is subtracted against its own, and the polarity of the id is in the answer."""
+    ids = ["SRM SIC Q1=300.1 Q3=100.1 polarity=positive name=first", "SRM SIC Q1=250.1 Q3=90.1", "SRM SIC Q1=300.1 Q3=100.1 polarity=positive name=second"]
+    for name, h in (("ref.mzML", (20, 5, 30)), ("run.mzML", (50, 6, 70))):
+        t = [np.linspace(a, a + 1, 40) for a in (1, 3, 5)]
+        ds._write(tmp_path / name, [], [ds._chrom(i, c, t[i], np.full(40, float(h[i]))).replace('id="SRM SIC Q1=250', 'id="- SRM SIC Q1=250') for i, c in enumerate(ids)])      # msconvert writes the sign of a negative one
+    a = App(tmp_path)
+    a.open_session({"samples": [{"file": "ref.mzML"}, {"file": "run.mzML"}]})
+    code, j = get(a, "/api/mrm", k="1", ref=0, rttol=0)
+    trs = j["files"][0]["transitions"]
+    assert code == 200 and [set(t["y"]) for t in trs] == [{30.0}, {1.0}, {40.0}]
+    assert [t["polarity"] for t in trs] == ["positive", "negative", "positive"]
+
+
 def test_mrm_difference_by_transition(tmp_path):
     ds.mrm(tmp_path / "a.mzML", 1.0e4 * 2.4, np.random.default_rng(1), 3)
     ds.mrm(tmp_path / "b.mzML", 1.0e4 * 12, np.random.default_rng(2), 4)

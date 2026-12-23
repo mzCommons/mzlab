@@ -138,3 +138,37 @@ fn an_empty_sample_is_left_out_alone_and_the_same_sample_twice_counts_once() {
         [("run.wiff@1", "not_lc_ms"), ("run.wiff@2", "duplicate")]
     );
 }
+
+/// A diaPASEF folder whose window moves at every mobility scan: the facts come from the joined windows and are the ones of the whole list. With a cache the
+/// index is the one of the file, because the other commands take it from there.
+#[test]
+fn the_facts_of_a_moving_window_are_read_on_the_joined_windows() {
+    let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/bruker_sweep/moving.d");
+    let text = at.to_string_lossy().into_owned();
+    let whole = crate::file_info_cmd::run(vec![text]).stdout;
+    let windows = |doc: &[u8]| {
+        let doc = String::from_utf8_lossy(doc).into_owned();
+        ["\"ms2\":240,", "\"ms2\":20,"].map(|n| doc.contains(n))
+    };
+    assert_eq!(windows(&whole), [true, false]);
+    let joined = super::info(&at, &[]).ok().unwrap();
+    assert_eq!(windows(&joined), [false, true]);
+    let facts = |doc: &[u8]| {
+        format!(
+            "{:?}",
+            mzlab_core::flow::facts_of_info("moving.d", "raw", None, doc).unwrap()
+        )
+    };
+    assert_eq!(facts(&joined), facts(&whole));
+    assert!(facts(&whole).contains("\"dia\""), "{}", facts(&whole));
+
+    let cache = tempfile::tempdir().unwrap();
+    let mut flag = vec![
+        "--cache".to_string(),
+        cache.path().to_string_lossy().into_owned(),
+    ];
+    crate::idx_cache::take_flag(&mut flag).unwrap();
+    let kept = super::info(&at, &[]).ok().unwrap();
+    crate::idx_cache::set(None);
+    assert_eq!(windows(&kept), [true, false]);
+}

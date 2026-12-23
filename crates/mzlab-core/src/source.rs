@@ -289,6 +289,7 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
                 q3: c.q3.unwrap_or_default(),
                 ce: c.ce,
                 name: c.name.clone(),
+                pol: crate::mzmlhead::chromid::id_polarity(&c.id).unwrap_or(0),
                 t,
                 y,
             });
