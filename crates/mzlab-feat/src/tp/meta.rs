@@ -13,6 +13,9 @@ impl TpBlock {
             .str(SCHEMA)
             .raw(",\"parent\":")
             .int(i64::from(self.parent_row) + 1);
+        if let Some(mz) = self.parent_mz {
+            j.raw(",\"parent_mz\":").num(mz);
+        }
         j.raw(",\"params\":{\"ratio\":")
             .num(p.ratio)
             .raw(",\"isf_cv\":")
@@ -77,6 +80,7 @@ impl TpBlock {
         let get = |k: &str, dv: f64| o.map_or(dv, |o| num(o, k, dv));
         TpBlock {
             parent_row: (num(v, "parent", 0.0) as u32).wrapping_sub(1),
+            parent_mz: v.get("parent_mz").and_then(Value::f64),
             params: TpParams {
                 ratio: get("ratio", d.ratio),
                 isf_cv: get("isf_cv", d.isf_cv),

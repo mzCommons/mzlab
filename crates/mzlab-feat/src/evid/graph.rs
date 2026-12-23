@@ -67,6 +67,14 @@ pub struct Kinetics<'a> {
     pub controls: &'a [usize],
 }
 
+impl Kinetics<'_> {
+    /// The files at time 0.
+    fn t0(&self) -> Vec<usize> {
+        let timed = self.treated.iter().zip(self.setup.times);
+        timed.filter(|&(_, &m)| m == 0.0).map(|(&k, _)| k).collect()
+    }
+}
+
 pub struct Inputs<'a> {
     pub table: &'a PointsTable,
     pub aligned: &'a Aligned,
@@ -305,9 +313,9 @@ fn internal_edges(inp: &Inputs, row: usize, members: &[Member]) -> Vec<Edge> {
 pub(super) fn parent_row(inp: &Inputs) -> Option<usize> {
     let (mz, rt) = inp.parent?;
     let tol = crate::axis::half(mz, inp.table.window(HYPOTHESIS_PPM));
-    (0..inp.aligned.len()).find(|&r| {
-        (inp.aligned.mz[r] - mz).abs() <= tol && (inp.aligned.rt[r] - rt).abs() <= HYPOTHESIS_RT
-    })
+    let t0 = inp.kinetics.as_ref().map_or_else(Vec::new, Kinetics::t0);
+    let at = crate::evid::parent_at::places(inp.aligned, mz, tol, Some(rt), &t0);
+    at.first().map(|p| p.row)
 }
 
 /// The graph: identities ordered by the explanation of their points (none against first, then the total, higher first, then the larger area; equal
