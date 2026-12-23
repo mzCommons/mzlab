@@ -83,6 +83,7 @@ CASES = {
     "flow report": "RUN",
     "flow record": "RUN --roles RUN/../samples.json",
     "flow bp4nta": "RUN/../record.json",
+    "flow import": f"{ROOT}/tests/data/untargeted/msdial/allineamento.txt --polarity positive",
     "flow save": "RUN --force",
     "flow archive": "RUN --force",
 }

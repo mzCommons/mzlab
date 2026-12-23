@@ -369,7 +369,7 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 
 ## `file figure`
 
-Export a frozen figure.
+Frozen figure file.
 
 ```
 mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
