@@ -1,4 +1,18 @@
 {
+  "EXPORT-MSP-NAME": {
+    "branch": "claude/export-msp-name",
+    "created": 1798031082,
+    "expires": 1798045482,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_export.rs",
+      "crates/mzlab-lib/src/specexport/amdis.rs",
+      "crates/mzlab-lib/src/specexport/text.rs",
+      "crates/mzlab-lib/tests/ei_results.rs"
+    ],
+    "seen": 1798031082
+  },
   "MASS-AREA-FROM-BASE": {
     "branch": "claude/mass-peak-base",
     "created": 1798031054,
