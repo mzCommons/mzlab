@@ -1,5 +1,5 @@
 //! `mzlab-cli raw info --tic` through the real binary (RAW-OPEN-PREVIEW): on every Thermo `.raw` of the data repository the trace is the reader's index TIC
-//! (`readers::tic_ms1`, what the site's engine and the app draw) bit for bit, read from the scan head; an mzML is an entry with its error (exit 1),
+//! (`readers::tic_ms1`, what the site's engine and the app draw) bit for bit, read from the scan head; an mzML gives the trace of its scan table;
 //! a missing file exit 4, no file exit 2. The `.raw` cases need the private data repository (`MZLAB_DATI`) and skip without it.
 
 use std::path::{Path, PathBuf};
@@ -108,14 +108,46 @@ fn the_tic_of_every_raw_is_the_index_tic() {
 }
 
 #[test]
-fn an_mzml_is_an_error_entry_and_the_exits_are_pinned() {
+fn an_mzml_answers_from_its_scan_table_and_the_exits_are_pinned() {
     let mzml = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/HRMS-0min.mzML");
-    let o = cli(&["raw", "info", mzml.to_str().unwrap(), "--tic"]);
-    assert_eq!(o.status.code(), Some(1));
+    let path = mzml.to_str().unwrap();
+    let o = cli(&["raw", "info", path, "--tic"]);
+    assert_eq!(o.status.code(), Some(0));
+    let d = doc(&o);
+    let e = &d["files"][0];
+    assert_eq!(e["source"], "scan_table");
+    let mut file = std::fs::File::open(&mzml).unwrap();
+    let size = file.metadata().unwrap().len();
+    let t = mzlab_core::upload::prepare(&mut file, size, "x.mzML")
+        .unwrap()
+        .table;
+    let rows = (0..t.rt.len()).map(|i| (t.rt[i], t.tic[i], t.level[i]));
+    let (rt, tic) = readers::tic_ms1_rows(rows);
+    let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    assert_eq!(floats(&e["rt_min"]), bits(&rt));
+    assert_eq!(floats(&e["tic"]), bits(&tic));
+    // a scan of any level, by number; one the file does not have, and a sample id, are refused as for any file
+    let last = (t.rt.len() - 1).to_string();
+    let d = doc(&cli(&["raw", "info", path, "--tic", "--scan", &last]));
+    let e = &d["files"][0];
+    assert_eq!(e["scan_source"], "scan_table");
+    assert_eq!(e["scan"]["k"].to_string(), last);
     assert_eq!(
-        doc(&o)["files"][0]["error"]["error_key"],
-        "err.file.notAccepted"
+        e["scan"]["mz"].as_array().unwrap().len() as u64,
+        e["scan"]["n"].as_u64().unwrap()
     );
+    // every key of the scan is in the schema
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../../../docs/schemi/raw-tic-1.json")).unwrap();
+    let known = &schema["$defs"]["scan"]["properties"];
+    for k in e["scan"].as_object().unwrap().keys() {
+        assert!(known.get(k).is_some(), "{k}");
+    }
+    let past = t.rt.len().to_string();
+    let o = cli(&["raw", "info", path, "--tic", "--scan", &past]);
+    assert_eq!(o.status.code(), Some(2));
+    let o = cli(&["raw", "info", path, "--tic", "--sample", "9"]);
+    assert_eq!(o.status.code(), Some(2));
     assert_eq!(
         cli(&["raw", "info", "/nonexistent/x.raw", "--tic"])
             .status

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "raw-tic/1",
   "title": "raw-tic/1: the TIC a file declares, without an index or a hash, `mzlab-cli raw info --tic`",
-  "description": "Per file: the retention times (min) and TIC of its MS1 scans in order (every scan when none is MS1), the trace the site and the app draw while the file loads. `source` scan_head: a Thermo .raw read from its scan index and scan events alone (no trailer, log or scan data); index: the reader's index of any other file, or a .raw whose head cannot say the levels. The file is not hashed: `provenance.files[].sha256` is empty. Code: crates/mzlab-cli/src/raw_tic_cmd.rs, crates/mzlab-core/src/rawreader/early.rs. With --scan child:apex, child:K or child:@RT the selected scan is the parent candidate. Only its immediate dependent MS2 with a verified link and matching polarity is returned. A null child gives exit 5 with the document in error/1.report or --out unless another error takes precedence.",
+  "description": "Per file: the retention times (min) and TIC of its MS1 scans in order (every scan when none is MS1), the trace the site and the app draw while the file loads. `source` scan_head: a Thermo .raw read from its scan index and scan events alone (no trailer, log or scan data); scan_table: the scan table of an mzML; index: the reader's index of any other file, or a .raw whose head cannot say the levels. The file is not hashed: `provenance.files[].sha256` is empty. Code: crates/mzlab-cli/src/raw_tic_cmd.rs, crates/mzlab-core/src/rawreader/early.rs. With --scan child:apex, child:K or child:@RT the selected scan is the parent candidate. Only its immediate dependent MS2 with a verified link and matching polarity is returned. A null child gives exit 5 with the document in error/1.report or --out unless another error takes precedence.",
   "type": "object",
   "required": [
     "schema",
@@ -40,6 +40,7 @@
               "source": {
                 "enum": [
                   "scan_head",
+                  "scan_table",
                   "index"
                 ]
               },
@@ -68,6 +69,7 @@
               "scan_source": {
                 "enum": [
                   "scan_head",
+                  "scan_table",
                   "reader"
                 ]
               },
@@ -306,6 +308,41 @@
               "null"
             ]
           }
+        },
+        "no": {
+          "type": "integer"
+        },
+        "window": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "prof": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "act": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ce": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "nce": {
+          "type": "boolean"
         }
       }
     },
@@ -331,7 +368,8 @@
             "parentSource": {
               "enum": [
                 "dependent",
-                "master"
+                "master",
+                "table"
               ]
             },
             "prec": {
