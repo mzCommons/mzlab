@@ -49,6 +49,7 @@
   },
   "WASM-ENGINE-ROOM": {
     "branch": "claude/engine-size-room-1798021000",
+    "checkout": "8a99ad22be864fd68a2d6d3f0d478858",
     "created": 1798021010,
     "expires": 1798028210,
     "lease": 7200,
