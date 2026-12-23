@@ -100,8 +100,6 @@ function ask(/** @type {string} */ u) {
 }
 /** the scans of the TIC between two times */
 const inside = (/** @type {number} */ a, /** @type {number} */ b) => trace().rt.reduce((n, t) => n + (t >= a && t <= b ? 1 : 0), 0);
-/** a range dragged on the TIC with several scans: only the index can give their average */
-const average = (/** @type {number} */ a, /** @type {number} */ b) => !!pre?.sel && inside(a, b) > 1;
 // as `api/spectrum`: one scan, or none between two scans or when a click holds several, in a run with many scans a second (the page then asks the nearest one)
 async function spectrum(/** @type {number} */ a, /** @type {number} */ b) {
   const t = trace(), i = nearIdx(t.rt, (a + b) / 2), none = { mode: "centroid", mz: [], y: [], scans: 0, i0: null, n: t.rt.length };
@@ -127,11 +125,11 @@ function product(/** @type {Scan} */ d) {
   return { sid: h.k, no: h.no ?? h.k + 1, parent: h.parent, parent_no: h.no0 ?? h.parent + 1, rt: h.rt, level: h.level, prec: h.prec, lo: h.lo ?? null, hi: h.hi ?? null,
     act: h.act ?? null, ce: h.ce ?? null, nce: !!h.nce, filter: h.filter, ...points(d) };
 }
-/** what a provisional spectrum says while only the index can answer: an average, or a time whose scan cannot be read yet */
+/** what a provisional spectrum says while only the index can answer: the average of a dragged range (`averageWindow`, set by pushLinked; a click that covers several scans takes the nearest), or a time whose scan cannot be read yet */
 function late(/** @type {any} */ p) {
   if (p !== sp || p.r0 == null) return "";
   const t = trace(), mid = (p.r0 + p.r1) / 2;
-  return average(p.r0, p.r1) || missing.has(t.rt[nearIdx(t.rt, mid)]) ? T("load.sprov.pending", { rt: I18N.fix(mid, 2) }) : "";
+  return p.averageWindow && inside(p.r0, p.r1) > 1 || missing.has(t.rt[nearIdx(t.rt, mid)]) ? T("load.sprov.pending", { rt: I18N.fix(mid, 2) }) : "";
 }
 
 // ---- the MS² of the survey scan shown
