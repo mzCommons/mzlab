@@ -224,6 +224,7 @@
   },
   "ROW-TRACES-OTHER-ROW": {
     "branch": "claude/row-traces-row",
+    "checkout": "a13e02900ed4417cad4b9fc92432e6ed",
     "created": 1797988997,
     "expires": 1798017797,
     "lease": 28800,
