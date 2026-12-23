@@ -82,4 +82,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   - The mzML of a `.wiff` carries the method document (`mzLab method/1`), so the conversion needs the text too: `lettori-worker.js` maps `toMzml` of `sciex` to the module `sciex-cold` (the reader with the text, as `thermo-cold`), loaded at the first «Download .mzML» of a `.wiff`. Local: 545,590 B, cap 573,440 (x 1.05, 4 KiB).
 - New module: `flowpkg` (feature `flow_package`, FLOW-EXCHANGE = #6268, 21 Dec 2026), Claude's choice under the module rule: saving and opening a Flow package is rare. Inside `flowtab` 560,385 → 613,119 B (+9.4 %, over its cap, 585,728); alone 118,426 B (local build), cap 126,976 (x 1.05, 4 KiB). `flowtab` unchanged. The CI size line is authoritative.
 - New module: `functions` (#6737, 22 Dec 2026): 102,697 B local, cap 110,592 (x 1.05).
-- New: `specions` (#7166): 146,919 B, cap 155,648 (x 1.05).
+- `specions` (#7166): 146,919 B, cap 155,648 (x 1.05).
