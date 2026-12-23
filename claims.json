@@ -250,6 +250,7 @@
   },
   "WORKBOOK-FILE-ALIAS": {
     "branch": "claude/workbook-file-alias-1797986678",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1797994854,
     "expires": 1798009254,
     "lease": 14400,
