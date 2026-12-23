@@ -9,7 +9,8 @@ def step(name, fn):
 WATCH = """(id) => new Promise(done => {
   const sel = {addloss: ['#calcin', '#al-tabs', '#sb-panel-adducts'], lists: ['#lst-q', '#lst-ctl'], qaqc: ['#sb-panel-qaqc > *'], stat: ['#sb-panel-stat > *']}[id];
   let shift = 0, who = []; const po = new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) { shift += e.value; (e.sources || []).forEach(x => who.push(x.node && (x.node.id || x.node.className || x.node.nodeName))); } })); po.observe({ type: 'layout-shift', buffered: false });
-  const snap = () => sel.map(s => { const e = document.querySelector(s); if (!e) return null; if (getComputedStyle(e).visibility === 'hidden') return 'held'; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; });
+  const pane = document.querySelector('#sb-panel-' + id);
+  const snap = () => sel.map(s => { if (getComputedStyle(pane).visibility === 'hidden') return 'held'; const e = document.querySelector(s); if (!e) return null; if (getComputedStyle(e).visibility === 'hidden') return 'held'; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; });
   const frames = []; let n = 0;
   BARRA.setTab(id);
   const tick = () => { frames.push(snap()); if (++n < 30) requestAnimationFrame(tick); else { po.disconnect(); done({ who: who.join(','), shift, frames, vis: getComputedStyle(document.querySelector('#sb-pane')).visibility }); } };
@@ -34,6 +35,11 @@ try:
             return f
         for pid in ("addloss", "lists", "qaqc", "stat"):
             step(f"{pid}: opens whole, nothing moves", check(pid))
+        def late():      # as on a busy computer: the code of the panel arrives some frames after the click
+            pg.evaluate("""() => { const c = window.QAQC_CORPO, f = window.loadScript; if (!c) throw new Error('no panel code'); window.QAQC_CORPO = undefined; document.querySelector('#sb-panel-qaqc').innerHTML = '';
+              window.loadScript = n => n !== 'qaqc-corpo.js' ? f(n) : new Promise(r => setTimeout(r, 120)).then(() => { window.QAQC_CORPO = c; window.loadScript = f; }); }""")
+            check("qaqc")(); assert pg.evaluate("!!window.QAQC_CORPO && document.querySelector('#sb-panel-qaqc').children.length > 0"), "the panel stayed empty"
+        step("qaqc: opens whole when its code arrives late", late)
         def rows():
             pg.evaluate("BARRA.setTab('addloss')")
             n = pg.evaluate("document.querySelectorAll('#sb-panel-adducts tr, #sb-panel-adducts .cq-row').length"); assert n >= 4, n
