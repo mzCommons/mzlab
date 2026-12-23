@@ -16,6 +16,14 @@ function withoutResults(/** @type {File[]} */ files) {
   return saved ? files.filter(f => !/\.flowpkg$/i.test(f.name)) : files;
 }
 
+/** a structure file dropped while the Draw page is shown is drawn there, wherever it falls and also while the editor loads; the other files are returned */
+function withoutStructures(/** @type {File[]} */ files) {
+  const draw = /** @type {any} */ (window).TPDraw, own = (/** @type {File} */ f) => /\.(mol|sdf|sd|rxn|cdxml|cdx|ket|smi)$/i.test(f.name);
+  if (!draw || !document.documentElement.classList.contains("in-draw") || !files.some(own)) return files;
+  draw.files(files.filter(own)).catch(() => {});      // a start that failed has its own notice
+  return files.filter(f => !own(f));
+}
+
 const DROP = (() => {
   const has = (/** @type {DragEvent} */ e) => {
     const dt = e.dataTransfer;
@@ -45,7 +53,7 @@ const DROP = (() => {
     if (!dt || e.defaultPrevented || !has(e)) return;
     e.preventDefault(); e.stopPropagation();
     keep(dt);
-    const files = withoutResults(withoutSequences([...dt.files]));
+    const files = withoutStructures(withoutResults(withoutSequences([...dt.files])));
     if (!files.length && [...dt.files].length) { reset(); return; }
     // CartCarica.fromDrop reads entries, not just Files: a directory's File is only a placeholder.
     const items = [...dt.items || []].filter(i => i.kind === "file").map(i => {
