@@ -78,10 +78,10 @@
     };
     return { said, work };
   }
-  /** The table of one group as mzTab-M, the file of the step `export.mztab`. @param {HTMLElement} host @param {any} F @param {{ name: string, files: string[], samples: string, prefix: string, table: () => Promise<Uint8Array> }} o */
+  /** The table of one group as mzTab-M, the file of the step `export.mztab`. @param {HTMLElement} host @param {any} F @param {{ name: string, label: string, files: string[], samples: string, prefix: string, table: () => Promise<Uint8Array> }} o `label`: the name of the group, where the run has more than one */
   function mztab(host, F, o) {
     const box = node("div"), { said, work } = bench(box);
-    box.append(button(t("mztab", { name: o.name }), () => work(async () => {
+    box.append(button(o.label ? t("mztab", { name: o.label }) : I18N.t("flow.outputs.table", { name: "mzTab-M" }), () => work(async () => {
       const { paths, pol } = await raw(F, o.files, o.pol), table = await o.table(), { pool } = await F.batch.tables();
       save(o.prefix + o.name + ".mzTab", await words(await pool.tableFile({ table, samples: o.samples, sha: await hex(table), pol, kind: "mztab", paths })));
     })), said);

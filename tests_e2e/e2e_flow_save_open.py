@@ -196,12 +196,12 @@ try:
         def mztab():
             """The table of the run as mzTab-M: the bytes of the step `export.mztab` of the CLI. A saved result without its raw files says which to open."""
             ran.get_by_role("tab", name="Export").click()
-            with ran.expect_download() as d: ran.get_by_role("button", name="Save g1 as mzTab-M").click()
+            with ran.expect_download() as d: ran.get_by_role("button", name="Save the table (mzTab-M)").click()
             plan = tmp / "mztab.json"; refs = {"table": "file:gap.mzfeat", "samples": "file:samples.json"}
             plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "gap.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}], "steps": [{"id": "mz", "step": "export.mztab@1", "in": refs}]}))
             o = cli("flow", "run", plan, "--in", tmp / "g1" / "run" / "gap.mzfeat", tmp / "g1" / "samples.json", "--out", tmp / "mztab"); assert o.returncode == 0, o.stderr[-900:]
             assert d.value.suggested_filename == "g1.mzTab" and Path(d.value.path()).read_bytes() == (tmp / "mztab" / "mz.mzTab").read_bytes()
-            pg = page(); pick(pg, "other.flowpkg", made["pkg"]); rows(pg); pg.get_by_role("tab", name="Export").click(); pg.get_by_role("button", name="Save other as mzTab-M").click()
+            pg = page(); pick(pg, "other.flowpkg", made["pkg"]); rows(pg); pg.get_by_role("tab", name="Export").click(); pg.get_by_role("button", name="Save the table (mzTab-M)").click()
             expect(pg.locator("#flow-panel-export")).to_contain_text("This file needs the raw files. Open them in Data first: HRMS-0min.mzML, HRMS-10min.mzML"); pg.context.close()
         step("mzTab-M: the bytes of the export step of the CLI, and which raw files it needs", mztab)
         b.close()

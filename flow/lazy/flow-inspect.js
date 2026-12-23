@@ -44,7 +44,7 @@
       const inst = F.instanceOf(S.plan, id), step = inst && (F.stepOf ? F.stepOf(S.reg, inst) : S.reg.byId.get(inst.step.split("@")[0]));
       if (!inst || !step) continue;
       if (node.ids.length > 1) box.append(el("h4", { text: F.nameOf(step.id)[0] }), el("p", { class: "fl-note", text: F.nameOf(step.id)[2] }));
-      box.append(F.compareBody && inst.step.startsWith("meta.compare@") ? F.compareBody(S, inst, c.done) : F.form(inst, step, c.done));
+      box.append(F.compareBody && inst.step.startsWith("meta.compare@") ? F.compareBody(S, inst, c.done) : F.form(inst, step, c.done, undefined, F.inDa(S.plan, S.reg.byId)));
       if (F.biotLists && /^tp\.generate@/.test(inst.step)) box.append(F.biotLists(S, inst, step, c.done));
       if (F.importedLists && /^(screen\.suspects|annot\.regulatory)@/.test(inst.step)) box.append(F.importedLists(S, inst, step, c.done));
     }

@@ -68,7 +68,7 @@
         else F.setParam(inst, step, name, v);
         done();
       };
-      const shown = p["x-label"] || p.title, text = shown + (p["x-unit"] ? ` (${p["x-unit"]})` : "");
+      const shown = p["x-label"] || p.title, unit = p["x-unit"] ? ` (${p["x-unit"]})` : "", text = shown.endsWith(unit) ? shown : shown + unit;
       const label = el("label", { for: p.type === "array" ? undefined : id, text });
       const reset = (own ? own.edited(name) : explicit) ? F.btn("reset", `Back to default: ${shown}`, () => (own ? own.reset(name) : set(null))) : el("span");
       const ctl = control(p, name, cur, set, id);
@@ -81,9 +81,24 @@
     return rows;
   };
 
+  /** the m/z tolerances in ppm: the engine refuses them when the plan reads the m/z in Da, and takes `tol_da` @type {Record<string, string[]>} */
+  const PPM = { "features.detect": ["mz_tol"], "features.align": ["ppm", "max_ppm_span"], "features.gapfill": ["ppm"], "features.ms2_link": ["tol_ppm"] };
+  /** whether the plan reads the m/z in Da, as the presets for unit resolution do @param {any} plan @param {Map<string, any>} byId the steps of the registry */
+  F.inDa = (plan, byId) => plan.steps.some((/** @type {any} */ inst) => {
+    const step = inst.step.startsWith("features.detect@") && byId.get("features.detect");
+    return step && { ...F.defaults(inst, step), ...inst.params }.axis === "Da";
+  });
+  /** the parameters of a form, the main ones and those under «More». In Da a tolerance in ppm is shown only when it was written, so that it can be taken away. @param {any} inst @param {any} step @param {any} algorithm @param {boolean} da */
+  const split = (inst, step, algorithm, da) => {
+    const ppm = da && PPM[step.id] || [], all = F.declared(step, algorithm).filter((/** @type {any} */ [name]) => !ppm.includes(name) || inst.params?.[name] != null);
+    const later = (/** @type {any} */ [name, p]) => p["x-advanced"] && !(da && name === "tol_da");
+    return { main: all.filter((/** @type {any} */ x) => !later(x)), more: all.filter(later) };
+  };
+
   /** the form of an instance: algorithm, preset, parameters (the advanced ones under «More») @param {any} inst @param {any} step @param {() => void} done called after each change
-   * @param {{ edited: (name: string) => boolean, reset: (name: string) => void }} [own] for a plan the engine wrote, where a written value is not always an edit of the user */
-  F.form = (inst, step, done, own) => {
+   * @param {{ edited: (name: string) => boolean, reset: (name: string) => void }} [own] for a plan the engine wrote, where a written value is not always an edit of the user
+   * @param {boolean} [da] the plan reads the m/z in Da (F.inDa) */
+  F.form = (inst, step, done, own, da = false) => {
     const { el } = F, e = F.effective(inst, step), box = el("div", { class: "fl-form" });
     if (step.algorithms && step.algorithms.length) {
       const id = `fl-alg-${inst.id}`;
@@ -106,7 +121,7 @@
       box.append(el("label", { for: id, text: "Preset" }), el("select", { id, "data-fk": id, onchange: (/** @type {any} */ ev) => { F.setPreset(inst, ev.target.value || null); done(); } },
         el("option", { value: "", text: "none" }), ...presets.map((/** @type {any} */ p) => el("option", { value: p.id, selected: !!e.preset && p.id === e.preset.id, text: p.title }))));
     }
-    const all = F.declared(step, e.algorithm), main = all.filter((/** @type {any} */ x) => !x[1]["x-advanced"]), more = all.filter((/** @type {any} */ x) => x[1]["x-advanced"]);
+    const { main, more } = split(inst, step, e.algorithm, da);
     box.append(...fields(inst, step, main, done, "p", own));
     if (more.length) {
       const adv = el("div", { class: "fl-form" });
