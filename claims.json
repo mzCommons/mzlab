@@ -45,6 +45,7 @@
   },
   "FLOW-START-GOAL": {
     "branch": "claude/flow-start-goal",
+    "checkout": "6ee94beb0db34bc3b12673c0a9f15120",
     "created": 1798037444,
     "expires": 1798048244,
     "lease": 10800,
