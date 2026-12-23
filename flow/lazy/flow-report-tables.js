@@ -53,7 +53,6 @@
     const label = node("label");
     label.className = "flow-check";
     label.append(only, node("span", t("onlyFlagged")));
-    label.hidden = !flags;
     frame.tabIndex = 0;
     frame.style.overflow = "auto";
     frame.setAttribute("role", "region");
@@ -68,7 +67,7 @@
     box.append(node("summary", `${t(id)} · ${lines.length}${flags ? ` · ${flags} ${t("flagged")}` : ""}`));
     box.ontoggle = () => {
       if (!box.open || frame.childNodes.length) return;
-      box.append(search, label, count, status, frame, back, next);
+      box.append(search, ...(flags ? [label] : []), count, status, frame, back, next);
       filter();
     };
     host.append(box);

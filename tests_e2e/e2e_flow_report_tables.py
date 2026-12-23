@@ -124,6 +124,8 @@ def check_studies(area):
     expect(members.nth(5).get_by_role("button")).to_have_count(2)
     strata = box(area, "Agreement by analyte")
     strata.locator("summary").click()
+    # no line has a reason: nothing to filter by
+    expect(strata.get_by_label("Show only the lines with a reason")).to_have_count(0)
     strata.get_by_role("button", name="Analyte B").press("Enter")
     expect(area.get_by_role("heading", name=re.compile("^Difference against mean · Analyte B"))).to_be_focused()
 
