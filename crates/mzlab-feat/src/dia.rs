@@ -94,11 +94,14 @@ fn apex(v: &[f64]) -> usize {
     at
 }
 
+/// The isolation window of MS2 scans (none: every ion) and the scans in it.
+type Window<'a> = (Option<(f64, f64)>, Vec<&'a DiaScan<'a>>);
+
 /// The scans of one polarity in time order, sorted once for all the precursors of the run.
 struct Lane<'a> {
     ms1: Vec<&'a DiaScan<'a>>,
     /// The MS2 scans of each window, the windows in the order the run shows them.
-    windows: Vec<(Option<(f64, f64)>, Vec<&'a DiaScan<'a>>)>,
+    windows: Vec<Window<'a>>,
 }
 
 impl<'a> Lane<'a> {
