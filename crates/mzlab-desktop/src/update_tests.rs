@@ -18,6 +18,7 @@ fn manifest(version: &str, min: &str, files: &[(&str, &[u8])]) -> Manifest {
     Manifest {
         version: version.into(),
         desktop_min: min.into(),
+        built: None,
         files: files
             .iter()
             .map(|(n, b)| {
@@ -332,6 +333,8 @@ fn patch_index_matches_prepare_py() {
 
 #[path = "update_apply_tests.rs"]
 mod apply;
+#[path = "update_order_tests.rs"]
+mod order_tests;
 #[path = "update_stamp_tests.rs"]
 mod stamp_tests;
 #[path = "update_trial_tests.rs"]
