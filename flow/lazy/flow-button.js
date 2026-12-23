@@ -25,9 +25,12 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
-  /** An error in words. A full disk comes as the text of the browser, wherever the write was. @param {any} error an error, or the key of one @param {any} [params] */
+  /** An error in words. A full disk comes as the text of the browser, wherever the write was; a .wasm module throws its key and params as JSON text.
+   * @param {any} error an error, or the key of one @param {any} [params] */
   function reason(error, params) {
-    const raw = String(error?.message || error), key = error?.key || raw;
+    const raw = String(error?.message || error);
+    if (raw.startsWith('{"error_key"')) try { const e = JSON.parse(raw); return reason({ key: e.error_key, params: e.params }); } catch { /* not the text of a module */ }
+    const key = error?.key || raw;
     if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space");
     return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
   }
