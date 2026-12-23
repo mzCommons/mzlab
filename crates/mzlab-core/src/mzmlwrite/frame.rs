@@ -114,11 +114,11 @@ impl Frame {
         let mut k = 0;
         for (i, mz) in sp.mz.iter().enumerate() {
             let from = k;
-            let mut sum = 0.0;
             while self.mz.get(k) == Some(mz) {
-                sum += self.intensity.get(k);
                 k += 1;
             }
+            // from the last point back, as the parser adds them: another order can change the last bit
+            let sum = (from..k).rev().fold(0.0, |sum, j| self.intensity.get(j) + sum);
             let same = match &sp.wide {
                 Some(w) => w.get(i) == Some(&sum),
                 None => sp.intensity.get(i) == Some(&(sum as f32)),

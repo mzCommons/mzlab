@@ -126,3 +126,26 @@ fn the_points_keep_the_width_they_have_in_the_file() {
     assert!(text.contains("MS:1003008"), "{text}");
     assert_eq!(text.matches("64-bit float").count(), 3, "{text}");
 }
+
+#[test]
+fn three_points_of_one_mz_belong_to_the_sum_the_parser_gives() {
+    let y = vec![0.1, 0.2, 0.3];
+    // the two orders of adding differ in the last bit
+    assert_ne!((y[0] + y[1]) + y[2], y[0] + (y[1] + y[2]));
+    let f = Frame {
+        mz: vec![100.0; 3],
+        intensity: Column::of(y.clone()),
+        mobility: Column::of(vec![0.7, 1.1, 1.2]),
+        ..frame()
+    };
+    let narrow = y.iter().map(|v| *v as f32).collect();
+    let mut points = (f.mz.clone(), narrow, Some(y), Vec::new());
+    crate::mzml::add_equal_mz(&mut points);
+    let sp = Spectrum {
+        mz: points.0,
+        intensity: points.1,
+        wide: points.2,
+        ..added()
+    };
+    assert!(sp.wide.is_some() && f.belongs(&sp));
+}
