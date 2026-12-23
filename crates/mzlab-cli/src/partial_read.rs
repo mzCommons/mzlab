@@ -17,6 +17,7 @@ pub(crate) const PARTIAL: &[&str] = &[
     "spectrum get",
     "spectrum list",
     "lib default",
+    "peak table",
 ];
 
 /// What one read left out, with the stderr line that says it and whether that line was already printed.
@@ -50,6 +51,23 @@ pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
             printed,
         });
     }
+}
+
+/// Records a file of several that gave nothing: `cause` is the key of its error, `text` its sentence.
+pub(crate) fn record_unread(name: &str, cause: &str, text: &str) {
+    let text = if text.contains(name) {
+        text.to_string()
+    } else {
+        format!("{name}: {text}")
+    };
+    add(Partial {
+        declared: 0,
+        read: 0,
+        cause: cause.to_string(),
+        losses: Losses::complete(0),
+        message: text,
+        printed: false,
+    });
 }
 
 fn add(p: Partial) {
