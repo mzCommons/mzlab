@@ -409,7 +409,7 @@ I18N.add("en", {
   "flow.page.again": "New run",
   "flow.page.settings": "Files and settings",
   "flow.page.open": "Open a result…",
-  "flow.page.open.tip": "Open a Flow result saved as a .flowpkg file",
+  "flow.page.open.tip": "A saved .flowpkg file, or a feature table of another program with all its files",
   "flow.page.last": "Last results",
   "flow.page.last.tip": "Show the results of the last run in this browser",
   "flow.package.save": "Save result",
