@@ -197,6 +197,7 @@
   },
   "WASM-JOIN-READERS": {
     "branch": "claude/project-thread-wtuu0p",
+    "checkout": "f38a67cbc31f44cdbf7a5c9ebe254c32",
     "created": 1798034618,
     "expires": 1798063418,
     "lease": 28800,
