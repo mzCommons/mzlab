@@ -16,7 +16,9 @@ use mzlab_core::readers::Limits;
 use std::collections::{HashMap, HashSet};
 
 mod cols;
-use cols::record_in;
+use cols::{record_in, value};
+#[cfg(any(feature = "uimf", feature = "tutte"))]
+mod seek;
 mod walk;
 
 const MAGIC: &[u8; 16] = b"SQLite format 3\0";
@@ -227,6 +229,27 @@ impl Sqlite {
         Ok((base, kind, ncells, cap))
     }
 
+    /// The bytes of a record of `tot` that lie in its page; the rest is in overflow pages.
+    fn local(&self, tot: u64, index: bool) -> usize {
+        let u = self.useful;
+        let x = if index {
+            (u - 12) * 64 / 255 - 23
+        } else {
+            u - 35
+        };
+        if tot <= x as u64 {
+            tot as usize
+        } else {
+            let m = ((u - 12) * 32 / 255) - 23;
+            let k = m + (tot as usize - m) % (u - 4);
+            if k <= x {
+                k
+            } else {
+                m
+            }
+        }
+    }
+
     /// A cell: payload (with its overflow chain) decoded into values; `indice`: a cell of an index tree (no rowid, other payload limit), `c` at its payload size.
     /// The values go to `out` (`voglio` as in `scorri_con`), the rowid is returned; `q` is the page buffer of the overflow chain.
     fn cell(
@@ -246,23 +269,8 @@ impl Sqlite {
         };
         let start = c + a + b;
         let u = self.useful;
-        let x = if index {
-            (u - 12) * 64 / 255 - 23
-        } else {
-            u - 35
-        };
         self.limits.fits(tot)?;
-        let local = if tot <= x as u64 {
-            tot as usize
-        } else {
-            let m = ((u - 12) * 32 / 255) - 23;
-            let k = m + (tot as usize - m) % (u - 4);
-            if k <= x {
-                k
-            } else {
-                m
-            }
-        };
+        let local = self.local(tot, index);
         let local_p = p
             .get(start..start + local)
             .ok_or_else(|| broken("cell payload"))?;

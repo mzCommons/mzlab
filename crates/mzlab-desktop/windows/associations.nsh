@@ -10,6 +10,7 @@
   !insertmacro ${DO} "mzMLb" "mzMLb"
   !insertmacro ${DO} "mz5" "mz5"
   !insertmacro ${DO} "mzpeak" "mzPeak"
+  !insertmacro ${DO} "uimf" "UIMF"
   !insertmacro ${DO} "raw" "raw"
   !insertmacro ${DO} "meth" "meth"
   !insertmacro ${DO} "wiff" "wiff"

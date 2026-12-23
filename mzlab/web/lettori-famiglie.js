@@ -12,6 +12,8 @@ const LETTORI_FAM = {
   mzxml: { ext: [".mzxml", ".mzdata"], membri: [], errori: [], soloModulo: [".mzxml", ".mzdata"] },
   hdf5: { ext: [".mzmlb", ".mz5"], membri: [], errori: [], soloModulo: [".mzmlb", ".mz5"] },
   mzpeak: { ext: [".mzpeak"], membri: [], errori: [], soloModulo: [".mzpeak"] },
+  // the ion-mobility runs of the PNNL instruments, one SQLite file each (docs/agenti/uimf.md)
+  uimf: { ext: [".uimf"], membri: [], errori: [], soloModulo: [".uimf"] },
   andi: { ext: [".cdf", ".nc"], membri: [], errori: [], soloModulo: [".cdf", ".nc"] },
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension

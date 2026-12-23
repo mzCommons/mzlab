@@ -42,6 +42,19 @@ pub const BRUKER_FLEX: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.UIMF` files (docs/agenti/uimf.md).
+pub const UIMF: &[(&str, &str)] = &[
+    ("spectrum and drift time of each single scan", OUT_OF_MODEL),
+    (
+        "parameters of each frame beyond number, type and start (pressures, voltages, temperatures)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "residual mass error coefficients a2 to f2, and the tables of the binary logs",
+        NOT_DECODED,
+    ),
+];
+
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
     (

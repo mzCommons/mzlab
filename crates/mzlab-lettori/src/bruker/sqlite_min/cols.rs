@@ -70,42 +70,55 @@ pub(super) fn record_in(
     for pos in 0..n as usize {
         let (t, k) = varint(&b[o..hl]).ok_or_else(|| broken("serial type"))?;
         o += k;
-        let len = match t {
-            0 | 8 | 9 => 0,
-            1 => 1,
-            2 => 2,
-            3 => 3,
-            4 => 4,
-            5 => 6,
-            6 | 7 => 8,
-            10 | 11 => return Err(broken("serial type")),
-            n => ((n - 12) / 2) as usize,
-        };
-        let s = b
-            .get(body..body.checked_add(len).ok_or_else(|| broken("record"))?)
-            .ok_or_else(|| broken("record body"))?;
-        body += len;
         if want.is_some_and(|m| !m.get(pos).copied().unwrap_or(false)) {
+            // checked, not copied
+            bytes_of(t, b, &mut body)?;
             out.push(Val::Null);
             continue;
         }
-        out.push(match t {
-            0 => Val::Null,
-            8 => Val::Int(0),
-            9 => Val::Int(1),
-            1..=6 => {
-                let mut v: i64 = if s[0] & 0x80 != 0 { -1 } else { 0 };
-                for &x in s {
-                    v = (v << 8) | i64::from(x);
-                }
-                Val::Int(v)
-            }
-            7 => Val::Real(f64::from_be_bytes(
-                s.try_into().map_err(|_| broken("real"))?,
-            )),
-            n if n % 2 == 0 => Val::Blob(s.to_vec()),
-            _ => Val::Text(String::from_utf8_lossy(s).into_owned()),
-        });
+        out.push(value(t, b, &mut body)?);
     }
     Ok(())
+}
+
+/// The bytes of a value of serial type `t` at `body`, which moves past them.
+fn bytes_of<'a>(t: u64, b: &'a [u8], body: &mut usize) -> Result<&'a [u8]> {
+    let len = match t {
+        0 | 8 | 9 => 0,
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        4 => 4,
+        5 => 6,
+        6 | 7 => 8,
+        10 | 11 => return Err(broken("serial type")),
+        n => ((n - 12) / 2) as usize,
+    };
+    let s = b
+        .get(*body..body.checked_add(len).ok_or_else(|| broken("record"))?)
+        .ok_or_else(|| broken("record body"))?;
+    *body += len;
+    Ok(s)
+}
+
+/// The value of serial type `t` at `body`, which moves past it.
+pub(super) fn value(t: u64, b: &[u8], body: &mut usize) -> Result<Val> {
+    let s = bytes_of(t, b, body)?;
+    Ok(match t {
+        0 => Val::Null,
+        8 => Val::Int(0),
+        9 => Val::Int(1),
+        1..=6 => {
+            let mut v: i64 = if s[0] & 0x80 != 0 { -1 } else { 0 };
+            for &x in s {
+                v = (v << 8) | i64::from(x);
+            }
+            Val::Int(v)
+        }
+        7 => Val::Real(f64::from_be_bytes(
+            s.try_into().map_err(|_| broken("real"))?,
+        )),
+        n if n % 2 == 0 => Val::Blob(s.to_vec()),
+        _ => Val::Text(String::from_utf8_lossy(s).into_owned()),
+    })
 }

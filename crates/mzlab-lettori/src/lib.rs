@@ -6,7 +6,7 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
-#[cfg(any(feature = "bruker", feature = "tutte"))]
+#[cfg(any(feature = "bruker", feature = "uimf", feature = "tutte"))]
 pub mod bruker;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 pub mod brukerbaf;
@@ -41,6 +41,8 @@ pub mod pair;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;
 pub mod srm;
+#[cfg(any(feature = "uimf", feature = "tutte"))]
+pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
 #[cfg(any(
@@ -97,6 +99,8 @@ static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
 static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
 #[cfg(any(feature = "brukerflex", feature = "tutte"))]
 static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
+#[cfg(any(feature = "uimf", feature = "tutte"))]
+static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -130,6 +134,8 @@ pub fn famiglia() -> &'static str {
         "brukerbaf"
     } else if cfg!(feature = "brukerflex") {
         "brukerflex"
+    } else if cfg!(feature = "uimf") {
+        "uimf"
     } else {
         ""
     }
@@ -180,6 +186,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_BRUKER_BAF),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]
         Some(&ENTRY_BRUKER_FLEX),
+        #[cfg(any(feature = "uimf", feature = "tutte"))]
+        Some(&ENTRY_UIMF),
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
@@ -251,7 +259,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 8] = [
+const ONLY_HERE: [&str; 9] = [
     ".mzxml",
     ".mzxml.gz",
     ".cdf",
@@ -260,6 +268,7 @@ const ONLY_HERE: [&str; 8] = [
     ".lcd",
     ".raw",
     ".wiff.scan",
+    ".uimf",
 ];
 
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format

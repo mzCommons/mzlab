@@ -29,6 +29,10 @@
     <comment>mzPeak mass spectrometry data (draft 0.9)</comment>
     <glob pattern="*.mzpeak"/>
   </mime-type>
+  <mime-type type="application/x-uimf">
+    <comment>UIMF ion mobility mass spectrometry data</comment>
+    <glob pattern="*.uimf"/>
+  </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
     <glob pattern="*.raw"/>

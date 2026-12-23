@@ -13,6 +13,8 @@ mod common_flex;
 mod common_ims;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
+#[path = "../tests/common_uimf/mod.rs"]
+mod common_uimf;
 
 fn main() {
     let out = std::env::args().nth(1).expect("usage: sintetici OUTDIR");
@@ -116,5 +118,13 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
             common_baf::every_kind().bytes(),
         );
         w(&format!("{folder}/Calibrator.ami"), ami);
+    }
+    // an ion-mobility run in both layouts of the parameters
+    for (name, old) in [("rows", false), ("columns", true)] {
+        let run = common_uimf::Run {
+            old,
+            ..common_uimf::run()
+        };
+        w(&format!("uimf/{name}.uimf"), common_uimf::file(&run));
     }
 }

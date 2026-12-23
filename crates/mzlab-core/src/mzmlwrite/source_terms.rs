@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 9] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 10] = [
     (
         ".raw",
         [
@@ -65,6 +65,13 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 9] = [
         [
             ("MS:1003009", "Shimadzu Biotech LCD format"),
             ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".uimf",
+        [
+            ("MS:1002531", "UIMF format"),
+            ("MS:1002532", "UIMF nativeID format"),
         ],
     ),
 ];
