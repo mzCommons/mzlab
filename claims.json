@@ -252,6 +252,24 @@
     ],
     "seen": 1797988378
   },
+  "SESSION-GIVEN-AGAIN": {
+    "branch": "claude/session-panels-content-7236",
+    "created": 1797988626,
+    "expires": 1798003026,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/saved-work.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/file-index.js",
+      "mzlab/web/ruoli-carica.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/session-away.js",
+      "tests/test_sample_file_identity.py",
+      "tests_e2e/e2e_session_files.py"
+    ],
+    "seen": 1797988626
+  },
   "TEST-FILL-TIME-FILE": {
     "branch": "claude/trap-fill-test-file",
     "checkout": "4d7e3ae4d51446ba84487ab75ed8f9ab",
