@@ -78,6 +78,24 @@
     ],
     "seen": 1798020160
   },
+  "METHOD-DOC-CUT": {
+    "branch": "claude/method-doc-cut",
+    "created": 1798020197,
+    "expires": 1798023797,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/llm_facts.rs",
+      "crates/mzlab-core/src/infusion.rs",
+      "crates/mzlab-core/src/method_fit.rs",
+      "crates/mzlab-core/src/method_fit_tests.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "crates/mzlab-wasm/src/method.rs",
+      "docs/agenti/method.md",
+      "mzlab/web/conv-dad.js"
+    ],
+    "seen": 1798020197
+  },
   "SCAN-SIM-REST": {
     "branch": "claude/scan-sim-rest",
     "checkout": "d6e0171b42c74015acb30fbf17562d08",
