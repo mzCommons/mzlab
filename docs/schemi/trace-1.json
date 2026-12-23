@@ -45,11 +45,11 @@
     },
     "points": {
       "type": "array",
-      "description": "[x, y] pairs; the number tokens are the page route's own bytes.",
+      "description": "[x, y] pairs; the number tokens are the page route's own bytes. x is null (empty in a CSV) when the file states no retention time.",
       "items": {
         "type": "array",
         "items": {
-          "type": "number"
+          "type": ["number", "null"]
         },
         "minItems": 2,
         "maxItems": 2

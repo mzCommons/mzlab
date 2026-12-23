@@ -18,13 +18,7 @@ const KNOWN: &[(&str, &str)] = &[
         "table.compare.table <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),
-    // `features.group.groups` is ionnet/1 JSON on a Report port. Giving it a format name would make `flow check` refuse this wiring, but the page auto-wires any
-    // Report to any Report port and would then produce problems in the start templates (e.g. `spectra.match.query`); the page must skip misfit sources first.
-    (
-        "formula.ms1.features <- features.group.groups",
-        "err.flow.formula.table",
-    ),
-    // `export.fbmn_bundle.groups` is ionnet/1 JSON on a Report port, like `features.group.groups` above: any other Report passes the check and the run says `err.flow.fbmn.groups`.
+    // `export.fbmn_bundle.groups` reads the ionnet/1 JSON of `features.group` and its port names no format: any other Report passes the check and the run says `err.flow.fbmn.groups`.
     (
         "export.fbmn_bundle.groups <- export.annotations.report",
         "err.flow.fbmn.groups",

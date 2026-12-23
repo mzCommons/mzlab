@@ -161,6 +161,14 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}
 #flow-review .flow-table td{overflow-wrap:break-word}
 #flow-review .flow-table td:first-child{min-width:7rem}
+#flow-review .flow-table tbody>tr>td{padding-block:.15rem}
+#flow-review .flow-table td:first-child>button{min-height:28px;margin:0;padding:2px .3rem;border-color:transparent;background:none;text-align:start}
+#flow-review .flow-table td:first-child>button:is(:hover,[aria-expanded=true]){border-color:var(--line)}
+@media(pointer:coarse){#flow-review .flow-table td:first-child>button{min-height:44px}}
+#flow-review .flow-table td:first-child>small{display:inline}
+.flow-trend{display:block;overflow:visible}
+.flow-trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
+.flow-trend :is(circle,rect){fill:var(--accent)}
 #flow-review .flow-detail{position:sticky;left:.4rem;width:fit-content;max-width:calc(100vw - 4rem);overflow-wrap:anywhere}
 @media(max-width:700px){
   /* a setting under its name, so a choice is read whole */

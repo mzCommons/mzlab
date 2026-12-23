@@ -1,6 +1,6 @@
 uscita = "wasm-feat/estimate"
 pacchetto = "mzlab-estimate-wasm"
-chiavi = { estimate = 73 }
+chiavi = { estimate = 47 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 126976

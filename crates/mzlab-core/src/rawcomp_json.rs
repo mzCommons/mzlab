@@ -1,8 +1,9 @@
 //! The JSON of `raw companions` (`rawcomp`): the members of one sample (level, ion quantum, offset, thresholds, the relations in force) and its `result`;
-//! `across_json` writes the cross-file table of the CLI. Every key is always present (null when it does not apply).
+//! `across_json` writes the cross-file table of the CLI. Every key is always present (null when it does not apply), except
+//! `relations.ionization`, written for an EI file only.
 
 use crate::json::{round, Out};
-use crate::massdiff::Rel;
+use crate::massdiff::{Ions, Rel};
 use crate::rawcomp::Ask;
 use crate::rawcomp_found::{Across, Found, Row};
 
@@ -11,7 +12,7 @@ pub(crate) fn members_json(
     n: usize,
     counting: &crate::ionfill::Counting,
     off: Option<&crate::mzcal::Offset>,
-    neg: bool,
+    ions: Ions,
     rels: &[(Rel, &'static str)],
 ) -> String {
     let mut o = Out::default();
@@ -58,7 +59,12 @@ pub(crate) fn members_json(
         o.raw(if i > 0 { "," } else { "" }).str(k).raw(":").num(*v);
     }
     o.raw("},\"relations\":{\"polarity\":")
-        .str(if neg { "-" } else { "+" })
+        .str(if ions == Ions::Neg { "-" } else { "+" })
+        .raw(if ions == Ions::Ei {
+            ",\"ionization\":\"EI\""
+        } else {
+            ""
+        })
         .raw(",\"table\":[");
     for (i, (r, src)) in rels.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })

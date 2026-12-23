@@ -22,7 +22,7 @@ pub(super) struct Cols {
     /// The ion ratio of each qualifier against the quantifier of its precursor, judged against the standards (`manint_ionratio`).
     pub ion: bool,
     pub lr: crate::peakq_lrauto::LrAutoParams,
-    /// The cells of the group, given by the caller: none in the ion-scale build (`manions`), so its `.wasm` does not carry the automatic integration.
+    /// The cells of the group, given by the caller: none with the ion scale (`manual_table_ions`), so the lazy `.wasm` `raw` does not carry the automatic integration.
     pub auto_fn: Option<AutoFn>,
 }
 

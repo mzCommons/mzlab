@@ -1,8 +1,0 @@
-uscita = "wasm-feat/rawchecks"
-pacchetto = "mzlab-rawchecks-wasm"
-chiavi = { rawchecks = 60 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 229376
-misura = 208323
-nota = "api/rawchecks (`raw ms2 checks`: the purity of a precursor in its isolation window and the isotope fit of ion formulas, over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first checks request; a module of its own because it is rarely used and links the formula reader (LIB-QUERY-CHECKS); 208,323 B after wasm-opt (CI size step, 7157808), cap 229,376 = the measurement x 1.10 rounded up to 4 KiB"

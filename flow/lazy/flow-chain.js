@@ -55,7 +55,7 @@
       if (ports.children.length) li.append(ports);
       if (inst.step.startsWith("features.union@")) li.append(el("div", { class: "fl-meta" }, F.btn("ok", I.t("flow.union.split.aria", { id: inst.id }), () => { const id = F.splitPolarity(S.plan, inst); done(`fl-card-${id}`); }, I.t("flow.union.split"))));
       if (F.compareBody && inst.step.startsWith("meta.compare@")) li.append(F.compareBody(S, inst, done));
-      else li.append(F.form(inst, step, done));
+      else li.append(F.form(inst, step, done, undefined, F.inDa(S.plan, S.reg.byId)));
       li.append(el("div", { class: "fl-out" }, el("span", { text: "Gives:" }), ...F.ports(step.out).map((/** @type {FlowPort} */ p) => el("span", { class: "fl-meta" }, F.mark(p.type), p.title))));
     }
     if (mine.length) li.append(el("ul", { class: "fl-probs", "aria-label": `Problems of ${inst.id}` }, ...mine.map((/** @type {any} */ p) => el("li", {}, F.icon("warn", 14), el("span", { text: F.message(p) })))));
