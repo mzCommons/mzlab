@@ -191,7 +191,6 @@ I18N.add("en", {
   "lib.all.undock": "Put the table back over the page",
   "lib.all.dockAria": "Beside the chromatogram",
   "lib.all.dockRow": "Click: show its scan · Enter or double click: open its candidates",
-  "lib.starting": "Loading the library search…",
   "lib.loadFirstToast": "No library loaded yet: load one first",
   "lib.all.title": "Identify all the MS2 of the file",
   "lib.all.sub": "tolerances: precursor {ppm} ppm, peaks {frag} Da · candidates with the proposed level and the evidence (Schymanski), never a certain identification",

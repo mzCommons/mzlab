@@ -120,8 +120,8 @@ const LIB = (() => {
   const body = () => loading || (loading = loadScript("libreria-corpo.js").then(() => /** @type {Bag} */ (window).LIBCORE({ queryOf, profOf, mirror, whatIs })).catch((/** @type {unknown} */ e) => { loading = null; throw e; }));
   /** @type {Bag} */ let core = /** @type {any} */ (null);
   const fwd = (/** @type {string} */ name) => async (/** @type {unknown[]} */ ...a) => { core = core || await body(); return core[name](...a); };
-  /** the search needs its window, its worker and its .wasm: on a slow network a click with no answer yet says what is going on @template T @param {Promise<T>} job @returns {Promise<T>} */
-  const told = job => { const tm = setTimeout(() => { if (!document.querySelector("dialog[open]")) window.toast(I18N.t("lib.starting")); }, 800); return job.finally(() => clearTimeout(tm)); };
+  /** the search needs its window, its worker and its .wasm: «Loading…» (carica.js) until they are in @template T @param {Promise<T>} job @returns {Promise<T>} */
+  const told = job => window.sayLoading(job);
   const searchFrom = (/** @type {unknown[]} */ ...a) => told(fwd("searchFrom")(...a));
   // «What is it?» and «Identify all the MS2»: the master/detail window of libreria-finestra.js, loaded on first use
   const win = async () => { await loadScript("m:libreria-finestra.js"); return /** @type {Bag} */ (window).LIBWIN; };
