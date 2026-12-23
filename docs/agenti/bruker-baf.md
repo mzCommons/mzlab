@@ -1,6 +1,6 @@
 # Bruker BAF reader (`.d` with `analysis.baf`)
 
-`crates/mzlab-lettori/src/brukerbaf/` (feature and `.wasm` module `brukerbaf`, loaded at the first such folder). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `Calibrator.ami`; nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
+`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `Calibrator.ami`; nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
 
 The layout and the calibration rules follow an open description (OpenReadout, corrected in rawbridge; `LICENSE-OPENREADOUT`). Do not take code from `rtms` (GPL-3) or from readers without a license.
 
@@ -19,6 +19,7 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 - Temperature: `TOF_SwitchTempCompensation` says if the constants move with the two detector temperatures; the reference with the same `t0` in the header gives the drift. A file that does not say it is read without compensation and carries a warning (`meta.missing`).
 - `Calibrator.ami` replaces the constants of the acquisition when it holds one of the same kind, delay and step. When it holds a row of as many calibrations as spectra (a lock mass), each spectrum takes its own (`one_each`). Its container is not decoded: calibrations are found by their constants.
 - A `Calibrator.ami` that is there and cannot be used (empty, cut: bytes 8-11 are the length of what follows the 12 of the header; over 64 MB; no calibration like the first spectrum's) is never silent: nothing of it is applied, the m/z are those of the acquisition and the read is partial with cause `warn.bruker.recalibration` (`Losses::with_lost_recalibration`: exit 3, `read_report`, a note on the row of the page). No file at all, or an FT-ICR, says nothing.
+- A `Calibrator.ami` that only repeats the reference calibration of the acquisition header (kind 2 or 12, same delay, step, t0, k and q as the reference of the first spectrum) is a run that nobody recalibrated: no warning, the m/z are those of the acquisition.
 - The field `m/z calibration` of the method says which was used: `acquisition`, `Calibrator.ami`, or `Calibrator.ami, one for each spectrum`.
 - `libm::exp`, not the one of the system: the same bits in the site and in the app.
 

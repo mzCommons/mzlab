@@ -1,4 +1,4 @@
-use super::{close_asks, must_hold, Hold};
+use super::{close_asks, must_hold, AtClose, Hold};
 #[test]
 fn holds_only_a_user_quit_with_unsaved_work() {
     assert_eq!(must_hold(true, false, true, 1, 0, false), Hold::Drawing);
@@ -59,4 +59,15 @@ fn the_close_button_of_the_last_window_asks_for_a_running_job() {
     assert!(!close_asks(false, 1, 1, true), "already answered");
     assert!(!close_asks(true, 1, 1, false), "the exit is confirmed");
     assert!(!close_asks(false, 2, 1, false), "another window stays open");
+}
+
+#[test]
+fn an_exit_nobody_requested_installs_and_one_already_asked_does_not() {
+    assert!(AtClose::new().ended(), "the Dock of macOS");
+    let a = AtClose::new();
+    assert!(a.requested(false));
+    assert!(!a.ended(), "done at the request");
+    let r = AtClose::new();
+    assert!(!r.requested(true), "the app restarts itself");
+    assert!(!r.ended());
 }

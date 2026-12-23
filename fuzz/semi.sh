@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds fuzz/corpus/<target>/ from the synthetic files of the repository (no laboratory data): the golden mzML/mzidx and the `.wiff` pairs of tools/wiff_riferimento.py.
+# Builds fuzz/corpus/<target>/ from the synthetic files of the repository (no laboratory data): the golden mzML/mzidx, the `.wiff` pairs of tools/wiff_riferimento.py
+# and, for the targets of the readers modules, the runs of the reader tests (crates/mzlab-lettori/examples/fuzz_seeds.rs).
 # Used by .github/workflows/fuzz.yml and by hand before `cargo +nightly fuzz run <target>` from fuzz/.
 set -eu
 cd "$(dirname "$0")"
@@ -25,6 +26,11 @@ done
 cp "$G/msn.mzML" "$C/mzmlhead/msn.mzML"
 cp "$G/msn.mzML" "$C/xmltree_methodinfo/msn.mzML"
 cp "$G/msn.mzidx" "$C/idxread/msn.mzidx"
+# the readers of the vendor files: whole small runs, each one opened by `cargo test --test fuzz_readers`
+cargo run -q --manifest-path ../Cargo.toml -p mzlab-lettori --example fuzz_seeds -- "$PWD/$C" "$W"
+cargo run -q --manifest-path ../Cargo.toml -p mzlab-lettori --example thermo_synthetic -- "$PWD/$C/lettori_thermo/orbitrap.raw" --scans 6 --peaks 12 --bins 8 --ms2 2 --ms2-peaks 8 --trailer 40 --dda
+mkdir -p "$C/lettori_hdf5"
+cp ../crates/mzlab-lettori/tests/data/hdf5/synth.mz5 ../crates/mzlab-lettori/tests/data/hdf5/synth.mzMLb ../crates/mzlab-lettori/tests/data/hdf5/synth_zstd.mzMLb "$C/lettori_hdf5/"
 # the header of a Thermo `.raw` (Finnigan, UTF-16): the fuzzer grows the rest
 printf '\001\241F\000i\000n\000n\000i\000g\000a\000n\000' >"$C/raw/header.raw"
 # format byte (0 MSP, 1 MGF) and a record each

@@ -13,9 +13,9 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: the engine has no .wiff reader (core feature `wiff-reader` off), every pair goes to the module
   // a Bruker `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
-  if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "brukerbaf";   // Q-TOF before the timsTOF, and FT-ICR
-  if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "brukeryep";   // ion traps
-  if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "brukerflex";   // a MALDI sample of the flex series
+  if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
+  if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
+  if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
@@ -64,6 +64,8 @@ export function createEsterno(native_external) {
       scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
       // the same, less what no row of the index reads (the trailer userParams): the index is built from it (a module of an older build has only `scan_extra`)
       ...(w.row_extra ? { row_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.row_extra(h, c, k) } : {}),
+      // the points of a scan with their ion mobility, for the `mobility` module (rust-mobility.js); the families with an ion mobility have it
+      ...(w.frame ? { frame: (/** @type {number} */ c, /** @type {number} */ k) => w.frame(h, c, k) } : {}),
       scan_header: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_header(h, c, k),
       chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),

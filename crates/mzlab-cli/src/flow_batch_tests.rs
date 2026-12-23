@@ -37,6 +37,8 @@ mod mrm;
 mod own;
 #[path = "flow_batch_polarity_tests.rs"]
 mod polarity;
+#[path = "flow_batch_rows_tests.rs"]
+mod rows;
 #[path = "flow_batch_tp_tests.rs"]
 mod tp;
 

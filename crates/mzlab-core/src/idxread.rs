@@ -4,7 +4,6 @@
 use crate::error::{Error, Result};
 use crate::idxrows::nativo;
 pub use crate::idxscan::scan_number;
-use crate::idxscan::{key_prefix, strip_range};
 use crate::json::{self, Value};
 use crate::readers::Position;
 
@@ -122,6 +121,11 @@ impl Scan {
             .and_then(|i| KINDS.get(i).copied())
     }
 
+    /// A survey scan of a part of the range only, SIM or the enhanced resolution scan of a QTRAP: a trace never joins it with full scans (`scanturn`).
+    pub fn is_narrow(&self) -> bool {
+        crate::ionscale::has_sim(&self.filter) || self.kind_name() == Some("ER")
+    }
+
     /// A scan of the lock-mass function: a calibration of the instrument, never an MS2 spectrum of the sample.
     pub fn is_lock(&self) -> bool {
         usize::from(self.kind) == KINDS.len()
@@ -158,53 +162,6 @@ impl Scan {
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.
     pub fn number(&self, index: usize) -> i64 {
         scan_number(&self.native, index)
-    }
-
-    /// Name of the TYPE of a scan (`explore.scan_key`): the filter without the precursor mass and the range for the survey and the
-    /// product ions, the whole path for MSn.
-    pub fn key(&self) -> String {
-        let k = self.key_base();
-        match crate::idxscan::faims_cv(&self.filter) {
-            Some(v) if !k.contains("cv=") => format!("{k} cv={v}"),
-            _ => k,
-        }
-    }
-
-    fn key_base(&self) -> String {
-        let f = self.filter.as_str();
-        if self.level <= 1 {
-            let t = strip_range(f);
-            return if t.is_empty() { "ms1".into() } else { t.into() };
-        }
-        let pre = match key_prefix(f) {
-            Some((a, b)) => format!("{a} {b} "),
-            None => String::new(),
-        };
-        let last = self.path.as_ref().and_then(|p| p.last());
-        let act = self
-            .act
-            .clone()
-            .filter(|a| !a.is_empty())
-            .or_else(|| last.map(|l| l.1.clone()))
-            .unwrap_or_default()
-            .to_lowercase();
-        match &self.path {
-            Some(p) if p.len() > 1 => {
-                let ms: Vec<String> = p
-                    .iter()
-                    .map(|x| format!("{}", x.0.round_ties_even() as i64))
-                    .collect();
-                format!(
-                    "{pre}ms{} {} @{act}{}",
-                    self.level,
-                    ms.join(" > "),
-                    json::fmt_g(p[p.len() - 1].2)
-                )
-            }
-            _ => format!("{pre}ms{} @{act}", self.level)
-                .trim_end_matches([' ', '@'])
-                .to_string(),
-        }
     }
 }
 

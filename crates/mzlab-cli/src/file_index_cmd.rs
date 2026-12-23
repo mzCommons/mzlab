@@ -18,7 +18,8 @@ usage: mzlab-cli file index FILE... [--sample ID] [--threads N] [--out PATH]
   --out PATH  write there instead of the standard output
 the cache is the global flag `--cache DIR` or the variable MZLAB_CACHE (one of them is required); the other file commands reuse the entries with it,
 and say `index reused` or `index built` on the standard error
-exit 3: a file was read only in part (cut, or scans left out); the index is kept and the answer is whole, stderr says how many spectra were read";
+exit 3: a file was read only in part (cut, or scans left out); the index is kept and the answer is whole, stderr says how many spectra were read
+exit 1: with several files, one or more failed (the rest are indexed and written, `failed` lists each with its reason); a single unreadable file keeps exit 4";
 
 /// The `files[]` member of one file.
 fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Result<String> {
@@ -80,26 +81,47 @@ pub fn run(args: Vec<String>) -> Outcome {
             vec![("count".into(), count.to_string())]
         )
     );
-    let r: Result<Vec<String>> = files
-        .iter()
-        .map(|f| {
-            let sample = p
-                .sample(f)
-                .map_err(|m| Error::new("err.cli.usage").with("message", m))?;
-            one(&dir, f, sample)
-        })
-        .collect();
-    match r {
-        Err(e) => crate::sample_select::fail(&e),
-        Ok(docs) => {
-            let text = format!(
-                "{{\"schema\":\"index-build/1\",\"cache\":{},\"files\":[{}]}}\n",
-                jstr(&dir.display().to_string()),
-                docs.join(",")
-            );
-            crate::emit(text, &p.out())
+    let (mut docs, mut failed) = (Vec::new(), Vec::new());
+    for f in &files {
+        let res = p
+            .sample(f)
+            .map_err(|m| Error::new("err.cli.usage").with("message", m))
+            .and_then(|sample| one(&dir, f, sample));
+        match res {
+            Ok(d) => docs.push(d),
+            Err(e) => {
+                if let Some(fatal) = crate::file_info_cmd::fatal_in_batch(&e) {
+                    return fatal;
+                }
+                failed.push((f.display().to_string(), e));
+            }
         }
     }
+    if failed.is_empty() {
+        let text = format!(
+            "{{\"schema\":\"index-build/1\",\"cache\":{},\"files\":[{}]}}\n",
+            jstr(&dir.display().to_string()),
+            docs.join(",")
+        );
+        return crate::emit(text, &p.out());
+    }
+    if files.len() == 1 {
+        return crate::sample_select::fail(&failed[0].1);
+    }
+    let body = format!(
+        "{{\"schema\":\"index-build/1\",\"cache\":{},\"files\":[{}]",
+        jstr(&dir.display().to_string()),
+        docs.join(",")
+    );
+    crate::file_info_cmd::batch_failed(
+        body,
+        String::new(),
+        &failed,
+        docs.len(),
+        files.len(),
+        "indexed",
+        &p.out(),
+    )
 }
 
 #[cfg(test)]

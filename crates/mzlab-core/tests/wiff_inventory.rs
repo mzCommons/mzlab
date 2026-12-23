@@ -86,7 +86,7 @@ fn every_sample_is_listed_with_a_status() {
 #[test]
 fn refused_pairs_are_listed_as_refused_never_hidden() {
     let Some(dir) = fixtures() else { return };
-    for stem in ["periods", "er", "code", "tofblock", "version4"] {
+    for stem in ["periods", "emc", "code", "tofblock", "version4"] {
         let s = statuses(&dir, stem);
         assert!(s.iter().any(|x| x == "refused"), "{stem}: {s:?}");
     }
@@ -129,7 +129,7 @@ fn the_inventory_lists_the_directory_metadata() {
 #[test]
 fn the_site_and_the_app_limits_give_the_same_inventory() {
     let Some(dir) = fixtures() else { return };
-    for stem in ["one", "two", "gaps", "periods", "er", "unindexed"] {
+    for stem in ["one", "two", "gaps", "periods", "emc", "unindexed"] {
         for full in [false, true] {
             let a = list(vec![set(&dir, stem)], &Limits::sito(), full).unwrap();
             let b = list(vec![set(&dir, stem)], &Limits::desktop(), full).unwrap();

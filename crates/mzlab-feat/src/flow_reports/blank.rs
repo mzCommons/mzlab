@@ -4,7 +4,7 @@
 //! settings.blank_types may supply a field blank by file_uid when samples/1
 //! has no type. A supplied type cannot contradict an explicit classification.
 use super::{array, bad, field, key, Result, Value};
-use mzlab_core::{sortc, statistics};
+use mzlab_core::{budget::TARGET_BYTES, sortc, statistics};
 
 fn obj<const N: usize>(pairs: [(&str, Value); N]) -> Value {
     Value::Obj(pairs.into_iter().map(|(k, v)| (k.into(), v)).collect())
@@ -180,8 +180,8 @@ fn measured(c: &Value) -> Option<f64> {
     (c.get("signal")?.str()? == "detected"
         && c.get("acquisition")?.str()? == "acquired"
         && c.get("detection_exclusion")?.str()?.is_empty())
-        .then(|| c.get("area")?.f64().filter(|x| x.is_finite()))
-        .flatten()
+    .then(|| c.get("area")?.f64().filter(|x| x.is_finite()))
+    .flatten()
 }
 
 fn residual(files: &[File], cells: &[Value], i: usize) -> Value {
@@ -263,6 +263,14 @@ fn group(files: &[File], indices: &[usize], cells: &[Value], mean: bool) -> Valu
     ])
 }
 
+/// An upper bound of what one row of the answer takes. Only a blank adds an object of its own; any other injection adds its key.
+fn row_bytes(files: &[File], partitions: usize) -> usize {
+    files.iter().fold(partitions.saturating_mul(8192), |n, f| {
+        let own = if f.kind.is_empty() { 128 } else { 1024 };
+        n.saturating_add(own + f.batch.len() + f.method.len() + f.uid.len().saturating_mul(2))
+    })
+}
+
 pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
     let stat = settings
         .get("statistic")
@@ -288,13 +296,10 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         .collect();
     // Bound the expanded object tree before repeating groups and trace keys per row.
     let source = array(inputs, "rows")?;
-    let per_row = files
-        .iter()
-        .fold(partitions.len().saturating_mul(8192), |n, f| {
-            n.saturating_add(1024 + f.batch.len() + f.method.len() + f.uid.len().saturating_mul(2))
-        });
-    if !mzlab_core::budget::MemBudget::from_request(f64::NAN)
-        .in_memory(source.len().saturating_mul(per_row))
+    if source
+        .len()
+        .saturating_mul(row_bytes(&files, partitions.len()))
+        > TARGET_BYTES / 2
     {
         return Err(super::Error::memory_budget());
     }

@@ -130,7 +130,7 @@ impl<R: ReadAt> Index<R> {
                     .as_deref()
                     .is_none_or(|v| v.get(*k) != Some(&OUT))
             })
-            .map(|(_, s)| crate::ionscale::has_sim(&s.filter))
+            .map(|(_, s)| s.is_narrow())
             .collect();
         if sim.len() != whole.n_scans {
             return None;
