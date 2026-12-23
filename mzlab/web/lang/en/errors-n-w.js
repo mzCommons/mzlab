@@ -22,6 +22,7 @@ I18N.add("en", {
   "err.tags.word": "A tag is 1 to {max} characters with no space, comma or quote.",
   "err.tablediff.files": "The two tables are not of the same files ({shared} of {a} and {b} shared). Set allow_other_files=1 to compare them anyway.",
   "err.tablediff.param": "{name} is not a parameter of the table comparison, or its value is not valid.",
+  "err.tablems2.none": "No row of this table has an MS2 spectrum.",
   "err.tablediff.table": "Table {table} could not be read as a feature table ({detail}).",
   "err.transitions.empty": "The transition table has no rows.",
   "err.transitions.manifest": "The list of mzML files of the step is not valid.",

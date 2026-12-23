@@ -236,6 +236,33 @@ Output: JSON, schema `attrib/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `table spectra`
+
+MS2 for GNPS2, SIRIUS.
+
+```
+mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--index` | path | .mzidx folder |
+| `--format` | mgf\|unit\|sirius | format |
+| `--samples` | path | samples/1 file |
+| `--set` | set | NAME=VALUE |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `table-spectra/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table attrib`](#table-attrib), `spectrum export`, [`table row`](#table-row).
+
 ## `table long`
 
 Attribution CSV.
