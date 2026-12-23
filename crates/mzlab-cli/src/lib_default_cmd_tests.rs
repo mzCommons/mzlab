@@ -178,3 +178,40 @@ fn an_electron_ionisation_mzml_gets_no_lc_package() {
     assert_ne!(run_with(&esi, lc).as_deref(), Some("gc_ei"));
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// An MSe run names no precursor in its fragment scans: they still tell the polarity.
+#[test]
+fn fragment_scans_without_a_precursor_decide_too() {
+    use mzlab_core::mzml::Spectrum;
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+    let (d, cat) = catalog("libdef_mse");
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(6).unwrap();
+    for s in 0..6 {
+        w.spectrum(&Spectrum {
+            index: s,
+            id: format!("function={} process=0 scan={}", s % 2 + 1, s / 2 + 1),
+            level: if s % 2 == 0 { 1 } else { 2 },
+            rt: s as f64 * 0.01,
+            polarity: -1,
+            mz: vec![150.5, 420.25],
+            intensity: vec![800.0, 300.0],
+            ..Default::default()
+        })
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = d.join("mse.mzML");
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    let v = doc(run(&[
+        "lib",
+        "default",
+        &f.to_string_lossy(),
+        "--catalog",
+        &cat,
+    ]));
+    let scans = v.get("ms2_scans").unwrap();
+    assert_eq!(scans.get("neg").unwrap().f64(), Some(3.0));
+    assert_eq!(v.get("reason").unwrap().str(), Some("negative_only"));
+    let _ = std::fs::remove_dir_all(d);
+}
