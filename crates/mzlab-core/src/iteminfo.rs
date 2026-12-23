@@ -379,6 +379,17 @@ fn span(sc: &[&Scan], facts: &Facts) -> (f64, f64, String) {
     (rt_min, rt_max, polarity)
 }
 
+/// The polarity of an item and, when it has both, the scans of each.
+fn write_polarity(o: &mut Out, polarity: &str, sc: &[&Scan]) {
+    o.raw(",\"polarity\":").str(polarity);
+    let of_sign = |sign: i8| sc.iter().filter(|s| s.polarity == sign).count() as i64;
+    let (up, down) = (of_sign(1), of_sign(-1));
+    if up > 0 && down > 0 {
+        o.raw(",\"polarity_scans\":{\"positive\":").int(up);
+        o.raw(",\"negative\":").int(down).raw("}");
+    }
+}
+
 /// Profile or centroid spectra, or both.
 fn signal(sc: &[&Scan]) -> &'static str {
     match sc.iter().filter(|s| s.profile).count() {
@@ -421,8 +432,6 @@ pub(crate) fn item_of<R: ReadAt>(
     let sc: Vec<&Scan> = idx.scans.iter().filter(|s| matches(s, part)).collect();
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
     let (rt_min, rt_max, polarity) = span(&sc, facts);
-    let of_sign = |sign: i8| sc.iter().filter(|s| s.polarity == sign).count() as i64;
-    let sides = (of_sign(1), of_sign(-1));
     let precs = crate::acquisition::distinct(
         ms2.iter().filter_map(|s| s.precursor.filter(|p| *p != 0.0)).map(|p| round(p, 1)),
     );
@@ -454,11 +463,7 @@ pub(crate) fn item_of<R: ReadAt>(
         .opt(r2.map(|r| r.0))
         .raw(",\"mz2_max\":")
         .opt(r2.map(|r| r.1));
-    o.raw(",\"polarity\":").str(&polarity);
-    if sides.0 > 0 && sides.1 > 0 {
-        o.raw(",\"polarity_scans\":{\"positive\":").int(sides.0);
-        o.raw(",\"negative\":").int(sides.1).raw("}");
-    }
+    write_polarity(&mut o, &polarity, &sc);
     o.raw(",\"precursors\":")
         .floats(&precs)
         .raw(",\"spectrum_mode\":")
