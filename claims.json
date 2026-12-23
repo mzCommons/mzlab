@@ -1,16 +1,4 @@
 {
-  "FLEX-MODEL-NAMES": {
-    "branch": "claude/flex-model-names",
-    "checkout": "b70fa6d097244aea8331c35b09c4e1fa",
-    "created": 1798053192,
-    "expires": 1798063992,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/brukerflex/header.rs"
-    ],
-    "seen": 1798053192
-  },
   "KETCHER-OFFLINE-CHUNK": {
     "branch": "ag/ketcher-offline-quota",
     "created": 1798053382,
