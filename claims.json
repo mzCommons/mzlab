@@ -255,6 +255,30 @@
     ],
     "seen": 1797991351
   },
+  "OPFS-WRITE-COUNT": {
+    "branch": "claude/opfs-write-count-1797986678",
+    "created": 1797993207,
+    "expires": 1798007607,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "TP_Mine/files/feat-write.js",
+      "docs/agenti/file-pack.md",
+      "flow/lazy/flow-ui.js",
+      "mzlab/web/archivio.js",
+      "mzlab/web/rust-pack.js",
+      "mzlab/web/rust-worker.js",
+      "tests/pack_opfs_node.mjs",
+      "tests/test_flow_run_lock_parity.py",
+      "tests/test_opfs_tiles.py",
+      "tests/test_opfs_write_counts.py",
+      "tests/test_parita_pack.py",
+      "tests_e2e/feat_site.py",
+      "tools/tipi/worker.json"
+    ],
+    "seen": 1797993207
+  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
