@@ -91,8 +91,8 @@ export function makeNativo(h) {
       const r = await h.rpc({ op, name: name == null ? undefined : h.base(name) });
       return r.dead || r.error || !r.info ? null : JSON.parse(r.info);
     },
-    /** the mzML of the sample `name` as a File of OPFS (a Blob without OPFS; in the desktop app an empty Blob that carries `mzlabId`, the number of the mzML on the disk); `onProgress({ scans, scansTotal, written })`; `signal` cancels it (the worker is stopped and started again) */
-    async nativeToMzml(/** @type {string} */ name, /** @type {number} */ size, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, /** @type {string | undefined} */ compression, /** @type {string | undefined} */ dadDelay) {
+    /** the mzML of the sample `name` as a File of OPFS (a Blob without OPFS; in the desktop app an empty Blob that carries `mzlabId`, the number of the mzML on the disk); `onProgress({ scans, scansTotal, written })`; `signal` cancels it (the worker is stopped and started again); `centroid`: its profile scans as centroids, as the step spectra.centroid of `flow run` writes them */
+    async nativeToMzml(/** @type {string} */ name, /** @type {number} */ size, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, /** @type {string | undefined} */ compression, /** @type {string | undefined} */ dadDelay, /** @type {boolean | undefined} */ centroid) {
       const w = h.current(), cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
       if (signal && signal.aborted) throw cancelled();
       // the desktop app writes on the disk, not in the browser storage
@@ -106,7 +106,7 @@ export function makeNativo(h) {
       if (signal) signal.addEventListener("abort", onAbort, { once: true });
       // the stopped worker may still hold the file for a moment: removeHeld tries again, so a cancelled conversion leaves no partial mzML in conv/
       const drop = () => removeHeld("conv", dest).catch(() => {});
-      const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off
+      const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}), ...(centroid ? { centroid } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off
       if (signal) signal.removeEventListener("abort", onAbort);
       if (r.cancelled || signal && signal.aborted) { drop(); throw cancelled(); }
       if (r.dead || r.error) { drop(); throw fail(r, "err.file.mzmlWrite", h.base(name)); }

@@ -211,7 +211,7 @@ fn step_methods(_: &Header) -> String {
 }
 
 /// What a spectrum has besides `Spectrum`: kept apart so that the readers that do not need it do not change.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SpectrumExtra {
     /// `MS:1000582` selected-ion-monitoring spectrum.
     pub sim: bool,
@@ -257,6 +257,9 @@ pub struct SpectrumExtra {
     pub cv_params: Vec<CvPar>,
     /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
     pub arrays: Vec<crate::mzml::Extra>,
+    /// The points of the spectrum before they were added over the ion mobility: written, with their mobility array, in place of its own (`Frame::belongs`).
+    #[cfg(feature = "mobility")]
+    pub frame: Option<Frame>,
 }
 
 /// The start tag of an indexed file (PSI `mzML1.1.2_idx.xsd`), on its own line.
@@ -389,7 +392,7 @@ use encoding::{Encoding, Data};
 #[cfg(not(target_family = "wasm"))]
 mod pool;
 mod head;
-pub(crate) use head::{spectrum_head, spectrum_head_into};
+pub(crate) use head::{spectrum_head, spectrum_head_into, LEVEL_UNKNOWN};
 mod head_terms;
 pub(crate) use head_terms::spectrum_terms;
 #[cfg(feature = "precursori")]
@@ -431,6 +434,10 @@ mod index;
 mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
+#[cfg(feature = "mobility")]
+mod frame;
+#[cfg(feature = "mobility")]
+pub use frame::Frame;
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused

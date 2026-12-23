@@ -49,6 +49,18 @@ impl Losses {
             headers: 0,
         }
     }
+    /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
+    /// checksum, a closing tag), and the read says so.
+    pub fn with_cut_end(self, cut: bool) -> Losses {
+        if !cut || self.partial() {
+            return self;
+        }
+        Losses {
+            cause: TRUNCATED,
+            traces: 1,
+            ..self
+        }
+    }
     /// The same read with `spectra` spectra and `traces` chromatograms whose own data were damaged (an mzML parse): they stay in the file as rows with
     /// no points, so the spectra count as declared and not read, unless the read already misses items for another cause (that one keeps priority).
     pub fn with_damaged(self, spectra: usize, traces: usize) -> Losses {
@@ -84,6 +96,22 @@ impl Losses {
         Losses {
             cause: if self.cause.is_empty() || self.cause == HEADER_DAMAGED {
                 HEADER_REBUILT
+            } else {
+                self.cause
+            },
+            headers: self.read,
+            ..self
+        }
+    }
+    /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
+    /// is said as a damaged header is, and the cause is `BRUKER_RECALIBRATION` when no item is missing.
+    pub fn with_lost_recalibration(self, lost: bool) -> Losses {
+        if !lost {
+            return self;
+        }
+        Losses {
+            cause: if self.cause.is_empty() || self.cause == HEADER_DAMAGED {
+                BRUKER_RECALIBRATION
             } else {
                 self.cause
             },
@@ -173,7 +201,9 @@ impl Losses {
         } else {
             String::new()
         };
-        let heads = if self.headers > 0 {
+        let heads = if self.cause == BRUKER_RECALIBRATION {
+            ", m/z of the acquisition calibration".to_string()
+        } else if self.headers > 0 {
             format!(", damaged headers: {}", self.headers)
         } else {
             String::new()
@@ -257,6 +287,10 @@ pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
 /// Cause of the spectra of a Bruker `.d` whose frame has no usable `MzCalibration`: their m/z cannot be computed, so they are left out.
 pub const BRUKER_NO_CALIBRATION: &str = "warn.bruker.noCalibration";
 
+/// Cause of a Bruker `.d` whose `Calibrator.ami` cannot be used (cut short, damaged, too large, no calibration of this run): every spectrum is read, with
+/// the m/z of the acquisition calibration.
+pub const BRUKER_RECALIBRATION: &str = "warn.bruker.recalibration";
+
 /// Cause of the scans a run lists without their scan event: the table of events was refused, the scans are read with level and polarity unknown.
 pub const EVENTS_REFUSED: &str = "warn.raw.eventsRefused";
 
@@ -285,6 +319,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_DAMAGED,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
+        BRUKER_RECALIBRATION,
         super::SPECTRUM_DAMAGED,
     ]
     .into_iter()
@@ -296,6 +331,11 @@ pub(super) fn default_losses<R: Reader + ?Sized>(r: &mut R, c: usize) -> Result<
     let lacking = r.missing(c);
     let n = r.index_without_tic(c)?.len();
     Ok(Losses::of(n + lacking, n, TRUNCATED))
+}
+
+/// `default_losses` of a reader that knows whether its file ends before its own end.
+pub fn losses_if_cut<R: Reader + ?Sized>(cut: bool, r: &mut R, c: usize) -> Result<Losses> {
+    Ok(default_losses(r, c)?.with_cut_end(cut))
 }
 
 /// The reads of a `Reader` with what they lost.

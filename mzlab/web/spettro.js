@@ -7,6 +7,8 @@
 //  - table of the peaks, ready for Excel (copy as TSV + HTML, or .xlsx)
 //  - zoom history (Ctrl/Cmd+Z), whole view (Backspace), linked time axes, one-line description of the scan
 
+/** The ion mobility box, loaded at first use. Here for azioni-barra.js: a script with an import() of its own leaves the start-up packs. */
+const imsMap = async () => /** @type {any} */ (window).IMSMAP ||= await import("./ims-map.js");
 const IC_RULER = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5" width="13" height="6" rx="1"/><path d="M4.5 5v2.4M7.5 5v3.2M10.5 5v2.4M13 5v1.6"/></svg>';
 // linked chromatograms: two traces crossed by one cursor line (same zoom and cursor)
 const IC_SYNC = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6.5h2C4.5 6.5 4.5 2 6 2s1.5 4.5 3 4.5h6M1 14h2c1.5 0 1.5-4.5 3-4.5S7.5 14 9 14h6" stroke-width="1.2"/><path d="M11.5 1v14" stroke-width="1.8"/></svg>';
@@ -110,7 +112,7 @@ function drawMeas(p, g, X, Y, W) {
     g.font = fpx(12); g.strokeStyle = ac; g.lineWidth = 1;
     // the label is a target of the hover box and of the right click (eventi.js)
     const fv = `<i>m/z</i> ${it.num}`;
-    (p._a.lbls = p._a.lbls || []).push({ x: bx - 3, y: y - 5 - 13 * fz(), w: it.w + 6, h: 5 + 13 * fz(), dm: it.dd, ap: it.ap, hr, tip: it.ap ? `<b>${it.ap.full}</b> · Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ad")}</div>` : `Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ls")}</div>` });
+    (p._a.lbls = p._a.lbls || []).push({ x: bx - 3, y: y - 5 - 13 * fz(), w: it.w + 6, h: 5 + 13 * fz(), dm: it.dd, ap: it.ap, hr, tip: it.ap ? `<b>${it.ap.full}</b>, Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ad")}</div>` : `Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ls")}</div>` });
   });
   g.restore();
 }
@@ -296,7 +298,7 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) {
     const px = X(m), t = m.toFixed(DEC), pin = pinned.some((/** @type {number[]} */ v) => v[0] === m);
     const key = m.toFixed(5), zz = lf && p.lblz ? lf.z.get(key) : undefined, rr = lf && p.lblr ? lf.r.get(key) : undefined;
-    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(" · "), up = fo ? 13 * fz() : 0;
+    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(", "), up = fo ? 13 * fz() : 0;
     let w = g.measureText(t).width;
     if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
     const tx = Math.max(M.l + w / 2 + 2, Math.min(W - M.r - w / 2 - 2, px));      // the text stays inside the plot: at the edge it would cover the numbers of the axis

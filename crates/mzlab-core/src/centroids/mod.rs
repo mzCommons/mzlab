@@ -10,7 +10,9 @@ mod convert;
 mod detect;
 mod emit;
 mod grid;
+mod head;
 mod index;
+mod note;
 mod params;
 mod shoulder;
 mod smooth;
@@ -28,12 +30,15 @@ mod tests_index;
 #[cfg(test)]
 mod tests_merged;
 #[cfg(test)]
+mod tests_meta;
+#[cfg(test)]
 mod tests_model;
 #[cfg(test)]
 mod tests_pin;
 
 pub use convert::{mzml_to_centroids, mzml_to_centroids_with, Over};
 pub use index::{centroid_index, profile_share, Centroided, HR_FALLBACK_FWHM};
+pub use note::Note;
 pub use params::{estimate, Estimate};
 
 /// How the intensities of the file are made: whole multiples of one unit (detector counts) or continuous values.

@@ -27,18 +27,29 @@ pub(crate) struct Loaded {
     shas: Vec<String>,
     /// The files of the table with no area to read (`value_state::unscaled_files`): they have no column here.
     unscaled: Vec<String>,
+    /// The choice that names the files taken by name (`note_by_name`).
+    by_name: Option<Value>,
 }
 
 impl Loaded {
-    /// One entry of `choices` for every file left out.
+    /// Notes the files that take their role from `samples` by name against their SHA-256.
+    pub(crate) fn note_by_name(&mut self, samples: Option<&[u8]>) -> Result<()> {
+        if let Some(bytes) = samples {
+            self.by_name = by_name_choice(self, &sample_rows(self, bytes)?);
+        }
+        Ok(())
+    }
+
+    /// The entries of `choices` about the files: one for every file left out, one for those taken by name.
     pub(crate) fn left_out(&self) -> impl Iterator<Item = Value> + '_ {
-        self.unscaled.iter().map(|n| {
+        let left = self.unscaled.iter().map(|n| {
             Obj::new()
                 .put("key", text("file_left_out"))
                 .put("value", text(n))
                 .put("reason", text("the file has no normalisation factor (or nothing was measured in it): its areas are not known, so it is not read as a file where every feature is absent"))
                 .done()
-        })
+        });
+        left.chain(self.by_name.clone())
     }
 }
 
@@ -122,6 +133,7 @@ pub(crate) fn load(
         let inputs: Vec<(String, String)> = used.iter().map(|&f| inputs[f].clone()).collect();
         return Ok(Loaded {
             unscaled,
+            by_name: None,
             ids: (1..=t.len()).map(|i| i.to_string()).collect(),
             mz: t.mz.clone(),
             rt: t.rt.clone(),
@@ -170,6 +182,7 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
     });
     Ok(Loaded {
         unscaled: Vec::new(),
+        by_name: None,
         ids: t.features.iter().map(|f| f.id.clone()).collect(),
         mz: t.features.iter().map(|f| f.mz).collect(),
         rt: t.features.iter().map(|f| f.rt).collect(),
@@ -286,10 +299,10 @@ fn with_inputs<T>(
             format!("--states: {w:?} is not an accepted state"),
         )
     })?;
-    let l = load(table, name, &q, states)?;
-    left_out.extend(l.left_out());
+    let mut l = load(table, name, &q, states)?;
     let rows = samples.map(|s| sample_rows(&l, s)).transpose()?;
-    left_out.extend(rows.as_deref().and_then(|r| by_name_choice(&l, r)));
+    l.by_name = rows.as_deref().and_then(|r| by_name_choice(&l, r));
+    left_out.extend(l.left_out());
     let meta = rows.map(|r| meta_of(&l, r));
     let sha = sha256_hex(table);
     let inp = CmpIn {

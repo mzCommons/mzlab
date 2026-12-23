@@ -49,7 +49,7 @@ pub fn preview_banded<R: ReadAt>(
     width: Option<f64>,
 ) -> Result<String> {
     let mut p = p.clone();
-    if let (MassAxis::Da { .. }, Some(si)) = (p.axis, index.section_of(1, p.polarity))
+    if let (MassAxis::Da { .. }, Some(si)) = (p.axis, index.survey_of(p.polarity))
         && let Some(defect) = estimate_defect(index, si, p.floor)?
     {
         p.axis = MassAxis::Da { defect };

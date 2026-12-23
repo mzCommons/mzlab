@@ -9,6 +9,7 @@
   const navIc = (/** @type {string} */ id) => () => MAPPA.SV(MAPPA.ICO[/** @type {any} */ (AZIONI.get(id)).ic]);
   const ic = (/** @type {string} */ w, /** @type {string} */ d) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true" focusable="false">${d}</svg>`;
   const IC_LENS = ic("1.5", '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'), IC_FULLRUN = ic("1.5", '<path d="M1.5 12.5h13"/><path d="M2.5 11c1.5 0 2-1.5 3-5s2-3.5 3 1 2 4 5 4" stroke-linecap="round"/>'), IC_TAB = ic("1.4", '<rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/>');
+  const IC_IMS = ic("1.5", '<path d="M2 1.5v12.5h12.5"/><path d="M5 11.5l1.5-1.5M8 9l1.5-1.5M11 6.5l1.5-1.5M5 7.5l1-1M8.5 4.5l1-1" stroke-linecap="round"/>');
   const IC_BLANK = ic("1.5", '<path d="M1.5 13c2-8 4-8 6 0s4 .5 7 0" stroke-linecap="round"/><path d="M1.5 13h13" stroke-dasharray="2 2"/>');
   const IC_PAR = ic("1.5", '<path d="M2.5 5h11M2.5 11h11" stroke-linecap="round"/><path d="M6 3v4M10 9v4" stroke-linecap="round"/>');   // sliders: the settings of the spectrum
   // markers button, one icon per state, drawn like the markers: filled ▼ = this scan, open ▽ = a nearby scan; off = the open ▽ alone
@@ -60,10 +61,11 @@
     ["xicp", ["spec"], "e", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, checked: c => uv(c) ? !!UIP.uvLens : !!UIP.xicLens && lens(c), available: c => uv(c) || lens(c), tip: c => T(uv(c) ? "xiclens.uvtoggle" : "xiclens.toggle"), run: c => uv(c) ? XICBTN.setUvLens(!UIP.uvLens) : XICBTN.setLens(!UIP.xicLens) }],      // in the spectrum header, not in the shared bar (owner, 11 Dec); on a UV spectrum it is the chromatogram lens
     ["xicf", ["spec"], "e", "xiclens.fullrun", "=", IC_FULLRUN, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => window.XICLENS ? XICLENS.isFull() : !!UIP.xicFull, available: lens, run: () => XICBTN.setFull(!(window.XICLENS ? XICLENS.isFull() : UIP.xicFull)) }],      // peak window / whole run of the lens, reachable while the lens is off
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
+    ["imob", ["spec"], "tp", "ims.btn", "=", IC_IMS, "bt", { pop: 1, at: B + P, needs: c => uv(c) || c.p.level !== 1 ? "" : "ims", available: c => !uv(c) && c.p.level === 1 && c.p.r0 != null, run: async c => { (await imsMap()).open(c.p); } }],      // m/z against ion mobility for the window of the spectrum (ims-map.js, lazy)
     ["more", ALL, "e", "panel.more.title", "=", () => typeof AZIONI_ICONE === "undefined" ? "⋯" : AZIONI_ICONE.svg("gear"), "bt hmb", { at: B + ' hidden aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
-    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
+    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { at: B + ' aria-haspopup="menu"', run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "=", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
-    ["close", ALL, "e", "panel.close", "", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
+    ["close", ALL, "e", "panel.close", "=", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
   ];
   for (const [id, views, bar, ti, al, tx, cl, o] of ROWS) AZIONI.register({ id: "panel." + id, group: "tools", views, menu: false, barra: true, scope: "panel", bar, bid: id, ti, al, tx, cl, name: () => T(ti), svg: () => "", ...o, toggle: o.toggle ?? (o.checked ? 1 : 0) });   // on/off: aria-pressed
   /** the state of a button, from the panel only @param {any} a @param {Ctx} c */

@@ -1,5 +1,6 @@
 """One raw RGBA8 preview, two transports, one TIFF. Parse the IFD independently."""
 import json
+import random
 import struct
 import subprocess
 
@@ -13,9 +14,9 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 @pytest.fixture(scope="module")
 def module(tmp_path_factory):
     folder = tmp_path_factory.mktemp("figure_tiff")
-    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rotte-wasm")
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(folder), str(wasm))
-    return str(folder / "mzlab_rotte_wasm.js")
+    return str(folder / "mzlab_figure_wasm.js")
 
 
 NODE = """
@@ -54,6 +55,29 @@ def render(module, tmp_path, pixels, w, h, dpi, mode="normal"):
     return cli, json.loads(js.stdout), native, wasm
 
 
+def unlzw(data):
+    """TIFF 6.0 LZW, written apart from the Rust encoder: MSB first, the width grows one code early."""
+    out, table, width, bits, held, last = [], [], 9, 0, 0, None
+    for byte in data:
+        bits, held = (bits << 8 | byte) & 0xffffff, held + 8
+        if held < width:
+            continue
+        held -= width
+        code = bits >> held & (1 << width) - 1
+        if code == 257:
+            return b"".join(out)
+        if code == 256:
+            table, width, last = [bytes([i]) for i in range(256)] + [b"", b""], 9, None
+            continue
+        entry = table[code] if code < len(table) else last + last[:1]
+        if last is not None:
+            table.append(last + entry[:1])
+        out.append(entry)
+        last = entry
+        width = 9 + sum(len(table) >= n for n in (511, 1023, 2047))
+    raise AssertionError("LZW strip without an end code")
+
+
 def verify_ifd(data, pixels, width, height, dpi):
     assert struct.unpack_from("<2sHI", data) == (b"II", 42, 8)
     count, = struct.unpack_from("<H", data, 8)
@@ -70,7 +94,9 @@ def verify_ifd(data, pixels, width, height, dpi):
     assert (338 in entries) == (not opaque)
     assert entries[258][:2] == (3, channels)
     assert struct.unpack_from(f"<{channels}H", data, entries[258][2]) == (8,) * channels
-    for tag, value in [(259, 1), (262, 2), (277, channels), (284, 1), (296, 2)] + [(338, 2)] * (not opaque):
+    kind, n, compression = entries[259]
+    assert (kind, n) == (3, 1) and compression in (1, 5)
+    for tag, value in [(262, 2), (277, channels), (284, 1), (296, 2)] + [(338, 2)] * (not opaque):
         assert entries[tag] == (3, 1, value)
     for tag in [282, 283]:
         assert entries[tag][:2] == (5, 1)
@@ -85,11 +111,17 @@ def verify_ifd(data, pixels, width, height, dpi):
     rows = entries[278][2]
     assert 0 < rows <= 64
     assert len(offsets) == len(lengths) == (height + rows - 1) // rows
-    for i, size in enumerate(lengths):
-        assert size == min(rows, height - i * rows) * width * channels <= 256 * 1024
     assert offsets[-1] + lengths[-1] == len(data)
-    assert b"".join(data[start:start + size] for start, size in zip(offsets, lengths)) == (
-        bytes(v for i, v in enumerate(pixels) if i % 4 != 3) if opaque else pixels)
+    strips = [data[start:start + size] for start, size in zip(offsets, lengths)]
+    plain = width * height * channels
+    # LZW only where it saves space.
+    assert sum(lengths) == plain if compression == 1 else sum(lengths) < plain
+    if compression == 5:
+        strips = [unlzw(strip) for strip in strips]
+    for i, strip in enumerate(strips):
+        assert len(strip) == min(rows, height - i * rows) * width * channels <= 256 * 1024
+    assert b"".join(strips) == (bytes(v for i, v in enumerate(pixels) if i % 4 != 3) if opaque else pixels)
+    return compression
 
 
 @pytest.mark.parametrize("w,h,dpi,alpha", [(1, 1, 1, (0,)), (2, 1, 300, (0, 127)), (720, 360, 300, (0, 127, 255)), (65536, 1, 65536, (0, 127, 255)),
@@ -104,6 +136,22 @@ def test_same_pixels_and_bytes(module, tmp_path, w, h, dpi, alpha):
     assert json.loads(cli.stdout) == {"schema": "figure-export/1", "format": "tiff", "width": w,
                                       "height": h, "dpi": dpi, "bytes": len(data)}
     verify_ifd(data, pixels, w, h, dpi)
+
+
+@pytest.mark.parametrize("alpha", [0, 255])
+def test_a_figure_is_lzw(module, tmp_path, alpha):
+    """A white page with a dark line: more than one strip, codes of every width."""
+    w, h = 700, 150
+    pixels = bytearray(bytes([255, 255, 255, alpha]) * (w * h))
+    for y in range(h):
+        for x in range(0, w, 1 + y % 7):
+            if (x * x + y * 31) % 11 == 0:
+                pixels[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes([x % 256, y, 90, 255])
+    cli, js, native, wasm = render(module, tmp_path, bytes(pixels), w, h, 300)
+    assert cli.returncode == 0, (cli.stdout, cli.stderr)
+    data = native.read_bytes()
+    assert js["bytes"] == len(data) and data == wasm.read_bytes()
+    assert verify_ifd(data, bytes(pixels), w, h, 300) == 5
 
 
 @pytest.mark.parametrize("w,h,dpi,size,reason", [
@@ -129,6 +177,8 @@ def test_no_implicit_wasm_truncation_or_wider_channels(module, tmp_path, w, mode
 
 
 def test_failed_sink_is_not_retried(module, tmp_path):
-    cli, js, native, wasm = render(module, tmp_path, bytes(512 * 100 * 4), 512, 100, 72, "fail")
+    # Noise does not compress: the file needs more than one chunk.
+    noise = random.Random(1).randbytes(512 * 100 * 4)
+    cli, js, native, wasm = render(module, tmp_path, noise, 512, 100, 72, "fail")
     assert cli.returncode == 0 and native.exists() and not wasm.exists()
     assert js["error_key"] == "error.io" and js["calls"] == 2

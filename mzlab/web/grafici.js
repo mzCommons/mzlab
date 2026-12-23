@@ -56,11 +56,12 @@ async function seriesOf(p) { return p._pre ? [].concat(p._pre()) : corrected(p, 
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
+const shifted = (/** @type {any} */ p, /** @type {number[]} */ x) => { const sh = window.DISP ? DISP.pdaShift(p) : 0; return sh ? Array.from(x, v => v + sh) : x; };   // «Align DAD and mass»: an optical trace is shown later by the delay of the detectors in series
 async function analogSeries(p) {
   if (p.kind === "reg") return window.REGISTRO ? REGISTRO.series(p, shownFor(p)) : [];
   const r = await Promise.all(shownFor(p).filter(f => analogOf(f, p.kind)).map(f => {
     const a = analogOf(f, p.kind);
-    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
+    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: a.kind === "pda" ? shifted(p, d.t) : d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
   }));
   return r.filter(s => s.x.length);
 }
@@ -91,8 +92,7 @@ async function rawSeries(p) {
     if (p.kind === "tic" || p.kind === "bpc") { const TB = (/** @type {any} */ (window).TICBG ||= await import("./tic-fondo-ui.js")); TB.mount(p); if (TB.on(p)) return TB.series(p, fl); }
     const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
     if (p.xw && p.mz0 != null) r.push(...await (await xwc()).series(p, fl));      // extra XWC bands
-    const sh = p.kind === "pda" && window.DISP ? DISP.pdaShift(p) : 0;       // «Allinea DAD e massa»: the PDA trace is shown later by the delay of the detector in series (display only)
-    if (sh) r.forEach(s => { s.x = Array.from(s.x, v => v + sh); });
+    if (p.kind === "pda") r.forEach(s => { s.x = shifted(p, s.x); });
     return r.filter(s => s.x.length);
   }
   const files = shownFor(p);
@@ -268,7 +268,7 @@ function legend(p, all, note = "") {
   if (p.type === "xic") {
     // one trace: the trace is in the title of the panel and the legend lists only the files; several traces: two levels, the traces in bold, then the files
     const files = scanFiles(shownFor(p)), one = p.traces.length === 1;
-    const trs = one ? "" : `<span class="lvl">` + p.traces.map(t => `<span class="tr${off(p.hid["t" + t.mz])}"><span class="tg" data-h="t${t.mz}" tabindex="0" role="button" data-lk="t${t.id}">${SIMUI.swatch(p, "t" + t.id, !p.hid["t" + t.mz])}</span><b data-t="${t.id}" tabindex="0" role="button" title="${I18N.t("leg.ion.hint")}">${fmtFormula(t.label)}</b> ${t.w == null ? `<span>(${t.mz} ±${p.tol})</span>` : ""}<button data-r="${t.id}" title="${I18N.t("xic.remove.title")}">&times;</button></span>`).join("") + `</span>`;
+    const trs = one ? "" : `<span class="lvl">` + p.traces.map(t => `<span class="tr${off(p.hid["t" + t.mz])}"><span class="tg" data-h="t${t.mz}" tabindex="0" role="button" data-lk="t${t.id}">${SIMUI.swatch(p, "t" + t.id, !p.hid["t" + t.mz])}</span><b data-t="${t.id}" tabindex="0" role="button" title="${I18N.t("leg.ion.hint")}">${fmtFormula(t.label)}</b> ${t.w == null ? `<span>(${t.mz} ±${p.tol})</span>` : ""}<button data-r="${t.id}" title="${I18N.t("xic.remove.title")}" aria-label="${EH(I18N.t("xic.remove.title") + ": " + t.label)}">&times;</button></span>`).join("") + `</span>`;
     const fl = files.map((f, fi) => one ? `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz])}${files.length > 1 && f.k === E.cur ? " act" : ""}" data-h="x|${f.k}|${p.traces[0].mz}" tabindex="0" role="button" data-lk="f${f.k}">${SIMUI.swatch(p, "f" + f.k, !p.hid["x|" + f.k + "|" + p.traces[0].mz])}${oneFile() ? "" : EH(f.label)}${legPol(f)}</span>`
       : `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz] && p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}" data-hf="${f.k}" tabindex="0" role="button" data-lk="f${f.k}" title="${I18N.t("leg.fileAll.title")}">${SIMUI.swatch(p, "f" + f.k, !p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}${oneFile() ? "" : EH(f.label)}</span>`).join("");
     p.leg.innerHTML = trs + (one ? fl : `<span class="lvl sm">${I18N.t("leg.files")}</span>${fl}`);

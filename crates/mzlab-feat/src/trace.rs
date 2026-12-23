@@ -136,7 +136,7 @@ pub(crate) fn grid_rows<R: ReadAt>(
     if let Peak::Adap(_) = &p.peak {
         return Err(Error::new("error.badRecipe"));
     }
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(None);
     };
     let rt: Vec<f64> = index.arrays(si)?.rt.clone();
@@ -177,7 +177,7 @@ fn blank_bank<R: ReadAt>(index: &mut Index<R>, p: &Params) -> Result<Option<Arc<
     let Peak::CentWave(cw) = &p.peak else {
         return Ok(None);
     };
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(None);
     };
     let rt: Vec<f64> = index.arrays(si)?.rt.clone();

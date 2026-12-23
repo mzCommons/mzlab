@@ -1753,7 +1753,21 @@
                 "anyOf":[
                   {"enum":["compose_isotopes"]},
                   {
-                    "enum":["[M+H]+","[M+NH4]+","[M+Na]+","[M+K]+","[M-H]-","[M+Cl]-","[M+HCOO]-","M+.","M-.","[M]+","[M]-"],
+                    "enum":[
+                      "[M+H]+",
+                      "[M+NH4]+",
+                      "[M+Na]+",
+                      "[M+K]+",
+                      "[M-H]-",
+                      "[M+Cl]-",
+                      "[M+HCOO]-",
+                      "[M+CH3COO]-",
+                      "[M+H-H2O]+",
+                      "M+.",
+                      "M-.",
+                      "[M]+",
+                      "[M]-"
+                    ],
                     "default":"[M+H]+",
                     "description":"Ion"
                   },

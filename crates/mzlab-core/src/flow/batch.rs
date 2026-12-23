@@ -16,6 +16,24 @@ pub struct Lost {
     pub error_key: String,
 }
 
+/// A failure that is not about a file: the instance, the error key and its values.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Problem {
+    pub instance: String,
+    pub error_key: String,
+    pub params: Vec<(String, String)>,
+}
+
+impl Problem {
+    fn of((instance, error_key): (String, String)) -> Self {
+        Self {
+            instance,
+            error_key,
+            params: Vec::new(),
+        }
+    }
+}
+
 /// What one run of a group left behind.
 #[derive(Debug, Clone, Default)]
 pub struct Pass {
@@ -23,12 +41,27 @@ pub struct Pass {
     pub lost: Vec<Lost>,
     /// The first failure that is not about a file: the instance and the error key.
     pub whole: Option<(String, String)>,
+    /// The first failure of the search of the TP option (a molecule absent from the files): it is an extra, so the table of the group stands.
+    pub search: Option<Problem>,
     /// The first step whose work this program does not do (the page leaves it to a computer): the table of the group stands without it.
     pub undone: Option<(String, String)>,
     /// The run was stopped (time limit, Cancel) before every job was done.
     pub stopped: bool,
     /// The memory the alignment asked for and the way it took.
     pub align: Option<Mem>,
+}
+
+impl Pass {
+    /// Takes a failure of the run of `g` that is not about a file: of a step of the TP option, or of the table.
+    pub fn failed(&mut self, g: &Group, p: Problem) {
+        let tp = g.tp.as_ref();
+        if tp.is_some_and(|t| t.steps.contains(&p.instance)) {
+            self.search.get_or_insert(p);
+        } else {
+            // its values can be of this computer (a path, its memory), so the document does not have them
+            self.whole.get_or_insert((p.instance, p.error_key));
+        }
+    }
 }
 
 /// Where a group is.
@@ -40,7 +73,7 @@ pub(super) struct Walk {
     /// The group was started (or left out by a stop): its files are no longer `planned`.
     pub begun: bool,
     pub failed: Vec<Lost>,
-    pub problem: Option<(String, String)>,
+    pub problem: Option<Problem>,
     pub align: Option<Mem>,
     /// The instances that run again to take a failed file in: what follows the step that failed.
     pub then: Vec<String>,
@@ -89,7 +122,7 @@ impl Batch {
                 },
                 begun: false,
                 failed: Vec::new(),
-                problem: g.problems.first().cloned(),
+                problem: g.problems.first().cloned().map(Problem::of),
                 align: None,
                 then: Vec::new(),
             })
@@ -131,7 +164,7 @@ impl Batch {
         let w = &mut self.walks[k];
         w.begun = true;
         w.state = if invalid { "invalid" } else { "failed" };
-        w.problem = Some((String::new(), error_key.to_string()));
+        w.problem = Some(Problem::of((String::new(), error_key.to_string())));
     }
 
     /// Takes what a run of group `k` left. True: some files failed and the others have to run again (`now` is the group without them).
@@ -159,13 +192,15 @@ impl Batch {
             .collect();
         let some_lost = !lost.is_empty();
         w.failed.extend(lost);
+        let short = pass.undone.is_some() || pass.search.is_some();
         w.state = match (pass.whole.is_some() || keep.is_empty(), pass.stopped) {
             (true, _) => "failed",
             (_, true) => "stopped",
-            _ if w.failed.is_empty() && pass.undone.is_none() => "complete",
+            _ if w.failed.is_empty() && !short => "complete",
             _ => "partial",
         };
-        w.problem = pass.whole.or(pass.undone);
+        let whole = pass.whole.map(Problem::of).or(pass.search);
+        w.problem = whole.or(pass.undone.map(Problem::of));
         if !some_lost || w.state != "partial" {
             return false;
         }
@@ -223,3 +258,6 @@ impl Batch {
 #[cfg(test)]
 #[path = "batch_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "batch_tp_tests.rs"]
+mod tp_tests;

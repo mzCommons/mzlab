@@ -1,4 +1,4 @@
-use super::{must_hold, Hold};
+use super::{close_asks, must_hold, Hold};
 #[test]
 fn holds_only_a_user_quit_with_unsaved_work() {
     assert_eq!(must_hold(true, false, true, 1, 0, false), Hold::Drawing);
@@ -51,4 +51,12 @@ fn a_running_job_is_asked_first_then_the_drawing() {
         "a coded exit is never held"
     );
     assert_eq!(must_hold(false, true, true, 1, 2, false), Hold::No);
+}
+#[test]
+fn the_close_button_of_the_last_window_asks_for_a_running_job() {
+    assert!(close_asks(false, 1, 1, false));
+    assert!(!close_asks(false, 1, 0, false), "nothing runs");
+    assert!(!close_asks(false, 1, 1, true), "already answered");
+    assert!(!close_asks(true, 1, 1, false), "the exit is confirmed");
+    assert!(!close_asks(false, 2, 1, false), "another window stays open");
 }

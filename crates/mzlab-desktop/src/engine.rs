@@ -105,6 +105,7 @@ pub struct State {
     pub(crate) early: crate::early::Early,
     /// where the Flow keeps its `in`, `out` and `probe` folders (`set_flow_folder`; `mzlab-flow` in the system temp dir until then)
     flow_dir: Mutex<Option<std::path::PathBuf>>,
+    pub(crate) reports: Mutex<crate::flow_progress::Reports>,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

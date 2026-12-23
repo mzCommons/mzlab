@@ -40,7 +40,7 @@ pub(crate) struct Section {
 
 impl Section {
     pub fn open<R: ReadAt>(index: &mut Index<R>, polarity: i8) -> Result<Option<Section>> {
-        let Some(si) = index.section_of(1, Some(polarity)) else {
+        let Some(si) = index.survey_of(Some(polarity)) else {
             return Ok(None);
         };
         let rt = index.arrays(si)?.rt.clone();

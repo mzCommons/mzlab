@@ -49,6 +49,18 @@ fn the_answer_of_the_fixture_is_the_stored_one() {
     );
 }
 
+/// 2-Butyne tells the system maths from `libm` on Linux too: with the sine of glibc in the embedding its atoms move by up to 0.009 Å
+/// (`vendor/sci-form-embed`; the pentenol above moves only with the sine of macOS).
+#[test]
+fn the_answer_does_not_depend_on_the_maths_of_the_system() {
+    let f: Value =
+        serde_json::from_str(include_str!("../../../tests/dati/fukui_view_butyne.json")).unwrap();
+    assert_eq!(
+        fukui_view_json(f["drawn"].as_str().unwrap()).unwrap(),
+        f["view"].as_str().unwrap()
+    );
+}
+
 #[test]
 fn the_shape_has_the_drawn_center_and_its_mirror_image_the_other_one() {
     let mut q = drawn();

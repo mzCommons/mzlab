@@ -87,7 +87,7 @@ fn run_of_index(d: &mut Data) -> Result<Run> {
     let mut ix = Index::open(d.at(), size)?;
     let mut spectra: Vec<Spectrum> = Vec::new();
     for pol in [1i8, -1, 0] {
-        let Some(si) = ix.section_of(1, Some(pol)) else {
+        let Some(si) = ix.survey_of(Some(pol)) else {
             continue;
         };
         let ids = ix.arrays(si)?.scan_ids.clone();

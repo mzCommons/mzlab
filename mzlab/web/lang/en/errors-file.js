@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "err.file.ambiguousTable": "Could not match these names to distinct files. Use the full file names in the table. {list}",
   "err.file.unreadable": "The file could not be opened or read: check that it is there and complete, then try again.",
   "err.file.write": "A file could not be written ({detail}): check that there is room and that the folder can be written to, then try again.",
   "err.file.notWiff": "{name} is not a valid .wiff file.",
@@ -48,10 +49,10 @@ I18N.add("en", {
   "err.file.agilentCalibration": "Scan {scan} of this Agilent .D folder has no mass calibration record of its own (AcqData/MSMassCal.bin is missing, cut short or emptied): its masses cannot be computed without shifting them, so nothing was loaded. Copy the whole .D folder again.",
   "err.file.agilentNoEngine": "Agilent .D folders open only with the Rust engine of the program ({name}).",
   "err.file.brukerCalibration": "Frame {frame} of this Bruker .d folder has no usable m/z calibration (the MzCalibration table of analysis.tdf/.tsf is missing, lacks its row or has invalid constants): no mass can be computed without it, so nothing was loaded. Export the run to mzML with the instrument software.",
-  "err.file.brukerDamaged": "A part of this Bruker .d folder cannot be read: its data file (analysis.tdf/.tsf with its _bin file, or analysis.baf) is damaged, cut short or written in a layout this program does not read, so nothing was loaded. Copy the whole .d folder again; if the notice remains, export the run to mzML with the instrument software and open that file.",
+  "err.file.brukerDamaged": "A part of this Bruker folder cannot be read: its data file (analysis.tdf/.tsf with its _bin file, analysis.baf, or fid with acqus) is damaged, cut short or written in a layout this program does not read, so nothing was loaded. Copy the whole folder again; if the notice remains, export the run to mzML with the instrument software and open that file.",
   "err.file.brukerYep": "Bruker folders with analysis.yep (ion traps) cannot be read without the vendor's software: export them to mzML first with the instrument software.",
   "err.file.brukerFtms": "Bruker FT-ICR folders (ser or fid files) cannot be read: export them to mzML first with the instrument software.",
-  "err.file.brukerFlex": "Bruker FLEX MALDI data (fid with acqu) cannot be read: export them to mzML first with the instrument software.",
+  "err.file.brukerFlex": "This Bruker folder (fid with acqus) is not from a MALDI-TOF instrument of the flex series: an NMR experiment has the same file names. It holds no mass spectrum this program can read.",
   "err.file.brukerNoBin": "The folder {name} does not contain {file}: the whole Bruker .d folder is needed.",
   "err.file.empty": "The file {name} is empty (0 bytes): the copy did not finish. Copy the whole file again.",
   "err.file.notThisFormat": "The start of {name} ({size} bytes) is not that of a {ext} file: the copy is probably cut short or damaged. Copy the whole file again, or export it again from the instrument software.",
