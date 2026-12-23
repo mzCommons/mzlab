@@ -1,14 +1,1 @@
-{
-  "BLANK-ALONE": {
-    "branch": "claude/blank-alone-1797992346",
-    "created": 1797992398,
-    "expires": 1798006798,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/open-now.js",
-      "tests_e2e/e2e_apri_subito.py"
-    ],
-    "seen": 1797992398
-  }
-}
+{}
