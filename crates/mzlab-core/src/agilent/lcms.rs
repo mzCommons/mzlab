@@ -5,7 +5,7 @@
 //! - `SpectrumFormatID` 3 (QqQ): `points` m/z as `f64`, then `points` intensities as `f32` (the QqQ software of 2006: `f32` m/z, then `i32` or `f32`
 //!   intensities, also under format 1: `split_points`); 2 (Q-TOF centroid): the same with FLIGHT TIMES instead of m/z;
 //!   1 with `UncompressedByteCount = 16 + 4·points` (Q-TOF profile, `MSProfile.bin`): `x0`, `dx` (`f64`) and `points` `i32` intensities, as an LZF stream or as a
-//!   run-length stream behind a header that is stored as it is.
+//!   run-length stream behind a header that is stored as it is (recent MassHunter versions: always the second, with `UncompressedByteCount` 0).
 //! - m/z of a time `t`: `(A·(t−T0))² − Σ c_k·clamp(t, tmin, tmax)^p_k`, with the powers `p_k` the set bits of the `ValueUseFlags` of the `Polynomial` step of
 //!   `DefaultMassCal.xml`; the coefficients of the scan come from its record in `MSMassCal.bin` (72-byte header, then 84 bytes per scan: `u32` 10, then ten `f64`:
 //!   A, T0, tmin, tmax, c0…c5), else (`MassCalOffset` 0) from the default calibration the record names with `CalibrationID`. A scan with
@@ -236,7 +236,9 @@ impl AgilentD {
                 raw.len()
             )));
         }
-        let stored = raw[16..20] == [0x00, 0xff, 0x02, 0x90]
+        // the header of a run-length stream: the points in 24 bits, then 0x90
+        let head = u32::from_le_bytes([raw[16], raw[17], raw[18], raw[19]]);
+        let stored = head == 0x9000_0000 | (n as u32 & 0x00ff_ffff)
             && f64_at(&raw, 0).is_finite()
             && f64_at(&raw, 0) > 0.0;
         let (x0, dx, y): (f64, f64, Vec<i32>) = if stored {

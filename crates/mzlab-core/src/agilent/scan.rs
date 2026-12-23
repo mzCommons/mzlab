@@ -176,7 +176,7 @@ impl Layout {
         let mut items: Vec<(String, String)> = Vec::new();
         for (name, ty) in &scan {
             if name == "SpectrumParamValues" {
-                if ty != "SpectrumParamsType" {
+                if local(ty) != "SpectrumParamsType" {
                     return Err(bad(format!(
                         "MSScan.xsd: SpectrumParamValues has type {ty}"
                     )));
@@ -307,6 +307,11 @@ fn real_of(r: &[u8], f: &Field) -> Option<f64> {
     })
 }
 
+/// The name of a type without the prefix of its namespace: recent MassHunter versions write `mstns:SpectrumParamsType`.
+fn local(ty: &str) -> &str {
+    ty.rsplit(':').next().unwrap_or(ty)
+}
+
 fn attr(tag: &str, name: &str) -> Option<String> {
     let k = format!("{name}=\"");
     let a = tag.find(&k)? + k.len();
@@ -386,7 +391,7 @@ pub struct ScanRec {
     pub format: i32,
     pub offset: u64,
     pub bytes: u32,
-    /// `UncompressedByteCount` when the layout has it: different from `bytes` means the points are compressed.
+    /// `UncompressedByteCount` when the record states it (recent MassHunter versions write 0): different from `bytes` means the points are compressed.
     pub uncompressed: Option<u32>,
     pub points: u32,
     pub max_y: f64,
@@ -431,7 +436,8 @@ pub(super) fn record(layout: &Layout, ordinal: usize, r: &[u8]) -> ScanRec {
         bytes: i("ByteCount").max(0) as u32,
         uncompressed: layout
             .at("UncompressedByteCount")
-            .map(|_| i("UncompressedByteCount").max(0) as u32),
+            .map(|_| i("UncompressedByteCount").max(0) as u32)
+            .filter(|&u| u > 0),
         points: i("PointCount").max(0) as u32,
         max_y: f("MaxY"),
         extra: layout

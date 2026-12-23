@@ -3,6 +3,7 @@
 //! mobility, negative polarity) is written in `docs/agenti/agilent.md`. The folder is given as bytes of the small files and a reader of `MSPeak.bin`,
 //! so the same code serves the browser (files picked from a folder) and the desktop.
 
+mod allions;
 mod audit;
 mod datams;
 mod doc;
@@ -98,11 +99,11 @@ impl Files<'_> {
         })
     }
 
-    /// The same for a record that holds several spectra: the peak list is looked for first, the profile when there is no `MSPeak.bin`.
+    /// The same for a record that holds several spectra: a lone `MSPeak.bin` is the file of all of them, the peak list is the one that fits it.
     fn spectrum_len(&self, r: &ScanRec) -> u64 {
-        match self.ms_peak_len {
-            0 => self.data_len(r, true),
-            n => n,
+        match self.ms_profile_len {
+            0 => self.ms_peak_len,
+            _ => self.data_len(r, true),
         }
     }
 }
@@ -142,6 +143,8 @@ pub struct AgilentD {
     pub(crate) visits_lost: usize,
     /// The scans left out because their data file is not in the folder, and the cause that names it: they are in `missing` or `damaged` too.
     pub(crate) no_file: Option<&'static str>,
+    /// The m/z range of an All Ions run (`find_all_ions`).
+    pub(crate) all_ions: Option<(f64, f64)>,
     /// The run has its profile scans in a second file (`Files::ms_profile_len`).
     pub(crate) two_files: bool,
     /// Parts of the folder left out because they could not be read or decode (a side member, damaged MRM visits): `meta.damaged` in `warnings`.
@@ -228,9 +231,11 @@ impl AgilentD {
             visits_lost: 0,
             no_file,
             two_files: f.ms_peak_len > 0 && f.ms_profile_len > 0,
+            all_ions: None,
             notes,
             rules: Vec::new(),
-        })
+        }
+        .find_all_ions())
     }
 
     /// The scans of sample `c` declared and read, with `n` rows in the index: damaged records name their cause, a cut copy alone is a file that ends early.

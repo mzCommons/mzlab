@@ -23,11 +23,12 @@ impl Second {
 
 /// Every field of the record of a scan, the extra ones of the xsd included.
 pub(super) fn header_fields(d: &AgilentD, r: &ScanRec) -> Vec<Field> {
+    let stated = d.all_ions_of(r).map_or(r.level, |_| 1);
     let mut v = vec![
         field("ScanID", r.id, None, None),
         field("ScanMethodID", r.method_id, None, None),
         field("TimeSegmentID", r.segment, None, None),
-        field("MSLevel", r.level, None, Some("MS:1000511")),
+        field("MSLevel", stated, None, Some("MS:1000511")),
         field("ScanType", r.scan_type, None, None),
         field("TIC", r.tic, None, Some("MS:1000285")),
         field("BasePeakMZ", r.base_mz, None, Some("MS:1000504")),
@@ -81,7 +82,7 @@ pub(super) fn build_index(
                 base_peak: Some(r.base_mz).filter(|m| *m > 0.0),
                 // a SIM scan says its ions only in its spectrum
                 filtro: d.filter_of(r.scan_type, &[]).trim_end().to_string(),
-                precursore: (r.level >= 2 && r.mz_of_interest > 0.0).then_some(r.mz_of_interest),
+                precursore: d.target_of(r),
                 position: d.inline.is_none().then_some(Position {
                     membro: profile_member
                         .filter(|_| AgilentD::is_profile(r))
