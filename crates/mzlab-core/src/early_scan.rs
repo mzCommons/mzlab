@@ -6,6 +6,8 @@ use crate::json::Out;
 use crate::readers::{Reader, ScanEntry};
 use crate::Result;
 
+pub mod mzml;
+
 /// The scan the first window shows for the time `rt` (minutes): the nearest of the scans of the provisional TIC (`readers::tic_ms1`: the MS1 scans, or
 /// every scan of a file with none); the earlier one of two at the same distance. `None` for an empty index or a time that is not a number.
 pub fn nearest(entries: &[ScanEntry], rt: f64) -> Option<usize> {
@@ -57,7 +59,7 @@ pub fn bytes_of(e: &ScanEntry, k: usize, scans: usize, s: &crate::mzml::Spectrum
 
 /// What the page needs to draw the scan in the panels of the open file: its number (`no`), the m/z range of its filter (`window`), the profile of its
 /// analyzer (`prof`, as `prof1` of the file) and, for a product scan, the activation and energy that `/api/scan` states. `null` where the filter is silent.
-fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8) {
+fn header(o: &mut Out, filter: &str, id: &str, k: usize) {
     o.raw(",\"no\":")
         .int(crate::idxread::scan_number(id, k))
         .raw(",\"window\":");
@@ -68,20 +70,22 @@ fn header(o: &mut Out, filter: &str, id: &str, k: usize, level: u8) {
     let an = filter.split(' ').next().unwrap_or("");
     o.raw(",\"prof\":");
     crate::iteminfo::profile_json(o, an);
-    if level > 1 {
-        let path = crate::scantable::filter_path(filter);
-        let last = path.as_ref().and_then(|p| p.last());
-        o.raw(",\"act\":");
-        match last {
-            Some(p) => o.str(&p.1),
-            None => o.raw("null"),
-        };
-        // a filter that states an energy is Thermo's, where the energy is normalized
-        o.raw(",\"ce\":")
-            .opt(last.map(|p| p.2))
-            .raw(",\"nce\":")
-            .raw(if last.is_some() { "true" } else { "false" });
-    }
+}
+
+/// The activation and energy of a product scan as its filter states them.
+fn fragmentation(o: &mut Out, filter: &str) {
+    let path = crate::scantable::filter_path(filter);
+    let last = path.as_ref().and_then(|p| p.last());
+    o.raw(",\"act\":");
+    match last {
+        Some(p) => o.str(&p.1),
+        None => o.raw("null"),
+    };
+    // a filter that states an energy is Thermo's, where the energy is normalized
+    o.raw(",\"ce\":")
+        .opt(last.map(|p| p.2))
+        .raw(",\"nce\":")
+        .raw(if last.is_some() { "true" } else { "false" });
 }
 
 /// Optional origin of a dependent product scan. The parent is a physical row, never an RT or a displayed scan number.
@@ -93,12 +97,25 @@ pub(crate) struct Product {
 }
 
 /// The scan payload stays byte-identical. Only a response to a product request includes the extra fields in the JSON head.
+#[inline(never)] // two copies in the .raw module otherwise: +4 kB
 pub(crate) fn packet(
     e: &ScanEntry,
     k: usize,
     scans: usize,
     s: &crate::mzml::Spectrum,
     product: Option<Product>,
+) -> Vec<u8> {
+    packet_with(e, k, scans, s, product, |o| fragmentation(o, &e.filtro))
+}
+
+/// [`packet`] for a table that says the activation and energy itself (`told`). Generic: a module that never uses it does not carry it.
+fn packet_with(
+    e: &ScanEntry,
+    k: usize,
+    scans: usize,
+    s: &crate::mzml::Spectrum,
+    product: Option<Product>,
+    told: impl FnOnce(&mut Out),
 ) -> Vec<u8> {
     let (rt, level, polarity, filter, id) = (e.rt, e.livello, e.polarita, &e.filtro, &e.id);
     let n = s.mz.len();
@@ -115,7 +132,10 @@ pub(crate) fn packet(
     o.raw(",\"profile\":")
         .raw(if s.profile { "true" } else { "false" });
     o.raw(",\"filter\":").str(filter).raw(",\"id\":").str(id);
-    header(&mut o, filter, id, k, level);
+    header(&mut o, filter, id, k);
+    if level > 1 {
+        told(&mut o);
+    }
     if let Some(p) = product {
         o.raw(",\"parent\":")
             .int(p.parent as i64)

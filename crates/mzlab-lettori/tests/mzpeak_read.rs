@@ -9,7 +9,7 @@ mod dati_percorsi;
 
 use common::{file_set, written_mzml};
 use mzlab_core::error::Result;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Losses, Member, Reader, CHECKSUM, MEMBER_MISSING};
 
 const POINT: &[u8] = include_bytes!("data/mzpeak/synth_point.mzpeak");
 const CHUNKED: &[u8] = include_bytes!("data/mzpeak/synth_chunked.mzpeak");
@@ -135,6 +135,90 @@ fn another_version_is_opened_with_a_note_not_refused() {
     assert!(!String::from_utf8(written_mzml(&mut ok))
         .unwrap()
         .contains("mzPeak note"));
+}
+
+/// The files of the unpacked archive, without the ones named.
+fn unpacked_without(gone: &[&str]) -> FileSet {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/mzpeak/synth_unpacked");
+    let mut members = Vec::new();
+    for e in std::fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        let name = p.file_name().unwrap().to_string_lossy().into_owned();
+        if !gone.contains(&name.as_str()) {
+            let b = std::fs::read(&p).unwrap();
+            members.push(Member {
+                name: format!("run/{name}"),
+                dim: b.len() as u64,
+                data: Box::new(b),
+                sha1: None,
+            });
+        }
+    }
+    FileSet { members }
+}
+
+#[test]
+fn a_missing_table_is_counted_and_named_never_an_empty_read() {
+    let gone = "spectra_metadata.parquet";
+    let mut l = mzlab_lettori::open(unpacked_without(&[gone]), &Limits::sito()).unwrap();
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.declared, lost.read, lost.members), (4, 0, 1));
+    assert_eq!(lost.cause, MEMBER_MISSING);
+    // the chromatograms are still there
+    assert_eq!(l.chromatogram(0, "TIC").unwrap().time.len(), 4);
+    let out = String::from_utf8(written_mzml(&mut l)).unwrap();
+    assert!(out.contains("mzPeak note") && out.contains(gone));
+
+    // the times of the scans are gone, the scans are not: still a partial read
+    let gone = "spectra_metadata_scans.parquet";
+    let mut l = mzlab_lettori::open(unpacked_without(&[gone]), &Limits::sito()).unwrap();
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.declared, lost.read, lost.members), (4, 4, 1));
+    assert!(lost.partial() && lost.cause == MEMBER_MISSING);
+
+    let mut whole = mzlab_lettori::open(unpacked_without(&[]), &Limits::sito()).unwrap();
+    assert_eq!(whole.losses(0).unwrap(), Losses::complete(4));
+}
+
+#[test]
+fn a_changed_byte_in_any_member_fails_its_checksum() {
+    for src in [POINT, CHUNKED, GRID, ZSTD] {
+        let whole = open("run.mzpeak", src).unwrap().losses(0).unwrap();
+        assert_eq!(whole, Losses::complete(4));
+        let entries = mzlab_core::zipread::list(&mut src.to_vec(), src.len() as u64).unwrap();
+        for e in entries {
+            // the middle of the member, past its local header
+            let at = (e.offset + 30 + e.name.len() as u64 + e.size / 2) as usize;
+            let mut b = src.to_vec();
+            b[at] ^= 0x10;
+            // a member that no longer opens may leave nothing to read: an error is fine too
+            let Ok(mut l) = open("run.mzpeak", &b) else {
+                continue;
+            };
+            let lost = l.losses(0).unwrap();
+            assert_eq!((lost.members, lost.cause), (1, CHECKSUM), "{}", e.name);
+            assert!(lost.partial(), "{}", e.name);
+        }
+    }
+}
+
+#[test]
+fn a_damaged_table_of_the_scans_leaves_the_rest_open() {
+    let e = mzlab_core::zipread::list(&mut POINT.to_vec(), POINT.len() as u64).unwrap();
+    let e = e
+        .iter()
+        .find(|e| e.name.ends_with("spectra_metadata.parquet") && !e.name.contains("wave"))
+        .unwrap();
+    let from = e.offset as usize + 30 + e.name.len();
+    let mut b = POINT.to_vec();
+    b[from..from + e.size as usize].fill(0);
+    let mut l = open("run.mzpeak", &b).unwrap();
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.declared, lost.read, lost.members), (4, 0, 1));
+    assert_eq!(lost.cause, CHECKSUM);
+    let out = String::from_utf8(written_mzml(&mut l)).unwrap();
+    assert!(out.contains("do not match their checksum") && out.contains(&e.name));
 }
 
 #[test]
