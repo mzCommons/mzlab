@@ -1,1 +1,33 @@
-{}
+{
+  "FOLLOW-WINDOW-CUT": {
+    "branch": "claude/sim-ion-ratio-table",
+    "created": 1798055013,
+    "expires": 1798069413,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/src/manual_table_guard_tests.rs",
+      "crates/mzlab-cli/src/manual_table_rtref_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/compound.rs",
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_csv.rs",
+      "crates/mzlab-core/src/manint_ext_tests.rs",
+      "crates/mzlab-core/src/manint_fig.rs",
+      "crates/mzlab-core/src/manint_follow.rs",
+      "crates/mzlab-core/src/manint_rtref_tests.rs",
+      "crates/mzlab-core/src/manint_shape_tests.rs",
+      "crates/mzlab-core/src/manint_simratio.rs",
+      "crates/mzlab-core/src/manint_simratio_tests.rs",
+      "docs/agenti/quant-targets.md",
+      "docs/agenti/transitions.md",
+      "docs/manual/data/mrm.md",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_integrazione_multi.py",
+      "tests_e2e/e2e_sim_ratio.py"
+    ],
+    "seen": 1798055013
+  }
+}
