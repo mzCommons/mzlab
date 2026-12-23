@@ -52,6 +52,34 @@
     ],
     "seen": 1798069435
   },
+  "FLOW-METHODS-SHEET": {
+    "branch": "claude/flow-methods-sheet-7761",
+    "created": 1798070367,
+    "expires": 1798099167,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/flow.rs",
+      "crates/mzlab-cli/src/flow_methods.rs",
+      "crates/mzlab-cli/src/flow_report.rs",
+      "crates/mzlab-cli/src/flow_report_libraries.rs",
+      "crates/mzlab-cli/src/flow_report_tests.rs",
+      "crates/mzlab-core/src/isofit_table.rs",
+      "crates/mzlab-core/src/isofit_xlsx.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/xlsx.rs",
+      "crates/mzlab-feat-wasm/src/run_tab.rs",
+      "crates/mzlab-feat/src/methods/mod.rs",
+      "crates/mzlab-feat/src/methods/sheets.rs",
+      "crates/mzlab-feat/src/methods/sheets_tests.rs",
+      "docs/agenti/index/methods-sheet.md",
+      "docs/agenti/isotope-fit.md",
+      "docs/agenti/methods-sheet.md",
+      "tools/api_byte_ammesse.txt"
+    ],
+    "seen": 1798070367
+  },
   "LIB-DOWNLOAD-FAST": {
     "branch": "claude/library-download-1798070000",
     "checkout": "5baf7557dcbd4e39a885687ef3d5328f",
