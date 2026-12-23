@@ -246,7 +246,11 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
 fn main_role(v: &[u16; 7]) -> u8 {
     (0..7).fold(0u8, |b, r| {
         let (new, old) = (v[r as usize], v[b as usize]);
-        if new > old || (b == ROLE_ISOTOPE && new == old && new > 0) { r } else { b }
+        if new > old || (b == ROLE_ISOTOPE && new == old && new > 0) {
+            r
+        } else {
+            b
+        }
     })
 }
 

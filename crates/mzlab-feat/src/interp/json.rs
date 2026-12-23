@@ -111,7 +111,10 @@ fn change(o: &mut Out, r: &RowInterp) {
 /// The row and the rule of the network, when they explain the row.
 fn from(o: &mut Out, r: &RowInterp) {
     if let Some((id, rule)) = &r.from {
-        o.raw(",\"from\":").int(i64::from(*id)).raw(",\"rule\":").str(rule);
+        o.raw(",\"from\":")
+            .int(i64::from(*id))
+            .raw(",\"rule\":")
+            .str(rule);
     }
 }
 

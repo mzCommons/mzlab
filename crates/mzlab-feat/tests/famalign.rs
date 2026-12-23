@@ -212,8 +212,15 @@ fn covered(alone: u8) -> [FileFeatures; 2] {
         f
     };
     [
-        file(&[(401.1705, alone, if alone == ROLE_M { 1 } else { 2 }), (431.181, ROLE_M, 2)]),
-        file(&[(399.1735, ROLE_M, 1), (401.1705, ROLE_ISOTOPE, 1), (431.181, ROLE_M, 3)]),
+        file(&[
+            (401.1705, alone, if alone == ROLE_M { 1 } else { 2 }),
+            (431.181, ROLE_M, 2),
+        ]),
+        file(&[
+            (399.1735, ROLE_M, 1),
+            (401.1705, ROLE_ISOTOPE, 1),
+            (431.181, ROLE_M, 3),
+        ]),
     ]
 }
 
@@ -223,11 +230,23 @@ fn an_ion_that_stands_alone_in_as_many_files_is_no_isotope() {
         let [a, b] = covered(alone);
         let role = |files: &[&FileFeatures]| {
             let t = align_families(files, &FamAlignParams::default()).unwrap();
-            let k = t.member_mz.iter().position(|m| (m - 401.1705).abs() < 1e-3).unwrap();
+            let k = t
+                .member_mz
+                .iter()
+                .position(|m| (m - 401.1705).abs() < 1e-3)
+                .unwrap();
             t.member_role[k]
         };
         assert_eq!(role(&[&a, &b]), alone);
-        assert_eq!(role(&[&b, &a]), alone, "the order of the files does not count");
-        assert_eq!(role(&[&a, &b, &b]), ROLE_ISOTOPE, "an isotope in most files");
+        assert_eq!(
+            role(&[&b, &a]),
+            alone,
+            "the order of the files does not count"
+        );
+        assert_eq!(
+            role(&[&a, &b, &b]),
+            ROLE_ISOTOPE,
+            "an isotope in most files"
+        );
     }
 }

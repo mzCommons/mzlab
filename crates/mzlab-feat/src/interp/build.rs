@@ -312,8 +312,7 @@ fn interpret(
     } = time("candidates", || changes.row(inp, hyps, w.row));
     // the isotopes, the mass error, the MS2 and the site speak of the reference ion: a change read on another ion says nothing on them
     let own = change.first().filter(|_| on.is_none());
-    let iso = own
-        .and_then(|c| w.iso.and_then(|i| edit::iso_check(&c.ion_formula, i.0)));
+    let iso = own.and_then(|c| w.iso.and_then(|i| edit::iso_check(&c.ion_formula, i.0)));
     let mz_obs = w.iso.filter(|i| i.1.is_finite()).map(|i| (i.1, w.best));
     let hidden = match (own, mz_obs) {
         (Some(c), Some((obs, k))) => {
@@ -345,15 +344,7 @@ fn interpret(
         compare(inp, dda, nodes, entries, &w.scans, &pooled, mz, delta)
     });
     let (site, drawing) = time("position", || {
-        position(
-            inp,
-            ctx,
-            !dda.mz.is_empty(),
-            &w.scans,
-            &pooled,
-            own,
-            mz,
-        )
+        position(inp, ctx, !dda.mz.is_empty(), &w.scans, &pooled, own, mz)
     });
     RowInterp {
         row: w.row,

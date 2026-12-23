@@ -262,15 +262,12 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
     );
 }
 
-#[test]
-fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
-    let Some(out) = series() else { return };
-    let open = |_: usize| {
-        let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
-        let size = f.metadata().unwrap().len();
-        Index::open(f, size)
-    };
-    let (mut t, parent, product) = table_of(&open);
+/// The table of the series with five products no hypothesis fits: one the network ties to `product`, one to the parent, one to the second, one linked by
+/// its MS2 and one by nothing.
+fn linked(
+    open: &dyn Fn(usize) -> Result<Index<std::fs::File>>,
+) -> (Aligned, usize, usize, [usize; 5]) {
+    let (mut t, parent, product) = table_of(open);
     let mut free = (0..t.len()).filter(|&r| r != parent && r != product);
     let (oxide, lost, next, ms2, bare) = (
         free.next().unwrap(),
@@ -304,6 +301,47 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
         link(lost, parent, "dechlorination", "-Cl+H"),
         link(next, lost, "hydroxylation", "+O"),
     ];
+    (t, parent, product, [oxide, lost, next, ms2, bare])
+}
+
+/// The table of the products (`tptab/1`) of `rows` with what the block of `sink` says of those with an id in `ids`.
+fn products(t: &Aligned, sink: &[u8], rows: &[usize], ids: &[u32]) -> Value {
+    let list = changes(&mut Slice(sink), sink.len() as u64, ids).unwrap();
+    let samples = vec![
+        Sample {
+            file: "a.mzML".into(),
+            sha256: String::new(),
+            kind: "sample".into(),
+            time_min: Some(5.0),
+            replicate: 1,
+            group: String::new(),
+            conc: None,
+            unit: None,
+            order: 1,
+            istd: false,
+            note: String::new(),
+            reinjection: false,
+            sample_id: String::new(),
+        };
+        t.n_files
+    ];
+    parse(
+        table_json_with(t, &samples, Some(rows), None, &list)
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
+    let Some(out) = series() else { return };
+    let open = |_: usize| {
+        let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
+        let size = f.metadata().unwrap().len();
+        Index::open(f, size)
+    };
+    let (t, parent, product, [oxide, lost, next, ms2, bare]) = linked(&open);
     let bytes = write_table(&t, &Recipe::default(), &Origin::default());
     let (back, _) = read_table(&bytes).unwrap();
     assert_eq!(back.tp.network, t.tp.network, "the links survive the file");
@@ -353,27 +391,7 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
     }
     // the table of the products says the same
     let ids = [t.id(oxide), t.id(ms2)];
-    let list = changes(&mut Slice(&sink), sink.len() as u64, &ids).unwrap();
-    let samples = vec![
-        Sample {
-            file: "a.mzML".into(),
-            sha256: String::new(),
-            kind: "sample".into(),
-            time_min: Some(5.0),
-            replicate: 1,
-            group: String::new(),
-            conc: None,
-            unit: None,
-            order: 1,
-            istd: false,
-            note: String::new(),
-            reinjection: false,
-            sample_id: String::new(),
-        };
-        t.n_files
-    ];
-    let table = table_json_with(&t, &samples, Some(&[oxide, ms2, bare]), None, &list).unwrap();
-    let table = parse(table.as_bytes()).unwrap();
+    let table = products(&t, &sink, &[oxide, ms2, bare], &ids);
     let rows = table.get("rows").unwrap().arr();
     let in_table = rows[0].get("change").unwrap();
     for k in ["delta", "neutral_formula", "ppm", "from", "rule"] {

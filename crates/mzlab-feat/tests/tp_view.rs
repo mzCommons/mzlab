@@ -150,8 +150,16 @@ fn an_isotope_peak_that_fits_a_hypothesis_makes_no_product() {
         let b = run_table(&t, &MINUTES, &signs(), (None, None));
         (b.status[5], b.via[5])
     };
-    assert_eq!(status(ROLE_ISOTOPE), (ST_UNEXPLAINED, 0), "formed, not linked");
-    assert_eq!(status(ROLE_ISF), (ST_TP, VIA_RULE), "another ion of the row still links it");
+    assert_eq!(
+        status(ROLE_ISOTOPE),
+        (ST_UNEXPLAINED, 0),
+        "formed, not linked"
+    );
+    assert_eq!(
+        status(ROLE_ISF),
+        (ST_TP, VIA_RULE),
+        "another ion of the row still links it"
+    );
 }
 
 #[test]
