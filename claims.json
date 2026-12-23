@@ -1,4 +1,24 @@
 {
+  "DRAW-DROP-OUTSIDE": {
+    "branch": "claude/draw-drop-late",
+    "created": 1798004699,
+    "expires": 1798011899,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/tests/e2e_shim_flow_drop.py",
+      "mzlab/web/conversione.js",
+      "mzlab/web/disegno-file.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/drop-unico.js",
+      "mzlab/web/export-pezzi.js",
+      "tests_e2e/e2e_draw_drop_late.py",
+      "tests_e2e/e2e_lavori_uscita.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1798004699
+  },
   "FLOW-LATER": {
     "branch": "claude/flow-mztab-names-179799799027623",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
