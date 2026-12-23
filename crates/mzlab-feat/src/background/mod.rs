@@ -331,7 +331,7 @@ pub fn background_text_ms2(
     let blank = if samples.is_empty() {
         None
     } else {
-        let inputs = origin_from_meta(&meta).inputs;
+        let inputs = crate::samples::inputs_in(origin_from_meta(&meta), samples);
         if inputs.len() != t.n_files {
             return Err(Error::new("error.badSamples"));
         }

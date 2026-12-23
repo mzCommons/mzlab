@@ -41,7 +41,7 @@ impl Check {
     pub fn new(table: &[u8], samples: &[u8], fold: f64, tol: f64) -> Result<Check> {
         let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
         let bad = || Error::new("error.badSamples");
-        let inputs = origin_from_meta(&meta).inputs;
+        let inputs = crate::samples::inputs_in(origin_from_meta(&meta), samples);
         if inputs.len() != t.n_files {
             return Err(bad());
         }

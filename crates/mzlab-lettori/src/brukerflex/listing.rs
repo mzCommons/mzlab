@@ -1,0 +1,178 @@
+//! The spectra of a sample folder: every `fid` with the parameter file beside it, read once for its totals, in the order they were acquired.
+
+use super::broken;
+use super::calib::Calibration;
+use super::params::{epoch_ms, Params, MAX_SIZE};
+use mzlab_core::error::Result;
+use mzlab_core::readers::{Limits, Member, ScanEntry};
+use std::collections::BTreeMap;
+
+/// One spectrum.
+pub struct Row {
+    /// Members with the counts and with the parameters.
+    pub fid: usize,
+    pub acqu: usize,
+    /// The folder of the spectrum below the sample folder: `0_B1/1/1SRef`.
+    pub place: String,
+    pub calibration: Calibration,
+    points: usize,
+    big_endian: bool,
+    pub level: u8,
+    polarity: i8,
+    pub parent: Option<f64>,
+    pub spot: Option<String>,
+    pub shots: Option<String>,
+    pub date: Option<String>,
+    epoch: Option<i64>,
+    /// `Some(true)` with the reflector.
+    reflector: Option<bool>,
+    /// `SPType` when it is neither an MS nor a LIFT spectrum.
+    pub unknown_type: Option<String>,
+    tic: f64,
+    base: f64,
+}
+
+fn split(name: &str) -> (&str, &str) {
+    name.rsplit_once(['/', '\\']).unwrap_or(("", name))
+}
+
+/// The position of every `fid` with that of its parameters: `acqus`, or `acqu` where a copy has only that one.
+pub fn pairs(members: &[Member]) -> Vec<(usize, Option<usize>)> {
+    let mut folders: BTreeMap<&str, [Option<usize>; 3]> = BTreeMap::new();
+    for (i, m) in members.iter().enumerate() {
+        let (folder, file) = split(&m.name);
+        let names = ["fid", "acqus", "acqu"];
+        if let Some(k) = names.iter().position(|n| file.eq_ignore_ascii_case(n)) {
+            folders.entry(folder).or_default()[k] = Some(i);
+        }
+    }
+    let one = |[fid, acqus, acqu]: [Option<usize>; 3]| Some((fid?, acqus.or(acqu)));
+    folders.into_values().filter_map(one).collect()
+}
+
+/// The sample folder of a `fid`: above the spot, or the folder of the file when no spot is in its path.
+pub fn sample_folder(name: &str) -> String {
+    let parts: Vec<&str> = split(name).0.split(['/', '\\']).collect();
+    let mut all = parts.clone();
+    all.push("fid");
+    let n = mzlab_core::flexname::sample_len(&all).unwrap_or(parts.len());
+    parts[..n].join("/")
+}
+
+pub fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
+    if m.dim > most {
+        return Err(broken(format!("{} is too large", m.name)));
+    }
+    let mut b = vec![0u8; m.dim as usize];
+    m.data.read_at(0, &mut b)?;
+    Ok(b)
+}
+
+impl Row {
+    pub fn read(
+        members: &mut [Member],
+        (fid, acqu): (usize, usize),
+        sample: &str,
+        limits: &Limits,
+    ) -> Result<Row> {
+        let p = Params::new(&content(&mut members[acqu], MAX_SIZE)?);
+        let calibration = Calibration::new(&p)?;
+        let points = p
+            .number("TD")
+            .filter(|n| *n >= 0.0)
+            .ok_or_else(|| broken("no TD in the parameters"))? as usize;
+        if p.number("DTYPA").is_some_and(|v| v != 0.0) {
+            return Err(broken("the counts are not 32-bit whole numbers"));
+        }
+        let name = split(&members[fid].name).0.replace('\\', "/");
+        let place = name
+            .strip_prefix(sample)
+            .map_or(name.as_str(), |n| n.trim_start_matches('/'));
+        let kind = p.text("SPType").unwrap_or("0");
+        let lift = calibration.is_lift() || kind == "2";
+        let mut row = Row {
+            fid,
+            acqu,
+            place: place.to_string(),
+            points,
+            big_endian: p.number("BYTORDA") == Some(1.0),
+            level: if lift { 2 } else { 1 },
+            polarity: match p.text("POLARI") {
+                Some("1") => 1,
+                Some("0") => -1,
+                _ => 0,
+            },
+            parent: p.number("Parent").filter(|m| lift && *m > 0.0),
+            spot: p.text("SPOTNO").map(str::to_string),
+            shots: p.text("NoSHOTS").filter(|n| *n != "0").map(str::to_string),
+            date: p.text("AQ_DATE").map(str::to_string),
+            epoch: p.text("AQ_DATE").and_then(epoch_ms),
+            reflector: p.number("AQOP_m").map(|v| v == 1.0),
+            unknown_type: (!matches!(kind, "0" | "2")).then(|| kind.to_string()),
+            tic: 0.0,
+            base: 0.0,
+            calibration,
+        };
+        let counts = row.counts(members, limits)?;
+        row.tic = counts.iter().map(|&y| i64::from(y)).sum::<i64>() as f64;
+        row.base = f64::from(counts.iter().copied().max().unwrap_or(0));
+        Ok(row)
+    }
+
+    pub fn counts(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<i32>> {
+        let m = &mut members[self.fid];
+        let size = self.points as u64 * 4;
+        if m.dim < size {
+            return Err(broken(format!(
+                "{} is cut: {} bytes of {size}",
+                m.name, m.dim
+            )));
+        }
+        limits.fits(size)?;
+        let mut b = vec![0u8; size as usize];
+        m.data.read_at(0, &mut b)?;
+        let (words, _) = b.as_chunks::<4>();
+        let one = |w: &[u8; 4]| match self.big_endian {
+            true => i32::from_be_bytes(*w),
+            false => i32::from_le_bytes(*w),
+        };
+        Ok(words.iter().map(one).collect())
+    }
+
+    pub fn entry(&self, source: usize, start: Option<i64>) -> ScanEntry {
+        let mode = match self.reflector {
+            Some(true) => " reflector",
+            Some(false) => " linear",
+            None => "",
+        };
+        // the folder stands in brackets, as the scan range of other makers: spectra of the same kind keep the same type, whatever their spot
+        let filtro = match (self.level, self.parent) {
+            (1, _) => format!("TOF MS{mode} [{}]", self.place),
+            (l, Some(p)) => format!("TOF MS{l} {p:.4} LIFT [{}]", self.place),
+            (l, None) => format!("TOF MS{l} LIFT [{}]", self.place),
+        };
+        ScanEntry {
+            id: format!("file=SRC{source}"),
+            rt: self
+                .epoch
+                .zip(start)
+                .map_or(0.0, |(t, s)| (t - s) as f64 / 60_000.0),
+            livello: self.level,
+            polarita: self.polarity,
+            tic: self.tic,
+            base_peak: Some(self.base),
+            filtro,
+            precursore: self.parent,
+            position: None,
+        }
+    }
+}
+
+/// Sorts by time, then by folder, and gives the time of the first; the spectra without a date come last.
+pub fn in_order(rows: &mut [Row]) -> Option<i64> {
+    rows.sort_by(|a, b| {
+        let key = |r: &Row| (r.epoch.is_none(), r.epoch);
+        key(a).cmp(&key(b)).then_with(|| a.place.cmp(&b.place))
+    });
+    rows.first().and_then(|r| r.epoch)
+}
