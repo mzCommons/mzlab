@@ -34,7 +34,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
   preview         the fields (role, time, concentration, series, replicate) the parsers read from each NAME, with the span, the rule and a status; nothing is written
   roles           a blank, QC or wash suggested by a word of a file name in many languages, with the phrase, its place and `decision` (suggest, ambiguous, review, none); never written into the table; `--candidates` adds the phrases not validated yet
   group           the name of a group made of NAMEs: their common tokens in order, empty when none
-  FILE...         with table: real files, named by their file name and hashed (SHA-256), so `flow record` can match the roles
+  FILE...         with table: real files, named by their file name and hashed as `flow run` does (SHA-256; a .wiff with its .wiff.scan, a .d or .raw folder with its files), so `flow record` can match the roles
                   a .wiff with several samples gives one row per sample, named as the site and `peak table` name it (without a SHA-256: the file is the container)
   table           the sample table the names propose (samples/1): role (`kind`, and `blank_kind` for a wash), time point (`time`, `time_unit`, `time_min`), series, replicate, concentration
   --role R=W,..   with table: the role words of a lab (`--role dark=dc,dk --role std=ref`): a whole token of the name equal to a word (any case) gives
@@ -78,7 +78,8 @@ pub(crate) fn table(args: Vec<String>) -> Result<String, String> {
         let sha = if sample {
             String::new()
         } else {
-            let sha = crate::flow_hash::file_sha256(&p);
+            // as `flow run` hashes it: a .wiff with its .wiff.scan, every file of a .d or .raw folder
+            let sha = crate::flow_set::digest_for(&p, false);
             sha.map_err(|e| format!("{}: {e}", p.display()))?.1
         };
         named.push((name, sha));

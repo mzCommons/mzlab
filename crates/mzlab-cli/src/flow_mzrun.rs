@@ -5,7 +5,9 @@
 use std::path::Path;
 
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_core::mzrun::{build, decisions, results_digest, verify, Parts, Verdict};
+use mzlab_core::mzrun::{
+    build, decisions, is_scan, results_digest, verify, Parts, ScanName, Verdict,
+};
 use mzlab_core::samples;
 
 #[path = "flow_bp4nta.rs"]
@@ -78,68 +80,68 @@ fn opts(args: Vec<String>, names: &[&str]) -> Result<(Vec<String>, Vec<Option<St
     Ok((pos, got))
 }
 
-/// The `(name, sha256)` of the files the plan runs on.
-fn plan_inputs(plan: &Value) -> Vec<(String, String)> {
+/// The names and the SHA-256 of the files the plan runs on (`scan` true: only those that take a role).
+fn plan_inputs<'a>(plan: &'a Value, prov: &'a Value, scan: bool) -> Vec<(ScanName<'a>, &'a str)> {
     plan.get("inputs")
         .map_or(&[][..], Value::arr)
         .iter()
+        .filter(|f| !scan || is_scan(f))
         .filter_map(|f| {
-            Some((
-                f.get("name")?.str()?.to_string(),
-                f.get("sha256")?.str()?.to_string(),
-            ))
+            let name = ScanName::of(f.get("name")?.str()?, prov);
+            Some((name, f.get("sha256")?.str()?))
         })
         .collect()
 }
 
-fn base(name: &str) -> &str {
-    name.rsplit(['/', '\\']).next().unwrap_or(name)
-}
-
-/// Fills each role without a SHA-256 from the input of the run whose name is the file name of the role (the full name first, then its last path
-/// part); each choice goes to `log`. No match or several different ones: the names the run has, in the refusal.
-fn fill_roles(roles: &mut [samples::Sample], plan: &Value, log: &mut String) -> Result<(), Fail> {
-    let inputs = plan_inputs(plan);
+/// Fills each role without a SHA-256 from the input of the run its name fits best (`ScanName::rank`: the name, its last path part, the name of a sample, the
+/// container); each choice goes to `log`. A name that fits several different files is refused. One that fits none is refused, with the names the run has, only
+/// when a scan input is then without a role: the roles of a whole series serve each of the runs `flow batch` made of it.
+fn fill_roles(
+    roles: &mut [samples::Sample],
+    plan: &Value,
+    prov: &Value,
+    log: &mut String,
+) -> Result<(), Fail> {
+    let inputs = plan_inputs(plan, prov, false);
+    let refuse = |key: &'static str, file: &str| {
+        let names: Vec<&str> = inputs.iter().map(|(n, _)| n.alias).collect();
+        let e = mzlab_core::error::Error::new(key)
+            .with("file", file)
+            .with("inputs", names.join(", "));
+        Err(refused(e))
+    };
+    let mut lost = None;
     for r in roles.iter_mut().filter(|r| r.sha256.is_empty()) {
-        let by = |same: &dyn Fn(&str) -> bool| -> Vec<&str> {
-            let mut v: Vec<&str> = inputs
-                .iter()
-                .filter(|(n, _)| same(n))
-                .map(|(_, h)| h.as_str())
-                .collect();
-            v.sort_unstable();
-            v.dedup();
-            v
+        let ranks = || inputs.iter().map(|(n, h)| (n.rank(&r.file), *h));
+        let best = ranks().map(|(k, _)| k).max().unwrap_or(0);
+        if best == 0 {
+            lost.get_or_insert_with(|| r.file.clone());
+            continue;
+        }
+        let mut hit: Vec<&str> = ranks().filter(|(k, _)| *k == best).map(|x| x.1).collect();
+        hit.sort_unstable();
+        hit.dedup();
+        let [sha] = hit[..] else {
+            return refuse("err.mzrun.roleSeveral", &r.file);
         };
-        let mut hit = by(&|n| n == r.file);
-        if hit.is_empty() {
-            hit = by(&|n| base(n) == base(&r.file));
-        }
-        match hit[..] {
-            [sha] => {
-                let note = Notice {
-                    key: "warn.mzrun.roleSha",
-                    params: vec![("file", r.file.clone()), ("sha256", sha.to_string())],
-                };
-                log.push_str(&crate::error_text::warning(&note));
-                log.push('\n');
-                r.sha256 = sha.to_string();
-            }
-            _ => {
-                let names: Vec<&str> = inputs.iter().map(|(n, _)| n.as_str()).collect();
-                let key = if hit.is_empty() {
-                    "err.mzrun.roleNone"
-                } else {
-                    "err.mzrun.roleSeveral"
-                };
-                let e = mzlab_core::error::Error::new(key)
-                    .with("file", r.file.as_str())
-                    .with("inputs", names.join(", "));
-                return Err(refused(e));
-            }
-        }
+        let note = Notice {
+            key: "warn.mzrun.roleSha",
+            params: vec![("file", r.file.clone()), ("sha256", sha.to_string())],
+        };
+        log.push_str(&crate::error_text::warning(&note));
+        log.push('\n');
+        r.sha256 = sha.to_string();
     }
-    Ok(())
+    let has_role = |(name, sha): &(ScanName, &str)| {
+        let mut same = roles.iter().filter(|r| r.sha256 == *sha);
+        same.any(|r| !name.is_sample() || name.rank(&r.file) > 0)
+    };
+    match lost {
+        Some(file) if !plan_inputs(plan, prov, true).iter().all(has_role) => {
+            refuse("err.mzrun.roleNone", &file)
+        }
+        _ => Ok(()),
+    }
 }
 
 /// `flow record`: reads `RUNDIR/plan.json` and `prov.json` and the roles; the text of the record to stdout or `--out`.
@@ -155,7 +157,7 @@ pub fn record(args: Vec<String>) -> Outcome {
         let prov = parse(&read(&format!("{dir}/prov.json"))?).map_err(e)?;
         let plan = parse(&read(&format!("{dir}/plan.json"))?).map_err(e)?;
         let mut roles = samples::from_json(&read(roles)?).map_err(e)?;
-        fill_roles(&mut roles, &plan, log)?;
+        fill_roles(&mut roles, &plan, &prov, log)?;
         let mut list = Vec::new();
         if let Some(p) = &got[2] {
             let text = String::from_utf8(read(p)?).map_err(|_| format!("{p}: not UTF-8"))?;

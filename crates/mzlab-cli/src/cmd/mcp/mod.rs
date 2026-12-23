@@ -12,7 +12,7 @@ mod share;
 mod tools;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod tests_args;
 #[cfg(test)]

@@ -38,6 +38,7 @@ I18N.add("en", {
   "err.mzrun.commit": "The run record needs the full commit of the program that ran the plan, and that program was built without one. Build mzlab-cli in a git checkout, or set MZLAB_COMMIT to the 40-character commit at build time, then run the plan again.",
   "err.mzrun.roleNone": "The roles file names {file}, and no input of the run has that name. The inputs of the run are: {inputs}.",
   "err.mzrun.roleSeveral": "The roles file names {file}, and several different inputs of the run have that name. The inputs of the run are: {inputs}.",
+  "err.mzrun.roleHash": "The roles file names {file}, but with the SHA-256 of another file: {role_sha256} in the roles file, {run_sha256} for the input {alias} of the run. Make the roles again from the files of the run.",
   "err.mzrun.roleMissing": "The scan input {alias} of the run has no role in the roles file. Roles file entries: {ids}.",
   "err.mzrun.decision": "The decisions file has an entry that cannot go into the run record: entry {item}, {detail}.",
   "err.mzrun.build": "The run record could not be built: {what} ({detail}).",

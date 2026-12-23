@@ -85,6 +85,18 @@ impl FileRunner {
         self
     }
 
+    /// Labels the `NAME@ID` inputs in the record of `run` with the name of their sample, the one `samples/1` and the tables know (`flow record` pairs them by it).
+    pub(crate) fn label_inputs(&self, run: &mut mzlab_core::flow::Run) {
+        for (key, e) in &mut run.entities {
+            let column = key
+                .strip_prefix("file:")
+                .and_then(|n| self.columns.get()?.get(n));
+            if let Some(c) = column {
+                e.label = Some(c.clone());
+            }
+        }
+    }
+
     fn column_of(&self, label: &str) -> String {
         self.columns
             .get()
