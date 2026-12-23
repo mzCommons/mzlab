@@ -1,4 +1,19 @@
 {
+  "DOCS-UNHIDE-2": {
+    "branch": "claude/docs-visible",
+    "created": 1798054588,
+    "expires": 1798058188,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/manual.md",
+      "docs/manual/framed.js",
+      "docs/manual/search.js",
+      "tests_e2e/e2e_docs_panel.py",
+      "tools/build_manual.py"
+    ],
+    "seen": 1798054588
+  },
   "KETCHER-OFFLINE-CHUNK": {
     "branch": "ag/ketcher-offline-quota",
     "created": 1798053382,
