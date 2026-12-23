@@ -36,20 +36,6 @@
     ],
     "seen": 1798061060
   },
-  "OVERLAY-NEAREST-RACE": {
-    "branch": "claude/overlay-nearest-7684",
-    "checkout": "d3427fa5bc2d4c09b499310871a0be10",
-    "created": 1798061582,
-    "expires": 1798090382,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/picchi.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_overlay_spectrum.py"
-    ],
-    "seen": 1798061582
-  },
   "WATERS-POLARITY-BINARY": {
     "branch": "claude/waters-polarity-binary-1798053998",
     "created": 1798061795,
