@@ -4,6 +4,11 @@ feature = "aperti"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 593920
-misura = 562933
-nota = "readers with indexed-mzML writer; aperti and sciex count a scan that does not decode (+1.9 KB); measured plus margin, rounded to 512 B; cap 593,920 B from 568,673 B of main (CI size line), the largest 4 KiB step within +5 %, for the param groups of a numpress mzML (+1,169 B); the spectrum-type decision of the writer per MS level (+6.0 KB over main) The zstd decoder (ruzstd) moved to the module `zstd` on 15 Dec 2026 (623,786 -> 569,349 B local, the call to it included), so the temporary cap of 626,688 B is back to 593,920 B. mzXML and mzData left for the module `mzxml` on 22 Dec 2026 (626,241 -> 562,933 B local, the optical spectra of a numpress or zstd mzML included)."
+tetto = 933888
+misura = 887018
+nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5 and mzPeak, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. Local build, binaryen as CI, with `mzlab-core` at `s`; measured plus 5 %, rounded up to 4 KiB."
+
+[exception]
+cap = 933888
+date = "2026-12-23"
+reason = "owner request 23 Dec 2026: fewer modules, it replaces lettori-aperti, lettori-mzxml, lettori-andi, lettori-hdf5 and lettori-mzpeak"

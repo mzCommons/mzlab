@@ -147,7 +147,7 @@ How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan examp
 
 - `db ref-list FILE.csv` (JSON `reflist/1`: items and line-numbered row errors; exit 1 = some rows wrong, 2 usage, 4 unreadable file; `--match X` adds `reflist-match/1`): `reference-lists.md`.
 
-- `peak auto` and `peak auto-lr`: areas in counts x s; `--area-unit s|min` (`min` = counts x min). `peak auto` under `--baseline zero` (default) leaves out `b0`/`b1` and says so in `choices`; with `line` they are the line at `t0`/`t1`; `base_*` numbers without `--baseline line` are exit 2.
+- `peak auto` and `peak auto-lr`: areas in counts x s; `--area-unit s|min` (`min` = counts x min). `peak auto` under `--baseline zero` leaves out `b0`/`b1` and says so in `choices`; with `line` they are the line at `t0`/`t1`; `base_*` numbers without `--baseline line` are exit 2.
 
 ## Flow and llm commands
 - `flow report PATH [--inclusion ID]` (`run-report/2` of a folder; a file: `flow-reports.md`; exit 4 no folder or `prov.json`, 6 `--out` unwritable), `flow tables RUNDIR` (`tables/1`; exit 1 a file that is no table, 4 no folder), `flow command PLAN.json --json` (`flowcommand/1`, the script in `script`; exit 0, 2, 4) follow the contract; `flow report` ends with one `\n`.

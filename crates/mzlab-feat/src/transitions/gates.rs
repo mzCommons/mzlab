@@ -1,4 +1,4 @@
-//! The optional shape gates of `chrom.transitions@2` (`min_half`, `max_fwhm`, `max_asym`, all 0 = off): the one implementation of
+//! The optional shape gates of `chrom.transitions@3` (`min_half`, `max_fwhm`, `max_asym`, all 0 = off): the one implementation of
 //! `mzlab_core::shape_gates`, judged on the edges the integrator found. A peak (`ok`/`edge`) that misses one is flagged `bad_shape`, state
 //! `forced`, its numbers kept; while every gate is off nothing is measured and the bytes stay as they were.
 
