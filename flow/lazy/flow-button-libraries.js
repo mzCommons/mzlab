@@ -32,8 +32,19 @@
     return [...found.values()];
   }
 
+  /** One library of the list. @param {any} l @param {(on: boolean) => void} choose */
+  function line(l, choose) {
+    const label = node("label"), input = document.createElement("input"), text = node("span", l.name.replace(/\.mzlib$/i, ""));
+    label.className = "flow-check";
+    input.type = "checkbox";
+    input.oninput = () => choose(input.checked);
+    text.append(node("small", [l.version, U.megabytes(l.bytes)].filter(Boolean).join(" · ")));
+    label.append(input, text);
+    return label;
+  }
+
   /** The box of the installed libraries. @param {() => void} changed called when the choice or the libraries change */
-  U.libraries = changed => {
+  function libraries(changed) {
     const box = node("fieldset"), list = node("div"), said = node("p");
     const off = /** @type {Set<string>} */ (new Set());
     /** @type {{ modes: string, rows: Promise<any[]> } | null} */ let known = null;
@@ -55,15 +66,7 @@
       const drawn = rows.map(l => l.id + l.sha256).join("\n");
       if (list.dataset.drawn !== drawn) {
         list.dataset.drawn = drawn;
-        list.replaceChildren(...rows.map(l => {
-          const label = node("label"), input = document.createElement("input"), text = node("span", l.name.replace(/\.mzlib$/i, ""));
-          label.className = "flow-check";
-          input.type = "checkbox";
-          input.oninput = () => { if (input.checked) off.delete(l.id); else off.add(l.id); };
-          text.append(node("small", [l.version, U.megabytes(l.bytes)].filter(Boolean).join(" · ")));
-          label.append(input, text);
-          return label;
-        }));
+        list.replaceChildren(...rows.map(l => line(l, on => { if (on) off.delete(l.id); else off.add(l.id); })));
       }
       list.querySelectorAll("input").forEach((input, i) => { input.checked = !off.has(rows[i].id); });
       const over = rows.filter(l => !off.has(l.id)).slice(room);
@@ -101,5 +104,6 @@
       restore(/** @type {string[]} */ ids) { off.clear(); for (const id of ids) off.add(id); },
       reset() { off.clear(); },
     };
-  };
+  }
+  U.libraries = libraries;
 })();
