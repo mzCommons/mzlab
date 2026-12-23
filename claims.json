@@ -48,6 +48,7 @@
   },
   "THERMO-MZML-REST": {
     "branch": "claude/mzml-extra-arrays-4774",
+    "checkout": "7dd6a3c1815e4cbe871ae19d69ee163b",
     "created": 1798007802,
     "expires": 1798036602,
     "lease": 28800,
