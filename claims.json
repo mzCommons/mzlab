@@ -16,6 +16,7 @@
   },
   "MZPEAK-MOBILITY": {
     "branch": "claude/mzpeak-mobility-1798007683",
+    "checkout": "80da0d6efe084bc19f5b56465deff969",
     "created": 1798025863,
     "expires": 1798033063,
     "lease": 7200,
