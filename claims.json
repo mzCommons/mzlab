@@ -27,6 +27,36 @@
     ],
     "seen": 1798043700
   },
+  "QAQC-ONE-PEAK": {
+    "branch": "claude/qaqc-one-peak",
+    "created": 1798043808,
+    "expires": 1798051008,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/peak_qc_cmd.rs",
+      "crates/mzlab-cli/src/peak_qc_cmd_tests.rs",
+      "crates/mzlab-core/src/qaqc.rs",
+      "crates/mzlab-core/tests/qaqc_parity.rs",
+      "crates/mzlab-desktop/tests/e2e_shim.py",
+      "docs/agenti/data-tools.md",
+      "docs/manual/data/qaqc.md",
+      "docs/schemi/qaqc-1.json",
+      "mzlab/api.py",
+      "mzlab/app.py",
+      "mzlab/qaqc.py",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/qaqc-corpo.js",
+      "mzlab/web/rapporto-corpo.js",
+      "tests/golden/e2e/e2e_lr.json.gz",
+      "tests/test_qaqc.py",
+      "tests_e2e/e2e_lr.py",
+      "tests_e2e/e2e_qaqc.py",
+      "tests_e2e/golden_ref.py",
+      "tools/qaqc_reference.py"
+    ],
+    "seen": 1798043808
+  },
   "SPEC-BG-LOST-IONS": {
     "branch": "claude/spec-bg-lost-ions",
     "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
