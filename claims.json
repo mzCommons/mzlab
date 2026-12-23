@@ -1,1 +1,16 @@
-{}
+{
+  "RAWMS2-ASTRAL-TOL": {
+    "branch": "claude/rawms2-astral-tol",
+    "created": 1798007926,
+    "expires": 1798022326,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_checks.rs",
+      "crates/mzlab-core/src/rawms2_tests.rs",
+      "crates/mzlab-core/src/rawms2_where.rs"
+    ],
+    "seen": 1798007926
+  }
+}
