@@ -1,6 +1,7 @@
 {
   "RAWMS2-ASTRAL-TOL": {
     "branch": "claude/rawms2-astral-tol",
+    "checkout": "2dc7e04a6a084c22ae446e06e0e1d614",
     "created": 1798007926,
     "expires": 1798022326,
     "lease": 14400,
