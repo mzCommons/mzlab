@@ -137,6 +137,19 @@ pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64)
     out
 }
 
+/// The change to the neutral formula `f` that an arc of the network gives a row at `mz`; `shift` = the m/z of the ion minus the neutral mass.
+pub fn of_network(f: &Formula, parent: &Formula, mz: f64, shift: f64) -> Candidate {
+    let ion = mzlab_core::elements::mass(f) + shift;
+    Candidate {
+        delta: label(&diff(f, parent)),
+        neutral_formula: mzlab_core::elements::fmt(f),
+        ion_formula: protonated(f),
+        ppm: (mz - ion) / ion * 1e6,
+        source: "network",
+        provenance: String::new(),
+    }
+}
+
 /// The verdict on the sulfur count and the numbers behind it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IsoCheck {

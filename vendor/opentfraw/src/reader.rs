@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
 
 use crate::error::{Error, Result};
-use crate::error_log::ErrorEntry;
+use crate::error_log::{read_log, ErrorEntry};
 use crate::generic_data::{GenericDataHeader, GenericRecord, GenericRecordStream, GenericValue};
 use crate::header::FileHeader;
 use crate::raw_file_info::RawFileInfo;
@@ -17,11 +17,13 @@ use crate::scan_index::ScanIndexEntry;
 use crate::seq_row::SeqRow;
 
 mod coherence;
+mod device_log;
 mod guess;
 mod head;
 mod pda;
 mod run_check;
 mod tune;
+pub use device_log::{DeviceLog, DeviceLogs};
 pub use head::ScanHead;
 pub use pda::PdaField;
 
@@ -583,31 +585,12 @@ impl RawFileReader {
             )
         } else {
             let n_errors = run_header.sample_info.error_log_length;
-            let mut error_log = Vec::new();
-            let _ = r.seek_to(run_header.error_log_addr);
-            if n_errors > 0 {
-                let read = (|| -> Result<Vec<ErrorEntry>> {
-                    // from 64 on a u32 precedes the entries; before it, the files of 62 write there the count of the entries, the older ones nothing
-                    let at = r.position();
-                    let preamble = r.read_u32()?;
-                    if version < 64 && preamble != n_errors {
-                        r.seek_to(at)?;
-                    }
-                    r.check_count(n_errors as u64, 8)?;
-                    let mut log = Vec::with_capacity(n_errors as usize);
-                    for _ in 0..n_errors {
-                        log.push(ErrorEntry::read(&mut r)?);
-                    }
-                    Ok(log)
-                })();
-                match read {
-                    Ok(log) => error_log = log,
-                    Err(e) => {
-                        skipped(&mut warnings, "ErrorLog", run_header.error_log_addr, &e);
-                        let _ = r.seek_to(run_header.error_log_addr);
-                    }
-                }
-            }
+            let error_log = read_log(&mut r, version, run_header.error_log_addr, n_errors)
+                .unwrap_or_else(|e| {
+                    skipped(&mut warnings, "ErrorLog", run_header.error_log_addr, &e);
+                    let _ = r.seek_to(run_header.error_log_addr);
+                    Vec::new()
+                });
             let after_error_log = r.position();
             let mut schemas_addr = 0;
             let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
