@@ -29,7 +29,7 @@ pub fn pattern(s: &Value, uid: &str) -> Option<Vec<(f64, f64)>> {
         let Value::Arr(p) = p else { return None };
         out.push((p.first()?.f64()?, p.get(1)?.f64()?));
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    crate::sortc::slice_by(&mut out, |a, b| a.0.total_cmp(&b.0));
     (out.len() >= 2 && out[0].1 > 0.).then_some(out)
 }
 
