@@ -320,6 +320,7 @@
   },
   "WASM-JOIN-OPEN": {
     "branch": "claude/wasm-join-open-1798028407",
+    "checkout": "d66d882514714a41b3e2ffa369ac5e6b",
     "created": 1798046045,
     "expires": 1798074845,
     "lease": 28800,
