@@ -87,6 +87,8 @@ SMOKE = ["e2e3", "e2e_opfs_promote", "e2e8", "e2e18", "e2e19", "e2e20", "e2e_spe
          "e2e_hr_isotopi", "e2e_picchi", "e2e_a11y_dati", "e2e_safari_ipad", "e2e_safari_mac", "e2e_safari_canvas", "e2e_isolamento", "e2e_groups_drag", "e2e_disegno_taglia_incolla"]
 # The TP table component, the guided tour, the header walk, the two-part catalog, the integration drags, the start-up budget, the start-up packs and the stable first paint join the smoke round on Chromium Linux only (the PR job): not yet measured on Firefox, WebKit and Windows.
 SMOKE_CHROMIUM_LINUX = ["e2e_tabui_tptab", "e2e_tour", "e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione", "e2e_giro_intestazione_tempo", "e2e_lingua_parti", "e2e_integrazioni", "e2e_budget_avvio", "e2e_groups_for", "e2e_startup_packs", "e2e_primo_disegno"]
+# Only on Firefox and WebKit (the night): on Chromium the full round has them.
+SMOKE_OTHER_BROWSERS = ["e2e_report_privacy"]
 # Console messages that are known and harmless (not counted as browser errors).
 BENIGN = [r"allow-scripts and allow-same-origin", r"/api/(ping|bye|live)", r"ERR_ABORTED", r"'reqfail', '[^']*/static/vendor/ketcher/[^']*', 'NS_BINDING_ABORTED'", r"JavaScript Error: \"Failed to load \S*\. A ServiceWorker intercepted the request and encountered an unexpected error\.\" \{file: \"[^\"]*/sw\.js\"", r"api/formula\?f=C2H6Qq", r"status of 400",
           r"Layout was forced before the page was fully loaded", r"cross-world service worker resource mismatch",
@@ -471,7 +473,7 @@ def main() -> None:
     if not a.smoke and not a.last_failed and not a.only and (not parte or parte[0] == 1):      # --only = e2e only: `--only e2e_rust` after part 5 ran a second pytest past 1800 s
         checks_first(results, a.quick, bool(parte))
     if not a.no_e2e:
-        only = {s.strip().removesuffix(".py") for s in a.only.split(",") if s.strip()} or (set(SMOKE) | (set(SMOKE_CHROMIUM_LINUX) if browser_name() == "chromium" and sys.platform.startswith("linux") else set()) if a.quick or a.smoke else set())
+        only = {s.strip().removesuffix(".py") for s in a.only.split(",") if s.strip()} or (set(SMOKE) | (set(SMOKE_OTHER_BROWSERS) if browser_name() != "chromium" else set(SMOKE_CHROMIUM_LINUX) if sys.platform.startswith("linux") else set()) if a.quick or a.smoke else set())
         if a.last_failed and not only:
             only = last_failed()
             if not only:

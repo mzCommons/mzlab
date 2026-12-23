@@ -42,24 +42,13 @@
       const r = await runner.run(S, { onEvent: (/** @type {any} */ e) => { ctx.runs.states[e.passo] = e.stato; } });
       if (where === "desktop") for (const s of r.steps) ctx.runs.states[s.id] = s.error ? "error" : s.cached ? "reused" : "done";
       else for (const id of r.steps) ctx.runs.states[id] = ctx.runs.states[id] || "done";
+      // the files of the run join the Results of their steps, as after a click on Run: the tools that read a result find them there
+      if (where === "desktop" && F.desktopKeep) F.desktopKeep(S, r); else if (F.webKeep) await F.webKeep(S);
       return good({ executor: where, steps: ctx.runs.states });
     } catch (e) {
       const x = /** @type {any} */ (e);
       return bad(x && x.key || "err.flow.run", x && x.params);
     } finally { delete S.llmRef; ctx.runs.running = false; }
-  };
-
-  /** shows something to the user: selects a node or runs a UI action @param {any} ctx @param {any} a */
-  const showTool = (ctx, a) => {
-    if (a.show === "select_node") {
-      const inst = F.instanceOf(S.plan, a.args.instance);
-      if (!inst) return bad("err.llm.tool.args", { field: "instance" });
-      ctx.select(inst.id);
-      return good({ shown: "select_node", instance: inst.id });
-    }
-    const AZ = /** @type {any} */ (globalThis).AZIONI, id = { show_xic: "spec.xic", show_spectrum_at_rt: "chrom.specAtRt", show_row: "table.showRow" }[/** @type {"show_xic"} */ (a.show)];
-    if (!AZ || !id || typeof AZ.esegui !== "function") return bad("err.llm.tool.unavailable", { tool: a.show });
-    try { AZ.esegui(id, a.args); return good({ shown: a.show }); } catch (_) { return bad("err.llm.tool.unavailable", { tool: a.show }); }
   };
 
   /** a chart of the model: Rust checks the specification against the views and fills the rows; a rejection goes back to the model with the views that exist @param {any} ctx @param {{spec: any}} a */
@@ -87,7 +76,8 @@
     });
   };
 
-  /** the tools bound to one Flow page; `ctx`: {S, select(instance), propose(plan, note), edited(label), chart(spec), chartViews(), showChart(chart), facts()}, `ctx.runs` the states of the steps of the last run @param {any} ctx */
+  /** the tools bound to one Flow page; `ctx`: {S, select(instance), propose(plan, note), edited(label), chart(spec), chartViews(), showChart(chart), facts(),
+   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
   const llmTools = ctx => {
     const S = ctx.S;
     const problems = (/** @type {any} */ plan) => F.validate(plan, S.reg).map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance || "", port: p.port || "", params: p.params || {} }));
@@ -134,13 +124,6 @@
         return good({ removed: inst.id, problems: problems(S.plan) });
       },
       flow_status: () => good({ running: !!ctx.runs.running, steps: ctx.runs.states }),
-      flow_read_result: async a => {
-        const inst = F.instanceOf(S.plan, a.instance);
-        if (!inst) return bad("err.llm.tool.args", { field: "instance" });
-        const st = ctx.runs.states[inst.id];
-        if (!st) return bad("err.llm.result.none", { instance: inst.id });
-        return good({ instance: inst.id, port: a.port, context: JSON.parse(await ctx.context()) });
-      },
     };
 
     T.flow_propose_plan = async a => {
@@ -152,9 +135,10 @@
     };
 
     T.flow_run = a => runTool(ctx, a, problems);
-    T.ui_show = a => showTool(ctx, a);
-    T.chart_make = a => chartTool(ctx, a); T.code_export = () => bad("err.llm.tool.unavailable", { tool: "code_export" });
-    Object.assign(T, factTools(ctx));
+    T.ui_show = a => F.llmShow(ctx, a);
+    T.chart_make = a => chartTool(ctx, a);
+    T.ask_user = async a => good(await ctx.askUser(a.questions || []));
+    Object.assign(T, factTools(ctx), ctx.results.tools);
 
     return {
       /** one call of the model: {ok, content}; a tool that throws is a failed call, never a broken page @param {string} name @param {any} args */
@@ -163,6 +147,8 @@
         if (!f) return bad("err.llm.tool.unknown", { tool: name });
         try { return await f(args || {}); } catch (e) { const x = /** @type {any} */ (e); return bad(x && x.key || "err.llm.tool.failed", x && x.params); }
       },
+      /** the tools this page answers, compared with the catalog by tests/test_llm_tool_handlers.py */
+      names: Object.keys(T),
       base,
     };
   };
