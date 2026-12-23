@@ -4,7 +4,7 @@ chiavi = { molkit = 13 }
 wasm_opt = "@motore"
 parte = "b"
 tetto = 827392
-misura = 786493
+misura = 786902
 nota = "every function on a structure (mzlab_feat::chem): checks, labels, cuts, substructures, drawings, positions and the parent card; lazy, loaded by draw-kit.js, the Flow, mzFinder and reactivity-worker.js; WASM-JOIN-MOLECULE (23 Dec 2026): molkit, grafo and parentcard joined, 1,298,202 -> 786,489 B (local build), cap 602,112 -> 827,392 (x 1.05, 4 KiB; the three caps summed to 1,568,768)"
 
 # the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else

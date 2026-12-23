@@ -85,7 +85,7 @@ One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysi
 
 ## Molecules and MSn (WASM-JOIN-MOLECULE)
 Six modules on `mzlab_feat::chem` are now two: `molkit` (with `grafo` and `parentcard`) and `msngrafo` (with `msnregole` and `msnfigura`).
-- Sizes, raw / gzip -9 B: `molkit` 1,298,202 / 620,403 -> 786,489 / 363,807; `msngrafo` 1,170,039 / 532,433 -> 920,073 / 408,264. With main of 23 Dec afternoon the joined `msngrafo` is 938,926 / 411,342.
+- Sizes, raw / gzip -9 B: `molkit` 1,298,202 / 620,403 -> 786,489 / 363,807; `msngrafo` 1,170,039 / 532,433 -> 920,073 / 408,264. With main of 23 Dec evening they are 786,902 / 363,979 and 940,414 / 412,247.
 - Trial unions that decided the groups:
 
   | Union | Raw | gzip -9 |

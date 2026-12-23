@@ -85,4 +85,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - Modules joined: `methodview`, `ionfacts`, `agilentm`, `functions` and `estimate` into `filemethod` (WASM-JOIN-METHOD, 23 Dec 2026), at the owner's request (fewer modules). Local builds: 634,140 B in six -> 302,345 B in one. Cap `filemethod` 122,880 -> 319,488 B (x 1.05, 4 KiB); the six caps summed to 737,280. Times and levels: `wasm-join.md`.
 - Modules joined (WASM-JOIN-MOLECULE, 23 Dec 2026), at the owner's request (fewer modules); local builds, x 1.05 to 4 KiB, `[exception]` in each toml (`wasm-join.md`):
   - `grafo` and `parentcard` into `molkit`: 1,298,202 -> 786,489 B, caps 1,568,768 -> 827,392.
-  - `msnregole` and `msnfigura` into `msngrafo`: 1,170,039 -> 920,073 B, caps 1,499,136 -> 966,656.
+  - `msnregole` and `msnfigura` into `msngrafo`: 1,170,039 -> 920,073 B (940,414 with main of the evening), caps 1,499,136 -> 991,232.
