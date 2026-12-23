@@ -206,19 +206,6 @@
     ],
     "seen": 1797980817
   },
-  "KBD-NAMES-REST": {
-    "branch": "claude/xic-legend-name-1797976297",
-    "checkout": "bcd1e8ff1c9b4b4189dcfa319fd96901",
-    "created": 1797978112,
-    "expires": 1797988912,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/grafici.js",
-      "tests_e2e/e2e_keyboard_only.py"
-    ],
-    "seen": 1797978112
-  },
   "READERS-WASM-ROOM": {
     "branch": "claude/readers-size-room",
     "checkout": "8671bdce388d4a0e947b3f7997fdce7b",
