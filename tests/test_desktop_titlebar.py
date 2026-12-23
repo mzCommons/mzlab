@@ -148,3 +148,12 @@ def test_the_size_check_sees_the_window_procedures():
     import indice
     names = [m.group(3) for line in (ROOT / "crates/mzlab-desktop/src/caption_win.rs").read_text(encoding="utf-8").splitlines() if (m := indice.RS_DEF.match(line))]
     assert {"button_proc", "parent_proc", "on_resize_edge"} <= set(names), names
+
+
+def test_windows_manifest_allows_the_window_on_the_maximise_button():
+    """Without the Windows 10 entry Windows refuses the layered child window of caption_win.rs; the common controls stay as in the manifest of tauri-build."""
+    desk = ROOT / "crates/mzlab-desktop"
+    manifest = (desk / "windows/app.manifest").read_text(encoding="utf-8")
+    assert "windows/app.manifest" in (desk / "build.rs").read_text(encoding="utf-8")
+    assert 'supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"' in manifest
+    assert "Microsoft.Windows.Common-Controls" in manifest

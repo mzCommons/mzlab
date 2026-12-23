@@ -39,6 +39,10 @@ pub fn caption_menu(app: AppHandle, pointer: bool) {
     let _ = (app, pointer);
 }
 
+/// Why the title bar helper is off, for the start check.
+#[cfg(windows)]
+static OFF: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 #[cfg(windows)]
 pub fn start(app: &AppHandle, win: &tauri::WebviewWindow) -> tauri::Result<()> {
     use crate::caption_win::Say;
@@ -58,6 +62,7 @@ pub fn start(app: &AppHandle, win: &tauri::WebviewWindow) -> tauri::Result<()> {
     // without it the window still works: only the Snap Layouts, the system menu and the inactive look are lost
     if let Err(e) = crate::caption_win::install(win.hwnd()?, Box::new(tell)) {
         mzlab_cli::stderr::put(format_args!("mzlab: the title bar helper is off: {e}\n"));
+        let _ = OFF.set(e.to_string());
     }
     Ok(())
 }
@@ -80,6 +85,6 @@ pub async fn check(app: AppHandle, act: String) -> serde_json::Value {
         Some((s, hit)) => {
             serde_json::json!({ "at": [s.x, s.y, s.w, s.h], "max": hit, "menu": menu })
         }
-        None => serde_json::json!({ "at": null, "menu": menu }),
+        None => serde_json::json!({ "at": null, "menu": menu, "off": OFF.get() }),
     }
 }
