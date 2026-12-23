@@ -69,6 +69,14 @@ fn not_gzip_and_over_the_cap_are_errors() {
     assert_eq!(e.key, "err.file.gzHuge");
 }
 
+#[test]
+fn the_most_a_gzip_may_give_is_the_limit_of_the_page() {
+    // the numbers of `gzCap` in tests/carica_worker_node.mjs
+    assert_eq!(most(1000), 1 << 32);
+    assert_eq!(most(1_400_000_000), 280_000_000_000);
+    assert_eq!(most(u64::MAX), u64::MAX);
+}
+
 fn app(file: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut out = Vec::new();
     Members::new(file).read_to_end(&mut out).map(|_| out)
