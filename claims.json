@@ -1,4 +1,22 @@
 {
+  "7518": {
+    "branch": "claude/app-site-modules-7518",
+    "created": 1798033494,
+    "expires": 1798047894,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/prepare.py",
+      "docs/agenti/app-wasm-moduli.md",
+      "tests/test_app_wasm_modules.py",
+      "tools/build_app_wasm.sh",
+      "tools/moduli.py",
+      "tools/moduli/flowplan.toml",
+      "tools/moduli/flowtp.toml"
+    ],
+    "seen": 1798033494
+  },
   "MASS-AREA-FROM-BASE": {
     "branch": "claude/mass-peak-base",
     "created": 1798032714,
