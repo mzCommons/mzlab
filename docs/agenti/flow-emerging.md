@@ -18,6 +18,7 @@
 - `track_id` is `t:` and the smallest `row_uid` of the track, so the order of rows and files does not change it.
 - When two rows that fit each other overlap in a campaign the track stays together with `match` `ambiguous` and every other row as an alternative. The report then calls the track unassessable.
 - Evidence is only what was checked: `adduct` when all rows carry the same adduct label, `spectrum` when a spectrum was supplied. Spectra supplied for several rows of a track are compared (entropy similarity, `spectrum_similarity` default 0.7, `spectrum_mz_da` default 0.02): `spectrum` counts only when they agree, and the track says `spectrum_check` and `spectrum_similarity`. Isotope evidence between rows is not computed (attrib/1 carries no isotope pattern), so a track without an adduct label or a spectrum is `insufficient_evidence` in the report.
+- Isotope patterns (#7481): `settings.isotopes[row_uid].peaks` is a list of `[m/z, intensity]` members of the row. Patterns of the rows of a track agree when they have the same number of members, the same spacing (`isotope_mz_da`, 0.01) and the same intensity of each member as a fraction of the first (`isotope_ratio`, 0.25 relative). The track says `isotope_check` (`agree`, `differ`, `single`, `none`); `isotope` evidence is added unless it is `differ`. A row with no pattern gives nothing; nothing is made up.
 - `background` comes from the blank ratio of the row; `drift` only from `settings.drift`. Without it the report names `missing_controls`.
 
 ## The page
