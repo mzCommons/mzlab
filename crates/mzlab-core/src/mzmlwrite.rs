@@ -110,8 +110,7 @@ impl<W: Write> MzmlWriter<W> {
         }
         s += "<binaryDataArrayList count=\"2\">\n";
         self.enc.array(&mut s, "time", "time", Data::F64(&c.time))?;
-        // a pressure in pascal is a `pressure array` with its unit (the term PSI-MS gives the unit to); every other trace keeps the counts and its unit in `unit`
-        let (kind, unit) = if c.kind == ChromKind::Pressure && c.unit == "pascal" { ("pressure", "pascal") } else { ("intensity", "counts") };
+        let (kind, unit) = content::values(c.kind, &c.unit);
         self.enc.array(&mut s, kind, unit, Data::F64(&c.intensity))?;
         s += "</binaryDataArrayList></chromatogram>\n";
         self.chroms += 1;
@@ -467,3 +466,5 @@ mod tests_xmlchar;
 mod tests_head_terms;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests_pool;
+#[cfg(test)]
+mod tests_units;

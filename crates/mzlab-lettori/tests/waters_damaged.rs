@@ -255,6 +255,21 @@ fn whole_analog_traces_say_nothing() {
     assert!(!method.contains("analog trace"), "{method}");
 }
 
+/// A pressure in psi is in pascal, as from the other makers: the mzML has a term for that unit only.
+#[test]
+fn a_pressure_is_in_pascal() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A"]);
+    let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+    let c = l.chromatogram(0, "Pressure A").unwrap();
+    assert_eq!(c.unit, "pascal");
+    assert!(
+        (c.intensity[0] - 689_475.729).abs() < 0.01,
+        "{}",
+        c.intensity[0]
+    );
+}
+
 #[test]
 fn a_missing_analog_trace_is_named() {
     let mut f = flags_folder(0x4C);

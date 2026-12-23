@@ -286,7 +286,7 @@ pub mod methreader;
 pub mod rawreader;
 #[cfg(feature = "thermo")]
 mod rawreader_reactions;
-mod pressure_unit;
+pub mod pressure_unit;
 pub mod rng;
 pub mod sequence;
 pub mod viewlayout;
