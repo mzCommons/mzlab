@@ -117,6 +117,18 @@
     ],
     "seen": 1798055967
   },
+  "LETTORI-FRAME-FEATURES": {
+    "branch": "claude/lettori-frame-features-7551",
+    "created": 1798056408,
+    "expires": 1798085208,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori-wasm/src/reading/session.rs"
+    ],
+    "seen": 1798056408
+  },
   "PAGES-CHOICES-24": {
     "branch": "claude/pages-review-choices",
     "created": 1798056173,
