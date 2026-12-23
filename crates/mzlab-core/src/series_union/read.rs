@@ -53,7 +53,7 @@ fn split(line: &str, d: char) -> Vec<String> {
 
 /// CSV targets can supply a sign per row. Preserve known table signs only if a row actually does so.
 pub fn signed_targets(text: &str) -> bool {
-    let mut lines = text.lines();
+    let mut lines = crate::csv_safe::records(text).map(|(_, l)| l);
     let Some(header) = lines.next() else {
         return false;
     };
@@ -145,10 +145,7 @@ fn empty_series(name: &str, files: &[(String, usize)]) -> Vec<Series> {
 
 pub fn read(name: &str, text: &str, p: &Params) -> Result<Vec<Series>> {
     let text = text.trim_start_matches('\u{feff}');
-    let mut lines = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim_end_matches('\r')))
+    let mut lines = crate::csv_safe::records(text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(bad(name, 1, "empty"));
