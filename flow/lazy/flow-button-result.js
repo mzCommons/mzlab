@@ -381,7 +381,7 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
@@ -392,6 +392,7 @@
       }
       const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
       cell.append(place);
+      U.rows.fits(cell, formulas.get(String(r.id)));
       measured(cell, r, doc.files, order, cells);
       await G.TPLAZY.load("flow-button-traces.js");
       await U.traces(place, F, { files, samples, unit, table: bytes, row, libraries, search: searched }, r, names);

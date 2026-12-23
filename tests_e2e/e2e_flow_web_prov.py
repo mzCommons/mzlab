@@ -279,6 +279,12 @@ try:
             presets("profile-rows", sets=sets); lines = {g: (run / g / "g1" / "run" / "csv.csv").read_text().count("\n") for g in ("profile", "profile-rows")}
             assert lines["profile-rows"] < lines["profile"], lines
         step("the rows a blank shows are left out: the page writes the same view and the same CSV as flow batch", rows)
+        def formulas():
+            # the tick of Identify; the second line names an ion of the other polarity, which both records warn about
+            for name, sets in (("hr-formulas", ["frm.tol_ppm=5"]), ("hr-ion", ["frm.tol_ppm=5", "frm.ion=[M-H]-"])):
+                o = cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / name, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", *[x for s in sets for x in ("--set", s)]); assert o.returncode == 0, o.stderr[-900:]
+                presets(name, sets=sets); step_of = json.loads((tmp / ("page_" + name) / "run" / "prov.json").read_text())["activity"]["frm"]; assert ("warnings" in step_of) == (name == "hr-ion"), step_of
+        step("the formulas of the signals: the page writes the same formulas and the same record as flow batch", formulas)
         step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
         def molecule(g, tp):
             q = opened(GROUPS["hr"][0]); tp = tp or q.evaluate(FORMULA, (run / "hr" / "g1" / "run" / "csv.csv").read_text())

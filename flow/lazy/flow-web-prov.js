@@ -6,11 +6,12 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "export.table_csv",
+  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "export.table_csv",
     "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics"];
   const OUT = "mzlab/flow/";
   // the states of a job in a run that has ended: what did not run after a failure (blocked, skipped) has no report; a stopped run has no record
   const ENDED = ["done", "reused", "error", "refused", "blocked", "skipped"];
+  const WARN_ION = "warn.flow.formula.ion";      // the name `flow run` gives it (flow_formula_ms1.rs)
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
 
   /** a POST to the scheduler routes; the answer is the text of the record @param {string} op @param {any} body */
@@ -120,6 +121,15 @@
     return { outputs: [await fileOut(inst, path, "mzfeat")], ...meta };
   };
 
+  /** what `flow run` records of the ion of formula.ms1: the ones the files gave when the plan names none, and a warning for an ion of the other polarity @param {any} inst @param {string} text formulas/1 */
+  const ionsOf = (inst, text) => {
+    const all = JSON.parse(text).features || [], ions = [...new Set(all.map((/** @type {any} */ f) => f.ion).filter(Boolean))].sort();
+    return {
+      estimates: (inst.params || {}).ion == null && ions.length ? [{ name: "ion", value: ions.join(", "), proof: "scan polarity of the files" }] : [],
+      warnings: all.some((/** @type {any} */ f) => f.warning === WARN_ION) ? [WARN_ION] : [],
+    };
+  };
+
   /** the outputs, estimates, memory and warnings of a job that ended well, as `record_prov` reads them; null when this browser does not hold them @param {any} c @param {any} j */
   const resultOf = async (c, j) => {
     const { x, p, sources } = c, { noteOf, metaOf, portsOf, fileOut, textOuts } = c.of, D = F.liveJobs.DIR;
@@ -159,6 +169,7 @@
     if (!["features.align", "features.gapfill"].includes(id)) {
       const outputs = await textOuts(inst, j);
       if (!outputs) return null;
+      if (id === "formula.ms1") return { outputs, ...ionsOf(inst, x.files.get(inst.id).text) };
       const est = id === "features.estimate" ? (await metaOf(inst, own(it))).estimates : id === "tp.generate" ? await F.webTp.estimates(p, inst, F.webTp.indexPaths(x)) : [];
       return { outputs, estimates: est, warnings: (x.files.get(inst.id) || {}).warnings || [] };
     }

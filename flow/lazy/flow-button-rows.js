@@ -1,25 +1,31 @@
 // @ts-check
-// The two switches of the Align step: leave out what the blank also shows, keep what repeats in the QC files. Each one is a `--set` line of the row filter
-// (`flt`, flow/auto_rows.rs): the engine applies the rule or says why a group cannot use it. After the run its view (flt.json) names the rows it kept.
+// The switches of a step of the plan that is there only when the user asks. Align: leave out what the blank also shows, keep what repeats in the QC files. Identify: list the formulas
+// that fit each signal. Each one is a `--set` line of the step (`flt`, `frm`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
+// filter kept (flt.json) and the formulas of a row (frm.json).
 (() => {
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node } = U;
-  /** the file role a rule needs, how many files, and the value it starts with */
-  const RULES = [
-    { key: "flt.blank_ratio", role: "blank", need: 1, start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none" },
-    { key: "flt.qc_cv_max", role: "qc", need: 3, start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none" },
+  /** The most files with this role that one group has. @param {any} doc @param {string} role */
+  const most = (doc, role) => Math.max(0, ...doc.groups.map((/** @type {any} */ g) => g.files.filter((/** @type {any} */ f) => f.role === role).length));
+  /** the line a switch writes, the value it starts with and the files it needs; `step`: off takes every setting of the step away */
+  const ALIGN = [
+    { key: "flt.blank_ratio", start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none", able: (/** @type {any} */ doc) => most(doc, "blank") > 0 },
+    { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
+  ];
+  const IDENTIFY = [
+    { key: "frm.tol_ppm", step: "frm.", start: 5, text: "flow.formulas.list", unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some((/** @type {any} */ g) => g.preset === "hrms" || g.preset === "dia") },
   ];
   /** The note of the engine on a rule it left out of a group. @param {string} note */
   const skipped = note => /^the (blank|QC) rule is left out/.test(note);
 
-  /** @param {Map<string, string>} sets @param {() => void} changed */
-  function switches(sets, changed) {
+  /** @param {string} title @param {any[]} rules @param {Map<string, string>} sets @param {() => void} changed */
+  function switches(title, rules, sets, changed) {
     const box = node("fieldset"), said = node("div");
     box.className = "flow-rows";
     said.setAttribute("role", "status");
-    box.append(node("legend", I18N.t("flow.rows.title")));
-    const rows = RULES.map(rule => {
+    box.append(node("legend", I18N.t(title)));
+    const rows = rules.map(rule => {
       const line = node("div"), label = node("label"), tick = document.createElement("input"), value = document.createElement("input"), unit = node("span", I18N.t(rule.unit));
       tick.type = "checkbox";
       value.type = "number";
@@ -35,7 +41,7 @@
       box.append(line);
       const edit = () => {
         value.disabled = !tick.checked;
-        if (!tick.checked) sets.delete(rule.key);
+        if (!tick.checked) for (const k of [...sets.keys()]) { if (rule.step ? k.startsWith(rule.step) : k === rule.key) sets.delete(k); }
         else if (value.valueAsNumber > 0) sets.set(rule.key, String(value.valueAsNumber));
         else return;                      // half written: the last value stays
         changed();
@@ -49,9 +55,8 @@
       box,
       /** The values of the plan, and which rules these files can have. @param {any} doc flowbatch/1 */
       show(doc) {
-        const most = (/** @type {string} */ role) => Math.max(0, ...doc.groups.map((/** @type {any} */ g) => g.files.filter((/** @type {any} */ f) => f.role === role).length));
         for (const { rule, line, tick, value } of rows) {
-          const set = sets.get(rule.key), able = most(rule.role) >= rule.need;
+          const set = sets.get(rule.key), able = rule.able(doc);
           tick.checked = set != null;
           tick.disabled = !able && set == null;
           value.disabled = set == null;
@@ -61,6 +66,21 @@
         said.replaceChildren(...doc.groups.flatMap((/** @type {any} */ g) => (g.notes || []).filter(skipped).map((/** @type {string} */ n) => node("p", (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + n))));
       },
     };
+  }
+
+  /** The possible formulas of each row, by ID, as formula.ms1 wrote them. @param {any[]} files of the group @returns {Map<string, any>} */
+  function formulas(files) {
+    const list = files.find(f => f.name === "frm.json");
+    return new Map(list ? JSON.parse(list.text).features.map((/** @type {any} */ f) => [String(f.id), f]) : []);
+  }
+  /** The formulas in an open row: the first five, each with its mass error and its share of the list. @param {HTMLElement} cell @param {any} found */
+  function fits(cell, found) {
+    const all = found?.result?.candidates || [], list = node("ul");
+    if (!found) return;
+    cell.append(node("strong", I18N.t(all.length ? "flow.formulas.title" : "flow.formulas.empty", { ion: found.ion })));
+    for (const c of all.slice(0, 5)) list.append(U.chem(node("li"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: (c.error_ppm > 0 ? "+" : "") + c.error_ppm.toFixed(1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] }));
+    if (all.length) cell.append(list);
+    if (all.length && !found.result.observed.length) cell.append(node("p", I18N.t("flow.formulas.mass")));
   }
 
   /** The rows the filter of a run kept, by ID; null when the run had no filter. @param {any[]} files of the group */
@@ -78,5 +98,9 @@
     line.append(text + " ", press);
     return line;
   }
-  U.rows = { switches, skipped, kept, hidden };
+  U.rows = {
+    align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
+    identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.formulas.legend", IDENTIFY, sets, changed),
+    skipped, kept, hidden, formulas, fits,
+  };
 })();
