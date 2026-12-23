@@ -171,8 +171,7 @@ function registroDi(stubOf, memberFiles, ext, jerr) {
   }
   /** one series as the module's chromatogram JSON; the points are computed here, when asked for */
   async function registro(/** @type {string} */ name, /** @type {string} */ id) {
-    const cur = await sessionOf(name);
-    if (!cur) jerr("err.session.fileNotFound");
+    const cur = await sessionOf(name) || jerr("err.session.fileNotFound");
     return cur.s.chromatogram(0, id);
   }
   /** `frame(k)`: scan `k` with the ion mobility of its points (crates/mzlab-core/src/mobility_frames.rs); null when `name` is an mzML */
