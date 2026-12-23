@@ -18,7 +18,7 @@
   try { const sws = navigator.serviceWorker, op = (/** @type {any} */ e) => e.data && e.data.op;
     sws.addEventListener("message", e => { if (op(e) === "sw-nuova" || op(e) === "sw-old") import(new URL("sw-avviso.js", SRC).href).then(m => m.mostra(op(e) === "sw-old" ? "update.siteOld" : undefined)); });
     // a page loaded without the worker says its version, so the worker never gives it the files of a later one
-    const say = () => { if (!window.MZLAB_DESKTOP) sws.ready.then(r => r.active?.postMessage({ op: "sw-page", commit: window.MZLAB_COMMIT })); };
+    const say = () => { if (!window.MZLAB_DESKTOP) sws.ready.then(r => r?.active?.postMessage({ op: "sw-page", commit: window.MZLAB_COMMIT })); };
     say(); sws.addEventListener("controllerchange", say); } catch (_) { /* no worker */ }
   // the first visit starts not isolated (everything works as before); once the service worker (which adds COOP/COEP) is active the page reloads ONCE,
   // at the first moment with no work going on (no open file). The session guard prevents loops; ?cap-off=isolamento turns it off.
