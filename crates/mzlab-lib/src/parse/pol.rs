@@ -55,6 +55,36 @@ pub(super) fn charge(field: &str, adduct: &str, pol: i8) -> i8 {
     digits.parse::<i8>().unwrap_or(0) * sign
 }
 
+/// The adduct that ends a name («… M+H», «… [M-H]-», «… [M+Na]+»), or nothing: a real adduct starts with M, a sign and has an element letter («M-3» is not one).
+pub(super) fn adduct_in_name(name: &str) -> &str {
+    let t = name.split_whitespace().next_back().unwrap_or("");
+    let core = t.trim_start_matches('[');
+    let b = core.as_bytes();
+    let ok = b.len() >= 3
+        && b.first() == Some(&b'M')
+        && matches!(b.get(1), Some(b'+' | b'-'))
+        && b.iter().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'[' | b']' | b'(' | b')' | b'*')
+        })
+        && b.iter().skip(2).any(u8::is_ascii_uppercase)
+        && t.len() != name.trim().len()
+        // «4-CHLORO M-CRESOL» ends in a name, not in an adduct
+        && (core.contains('(') || crate::compound::is_adduct_word(t));
+    if ok {
+        t
+    } else {
+        ""
+    }
+}
+
+/// Resolves `(polarity, charge, conflict)` where `conflict` is true when explicit polarity and charge sign disagree.
+pub(super) fn pol_and_charge(mode: &str, adduct: &str, charge_field: &str) -> (i8, i8, bool) {
+    let pol = pol_from(mode, adduct, charge_field);
+    let chg = charge(charge_field, adduct, pol);
+    let conflict = pol != 0 && chg != 0 && chg.signum() != pol;
+    (pol, chg, conflict)
+}
+
 #[cfg(test)]
 mod tests {
     use super::pol_from;

@@ -144,7 +144,9 @@ const RESET = (function () {
       if (b.dataset.reset === "files" && typeof removeAllFiles === "function") {
         d.close(); clearSpectrumChoices();
         if (typeof NBP !== "undefined") NBP.adoptEpoch();
-        removeAllFiles(); return;
+        // a loading under way stops first: its other files would arrive in the new session
+        if (LOADS.size) { cancelLoads(); idle().then(() => removeAllFiles()); } else removeAllFiles();
+        return;
       }
       d.querySelectorAll("button").forEach(x => { x.disabled = true; }); run(b.dataset.reset); });
     d.addEventListener("close", () => d.remove());

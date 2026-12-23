@@ -52,6 +52,26 @@ delete globalThis.MZLAB_RUST;
 console.log(JSON.stringify([a, b, c, budgetOf({})]));""") == [1024, 512, 192, 0]
 
 
+def test_the_weak_candidates_the_page_kept_go_to_the_alignment_and_free_closes_the_idle_workers():
+    """A Flow run stores the .mzfeatf and its weak candidates and reads both again: the alignment gets them beside the bytes read, and does not detect the file again."""
+    assert run("""
+const got = [], alive = new Set();
+class W {
+  constructor() { alive.add(this); }
+  terminate() { alive.delete(this); }
+  postMessage(m) {
+    if (m.op === "align") got.push(m.weak ? m.weak.map(w => w && [...w]) : null);
+    setTimeout(() => this.onmessage({ data: { id: m.id, ok: true, crate: "x", bytes: new Uint8Array([m.path === "b" ? 2 : 1]), ...(m.op === "detect" && m.path === "a" ? { weak: new Uint8Array([7]) } : {}), mem: 0 } }), 1);
+  }
+}
+const p = pool(0, { WorkerClass: W }), [a, b] = await p.detectAll([{ name: "a", path: "a" }, { name: "b", path: "b" }], "{}");
+const kept = [p.weak.take(a), p.weak.take(a), p.weak.take(b)].map(w => w && [...w]), c = a.slice(), d = b.slice();
+p.weak.give(c, new Uint8Array([7]));
+await p.align([c, d], ["a", "b"], "{}"); await p.align([a, d], ["a", "b"], "{}");
+const n = alive.size; p.free();
+console.log(JSON.stringify([kept, got, n, alive.size]));""") == [[[7], None, None], [[[7], None], None], 1, 0]
+
+
 RUN = '{ files: [{ name: "a", path: "a" }], recipe: "{}", parent: null }'
 
 

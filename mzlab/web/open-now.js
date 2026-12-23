@@ -12,7 +12,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   const held = new Set();      // «Choose» of a large folder: these files stay unticked until the student ticks them
   const sent = new Set();      // files whose roles and times went to the open files once
   const tally = { n: 0, m: 0 };      // files opened and set aside since the last note of the side list
-  let busy = 0, last = 0, late = false, autoShown = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0
+  let busy = 0, last = 0, late = false, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
   /** @type {(() => void)[]} */ let calm = [];
   const src = (/** @type {string} */ n) => String(n).split("#")[0];
   const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && !x._pre && src(x.file) === name);
@@ -72,6 +72,7 @@ const OPENNOW = /** @type {any} */ ((() => {
         if (held.has(name)) { f.use = false; continue; }
         const w = world();
         if (w !== null && !!f.hr !== w) { f.use = false; tally.m++; continue; }
+        if (w === null) { if (!hush) autoShown = false; hush = false; }      // the session was emptied: its next file shows itself, as the first one did
         f.use = true; cur = name; t0 = Date.now();
         try {
           if (w === null) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
@@ -98,7 +99,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     f.use = true;
     const gone = E.files.filter((/** @type {FileAperto} */ g) => g.gone && src(g.file) === f.name);
     if (gone.some((/** @type {any} */ g) => g.freeing)) { f.use = false; return; }      // its copy is going away now, and the row with it
-    if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); return; }
+    if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); if (!E.files.some((/** @type {FileAperto} */ g) => g.vis && !g.gone)) soloFile(openOf(f.name)[0]); return; }      // nothing else on screen: it shows itself
     add(f.name);
   }
   /** a student edit of the sample table on an open file: one undoable step (the writer of Sample metadata) */
@@ -125,10 +126,12 @@ const OPENNOW = /** @type {any} */ ((() => {
   }
   /** a folder of more than 50 data files asks once: true = open all, false = choose (all unticked) */
   const many = async (/** @type {number} */ n) => (await rare()).many(n);
-  return { add, hold, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return n === cur || q.includes(n); },      // true: still on its way in, nothing to add
+  /** a removed file is asked for again while its undo is still open: it comes back. False when there is nothing to bring back @param {string} name */
+  const regive = name => { const f = rowOf(name); if (!f || isOpen(name) || coming(name) || !E.files.some((/** @type {FileAperto} */ g) => g.gone && src(g.file) === name)) return false; tick(f, true); return true; };
+  return { add, hold, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return n === cur || q.includes(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
     incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
-    idle, tick, edit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length, batchShown: () => batchShown, noAuto: () => { autoShown = true; },
+    idle, tick, edit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length, batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
     /** what the queue waits on (the message of a test that timed out) */
     state: () => ({ busy, q: q.slice(), cur, ms: cur ? Date.now() - t0 : 0, ahead: q.filter(ahead) }) };
 })());

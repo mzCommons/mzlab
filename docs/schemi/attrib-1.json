@@ -9,6 +9,7 @@
     "schema": {"const": "attrib/1"},
     "states": {"type": "array", "items": {"enum": ["detected", "targeted", "filled", "absent", "not acquired", "error", "not processed"]}},
     "files": {"type": "array", "items": {"type": "object", "required": ["file", "file_uid"], "properties": {"file": {"type": "string"}, "file_uid": {"type": "string"}}}},
+    "order": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "only when the request asks for an order: the position in the table (from 0) of each entry of `rows`"},
     "collisions": {"type": "integer", "minimum": 0, "description": "rows told apart by a `-N` suffix of the row_uid"},
     "rows": {"type": "array", "items": {"type": "object", "required": ["id", "row_uid", "level", "name", "alternatives", "mz", "rt", "polarity", "adduct", "area", "detected", "targeted", "filled", "files", "blank_ratio", "ms2", "tp", "evidence"], "properties": {
       "id": {"type": "integer", "minimum": 1},

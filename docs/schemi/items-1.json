@@ -94,13 +94,17 @@
                 "type": "integer",
                 "description": "Number of MS2 scans."
               },
+              "no_times": {
+                "const": true,
+                "description": "Only when no scan of the file states a retention time (mzML does not require one): every time is then null."
+              },
               "rt_min": {
-                "type": "number",
-                "description": "First retention time, minutes."
+                "type": ["number", "null"],
+                "description": "First retention time, minutes; null when the file states no time."
               },
               "rt_max": {
-                "type": "number",
-                "description": "Last retention time, minutes."
+                "type": ["number", "null"],
+                "description": "Last retention time, minutes; null when the file states no time."
               },
               "mz_min": {
                 "type": [

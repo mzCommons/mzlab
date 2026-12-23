@@ -33,6 +33,19 @@ impl Calibration {
         Calibration { defaults, scans }
     }
 
+    /// One record for the whole run, the mean of the ones of `MSMassCal.bin`: how the frames of an ion-mobility run are calibrated (`ims.rs`).
+    pub(super) fn average(&mut self) {
+        let n = self.scans.iter().flatten().count();
+        let mean = (n > 0).then(|| {
+            let mut v = [0f64; 10];
+            for (x, s) in v.iter_mut().enumerate() {
+                *s = self.scans.iter().flatten().map(|r| r[x]).sum::<f64>() / n as f64;
+            }
+            v
+        });
+        self.scans = vec![mean];
+    }
+
     pub fn is_empty(&self) -> bool {
         self.defaults.is_empty()
     }

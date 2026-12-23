@@ -183,15 +183,17 @@ impl Pda<'_> {
     }
 }
 
-/// A UV detector with several channels in one sample.
+/// A UV detector with several channels in one sample; the sampling rate is that of evenly spaced points.
 pub(crate) fn uv_channels(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
     let (mut data, mut rows) = (Vec::new(), Vec::new());
+    let span = points.last().map_or(0.0, |p| p.0) - points.first().map_or(0.0, |p| p.0);
+    let rate = (points.len().max(2) - 1) as f64 / (60.0 * span);
     for (t, values) in points {
         rows.push(Row {
             kind: TIMED,
             channels: values.len() as u32,
             even: true,
-            rate: 10.0,
+            rate: if rate.is_finite() { rate } else { 10.0 },
             t: *t,
             nm: (520.0, 520.0),
             total: 0.0,

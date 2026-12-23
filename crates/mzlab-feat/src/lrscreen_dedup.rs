@@ -193,7 +193,7 @@ fn common_areas(t: &Aligned, a: usize, b: usize) -> usize {
         .count()
 }
 
-/// Whether the rows of the series can be of one polarity only: the recipe names one, or every file has MS1 scans of the same single sign (the `auto`
+/// Whether the rows of the series can be of one polarity only: the recipe names one, or the MS1 scans of every file state the same single sign or none (the `auto`
 /// preset of a positive-only series is that case, and without this check `dedup` would never run on it). A file that cannot be opened says no, and
 /// that is logged as the `polarity` choice, so the report never shows a false "off" as if the files were mixed.
 pub(crate) fn one_polarity<R: mzlab_core::idxread::ReadAt>(
@@ -221,14 +221,11 @@ pub(crate) fn one_polarity<R: mzlab_core::idxread::ReadAt>(
                 return false;
             }
         };
-        let scans = |pol| {
-            index
-                .section_of(1, Some(pol))
-                .map_or(0, |i| index.sections[i].n_scans)
-        };
-        let sign = match (scans(1), scans(-1)) {
-            (n, 0) if n > 0 => 1,
-            (0, n) if n > 0 => -1,
+        // a file that states no polarity is read as positive, as in `facts::polarity_of`
+        let sign = match crate::nature::stated_polarities(&index) {
+            _ if !index.scans.iter().any(|s| s.level == 1) => return false,
+            (_, 0) => 1,
+            (0, _) => -1,
             _ => return false,
         };
         if *seen.get_or_insert(sign) != sign {
