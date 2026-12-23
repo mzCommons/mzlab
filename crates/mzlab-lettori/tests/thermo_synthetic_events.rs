@@ -3,8 +3,8 @@
 //! MS3 chain, a tribrid table (survey and dependent events of two sizes) and a described table (events with voltages and names of several
 //! lengths). Invented numbers.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
-use mzlab_core::readers::{FileSet, Limits, Member, ScanEntry};
-use mzlab_rawsynth::{Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, RawWriter};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, ScanEntry};
+use mzlab_rawsynth::{Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, Precursor, RawWriter};
 
 const LOW: f64 = 100.0;
 const HIGH: f64 = 1200.0;
@@ -51,7 +51,7 @@ fn file(events: &[Event], layout: impl Fn(usize, &Event) -> Vec<u8>) -> Vec<u8> 
     f.bytes_with(None, Checksum::Right)
 }
 
-fn index(b: Vec<u8>) -> Vec<ScanEntry> {
+fn open(b: Vec<u8>) -> Box<dyn Reader> {
     let set = FileSet {
         members: vec![Member {
             name: "e.raw".into(),
@@ -60,7 +60,11 @@ fn index(b: Vec<u8>) -> Vec<ScanEntry> {
             sha1: None,
         }],
     };
-    let mut l = mzlab_lettori::open(set, &Limits::sito()).unwrap();
+    mzlab_lettori::open(set, &Limits::sito()).unwrap()
+}
+
+fn index(b: Vec<u8>) -> Vec<ScanEntry> {
+    let mut l = open(b);
     let scans = l.index(0).unwrap().to_vec();
     for k in 0..scans.len() {
         assert_eq!(l.scan(0, k).unwrap().mz, vec![150.0 + k as f64], "scan {k}");
@@ -142,4 +146,56 @@ fn a_described_table_reads_events_of_several_lengths() {
     assert_eq!(scans[1].precursore, Some(455.5));
     let tail = " ms3 455.5000@hcd30.00 301.2500@hcd30.00 [100.0000-470.0000]";
     assert!(scans[2].filtro.ends_with(tail), "{}", scans[2].filtro);
+}
+
+/// Proton transfer (flag 17) and ETD (flag 9) store a reaction time where the other steps have an energy: every step keeps its window, the time
+/// stays in the filter string and is never written as a collision energy.
+#[test]
+fn a_reaction_time_is_not_a_collision_energy() {
+    let step = |mz: f64, width: f64, energy: f64, flag: u32| Precursor {
+        mz,
+        width,
+        energy,
+        flag,
+    };
+    let ptr = step(812.5, 4.0, 6.0, 17);
+    let hcd = step(845.25, 3.0, 70.0, 11);
+    let event = |level: u8, steps: &[Precursor]| {
+        let mut e = Event::ftms_ms2(812.5, LOW, 900.0, B);
+        e.level = level;
+        e.precursors = steps.to_vec();
+        e
+    };
+    let etd = step(812.5, 4.0, 50.0, 9);
+    let events = [
+        Event::ftms_full(false, LOW, HIGH, B),
+        event(2, &[ptr]),
+        event(2, &[etd]),
+        event(3, &[ptr, hcd]),
+    ];
+    let mut l = open(file(&events, |_, e| e.v66_counted()));
+    let filter = l.index(0).unwrap()[3].filtro.clone();
+    let tail = " ms3 812.5000@ptr6.00 845.2500@hcd70.00 [100.0000-900.0000]";
+    assert!(filter.ends_with(tail), "{filter}");
+    let mut steps = |k: usize| -> Vec<_> {
+        let s = l.scan(0, k).unwrap();
+        let x = l.scan_extra(0, k, &s);
+        x.precursors
+            .iter()
+            .map(|p| {
+                let term = p.activation.first().map(|a| a.0.clone());
+                (p.iso_target, p.iso_lower, term, p.energy.as_ref().map(|e| e.1))
+            })
+            .collect()
+    };
+    let term = |a: &str| Some(a.to_string());
+    assert_eq!(steps(1), [(Some(812.5), Some(2.0), None, None)]);
+    assert_eq!(steps(2), [(Some(812.5), Some(2.0), term("MS:1000598"), None)]);
+    assert_eq!(
+        steps(3),
+        [
+            (Some(845.25), Some(1.5), term("MS:1000422"), Some(70.0)),
+            (Some(812.5), Some(2.0), None, None),
+        ]
+    );
 }

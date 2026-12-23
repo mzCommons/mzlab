@@ -290,7 +290,12 @@ pub fn scan_metadata_with(
                     .as_ref()
                     .map(|p| p.activation_energy_is_nce())
                     .unwrap_or(false);
-            let own_energy = reaction.map(|r| r.energy).filter(|&e| e > 0.0);
+            // the number of an ETD or proton transfer reaction is a time, not an energy
+            let timed = |a: Option<Activation>| a.is_some_and(Activation::energy_is_time);
+            let own_energy = reaction
+                .filter(|r| !timed(r.activation()))
+                .map(|r| r.energy)
+                .filter(|&e| e > 0.0);
             // with several steps each keeps its own energy; the trailer's one value only for a step without one
             let hcd = event.and_then(|e| e.activation()) == Some(Activation::HCD);
             let (ae, ae_is_nce) =
@@ -317,6 +322,11 @@ pub fn scan_metadata_with(
                     },
                 )
             });
+            let activation = event.and_then(|e| e.activation());
+            // what is left of the energy of such a scan is the supplemental collision's (EThcD), or nothing
+            let ae = ae.filter(|_| {
+                !timed(activation) || reactions.last().is_some_and(|r| r.supplemental.is_some())
+            });
             // an MSn chain (two or more steps, not simultaneous): the trailer's charge is the final step's (in MS3 runs it differs from the charge the
             // MS2 of the first step has), unless its monoisotopic m/z fits only the first step
             let msn_chain = reactions.len() >= 2 && !reactions.iter().any(|r| r.multiple);
@@ -337,7 +347,7 @@ pub fn scan_metadata_with(
                 collision_energy: ae,
                 ce_is_nce: ae_is_nce,
                 master_scan_number: master,
-                activation: event.and_then(|e| e.activation()),
+                activation,
                 analyzer: event.and_then(|e| e.preamble.analyzer()),
                 reactions,
                 sps_mz: params.as_ref().map_or_else(Vec::new, sps_masses),
