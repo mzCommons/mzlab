@@ -505,7 +505,7 @@ async function bootSession0() {
   paintFiles(); if (window.SIMUI) SIMUI.mark(E.files);
   if (window.HR) HR.notice(E.files);
   if (E.panels.length && oldNames.length) {                // later load: the panels stay
-    FILEIDX.follow(oldNames, E.files, true); AWAY?.back(); mrmCheck();
+    AWAY?.rename(); FILEIDX.follow(oldNames, E.files, true); AWAY?.back(); mrmCheck();
     STATO.file(Math.min(E.cur, E.files.length - 1), "reload");
     if (isFirstLoad && E.files[E.cur] && isBlankFile(E.files[E.cur]) && !isBlankFile(E.files[first])) activeFile(first);
     renderFileList();
@@ -517,7 +517,7 @@ async function bootSession0() {
   }
   if (first > 0 && isFirstLoad) STATO.file(first, "first"); renderFileList();
   const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
-  await nbLoad();
+  await nbLoad(); SAVEDNAMES.load(E.files);
   SAMPLES.restore(NB.session);
   const files = E.files; AWAY?.clear(); HIDDEN.load(NB.ui?.hidden);
   if (NB.ui && (NB.ui.away || awayFiles(NB.ui).length)) {      // some files of the saved work are not here: their part waits aside (session-away.js)
