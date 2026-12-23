@@ -7,6 +7,7 @@ use mzlab_core::idxread::ReadAt;
 
 use crate::align::AreaMean;
 use crate::aligned::CELL_DETECTED;
+use crate::finder_base::sample::stem;
 use crate::store::{f64_column_span, origin_from_meta, read_table_from};
 
 use super::analyse::FileResult;
@@ -16,28 +17,32 @@ fn corrected(mz: f64, err_ppm: f64) -> f64 {
     mz / (1.0 + err_ppm * 1e-6)
 }
 
-/// The result for each column of the table: by the SHA-256 of the file and the polarity the table was detected in (`pol`; a file that switches
-/// polarity has a result for each), else by position when the table and the check have the same number of files.
-fn by_column<'a>(
+/// The position of the result for each column of the table, never one of the other polarity (`pol`, the one the table was detected in; a file that switches
+/// polarity has a result for each). The SHA-256 of the file decides, else its name: a table made from a converted copy keeps the name (as `samples::rows_of`).
+/// The place in the list counts only when one of the two does not say its SHA-256: two files that differ in both are two files.
+fn by_column(
     inputs: &[(String, String)],
-    results: &'a [FileResult],
+    results: &[FileResult],
     pol: Option<i8>,
-) -> Vec<Option<&'a FileResult>> {
-    inputs
-        .iter()
-        .enumerate()
-        .map(|(k, (_, sha))| {
-            let mut same = results
-                .iter()
-                .filter(|r| !sha.is_empty() && r.sha256 == *sha);
-            let hit = match pol {
-                Some(p) => same.find(|r| r.pol == p),
-                None => same.next(),
-            };
-            hit.or_else(|| (inputs.len() == results.len()).then(|| &results[k]))
-                .filter(|r| r.fitted)
-        })
-        .collect()
+) -> Vec<Option<usize>> {
+    let right = |r: &FileResult| pol.is_none_or(|p| r.pol == p || r.pol == 0);
+    let column = |(k, (name, sha)): (usize, &(String, String))| {
+        let of_other = |r: &FileResult| {
+            !r.sha256.is_empty() && (0..).zip(inputs).any(|(j, c)| j != k && c.1 == r.sha256)
+        };
+        let named = |r: &FileResult| stem(&r.name) == stem(name) && !of_other(r);
+        let placed = || {
+            let r = results.get(k).filter(|_| inputs.len() == results.len())?;
+            ((sha.is_empty() || r.sha256.is_empty()) && right(r)).then_some(k)
+        };
+        results
+            .iter()
+            .position(|r| !sha.is_empty() && r.sha256 == *sha && right(r))
+            .or_else(|| results.iter().position(|r| named(r) && right(r)))
+            .or_else(placed)
+            .filter(|&i| results[i].fitted)
+    };
+    inputs.iter().enumerate().map(column).collect()
 }
 
 fn put(out: &mut [u8], span: std::ops::Range<usize>, values: &[f64]) {
@@ -46,11 +51,12 @@ fn put(out: &mut [u8], span: std::ops::Range<usize>, values: &[f64]) {
     }
 }
 
+/// The table with its m/z corrected, and the results that corrected a column of it.
 pub(super) fn correct<T: ReadAt>(
     table: &mut T,
     size: u64,
     results: &[FileResult],
-) -> Result<Vec<u8>> {
+) -> Result<(Vec<u8>, Vec<bool>)> {
     let (t, meta) = read_table_from(table, size)?;
     if !t.q3.is_empty() {
         return Err(Error::new("err.flow.massacc.mrm"));
@@ -64,17 +70,15 @@ pub(super) fn correct<T: ReadAt>(
     let mut mz = t.mz.clone();
     for (row, m) in mz.iter_mut().enumerate() {
         let (mut mean, mut any) = (AreaMean::default(), false);
-        for (k, fr) in cols.iter().enumerate() {
+        for (k, col) in cols.iter().enumerate() {
+            let fr = col.map(|i| &results[i]);
             let c = t.cell(row, k);
             if t.state[c] != CELL_DETECTED || t.area[c].is_nan() || t.area[c] <= 0.0 {
                 continue;
             }
             any |= fr.is_some();
             let here = fr.map_or(t.mz[row], |r| {
-                corrected(
-                    t.mz[row],
-                    r.model.predict(&r.coef, t.mz[row], f64::from(t.apex_rt[c])),
-                )
+                corrected(t.mz[row], r.error_at(t.mz[row], f64::from(t.apex_rt[c])))
             });
             mean.add(here, t.area[c]);
         }
@@ -97,5 +101,8 @@ pub(super) fn correct<T: ReadAt>(
     );
     put(&mut out, mz_span, &mz);
     put(&mut out, member_span, &members);
-    Ok(out)
+    let used = (0..results.len())
+        .map(|i| cols.contains(&Some(i)))
+        .collect();
+    Ok((out, used))
 }

@@ -32,7 +32,7 @@ pub struct Trace {
 /// What one index gave.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FileMeasure {
-    /// Polarity of the main MS1 group: 1, -1, or 0 when the index does not split it.
+    /// Polarity of the MS1 group: 1, -1, or 0 when the file does not say it.
     pub pol: i8,
     pub n_scans: usize,
     /// SHA-256 of the file the index was made from (empty when it does not say).
@@ -151,6 +151,7 @@ fn main_group(
 
 /// The traces of `refs` in `index`: one measure per polarity group, the main group first. A file that switches polarity gives two, so the
 /// positive and the negative traces never share a fit; a reference that does not name its polarity is looked for in the main group only.
+/// A file that does not say its polarity has the same scans for both: it gives one measure, with the polarity whose ions are found more often.
 pub fn measure<R: ReadAt>(
     index: &mut Index<R>,
     refs: &[RefIon],
@@ -173,6 +174,7 @@ pub fn measure<R: ReadAt>(
     if let (Some(a), Some(b)) = (pos, neg) {
         groups.push(if pol_main == 1 { (b, -1) } else { (a, 1) });
     }
+    let unsaid = matches!((pos, neg), (Some(a), Some(b)) if a.0 == b.0);
     let mut out = Vec::with_capacity(groups.len());
     for (k, &((si, n), pol)) in groups.iter().enumerate() {
         let mut m = FileMeasure {
@@ -183,7 +185,7 @@ pub fn measure<R: ReadAt>(
         let mut rt: Option<Vec<f64>> = None;
         for (r, reference) in refs.iter().enumerate() {
             let here = match reference.pol {
-                0 => k == 0,
+                0 => k == 0 || unsaid,
                 x => x == pol,
             };
             if !here {
@@ -194,6 +196,13 @@ pub fn measure<R: ReadAt>(
                 .extend(trace_of(index, si, reference, &mut rt, r, p)?);
         }
         out.push(m);
+    }
+    if unsaid {
+        // the first on a tie: the main group
+        let second = usize::from(out.len() > 1 && out[1].traces.len() > out[0].traces.len());
+        let mut best = out.swap_remove(second);
+        best.pol = 0;
+        return Ok(vec![best]);
     }
     Ok(out)
 }
