@@ -24,6 +24,7 @@ pub struct Table {
     pub rt: usize,
     /// The columns of the edges of the peak (`rt_range:min`, `rt_range:max`), when the table has them.
     pub edges: Option<(usize, usize)>,
+    pub charge: Option<usize>,
     pub areas: Vec<(String, usize)>,
     pub rows: Vec<Vec<String>>,
 }
@@ -54,7 +55,7 @@ fn from_mzfeat(bytes: &[u8]) -> Result<Table> {
                 fix(t.rt[r], 4),
                 edge(&t.meta.rt_lo, r),
                 edge(&t.meta.rt_hi, r),
-                String::new(),
+                t.meta.charge.get(r).map_or(String::new(), i8::to_string),
             ];
             row.extend((0..t.n_files).map(|k| area_text(crate::norm::measured(&t, r, k))));
             row
@@ -65,6 +66,7 @@ fn from_mzfeat(bytes: &[u8]) -> Result<Table> {
         mz: 1,
         rt: 2,
         edges: Some((3, 4)),
+        charge: Some(5),
         areas,
         rows,
     })
@@ -96,6 +98,7 @@ pub fn read_table(bytes: &[u8]) -> Result<Table> {
         mz: col("mz")?,
         rt: col("rt")?,
         edges: col("rt_range:min").ok().zip(col("rt_range:max").ok()),
+        charge: col("charge").ok(),
         areas,
         rows: lines
             .map(|l| l.split(',').map(String::from).collect())
@@ -305,13 +308,31 @@ fn fits(p: &Ms2Params, files: &mut [Source]) -> Result<Vec<usize>> {
     Ok(bounds)
 }
 
-/// The features of the table present in the file `file` (area above zero) as precursors, and their m/z. The RT range is `rt ± rt_tol`, wider when the peak of the
+/// The charge without sign of every row, 0 when it is not known.
+fn charges(t: &Table) -> Vec<u32> {
+    let of = |r: &Vec<String>| r.get(t.charge?)?.parse::<i32>().ok();
+    t.rows
+        .iter()
+        .map(|r| of(r).map_or(0, i32::unsigned_abs))
+        .collect()
+}
+
+/// The highest charge a row of unknown charge can have: 1 in a table of small molecules (under a quarter of the known charges are 2 or more). With more of them, or
+/// no known charge, nothing says it (0).
+fn unknown_charge(z: &[u32]) -> u32 {
+    let count = |least: u32| z.iter().filter(|z| **z >= least).count();
+    u32::from(count(2) * 4 < count(1))
+}
+
+/// The features of the table present in the file `file` (area above zero) as precursors, and their charges. The RT range is `rt ± rt_tol`, wider when the peak of the
 /// table is; the edges of that peak, when the row has them, say which peak of the range is the feature.
-fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<f64>) {
+fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<u32>) {
     let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
     let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
-    let (mut precs, mut mzs) = (Vec::new(), Vec::new());
-    for r in &t.rows {
+    let all = charges(t);
+    let unknown = unknown_charge(&all);
+    let (mut precs, mut known) = (Vec::new(), Vec::new());
+    for (r, &charge) in t.rows.iter().zip(&all) {
         let (Some(mz), Some(rt), Some(id)) = (num(r, t.mz), num(r, t.rt), r.get(t.id)) else {
             continue;
         };
@@ -327,13 +348,14 @@ fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<f64>) {
         precs.push(Prec {
             id: id.clone(),
             mz,
+            max_charge: if charge == 0 { unknown } else { charge },
             rt_lo_s: lo.min(rt - rt_tol) * 60.0,
             rt_hi_s: hi.max(rt + rt_tol) * 60.0,
             peak_s: edges.map(|(a, b)| (a * 60.0, b * 60.0)),
         });
-        mzs.push(mz);
+        known.push(charge);
     }
-    (precs, mzs)
+    (precs, known)
 }
 
 /// Whether each scan of the run is a reference scan of a Waters lock mass: they take no part in the pseudo spectra.
@@ -370,6 +392,25 @@ fn lock_scans(run: &Run, extra: &[Extra]) -> Vec<bool> {
     run.spectra.iter().map(is_lock).collect()
 }
 
+/// The MS1 and MS2 scans of the run without its lock mass; `ints` are the intensities of every scan.
+fn dia_scans<'a>(run: &'a Run, extra: &[Extra], ints: &'a [Vec<f64>]) -> Vec<DiaScan<'a>> {
+    run.spectra
+        .iter()
+        .zip(extra)
+        .zip(ints)
+        .zip(lock_scans(run, extra))
+        .filter(|(((s, _), _), lock)| (s.level == 1 || s.level == 2) && !*lock)
+        .map(|(((s, e), int), _)| DiaScan {
+            rt_s: s.rt * 60.0,
+            level: s.level,
+            pol: s.polarity.signum(),
+            iso: if s.level == 2 { e.iso } else { None },
+            mz: &s.mz,
+            int,
+        })
+        .collect()
+}
+
 /// With `dia_pseudo`: one record per feature with a pseudo spectrum (`dia::pseudo_ms2`), `TITLE` `<file>.<id>.pseudo`, `PEPMASS` the m/z of the feature,
 /// `RTINSECONDS` the apex. A feature takes part for a file where its area is above zero.
 fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Result<String> {
@@ -393,24 +434,8 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
             .iter()
             .map(|s| (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect())
             .collect();
-        let lock = lock_scans(&run, &extra);
-        let scans: Vec<DiaScan> = run
-            .spectra
-            .iter()
-            .zip(&extra)
-            .zip(&ints)
-            .zip(&lock)
-            .filter(|(((s, _), _), lock)| (s.level == 1 || s.level == 2) && !**lock)
-            .map(|(((s, e), int), _)| DiaScan {
-                rt_s: s.rt * 60.0,
-                level: s.level,
-                pol: s.polarity.signum(),
-                iso: if s.level == 2 { e.iso } else { None },
-                mz: &s.mz,
-                int,
-            })
-            .collect();
-        let (precs, mzs) = precursors(t, stem(name), rt_tol);
+        let scans = dia_scans(&run, &extra, &ints);
+        let (precs, known) = precursors(t, stem(name), rt_tol);
         for ps in pseudo_ms2(&scans, &precs, &p) {
             let Some(k) = precs.iter().position(|q| q.id == ps.id) else {
                 continue;
@@ -424,7 +449,7 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 level: 2,
                 rt: ps.apex_rt_s / 60.0,
                 polarity: at.map_or(0, |s| s.polarity),
-                precursor: Some(mzs[k]),
+                precursor: Some(precs[k].mz),
                 ..Spectrum::default()
             };
             let peaks: Vec<(f64, f64)> = ps.peaks.iter().map(|q| (q.0, q.1)).collect();
@@ -433,7 +458,10 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 &mut out,
                 (&title, &ps.id),
                 (&head, head.precursor),
-                Extra::default(),
+                Extra {
+                    charge: Some(known[k].into()),
+                    ..Extra::default()
+                },
                 &peaks,
             );
         }
@@ -442,4 +470,26 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
         return Err(Error::new("err.flow.port.missing").with("port", "source"));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_of_unknown_charge_follows_the_table() {
+        let of = |text: &str| unknown_charge(&charges(&read_table(text.as_bytes()).unwrap()));
+        let table = |z: &[&str]| {
+            let rows: String = z.iter().map(|z| format!("a,300.1,5,{z}\n")).collect();
+            of(&format!("id,mz,rt,charge\n{rows}"))
+        };
+        assert_eq!(
+            table(&["1", "-1", "1", "1", "2", "0", ""]),
+            1,
+            "small molecules"
+        );
+        assert_eq!(table(&["1", "2", "-2", "3", "0"]), 0, "peptides");
+        assert_eq!(table(&["0", ""]), 0, "no known charge");
+        assert_eq!(of("id,mz,rt\na,300.1,5\n"), 0, "no column of the charge");
+    }
 }

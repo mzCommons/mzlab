@@ -19,6 +19,8 @@ pub struct DiaScan<'a> {
 pub struct Prec {
     pub id: String,
     pub mz: f64,
+    /// The highest charge it can have, without sign; 0 when nothing says it: no fragment is then too heavy.
+    pub max_charge: u32,
     pub rt_lo_s: f64,
     pub rt_hi_s: f64,
     /// The edges (seconds) of the peak inside that range, when they are known.
@@ -45,6 +47,19 @@ impl Default for DiaParams {
             max_shift: 1,
             frag_ppm: 10.0,
             min_rel: 0.01,
+        }
+    }
+}
+
+/// How far above `charge x m/z` a peak may lie, Da: the isotopes of the precursor (M+4 with two chlorine atoms or one bromine and one chlorine atom).
+const ISOTOPES_DA: f64 = 4.5;
+
+impl Prec {
+    /// The highest m/z a fragment can have: all the mass of the precursor on one charge. A heavier ion only elutes at the same time.
+    fn max_fragment(&self) -> f64 {
+        match self.max_charge {
+            0 => f64::INFINITY,
+            z => self.mz * f64::from(z) + ISOTOPES_DA,
         }
     }
 }
@@ -229,7 +244,8 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
     let at = cycles[top];
     let base = at.int.iter().fold(0.0f64, |m, v| m.max(*v));
     let mut peaks = Vec::new();
-    for (k, mz) in at.mz.iter().enumerate() {
+    let own = at.mz.partition_point(|m| *m <= prec.max_fragment());
+    for (k, mz) in at.mz[..own].iter().enumerate() {
         if at.int[k] <= 0.0 || at.int[k] < p.min_rel * base {
             continue;
         }
