@@ -387,3 +387,47 @@ fn a_fragment_split_over_neighbour_bins_is_written_once() {
     let mz: Vec<f64> = out[0].peaks.iter().map(|k| k.0).collect();
     assert_eq!(mz, [120.0, 120.0040, 180.0]);
 }
+
+/// Windows that slide with the mobility (Synchro-PASEF): two frames a cycle, 60 mobility scans each, windows 25 wide that move by 1. The precursor lies in 26 windows
+/// of each frame, but its fragments are only in four mobility scans of the second one, a quarter of the ions in each.
+#[test]
+fn sliding_windows_are_summed() {
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![(120.0, 0.5), (180.0, 1.0)],
+    };
+    let mut scans: Vec<RawScan> = Vec::new();
+    for t in 0..200 {
+        let t = f64::from(t);
+        let y = ion.h * gauss(&ion, t);
+        scans.push((t, 1, None, vec![ion.mz], vec![1e3 + y]));
+        for frame in 0..2 {
+            let rt = t + 0.3 * f64::from(frame + 1);
+            let y = ion.h * gauss(&ion, rt);
+            for k in 0..60 {
+                let lo = 200.0 + 25.0 * f64::from(frame) + f64::from(k);
+                // a constant ion in every scan, so that no scan is empty
+                let (mut mz, mut int) = (vec![90.0], vec![500.0]);
+                if frame == 1 && (3..7).contains(&k) {
+                    mz.extend(ion.frags.iter().map(|f| f.0));
+                    int.extend(ion.frags.iter().map(|f| f.1 * y / 4.0));
+                }
+                scans.push((rt, 2, Some((lo, lo + 25.0)), mz, int));
+            }
+        }
+    }
+    let run = Run { scans };
+    let scans = view(&run);
+    let out = pseudo_ms2(&scans, &[prec(0, &ion)], &DiaParams::default());
+    let mz: Vec<f64> = out[0].peaks.iter().map(|k| k.0).collect();
+    assert_eq!(mz, [120.0, 180.0]);
+    assert!(out[0].peaks[1].1 > 0.9 * ion.h, "the four scans are summed");
+    assert!(
+        scans.iter().any(|s| s.rt_s == out[0].apex_rt_s),
+        "the time of a scan of the file"
+    );
+}
