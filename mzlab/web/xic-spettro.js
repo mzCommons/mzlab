@@ -9,10 +9,10 @@
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
   /** @typedef {{ m: number, obs: boolean, tol: number | null }} Sel  tol: null = the tolerance of the files; ppm (high resolution) or Da (unit resolution) */
-  /** @type {WeakMap<any, { sel: Sel | null, pend: boolean, xp: any, pop: HTMLElement | null, tok: number, xtok: number, raf: number }>} */
+  /** @type {WeakMap<any, { sel: Sel | null, pend: boolean, xp: any, pop: HTMLElement | null, tok: number, xtok: number, raf: number, ch: { key: string, c: any } | null }>} */
   const ST = new WeakMap();
   /** @param {any} p */
-  const st = p => { let s = ST.get(p); if (!s) { s = { sel: null, pend: false, xp: null, pop: null, tok: 0, xtok: 0, raf: 0 }; ST.set(p, s); } return s; };
+  const st = p => { let s = ST.get(p); if (!s) { s = { sel: null, pend: false, xp: null, pop: null, tok: 0, xtok: 0, raf: 0, ch: null }; ST.set(p, s); } return s; };
   /** @param {any} p */
   const live = p => { const s = ST.get(p); return s && s.xp && E.panels.includes(s.xp) ? s.xp : null; };
   /** the file of the spectrum @param {any} p */
@@ -28,8 +28,41 @@
     const m = +(j.prec ?? d.prec ?? p._prec ?? prSplit(p.prec)[0]); if (!(m > 0)) return null;
     return { m, ion: +(j.ion ?? m), wide: j.lo != null && j.hi - j.lo >= 5 - 1e-3 ? [j.lo, j.hi] : null };      // 5 m/z: DIA_WIDTH of acquisition.rs
   }
+  /** the MS2 channels of a file whose scans have no precursor (MSe, all-ion: the group names no ion), and whether every MS2 scan of the file is in them @param {any} f */
+  function openChannels(f) {
+    const c = f && window.CANALI ? CANALI.cached(f.k) : null, v = c ? c.channels.filter((/** @type {any} */ x) => x.ms_level === 2 && x.has_spectra) : [];
+    const free = v.filter((/** @type {any} */ x) => x.family === "ms" && x.group.split("|")[2] === "");
+    return { free, all: free.length === v.length };
+  }
+  /** the scan an MS2 spectrum shows, as a key: its channel is looked up once @param {any} p */
+  const scanKey = p => `${specFile(p).k}|${scanRt(p)}|${specScans(p)}`;
+  /** the channel without precursor that holds the scans of this spectrum; null: the scans have a precursor, or belong to several channels @param {any} p */
+  function openChannel(p) {
+    if (p.level !== 2 || !specFile(p) || p._a.data.length !== 1 || prec(p)) return null;
+    const o = openChannels(specFile(p)), s = st(p);
+    return o.all && o.free.length === 1 ? o.free[0] : s.ch && s.ch.key === scanKey(p) ? s.ch.c : null;
+  }
+  /** reads the channels of the file, then, when several could hold the scan (one for each activation), finds its time in their traces; the button follows @param {any} p */
+  async function findChannel(p) {
+    const f = specFile(p); if (p.level !== 2 || !f || !window.CANALI || prec(p) || openChannel(p)) return;
+    const key = scanKey(p), s = st(p), rt = scanRt(p); if (s.ch && s.ch.key === key) return;
+    s.ch = { key, c: null };
+    if (!await CANALI.canali(f.k).catch(() => null)) { s.ch = null; return; }
+    const { free } = openChannels(f);
+    if (!openChannel(p) && free.length && rt != null && specScans(p) === 1) {
+      const far = await Promise.all(free.map((/** @type {any} */ c) => CANALI.traccia(f.k, c).then((/** @type {any} */ t) => t ? t.rt.reduce((/** @type {number} */ m, /** @type {number} */ v) => Math.min(m, Math.abs(v - rt)), Infinity) : Infinity)));
+      const i = far.reduce((b, d, j) => d < far[b] ? j : b, 0);
+      if (s.ch && s.ch.key === key && far[i] < 1e-3) s.ch.c = free[i];      // min: under the time of one scan
+    }
+    if (p.el && p.el.isConnected) refresh(p);
+  }
+  /** the scans the trace of a fragment is read in: those of the precursor, or of the channel when the scans have none @param {any} p */
+  function scope(p) {
+    const q = prec(p), c = q ? null : openChannel(p);
+    return q ? { ...q, id: "ms2:" + q.m } : c ? { id: "ms2:" + c.group, name: c.label, wide: null, ion: null, m: null } : null;
+  }
   /** no XIC can be made from this spectrum: the key of the reason, or "" @param {any} p */
-  const whyNot = p => infusion(p) ? "xicbtn.infusion" : ms2(p) && !prec(p) ? "xicbtn.mixed" : "";
+  const whyNot = p => infusion(p) ? "xicbtn.infusion" : ms2(p) && !scope(p) ? "xicbtn.mixed" : "";
   const lens = { ok: (/** @type {any} */ p) => { const f = specFile(p); return !!f && !infusion(p) && p.level === 1; } };       // an object so that a test can lift the condition
   /** the high-resolution file among those the XIC reads, if any @param {any} p */
   const hrFile = p => ms2(p) ? (window.HR && HR.isHr(specFile(p), 2) ? specFile(p) : null) : (window.HR ? HR.xicFiles(p.tab).find((/** @type {any} */ f) => HR.isHr(f, f.lv)) : null) || null;
@@ -72,19 +105,25 @@
   }
 
   // ---------------------------------------------------------------- fragments of an MS2 spectrum
-  /** the trace of a fragment: its window in Da (0.5 at unit resolution, as `raw ms2 xic`) inside the scans of the precursor, which the trace keeps as its channel @param {any} p @param {Sel} sel @param {any} q */
+  /** the trace of a fragment: its window in Da (0.5 at unit resolution, as `raw ms2 xic`) inside the scans of the precursor or of the channel, which the trace keeps as its channel @param {any} p @param {Sel} sel @param {any} q */
   function fragTrace(p, sel, q) {
     const f = specFile(p), hf = hrFile(p), d = hf ? HR.prof(f, 2).dec : 1, w = hf ? sel.m * (sel.tol ?? HR.prof(f, 2).tol) * 1e-6 : sel.tol ?? 0.5;
-    const from = q.wide ? q.wide.map((/** @type {number} */ v) => num(rh(v, 1))).join("\u2013") : q.m.toFixed(d);
-    return { id: E.seq++, mz: rh(sel.m, 5), w: rh(w, 5), label: `${from} > ${sel.m.toFixed(d)}`, channel: "ms2:" + q.m };
+    const from = q.name ? null : q.wide ? q.wide.map((/** @type {number} */ v) => num(rh(v, 1))).join("\u2013") : q.m.toFixed(d);
+    return { id: E.seq++, mz: rh(sel.m, 5), w: rh(w, 5), label: from ? `${from} > ${sel.m.toFixed(d)}` : `${q.name} m/z ${sel.m.toFixed(d)}`, channel: q.id };
   }
   /** the traces of a new panel: the precursor (when it is an ion and the file has survey scans), then the fragment @param {any} p @param {Sel} sel @param {any} q */
   function fragPair(p, sel, q) {
     const f = specFile(p), one = fragTrace(p, sel, q);
-    return !q.wide && f.lv === 1 ? [xicTraceFor(q.ion, ref(p)), one] : [one];
+    return q.ion && !q.wide && f.lv === 1 ? [xicTraceFor(q.ion, ref(p)), one] : [one];
+  }
+  /** the points of a fragment in the scans of a channel (`trace xic --id`), which each file has under its own id; a file without the channel has none @param {any} k @param {number} mz @param {number} da @param {string} group */
+  async function inChannel(k, mz, da, group) {
+    const c = (await CANALI.canali(k)).channels.find((/** @type {any} */ x) => x.group === group); if (!c) return { k, rt: [], y: [] };
+    const j = await J(`api/xic?k=${k}&mz=${mz}&tol=${da}&channel=${encodeURIComponent(c.id)}`);
+    return j.traces ? j.traces[0] : j;
   }
   /** the points of a fragment in file k, from the engine (`raw ms2 xic --points`); a file without that precursor has none @param {number | string} k @param {number} mz @param {number} da @param {string} channel */
-  const frag = (k, mz, da, channel) => fetch(`api/rawms2?k=${k}&op=xic&points=1&rt=0,100000&precursor=${channel.slice(4)}&product=${mz}&da=${da}`).then(r => r.json()).then(j => {
+  const frag = (k, mz, da, channel) => channel.startsWith("ms2:ms|") ? inChannel(k, mz, da, channel.slice(4)) : fetch(`api/rawms2?k=${k}&op=xic&points=1&rt=0,100000&precursor=${channel.slice(4)}&product=${mz}&da=${da}`).then(r => r.json()).then(j => {
     if (j && j.points) return { k, rt: j.points.rt, y: j.points.y[0] };
     if (j && j.error === "err.raw.ms2.precursor") return { k, rt: [], y: [] };
     throw I18N.err(j);
@@ -93,7 +132,7 @@
   // ---------------------------------------------------------------- toolbar
   /** @param {any} p */
   /** tooltip of the XIC button: the infusion note, «XIC of N files» in overlay, else the how-to @param {any} p @param {boolean} off */
-  const tipOf = (p, off) => { const n = window.SPECBAR ? SPECBAR.nFiles(p) : 1; return off ? T(whyNot(p)) : ms2(p) ? T("xicbtn.frag") : n > 1 ? T("xicbtn.n", { n }) : T("xicbtn.title"); };
+  const tipOf = (p, off) => { const n = window.SPECBAR ? SPECBAR.nFiles(p) : 1; return off ? T(whyNot(p)) : ms2(p) ? T(prec(p) ? "xicbtn.frag" : "xicbtn.fragAll") : n > 1 ? T("xicbtn.n", { n }) : T("xicbtn.title"); };
   /** what the buttons xicb / xicl show: visible, off (infusion), pressed, tip, ion @param {any} p */
   function ui(p) {
     const s = st(p), vis = !p.uv && p.level <= 2, off = vis && !!whyNot(p);
@@ -148,11 +187,11 @@
     const s = st(p), sel = s.sel; if (!sel) return;
     s.pend = false; refresh(p);
     if (window.XICLENS) XICLENS.close(p);
-    const q = ms2(p) ? prec(p) : null; if (ms2(p) && !q) return;
+    const q = ms2(p) ? scope(p) : null; if (ms2(p) && !q) return;
     const tok = ++s.xtok, old = live(p);
     /** @type {any} */ let tr = q ? fragPair(p, sel, q) : traceFor(p, sel), xp = old;
-    // another fragment of the same precursor joins the panel; another precursor starts it again
-    if (q && old && old.traces.some((/** @type {any} */ t) => t.channel === "ms2:" + q.m)) {
+    // another fragment of the same precursor or channel joins the panel; another one starts it again
+    if (q && old && old.traces.some((/** @type {any} */ t) => t.channel === q.id)) {
       tr = tr[tr.length - 1]; add = true;
       if (old.traces.some((/** @type {any} */ t) => t.channel === tr.channel && t.mz === tr.mz && t.w === tr.w)) { reveal(old); return; }
     }
@@ -177,6 +216,7 @@
   /** called after every drawing of the spectrum @param {any} p */
   function sync(p) {
     if (window.XICLENS) XICLENS.sync(p);
+    findChannel(p);
     refresh(p);   // the buttons follow the level, the infusion and the lens switch
     const s = ST.get(p);
     if (!s || !live(p)) return;
@@ -309,10 +349,10 @@
   }
   /** the lens was committed: the same path as a click on the peak with the button waiting @param {any} p @param {number} m */
   function commit(p, m) { choose(p, m, true); extract(p, false); }
-  /** the trace of the MS2 peak m from the menu or the X key: true when it was one of a known precursor @param {any} p @param {number} m */
+  /** the trace of the MS2 peak m from the menu or the X key: true when its scans have a known precursor or channel @param {any} p @param {number} m */
   function fragPeak(p, m) { if (!ms2(p) || whyNot(p)) return false; choose(p, m, true); extract(p, false); return true; }
-  /** the same trace alone, for a panel already open (null: not a fragment of a known precursor) @param {any} p @param {number} m */
-  const fragOne = (p, m) => { const q = ms2(p) && !whyNot(p) ? prec(p) : null; return q ? fragTrace(p, { m, obs: true, tol: null }, q) : null; };
+  /** the same trace alone, for a panel already open (null: not a fragment of a known precursor or channel) @param {any} p @param {number} m */
+  const fragOne = (p, m) => { const q = ms2(p) && !whyNot(p) ? scope(p) : null; return q ? fragTrace(p, { m, obs: true, tol: null }, q) : null; };
   /** a click on the spectrum, no drag: with the ruler on (or a measure open) it stays the ruler's; otherwise the nearest peak is chosen, and extracted when the button is waiting @param {any} p @param {number} px @param {number} py */
   function click(p, px, py) {
     if (whyNot(p) || p.rul || (p.meas && p.meas.ref != null) || !p._a || !p._a.snap) return false;

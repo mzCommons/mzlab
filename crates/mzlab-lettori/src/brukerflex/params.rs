@@ -6,6 +6,8 @@ pub const MAX_SIZE: u64 = 4 << 20;
 pub struct Params {
     /// Name and value in the order of the file; a text without its `<` and `>`.
     list: Vec<(String, String)>,
+    /// A byte zero, which no text has: a block of the file was never written.
+    hole: bool,
 }
 
 impl Params {
@@ -26,7 +28,15 @@ impl Params {
             let name = name.trim_start_matches('$').trim();
             list.push((name.to_string(), bare.trim().to_string()));
         }
-        Params { list }
+        Params {
+            list,
+            hole: bytes.contains(&0),
+        }
+    }
+
+    /// Whether the file is text up to its last line, `##END=`.
+    pub fn whole(&self) -> bool {
+        !self.hole && self.list.last().is_some_and(|(n, _)| n == "END")
     }
 
     pub fn text(&self, name: &str) -> Option<&str> {
@@ -110,6 +120,8 @@ mod tests {
         assert_eq!((p.text("CMT1"), p.text("NO")), (Some("a \u{b5} b"), None));
         let names: Vec<&str> = p.scalars().map(|x| x.0).collect();
         assert_eq!(names, ["TITLE", "TD", "CMT1", "DW"]);
+        assert!(p.whole() && !Params::new(b"##$TD= 12\n##$DW= 0.5\n##EN").whole());
+        assert!(!Params::new(b"##$TD= 12\n\0\0\0\0\n##END= \n").whole());
     }
 
     #[test]
