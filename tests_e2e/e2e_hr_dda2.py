@@ -115,7 +115,7 @@ try:
                 pg.evaluate("document.querySelector('#qnote') && (document.querySelector('#qnote').hidden = true)")
                 pg.evaluate("DDA.openList()"); wait_for_js(pg, "!!document.querySelector('#ddatb tr[data-r]')"); pg.click("#ddatb tr[data-r]:has-text('346.12')")
                 if expect_ok:
-                    wait_for_js(pg, "(()=>{const s=E.panels.find(p=>p.dda!=null);return !!(s && s.sid != null)})()", 15000)
+                    wait_for_js(pg, "(()=>{const s=E.panels.find(p=>p.dda!=null);return !!(s && s.sid != null && s.ion != null)})()", 15000)      # the panel opens on an MS2 of its own first, with no ion chosen
                     v = pg.evaluate("(()=>{const s=E.panels.find(p=>p.dda!=null);return {sid:s&&s.sid,ion:s&&s.ion}})()")
                     assert v["sid"] is not None and abs(v["ion"] - 346.1218) < 0.003, v
                     assert not pg.evaluate("(()=>{const q=document.querySelector('#qnote');return !!q && !q.hidden && /in tempo|in time/.test(q.textContent)})()"), "slow notice shown although the panels came"

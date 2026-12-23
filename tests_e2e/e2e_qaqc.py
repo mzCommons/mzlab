@@ -37,7 +37,7 @@ def add(pg, mz, rt, kind=None):
 r = Run(port=8931, wd="/tmp/wdqaqc")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, qaqc=True)
         # the files open in the order of the drop: the blank first, so that the series reads blank, sample, sample
         load(pg, [D / "Blank_1.mzML", D / "S_t0.mzML", D / "S_t30.mzML"], 3)
         def lr_panel():
@@ -114,7 +114,7 @@ try:
             assert "no index" in h and h.count(" *</td>") == len(ratio["areas"]) and h.count("* No peak limits") == 1, h[-2500:]
         step("LR: study report (JSON and HTML) with SHA-256, instrument, parameters, QA/QC, NORMAN order", lr_report)
 
-        r.close(); r = Run(port=8933, wd="/tmp/wdqaqcneg"); pg = r.page(p)
+        r.close(); r = Run(port=8933, wd="/tmp/wdqaqcneg"); pg = r.page(p, qaqc=True)
         load(pg, [D / "N_t0.mzML"], 1)
         def neg_formula():
             drawer(pg, "qaqc"); pg.wait_for_selector("#qq-add"); add(pg, "C10H12N2O3S", "5")
@@ -123,14 +123,14 @@ try:
             assert got == want and abs(got - other) > 1.9, (got, want, other)
         step("negative mode: a formula is read as [M-H]-", neg_formula)
 
-        r.close(); r = Run(port=8934, wd="/tmp/wdqaqcmrm"); pg = r.page(p)
+        r.close(); r = Run(port=8934, wd="/tmp/wdqaqcmrm"); pg = r.page(p, qaqc=True)
         load(pg, [D / "M_t0.mzML"], 1)
         def no_series():
             drawer(pg, "qaqc"); pg.wait_for_selector("#qq-roles td")
             assert pg.inner_text("#qq-roles") == pg.evaluate("I18N.t('qaqc.err.nofiles')")
         step("an MRM file alone: the panel says at once that it needs Full Scan files", no_series)
 
-        r.close(); r = Run(port=8932, wd="/tmp/wdqaqchr"); pg = r.page(p)
+        r.close(); r = Run(port=8932, wd="/tmp/wdqaqchr"); pg = r.page(p, qaqc=True)
         load(pg, [H / ds.HR_NAMES["exploris"], H / ds.HR_NAMES["fusion"]], 4)
         def hr_panel():
             assert pg.evaluate("BANCO.on()")

@@ -42,13 +42,13 @@ try:
                 ids = pg.locator("#stbar button[data-cmd]:visible").evaluate_all("""bs => bs
                     .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
                     .map(b => b.dataset.cmd)""")
-                wide = ["file", "libraries", "addloss", "qaqc", "ptable", "search"]
-                compact = ["file", "libraries", "chemistry", "more", "search"]
+                wide = ["file", "libraries", "addloss", "ptable", "search"]
+                compact = ["file", "libraries", "chemistry", "search"]
                 assert ids[:2] == ["file", "libraries"] and ids[-1] == "search", (w, ids)
-                # the next steps of toolbar-groups.js: QA/QC, then Scan go to «More» while the chemistry menu is still whole (1 px of a font decides at 820 px)
-                assert ids[2:-1] in (wide[2:-1], ["chemistry", "qaqc"], ["qaqc", "chemistry"], ["chemistry", "more"], ["more"]), (w, ids)
+                # the third step of toolbar-groups.js: Scan goes to «More» while the chemistry menu is still whole (1 px of a font decides at 820 px)
+                assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"], ["chemistry", "more"], ["more"]), (w, ids)
                 dropped = pg.evaluate("Q('#stbar').dataset.dropped").split(",")
-                if ids[2:-1] == ["chemistry", "more"]: assert dropped in (["addloss", "ptable", "qaqc"], ["addloss", "ptable", "qaqc", "scan"]), (w, ids, dropped)
+                if ids[2:-1] == ["chemistry", "more"]: assert dropped == ["addloss", "ptable", "scan"], (w, ids, dropped)
                 if w >= 1180: assert ids == wide, (w, ids)
                 if cap: assert ids[2:-1] == ["chemistry", "more"], (w, cap, ids)
                 if w == 500: assert ids in (compact, ["file", "libraries", "more", "search"]), (w, ids)      # a scanned file adds the Scan menu: it folds into «More» with the rest

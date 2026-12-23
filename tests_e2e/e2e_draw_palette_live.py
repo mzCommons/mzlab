@@ -33,6 +33,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")
         buttons.first.press("Enter")
         wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'false'")
+        buttons.first.press("Alt+ArrowDown")
+        frame.get_by_role("menuitem", name="Heterolytic").click()   # a kind of cleavage starts the line with it
+        wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true' && document.querySelector('[name=cut-mode]:checked').value === 'heterolytic'")
+        assert not page.is_visible("#cut-mode"), "the options stay in the menu"
+        buttons.first.press("Alt+ArrowDown")
+        frame.get_by_role("menuitem", name="All cuts").click(timeout=5000)   # the layer of the tool in use lets the click reach the menu above it
         assert not [e for e in run.errs if e[0] == "pageerror"]
         print("OK four Draw menus and cut toggle")
     finally:
