@@ -167,7 +167,7 @@ impl Walker {
             p.rt.push(rt);
             p.at.push(k as u32);
             p.profile += usize::from(profile);
-            p.sim.push(crate::ionscale::has_sim(&s.filter));
+            p.sim.push(rows.last_is_sim());
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 p.wide.push(sum(&s, w, false, sorted));

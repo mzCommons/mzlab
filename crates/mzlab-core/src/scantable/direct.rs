@@ -21,7 +21,7 @@ impl Rows {
             .iter()
             .find(|(k, _)| k.starts_with("MS:1001581 ") || k == "cv:MS:1001581")
             .map(|(_, v)| v.as_str());
-        let filt = rows::faims_filter(&esc(&sp.filter), cv);
+        let filt = rows::table_filter(&esc(&sp.filter), cv, extra.sim && sp.level <= 1);
         let filt = filt.as_str();
         let level = sp.level;
         let polarity = match sp.polarity {

@@ -207,6 +207,11 @@ impl Rows {
         let r = self.rows.last()?;
         Some((r.level, r.polarity, r.rt, r.an, r.res, r.profile))
     }
+
+    /// Whether the row added last is a SIM scan (`scanturn`).
+    pub(crate) fn last_is_sim(&self) -> bool {
+        (self.rows.last()).is_some_and(|r| crate::ionscale::has_sim(&r.filter))
+    }
 }
 
 impl Rows {
@@ -311,8 +316,10 @@ impl Rows {
         let level = sh.level();
         self.window
             .note_span(t.float("MS:1000501").zip(t.float("MS:1000500")), level);
-        let with_cv = faims_filter(sh.filter(), t.get("MS:1001581").map(|c| c.value.as_str()));
-        let filt = with_cv.as_str();
+        let sim = level <= 1 && t.has("MS:1000582");
+        let cv = t.get("MS:1001581").map(|c| c.value.as_str());
+        let text = table_filter(sh.filter(), cv, sim);
+        let filt = text.as_str();
         let mut m = if level > 1 {
             self.msn(sh, level, filt)
         } else {
@@ -494,8 +501,13 @@ mod surveys;
 mod tests_surveys;
 
 /// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
-/// scan range, so the scan key (and so the channel) tells the voltages apart. Only the table sees it; the mzML a scan is written to keeps its own header.
-pub(super) fn faims_filter(filter: &str, cv: Option<&str>) -> String {
+/// scan range, so the scan key (and so the channel) tells the voltages apart. A `sim` scan (`MS:1000582`) with no filter text gets `SIM`, for the same reason
+/// (msconvert writes no filter for an Agilent run). Only the table sees it; the mzML a scan is written to keeps its own header.
+pub(super) fn table_filter(filter: &str, cv: Option<&str>, sim: bool) -> String {
+    let filter = match filter.trim_end() {
+        "" if sim => "SIM",
+        _ => filter,
+    };
     // one text per voltage: `-45` and `-45.0` are the same channel
     let v = cv
         .and_then(|v| v.trim().parse::<f64>().ok())
