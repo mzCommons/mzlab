@@ -20,6 +20,7 @@ from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
 from bench import flow_suite as U  # noqa: E402
+from bench import flow_tp as T  # noqa: E402
 from bench import masscube_quality as C  # noqa: E402
 from bench import run_flow as F  # noqa: E402
 
@@ -239,3 +240,50 @@ def test_the_cost_bench_reports_each_round_with_its_table(tmp_path):
     cold, warm = doc["runs"][2:]
     assert cold["tables"] == warm["tables"] and cold["tables"][0]["rows"] > 0
     assert doc == json.loads((tmp_path / "out" / "large.json").read_text(encoding="utf-8"))
+
+
+def _mzfeat(path, columns, meta):
+    kinds = {np.dtype(v): k for k, v in T.DTYPE.items()}
+    blob, arrays = b"", []
+    for name, col in columns.items():
+        arrays.append({"name": name, "dtype": kinds[col.dtype], "count": len(col), "offset": len(blob)})
+        blob += col.tobytes() + b"\0" * (-col.nbytes % 8)
+    head = json.dumps({**meta, "arrays": arrays}).encode()
+    path.write_bytes(b"MZFEAT01" + len(head).to_bytes(8, "little") + head + b"\0" * (-(16 + len(head)) % 64) + blob)
+
+
+def test_flow_tp_outcomes(tmp_path):
+    """Six invented rows: the parent, a product with its formula, one tied only through an isotope peak, one hidden, one formed and not linked, a contaminant that holds a product."""
+    row = [(301.0, 5.0, 4), (317.0, 4.0, 0), (250.0, 6.0, 0), (333.0, 1.0, 0), (290.0, 3.0, 3), (260.0, 5.0, 1)]
+    member = [[(301.0, 1)], [(317.0, 1)], [(250.0, 1), (253.0, 2)], [(333.0, 1)], [(290.0, 1)], [(260.0, 1), (287.0, 1)]]
+    flat = [(m, row[r][1], k) for r, ms in enumerate(member) for m, k in ms]
+    text = [json.dumps({"change": {"ion_formula": "C16H13O7", "alternatives": [{"ion_formula": "C12H17N2O8"}]}}), json.dumps({"change": None})]
+    col = lambda v, t: np.array(v, t)  # noqa: E731
+    _mzfeat(tmp_path / "tpl.mzfeat", {
+        "id": col([1, 2, 3, 4, 5, 6], "<u4"), "mz": col([r[0] for r in row], "<f8"), "rt": col([r[1] for r in row], "<f8"), "tp_status": col([r[2] for r in row], "u1"),
+        "area": col([9, 1, 0, 8, 0, 8, 4, 8, 0, 5, 7, 7], "<f8"), "state": col([0, 0, 3, 0, 3, 0, 0, 0, 3, 0, 0, 0], "u1"),
+        "member_start": col(np.cumsum([0] + [len(m) for m in member]), "<u4"), "member_mz": col([m[0] for m in flat], "<f8"), "member_rt": col([m[1] for m in flat], "<f4"),
+        "member_role": col([m[2] for m in flat], "u1"), "interp_id": col([2, 3], "<u4"), "interp_off": col([0, len(text[0]), len("".join(text))], "<u4"),
+        "interp": np.frombuffer("".join(text).encode(), "u1")}, {"files": 2, "inputs": [{"name": "zero"}, {"name": "treated"}]})
+    (tmp_path / "tpf.json").write_text(json.dumps({"stages": [{"id": "F1", "ids": [4]}]}))
+    (tmp_path / "tpg.json").write_text(json.dumps({"hypotheses": [{"formula": "C16H12O7", "mz": 317.0}, {"formula": "C9H9", "mz": 253.0}, {"formula": "C8H8", "mz": 287.0}]}))
+    known = [("C16H12O7", 317.0, 4.0), ("C12H16N2O8", 317.0, None), ("CH4", 317.0, 4.1), ("C9", 250.0, 6.0), ("C2", 290.0, 3.0), ("C8H8", 287.0, 5.1), ("C3", 260.0, 5.0), ("C4", 317.0, 9.0)]
+    r = T.score(tmp_path, {"products": [{"formula": f, "mz": m, "rt": t} for f, m, t in known], "reference": ["zero"]})
+    assert [p["outcome"] for p in r["products"]] == ["right_first", "right_in_five", "other_formula", "no_formula", "not_linked", "inside_family", "control", "no_row"]
+    assert (r["searched"], r["outcomes_searched"]) == (2, {"inside_family": 1, "right_first": 1})
+    assert (r["shown"], r["no_formula"], r["by_isotope"], r["like_reference"]) == (2, 1, 1, 0), "the hidden row does not count"
+
+
+def test_flow_tp_reference_of_the_public_series(tmp_path):
+    """A product enters if a treated file shows it three times over 0 mV and the blank; its parent only if 0 mV shows it."""
+    ion = lambda f: D.neutral_mass(f) + D.MASS["H"] - D.ELECTRON  # noqa: E731
+    lib = tmp_path / "lib.mgf"
+    lib.write_text("".join(f"BEGIN IONS\nNAME={n}\nFORMULA={f}\nRTINSECONDS={s}\n50.0 1\nEND IONS\n" for n, f, s in [
+        ("A", "C10H12O", 300), ("A_ETP_1", "C10H12O2", 303), ("A_ETP_2", "C10H10O2", 303), ("B", "C9H9N", 120), ("B_ETP_1", "C9H9NO", 120)]))
+
+    def points(*peaks):
+        order = sorted((ion(f), h) for f, h in peaks)
+        return {"mz": np.array([m for m, _ in order]), "i": np.array([h for _, h in order], float), "scan": np.zeros(len(order), int), "rt": np.array([5.0]), "median": 10.0}
+    files = {"0mV": points(("C10H12O", 9000), ("C10H10O2", 400)), "1000mV": points(("C10H12O2", 500), ("C10H10O2", 900), ("C9H9NO", 900))}
+    got = T.etplib(T.read_library(lib), files, points(("C10H12O2", 100)))
+    assert {k: [p["formula"] for p in v["products"]] for k, v in got.items()} == {"A": ["C10H12O2"]}

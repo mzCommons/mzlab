@@ -90,6 +90,37 @@ fn a_survey_is_the_spectrum_of_its_row() {
 }
 
 #[test]
+fn a_row_of_any_level_and_size_is_the_one_of_the_short_path() {
+    let (mut f, made) = file(&DDA);
+    let t = table(&mut f);
+    assert_eq!(t.row(&mut f, 3).unwrap(), t.scan(&mut f, 3).unwrap());
+    let h = head(&t.row(&mut f, 5).unwrap());
+    assert_eq!(
+        ["k", "level", "n"].map(|k| num(&h, k)),
+        [Some(5.0), Some(2.0), Some(2.0)]
+    );
+    assert_eq!(h.get("id").and_then(Value::str), Some(made[5].id.as_str()));
+    assert_eq!(t.row(&mut f, 7).unwrap_err().key, "err.scan.outside");
+    // more points than the short path decodes
+    let n = MAX_POINTS + 1;
+    let long = Spectrum {
+        mz: (0..n).map(|i| 100.0 + i as f64 / 1024.0).collect(),
+        intensity: vec![3.5; n],
+        ..made[0].clone()
+    };
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(1).unwrap();
+    w.spectrum(&long).unwrap();
+    w.close_spectra().unwrap();
+    let mut f = w.finish().unwrap();
+    let t = table(&mut f);
+    assert!(t.scan(&mut f, 0).is_none());
+    let b = t.row(&mut f, 0).unwrap();
+    assert_eq!(num(&head(&b), "n"), Some(n as f64));
+    assert_eq!(b[b.len() - 8..], 3.5f64.to_le_bytes());
+}
+
+#[test]
 fn the_products_of_a_survey_are_the_ones_the_table_ties_to_it() {
     let (mut f, _) = file(&DDA);
     let t = table(&mut f);

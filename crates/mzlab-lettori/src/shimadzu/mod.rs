@@ -6,6 +6,7 @@ mod dir;
 mod load;
 mod meta;
 mod mrm;
+mod pda;
 mod product;
 mod prop;
 mod qtof;
@@ -182,8 +183,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     if let Some(need) = cut {
         index_whole(&ole, fam, need, &m)?;
     }
-    let d = load::load(&ole, fam, limits)?;
+    let mut d = load::load(&ole, fam, limits)?;
     let mut meta = meta::collect(&ole, fam);
+    let uv = pda::Pda::read(&ole, &mut meta, limits)?;
+    if let Some(p) = &uv {
+        d.cromat.push(p.trace(d.cromat.len()));
+    }
     if d.profiles > 0 {
         meta.warnings.push(format!(
             "{} profile scans not read: their records do not hold the m/z of the samples",
@@ -210,6 +215,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         dim: m.dim,
         fam,
         d,
+        uv,
         meta,
         cut: cut.is_some(),
         streams: (ole.lost_streams(), ole.paths_list().count()),
@@ -223,6 +229,8 @@ pub struct ShimadzuReader {
     fam: Fam,
     samples: Vec<Sample>,
     d: Data,
+    /// The photodiode array detector.
+    uv: Option<pda::Pda>,
     meta: Meta,
     /// The copy is cut short: the records that do not decode are the ones past the end of the file, not damaged ones.
     cut: bool,

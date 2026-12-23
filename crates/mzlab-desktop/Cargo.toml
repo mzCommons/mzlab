@@ -16,7 +16,7 @@ required-features = ["app"]
 
 [features]
 # The window (Tauri). Off by default so that `cargo test` of the workspace needs no webview library.
-app = ["dep:tauri", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-updater", "dep:tauri-build", "dep:webkit2gtk"]
+app = ["dep:tauri", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-updater", "dep:tauri-build", "dep:webkit2gtk", "dep:windows", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [dependencies]
 tempfile = "3"
@@ -61,6 +61,16 @@ libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "2.0.2", optional = true }
+
+# macOS: the recent files in the menu of the Dock icon (`recent_os.rs`); the versions Tauri already uses
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSDocumentController"] }
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSString", "NSURL"] }
+
+# Windows: the Snap Layouts, the system menu and the inactive look of a title bar drawn by the page (`caption_win.rs`), the jump list (`recent_os.rs`); the version Tauri already uses
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }

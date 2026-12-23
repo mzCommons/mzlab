@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "mzlab" / "web"
 CATALOG = json.loads((ROOT / "docs" / "schemi" / "tools-1.json").read_text(encoding="utf-8"))
 
-# Actions the page registers later (the LLM application PRs); the list only gets shorter.
-NOT_YET = {"table.showRow", "flow.selectNode"}
+# Not actions of a panel menu: flow/lazy/flow-llm-show.js does them itself.
+OWN = {"table.showRow", "flow.selectNode"}
 
 ITALIAN = {"il", "della", "delle", "nel", "nella", "che", "sono", "una", "dei", "degli", "anche", "passo", "parametro", "valore", "gli", "dello"}
 
@@ -25,7 +25,7 @@ def test_header_and_tools():
     assert CATALOG["schema"] == "tools/1"
     # the file carries no hash of the registry: it would be rewritten by every change of the registry
     assert set(CATALOG) == {"schema", "tools"}
-    assert len(CATALOG["tools"]) == 20
+    assert len(CATALOG["tools"]) == 19
     for t in CATALOG["tools"]:
         assert set(t) == {"name", "class", "description", "input_schema"}
         assert t["class"] in {"read", "propose", "edit", "run", "ui"}
@@ -53,9 +53,16 @@ def test_ui_actions_are_registered():
             continue
         registered |= set(re.findall(r'(?:reg|registra)\(\s*\{\s*id:\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="ignore")))
     for a in ui_actions():
-        assert a in registered or a in NOT_YET, f"{a} is not registered in mzlab/web (actions/1)"
-    for a in NOT_YET:
-        assert a not in registered, f"{a} is registered now: drop it from NOT_YET"
+        assert a in registered or a in OWN, f"{a} is not registered in mzlab/web (actions/1)"
+    for a in OWN:
+        assert a not in registered, f"{a} is registered now: drop it from OWN"
+
+
+def test_the_page_shows_every_target():
+    page = (ROOT / "flow" / "lazy" / "flow-llm-show.js").read_text(encoding="utf-8")
+    shown = set(re.findall(r"(\w+):", re.search(r"const SHOW = \{(.*?)\};", page).group(1).replace("=>", "")))
+    ui = next(t for t in CATALOG["tools"] if t["name"] == "ui_show")["input_schema"]["oneOf"]
+    assert shown == {b["properties"]["show"]["const"] for b in ui}
 
 
 def test_no_italian_words():
