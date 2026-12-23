@@ -168,10 +168,21 @@ fn plan_text(
 }
 
 /// Every value the plan carries beyond the defaults, and the parameters the step measures itself.
-fn decisions(plan: &Plan, reg: &[Step], def: &PresetDef, sets: &[String]) -> Vec<Decision> {
+fn decisions(
+    plan: &Plan,
+    reg: &[Step],
+    def: &PresetDef,
+    sets: &[String],
+    pol_why: &str,
+) -> Vec<Decision> {
     let mut out = Vec::new();
     for inst in &plan.steps {
         instance_decisions(&mut out, inst, reg, def, sets);
+    }
+    for d in &mut out {
+        if d.origin == "group" && d.param == "polarity" {
+            d.reason = pol_why.into();
+        }
     }
     out
 }
@@ -337,6 +348,22 @@ fn chain_of(
     None
 }
 
+/// The steps that read every scan, or the polarity most scans have, when the plan writes none: in a file of both they take the one of the group.
+fn write_polarity(plan: &mut Plan, pol: i8) {
+    let words = |pos: &str, neg: &str| Value::Str(if pol < 0 { neg } else { pos }.into());
+    for inst in &mut plan.steps {
+        let v = match inst.step.as_str() {
+            "features.estimate" => Value::Num(f64::from(pol)),
+            "features.group" => words("positive", "negative"),
+            "features.union" => words("+", "-"), // to the targets, and `quant.targets` reads the scans of each target's polarity
+            _ => continue,
+        };
+        if pol != 0 && !inst.params.iter().any(|(k, _)| k == "polarity") {
+            inst.params.push(("polarity".into(), v));
+        }
+    }
+}
+
 /// The group: plan, samples, roles, decisions and the problems of the check.
 pub(super) fn group(
     id: &str,
@@ -363,6 +390,9 @@ pub(super) fn group(
         )
         .as_bytes(),
     )?;
+    if members.iter().any(|f| f.mixed) {
+        write_polarity(&mut plan, pol);
+    }
     let mine = sets_of_plan(&plan, &opts.sets);
     apply_sets(&mut plan, reg, &mine)?;
     let problems = check(&plan, reg, Platform::Native)
@@ -394,7 +424,9 @@ pub(super) fn group(
     if let Some(c) = &chain {
         notes.extend(c.notes.iter().cloned());
     }
-    let decisions = decisions(&plan, reg, def, &opts.sets);
+    let (pol_why, pol_note) = polarity_of(members, pol);
+    notes.extend(pol_note);
+    let decisions = decisions(&plan, reg, def, &opts.sets, &pol_why);
     let first = super::auto::lead(members);
     Ok(Group {
         id: id.into(),
@@ -413,6 +445,32 @@ pub(super) fn group(
         tp: chain.map(|c| c.info),
         problems,
     })
+}
+
+/// Why the group has its polarity, and the note when a file of it declares none.
+fn polarity_of(members: &[&Facts], pol: i8) -> (String, Option<String>) {
+    let from = |w: &str| {
+        members
+            .iter()
+            .filter(|f| f.polarity_from == w)
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>()
+    };
+    // a list of transitions has no polarity to choose
+    let (ei, user) = if pol == 0 {
+        (vec![], vec![])
+    } else {
+        (from("ei"), from("user"))
+    };
+    let sign = if pol < 0 { "negative" } else { "positive" };
+    let why = match (user.is_empty(), ei.is_empty()) {
+        (false, _) => format!("the files declare no polarity: {sign} is the answer of the user"),
+        (_, false) => "the files declare no polarity: positive is deduced from electron ionization, which makes positive ions".into(),
+        _ => return ("polarity of the files of the group".into(), None),
+    };
+    let names = if user.is_empty() { ei } else { user };
+    let note = (names.len() < members.len()).then(|| format!("{why} ({})", names.join(", ")));
+    (why.clone(), Some(note.unwrap_or(why)))
 }
 
 /// What the group does without a library, or why no step of its plan reads the one given.

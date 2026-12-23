@@ -80,7 +80,9 @@ impl Table {
         }
         let mut cols = HashMap::new();
         for l in 0..f.meta.leaves.len() {
+            // the entries of a list are `item` in the specification (Arrow), `element` for the writers that follow the Parquet one
             let name = f.meta.leaves[l].path.join(".");
+            let name = name.replace(".list.element", ".list.item");
             cols.insert(
                 name,
                 f.read_all(l)
@@ -141,11 +143,21 @@ impl Table {
 
     /// The `parameters` of every row under `prefix` (`parameters`, `isolation_window.parameters`, ...).
     pub fn params(&self, prefix: &str) -> Vec<Vec<Param>> {
-        let key = |s: &str| format!("{prefix}.list.item.{s}");
-        if !self.has(&key("name")) {
+        let prefix = format!("{prefix}.list.item");
+        let name = format!("{prefix}.name");
+        if !self.has(&name) {
             return vec![Vec::new(); self.rows];
         }
-        let spans = self.spans(&key("name"));
+        let all = self.params_at(&prefix);
+        let of = |r: Range<usize>| r.filter_map(|i| all.get(i).cloned().flatten()).collect();
+        let mut rows: Vec<Vec<Param>> = self.spans(&name).into_iter().map(of).collect();
+        rows.resize(self.rows, Vec::new());
+        rows
+    }
+
+    /// The parameter of each entry of the group `prefix`; `None` where it has no name.
+    pub fn params_at(&self, prefix: &str) -> Vec<Option<Param>> {
+        let key = |s: &str| format!("{prefix}.{s}");
         let (acc, unit, name) = (
             self.entries(&key("accession")).texts(),
             self.entries(&key("unit")).texts(),
@@ -159,7 +171,7 @@ impl Table {
             self.entries(&key("value.string")).texts(),
             self.entries(&key("value.boolean")).bools(),
         );
-        let at = |i: usize| -> Option<Param> {
+        let at = |(i, name): (usize, Option<String>)| -> Option<Param> {
             let value = vi
                 .get(i)
                 .copied()
@@ -170,16 +182,45 @@ impl Table {
                 .or_else(|| vb.get(i).copied().flatten().map(PVal::Bool));
             Some(Param {
                 accession: acc.get(i).cloned().flatten(),
-                name: name.get(i)?.clone()?,
+                name: name?,
                 value,
                 unit: unit.get(i).cloned().flatten(),
             })
         };
-        let mut rows: Vec<Vec<Param>> = spans
-            .into_iter()
-            .map(|r| r.filter_map(&at).collect())
-            .collect();
-        rows.resize(self.rows, Vec::new());
+        name.into_iter().enumerate().map(at).collect()
+    }
+
+    /// Every entry of a column inside a list, in the order of `spans`.
+    pub fn all_texts(&self, path: &str) -> Vec<Option<String>> {
+        self.entries(path).texts()
+    }
+
+    pub fn all_ints(&self, path: &str) -> Vec<Option<i64>> {
+        self.entries(path).ints()
+    }
+
+    /// The byte arrays of each row of the column `path` (a list of bytes inside a list), which leaves the table: it takes several times their size.
+    pub fn take_bytes(&mut self, path: &str) -> Vec<Vec<Vec<u8>>> {
+        let mut rows: Vec<Vec<Vec<u8>>> = Vec::new();
+        let Some(c) = self.cols.remove(path) else {
+            return rows;
+        };
+        let Values::I32(v) = &c.values else {
+            return rows;
+        };
+        let mut v = v.iter();
+        for (i, rep) in c.rep.iter().enumerate() {
+            match (rep, rows.last_mut()) {
+                (1, Some(row)) => row.push(Vec::new()),
+                (2.., Some(_)) => {}
+                _ => rows.push(vec![Vec::new()]),
+            }
+            let last = rows.last_mut().and_then(|r| r.last_mut());
+            if let Some((x, a)) = v.as_slice().first().filter(|_| c.is_valid(i)).zip(last) {
+                a.push(*x as u8);
+                v.next();
+            }
+        }
         rows
     }
 

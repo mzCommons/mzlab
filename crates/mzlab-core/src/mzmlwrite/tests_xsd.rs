@@ -122,7 +122,7 @@ fn a_product_ion_spectrum_with_a_plain_precursor_validates() {
             && pis.contains("value=\"184\"")
             && pis.contains("value=\"0.35\"")
             && !pis.contains("<precursorList")
-            && pis.contains("MSn spectrum") != cfg!(feature = "sciex"),
+            && pis.contains("MSn spectrum") != cfg!(feature = "cv-extra"),
         "{pis}"
     );
     validate(&out);

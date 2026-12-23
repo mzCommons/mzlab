@@ -305,11 +305,12 @@ function addPanel(type, o, after) {
   if (type !== "spec" && type !== "map") Object.assign(p, { mode: o.mode || "ovl", log: !!o.log, hid: o.hid || {} });
   if (type !== "spec" && type !== "map") Object.assign(p, { bk: o.bk ?? "", fondo: FONDO.migra(o), clipDraw: FONDO.clipOld(o) });
   if (type !== "spec" && type !== "map") {
-    p.pdaAlign = !!o.pdaAlign; p.pdaDelay = typeof o.pdaDelay === "number" ? o.pdaDelay : null; p.overlay = ["grad", "press", "twc"].includes(o.overlay) ? o.overlay : null; p.gdelay = +o.gdelay || 0;  // gradient over the traces (gradiente.js) and its delay at the column, in min
+    p.pdaAlign = !!o.pdaAlign; p.pdaDelay = typeof o.pdaDelay === "number" ? o.pdaDelay : null; p.overlay = ["grad", "press", "twc"].includes(o.overlay) || String(o.overlay || "").startsWith("an:") ? o.overlay : null; p.gdelay = +o.gdelay || 0;  // gradient over the traces (gradiente.js) and its delay at the column, in min
     p.etpk = typeof o.etpk === "boolean" ? o.etpk : undefined;  // peak labels (etichette-picchi.js): undefined = the default for the number of traces
     p.tl = o.tl ?? true;  // the chromatograms of a view are linked by default (one panel can be unlinked)
     const mate = p.tl && o.zoom === undefined ? E.panels.find((/** @type {Pannello} */ q) => q.tl && q.tab === p.tab && q.type !== "spec" && q.type !== "map" && q.zoom) : null;
     if (mate) p.zoom = /** @type {[number, number]} */ ([...mate.zoom]);
+    if (window.DISP && o.pdaAlign === undefined && o.pdaDelay === undefined) takeDelay(p);
   }  // linked time axis
   if (type === "chrom") p.ms2tri = !!o.ms2tri;  // triangles of the MS2 scans on the survey chromatogram
   if (type === "xic") p.adduct = o.adduct || defAdduct();
@@ -428,6 +429,8 @@ function front(/** @type {HTMLElement} */ el) {
 }
 // active panel (outlined): its cursor can be moved scan by scan with the arrow keys
 function setActive(/** @type {Pannello | null} */ p) { STATO.attiva(p, "activate"); E.panels.forEach((/** @type {Pannello} */ q) => q.el.classList.toggle("act", q === p)); if (window.BANCO) BANCO.sync2(); if (window.PBAR) PBAR.sync(); }
+// a point the arrows stop at: an MS scan with no signal (0) is skipped; an optical or pump trace is measured at every point, zero and below included
+const hasPoint = (/** @type {Pannello} */ p, /** @type {number} */ y) => (p.kind === "pda" || isAnalog(p.kind) ? Number.isFinite(y) : !!y);
 // MS2 precursor chromatograms: scans are sparse (one every few cycles) and many are empty. Nearest scan WITH data, either around x (d = 0)
 // or strictly beyond x in the direction d; g = half the smaller gap to its neighbours, so the spectrum window holds that scan and no other.
 function ms2Near(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type {number} */ d) {
@@ -436,7 +439,7 @@ function ms2Near(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type {
     if (E.files[s.k]?.kind === "mrm") continue;
     const xs = s.x, yy = s.y, e = 1e-6;
     for (let i = 0; i < xs.length; i++) {
-      if (!(yy[i] > 0) || (d > 0 && xs[i] <= x + e) || (d < 0 && xs[i] >= x - e)) continue;
+      if (!hasPoint(p, yy[i]) || (d > 0 && xs[i] <= x + e) || (d < 0 && xs[i] >= x - e)) continue;
       const dist = Math.abs(xs[i] - x); if (best && dist >= best.dist) { if (d > 0) break; continue; }
       best = { dist, rt: xs[i], k: s.k, i, s };
       if (d > 0) break;  // first scan beyond x going right
@@ -463,7 +466,7 @@ function stepScan(/** @type {Pannello} */ p, /** @type {number} */ d, /** @type 
     const yy = s.y || s.ys, i0 = nearIdx(s.x, p.cur); i = i0;
     for (let j = 0; j < n; j++) {
       let /** @type {number} */ t = i + sg;
-      while (t >= 0 && t < s.x.length && !(yy[t] > 0)) t += sg;  // empty scans (MS2 files have many) are skipped: the cursor jumps to the nearest scan with data
+      while (t >= 0 && t < s.x.length && !hasPoint(p, yy[t])) t += sg;  // empty scans (MS2 files have many) are skipped: the cursor jumps to the nearest scan with data
       if (t < 0 || t >= s.x.length) break;
       i = t;
     }
@@ -782,8 +785,8 @@ function ctl(/** @type {Pannello} */ p) {
     if (k === "fpop") x.onclick = (/** @type {MouseEvent} */ e) => { e.stopPropagation(); fileMenu(x); };
     else if (k === "xt") x.onchange = () => { p._xt = +x.value; ctl(p); };
     else if (k === "gdelay") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.gdelay = Math.max(0, Math.min(10, Math.round((numIt(x.value) || 0) * 10) / 10)); }); draw(p); uiSave(); };
-    else if (k === "pdadelay") x.onchange = () => { const n = numIt(x.value); COMMANDS.run("spec.display", p, () => { p.pdaDelay = isFinite(n) ? Math.max(-2, Math.min(2, n)) : null; }); draw(p); uiSave(); };
-    else if (k === "pdaAlign") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.pdaAlign = x.checked; }); draw(p); uiSave(); };
+    else if (k === "pdadelay") x.onchange = () => { const n = numIt(x.value); COMMANDS.run("spec.display", p, () => { p.pdaDelay = isFinite(n) ? Math.max(-2, Math.min(2, n)) : null; shareDelay(p); }); draw(p); uiSave(); };
+    else if (k === "pdaAlign") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.pdaAlign = x.checked; shareDelay(p); }); draw(p); uiSave(); };
     else if (k === "xlo" || k === "xhi") window.XICBORDI?.wire(p, x);  // xic-bordi.js: absolute m/z edges
     else if (k === "view") x.onclick = () => MAPPA.open3d(p, x);  // mappa.js: the 3D viewer (mappa3d.js), a modal over the page
     else if (k === "cascade") x.onclick = async () => { try { (await import("./mappa-cascade.js")).open(p, x); } catch (e) { console.error(e); } };  // mappa-cascade.js: the chromatogram cascade of the map

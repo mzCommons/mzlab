@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use mzlab_core::ei;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
@@ -20,11 +21,12 @@ usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
   --rt A,B      the mean spectrum of the scans from A to B (as `spectrum get --rt A,B`): a direct infusion, or the width of a peak. The record names the scans
                 (first-last) and the energy and activation they share. Scans of several precursors: exit 5, give --precursor MZ
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ...} or {spectra: [...]};
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ei, ...} or {spectra: [...]};
                 for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export
   --options     the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest
   --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
                 MSP and SIRIUS take the polarity's [M+H]+ or [M-H]- and say so (warning on stderr, `warnings` and `adduct.source` in the document)
+                (not the MSP of a scan with no precursor or of a GC-MS file with an electron ionization source: that one says IONIZATION: EI)
   --set N=V     lr=true (no names in the file), name, formula, smiles, inchikey, inchi, cls, contributor, id, authors, license, instrument, itype,
                 comment, date (YYYY.MM.DD, default today, UTC); repeat the option, a value may hold commas
   --json        the spectrum-export/1 document on stdout instead of the file text
@@ -149,7 +151,21 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
         o.raw(",\"nce\":true"); // a normalized energy (%), not eV
     }
     o.raw(",\"act\":").str(sc.act.as_deref().unwrap_or(""));
+    o.raw(ei_member(s));
     Ok(o.raw("}").0.clone())
+}
+
+/// The member of a spectrum document of an electron ionisation file: its export assumes no protonated molecule.
+pub(super) fn ei_member(s: &mut extract::Sample) -> &'static str {
+    let ei = s.routes.idx.scans.iter().any(|x| ei::in_filter(&x.filter))
+        || s.mzml
+            .metadata()
+            .is_ok_and(|m| ei::in_components(&m.components));
+    if ei {
+        ",\"ei\":true"
+    } else {
+        ""
+    }
 }
 
 /// The stderr lines of the warnings and errors of a document, as the catalogue says them.

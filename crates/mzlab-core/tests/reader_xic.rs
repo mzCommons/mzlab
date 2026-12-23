@@ -76,7 +76,8 @@ fn compare(l: &mut Finto, hr: bool) {
             let n = r.xic_len(level);
             for (w, &(mz, tol)) in ask.windows.iter().enumerate() {
                 let (rt, y) = r.xic_raw(mz, tol, level).unwrap();
-                let got = t.raw(w);
+                // some scans of the made-up reader are SIM scans: the trace holds one type (`scanturn`)
+                let got = t.one(w);
                 assert_eq!(bits(&got.0), bits(&rt), "rt, level {level} {pol:?}");
                 assert_eq!(
                     bits(&got.1),
@@ -84,8 +85,9 @@ fn compare(l: &mut Finto, hr: bool) {
                     "y at {mz} +- {tol}, level {level} {pol:?}"
                 );
                 let mut bin = vec![0.0; 2 * n];
-                assert_eq!(r.xic_into(mz, tol, level, &mut bin).unwrap(), n);
-                assert_eq!(bits(&t.rounded(w)), bits(&bin));
+                let kept = r.xic_into(mz, tol, level, &mut bin).unwrap();
+                assert_eq!(kept, rt.len());
+                assert_eq!(bits(&t.rounded(w)), bits(&bin[..2 * kept]));
                 compared += n;
             }
         }
@@ -148,8 +150,8 @@ fn compare_small(l: &mut Finto) {
     let t = whole(l, &ask, 64);
     for (w, &(mz, tol)) in ask.windows.iter().enumerate() {
         let (rt, y) = r.xic_raw(mz, tol, 1).unwrap();
-        assert_eq!(bits(&t.raw(w).0), bits(&rt));
-        assert_eq!(bits(&t.raw(w).1), bits(&y), "{mz} {tol}");
+        assert_eq!(bits(&t.one(w).0), bits(&rt));
+        assert_eq!(bits(&t.one(w).1), bits(&y), "{mz} {tol}");
     }
 }
 
@@ -183,15 +185,16 @@ fn many_readers_give_the_trace_of_one() {
 }
 
 /// `raw xic` with no index (`rawxic::reader::direct`) gives the members and rows of the index route, byte for byte; a question that needs the
-/// index is handed back.
+/// index is handed back, and so is a run where full and SIM scans take turns (each mass is read in one type, `scanturn`).
 #[test]
 fn raw_xic_without_an_index_is_the_route_of_the_index() {
     use mzlab_core::rawxic::{reader::direct, Ask as Question};
     use mzlab_core::routes::Query;
     let make = |hr: bool| {
         let mut l = Finto::vario(500, 90, 31337);
-        if !hr {
-            for c in &mut l.cards {
+        for c in &mut l.cards {
+            c.extra.sim = false;
+            if !hr {
                 c.spettro.filter = c.spettro.filter.replace("FTMS", "ITMS");
                 c.extra.params.retain(|p| p.0 != "opentfraw.resolution");
             }
@@ -232,4 +235,13 @@ fn raw_xic_without_an_index_is_the_route_of_the_index() {
         }
     }
     assert!(compared >= 80, "{compared}");
+    let mixed =
+        || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(Finto::vario(500, 90, 31337))) };
+    let mut r = routes(&mut Finto::vario(500, 90, 31337));
+    let survey = Question::of(&Query::parse("mz=110.5&rt=0.5,1.5")).unwrap();
+    assert!(direct(&mixed, 0, &survey, None, 2, None).unwrap().is_none());
+    assert!(!r.raw_xic(&survey).unwrap().rows.is_empty());
+    let ms2 = Question::of(&Query::parse("mz=110.5&rt=1,2&ms_level=2")).unwrap();
+    let got = direct(&mixed, 0, &ms2, None, 2, None).unwrap().unwrap();
+    assert_eq!(got.rows, r.raw_xic(&ms2).unwrap().rows);
 }

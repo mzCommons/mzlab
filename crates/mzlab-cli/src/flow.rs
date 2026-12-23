@@ -39,7 +39,7 @@ mod trace;
 pub(crate) use trace::Lineage;
 
 pub(crate) fn io(e: std::io::Error) -> Error {
-    Error::new("err.flow.io").with("detail", e)
+    Error::io("err.flow.io", e)
 }
 
 /// `features.table@1`: the feature chain of `features` (index, detect, align, CSV "full") as one step; a parameter left out keeps the value the engine

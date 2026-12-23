@@ -76,7 +76,11 @@ pub fn isotope_ratios(counts: &[(String, i64)]) -> (f64, f64) {
 
 /// `isotope_ratios` with an element outside `ISO_PATTERN`, from the unit pattern: its lightest isotope need not be the most abundant one.
 fn ratios_any(counts: &[(String, i64)]) -> Option<(f64, f64)> {
-    let n = counts.iter().cloned().collect();
+    // one by one: a `collect` brings the sort of std with it
+    let mut n = std::collections::BTreeMap::new();
+    for (e, k) in counts {
+        n.insert(e.clone(), *k);
+    }
     let main: f64 = counts
         .iter()
         .map(|(e, k)| Some((sym_mass(e) - isotopes_of(e)?[0].0).round() * *k as f64))

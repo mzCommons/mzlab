@@ -14,8 +14,10 @@
     if (plan.final_table) p.final_table = plan.final_table;
     return p;
   }
-  /** a group in words: two groups can have the same reason, never the same files @param {any} g a group of flowbatch/1 */
-  const title = g => [g.reason || g.group, g.files[0].file + (g.files.length > 1 ? " +" + (g.files.length - 1) : "")].join(" · ");
+  /** the polarity a group reads in files that hold both (the note of `flow/auto.rs`) @param {any} g */
+  const side = g => (g.notes || []).map((/** @type {string} */ n) => /this group reads the (positive|negative) ones$/.exec(n)?.[1]).find(Boolean);
+  /** a group in words: two groups can have the same reason, and the same files only when they read different polarities @param {any} g a group of flowbatch/1 */
+  const title = g => [g.reason || g.group, g.files[0].file + (g.files.length > 1 ? " +" + (g.files.length - 1) : ""), ...(side(g) ? [I18N.t("flow.file." + side(g))] : [])].join(" · ");
   /** the parts a `--set` line cannot change: the files, the steps, their order and what they read @param {any} p */
   const shape = p => same([p.inputs.map((/** @type {any} */ i) => [i.name, i.sha256, i.type]), p.steps.map((/** @type {any} */ s) => [s.id, s.step, s.label, s.in]), p.profile, p.final_table]);
 
@@ -54,7 +56,7 @@
     ends.signal.addEventListener("abort", () => pick.remove());
 
     /** @param {any} plan */
-    const at = plan => own.findIndex(o => o.plan.inputs.some((/** @type {any} */ i) => i.type !== "samples" && plan.inputs.some((/** @type {any} */ j) => j.name === i.name && j.type === i.type && !/library|structure/.test(j.type))));
+    const at = plan => own.findIndex(o => o.plan.inputs.some((/** @type {any} */ i) => i.type !== "samples" && plan.inputs.some((/** @type {any} */ j) => j.name === i.name && j.type === i.type && !/library|structure/.test(j.type))) && F.batch.sameSide(o.plan, plan));
     const held = (/** @type {any} */ S) => Object.fromEntries(S.plan.inputs.filter((/** @type {any} */ i) => typeof S.samplesJson?.[i.name] === "string").map((/** @type {any} */ i) => [i.name, S.samplesJson[i.name]]));
 
     /** puts the plan of a group on the canvas; Undo there gives back what it had @param {string} id */

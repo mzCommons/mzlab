@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::method::{self, sha1_hex};
-use mzlab_core::mzml::{self, ChromKind, Chromatogram, Extra, Item, Spectrum};
+use mzlab_core::mzml::{self, ChromKind, Chromatogram, Extra, Item, Mobility, Spectrum};
 use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
@@ -35,6 +35,9 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
     riconosci: recognize,
     open,
 };
+
+/// A spectrum with its extra arrays, whether it is damaged and its ion mobility.
+type Parsed = (Option<Spectrum>, Vec<Extra>, bool, Option<Mobility>);
 
 /// A borrowed `ReadAt` (`Mzml` owns its reader).
 struct Loan<'a>(&'a mut dyn ReadAt);
@@ -127,7 +130,7 @@ impl NumpressReader {
     }
 
     fn head_xml(&mut self) -> Result<String> {
-        Mzml::new(Loan(&mut *self.data), self.dim).run_head(1 << 20)
+        Mzml::new(Loan(&mut *self.data), self.dim).run_head(mzlab_core::method_fit::DOC_MAX as u64)
     }
 }
 
@@ -234,29 +237,31 @@ impl NumpressReader {
 
 impl NumpressReader {
     /// The spectrum of `byte` read by the engine's parser with plain arrays, with its extra arrays and whether it is damaged.
-    pub(super) fn parsed(&self, byte: &[u8]) -> Result<(Option<Spectrum>, Vec<Extra>, bool)> {
+    pub(super) fn parsed(&self, byte: &[u8]) -> Result<Parsed> {
         let simple = np_rewrite::rewrite(byte, &self.limits)?;
         // a pre-1.0 draft says its byte order on the root tag, which a spectrum read alone lacks: the root is put back in front of it
         let root = root_tag(&self.groups);
         let end = if root.is_empty() { "" } else { "</mzML>" };
         let whole = [root.as_bytes(), &simple[..], end.as_bytes()].concat();
-        let (mut spettro, mut arrays) = (None, Vec::new());
+        let (mut spettro, mut arrays, mut mobility) = (None, Vec::new(), None);
         let losses = mzml::parse_one(&whole, |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
+            Item::Mobility(m) => mobility = Some(m),
             _ => {}
         })?;
         Ok((
             spettro,
             arrays,
             losses.cause == mzlab_core::readers::SPECTRUM_DAMAGED,
+            mobility,
         ))
     }
 
     /// Spectrum `k`: its bytes with the numpress arrays plain, read by the engine's parser; its extra is kept for the writer.
     fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
         let byte = self.byte(k)?;
-        let (spettro, mut arrays, damaged) = self.parsed(&byte)?;
+        let (spettro, mut arrays, damaged, mobility) = self.parsed(&byte)?;
         // arrays the parser could not read (a type the file does not say, wrong lengths) are an error here, never a spectrum with no points
         // (a spectrum damaged only in its header, like an infinite time, keeps its points and is counted by the caller)
         if damaged && spettro.as_ref().is_none_or(|s| s.mz.is_empty()) {
@@ -280,6 +285,12 @@ impl NumpressReader {
             let ids = self.by_id.get_or_insert_with(|| by_id(&self.indice));
             known_parents(&mut extra.precursors, &self.indice, ids);
         }
+        #[cfg(feature = "mobility")]
+        if let Some(m) = mobility {
+            extra.frame = super::mzml_frame::take(&mut s, &mut arrays, m, &byte);
+        }
+        #[cfg(not(feature = "mobility"))]
+        drop(mobility);
         crate::order::sort_points(&mut s, &mut arrays);
         extra.arrays = arrays;
         *self.last.borrow_mut() = Some((k, extra));

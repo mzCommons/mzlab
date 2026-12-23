@@ -14,12 +14,18 @@ fn is_mark(w: &str) -> bool {
 /// `name` in lower case without the marks at its end; the first word always stays.
 fn stem(name: &str) -> String {
     let mut s = name.trim().to_lowercase();
+    // a mark typed with no blank before it (`acid d7confirm`)
+    if let Some(head) = s.strip_suffix("confirm").filter(|h| !h.is_empty()) {
+        s.truncate(head.len());
+    }
     while let Some((head, w)) = s.rsplit_once([' ', '.', '_', '-', '/', '@', '#', ':', '(', ')']) {
         if head.is_empty() || !is_mark(w) {
             break;
         }
         s.truncate(head.len());
     }
+    // the blanks inside a name are typed as they come (`acetone phosphate`, `acetonephosphate`)
+    s.retain(|c| !c.is_whitespace());
     s
 }
 
@@ -55,6 +61,9 @@ mod tests {
             ("Alphazine 1", "Alphazine 2"),
             ("Alphazine_Q", "Alphazine_q"),
             ("Alphazine quantifier", "Alphazine qualifier"),
+            ("Alphazine", "Alphazine confirm"),
+            ("Alphazine acid d7", "Alphazine acid d7confirm"),
+            ("alpha zine", "alphazine confirm"),
             ("Alphazine 174.1", "Alphazine 104"),
             ("100-20-3 q", "100-20-3 Q"),
             ("prot1.PEPTIDEK.+2y5.light", "prot1.PEPTIDEK.+2y10.light"),

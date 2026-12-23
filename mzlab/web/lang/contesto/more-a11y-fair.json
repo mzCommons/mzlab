@@ -87,6 +87,7 @@
   "dda.win.rowN": "List row with several MS2 spectra of the same precursor; {n} = how many, {rt}-{rt1} = minutes.",
   "dda.win.dia1": "List row of a DIA file: {lo}-{hi} = isolation window in m/z, {rt} = minutes.",
   "dda.win.diaN": "List row of a DIA file with several MS2 spectra of the same window; {n} = how many, {rt}-{rt1} = minutes.",
+  "dda.dia.all": "Empty MS2 panel of an MSe or all-ion file: no isolation window; explains the click on a peak.",
   "dda.dia.why": "Empty MS2 panel of a DIA file: the MS2 spectra are windows, not ions; explains the click on a peak.",
   "dda.grp.title": "Box of a flag on an averaged Full Scan; {i} of {n} precursors.",
   "dda.grp.line": "Line of the box; {prec} = precursor m/z, {n} = MS2 spectra.",

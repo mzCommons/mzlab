@@ -27,8 +27,12 @@ pub struct Facts {
     pub acquisition: String,
     /// `hr`, `lr` or empty when the file does not say.
     pub resolution: String,
-    /// The polarities the file holds (1, -1).
+    /// The polarities the file is planned in (1, -1): a few stray scans of the other one do not count.
     pub polarity: Vec<i8>,
+    /// The file holds scans of both polarities, strays included: its group writes its own in every step that would read them all.
+    pub mixed: bool,
+    /// Where a polarity that no scan declares comes from: `ei` (electron ionisation makes positive ions), `user` (the answer of the user) or empty.
+    pub polarity_from: String,
     /// The LC method the file was acquired with (empty: not known, all such files count as one method).
     pub lc: String,
     /// The DIA isolation windows are known and do not overlap in a broken way.
@@ -39,6 +43,15 @@ pub struct Facts {
     pub sample: String,
     /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
     pub functions: String,
+}
+
+impl Facts {
+    /// The answer of the user (1, -1) for a file whose scans declare no polarity; a file that declares one keeps it.
+    pub fn answer_polarity(&mut self, p: i8) {
+        if self.polarity.is_empty() || self.polarity_from == "ei" {
+            (self.polarity, self.polarity_from) = (vec![p], "user".into());
+        }
+    }
 }
 
 /// A library file given to the compiler.
@@ -167,6 +180,31 @@ fn skip(file: &str, reason: &'static str, detail: &str) -> Skipped {
     }
 }
 
+/// A file with scans of both polarities as two files of one: each group detects the scans of its own polarity (`@polarity` of the preset).
+fn by_polarity(f: &Facts) -> Vec<Facts> {
+    let one = |p: &i8| Facts {
+        polarity: vec![*p],
+        ..f.clone()
+    };
+    match f.acquisition.as_str() {
+        "mrm" => vec![f.clone()],
+        _ if f.polarity.len() < 2 => vec![f.clone()],
+        _ => f.polarity.iter().map(one).collect(),
+    }
+}
+
+/// What a group says of its files that hold both polarities.
+fn both_note(members: &[&Facts], pol: i8) -> Option<String> {
+    let n = members.iter().filter(|f| f.mixed).count();
+    let sign = if pol < 0 { "negative" } else { "positive" };
+    (pol != 0 && n > 0).then(|| {
+        format!(
+            "{n} of {} files hold scans of both polarities: this group reads the {sign} ones",
+            members.len()
+        )
+    })
+}
+
 /// Why a file cannot be planned, or its polarity (0 for an MRM file, which has none to choose).
 fn plannable(f: &Facts) -> std::result::Result<i8, Skipped> {
     match f.acquisition.as_str() {
@@ -179,11 +217,8 @@ fn plannable(f: &Facts) -> std::result::Result<i8, Skipped> {
             )),
             [p] => Ok(*p),
             [] => Err(skip(&f.name, "unknown_polarity", "")),
-            _ => Err(skip(
-                &f.name,
-                "both_polarities",
-                "one file holds both: split it or choose one",
-            )),
+            // `by_polarity` left one
+            [p, ..] => Ok(*p),
         },
         "mrm" => Ok(0),
         other => Err(skip(&f.name, "unknown_acquisition", other)),
@@ -428,6 +463,9 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
             continue;
         }
         seen.push(f);
+    }
+    let planned: Vec<Facts> = seen.iter().flat_map(|f| by_polarity(f)).collect();
+    for f in &planned {
         match plannable(f) {
             Err(s) => skipped.push(s),
             Ok(p) => {
@@ -441,7 +479,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let tp = opts.tp.as_ref().map(auto_tp::resolve);
     #[cfg(not(feature = "flow-tp"))]
     let tp: Option<auto_tp::Parent> = None;
-    let mut groups = Vec::new();
+    let mut groups: Vec<Group> = Vec::new();
     for members in keyed.values() {
         let first = lead(members);
         let windows = members.iter().all(|f| f.windows_ok);
@@ -458,7 +496,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
                     Vec::new()
                 };
                 let as_ms1: Vec<&Facts> = owned.iter().collect();
-                groups.push(auto_plan::group(
+                let mut group = auto_plan::group(
                     &format!("g{n}"),
                     (def, &why),
                     if ms1_only { &as_ms1 } else { members },
@@ -466,12 +504,15 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
                     opts,
                     tp.as_ref(),
                     reg,
-                )?);
+                )?;
+                group.notes.extend(both_note(members, pol));
+                groups.push(group);
             }
         }
     }
     check_sets(&groups, &opts.sets, reg)?;
     crate::sortc::any_by(&mut skipped, |a, b| a.file.cmp(&b.file));
+    skipped.dedup(); // both halves of a file, out for the same reason
     Ok(Auto {
         preset: want.into(),
         files: files.len(),

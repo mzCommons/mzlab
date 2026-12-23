@@ -168,3 +168,68 @@ fn a_window_is_exported_as_one_spectrum() {
     assert!(o.stderr.is_empty(), "{}", o.stderr);
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// A GC-MS file: its scan filters name electron ionisation, or its header does. No `[M+H]+` is assumed, for one scan and for a window.
+#[test]
+fn an_ei_scan_is_exported_as_ei() {
+    for (k, named) in [true, false].into_iter().enumerate() {
+        let d = dir(&format!("spec_export_ei_{k}"));
+        let part = |kind: &str, acc: &str, name: &str| (kind.into(), acc.into(), name.into());
+        let h = Header {
+            components: if named {
+                Vec::new()
+            } else {
+                vec![
+                    part("source", "MS:1000389", "electron ionization"),
+                    part("analyzer", "MS:1000081", "quadrupole"),
+                    part("detector", "MS:1000253", "electron multiplier"),
+                ]
+            },
+            ..Default::default()
+        };
+        let mut w = MzmlWriter::new(Vec::new(), &h).unwrap();
+        w.open_spectra(2).unwrap();
+        for i in 0..2usize {
+            let s = Spectrum {
+                index: i,
+                id: format!("scan={}", i + 1),
+                level: 1,
+                rt: 5.0 + i as f64 * 0.01,
+                polarity: 1,
+                filter: if named {
+                    "EI Scan".into()
+                } else {
+                    String::new()
+                },
+                mz: vec![77.0, 91.0, 120.0],
+                intensity: vec![250.0, 999.0, 300.0],
+                ..Default::default()
+            };
+            w.spectrum_with(&s, &SpectrumExtra::default()).unwrap();
+        }
+        w.close_spectra().unwrap();
+        let f = d.join("gc.mzML");
+        std::fs::write(&f, w.finish().unwrap()).unwrap();
+        let f = f.to_string_lossy().into_owned();
+        for at in ["5", "4.9,5.1"] {
+            let o = run(&[
+                "spectrum",
+                "export",
+                &f,
+                "--format",
+                "msp",
+                "--ms-level",
+                "1",
+                "--rt",
+                at,
+            ]);
+            assert_eq!((o.code, o.stderr.as_str()), (0, ""));
+            let text = String::from_utf8(o.stdout).unwrap();
+            assert!(
+                text.contains("\nIONIZATION: EI\n") && !text.contains("PRECURSOR"),
+                "{text}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(d);
+    }
+}

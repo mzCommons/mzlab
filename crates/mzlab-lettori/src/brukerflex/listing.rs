@@ -36,8 +36,10 @@ fn split(name: &str) -> (&str, &str) {
     name.rsplit_once(['/', '\\']).unwrap_or(("", name))
 }
 
-/// The position of every `fid` with that of its parameters: `acqus`, or `acqu` where a copy has only that one.
-pub fn pairs(members: &[Member]) -> Vec<(usize, Option<usize>)> {
+/// The files of one spectrum folder: `fid` and its parameters, `acqus`, or `acqu` where a copy has only that one. A copy may lack either.
+pub type Pair = (Option<usize>, Option<usize>);
+
+pub fn pairs(members: &[Member]) -> Vec<Pair> {
     let mut folders: BTreeMap<&str, [Option<usize>; 3]> = BTreeMap::new();
     for (i, m) in members.iter().enumerate() {
         let (folder, file) = split(&m.name);
@@ -46,11 +48,11 @@ pub fn pairs(members: &[Member]) -> Vec<(usize, Option<usize>)> {
             folders.entry(folder).or_default()[k] = Some(i);
         }
     }
-    let one = |[fid, acqus, acqu]: [Option<usize>; 3]| Some((fid?, acqus.or(acqu)));
-    folders.into_values().filter_map(one).collect()
+    let one = |[fid, acqus, acqu]: [Option<usize>; 3]| (fid, acqus.or(acqu));
+    folders.into_values().map(one).collect()
 }
 
-/// The sample folder of a `fid`: above the spot, or the folder of the file when no spot is in its path.
+/// The sample folder of a file of a spectrum: above the spot, or the folder of the file when no spot is in its path.
 pub fn sample_folder(name: &str) -> String {
     let parts: Vec<&str> = split(name).0.split(['/', '\\']).collect();
     let mut all = parts.clone();
@@ -69,13 +71,20 @@ pub fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
 }
 
 impl Row {
-    pub fn read(
-        members: &mut [Member],
-        (fid, acqu): (usize, usize),
-        sample: &str,
-        limits: &Limits,
-    ) -> Result<Row> {
+    pub fn read(members: &mut [Member], files: Pair, sample: &str, limits: &Limits) -> Result<Row> {
+        let lacks =
+            |have: usize, what: &str| broken(format!("no {what} beside {}", members[have].name));
+        let (fid, acqu) = match files {
+            (Some(f), Some(a)) => (f, a),
+            (Some(f), None) => return Err(lacks(f, "acqus")),
+            (None, Some(a)) => return Err(lacks(a, "fid")),
+            (None, None) => return Err(broken("no spectrum")),
+        };
         let p = Params::new(&content(&mut members[acqu], MAX_SIZE)?);
+        // what a cut file lost may be the calibration: the m/z would move without a word
+        if !p.whole() {
+            return Err(broken(format!("{} is cut or damaged", members[acqu].name)));
+        }
         let calibration = Calibration::new(&p)?;
         let points = p
             .number("TD")

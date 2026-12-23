@@ -19,6 +19,7 @@ import http.server
 import json
 import threading
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -176,15 +177,36 @@ def check_recent(data: Path, files: list[Path]) -> list[str]:
     return [] if got == sorted(p.name for p in files) else [f"the files opened from outside are not first in the Recent list: {got}"]
 
 
-def check_jump_list(files: list[Path], limit: float = 10) -> list[str]:
-    """Windows: the same files went to the system's own recent files (src/recent_os.rs), from which the jump list of the taskbar button is made."""
+def missing_links(files: list[Path], limit: float = 10) -> list[str]:
+    """The links to `files` that are not in the recent files of Windows after `limit` seconds."""
     folder = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Recent"
     want, end = {f.name + ".lnk" for f in files}, time.monotonic() + limit
     while True:
-        got = want & {p.name for p in folder.glob("*.lnk")}
-        if got == want or time.monotonic() > end:
-            return [] if got == want else [f"files missing from the recent files of Windows: {sorted(want - got)}"]
+        lost = want - {p.name for p in folder.glob("*.lnk")}
+        if not lost or time.monotonic() > end:
+            return sorted(lost)
         time.sleep(0.5)
+
+
+def windows_keeps_links() -> bool:
+    """Whether this Windows makes a link when a program other than mzLab gives it a file: the one of the ARM64 runner never does."""
+    import ctypes
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / f"control-{os.getpid()}.mzML"
+        f.write_text("x")
+        ctypes.windll.ole32.CoInitializeEx(None, 2)
+        ctypes.windll.shell32.SHAddToRecentDocs(3, ctypes.c_wchar_p(str(f)))
+        return not missing_links([f])
+
+
+def check_jump_list(files: list[Path]) -> list[str]:
+    """Windows: the same files went to the system's own recent files (src/recent_os.rs), from which the jump list of the taskbar button is made.
+    On ARM64 a missing link counts only if Windows makes one for another program; on x64 it always counts."""
+    lost = missing_links(files)
+    if lost and platform.machine().upper() == "ARM64" and not windows_keeps_links():
+        print("recent files of Windows: NOT CHECKED, this Windows makes no link for any program")
+        return []
+    return [f"files missing from the recent files of Windows: {lost}"] if lost else []
 
 
 def binary(app: Path) -> Path:

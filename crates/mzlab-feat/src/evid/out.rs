@@ -11,18 +11,6 @@ use mzlab_core::json::{round, Out};
 
 pub const EVID_GRAPH_FORMAT: &str = super::FORMAT;
 
-fn role_name(role: u8) -> &'static str {
-    match role {
-        ROLE_M => "M",
-        ROLE_ISOTOPE => "isotope",
-        ROLE_ADDUCT => "adduct",
-        ROLE_ISF => "isf",
-        ROLE_DIMER => "dimer",
-        ROLE_UNDETERMINED => "undetermined",
-        _ => "",
-    }
-}
-
 fn node_json(o: &mut Out, n: &Node) {
     match n {
         Node::Identity(i) => o
