@@ -37,10 +37,16 @@ pub fn measure<R: ReadAt>(
     si: usize,
     min_height: f64,
 ) -> Result<Option<(f64, usize)>> {
-    match between(index, si, min_height, WEAK * min_height)? {
-        Some(x) => Ok(Some(x)),
-        None => between(index, si, min_height, f64::INFINITY),
-    }
+    let ask = (crate::known::SCATTER, min_height);
+    let found = crate::known::or_measure(index, si, ask, |index| {
+        let weak = between(index, si, min_height, WEAK * min_height)?;
+        let all = match weak {
+            Some(x) => Some(x),
+            None => between(index, si, min_height, f64::INFINITY)?,
+        };
+        Ok(all.map(|(sigma, n)| [sigma, n as f64, 0.0]))
+    })?;
+    Ok(found.map(|[sigma, n, _]| (sigma, n as usize)))
 }
 
 /// `measure` around peaks from `lowest` to `highest`, on centroids up to `highest`.
@@ -110,4 +116,4 @@ fn centroids<R: ReadAt>(
 
 #[cfg(test)]
 #[path = "mzscatter_tests.rs"]
-mod tests;
+pub(crate) mod tests;
