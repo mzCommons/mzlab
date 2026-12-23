@@ -120,9 +120,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
+          linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb\ntarget/desktop/bundle/deb/*.deb.sig"}'
           mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
-          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig\ntarget/desktop/mzlab-portable.zip"}'
+          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig\ntarget/desktop/mzlab-portable.zip\ntarget/desktop/mzlab-portable.zip.sig"}'
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
@@ -171,7 +171,8 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # at night and by hand the self-update adds 20-30 minutes: with 60 the Windows run of 23 Dec 2026 was cut in the middle of it
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 110 }}
     env:
       TAURI_CLI: "2.12.3"                 # the version of the Tauri CLI (cargo-tauri); a new one is compiled once and kept in the cache
       TAURI_DRIVER: "2.2.0"               # tauri-driver of the Linux window smoke test: no release binary and no --version, so compiled (~15 s) when the cache lacks it
@@ -357,6 +358,15 @@ jobs:
           rm -rf pz && mkdir -p pz/mzLab && cp target/desktop/mzlab.exe pz/mzLab/ && : > pz/mzLab/portable
           (cd pz && python -c "import shutil; shutil.make_archive('../target/desktop/mzlab-portable', 'zip', '.', 'mzLab')")
           python -c "import zipfile; n=zipfile.ZipFile('target/desktop/mzlab-portable.zip').namelist(); print(n); assert 'mzLab/portable' in n and 'mzLab/mzlab.exe' in n"
+      # the self-update installs these two as well; the Tauri bundler signs the AppImage, the .app and the installer (and the .deb, in some versions)
+      - name: Signatures of the .deb and of the portable zip
+        if: ${{ env.UPDATER_MODE != 'off' && runner.os != 'macOS' }}
+        shell: bash
+        run: |
+          v=$(python -c 'import json; print(json.load(open("crates/mzlab-desktop/tauri.conf.json"))["version"])')
+          for f in target/desktop/bundle/deb/*.deb target/desktop/mzlab-portable.zip; do
+            if [ -f "$f" ] && [ ! -f "$f.sig" ]; then cargo tauri signer sign --app-version "$v" "$f" > /dev/null; test -s "$f.sig"; fi
+          done
       # the zip is unpacked in a fresh folder and the program started from there (real window, start check). A hosted runner has a system WebView2,
       # so a PC without one is NOT proved here; nor a real stick (tools/portable_zip_check.py)
       - name: Portable zip starts from a clean folder (Windows)
@@ -402,19 +412,22 @@ jobs:
         if: ${{ matrix.name == 'Windows' && !inputs.published }}
         shell: bash
         run: python crates/mzlab-desktop/tests/store_check.py --msix target/store/*.msix
-      # the installed app takes a new version of itself from a local latest.json (tests/e2e_selfupdate.py): a forged one is refused, a good one is kept, one
-      # that does not start goes back; the same after an install made when the app closes. Not with the key-less installers of a release: they have no
-      # self-update to test. macOS and Windows only at night and by hand: on Windows a version that hangs is waited for 3 minutes
-      - name: App self-update (Linux AppImage, macOS .app, Windows installer)
+      # the app of every package takes a new version of itself from a local latest.json (tests/e2e_selfupdate.py): a forged one is refused, a good one is kept, one
+      # that does not start goes back; the same after an install made when the app closes, by the app itself when no file is open, and from the last published
+      # version. Not with the key-less installers of a release: they have no self-update to test. macOS and Windows only at night and by hand: on Windows a
+      # version that hangs is waited for 3 minutes
+      - name: App self-update (every package of this system)
         if: ${{ env.UPDATER_MODE != 'off' && (runner.os == 'Linux' || (!inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) }}
         shell: bash
         run: |
-          case "$RUNNER_OS" in
-            Linux) pkg=$(ls target/desktop/bundle/appimage/*.AppImage) ;;
-            Windows) pkg=$(ls target/desktop/bundle/nsis/*.exe) ;;
-            macOS) pkg=$(ls target/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz) ;;
+          b=target/desktop/bundle; m=target/universal-apple-darwin/desktop/bundle
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-*) sudo apt-get install -y -qq openbox wmctrl; pkgs=("$b"/appimage/*.AppImage "$b"/deb/*.deb) ;;
+            Windows-X64) pkgs=("$b"/nsis/*.exe target/desktop/mzlab-portable.zip) ;;
+            Windows-*) pkgs=("$b"/nsis/*.exe) ;;
+            macOS-*) pkgs=("$m"/macos/*.app.tar.gz "$m"/dmg/*.dmg) ;;
           esac
-          python crates/mzlab-desktop/tests/e2e_selfupdate.py --package "$pkg"
+          python crates/mzlab-desktop/tests/e2e_selfupdate.py "${pkgs[@]/#/--package=}"
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
@@ -433,3 +446,35 @@ jobs:
           path: ${{ matrix.artifact }}
           if-no-files-found: error
           retention-days: 14
+
+  # The universal app was only ever started on Apple silicon: the same files on a Mac with an Intel processor, from the last published version too. With the
+  # owner's key only: the throwaway key of the job that built them is gone.
+  mac-intel:
+    name: self-update on an Intel Mac
+    needs: build
+    if: ${{ !cancelled() && !inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      TAURI_CLI: "2.12.3"
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      UPDATER_MODE: owner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mzlab-desktop-macOS
+          path: bundle
+      - name: Requirements and the page of the program
+        run: |
+          python -m pip install --require-hashes -r tools/requirements-ci.txt
+          python tools/ci_tool.py tauri-cli --version "$TAURI_CLI"
+          python tools/build_site.py --no-pyodide
+      - name: App start check and self-update
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::warning::no updater key: nothing to test here"; exit 0; fi
+          python crates/mzlab-desktop/tests/e2e_selfupdate.py --package bundle/macos/*.app.tar.gz --package bundle/dmg/*.dmg

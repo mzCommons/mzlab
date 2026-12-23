@@ -1,29 +1,50 @@
 // @ts-strict
 "use strict";
 // Lazy (loadScript("aggiorna-app.js")) from aggiorna.js: the notice of a newer release of the desktop app. Where the binary can update itself
-// (Tauri updater, our own key; crates/mzlab-desktop/src/selfupdate_app.rs) it has «Install and restart»; otherwise (.deb, a build without the
-// key, an older binary) only the download link (command release_check, GitHub's public releases API). Closed: the self-update box collapses to a
-// lasting chip (qqq.rel.pending = the version waiting); the plain link notice stays closed for a version = qqq.rel.seen.
+// (Tauri updater, our own key; crates/mzlab-desktop/src/selfupdate_app.rs) it has «Install and relaunch» and no link: the link comes only after a failure.
+// Otherwise (a build without the key, a disk that cannot be written, an older binary) only the download link, with the reason (command release_check, GitHub's
+// public releases API). Closed: the self-update box collapses to a lasting chip (qqq.rel.pending = the version waiting); the plain link notice stays closed for
+// a version = qqq.rel.seen. With the download ready and no file open the app relaunches by itself: aggiorna-auto.js.
+// The lasting chip: bottom right, a pill with the download icon and «New version available»; the click opens the box again.
+/** @param {() => void} onOpen */
+const updChip = (onOpen) => {
+  const b = document.createElement("button"); b.id = "updchip"; b.type = "button"; b.className = "updchip";
+  b.setAttribute("aria-label", I18N.t("selfupdate.chip.aria"));
+  b.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:7000;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer";
+  b.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span class="lb"></span>';
+  /** @type {HTMLElement} */ (b.querySelector(".lb")).textContent = I18N.t("selfupdate.chip");
+  b.onclick = () => { b.remove(); onOpen(); };
+  document.body.appendChild(b);
+};
 const DESKUPDAPP = (() => {
   /** @param {Bag} c @param {boolean} force */
   async function release(c, force) {
     const s = await c.call("selfupdate_check", { silent: !force });
     const pend = (/** @type {string} */ v) => { try { if (v) localStorage.setItem(NOMI.KEY("rel.pending"), v); else localStorage.removeItem(NOMI.KEY("rel.pending")); } catch (_) { /* optional */ } };
     if (s && (s.status === "none" || s.status === "skipped")) { pend(""); document.getElementById("updchip")?.remove(); }
-    if (s && s.rolled) c.corner("rolledbox", I18N.t("selfupdate.rolled", { version: s.rolled.version, back: s.rolled.back_to }), c.REL_LATEST, "rolled.seen", s.rolled.version);
+    if (s && s.rolled) c.corner("rolledbox", I18N.t("selfupdate.rolled", { version: s.rolled.version, back: s.rolled.back_to }), "", "rolled.seen", s.rolled.version);
     if (s && s.status === "newer" && s.version) {
       pend(s.version);
       // Closing the box only collapses it to the chip: the version stays visible until it is installed
-      const chip = () => { if (!document.getElementById("updchip")) chipOf(() => open(false)); };
+      const chip = () => { if (!document.getElementById("updchip") && !document.getElementById("relbox")) updChip(() => open(false)); };
+      // one download per notice, whether the box is open or only the chip; a failed one is asked again when the box opens
+      let /** @type {Promise<Bag> | null} */ kept = null;
+      const fetched = () => kept ||= c.call("selfupdate_prefetch").then((/** @type {Bag} */ r) => {
+        if (!r || r.status !== "ready") kept = null;
+        else if (r.alone) loadScript("aggiorna-auto.js").then(() => DESKUPDAUTO.watch(c, s.version, chip, (msg, go) => install(c, msg, go)), () => {});
+        return r;
+      });
       const open = (/** @type {boolean} */ quiet) => {
       document.getElementById("updchip")?.remove();
-      if (quiet) { chip(); return; }
-      const d = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("release.new", { version: s.version }), c.REL_LATEST, "", "", chip));
+      if (quiet) { chip(); if (c.bgOn()) fetched(); return; }
+      const d = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("release.new", { version: s.version }), "", "", "", chip));
       const msg = /** @type {HTMLElement} */ (d.firstChild), bar = /** @type {HTMLElement} */ (d.lastChild);
       const go = document.createElement("button"); go.type = "button"; go.textContent = I18N.t("selfupdate.install");
       go.onclick = () => install(c, msg, go);
       bar.prepend(go);
-      if (c.bgOn()) background(c, msg, go, bar);
+      const hint = s.hint === "password" ? I18N.t("selfupdate.hint.password") : s.hint === "move" ? I18N.t("selfupdate.hint.move") : "";
+      if (hint) { const h = document.createElement("div"); h.style.cssText = "color:var(--muted);margin-top:4px"; h.textContent = hint; bar.before(h); }
+      if (c.bgOn()) background(c, msg, go, fetched);
       };
       // a start with the chip already earned (box seen in an earlier run, or the daily check not due): chip first
       open(!force && !!c.seenOf("rel.box") && c.seenOf("rel.box") === s.version);
@@ -34,23 +55,13 @@ const DESKUPDAPP = (() => {
     if (!c.daily) return;
     const r = await c.call("release_check");
     if (!r || r.status !== "newer" || !r.version || r.version === c.seenOf("rel")) return;
-    c.corner("relbox", I18N.t("release.new", { version: r.version }), c.REL_LATEST, "rel.seen", r.version);
-  }
-  // The lasting chip: bottom right, a pill with the download icon and «New version available»; the click opens the box again.
-  /** @param {() => void} onOpen */
-  function chipOf(onOpen) {
-    const b = document.createElement("button"); b.id = "updchip"; b.type = "button"; b.className = "updchip";
-    b.setAttribute("aria-label", I18N.t("selfupdate.chip.aria"));
-    b.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:7000;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer";
-    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span class="lb"></span>';
-    /** @type {HTMLElement} */ (b.querySelector(".lb")).textContent = I18N.t("selfupdate.chip");
-    b.onclick = () => { b.remove(); onOpen(); };
-    document.body.appendChild(b);
+    const why = s && s.why === "readonly" ? " " + I18N.t("selfupdate.off.readonly") : s && s.why === "package" ? " " + I18N.t("selfupdate.off.package") : "";
+    c.corner("relbox", I18N.t("release.new", { version: r.version }) + "." + why, c.REL_LATEST, "rel.seen", r.version);
   }
   // Background download (switch on by default): a real bar while it runs, then «Ready to install»; the click only installs. Closing the box
   // keeps the download; failing keeps today's behaviour (the click downloads).
-  /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go @param {HTMLElement} bar */
-  async function background(c, msg, go, bar) {
+  /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go @param {() => Promise<Bag>} fetched */
+  async function background(c, msg, go, fetched) {
     go.disabled = true; const orig = msg.textContent;
     const p = document.createElement("progress"); p.max = 100; p.setAttribute("aria-label", I18N.t("selfupdate.bg"));
     p.style.cssText = "width:100%;display:block;margin-top:6px"; msg.after(p);
@@ -62,10 +73,10 @@ const DESKUPDAPP = (() => {
       else p.removeAttribute("value");
       msg.textContent = I18N.t("selfupdate.bg.size", { size: c.mb(bytes) });
     }) : null;
-    const r = await c.call("selfupdate_prefetch");
+    const r = await fetched();
     if (un) un();
     p.remove();
-    if (r && r.status === "ready" && msg.isConnected) { msg.textContent = I18N.t("selfupdate.ready", { version: r.version }); go.disabled = false; }
+    if (r && r.status === "ready" && msg.isConnected) { msg.textContent = I18N.t(r.at_close ? "selfupdate.ready.close" : "selfupdate.ready", { version: r.version }); go.disabled = false; }
     else if (msg.isConnected) { msg.textContent = orig; go.disabled = false; }
   }
   // Download (progress), check of the signature, copy of this version, install; the app closes and the new version starts.
@@ -80,7 +91,7 @@ const DESKUPDAPP = (() => {
     if (un) un();
     if (r && r.status === "cancelled") return;
     if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
-    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.remove();
+    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(c.REL_LATEST));
   }
   return { release };
 })();

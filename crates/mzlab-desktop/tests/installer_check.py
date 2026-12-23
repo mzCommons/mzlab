@@ -37,12 +37,12 @@ def sh(*cmd, **kw) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], check=True, **kw)
 
 
-def last_release(to: Path) -> Path:
-    """The installer of the last published release for this system."""
+def last_release(to: Path, kind: str = "") -> Path:
+    """The installer of the last published release for this system, or its file `kind` (a key of tools/note_release.py `nomi`)."""
     with urllib.request.urlopen(f"{REPO}/releases/latest", timeout=60) as r:
         tag = r.url.rsplit("/", 1)[1]
     arm = platform.machine().lower() in ("arm64", "aarch64")
-    kind = ("windows_arm" if arm else "windows") if WIN else "mac" if MAC else "deb"
+    kind = kind or ("windows_arm" if arm else "windows") if WIN else "mac" if MAC else "deb"
     out = to / nomi(tag.removeprefix("v"))[kind]
     print(f"last release: {tag}, {out.name}", file=sys.stderr)
     with urllib.request.urlopen(f"{REPO}/releases/download/{tag}/{out.name}", timeout=300) as r, open(out, "wb") as f:

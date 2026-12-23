@@ -1,6 +1,7 @@
 //! The self-update driven by the app itself, for the installed app on CI (tests/e2e_selfupdate.py): no WebDriver reaches the window of macOS.
 //! Works only with the local test endpoint of the updater (plain http on 127.0.0.1) and does what the page does on a click: the check, then
-//! `install` («Install and relaunch») or `close` (the background download, then the window closes and `selfupdate_quit` installs).
+//! `install` («Install and relaunch»), `close` (the background download, then the window closes and `selfupdate_quit` installs), `alone` (only the check: the
+//! page relaunches by itself, no file being open) or `held` (a file is open: a minute and a half with no relaunch, then as `close`).
 //! The signature is checked as always. The answers go one per line to the file of MZLAB_SELFUPDATE_TEST_RUN; a start that finds the file does
 //! nothing, so the new version, which inherits the variables, does not install itself again.
 
@@ -31,7 +32,7 @@ fn answers() -> Option<PathBuf> {
 
 pub fn start(app: &AppHandle, win: &WebviewWindow) {
     let Some(file) = answers() else { return };
-    let close = std::env::var(ACT).is_ok_and(|a| a == "close");
+    let act = std::env::var(ACT).unwrap_or_default();
     let (app, win) = (app.clone(), win.clone());
     std::thread::spawn(move || {
         for _ in 0..180 {
@@ -52,7 +53,10 @@ pub fn start(app: &AppHandle, win: &WebviewWindow) {
         };
         use tauri::async_runtime::block_on;
         say(&block_on(app_update::selfupdate_check(app.clone(), false)));
-        if !close {
+        if act == "alone" {
+            return;
+        }
+        if act == "install" || act.is_empty() {
             say(&block_on(app_update::selfupdate_install(app)));
             return;
         }
@@ -65,6 +69,10 @@ pub fn start(app: &AppHandle, win: &WebviewWindow) {
             std::thread::sleep(Duration::from_millis(500));
         };
         say(&kept);
+        if act == "held" {
+            std::thread::sleep(Duration::from_secs(90));
+            say(r#"{"status":"still open"}"#);
+        }
         let _ = win.close();
     });
 }
