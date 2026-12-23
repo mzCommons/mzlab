@@ -726,7 +726,7 @@ function ctl(/** @type {Pannello} */ p) {
     const xt = p.traces[p._xt], xw1 = xt ? (xt.w ?? p.tol) : 0;
     const xsel = p.traces.length > 1 ? `<select data-o="xt" title="${I18N.t("ctl.xt.title")}" aria-label="${I18N.t("ctl.xt.title")}">${p.traces.map((/** @type {Traccia} */ t, /** @type {number} */ i) => `<option value="${i}" ${i === p._xt ? "selected" : ""}>XIC ${i + 1}</option>`).join("")}</select>` : "";
     const hrX = !!(window.HR && HR.xicFiles(p.tab).some((/** @type {MzFile} */ x) => HR.isHr(x, x.lv)));  // high resolution: only the label, m/z and interval are in «Display options» of this chromatogram
-    const xr = xt && hrX ? `<b class="xlab" title="${EH(I18N.t("ctl.xlab.title"))}">XIC \u2022 m/z ${(+xt.mz).toFixed(HR.dec(HR.xicFiles(p.tab), 1))}</b>` : "", xe = (/** @type {string} */ o, /** @type {string} */ v, /** @type {string} */ a) => `<input data-o="${o}" class="mzf" inputmode="decimal" autocomplete="off" aria-label="${a}" value="${v}">`;
+    const xr = xt && hrX && p.traces.length > 1 ? `<b class="xlab" title="${EH(I18N.t("ctl.xlab.title"))}"><i>m/z</i> ${(+xt.mz).toFixed(HR.dec(HR.xicFiles(p.tab), 1))}</b>` : "", xe = (/** @type {string} */ o, /** @type {string} */ v, /** @type {string} */ a) => `<input data-o="${o}" class="mzf" inputmode="decimal" autocomplete="off" aria-label="${a}" value="${v}">`;
     const xin = xt && !hrX ? `<label class="muted" title="${I18N.t("ctl.xr.title")}"><i>m/z</i> ${I18N.t("ctl.range.from")} ${xe("xlo", fmz(xt.mz - xw1), I18N.t("ctl.xr.xlo"))} ${I18N.t("ctl.range.to")} ${xe("xhi", fmz(xt.mz + xw1), I18N.t("ctl.xr.xhi"))}</label>` : "";  // low resolution: the extracted window lives in «Range»
     c.innerHTML = `${xsel}${xr}${fsel}${view}${corr}${parBox(xin + rtbar + lrExtra)}${p.traces.length > 1 ? `<button data-o="split" title="${I18N.t("ctl.split.title")}">${I18N.t("ctl.split")}</button>` : ""}`;
   }
@@ -855,7 +855,8 @@ function xicDirect(mz, after, panel, over) {
   if (after && E.panels.includes(after)) {
     np.el.classList.add("drag"); np.y = after.y + after.h; np.el.style.top = np.y + "px"; void np.el.offsetHeight; np.el.classList.remove("drag");
     stackAfter(np, after); relayout(); fitHost();
-  } else reveal(np);
+  }
+  reveal(np);
   return np;
 }
 const xicName = (/** @type {Pannello} */ q) => { const t = q.traces[0]; return t ? (t.label || "m/z " + t.mz.toFixed(mzd(q))) + (q.traces.length > 1 ? " +" + (q.traces.length - 1) : "") : I18N.t("xic.empty"); };
@@ -957,7 +958,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   };
   if (pre.diretto) return Q("#xic-go").onclick(null);  // no dialog, same rows and panel (pre.diretto: the caller knows the ion, e.g. the method inclusion list)
   d.showModal();
-  rows[0].inp.focus();
+  rows[0].inp.focus(); rows[0].inp.select();      // the last ion is only a start: typing replaces it
 }
 function splitPanel(/** @type {Pannello} */ p) {
   const rest = p.traces.slice(1); p.traces = p.traces.slice(0, 1); ctl(p); draw(p);
