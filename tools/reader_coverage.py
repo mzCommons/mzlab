@@ -38,7 +38,7 @@ FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", 
 DIR_EXT = (".d", ".raw")
 # Keys of a refusal the program states for a format or instrument it does not read.
 UNSUPPORTED = {"err.file.wiffScanType", "err.file.wiffNeeds2", "err.file.notAccepted", "err.file.wiffNoScan",
-               "err.file.brukerYep", "err.file.brukerFtms", "err.file.brukerFlex", "err.file.agilentIms", "err.file.shimadzu"}
+               "err.file.brukerYep", "err.file.brukerFtms", "err.file.brukerFlex", "err.file.shimadzu"}
 # Keys that say the input itself is not whole (a cut download, an unfinished acquisition, a folder without its data).
 NOT_WHOLE = {"err.file.rawTruncated", "err.file.rawUnfinished", "err.file.functionsEmpty", "err.file.agilentNoPeaks",
              "err.file.brukerNoBin", "err.file.brukerCalibration"}

@@ -194,7 +194,9 @@ pub fn mobility_kind<R: ReadAt>(m: &mut Mzml<R>) -> Result<Option<&'static str>>
         if let Some(body) = span.and_then(|(a, b)| chunk.get(a..b)) {
             for (head, _) in arrays(body) {
                 for acc in head.split("accession=\"").skip(1) {
-                    if let Some(u) = crate::mzml::mobility_of(acc.split('"').next().unwrap_or("")) {
+                    let unit = acc.split("unitAccession=\"").nth(1).unwrap_or("");
+                    let of = |s: &'_ str| s.split('"').next().unwrap_or("").to_string();
+                    if let Some(u) = crate::mzml::mobility_of_array(&of(acc), &of(unit)) {
                         return Ok(Some(u));
                     }
                 }

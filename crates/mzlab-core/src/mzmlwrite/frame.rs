@@ -8,8 +8,10 @@ use crate::mzml::Spectrum;
 pub struct Frame {
     pub mz: Vec<f64>,
     pub intensity: Vec<f32>,
-    /// Inverse reduced ion mobility, 1/K0 in V·s/cm².
+    /// Inverse reduced ion mobility, 1/K0 in V·s/cm², or the drift time in ms (`drift`).
     pub mobility: Vec<f32>,
+    /// The mobility is a drift time.
+    pub drift: bool,
 }
 
 /// The frame of `extra` when it is the one of `sp`: what the writer puts in place of its points.

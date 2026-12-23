@@ -280,7 +280,10 @@ fn warnings(d: &AgilentD) -> Vec<V> {
     // a field of an unknown type skipped by its size is not damage: the program does not decode it
     let left_out = d.notes.iter().map(|o| {
         note(
-            if o.starts_with("MSScan.xsd:") {
+            if ["MSScan.xsd:", "IMSFrameMeth.xml:"]
+                .iter()
+                .any(|f| o.starts_with(f))
+            {
                 "meta.notDecoded"
             } else {
                 "meta.damaged"

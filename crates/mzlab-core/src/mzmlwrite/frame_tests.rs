@@ -17,6 +17,7 @@ fn frame() -> Frame {
         mz: vec![100.5, 100.5, 200.25],
         intensity: vec![10.0, 20.0, 5.0],
         mobility: vec![1.25, 1.5, 0.75],
+        drift: false,
     }
 }
 
@@ -106,6 +107,7 @@ fn wide_intensities_are_compared_at_full_width() {
         mz: vec![100.0, 100.0],
         intensity: vec![16_777_216.0, 1.0],
         mobility: vec![1.0, 0.9],
+        drift: false,
     };
     assert!(f.belongs(&sp));
 }

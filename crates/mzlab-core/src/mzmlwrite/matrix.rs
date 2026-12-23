@@ -72,7 +72,10 @@ impl Encoding {
         let res = self
             .array(s, "mz", "mz", mz)
             .and_then(|()| self.array(s, "intensity", "counts", y))
-            .and_then(|()| self.array(s, "mobility", "k0", mob));
+            .and_then(|()| match f.drift {
+                true => self.array(s, "drift", "ms", mob),
+                false => self.array(s, "mobility", "k0", mob),
+            });
         *s += "</binaryDataArrayList></spectrum>\n";
         res
     }
@@ -158,7 +161,7 @@ impl Encoding {
         }
         if let Some(unit) = unit {
             let (unit_acc, unit_name) = unit_term(unit);
-            let unit_cv = if matches!(unit, "time" | "nm" | "au" | "pascal") {
+            let unit_cv = if matches!(unit, "time" | "ms" | "nm" | "au" | "pascal") {
                 "UO"
             } else {
                 "MS"
@@ -191,6 +194,8 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
         #[cfg(feature = "mobility")]
+        "ms" => ("UO:0000028", "millisecond"),
+        #[cfg(feature = "mobility")]
         "k0" => ("MS:1002814", "volt-second per square centimeter"),
         _ => ("MS:1000131", "number of detector counts"),
     }
@@ -203,6 +208,8 @@ fn kind_term(kind: &str) -> (&'static str, &'static str) {
         "mz" => ("MS:1000514", "m/z array"),
         "wavelength" => ("MS:1000617", "wavelength array"),
         "pressure" => ("MS:1000821", "pressure array"),
+        #[cfg(feature = "mobility")]
+        "drift" => ("MS:1003007", "raw ion mobility array"),
         #[cfg(feature = "mobility")]
         "mobility" => ("MS:1003008", "raw inverse reduced ion mobility array"),
         _ => ("MS:1000515", "intensity array"),

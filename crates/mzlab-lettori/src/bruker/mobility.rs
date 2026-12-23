@@ -89,6 +89,7 @@ pub fn points(
     sort_by_key(&mut v, |x| x.0);
     let mut last = None;
     mzmlwrite::Frame {
+        drift: false,
         // equal TOF indices follow each other: one m/z for all of them
         mz: v
             .iter()

@@ -66,7 +66,7 @@
   "err.file.agilent": "No placeholder in the text. The error carries {detail} (the file of the .D folder that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.agilentCut": "Agilent .D folder copied halfway: no whole scan is left to read. {name} = name of the .D folder.",
   "err.file.agilentNoPeaks": "Agilent .D folder with the scan list but without the MSPeak.bin spectra file (missing or empty). {name} = name of the .D folder.",
-  "err.file.agilentIms": "Ion mobility (IMS) .D folder (Agilent, frames split into drift bins): format not yet read, no data loaded.",
+  "err.file.agilentIms": "Ion mobility (IMS) .D folder (Agilent, frames split into drift bins): the engine alone does not read it, the reader module does.",
   "err.file.base64": "Engine error message; {detail} = technical detail.",
   "err.file.nonFinite": "Reader error message; {scan} = scan id or number, {what} = rt, tic, mz or intensity, {value} = NaN, inf or -inf.",
   "err.file.nonFiniteTrace": "Reader error message; {trace} = chromatogram id, {what} = time or intensity, {value} = NaN, inf or -inf.",

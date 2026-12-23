@@ -20,7 +20,7 @@ mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:mzlab-parquet"]
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
 # the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`
 thermo-cold = ["thermo"]
-agilent = ["mzlab-core/agilent-d"]
+agilent = ["mzlab-core/agilent-d", "mzlab-core/mobility"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
