@@ -3128,6 +3128,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-specions-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-specpeak-wasm"
 version = "1.2.0"
 dependencies = [

@@ -46,10 +46,22 @@
     const body = ix.map(j => [I18N.num(d.mz[j], dec), I18N.sciE(y[j], digits), I18N.num(y[j] / top * 100, 1), ...(ms2 ? [I18N.num(PEAKINFO.dmz(d.mz[j], p.prec), dec), I18N.num(PEAKINFO.nl(d.mz[j], p.prec), dec)] : [])]);
     return { head, body, ix };
   }
-  /** Preserve the clipboard and export contract. @param {any} p */
+  /** What the scans of a mean spectrum say of each ion (spectrum-ions.js), read once per spectrum when the table opens or is saved. @param {any} p */
+  async function readIons(p) {
+    const s = st(p), d = p._a?.data?.[0]?.d; if (!d || !(d.scans > 1)) return;
+    try {
+      const mod = await import("./spectrum-ions.js"), thr = mod.floor(s.thr);
+      if (s.ions && s.ions.d === d && s.ions.thr === thr) return;
+      s.ions = { d, thr, at: null }; const q = await mod.ionsOf(p, s.thr);
+      if (q && s.ions.d === d && s.ions.thr === thr) { s.ions = { ...q, columns: mod.columns }; render(p); }
+    } catch (e) { console.info("peak table: ions", e); }          // the table keeps the columns of the drawn peaks
+  }
+  /** Preserve the clipboard and export contract: the columns of a mean spectrum come after the others. @param {any} p */
   function rows(p) {
-    const { head, body } = indexedRows(p);
-    return { head, body };
+    const { head, body, ix } = indexedRows(p), q = st(p).ions;
+    if (!q || !q.at || q.d !== p._a.data[0].d) return { head, body };
+    const more = q.columns(q, ix);
+    return { head: [...head, ...more.head], body: body.map((l, i) => [...l, ...more.body[i]]) };
   }
   /** @param {{ head: string[], body: string[][] }} r */
   const tsv = r => [r.head, ...r.body].map(l => l.join("\t")).join("\n");
@@ -57,7 +69,7 @@
   function save(p) {
     if (!p._a || !p._a.data || !p._a.data[0]) return false;
     (async () => {
-      await loadScript("xlsx.js");      // csvBuild is not in the start-up list
+      await Promise.all([loadScript("xlsx.js"), readIons(p)]);      // csvBuild is not in the start-up list
       let t = csvBuild({ head: rows(p).head, rows: rows(p).body });
       const w = await PROV.tsv(t, { p, table: "peaks" }), i = w.indexOf("\n");
       if (w !== t && i > 0) t += csvBuild({ rows: [[w.slice(0, i)]] });
@@ -78,6 +90,7 @@
     pop.querySelector(".tp-facts").innerHTML = facts(p).map(([k, v]) => h`<div><span class="muted">${k}</span> <b>${v}</b></div>`).join("");
     tb.innerHTML = h`<caption class="sr-only">${T("tabp.title")}</caption><thead><tr>${raw(r.head.map(x => h`<th scope="col">${x}</th>`).join(""))}</tr></thead><tbody>${raw(r.body.map(l => h`<tr>${raw(l.map(c => h`<td class="num">${c}</td>`).join(""))}</tr>`).join(""))}</tbody>`;
     pop.querySelector(".tp-n").textContent = T("tabp.rows", { n: r.body.length });
+    void readIons(p);
   }
   /** @param {any} p @param {boolean} [back] */
   function close(p, back) {
@@ -96,7 +109,7 @@
   function open(p) {
     const s = st(p); if (s.pop) { close(p, true); return; }
     if (!p._a || !p._a.data || !p._a.data[0]) return;
-    const pop = document.createElement("div"); pop.className = "sp-pop tp-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("tabp.title"));
+    const pop = document.createElement("div"); pop.className = "sp-pop tp-pop" + (p._a.data[0].d.scans > 1 && !p._a.data[0].d.diff && !p.uv ? " tp-wide" : ""); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("tabp.title"));
     pop.innerHTML = h`<div class="tp-facts"></div>
       <div class="tp-ctl"><label>${T("tabp.thr")} <input data-f="thr" data-num="0:100" value="${s.thr}"></label>
       <label>${T("tabp.max")} <input data-f="max" data-num="1:5000 i" value="${s.max}"></label>

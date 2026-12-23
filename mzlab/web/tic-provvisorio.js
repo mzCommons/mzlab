@@ -247,6 +247,7 @@ function drop() {
   if (!pre) { if (shownKey) forget(); return; }
   remember(); if (handed && !handed.moved) handed = null;
   const ps = [s2, sp, pre];
+  lock(panels(), false);      // an infusion gets new panels: their bar must not stay locked
   XP.drop(); forget();
   ps.forEach(p => { if (p && E.panels.includes(p)) closePanel(p); });
   if (E.files.some((/** @type {any} */ f) => f._pre)) { E.files = E.files.filter((/** @type {any} */ f) => !f._pre); FILEIDX.forget(); }

@@ -1,0 +1,8 @@
+uscita = "wasm-feat/specions"
+pacchetto = "mzlab-specions-wasm"
+chiavi = { specions = 77 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 155648
+misura = 146919
+nota = "api/specions (`spectrum ions`: the ions of a mean spectrum, a row each, over the .mzidx in OPFS); lazy, loaded by rust-raw.js when the peak table of a mean spectrum opens (INFUSION-IONS); a module of its own because inside `specpeak` it took +34 kB (+18 %); 146,919 B local cdylib build, cap 155,648 (x 1.05, 4 KiB)"
