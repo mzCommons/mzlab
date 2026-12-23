@@ -246,6 +246,7 @@
   },
   "TOF-TAIL-ROWS": {
     "branch": "claude/tof-tail-rows",
+    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
     "created": 1798040470,
     "expires": 1798054870,
     "lease": 14400,
