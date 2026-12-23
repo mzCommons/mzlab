@@ -301,6 +301,15 @@ fn tree_writes_the_search_of_the_msn_library() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A `tol_da` of 0 is the same window for `tree` as for the other algorithms on a query that is not unit resolution (the help of the parameter names one number).
+#[test]
+fn a_window_of_zero_is_one_number_for_every_algorithm() {
+    assert_eq!(
+        mzlab_core::msngraph::STEP_TOL_DA,
+        mzlab_lib::flowmatch::resolution::HR_FRAG_DA
+    );
+}
+
 /// `tree_output=candidates` writes the `candidates/1` of the other algorithms; `name_contains` and `precursor_da` apply to the tree too.
 #[test]
 fn tree_candidates_carry_the_scores_apart_and_obey_the_filters() {

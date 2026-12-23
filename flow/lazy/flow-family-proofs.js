@@ -11,7 +11,7 @@
     const key = e && e.key, p = (e && e.params) || {};
     if (key === "error.badRecipe") return "The parameters of the pipeline are not valid, so the proofs cannot be read.";
     if (key === "error.featMemory" || key === "error.memoryBudget") return `Not enough memory to read the proofs of this file (about ${p.stima_mb ?? "?"} MB needed of ${p.budget_mb ?? "?"} MB). Use the app on a computer with more memory.`;
-    if (key === "error.badIndex" || key === "error.io" || key === "err.engine.index") return "The index (.mzidx) of this file could not be read; open the file in Tabui first.";
+    if (key === "error.badIndex" || key === "error.noIndex" || key === "error.io" || key === "err.engine.index") return "The index (.mzidx) of this file could not be read; open the file in Tabui first.";
     return "The proofs could not be read: " + (e && (e.message || e.key) || e);
   };
 
@@ -38,7 +38,7 @@
     go.addEventListener("click", async () => {
       const name = pick.value; go.disabled = true; out.textContent = ""; say.textContent = `Reading the proofs from ${name}…`;
       try {
-        const pool = await G.ATTRIBUTIO_CORE.pool(), rec = await pool.family({ name, path: "mzlab/idx/" + name + ".mzidx" }, JSON.stringify({ polarity: o.pol < 0 ? -1 : 1, mode: "family" })), fams = F.proofsFamilies(rec, o.ions);
+        const pool = await G.ATTRIBUTIO_CORE.pool(), rec = await pool.family({ name, path: (await F.indexPaths([name]))[0] }, JSON.stringify({ polarity: o.pol < 0 ? -1 : 1, mode: "family" })), fams = F.proofsFamilies(rec, o.ions);
         say.textContent = fams.length ? `${fams.length} ${fams.length === 1 ? "family" : "families"} of ${name} with these ions.` : `${name} has no family with these ions.`;
         out.append(...fams.map(arcTable));
       } catch (e) { say.textContent = ""; out.append(el("p", { class: "fl-note", role: "alert", text: F.proofsError(e) })); } finally { go.disabled = false; }

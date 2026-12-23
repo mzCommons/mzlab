@@ -40,15 +40,11 @@ fn run(q: f64, kind: Option<ScanKind>, facts: Facts) -> (FloorResult, IonsOut) {
 /// The fields of each scan type that give 0.0005 s per ion = 1 / 2000 cps.
 fn facts_of(kind: ScanKind) -> Facts {
     match kind {
-        ScanKind::Ems | ScanKind::Epi => Facts {
-            fill_ms: Some(0.5),
-            ..Facts::default()
-        },
         ScanKind::Sim => Facts {
             dwell_ms: Some(0.5),
             ..Facts::default()
         },
-        ScanKind::Q1 => Facts {
+        ScanKind::Ems | ScanKind::Epi | ScanKind::Q1 => Facts {
             scan_s: Some(0.5),
             step_da: Some(0.1),
             mass_lo: Some(100.0),
@@ -69,7 +65,6 @@ fn each_scan_type_gives_the_factor_of_its_method_fields() {
         assert_eq!(
             f.field,
             match kind {
-                ScanKind::Ems | ScanKind::Epi => "fill_ms",
                 ScanKind::Sim => "dwell_ms",
                 _ => "scan_s,step_da,mass_lo,mass_hi",
             }
@@ -85,10 +80,10 @@ fn each_scan_type_gives_the_factor_of_its_method_fields() {
 fn a_method_time_is_never_replaced_by_the_data_one() {
     // 1 ms per ion = 1000 cps per ion, the data say 2000: the method wins, the data estimate and the ratio are next to it
     let f = Facts {
-        fill_ms: Some(1.0),
+        dwell_ms: Some(1.0),
         ..Facts::default()
     };
-    let (r, i) = run(2000.0, Some(ScanKind::Ems), f);
+    let (r, i) = run(2000.0, Some(ScanKind::Sim), f);
     let fac = i.factor.as_ref().unwrap();
     assert_eq!(fac.source, ionscale::Source::Method);
     assert_eq!(fac.seconds, 0.001);
@@ -115,7 +110,8 @@ fn without_method_values_the_data_estimate_is_used_and_logged() {
     assert!((f.seconds - 0.0005).abs() < 1e-12);
     assert!(ions_log(&i).contains("data estimate"), "{}", ions_log(&i));
     let (_, j) = run(2000.0, Some(ScanKind::Ems), Facts::default());
-    assert_eq!(j.factor.as_ref().unwrap().missing, Some("fill_ms"));
+    assert_eq!(j.factor.as_ref().unwrap().missing, Some("scan_s"));
+    assert!(ions_log(&j).contains("a fill_ms given does not change the ions"));
 }
 
 #[test]

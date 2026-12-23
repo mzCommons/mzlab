@@ -108,7 +108,7 @@ fn usage_data_and_input_errors_have_their_codes() {
     let _ = std::fs::remove_file(f);
 }
 
-// the trace above is made of 2222-cps ions: a fill time of 1000 / 2222 ms is the same factor the data estimate gives
+// the trace above is made of 2222-cps ions: a dwell of 1000 / 2222 ms is the same factor the data estimate gives
 #[test]
 fn ions_adds_the_ions_member_and_the_log_and_the_cps_members_keep_their_bytes() {
     use mzlab_core::ionscale::{Facts, ScanKind};
@@ -123,9 +123,9 @@ fn ions_adds_the_ions_member_and_the_log_and_the_cps_members_keep_their_bytes() 
         "1.95,2.05",
         "--ions",
         "--scan-type",
-        "ems",
+        "sim",
         "--set",
-        "fill_ms=0.45",
+        "dwell_ms=0.45",
     ]));
     assert_eq!(o.code, 0, "{}", o.stderr);
     let text = String::from_utf8(o.stdout).unwrap();
@@ -134,7 +134,7 @@ fn ions_adds_the_ions_member_and_the_log_and_the_cps_members_keep_their_bytes() 
         ..FloorAsk::default()
     };
     let facts = Facts {
-        fill_ms: Some(0.45),
+        dwell_ms: Some(0.45),
         ..Facts::default()
     };
     let (r, i) = measure_ions(
@@ -143,7 +143,7 @@ fn ions_adds_the_ions_member_and_the_log_and_the_cps_members_keep_their_bytes() 
         ask,
         FloorParams::default(),
         Some(IonsAsk {
-            kind: Some(ScanKind::Ems),
+            kind: Some(ScanKind::Sim),
             facts,
         }),
     )
@@ -151,10 +151,10 @@ fn ions_adds_the_ions_member_and_the_log_and_the_cps_members_keep_their_bytes() 
     assert_eq!(text, format!("{}\n", floor_json_ions(&r, i.as_ref())));
     assert!(text.starts_with(&plain[..plain.len() - 2]), "{text}");
     assert!(
-        text.contains("\"ion_scale\":{\"scan_type\":\"ems\""),
+        text.contains("\"ion_scale\":{\"scan_type\":\"sim\""),
         "{text}"
     );
-    assert!(text.contains("\"field\":\"fill_ms\""), "{text}");
+    assert!(text.contains("\"field\":\"dwell_ms\""), "{text}");
     assert_eq!(o.stderr.matches("note: ").count(), 2, "{}", o.stderr);
     assert!(
         o.stderr.contains("note: ion scale: 0.00045 ions per cps"),
