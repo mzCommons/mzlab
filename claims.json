@@ -1,1 +1,18 @@
-{}
+{
+  "HR-SMALL-TEXTS": {
+    "branch": "claude/hr-small-texts",
+    "created": 1798066442,
+    "expires": 1798070042,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco-file.js",
+      "mzlab/web/fair.js",
+      "mzlab/web/infusione.js",
+      "mzlab/web/session-away.js",
+      "mzlab/web/spettro.js",
+      "tests_e2e/e2e_session_files.py"
+    ],
+    "seen": 1798066442
+  }
+}
