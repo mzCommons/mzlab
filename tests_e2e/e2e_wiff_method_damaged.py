@@ -34,6 +34,7 @@ try:
             wait_for_js(pg, "window.MZLAB_LR !== undefined && !!document.getElementById('pick')?.onchange")
             pg.set_input_files("#pick", write(name, byte, value))
             wait_for_js(pg, "ST.files.length > 0 && ST.files.every(f => f.kind)", timeout=20000)
+            wait_for_js(pg, "!!document.querySelector('#flst .fl') && !document.querySelector('#flst .fl.pend')")      # the finished row: the notice comes with it
             file = pg.evaluate("ST.files[0].name")
             seen = pg.evaluate("n => [MZLAB_LR.missing.get(n) || 0, MZLAB_LR.noteKey(n)]", file)
             text = pg.evaluate("document.querySelector('#flst [data-partial]')?.title || ''")
