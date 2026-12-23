@@ -34,6 +34,7 @@
   },
   "FLOW-EMERGING": {
     "branch": "claude/flow-emerging-page",
+    "checkout": "98cf91a7ca684051922c7d694edf6090",
     "created": 1797997299,
     "expires": 1798018899,
     "lease": 21600,
