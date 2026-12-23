@@ -81,6 +81,32 @@
     ],
     "seen": 1797995300
   },
+  "MZML-CHARGE-INT": {
+    "branch": "claude/mzml-extra-arrays-4774",
+    "created": 1797995862,
+    "expires": 1798024662,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw.rs",
+      "crates/mzlab-core/src/method_raw/fields.rs",
+      "crates/mzlab-core/src/method_raw/fields/tune.rs",
+      "crates/mzlab-core/src/method_raw/fields/tune/tests.rs",
+      "crates/mzlab-core/src/mzmlwrite/encoding.rs",
+      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
+      "crates/mzlab-core/tests/mzml_extra_arrays.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/tests/thermo_tune.rs",
+      "crates/mzlab-rawsynth/src/writer.rs",
+      "docs/agenti/method.md",
+      "docs/agenti/raw-not-extracted.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/generic_data.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/tune.rs"
+    ],
+    "seen": 1797995862
+  },
   "MZML-SIM-TERM": {
     "branch": "claude/mzml-sim-term",
     "checkout": "54fd0a808e2f407480b1b51eb77d2094",
