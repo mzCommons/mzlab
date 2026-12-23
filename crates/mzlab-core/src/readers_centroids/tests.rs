@@ -163,6 +163,36 @@ fn double_index_equals_the_two_apart() {
     }
 }
 
+/// The index of centroids keeps what the record of a run says of them, the note of the values the reader used; the plain index says nothing.
+#[test]
+fn the_centroid_index_keeps_the_note_of_its_centroids() {
+    use crate::idxread::Index;
+    use std::io::Cursor;
+    let mut l = Centroidato::nuovo(Box::new(alternato(301)));
+    let (mut plain, mut cen) = (Cursor::new(Vec::new()), Cursor::new(Vec::new()));
+    crate::upload::index_reader_twice(
+        &mut l,
+        0,
+        &mut || Ok(vec![]),
+        "a.raw",
+        &mut plain,
+        &mut cen,
+        1 << 30,
+        None,
+        &mut |_| {},
+    )
+    .unwrap();
+    let source = |b: Vec<u8>| {
+        let n = b.len() as u64;
+        Index::open(b, n).unwrap().source
+    };
+    let note = l.centroids_note(0).expect("profile scans were reduced");
+    assert!(note.contains("\"via\":\"centroided\""), "{note}");
+    let note = crate::json::parse(note.as_bytes()).unwrap();
+    assert_eq!(source(cen.into_inner()).get("centroids"), Some(&note));
+    assert!(source(plain.into_inner()).get("centroids").is_none());
+}
+
 /// An index straight from a reader is refused in order before a scan is decoded when it does not fit (a small fake budget), and fits a large one;
 /// the double build (profile and centroids) counts twice the per-scan part.
 #[test]

@@ -61,3 +61,45 @@ impl Grid {
         self.neighbours().is_some_and(|s| s >= NEIGHBOUR_SHARE)
     }
 }
+
+/// Points a scan needs to be judged by its axis.
+const AXIS_POINTS: usize = 500;
+/// Every spacing in sqrt(m/z) is within this share of their mean: the calibration bends the axis by less.
+const AXIS_TOL: f64 = 0.05;
+/// The last spacing in m/z is at least this many times the first: nominal masses, all 1 apart, are no such axis.
+const AXIS_GROWTH: f64 = 1.1;
+
+/// Whether `mz` (ascending) holds every sample of a time-of-flight digitizer: equal steps of time are equal steps of sqrt(m/z). A linear MALDI spectrum of heavy
+/// ions is such a profile with its points more than `MAX_STEP` apart.
+pub(super) fn is_flight_axis(mz: &[f64]) -> bool {
+    let n = mz.len();
+    if n < AXIS_POINTS || mz[0] <= 0.0 || mz[n - 1] - mz[n - 2] < AXIS_GROWTH * (mz[1] - mz[0]) {
+        return false;
+    }
+    let mean = (mz[n - 1].sqrt() - mz[0].sqrt()) / (n - 1) as f64;
+    mz.windows(2)
+        .all(|w| ((w[1].sqrt() - w[0].sqrt()) / mean - 1.0).abs() <= AXIS_TOL)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_samples_of_a_digitizer_are_an_axis() {
+        // as single precision keeps them, from 2 000 to 20 000 with steps of 0.4 to 1.3
+        let tof: Vec<f64> = (0..20_000)
+            .map(|i| f64::from((44.7 + f64::from(i) * 0.0048f64).powi(2) as f32))
+            .collect();
+        assert!(is_flight_axis(&tof));
+        assert!(!is_flight_axis(&tof[..400]));
+        let nominal: Vec<f64> = (0..2000).map(|i| 5000.0 + f64::from(i)).collect();
+        assert!(!is_flight_axis(&nominal));
+        // one sample missing in every hundred: the zeros were taken out
+        let holes: Vec<f64> = (0..20_000)
+            .filter(|i| i % 100 != 7)
+            .map(|i| tof[i])
+            .collect();
+        assert!(!is_flight_axis(&holes));
+    }
+}

@@ -142,7 +142,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk }], recipe, raise ? high : undefined))[0];
+      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk, original: await k.originalOf(it, src) }], recipe, raise ? high : undefined))[0];
       await p.fs.write(path, out.slice());
       // the record names the preset the files decided (unit resolution runs `lr`), as `flow run` does
       const seen = ((x.plan.inputs || []).find((/** @type {any} */ i) => i.name === (it.input || src.name)) || {}).observed;

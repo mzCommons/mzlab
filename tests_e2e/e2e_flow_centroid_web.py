@@ -2,7 +2,7 @@
 no job is blocked by platform.computer, MZLAB_LR_MISS stays empty and series.mzfeat is the file of `mzlab-cli flow run`, byte for byte; a second run reuses the copy; the «Feature table» of the map does it at its first run too. A
 high-resolution profile file gives the MS2 spectra of `flow run` (centroid, then spectra.ms2). Decoy: a file of centroids is «already centroided» and makes no copy. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_centroid_web.py"""
 # covers: flow/lazy/flow-live
-import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -48,7 +48,7 @@ RUN = """async (plan) => {
   finally { document.removeEventListener('flow:web-step', on); }
 }"""
 READ = """async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow'); return Array.from(new Uint8Array(await (await (await d.getFileHandle('series.mzfeat')).getFile()).arrayBuffer())); }"""
-CENS = """async () => { let d = await navigator.storage.getDirectory(); d = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); const out = []; for await (const [n] of d.entries()) if (/\\.cen\\.(mzidx|key)$/.test(n)) out.push(n); return out.sort(); }"""
+CENS = """async () => { let d = await navigator.storage.getDirectory(); d = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); const out = []; for await (const [n, h] of d.entries()) if (/\\.cen\\.(mzidx|key)$/.test(n)) { const f = await h.getFile(); out.push([n, f.size, f.lastModified]); } return out.sort(); }"""
 # the jobs route gives the state only: the reason a job is blocked is in its last event
 JOBS = """async () => { const S = document.querySelector('.flx-list').__flow, c = S.plan.steps.find(s => String(s.step).split('@')[0] === 'spectra.centroid');
   if (!c) return null;
@@ -90,11 +90,16 @@ try:
             web = bytes(pg.evaluate(READ)); tables = {t.name: t.read_bytes() for t in sorted(out.glob("*.mzfeat"))}
             # the plan aligns and then fills the gaps: flow run writes both tables, the page keeps the filled one in series.mzfeat
             assert len(web) > 100 and tables.get("gapfill.mzfeat") == web, (len(web), {n: len(b) for n, b in tables.items()})
+            # each file is named with the SHA-256 of its copy and, beside it, the one of the file the user has: the samples of the series match by it
+            meta = json.loads(web[16:16 + int.from_bytes(web[8:16], "little")])
+            for i, n in zip(meta["inputs"], NAMES, strict=True):
+                sha = hashlib.sha256((run / n).read_bytes()).hexdigest(); assert i["name"] == n and i["original"] == sha != i["sha256"], (i, sha)
         step("two low-resolution profile files: the browser centroids them, no job waits for the desktop app, series.mzfeat is the file of flow run", first)
 
         def again():
+            made = pg.evaluate(CENS); assert len(made) == 4 and all(size for _, size, _ in made), ("a copy without its key is made again at every run", made)
             r = pg.evaluate(RUN, plan); assert not r.get("err"), r.get("err")
-            assert len(pg.evaluate(CENS)) == 4, pg.evaluate(CENS)
+            assert pg.evaluate(CENS) == made, ("the copies were made again", made, pg.evaluate(CENS))
         step("a second run takes the copies it made", again)
         step("no request was left unserved by the engine", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
         pg.context.close()

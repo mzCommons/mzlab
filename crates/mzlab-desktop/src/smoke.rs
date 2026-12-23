@@ -214,10 +214,16 @@ pub fn start(win: &WebviewWindow) {
     });
 }
 
-/// The page's answer to the probe.
+/// The page's answer to the probe. In a Microsoft Store install the report also says what the update commands answer (tests/store_check.py).
 #[tauri::command]
-pub fn smoke_report(app: AppHandle, ok: bool, state: serde_json::Value) {
+pub async fn smoke_report(app: AppHandle, ok: bool, mut state: serde_json::Value) {
     if report_file().is_some() {
+        if mzlab_desktop::msstore::store_install() {
+            state["updates"] = serde_json::json!([
+                super::update_check(app.clone()).await,
+                super::selfupdate_app::selfupdate_check(app.clone(), false).await
+            ]);
+        }
         finish(&app, ok, state);
     }
 }

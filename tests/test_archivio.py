@@ -176,6 +176,16 @@ def test_a_refused_write_never_quotes_a_free_space_that_would_have_held_it():
                    {"error_key": "error.quota", "params": {"serve_mb": 17, "libero_mb": 3}}]
 
 
+def test_a_refusal_of_the_browser_is_the_quota_error_and_any_other_error_is_left_alone():
+    """A file that cannot even be created throws a plain QuotaExceededError (#7197). A large source needs at least its index, a small one its copy and its index."""
+    got = run("""Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: { estimate: async () => ({ quota: 5 << 20, usage: 3 << 20 }) } } });
+  const full = new DOMException("exceeds its storage quota", "QuotaExceededError"), ask = async (e, n) => { const r = await A.quotaOf(e, n); return r && JSON.parse(r); };
+  await out(async () => [await ask(full, 100 << 20), await ask(full, 10 << 20), await ask(full), await ask(new Error("x"), 1), await ask("{}", 1), await ask(null)]);""")
+    assert got[0] == {"error_key": "error.quota", "params": {"serve_mb": 80, "libero_mb": 2}}, got
+    assert got[1]["params"] == {"serve_mb": 18, "libero_mb": 2}, got
+    assert got[2]["error_key"] == "error.quotaWrite" and got[3:] == [None, None, None], got
+
+
 def test_the_copy_reads_the_next_block_while_the_previous_one_is_written_and_hashed_in_file_order():
     got = run(FAKE_OPFS + """
   await out(async () => {

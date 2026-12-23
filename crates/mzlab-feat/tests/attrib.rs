@@ -425,6 +425,58 @@ fn a_file_that_is_not_a_result_table_is_refused_and_the_row_order_does_not_matte
     assert_eq!(run(a), run(b));
 }
 
+fn history_of(old: &Aligned, new: &Aligned) -> Value {
+    let kept = decide(old, "", 1, "L2");
+    let req = format!("{{\"op\":\"build\",\"decisions\":{}}}", Value_str(&kept));
+    let out = attrib::route(new, &samples(&FILES), &req).unwrap();
+    parse(out.as_bytes()).unwrap()
+}
+
+fn one(mz: f64, a: (u8, f32), b: (u8, f32)) -> Row {
+    (mz, 7.0, vec![(a.0, 1e6, a.1), (b.0, 1e6, b.1)])
+}
+
+#[test]
+fn a_new_alignment_says_where_the_peaks_of_a_decided_row_went_and_moves_nothing() {
+    let (det, abs) = (CELL_DETECTED, CELL_ABSENT);
+    let old = table(&[one(400.0, (det, 7.0), (det, 7.01))]);
+    let kind = |v: &Value| {
+        let h = v.get("history").unwrap().arr();
+        assert_eq!(h.len(), 1, "one decision, one entry");
+        h[0].get("kind").and_then(Value::str).unwrap().to_string()
+    };
+    // the same row: nothing to say
+    let same = history_of(&old, &old);
+    assert!(same.get("history").unwrap().arr().is_empty());
+    // the same peaks under another m/z: the link is the peaks, not the closeness
+    let moved = history_of(&old, &table(&[one(400.5, (det, 7.0), (det, 7.01))]));
+    assert_eq!(kind(&moved), "same_peaks");
+    // the peaks went to two rows: a split, asked for review, and the decision is not moved
+    let split = history_of(
+        &old,
+        &table(&[
+            one(400.0, (det, 7.0), (abs, f32::NAN)),
+            one(400.0, (abs, f32::NAN), (det, 7.01)),
+        ]),
+    );
+    assert_eq!(kind(&split), "split");
+    let h = &split.get("history").unwrap().arr()[0];
+    assert_eq!(h.get("rows").unwrap().arr().len(), 2);
+    let n = split.get("notices").unwrap().arr();
+    assert!(n
+        .iter()
+        .any(|x| x.get("code").and_then(Value::str) == Some("decision.review")));
+    assert!(split.get("review").unwrap().arr().is_empty());
+    // the peaks joined other peaks: a merge; a part of them: partial; none: lost
+    let one_peak = table(&[one(400.0, (det, 7.0), (abs, f32::NAN))]);
+    let merged = history_of(&one_peak, &table(&[one(400.0, (det, 7.0), (det, 7.5))]));
+    assert_eq!(kind(&merged), "merged");
+    let partial = history_of(&old, &table(&[one(400.0, (det, 7.0), (abs, f32::NAN))]));
+    assert_eq!(kind(&partial), "partial");
+    let lost = history_of(&old, &table(&[one(400.0, (det, 9.0), (det, 9.1))]));
+    assert_eq!(kind(&lost), "lost");
+}
+
 #[test]
 fn a_table_of_the_other_polarity_is_not_put_on_the_rows() {
     let t = two_rows();

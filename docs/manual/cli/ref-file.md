@@ -227,7 +227,7 @@ mzlab-cli file channels FILE [--sample LIST] [--out PATH]
 
 Output: JSON, schema `channels/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `trace chrom`, `peak table`.
 
@@ -302,7 +302,7 @@ mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--parts` | path | parts folder |
+| `--parts` | path | folder |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace |
 
@@ -324,7 +324,7 @@ mzlab-cli file check-pack MANIFEST [--parts DIR]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--parts` | path | parts folder |
+| `--parts` | path | folder |
 
 Output: Text, schema `verify-pack/1`.
 
@@ -332,7 +332,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file convert`
 
-Vendor files to indexed mzML.
+Vendor files to mzML.
 
 ```
 mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
