@@ -264,7 +264,7 @@ function pushLinked(p, r0, r1, k, keepZoom, o = {}) {
 }
 /** The UV spectrum module (uv-spettro.js), loaded on first use; also the way in for mzFinder's UV-Vis slot (`openSlot`). */
 async function uvMod() {
-  if (!window.UVSPEC) window.UVSPEC = await import("./uv-spettro.js");
+  if (!window.UVSPEC) window.UVSPEC = await window.sayLoading(import("./uv-spettro.js"));
   return window.UVSPEC;
 }
 /** A UV spectrum of the DAD under panel `from`. @param {any} from @param {number} k @param {number} r0 @param {number} r1 @param {string} [via] */
@@ -283,7 +283,7 @@ const xwc = async () => window.XWC ||= await import("./xwc.js");
 /** An XWC (DAD trace at nm0..nm1) under panel `from`; no band: the engine's. @param {any} from @param {number} [nm0] @param {number} [nm1] @param {number} [k] */
 async function wlOpen(from, nm0, nm1, k) {
   if (nm0 == null) return (await xwc()).press(from, false);
-  if (!window.UVSPEC) window.UVSPEC = await import("./uv-spettro.js");
+  if (!window.UVSPEC) window.UVSPEC = await window.sayLoading(import("./uv-spettro.js"));
   return window.UVSPEC.openWl(from, nm0, nm1, k);
 }
 // A new spectrum from a chromatogram (double click, right click) is the "live" one: it sits right under the chromatogram (the older ones slide down),

@@ -42,6 +42,8 @@ pub(crate) struct Scale {
     pub facts: Facts,
     /// Per trace, the seconds one point accumulates ions when the trace brought them.
     pub seconds: Vec<Option<f64>>,
+    /// The scans were filled for different times, so no single factor counts their ions.
+    pub varies: bool,
     /// The `choices` lines of the method values read from the file.
     pub log: Vec<String>,
 }
@@ -52,6 +54,7 @@ pub(crate) struct Full {
     named: bool,
     facts: Facts,
     seconds: Option<f64>,
+    varies: bool,
     traces: usize,
     log: Vec<String>,
 }
@@ -88,6 +91,7 @@ pub(crate) fn read<R: mzlab_core::idxread::ReadAt>(
             kind,
             named,
             facts: set.1,
+            varies: factor.as_ref().is_some_and(|f| f.fill_ref_ms.is_some()),
             seconds: factor.map(|f| f.seconds),
             traces,
             log,
@@ -118,6 +122,7 @@ pub(crate) fn of_file(ask: &IonAsk, read: &Read, name: &str) -> Scale {
             },
             facts: f.facts,
             seconds: vec![f.seconds; f.traces],
+            varies: f.varies,
             log: f.log.clone(),
         };
     }
@@ -133,6 +138,7 @@ pub(crate) fn of_file(ask: &IonAsk, read: &Read, name: &str) -> Scale {
         },
         facts: set.1,
         seconds: Vec::new(),
+        varies: false,
         log,
     }
 }
@@ -152,6 +158,7 @@ pub(crate) fn of_traces(ask: &IonAsk, from: Option<&crate::traces_in::SampleScal
         from: why.into(),
         facts: ask.1,
         seconds: from.map_or(Vec::new(), |s| s.seconds.clone()),
+        varies: from.is_some_and(|s| s.varies),
         log: Vec::new(),
     }
 }
@@ -237,7 +244,11 @@ pub(crate) fn doc(samples: &[Scale]) -> String {
                 None => o.raw("null"),
             };
         }
-        o.raw("]}");
+        o.raw("]");
+        if s.varies {
+            o.raw(",\"varies\":true");
+        }
+        o.raw("}");
     }
     o.raw("]}");
     o.0
@@ -260,6 +271,9 @@ pub(crate) fn log_lines(choices: &str, samples: &[Scale]) -> String {
             g("scan_type"),
             g("scan_type_from")
         );
+        if let Some(why) = c.get("no_ions").and_then(mzlab_core::json::Value::str) {
+            out += &format!("ion scale: {}: no ions: {why}\n", g("sample"));
+        }
         for l in samples.get(i).map_or(&[][..], |s| &s.log[..]) {
             out += &format!("choice: {l}\n");
         }
