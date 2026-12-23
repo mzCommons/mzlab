@@ -10,12 +10,11 @@
 const LETTORI_FAM = {
   // every open format: they share the mzML reader and writer, so they are one module
   aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".cdf", ".nc"] },
-  // the ion-mobility runs of the PNNL instruments, one SQLite file each (docs/agenti/uimf.md)
-  uimf: { ext: [".uimf"], membri: [], errori: [], soloModulo: [".uimf"] },
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
-  // every Bruker run in one module: timsTOF, the older Q-TOF and FT-ICR (docs/agenti/bruker-baf.md), the ion traps (bruker-yep.md) and a sample of the flex series, a folder with any name told by the parameters beside each `fid` (bruker-flex.md)
-  bruker: { ext: [], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu"], errori: [], soloModulo: [] },
+  // every Bruker run in one module: timsTOF, the older Q-TOF and FT-ICR (docs/agenti/bruker-baf.md), the ion traps (bruker-yep.md) and a sample of the flex series, a folder with any name told by the parameters beside each `fid` (bruker-flex.md);
+  // with them the ion-mobility runs of the PNNL instruments, one file read with the same SQLite reader (uimf.md)
+  bruker: { ext: [".uimf"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu"], errori: [], soloModulo: [".uimf"] },
   agilent: { ext: [".d"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["_func001.dat"], errori: [], soloModulo: [] },

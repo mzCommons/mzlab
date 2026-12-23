@@ -37,7 +37,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `bruker` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
 | Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`) |
 | Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
-| UIMF (PNNL ion mobility) | `.uimf` | `uimf` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
+| UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | Shimadzu | `.qgd`, `.lcd` | native sample through the `shimadzu` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |
 | ANDI/netCDF | `.cdf`, `.nc` | native sample through the `aperti` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | whole columns of the scan variables |
 | mzPeak | `.mzpeak` | native sample through the `aperti` module and the `zstd` decoder (`SITE_NAT`); with UV spectra it is converted (`NATIVO.optical`): the session has no optical matrix | native (`moduliToNat`) | metadata tables; one row group of peaks at a time |
