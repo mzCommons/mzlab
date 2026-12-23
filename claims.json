@@ -49,23 +49,6 @@
     ],
     "seen": 1798000165
   },
-  "FIRST-SPECTRUM-NOW": {
-    "branch": "claude/first-spectrum-now-1797998519",
-    "checkout": "cac9e5b71f7d424cb0c25636abb1b30a",
-    "created": 1797999428,
-    "expires": 1798013828,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-wasm/src/counted.rs",
-      "crates/mzlab-wasm/src/first_native.rs",
-      "docs/agenti/tic-provisional.md",
-      "docs/progressive-readers.md",
-      "tests/mzidx_nativo_node.js",
-      "tests/test_wiff_tic_parita.py"
-    ],
-    "seen": 1797999428
-  },
   "FLOW-LATER": {
     "branch": "claude/flow-mztab-names-179799799027623",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
