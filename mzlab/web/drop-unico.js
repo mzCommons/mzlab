@@ -98,5 +98,5 @@ const DROP = (() => {
   addEventListener("dragleave", e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) reset(); });
   addEventListener("dragend", reset);
   addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
-  return { has, target, handles, keep, hint, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
+  return { has, target, handles, keep, hint, give: (/** @type {any} files kept by first-paint.js */ dataTransfer) => take(/** @type {any} */ ({ dataTransfer, preventDefault() {}, stopPropagation() {} }), true), bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
 })();

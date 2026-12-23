@@ -502,5 +502,8 @@ function prefetchIdle(){const idle=/** @type {any} */ (window).requestIdleCallba
   const next=()=>{const f=steps.shift();if(!f||LIGHT())return;f();idle?idle(next,{timeout:8000}):setTimeout(next,2000)};
   idle?idle(next,{timeout:8000}):setTimeout(next,2000)}
 {const b=document.querySelector('#nav button[data-v="draw"]');if(b){const warm=()=>{const w=/** @type {any} */ (window).MZLAB_WARM_KETCHER;if(w)w()};b.addEventListener("pointerenter",warm,{once:true});b.addEventListener("focus",warm,{once:true})}}
+// files dropped or chosen before this script was in (first-paint.js)
+(function openEarly(){const early=/** @type {any} */ (window).MZLAB_EARLY;if(!early)return;early.on=false;early.drops.splice(0).forEach(DROP.give);
+  ["#pick","#pickdir"].forEach(id=>{if($(id).files.length)$(id).dispatchEvent(new Event("change"))});if(early.demo)$("#demobtn").click()})();
 // draw.js (Disegno, with OpenChemLib) is not even fetched on a phone
 {const s=document.createElement("script");s.type="module";s.src="static/draw.js";document.body.appendChild(s);init()}

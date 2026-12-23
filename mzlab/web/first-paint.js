@@ -8,6 +8,31 @@ const fp = /** @type {any} */ (window);
 if (/^#\/(?!data(\/|$))\w/.test(location.hash)) { const vd = document.getElementById("v-data"); if (vd) vd.hidden = true; }
 // a tab of the tools (Flow) clicked before tpmine-loader.js has run: kept here and replayed by the loader, so a fast click is not lost
 { const nav = document.getElementById("nav"); if (nav) nav.addEventListener("click", ev => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest("[data-late]")); if (b && !fp.QTOOLS) fp.MZLAB_LATE_CLICK = b.dataset.v || null; }); }
+// Files given before the scripts that open them (seconds on a slow network): the browser would leave the page for a dropped file, a click would
+// do nothing. They are kept here and shell.js opens them (openEarly). Not in the desktop app, which has its scripts on disk.
+if (!fp.MZLAB_PHONE && !fp.__TAURI__) {
+  const early = fp.MZLAB_EARLY = { on: true, drops: /** @type {any[]} */ ([]), demo: false };
+  const mine = (/** @type {DragEvent} */ e) => early.on && !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  /** «n files waiting» under the drop area, whose Cancel forgets them @param {number} n @param {HTMLInputElement} [input] */
+  const wait = (n, input) => { for (; n > 0; n--) fp.AVVIO?.pronto().then((/** @type {boolean} */ ok) => { if (!ok && early.on) { early.drops = []; if (input) input.value = ""; } }); };
+  /** @type {const} */ (["dragenter", "dragover"]).forEach(t => addEventListener(t, e => { if (mine(e)) e.preventDefault(); }));
+  addEventListener("drop", e => {
+    const dt = e.dataTransfer;
+    if (!dt || !mine(e)) return;
+    e.preventDefault();
+    // the store of the drag is empty after the event: files and folder entries are read now
+    const items = [...dt.items].filter(i => i.kind === "file").map(i => { const file = i.getAsFile(), entry = i.webkitGetAsEntry?.(); return { kind: "file", getAsFile: () => file, webkitGetAsEntry: () => entry }; });
+    early.drops.push({ types: ["Files"], files: [...dt.files], items });
+    wait(dt.files.length);
+  });
+  addEventListener("change", e => { const i = /** @type {HTMLInputElement} */ (e.target); if (early.on && /^pick/.test(i.id)) wait(i.files?.length || 0, i); });
+  addEventListener("click", e => {
+    const b = early.on && e.target instanceof Element && e.target.closest("#drop, #cartpick, #demobtn");
+    if (!b) return;
+    if (b.id === "demobtn") early.demo = true;
+    else document.getElementById(b.id === "drop" ? "pick" : "pickdir")?.click();      // the files chosen stay in the input until shell.js reads them
+  });
+}
 if (!fp.MZLAB_PHONE) {
   fp.QQ_FIRST_PAINT = true;
   ["features", "icons-modi", "barra"].forEach(n => document.write('<script src="static/' + n + '.js"><\/script>'));
