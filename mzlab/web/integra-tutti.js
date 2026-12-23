@@ -49,7 +49,7 @@ function records(p, s, r, search, signal, replacement = undefined) {
     const i = replacement ? r.peaks.indexOf(k) : index;
     // Recalculating one MRM original never allocates a new ID or copies a pending live measurement.
     const it = replacement ? {...replacement.original, a:k.t0, b:k.t1} : intRec(p, s, k.t0, k.t1);
-    if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); }
+    if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); it.found = shapeOf(it); }
     else { delete it.zero; delete it.base; it.bm = "line"; it.bl = [k.t0, k.b0, k.t1, k.b1]; }
     const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
     it.auto = { half: q.half, half_auto: q.half_auto, valley: q.valley, sn_min: q.sn, split: q.split, baseline: q.baseline, noise: q.noise, sn: k.sn, end0: k.end0, end1: k.end1,

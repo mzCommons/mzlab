@@ -88,6 +88,17 @@ export function table_attrib(read, size, samples, request){
  return JSON.stringify({schema:"attrib/1",rows,files:[{file:"dark.mzML"},{file:"light.mzML"}],measures:rows.map(r=>({id:r.id,cells:[r.id?{state:"absent",area:null}:{state:"detected",area:0},{state:r.id===3?"absent":"detected",area:r.id===3?null:r.id*1234.56789}]})),review:[]});
 }
 """
+# the app has no table module: its engine takes the bytes of a table once, by their SHA-256, and answers the same JSON
+POOL = """
+import {table_attrib} from "/table.js";
+const held = new Set();
+export const createDesktopPool = () => ({table: async (kind, p) => {
+ if (kind === "hold") { if (p.base64 !== undefined) held.add(p.sha256); return JSON.stringify({held: held.has(p.sha256)}); }
+ if (!held.has(p.sha256)) throw Error("A table the app does not hold");
+ if (kind === "attrib") return table_attrib(null, 0, p.samples, p.request);
+ throw Error("No answer for " + kind);
+}});
+"""
 
 
 def study(modal):
@@ -419,6 +430,10 @@ def check(browser, desktop, flag, width, height):
             return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"}})
         if name in ("molecules-field.js", "molecules-archive.js"):
             return route.fulfill(body=FIELD if name == "molecules-field.js" else ARCHIVE, content_type="text/javascript")
+        if name == "table.js" and desktop and "wasm-feat" in route.request.url:
+            errors.append("the app asked for the table module of the site")
+        if name == "feat-desktop-pool.js":
+            return route.fulfill(body=POOL, content_type="text/javascript")
         if name in ("engine.js", "table.js"):
             return route.fulfill(body=BATCH if name == "engine.js" else TABLE, content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith("flow-button") else WEB / name

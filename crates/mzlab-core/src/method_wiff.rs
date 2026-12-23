@@ -192,9 +192,7 @@ pub fn run_facts_full(
 ) {
     let (log, _, _, props) = read_parts(ole, &format!("SampleSubtree/Sample{n}/"));
     let cfg = instrument_record(&log);
-    let model = cfg
-        .and_then(|r| field(r, "Component ID:"))
-        .map(str::to_string);
+    let model = cfg.and_then(|r| model_of(r)).map(str::to_string);
     let serial = cfg
         .and_then(|r| field(r, "Serial Number:"))
         .map(str::to_string);
@@ -283,10 +281,14 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
     let raw = raw_log(&log);
     let mut warn = warnings(ole, &sample, log.is_empty());
     if guessed > 0 {
-        warn.push(obj(vec![
-            ("key", Some(V::s("meta.versionGuessed"))),
-            ("place", Some(V::s(format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block")))),
-        ]));
+        let guess = crate::version_guess::Guess {
+            format: "sciex-wiff",
+            mark: "scan block version",
+            found: guessed.to_string(),
+            read_as: crate::wiff::scan::VERIFIED_MAX.to_string(),
+            place: format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block"),
+        };
+        warn.push(guess.note());
     }
 
     let path = wiff_path(&props, &log);
@@ -421,7 +423,7 @@ fn strumento(cfg: Option<&String>, software: &str, version: Option<&String>) -> 
     .map(|s| V::Arr(vec![s]));
     obj(vec![
         ("manufacturer", f("Manufacturer:")),
-        ("model", f("Component ID:")),
+        ("model", cfg.and_then(|r| model_of(r)).and_then(text)),
         ("series", f("Serial Number:")),
         ("firmware", f("Firmware Version:")),
         ("software", sw),
@@ -463,7 +465,9 @@ fn warnings(_ole: &Ole, _sample: &str, no_log: bool) -> Vec<Option<V>> {
 
 mod filetime;
 mod log;
+mod model;
 use filetime::filetime;
+use model::model_of;
 
 #[cfg(test)]
 mod tests;

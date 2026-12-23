@@ -366,6 +366,10 @@ fn check_sets(groups: &[Group], sets: &[String], reg: &[Step]) -> Result<()> {
     };
     for set in sets {
         let id = set.split_once('.').map_or("", |(i, _)| i);
+        // every preset has the row filter: its edits were checked when each group was planned, and a group may have left the step out
+        if id == super::auto_rows::ID {
+            continue;
+        }
         if !groups
             .iter()
             .any(|g| g.plan.steps.iter().any(|x| x.id == id))

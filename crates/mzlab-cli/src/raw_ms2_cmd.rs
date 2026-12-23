@@ -46,7 +46,7 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
   --formula LIST  checks: ion formulas (adduct atoms included, `C10H15N2O,C10H15Cl2N2O`) whose isotope pattern is scored, charge 1 of the polarity
                   a --ppm tolerance says the data are high resolution; without it the analyzer of the MS1 scans decides, and unit resolution answers `low_resolution`
   --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
-  --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
+  --da D        product window, Da (default 0.5; 10 ppm at high resolution, as raw xic)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
   --ion M       xic: the ion whose MS1 trace the products are compared with (default: the precursor)   --points  xic: the points of every trace too
   --limit N     most rows printed (default 50); `n_total`, `truncated` say what was cut
 exit 0 answered, 1 a file could not be read (its entry has `error`), 2 usage, 4 the file is missing, 5 unknown sample or a precursor that matches
@@ -196,14 +196,13 @@ fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
             o.raw("{\"product\":")
                 .floats(&x.mz)
                 .raw(",\"da\":")
-                .num(x.da)
-                .raw(",\"ion\":")
-                .opt(k.mz)
-                .raw(if k.points {
-                    ",\"points\":true"
-                } else {
-                    ",\"points\":false"
-                });
+                .num(x.da);
+            crate::raw_xic_cmd::hr_param(&mut o, x);
+            o.raw(",\"ion\":").opt(k.mz).raw(if k.points {
+                ",\"points\":true"
+            } else {
+                ",\"points\":false"
+            });
             let t = &x.t;
             o.raw(",\"set\":{\"min_sn\":")
                 .num(t.min_sn)

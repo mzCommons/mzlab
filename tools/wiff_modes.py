@@ -4,7 +4,7 @@
 
 Writes OUT/modi/<SIGLA>.wiff + .wiff.scan for 14 modes (one 3200 QTRAP experiment, 4 cycles, version 2 blocks; EPI also a version 3 sample, EMS also a
 version 1 one) and OUT/modi/modi.json: per mode the code (ExperimentHeader +122), whether it is confirmed on real files, what the reader does today
-("letto" with level / precursor / CV type, or "rifiuto" with the exact `detail`) and what it should do once supported ("futuro"). Code 0 (Q1, three samples with one shared Method1) is seen in real files and read like EMS; codes 1-3, 12, 14, 16 are
+("letto" with level / precursor / CV type, or "rifiuto" with the exact `detail`) and what it should do once supported ("futuro"). Code 0 (Q1, three samples with one shared Method1) is seen in real files and read like EMS; codes 1-3, 14, 16 are
 guesses from the Analyst ScanType enum and the Q1MI / Q3MI blocks (one f32 per ion, read like a dense MRM block into SIM chromatograms) are a hypothesis. A mode that gets supported changes its entry in
 modi.json: the test is the executable matrix. No laboratory data is used.
 """
@@ -18,18 +18,18 @@ import wiff_riferimento as w  # noqa: E402
 
 CYCLES = 4
 PREC = {"EPI": 55.5, "PI": 55.5, "PREC": 184.0, "NL": 217.3, "ER": 55.5, "EMC": 55.5, "MS3": 55.5, "TDF": 55.5}
-CV = {"PREC": "MS:1000341", "NL": "MS:1000326"}
+CV = {"PREC": "MS:1000341", "NL": "MS:1000326", "ER": "MS:1000791"}
 IONS = [100.5, 200.25, 300.0]
 TRS = [(364.5, 176.0, 50.0, "tpA", 40.0, 10.0, 25.0, 5.0), (364.5, 159.0, 25.5, "tpB", 41.0, 10.5, 35.0, 6.0), (250.25, 100.5, 100.0, "ref", 30.0, 9.0, 15.0, 4.0)]
 # sigla: (code, confirmed on real files, kind of block, level once supported, CV type once supported)
 MODES = {
     "EMS": (15, True, "scan", 1, None), "EMC": (16, False, "scan", 1, "MS:1000789"), "EPI": (11, True, "scan", 2, None),
-    "ER": (12, False, "scan", 1, "MS:1000791"), "MRM": (4, True, "mrm", None, None), "MS3": (13, True, "scan", 3, None),
+    "ER": (12, True, "scan", 1, "MS:1000791"), "MRM": (4, True, "mrm", None, None), "MS3": (13, True, "scan", 3, None),
     "NL": (7, True, "scan", 2, "MS:1000326"), "PREC": (5, True, "scan", 2, "MS:1000341"), "PI": (6, True, "scan", 2, None),
     "Q1": (0, True, "scan", 1, None), "Q1MI": (1, False, "ions", None, None), "Q3": (2, False, "scan", 1, None),
     "Q3MI": (3, False, "ions", None, None), "TDF": (14, False, "scan", 2, None),
 }
-READ = {"EMS", "EPI", "MRM", "MS3", "NL", "PI", "PREC", "Q1", "Q1MI", "Q3MI"}
+READ = {"EMS", "EPI", "ER", "MRM", "MS3", "NL", "PI", "PREC", "Q1", "Q1MI", "Q3MI"}
 MS3_SECOND = 194.1  # the second precursor of an MS3 experiment, in ExperimentHeaderQTrapEX +64
 
 
@@ -82,12 +82,12 @@ def today(sigla, code, kind, version):
         bpc = [max(v) for _, v, _, _ in blocks(sigla, kind, version)] if kind == "mrm" else None
         return {"esito": "letto", "spettri": 0, "cromatogrammi": (2 if bpc else 1) + len(TRS if kind == "mrm" else IONS), "tipo": None,
                 "tracce": ["TIC", "BPC"] if bpc else ["TIC"], "bpc": bpc}
-    level = 1 if sigla in ("EMS", "Q1") else 3 if sigla == "MS3" else 2
+    level = 1 if sigla in ("EMS", "Q1", "ER") else 3 if sigla == "MS3" else 2
     # precursor-ion and neutral-loss scans have no precursor: the header mass is the product Q3 stays on, or the loss
-    prec = MS3_SECOND if sigla == "MS3" else PREC.get(sigla) if sigla not in ("EMS", "Q1", "NL", "PREC") else None
+    prec = MS3_SECOND if sigla == "MS3" else PREC.get(sigla) if sigla not in ("EMS", "Q1", "ER", "NL", "PREC") else None
     sp = [w.spectrum(f"sample=1 period=1 cycle={k + 1} experiment=1", level, prec, 1000.0 * k, pts(k), version)
           for k in range(CYCLES)]
-    tracce = ["TIC", "BPC"] if sigla in ("EMS", "EPI", "Q1", "PREC", "NL") else ["TIC"] if sigla == "MS3" else []
+    tracce = ["TIC", "BPC"] if sigla in ("EMS", "EPI", "ER", "Q1", "PREC", "NL") else ["TIC"] if sigla == "MS3" else []
     return {"esito": "letto", "spettri": CYCLES, "livello": sp[0]["level"], "precursore": sp[0]["precursor"], "tipo": CV.get(sigla),
             "mz": sp[0]["mz"], "intensita": sp[0]["intensity"], "tracce": tracce,
             "bpc": [max(s["intensity"]) for s in sp] if "BPC" in tracce else None}

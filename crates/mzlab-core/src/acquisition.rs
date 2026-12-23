@@ -1,7 +1,8 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
 //! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
-//! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
+//! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run), or a list
+//! where each precursor has its own time window, when the Thermo filters say that no scan was picked from a survey scan (no flag `d`);
 //! DDA: every MSn scan is tied to a survey scan, but for the first ones of a run cut in time (the Thermo data-dependent flag `d` of the filter on every scan wins over the DIA look of a dense run and the PRM look of a sparse one). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
 
@@ -38,6 +39,19 @@ pub fn is_plain(s: &Scan) -> bool {
 /// A Thermo scan filter with the data-dependent flag (`FTMS + p ESI d Full ms2 ...`): the instrument says this scan was picked from a survey scan.
 fn data_dependent(s: &Scan) -> bool {
     s.filter.split_whitespace().any(|w| w == "d")
+}
+
+/// A Thermo scan filter without that flag: the method asked for this precursor. Another maker's scan has no such filter and states nothing.
+fn stated_target(s: &Scan) -> bool {
+    let analyzer = |w: &str| matches!(w, "FTMS" | "ITMS" | "ASTMS");
+    s.filter.split_whitespace().next().is_some_and(analyzer) && !data_dependent(s)
+}
+
+/// The scans go from one precursor to another more often than they stay: a list measured in turns, not one ion after the other.
+pub fn in_turns(sc2: &[&Scan]) -> bool {
+    let nominal = |s: &Scan| s.precursor.map(|p| (p * 10.0).round() as i64);
+    let changes = sc2.windows(2).filter(|w| nominal(w[0]) != nominal(w[1]));
+    changes.count() * 2 > sc2.len()
 }
 
 /// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
@@ -137,13 +151,15 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
     }
     if linked {
         // without the flag, a sparse DDA run (the same few ions picked every cycle) looks like a precursor list
-        return Some(if cycling(sc2) {
+        // a list with a time window for each precursor does not cycle over the run: there the filters tell it from DDA
+        let listed = || per >= PRM_SCANS && sc2.iter().all(|s| s.level == 2 && stated_target(s));
+        return Some(if cycling(sc2) || listed() {
             ("PRM", "precursor_list_cycling")
         } else {
             ("DDA", "tied_to_survey")
         });
     }
-    if per >= 5.0 && sc2.iter().all(|s| s.level == 2) {
+    if per >= PRM_SCANS && sc2.iter().all(|s| s.level == 2) {
         return Some(("PRM", "precursor_list_cycling"));
     }
     Some(("MS2", "no_rule"))

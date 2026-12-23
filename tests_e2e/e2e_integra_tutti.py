@@ -347,6 +347,30 @@ try:
             pg.evaluate("HISTORY.redo()"); assert pg.evaluate(f"{M}.ints.length") == 2
             pg.evaluate(f"{M}.ints=[]")
         step("an async gesture that writes twice is one undo and one redo step", one_step)
+        def own_level():
+            # the engine's line belongs to its peak: an end moved out goes down with the tail, a window drawn later takes nothing from it
+            S, L = f"{M}._a.sr[0]", f"{M}.ints.slice().sort((u,v)=>u.a-v.a).at(-1)"
+            draw = f"""([a,b])=>{{const p={M};p.ints=[];addInt(p,{S},a,b,true,true);return draw(p).then(()=>1)}}"""
+            settled = f"{M}.ints.length&&{M}.ints.every(i=>i.bm&&Number.isFinite(i.area))"
+            pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)"); wait_for_js(pg, settled, 30000)
+            w = pg.evaluate(f"(i=>[i.a,i.b,i.my.a,i.my.b])({L})")
+            # raise the engine's level of that end above the trace that follows: a tail not back to the ground
+            pg.evaluate(f"(i=>{{i.my={{a:900,b:900}};i.bl=[i.a,900,i.b,900];i.found=JSON.stringify([i.a,i.b,'line',i.bl,null])}})({L})"); pg.evaluate(f"draw({M}).then(()=>1)")
+            pg.evaluate(f"{M}._ep.find(b=>b._it==={L}&&b.dataset.e==='1').focus()"); pg.keyboard.press("Shift+ArrowRight")
+            wait_for_js(pg, f"{L}.b>{w[1]!r}", 10000); wait_for_js(pg, "!!document.querySelector('.icmp-ok')&&!document.querySelector('.icmp-ok').disabled", 10000)
+            v = pg.evaluate(f"(i=>[i.snap,i.my,i.bl,i.area])({L})")
+            assert v[0] == {"a": "man", "b": "curve"} and v[1]["a"] == 900 and v[2][3] < 900, v
+            kept = json.loads(pg.evaluate(f"(i=>{{const s={S};return QUALITA.peakArea(s.x,s.y,i.a,i.b,2,[i.a,900,i.b,900])}})({L})"))["area"]
+            assert v[3] > kept, (v, kept)                            # held at the level the wider window would lose area
+            pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.icmp')", 10000)
+            # the same window drawn by hand on an empty panel and after an automatic run: the same record
+            pg.evaluate(draw, w[:2]); wait_for_js(pg, settled, 30000); alone = pg.evaluate(f"(i=>[i.snap,i.bm,i.area])({L})")
+            assert alone[0] == {"a": "curve", "b": "curve"} and alone[1] == "edges", alone
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)"); wait_for_js(pg, settled, 30000)
+            pg.evaluate(f"([a,b])=>{{const p={M};p.ints=p.ints.filter(i=>i.b<=a);addInt(p,{S},a,b,true,true);return draw(p).then(()=>1)}}", w[:2]); wait_for_js(pg, settled, 30000)
+            assert pg.evaluate(f"{M}.ints.length") > 1 and pg.evaluate(f"(i=>[i.snap,i.bm,i.area])({L})") == alone, alone
+            pg.evaluate(f"{M}.ints=[]")
+        step("the engine's level stays with its peak: a moved end follows the tail, a window drawn later starts on the trace", own_level)
         errs = [e for e in r.errs if "allow-same-origin" not in e[1] and not (e[0] == "reqfail" and "/vendor/ketcher/" in e[1] and e[2] == "net::ERR_ABORTED")]          # the sandboxed iframe of the drawing editor, not this tool; and its loads cancelled when the page replaces that iframe (the browser cancels them, nothing failed)
         steps.append(("no page errors", "ok" if not errs else "FAIL " + str(errs)[:240]))
 finally:

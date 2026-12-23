@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/brukeryep"
-pacchetto = "mzlab-lettori-wasm"
-feature = "brukeryep"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 380928
-misura = 362055
-nota = "new module: Bruker ion traps (analysis.yep), loaded at the first one"
