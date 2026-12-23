@@ -8,7 +8,7 @@
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
   const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js";
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, emerging: EMERGING });
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js", emerging: EMERGING });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));

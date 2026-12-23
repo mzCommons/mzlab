@@ -2,7 +2,7 @@
 //! comes from. The builder detects everything from the records (`Detect`); the reader hands it back as `LibInfo`. Also the InChIKey hash used to group duplicates.
 
 use crate::error::{Error, Result};
-use crate::spec::Spectrum;
+use crate::spec::{Spectrum, PUBLICATION_NOTE};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -194,12 +194,20 @@ impl Detect {
             self.analyzers[a] += 1;
         }
         let m = &s.meta;
-        let marked = [&m.name, &m.instrument, &m.accession, &m.authors, &m.license]
-            .iter()
-            .any(|f| {
-                let t = f.to_ascii_lowercase();
-                IN_SILICO_WORDS.iter().any(|w| t.contains(w))
-            });
+        // the title of a publication can speak of predicted spectra next to measured ones
+        let authors = m.authors.split(PUBLICATION_NOTE).next().unwrap_or("");
+        let marked = [
+            &*m.name,
+            &*m.instrument,
+            &*m.accession,
+            authors,
+            &*m.license,
+        ]
+        .iter()
+        .any(|f| {
+            let t = f.to_ascii_lowercase();
+            IN_SILICO_WORDS.iter().any(|w| t.contains(w))
+        });
         if marked {
             self.in_silico += 1;
         }

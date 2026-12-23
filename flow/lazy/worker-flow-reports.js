@@ -1,9 +1,14 @@
 // @ts-check
-// One optional run. Keep parsing and the shared Rust report cache off the UI thread.
+// One optional run, or the inclusion list of one reviewed action. Keep parsing and the shared Rust report cache off the UI thread.
 import { load } from "./worker-flow-wasm.js";
 
 self.onmessage = async ({ data }) => {
   try {
+    if (data.inclusion) {
+      const engines = await load("flowreports");
+      self.postMessage({ csv: engines.flow_follow_inclusion(JSON.stringify(data.inclusion.payload), data.inclusion.id) });
+      return;
+    }
     const mod = await load("flowtab");
     const parse = (/** @type {any} */ v) => typeof v === "string" ? JSON.parse(v) : v;
     const extra = data.supplement ? JSON.parse(await data.supplement.text()) : {};

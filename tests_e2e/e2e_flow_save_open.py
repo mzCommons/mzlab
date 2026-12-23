@@ -114,6 +114,19 @@ try:
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
 
+        def by_mass():
+            """The engine finds the first ion, in the run and in its saved file, by the m/z the CLI finds it with."""
+            table = tmp / "g1" / "run" / "gap.mzfeat"; first = json.loads(cli("table", "attrib", table, "--samples", tmp / "g1" / "samples.json", "--json").stdout)["rows"][0]
+            want = json.loads(cli("table", "row", table, "--mz", first["mz"], "--json").stdout)["rows"]; assert want
+            ran.get_by_role("button", name="Last results").click(); rows(ran)
+            other = page(); pick(other, "kept.flowpkg", made["pkg"]); rows(other)
+            for pg in (ran, other):
+                pg.get_by_label("Ion m/z").fill(str(first["mz"])); pg.get_by_label("Ion m/z").press("Enter")
+                expect(pg.locator("#flow-review")).to_contain_text(f"Matching rows: {len(want)}")
+                assert first["row_uid"] in [r[0] for r in rows(pg)]
+            other.context.close()
+        step("a search by mass finds the same rows in the run, in its saved file and in the CLI", by_mass)
+
         def decided():
             run = tmp / "g1" / "run"; key = made["rows"][0][0]; row = json.loads(cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--json").stdout)
             one = next(r["id"] for r in row["rows"] if r["row_uid"] == key)

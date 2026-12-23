@@ -22,6 +22,7 @@
   "err.tags.word": "Error of the row tags (tags/1, table tag): a word is empty, longer than {max} characters or has a space, comma or quote; {max} = the longest tag.",
   "err.tablediff.files": "Error of the table comparison (table diff, Compare with another table): the two feature tables come from different files; {shared} = files of both, {a}, {b} = files of each table.",
   "err.tablediff.param": "Error of the table comparison: a parameter name that does not exist or a value out of range; {name} = the parameter.",
+  "err.tablems2.none": "Error of the export of the MS2 spectra of a feature table (table spectra): no row has one, so no file is written; no placeholders.",
   "err.tablediff.table": "Error of the table comparison: one of the two files is not a readable feature table (.mzfeat); {table} = A or B, {detail} = the key of the read error.",
   "err.suspects.param": "Error of tp.suspects: rt, rt_win or rt_end is not a number of minutes, zero or more; {name} = the parameter.",
   "err.session.fileNotFound": "{name} = file name.",

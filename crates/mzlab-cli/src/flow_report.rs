@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{run_report_build, Output};
-use mzlab_core::json::parse;
+use mzlab_core::json::{parse, Value};
 
 use crate::Outcome;
 
@@ -50,15 +50,34 @@ pub fn report(dir: &Path) -> Result<String> {
     Ok(run_report_build(&parse(&prov)?, &outputs)?.json())
 }
 
-/// `flow report RUNDIR [--out FILE]`: the report on stdout or in FILE; `--json` is the same document (it is JSON already).
+/// The `flow-reports/1` of a request, or the one already saved in the file. A request says so in its `schema`: `--inputs` is not needed for it.
+fn reports(bytes: &[u8], request: bool) -> Result<String> {
+    let named = || {
+        parse(bytes)
+            .is_ok_and(|d| d.get("schema").and_then(Value::str) == Some("flow-report-input/1"))
+    };
+    if request || named() {
+        let ready = mzlab_feat::flow_reports::run(bytes)?;
+        return mzlab_feat::flow_reports::with_payloads(&ready);
+    }
+    String::from_utf8(bytes.to_vec()).map_err(|_| Error::new("err.flow.followUp.missing"))
+}
+
+/// `flow report RUNDIR|FILE [--inclusion ID] [--out FILE]`: the report of a run folder or of a request file, or the inclusion list of one MS2 action.
 pub fn run(args: Vec<String>) -> Outcome {
     let (mut inputs, mut map) = (false, false);
     let mut it = args.into_iter();
-    let (mut dir, mut out) = (None, None);
+    let (mut dir, mut out, mut action) = (None, None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--inputs" if !inputs => inputs = true,
             "--map" if !map => map = true,
+            "--inclusion" => match it.next() {
+                Some(id) => action = Some(id),
+                None => {
+                    return Outcome::fail("--inclusion needs the id of a recommended MS2 action")
+                }
+            },
             "--out" => match it.next() {
                 Some(p) => out = Some(PathBuf::from(p)),
                 None => return Outcome::fail("--out needs a path"),
@@ -69,12 +88,15 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
     }
     let Some(dir) = dir else {
-        return Outcome::fail("usage: mzlab-cli flow report RUNDIR [--out FILE]");
+        return Outcome::fail("usage: mzlab-cli flow report RUNDIR|REQUEST.json [--out FILE] | REQUEST.json|REPORT.json --inclusion ID [--out FILE]");
     };
     if map && !inputs {
         return Outcome::fail("--map needs --inputs");
     }
-    if inputs {
+    if map && action.is_some() {
+        return Outcome::fail("--map and --inclusion cannot be used together");
+    }
+    if inputs || action.is_some() || Path::new(&dir).is_file() {
         // MCP removes trailing whitespace. Emit exactly the same payload
         // across all transports, leaving the old folder mode untouched.
         let path = Path::new(&dir);
@@ -83,8 +105,12 @@ pub fn run(args: Vec<String>) -> Outcome {
             .and_then(|bytes| match map {
                 // the tracks of the emerging-signals report (`emerging-map/1`), not the readiness of the reports
                 true => mzlab_feat::flow_reports::emerging_map(&bytes),
-                false => mzlab_feat::flow_reports::run(&bytes)
-                    .and_then(|doc| mzlab_feat::flow_reports::with_payloads(&doc)),
+                false => reports(&bytes, inputs || action.is_none()),
+            })
+            .and_then(|doc| match (&action, map) {
+                // the reviewed action of the follow-up report, as an inclusion list
+                (Some(id), false) => mzlab_feat::flow_reports::inclusion(&doc, id),
+                _ => Ok(doc),
             });
         return match answer {
             Ok(text) => crate::emit(text, &out),
