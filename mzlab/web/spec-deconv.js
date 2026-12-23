@@ -72,14 +72,15 @@ async function dcOpen(p) {
 const dcMemo = new Map();
 /**
  * Charge and resolving power per peak, for the label fields: from the same answer as the table (`clusters`, `resolution`), asked once per spectrum; null until it
- * arrives (the panel is drawn again then). A refused or failed request gives empty maps. Keys are the peak m/z to 5 decimals. @param {any} p
+ * arrives (the panel is drawn again then). A charge the instrument wrote for the peak (`MS:1000516`, 0 = none) goes before the computed one. A refused or failed request gives empty maps. Keys are the peak m/z to 5 decimals. @param {any} p
  */
 function dcFields(p) {
   const d = p._a.data[0].d; let sum = 0; for (let i = 0; i < d.y.length; i++) sum += d.y[i];
   const key = [d.mz.length, d.mz[0], d.mz[d.mz.length - 1], sum, d.pmz ? d.pmz.length : 0].join("|");
   if (dcMemo.has(key)) return dcMemo.get(key) || null;
   dcMemo.set(key, null); if (dcMemo.size > 20) dcMemo.delete(/** @type {string} */ (dcMemo.keys().next().value));
-  const z = new Map(), r = new Map(), done = () => { dcMemo.set(key, { z, r }); /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(p); };
+  const own = d.scan?.extra?.find((/** @type {any} */ x) => x.cv === "MS:1000516")?.values || [];
+  const z = new Map(), r = new Map(), done = () => { dcMemo.set(key, { z, r }); own.forEach((/** @type {number} */ c, /** @type {number} */ i) => { if (c) z.set(d.mz[i].toFixed(5), Math.abs(c)); }); /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(p); };
   dcText(dcRequest(p, false, true)).then(t => {
     const v = JSON.parse(t);
     for (const c of v.clusters) for (const k of c.peaks) z.set(k.mz.toFixed(5), c.charge);
