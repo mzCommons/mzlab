@@ -133,6 +133,7 @@
   },
   "MCP-FLOW-TOLD": {
     "branch": "claude/mcp-flow-parity-6270",
+    "checkout": "38d359e3d65c453ca303f6666732e648",
     "created": 1797994945,
     "expires": 1798016545,
     "lease": 21600,
