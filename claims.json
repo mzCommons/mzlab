@@ -45,5 +45,18 @@
       "tools/updater_manifest.py"
     ],
     "seen": 1798030332
+  },
+  "SPEC-MATCH-GET-DOC": {
+    "branch": "claude/spectrum-match-get-doc",
+    "created": 1798030470,
+    "expires": 1798044870,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_extra_tests.rs",
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/src/spectrum_window.rs"
+    ],
+    "seen": 1798030470
   }
 }
