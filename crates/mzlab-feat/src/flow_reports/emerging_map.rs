@@ -209,14 +209,7 @@ fn unique(rows: &[Row], g: &[usize]) -> bool {
         .all(|&i| rows[i].seen.keys().all(|p| seen.insert(*p)))
 }
 
-fn mapping(
-    r: &Row,
-    track: &str,
-    p: usize,
-    file: &str,
-    order: &[&str],
-    spectra: Option<&Value>,
-) -> Obj {
+fn mapping(r: &Row, track: &str, p: usize, file: &str, order: &[&str], s: &Value) -> Obj {
     let mut m = Obj::new()
         .put("track_id", text(track))
         .put("row_uid", text(r.uid))
@@ -227,9 +220,20 @@ fn mapping(
     if let Some(b) = r.blank {
         m.set("blank_ratio", num(b));
     }
-    if let Some(s) = spectra.and_then(|s| s.get(r.uid)) {
+    if let Some(given) = s.get("spectra").and_then(|x| x.get(r.uid)) {
         for k in ["spectrum_ref", "spectrum"] {
-            m.set(k, s.get(k).cloned().unwrap_or(Value::Null));
+            m.set(k, given.get(k).cloned().unwrap_or(Value::Null));
+        }
+    }
+    // the method and the sensitivity of each campaign are the chemist's to state; without them the report says so
+    if let Some(v) = s.get("versions").and_then(|v| v.get(order[p])) {
+        for (from, to) in [
+            ("method", "method_version"),
+            ("sensitivity", "sensitivity_version"),
+        ] {
+            if let Some(x) = v.get(from).and_then(Value::str) {
+                m.set(to, text(x));
+            }
         }
     }
     m
@@ -275,7 +279,7 @@ fn track(
                 .map(|s| s.0)
                 .or_else(|| r.other.get(&p).copied());
             let Some(file) = file else { continue };
-            let mut m = mapping(r, &id, p, file, order, s.get("spectra"));
+            let mut m = mapping(r, &id, p, file, order, s);
             let mut ev = vec![];
             if !r.adduct.is_empty() && same {
                 ev.push(text("adduct"));

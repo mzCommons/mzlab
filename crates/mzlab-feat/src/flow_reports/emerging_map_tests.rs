@@ -11,6 +11,7 @@ fn request(rows: &[(&str, f64, &str, [(&str, f64); 3])], reverse: bool) -> Strin
         let mut s = Sample::new(&format!("{c}.mzML"), "", i as u32 + 1);
         s.kind = "sample".into();
         s.sample_id = format!("s{c}");
+        s.matrix = "water".into();
         s.set_extra("camp", Cell::Text((*c).into()));
         samples.push(s);
     }
@@ -28,8 +29,9 @@ fn request(rows: &[(&str, f64, &str, [(&str, f64); 3])], reverse: bool) -> Strin
         .iter()
         .map(|(i, x)| {
             format!(
-                r#"{{"id":{},"row_uid":"{}","evidence":"e","level":null,"mz":{},"rt":5,"polarity":"+","adduct":{}}}"#,
+                r#"{{"id":{},"row_uid":"{}","evidence":"e","level":null,"name":"Signal {}","blank_ratio":0.1,"mz":{},"rt":5,"polarity":"+","adduct":{}}}"#,
                 i + 1,
+                x.0,
                 x.0,
                 x.1,
                 if x.2.is_empty() { "null".into() } else { format!("\"{}\"", x.2) }
@@ -169,4 +171,78 @@ fn the_report_reads_the_proposed_mappings() {
         .done();
     let r = super::super::emerging::evaluate(&inputs, &settings).unwrap();
     assert_eq!(array(&r, "tracks").unwrap().len(), 3);
+}
+
+/// The answers the browser test of the page draws (invented values): `MZLAB_UPDATE_FIXTURES=1` writes them again.
+#[test]
+fn the_fixtures_of_the_page_are_the_answers_of_the_engine() {
+    let version = |c: &str| {
+        Obj::new()
+            .put("method", text("m1"))
+            .put("sensitivity", text(&format!("s-{c}")))
+            .done()
+    };
+    let campaigns = Value::Arr(["a", "b", "c"].iter().map(|c| text(c)).collect());
+    let versions = Obj::new()
+        .put("a", version("1"))
+        .put("b", version("1"))
+        .put("c", version("1"))
+        .done();
+    let settings = Obj::new()
+        .put("campaigns", campaigns.clone())
+        .put("drift", Value::Bool(false))
+        .put("versions", versions)
+        .done();
+    let req = parse(request(&table(), false).as_bytes()).unwrap();
+    let ready = parse(input::prepare(&req).unwrap().json.as_bytes()).unwrap();
+    let ask = Obj::new()
+        .put("attrib", field(&req, "attrib").unwrap().clone())
+        .put("files", field(&ready, "files").unwrap().clone())
+        .put("settings", settings)
+        .done();
+    let text_of = |v: &Value| {
+        let mut o = Out::default();
+        write_value(&mut o, v);
+        o.0
+    };
+    let map = run(text_of(&ask).as_bytes()).unwrap();
+    let emerging = Obj::new()
+        .put("campaigns", campaigns)
+        .put(
+            "mappings",
+            field(&parse(map.as_bytes()).unwrap(), "mappings")
+                .unwrap()
+                .clone(),
+        )
+        .put(
+            "sources",
+            Obj::new().put("history", text("proposed")).done(),
+        )
+        .done();
+    let mut report = Obj::new()
+        .put("schema", text("flow-report-input/1"))
+        .put("reports", Obj::new().put("emerging", emerging).done());
+    for k in ["provenance", "columns", "samples", "attrib"] {
+        report = report.put(k, field(&req, k).unwrap().clone());
+    }
+    let report = text_of(&report.done());
+    let result =
+        super::super::with_payloads(&super::super::run(report.as_bytes()).unwrap()).unwrap();
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/flow_reports");
+    for (name, fresh) in [
+        ("emerging_request", report.as_str()),
+        ("emerging_map", map.as_str()),
+        ("emerging_result", result.as_str()),
+    ] {
+        let path = dir.join(format!("{name}.json"));
+        if std::env::var_os("MZLAB_UPDATE_FIXTURES").is_some() {
+            std::fs::write(&path, format!("{}\n", fresh.trim_end())).unwrap();
+        }
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap().trim_end(),
+            fresh.trim_end(),
+            "{name}"
+        );
+    }
 }
