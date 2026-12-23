@@ -266,3 +266,34 @@ fn the_ions_of_a_trap_scan_are_not_counted_from_its_fill_time() {
     assert_eq!(note, Some("note.spec.sum.stepCounts"));
     assert!(sum.get("ions").unwrap().is_null());
 }
+
+/// `raw xic` takes the same ion quantum with `--ions` (from the index) and without (from the scans, no index): the one of a stated fill time.
+#[test]
+fn raw_xic_counts_the_scans_of_a_dynamic_fill_the_same_way_with_and_without_ions() {
+    let Some(w) = fixture().map(|w| w.with_file_name("fill_time.wiff")) else {
+        return;
+    };
+    let w = w.to_string_lossy();
+    let quantum = |more: &[&str]| {
+        let mut a = vec![
+            "raw",
+            "xic",
+            &w,
+            "--mz",
+            "300",
+            "--rt",
+            "0,1",
+            "--ms-level",
+            "2",
+        ];
+        a.extend(more);
+        let o = run(&a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let t = String::from_utf8(o.stdout).unwrap();
+        let from = t.find("\"ion_quantum\":").unwrap();
+        t[from..].split('}').next().unwrap().to_string()
+    };
+    let plain = quantum(&[]);
+    assert!(plain.contains("\"fill_ref_ms\":"), "{plain}");
+    assert_eq!(plain, quantum(&["--ions"]));
+}

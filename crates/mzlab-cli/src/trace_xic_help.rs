@@ -28,7 +28,7 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --format F  json (default) or csv: rt_min,intensity for one m/z, rt_min then one xic:<mz> column per ion for several (they share the scans)
   --out PATH  write there instead of the standard output
   --ions      opt-in second scale: each trace gets the member \"ions\" (CSV: column ions, or ions:<mz> after xic:<mz>), ions = cps x the seconds one point accumulates
-              ions (fill_ms ems/epi, dwell_ms sim, scan_s*step_da/(mass_hi-mass_lo) q1; else 1 / the ion quantum of the data); evidence.ion_scale and ion_scale_choice say where
+              ions (dwell_ms sim, scan_s*step_da/(mass_hi-mass_lo) q1/ems/epi, never fill_ms; else 1 / the ion quantum of the data); evidence.ion_scale and ion_scale_choice say where
               it came from, stderr too; --scan-type names the scan type (else read from the scans), --set the method values (a transition dwell is read from method/1); no factor: cps only
   --dry-run   print the extraction that would run (xicplan/1: ions, window in Da, level, smoothing, sweep) and read nothing (auto: only the data of the estimate); a missing file is still exit 4
 
