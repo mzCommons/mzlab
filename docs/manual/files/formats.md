@@ -22,7 +22,7 @@ UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu and mzML 
 
 ## What has been checked
 
-Reading a file is not yet proof that every number is right. The project keeps a public table of every instrument and acquisition tried on public files, and of which ones were compared with an independent converter: [reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md). Many files have been opened but not yet compared. Check your own results against the instrument software.
+The [reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md) table lists every instrument and acquisition tried on public files, and which ones were compared with an independent converter. If yours was opened but not compared, check a few m/z and areas against the instrument software.
 
 ## Methods
 

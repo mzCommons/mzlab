@@ -46,7 +46,7 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Known contaminants](tools/contaminants.md): built-in lists and your own CSV suspect lists.
 - [Periodic table](tools/periodic-table.md): exact masses and isotopic abundances.
 - [Draw molecules](tools/draw.md): the Ketcher editor with formula and mass under each structure and Δm on each arrow.
-- [Flow](start/workspace.md#flow): one table of signals from a series of files, or your own chain of steps. Still being validated.
+- [Flow](start/workspace.md#flow): one table of signals from a series of files, or your own chain of steps.
 - [Draw tools and side panel](tools/draw.md): [check and CIP](tools/draw-check.md), [substructure search](tools/draw-search.md), [cuts and mechanism](tools/draw-pieces.md), [reactivity](tools/draw-reactivity.md).
 
 ### Files
@@ -60,6 +60,6 @@ Your files never leave your computer. The site sends them to no server: the brow
 
 ## How mzLab treats your results
 
-mzLab shows the evidence behind each number (scores, mass errors, parameters) and records every automatic choice it makes. It does not hide a result because a score is low, and it does not name a compound for you. At unit resolution an m/z is a candidate, not an identification.
+mzLab shows the scores, mass errors and parameters behind each number and records every automatic choice it makes. A result with a low score stays in the list, with its score.
 
-The numbers have not yet been validated against the instrument software on every compound and instrument: see [Known limits](about/limits.md). If you publish results obtained with mzLab, please [cite it](about/cite.md).
+[Known limits](about/limits.md) says what has not been compared with other programs yet. If you publish results obtained with mzLab, please [cite it](about/cite.md).

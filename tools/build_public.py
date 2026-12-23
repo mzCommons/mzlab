@@ -153,7 +153,7 @@ def home() -> str:
 </div>
 <div>
 <h2>You check every result</h2>
-<p>Each result shows its parameters, scores and errors. mzLab logs each automatic choice, so you can see it and decide. At unit resolution an m/z is a candidate, not an identification. {link(SITE + "docs/about/limits.html", "Known limits")}</p>
+<p>Each result shows its parameters, scores and errors. mzLab logs each automatic choice, so you can check it. {link(SITE + "docs/about/limits.html", "Known limits")}</p>
 </div>
 </section>
 <section class="band">

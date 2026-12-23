@@ -10,7 +10,7 @@ Drag over a peak: one transition, the one with the tallest peak there, is integr
 
 The "Manual integrations" table then appears below the panels, with the areas and the concentrations of the standards. Export it to Excel, or open the calibration line from it. See [Peak integration](integration.md).
 
-"Ion ratio" above the table needs both transitions integrated. It compares the ratio of the two transitions in each file with the median ratio of the standards. It shows two separate checks: the older bands of Decision 2002/657 (±20 to 50 %, by relative intensity) and the ±40 % of Regulation 2021/808. A pass is not proof of compliance. SIM ions have a ratio too, when their windows have the same name; add "quant" to the name of the quantifier, or mzLab takes the most intense ion.
+"Ion ratio" above the table needs both transitions integrated. It compares the ratio of the two transitions in each file with the median ratio of the standards. It shows two separate checks: the older bands of Decision 2002/657 (±20 to 50 %, by relative intensity) and the ±40 % of Regulation 2021/808. Both texts also ask for a matching retention time, which this check does not test. SIM ions have a ratio too, when their windows have the same name; add "quant" to the name of the quantifier, or mzLab takes the most intense ion.
 
 ## Smoothing
 

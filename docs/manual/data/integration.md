@@ -28,7 +28,7 @@ The table always has an "S/N" column, with the noise measured on the whole trace
 
 This S/N is the peak height above the baseline divided by the standard deviation of the residuals around a straight line fitted in the zone, so a drift is not counted as noise.
 
-This is not the peak-to-peak definition. Compare S/N values only when they use the same definition, and state the one you used in your report.
+The peak-to-peak definition gives other values. State in your report which definition you used.
 
 ## The table of areas
 

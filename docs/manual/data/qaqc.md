@@ -1,6 +1,8 @@
 # Quality control of a series (QA/QC)
 
-"Series QA/QC" (the QA/QC button in the toolbar, or [Search](../tools/search.md)) follows one ion along the open files, in the order they were loaded. It gives numbers and leaves the verdict to you. It works on full-scan and SIM files, at unit and high resolution; MRM files have the [peak table](mrm.md) instead.
+QA/QC stands for quality assurance and quality control: the checks that show whether the instrument stayed stable along a series.
+
+"Series QA/QC" (the QA/QC button in the toolbar, or [Search](../tools/search.md)) follows one ion along the open files, in the order they were loaded. It works on full-scan and SIM files, at unit and high resolution; MRM files have the [peak table](mrm.md) instead.
 
 ## Set the sample types
 
