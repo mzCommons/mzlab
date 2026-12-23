@@ -71,26 +71,43 @@
     return { d, title, body, again, closed };
   }
 
-  /** A result that already exists: a saved file, or the last batch in the storage of the browser. @param {any} guide @param {File | "last"} source */
+  /** The tables of another program as a saved result; null when the visit ended before. @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {File[]} files */
+  async function imported(d, title, body, files) {
+    await /** @type {any} */ (window).TPLAZY.load("flow-button-import.js");
+    title.textContent = I18N.t("flow.import.title");
+    const made = await T.guided.table.ask(d, body, files);
+    title.textContent = I18N.t("flow.start.flow.results");
+    return made;
+  }
+
+  /** A result that already exists: a saved file, the tables of another program, or the last batch in the storage of the browser. @param {any} guide @param {File | File[] | "last"} source */
   T.guidedOpen = async (guide, source) => {
     const { d, title, body, again, closed } = visit(guide, "flow.start.flow.results");
     body.textContent = I18N.t("flow.package.opening");
-    d.append(again);
+    const table = Array.isArray(source);
+    if (!table) d.append(again);
     try {
       await guide.ensure();
       const { F, lists } = await T.flowBoot(T.ctx);
       F.goLate();
       await F.whenLate;
       F.registry(lists); // the names of the steps
+      if (Array.isArray(source)) {
+        const made = await imported(d, title, body, source);
+        if (!made) return;
+        d.append(again);
+        source = made;
+      }
       const { result, plans, note } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
       if (!d.open) return;
-      if (source !== "last") title.append(" · " + source.name);
+      if (source !== "last") title.append(" · " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
       body.replaceChildren();
       await T.guided.results(body, result, F, plans);
       if (note) body.prepend(node("p", note));
       if (guide.visible()) title.focus();
     } catch (error) {
-      body.replaceChildren(node("p", I18N.t("flow.package.cannot.open") + reason(error)));
+      body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
+      d.append(again);
     }
     if (d.open) await closed;
   };
@@ -109,6 +126,9 @@
       await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
+      const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
+      document.addEventListener("samples", named);
+      closed.then(() => document.removeEventListener("samples", named));
       const choice = await Promise.race([T.guided.configure(d, body, F, lists, q), closed.then(() => null)]);
       if (!choice) return;
       d.close();
