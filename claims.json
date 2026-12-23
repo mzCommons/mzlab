@@ -54,6 +54,7 @@
   },
   "FLOW-METHODS-SHEET": {
     "branch": "claude/flow-methods-sheet-7761",
+    "checkout": "e084689f87384178972c700c0806f7ac",
     "created": 1798070367,
     "expires": 1798099167,
     "lease": 28800,
