@@ -55,6 +55,13 @@ def _dec(e):
     return {"status": e["status"], "eng": e["eng"], "j": base64.b64decode(j["b64"]) if "b64" in j else _swap(j["json"], "@VERSION@", _version())}
 
 
+def with_lines(url, answer):
+    """An `api/qaqc` address with the peak limits of the engine's answer: the reference measures between them. Any other address, or an error, stays as it is."""
+    if not url.startswith("api/qaqc") or "rows" not in answer:
+        return url
+    return url + "&lines=" + ";".join(",".join(map(repr, x["line"])) if x and x["limits"] == "peak" else "" for x in answer["rows"])
+
+
 class PyRef:
     def __init__(self, files=None, samples=None):
         self.chain = hashlib.sha256(b"golden/1").hexdigest()
