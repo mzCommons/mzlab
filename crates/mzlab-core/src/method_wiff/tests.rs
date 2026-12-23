@@ -120,3 +120,27 @@ fn the_instrument_record_of_sciex_os_has_no_config_table() {
     assert_eq!(instrument_record(&[os, analyst.clone()]), Some(&analyst));
     assert_eq!(instrument_record(&[pump, state]), None);
 }
+
+/// Some firmware writes a description as the component: the model is then the name of the record, and a component that names a model is kept.
+#[test]
+fn a_component_that_only_says_mass_spectrometer_leaves_the_model_to_the_record() {
+    let rec = |name: &str, id: &str| {
+        format!("Mass Spectrometer:{name}:0:,Config Table Version: 01,Component ID: {id},Serial Number: S1")
+    };
+    for (name, id, want) in [
+        (
+            "4000 Q TRAP",
+            "Quadrupole LC/MS/MS Mass Spectr",
+            "4000 Q TRAP",
+        ),
+        (
+            "Triple Quad 5500+",
+            "5500+ MASS SPECTROMETER",
+            "Triple Quad 5500+",
+        ),
+        ("QTRAP 6500+ Low Mass", "QTRAP 6500+", "QTRAP 6500+"),
+        ("", "5500+ MASS SPECTROMETER", "5500+ MASS SPECTROMETER"),
+    ] {
+        assert_eq!(model_of(&rec(name, id)), Some(want), "{name} / {id}");
+    }
+}

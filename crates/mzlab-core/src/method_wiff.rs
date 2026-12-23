@@ -192,9 +192,7 @@ pub fn run_facts_full(
 ) {
     let (log, _, _, props) = read_parts(ole, &format!("SampleSubtree/Sample{n}/"));
     let cfg = instrument_record(&log);
-    let model = cfg
-        .and_then(|r| field(r, "Component ID:"))
-        .map(str::to_string);
+    let model = cfg.and_then(|r| model_of(r)).map(str::to_string);
     let serial = cfg
         .and_then(|r| field(r, "Serial Number:"))
         .map(str::to_string);
@@ -425,7 +423,7 @@ fn strumento(cfg: Option<&String>, software: &str, version: Option<&String>) -> 
     .map(|s| V::Arr(vec![s]));
     obj(vec![
         ("manufacturer", f("Manufacturer:")),
-        ("model", f("Component ID:")),
+        ("model", cfg.and_then(|r| model_of(r)).and_then(text)),
         ("series", f("Serial Number:")),
         ("firmware", f("Firmware Version:")),
         ("software", sw),
@@ -467,7 +465,9 @@ fn warnings(_ole: &Ole, _sample: &str, no_log: bool) -> Vec<Option<V>> {
 
 mod filetime;
 mod log;
+mod model;
 use filetime::filetime;
+use model::model_of;
 
 #[cfg(test)]
 mod tests;

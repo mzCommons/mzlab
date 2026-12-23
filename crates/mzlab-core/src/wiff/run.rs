@@ -273,7 +273,7 @@ impl Wiff {
 
     /// The header of the mzML of `name` (the `.wiff`); `scan_sha1`: SHA-1 of the `.wiff.scan` when it could be read.
     pub(crate) fn header(&self, name: &str, scan_sha1: Option<String>, centroid: bool) -> Header {
-        let (instrument, run_params) = self.instrument_terms();
+        let instrument = self.instrument_term();
         // a TOF sample ends in a time-of-flight analyzer, a triple quadrupole in a quadrupole, a QTRAP in its linear ion trap
         let tof = |e: &super::Experiment| e.code.is_some_and(super::modes::is_tof);
         let last = if self.experiments.iter().any(tof) {
@@ -288,7 +288,6 @@ impl Wiff {
             sources: vec![name.to_string(), format!("{name}.scan")],
             source_sha1: self.wiff_sha1.iter().cloned().chain(scan_sha1).collect(),
             acquired: self.created.clone(),
-            run_params,
             instrument: Some(instrument),
             components: [
                 ("source", "MS:1000073", "electrospray ionization"),
@@ -307,20 +306,16 @@ impl Wiff {
         }
     }
 
-    /// The instrument of the header: the CV term of the model the Log names (the known models), otherwise the generic `instrument model` and
-    /// the name as a userParam of the run; without a Log, the generic term alone.
-    fn instrument_terms(&self) -> ((String, String), Vec<(String, String)>) {
-        match self.model.as_deref() {
+    /// The instrument of the header: the CV term of the model the Log names (the known models), otherwise the generic `instrument model` with the
+    /// name as its text (`mzmlwrite::header_term`), which the file information reads back; without a Log, the generic term alone.
+    fn instrument_term(&self) -> (String, String) {
+        let (acc, name) = match self.model.as_deref() {
             // a file of another QTRAP (SCIEX OS) may have no Log either: never taken for a 3200
-            None => (("MS:1000031".into(), "instrument model".into()), Vec::new()),
-            Some(m) if m.replace(' ', "").contains("3200QTRAP") => {
-                (("MS:1000651".into(), "3200 QTRAP".into()), Vec::new())
-            }
-            Some(m) => (
-                ("MS:1000031".into(), "instrument model".into()),
-                vec![("instrument model".into(), m.to_string())],
-            ),
-        }
+            None => ("MS:1000031", "instrument model"),
+            Some(m) if m.replace(' ', "").contains("3200QTRAP") => ("MS:1000651", "3200 QTRAP"),
+            Some(m) => ("MS:1000031", m),
+        };
+        (acc.into(), name.into())
     }
 }
 
@@ -405,16 +400,13 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_model_is_the_generic_term_with_its_name_as_a_parameter() {
-        let generic = ("MS:1000031".to_string(), "instrument model".to_string());
+    fn an_unknown_model_is_the_generic_term_with_its_name_as_the_text() {
+        let term = |text: &str| Some(("MS:1000031".to_string(), text.to_string()));
         let h = sample(Some("Other Q")).header("a.wiff", None, false);
-        assert_eq!(h.instrument.as_ref(), Some(&generic));
-        assert_eq!(
-            h.run_params,
-            [("instrument model".to_string(), "Other Q".to_string())]
-        );
+        assert_eq!(h.instrument, term("Other Q"));
+        assert!(h.run_params.is_empty());
         let h = sample(None).header("a.wiff", None, false);
-        assert_eq!(h.instrument, Some(generic));
+        assert_eq!(h.instrument, term("instrument model"));
         assert!(h.run_params.is_empty() && h.source_sha1 == ["aa"]);
     }
 

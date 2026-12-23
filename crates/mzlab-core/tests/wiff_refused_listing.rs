@@ -34,7 +34,7 @@ fn pair() -> Option<(Vec<u8>, Vec<u8>)> {
 }
 
 /// The listing, byte for byte: the app (`mzlab-desktop` natives_tests.rs) and the site (tests/test_parziali_parita.py) assert this same text.
-const LISTING: &str = r#"{"format":"SciexWiff","samples":[{"id":1,"name":"rifiutato_s1","scans":1},{"id":2,"name":"rifiutato_s2","scans":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"12","experiment":"1","type":"ER"}}}]}"#;
+const LISTING: &str = r#"{"format":"SciexWiff","samples":[{"id":1,"name":"rifiutato_s1","scans":1},{"id":2,"name":"rifiutato_s2","scans":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"16","experiment":"1","type":"EMC"}}}]}"#;
 
 #[test]
 fn a_refused_sample_carries_its_reason_and_an_empty_one_stays_empty() {
@@ -64,7 +64,7 @@ fn a_refused_sample_carries_its_reason_and_an_empty_one_stays_empty() {
     );
     assert_eq!(s[2]["why"], "refused", "{v}");
     assert_eq!(s[2]["refused"]["error_key"], "err.file.wiffScanType", "{v}");
-    assert_eq!(s[2]["refused"]["params"]["code"], "12", "{v}");
+    assert_eq!(s[2]["refused"]["params"]["code"], "16", "{v}");
     assert_eq!(
         (s[1]["why"].as_str(), s[1].get("refused")),
         (Some("empty"), None),
