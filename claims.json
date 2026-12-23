@@ -151,6 +151,7 @@
   },
   "WIFF-PUBLIC-SET": {
     "branch": "claude/sciex-public-files-1798030556",
+    "checkout": "ee13d82a6fd74d7488e018cf9fc192b7",
     "created": 1798053246,
     "expires": 1798056846,
     "lease": 3600,
