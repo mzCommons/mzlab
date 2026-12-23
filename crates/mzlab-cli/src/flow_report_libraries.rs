@@ -137,7 +137,7 @@ fn attribution<'a>(run: &'a Package, prov: &Value, s: Option<&Search>) -> Result
     own.and_then(|p| find(&p))
         .or_else(|| find(word(&info, "shown")))
         .map(|p| &p.bytes[..])
-        .ok_or_else(|| Error::new("err.pack.flowMissing").with("path", "attrib/"))
+        .ok_or_else(|| Error::new("err.pack.flowMissing").with("role", "table"))
 }
 
 /// The members of the run, and the files on disk that may hold what it read. The rows are named with the samples of the run, wherever they are.
