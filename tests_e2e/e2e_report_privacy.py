@@ -3,7 +3,7 @@ A made-up mark is put in the text, in the name and the folder of a loaded file a
 Nothing is sent by writing, preview, cancel or copy. One POST after the confirmation, with only the chosen fields. The mark is never in an address. Offline and refused sends keep the text.
 What the browser holds at the end is on the page docs/users/stored-data.md.
 Run from the repo root: python3 tests_e2e/e2e_report_privacy.py (MZLAB_BROWSER=webkit|firefox for the others)"""
-# covers: mzlab/web/bug-report mzlab/web/errore-rapporto
+# covers: mzlab/web/bug-report, mzlab/web/errore-rapporto
 import json, os, re, shutil, sys
 from fnmatch import fnmatch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ class View:
         self.name, self.touch, self.status, self.out = name, bool(VIEWS[name].get("touch")), 201, []
         self.r = Run(port=port, wd=f"/tmp/wd_report_privacy_{port}")
         self.pg = self.r.page(p, service_workers="block", **VIEWS[name])
-        self.home = f"http://127.0.0.1:{port}/"
+        self.home = f"http://127.0.0.1:{self.r.port}/"
         self.pg.context.route(lambda u: u.startswith("http") and not u.startswith(self.home), self.outside)
         self.pg.context.on("request", lambda q: self.urls.append(q.url)); self.urls = []
         self.pg.wait_for_function("window.qqReady===true", timeout=60000)
