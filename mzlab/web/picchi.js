@@ -7,10 +7,10 @@ const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 // those of the Rust engine (LrParams, AutoParams), where the other detector numbers stay fixed (mzlab-cli peak edges / peak auto --set only).
 // hr* = the one-click integration of every peak of a high-resolution trace (autoAll).
 /** @type {Record<string, number>} */
-// bmode = the baseline of new integrations: 0 zero (the default, as mzlab_core::baseline::DEFAULT), 1 edges, 2 line. The older key `base` (0 edges, 1 zero,
-// 2 line) was saved with every setting, so its 0 cannot tell a choice from the old default: only its line is carried over.
-const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
-const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
+// bmode = the baseline of new integrations: 0 zero, 1 edges (the default, as mzlab_core::baseline::DEFAULT), 2 line. bver 1 marks the settings saved since edges is the
+// default: before it zero was, and it was saved with every setting, so a 0 without the mark cannot tell a choice from the old default. The older key `base` keeps its line.
+const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 1, bver: 1, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
+const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; if (!o.bver && !o.bmode) delete o.bmode; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
 const BMODES = ["zero", "edges", "line"];
 // the line of the tooltip for the peak that holds the dot of the ion chosen for the XIC (xic-spettro.js); nothing for any other peak
 function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
@@ -124,9 +124,9 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
   return true;
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
-  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null, uv = /^c\|\d+\|pda/.test(s.key) || CANALI.isSignal(p); if (an || uv) zero = false;      // uv: the trace of a detector starts from the base of the peak, the solvent moves the whole signal
+  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null; if (an || PK.bmode) zero = false;      // a manual window ends at zero only for who chose «From zero»
   const rec = { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
-    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 || uv && !PK.bmode ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : { bm: BMODES[PK.bmode === 2 ? 1 : PK.bmode] || "edges" }) };      // every new record names its baseline
   lineFromEdges(p, s, rec); return rec;
 }
 // a new integration of the "line from the edges" mode starts as `edges`, whose line is the engine's (an HR record's own base); it becomes that line when the engine answers
