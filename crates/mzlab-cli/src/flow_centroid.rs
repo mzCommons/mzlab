@@ -148,10 +148,13 @@ fn made(
     lost: Option<Losses>,
 ) -> Result<Made> {
     let a = r.keep(out, DataType::Mzml)?;
+    let input = &job.inputs[0].1[0];
     r.trace(
         &a,
         Lineage {
             name,
+            // the first file of a chain of copies; a file of centroids goes on with the same bytes, so it is no copy
+            original: r.original_of(input).unwrap_or_else(|| input.sha256.clone()),
             instance: job.instance.id.clone(),
             item: job.item,
             ..Lineage::default()

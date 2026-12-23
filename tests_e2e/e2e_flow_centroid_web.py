@@ -2,7 +2,7 @@
 no job is blocked by platform.computer, MZLAB_LR_MISS stays empty and series.mzfeat is the file of `mzlab-cli flow run`, byte for byte; a second run reuses the copy; the «Feature table» of the map does it at its first run too. A
 high-resolution profile file gives the MS2 spectra of `flow run` (centroid, then spectra.ms2). Decoy: a file of centroids is «already centroided» and makes no copy. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_centroid_web.py"""
 # covers: flow/lazy/flow-live
-import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -90,6 +90,10 @@ try:
             web = bytes(pg.evaluate(READ)); tables = {t.name: t.read_bytes() for t in sorted(out.glob("*.mzfeat"))}
             # the plan aligns and then fills the gaps: flow run writes both tables, the page keeps the filled one in series.mzfeat
             assert len(web) > 100 and tables.get("gapfill.mzfeat") == web, (len(web), {n: len(b) for n, b in tables.items()})
+            # each file is named with the SHA-256 of its copy and, beside it, the one of the file the user has: the samples of the series match by it
+            meta = json.loads(web[16:16 + int.from_bytes(web[8:16], "little")])
+            for i, n in zip(meta["inputs"], NAMES, strict=True):
+                sha = hashlib.sha256((run / n).read_bytes()).hexdigest(); assert i["name"] == n and i["original"] == sha != i["sha256"], (i, sha)
         step("two low-resolution profile files: the browser centroids them, no job waits for the desktop app, series.mzfeat is the file of flow run", first)
 
         def again():

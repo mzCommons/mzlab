@@ -49,7 +49,7 @@ pub(super) fn sum_scan(p: &Peaks, scan: &[(u32, u32)]) -> f64 {
 const MAGIC: &[u8; 16] = b"SQLite format 3\0";
 
 /// The key of a Bruker folder no reader of this module reads (no `analysis.tdf`, `analysis.tsf` nor `analysis.baf`): a YEP (ion traps), an FT-ICR `ser`/`fid`
-/// directly inside a `.d` folder, or a FLEX MALDI `fid` beside its `acqu`/`acqus`. `None` for any other set of files.
+/// directly inside a `.d` folder, or a `fid` beside its `acqu`/`acqus` that `crate::brukerflex` did not take (NMR). `None` for any other set of files.
 pub(super) fn legacy_key(fs: &FileSet) -> Option<&'static str> {
     // the last is of `crate::brukerbaf`
     let read = ["analysis.tdf", "analysis.tsf", "analysis.baf"];
@@ -80,7 +80,7 @@ pub(super) fn legacy_key(fs: &FileSet) -> Option<&'static str> {
     (acqu && names.iter().any(|n| base(n) == "fid")).then_some("err.file.brukerFlex")
 }
 
-/// A folder is Bruker's when its database starts with the SQLite magic and the file of the peaks is beside it; a YEP, FT-ICR or FLEX folder is
+/// A folder is Bruker's when its database starts with the SQLite magic and the file of the peaks is beside it; a YEP, FT-ICR or NMR folder is
 /// recognised to say why it does not open (`legacy_key`).
 pub(super) fn recognize(fs: &mut FileSet, base: &str) -> Fiducia {
     let bin = fs.find(&format!("{base}_bin")).is_some();

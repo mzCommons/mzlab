@@ -5,8 +5,8 @@
 #[cfg(not(target_arch = "wasm32"))]
 use crate::import::read_full;
 use crate::import::strip_mzml;
-use crate::samples::{by_name_only, row_of, samples_of, Doubt, Sample};
-use crate::store::{origin_from_meta, read_table};
+use crate::samples::{by_name_only, identities, row_of, samples_of, Doubt, Sample};
+use crate::store::{origin_from_meta, read_table, Origin};
 use crate::value_state::{area_states, counts, unscaled_files};
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
@@ -21,10 +21,10 @@ pub(crate) struct Loaded {
     pub(crate) mz: Vec<f64>,
     pub(crate) rt: Vec<f64>,
     pub(crate) matrix: Vec<Vec<f64>>,
-    /// The names the selectors see (no `.mzML`), the names the file gave and their SHA-256 (empty for a CSV).
+    /// The names the selectors see (no `.mzML`).
     pub(crate) names: Vec<String>,
-    given: Vec<String>,
-    shas: Vec<String>,
+    /// The names the file gave and their SHA-256 (empty for a CSV), one per name.
+    origin: Origin,
     /// The files of the table with no area to read (`value_state::unscaled_files`): they have no column here.
     unscaled: Vec<String>,
     /// The choice that names the files taken by name (`note_by_name`).
@@ -101,7 +101,8 @@ pub(crate) fn load(
 ) -> Result<Loaded> {
     if table.starts_with(b"MZFEAT") {
         let (t, meta) = read_table(table).map_err(|e| unreadable(e.key))?;
-        let inputs = origin_from_meta(&meta).inputs;
+        let origin = origin_from_meta(&meta);
+        let inputs = &origin.inputs;
         if inputs.len() != t.n_files || t.n_files == 0 {
             return Err(unreadable("the table does not name one file per column"));
         }
@@ -130,7 +131,11 @@ pub(crate) fn load(
         let used: Vec<usize> = (0..t.n_files).filter(|&f| !out[f]).collect();
         let unscaled = (0..t.n_files).filter(|&f| out[f]);
         let unscaled = unscaled.map(|f| strip_mzml(&inputs[f].0)).collect();
-        let inputs: Vec<(String, String)> = used.iter().map(|&f| inputs[f].clone()).collect();
+        let kept = Origin {
+            inputs: used.iter().map(|&f| inputs[f].clone()).collect(),
+            originals: used.iter().map(|&f| origin.originals[f].clone()).collect(),
+            ..Origin::default()
+        };
         return Ok(Loaded {
             unscaled,
             by_name: None,
@@ -140,9 +145,8 @@ pub(crate) fn load(
             matrix: (0..t.len())
                 .map(|r| used.iter().map(|&f| cell(r, f)).collect())
                 .collect(),
-            names: inputs.iter().map(|(n, _)| strip_mzml(n)).collect(),
-            given: inputs.iter().map(|(n, _)| n.clone()).collect(),
-            shas: inputs.into_iter().map(|(_, s)| s).collect(),
+            names: kept.inputs.iter().map(|(n, _)| strip_mzml(n)).collect(),
+            origin: kept,
         });
     }
     if quantity_name == "height" {
@@ -188,8 +192,14 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
         rt: t.features.iter().map(|f| f.rt).collect(),
         matrix: matrix.collect(),
         names: t.samples.clone(),
-        given: t.samples.clone(),
-        shas: vec![String::new(); t.samples.len()],
+        origin: Origin {
+            inputs: t
+                .samples
+                .iter()
+                .map(|n| (n.clone(), String::new()))
+                .collect(),
+            ..Origin::default()
+        },
     })
 }
 
@@ -204,12 +214,7 @@ fn without_extension(file: &str) -> &str {
 /// names a column `NAME` for `NAME.wiff`, `NAME.raw`, ...). A row the document contradicts is an error with the name of the file.
 pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sample>>> {
     let all = samples_of(samples).map_err(|e| unreadable(e.key))?;
-    let inputs: Vec<(String, String)> = l
-        .given
-        .iter()
-        .cloned()
-        .zip(l.shas.iter().cloned())
-        .collect();
+    let inputs = identities(&l.origin, |sha| all.iter().any(|s| s.sha256 == sha));
     let row = |i: usize| {
         let name = &l.names[i];
         let bare = all.iter().any(|s| strip_mzml(&s.file) == *name);
@@ -222,7 +227,7 @@ pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sampl
         })
         .map(Option::<&_>::cloned)
         .map_err(|e| {
-            let file = &l.given[i];
+            let file = &l.origin.inputs[i].0;
             unreadable(&match e {
                 Doubt::Exchanged => {
                     format!("the samples file gives '{file}' the SHA-256 of another file of the table: their names were exchanged")
@@ -238,10 +243,13 @@ pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sampl
 fn by_name_choice(l: &Loaded, rows: &[Option<Sample>]) -> Option<Value> {
     let files: Vec<&str> = (0..rows.len())
         .filter(|&i| {
-            let s = rows[i].as_ref();
-            s.is_some_and(|s| by_name_only((&l.given[i], &l.shas[i]), (&s.file, &s.sha256)))
+            let (name, sha) = &l.origin.inputs[i];
+            rows[i].as_ref().is_some_and(|s| {
+                by_name_only((name, sha), (&s.file, &s.sha256))
+                    && l.origin.original(i) != Some(&s.sha256)
+            })
         })
-        .map(|i| l.given[i].as_str())
+        .map(|i| l.origin.inputs[i].0.as_str())
         .collect();
     (!files.is_empty()).then(|| {
         Obj::new()
