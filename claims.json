@@ -56,6 +56,25 @@
     ],
     "seen": 1798054727
   },
+  "QUANT-DAILY": {
+    "branch": "claude/quant-daily",
+    "created": 1798054935,
+    "expires": 1798058535,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-integration.md",
+      "mzlab/web/integra-estremi.js",
+      "mzlab/web/integra-tutti.js",
+      "mzlab/web/open-now.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_annulla_tabelle.py",
+      "tests_e2e/e2e_integra_hr.py",
+      "tests_e2e/e2e_integra_tutti.py"
+    ],
+    "seen": 1798054935
+  },
   "QUANT-TARGETS-BAD-FILE": {
     "branch": "ag/quant-targets-bad-file",
     "created": 1798054850,
