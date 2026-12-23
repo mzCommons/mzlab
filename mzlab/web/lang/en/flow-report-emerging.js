@@ -1,5 +1,4 @@
 I18N.add("en", {
-  "flow.report.mz": "m/z",
   "flow.report.alternatives": "Other rows that fit",
   "flow.report.tracks": "Tracks",
   "flow.report.observations": "What each campaign saw",
