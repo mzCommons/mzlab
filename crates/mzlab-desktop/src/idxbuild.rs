@@ -363,7 +363,7 @@ impl IdxBuilder {
         f: impl FnOnce(
                 &mut Fermabile<&mut File>,
                 &mut Fermabile<&mut File>,
-                &AtomicBool,
+                &Arc<AtomicBool>,
             ) -> Result<Stats, Error>
             + Send,
     ) -> Result<Stats, Error> {

@@ -354,6 +354,44 @@ fn a_series_without_t0_is_flagged_in_the_report() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// A series without times (by voltage, pH or dose): the samples are the treated files of gate 1, the products come out and the record says no time was
+/// there. Without a treated file, or without one to compare it with, the error names the missing role.
+#[test]
+fn a_series_without_times_gives_its_products_and_a_missing_role_is_named() {
+    let Some(out) = series("notimes") else { return };
+    let parent = format!(r#"{{"formula":"{FORMULA}","rt":1.0}}"#);
+    let dir = fixture(&out, &parent, &hypotheses());
+    let timed = std::fs::read(dir.join("samples.json")).unwrap();
+    let products = |bytes: &[u8]| -> Vec<u64> {
+        let (t, _) = read_table_from(&mut Slice(bytes), bytes.len() as u64).unwrap();
+        let rows = (0..t.len()).filter(|&r| t.tp.status[r] == mzlab_feat::tp::ST_TP);
+        rows.map(|r| t.mz[r].to_bits()).collect()
+    };
+    let want = products(&run(&dir, "{}").unwrap());
+    assert!(!want.is_empty());
+    // the same files without times: the treated ones have the kind `role`, the controls `control`
+    let link = |role: &str, control: &str| {
+        let mut list = mzlab_core::samples::from_json(&timed).unwrap();
+        for s in &mut list {
+            s.kind = if s.role() == "sample" { role } else { control }.into();
+            s.set_time(None, "min");
+        }
+        std::fs::write(dir.join("samples.json"), to_json(&list)).unwrap();
+        let work = dir.join("work");
+        let got = crate::flow::run_plan(plan("{}").as_bytes(), &dir, &work, 2, None);
+        got.unwrap().1
+    };
+    let prov = link("sample", "blank");
+    assert!(prov.contains(crate::flow_link::WARN_NO_TIMES), "{prov}");
+    let got = products(&std::fs::read(dir.join("work/lnk.mzfeat")).unwrap());
+    assert!(want.iter().all(|m| got.contains(m)), "{want:?} {got:?}");
+    let prov = link("blank", "blank");
+    assert!(prov.contains("err.flow.link.noTreated"), "{prov}");
+    let prov = link("sample", "sample");
+    assert!(prov.contains("err.flow.link.noControl"), "{prov}");
+    let _ = std::fs::remove_dir_all(&out);
+}
+
 /// A rule file of its own (one hydroxylation) on the `rules` port of `tp.link`: the registry made with it is linked, the bytes are those of the page's
 /// calls under that file, and without the port (the bundled rules) the same registry is still refused.
 #[test]
@@ -411,6 +449,8 @@ fn a_registry_made_with_a_user_rule_file_is_linked_through_the_rules_port() {
 // `lib.rs` is at its line limit, so the plan with BioTransformer lists hangs here.
 #[path = "flow_link_biot_tests.rs"]
 mod biot;
+#[path = "flow_link_member_tests.rs"]
+mod member;
 
 /// The `.mzfeat` of `tp.link` cannot carry the pairing notes: they are its `pairing` output (`tp-pairing/1`), which the run record lists. A sample whose file
 /// is not in the series is left out and a file with no sample takes the role of its name; the hr `.wasm` gives the same bytes (`tests/test_link_biot_wasm.py`).

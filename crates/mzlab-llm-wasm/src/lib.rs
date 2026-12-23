@@ -214,3 +214,6 @@ mod tests;
 #[cfg(test)]
 #[path = "tests_facts.rs"]
 mod tests_facts;
+#[cfg(test)]
+#[path = "tests_names.rs"]
+mod tests_names;

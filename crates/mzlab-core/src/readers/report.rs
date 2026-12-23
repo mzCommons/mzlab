@@ -55,7 +55,7 @@ fn headers(l: &Losses) -> Option<Value> {
         let used = "acquisition calibration: Calibrator.ami cannot be used";
         return Some(part("m/z calibration", ASSUMED, used, l.cause));
     }
-    let detail = format!("damaged headers: {} scans", l.headers);
+    let detail = l.headers_text(" scans");
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }
 

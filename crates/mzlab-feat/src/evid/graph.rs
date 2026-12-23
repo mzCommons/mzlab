@@ -67,6 +67,14 @@ pub struct Kinetics<'a> {
     pub controls: &'a [usize],
 }
 
+impl Kinetics<'_> {
+    /// The files at time 0.
+    fn t0(&self) -> Vec<usize> {
+        let timed = self.treated.iter().zip(self.setup.times);
+        timed.filter(|&(_, &m)| m == 0.0).map(|(&k, _)| k).collect()
+    }
+}
+
 pub struct Inputs<'a> {
     pub table: &'a PointsTable,
     pub aligned: &'a Aligned,
@@ -149,7 +157,8 @@ pub struct Identity {
 }
 
 /// Row -> index of the hypothesis it confirms: the closest in m/z within the window (and in RT when the hypothesis has one). A row stands for its whole
-/// family: the ion that roots it (the [M+H]+ of a product) confirms first, then the reference ion of the row (an [M+Na]+, say), then the others.
+/// family: the ion that roots it (the [M+H]+ of a product) confirms first, then the reference ion of the row (an [M+Na]+, say), then the others. An
+/// isotope peak never does: the m/z of a hypothesis is that of the monoisotopic ion.
 pub fn match_hypotheses(hyps: &[Hypothesis], aligned: &Aligned) -> Vec<Option<usize>> {
     match_hypotheses_in(hyps, aligned, HYPOTHESIS_PPM)
 }
@@ -175,13 +184,24 @@ pub fn match_hypotheses_in(hyps: &[Hypothesis], aligned: &Aligned, win: f64) -> 
     (0..aligned.len())
         .map(|r| {
             let at = |k: usize| closest(aligned.member_mz[k], f64::from(aligned.member_rt[k]));
-            let roots = aligned.members(r).filter(|&k| aligned.member_role[k] == ROLE_M);
+            let role = |k: usize| aligned.member_role[k];
+            let roots = aligned.members(r).filter(|&k| role(k) == ROLE_M);
+            // the first member is the reference ion
+            let isotope = aligned
+                .members(r)
+                .next()
+                .is_some_and(|k| role(k) == ROLE_ISOTOPE);
             // the root of the family speaks first, then the reference ion of the row, then the other ions
             roots
                 .clone()
                 .find_map(at)
-                .or_else(|| closest(aligned.mz[r], aligned.rt[r]))
-                .or_else(|| aligned.members(r).filter(|&k| aligned.member_role[k] != ROLE_M).find_map(at))
+                .or_else(|| closest(aligned.mz[r], aligned.rt[r]).filter(|_| !isotope))
+                .or_else(|| {
+                    aligned
+                        .members(r)
+                        .filter(|&k| !matches!(role(k), ROLE_M | ROLE_ISOTOPE))
+                        .find_map(at)
+                })
         })
         .collect()
 }
@@ -293,9 +313,9 @@ fn internal_edges(inp: &Inputs, row: usize, members: &[Member]) -> Vec<Edge> {
 pub(super) fn parent_row(inp: &Inputs) -> Option<usize> {
     let (mz, rt) = inp.parent?;
     let tol = crate::axis::half(mz, inp.table.window(HYPOTHESIS_PPM));
-    (0..inp.aligned.len()).find(|&r| {
-        (inp.aligned.mz[r] - mz).abs() <= tol && (inp.aligned.rt[r] - rt).abs() <= HYPOTHESIS_RT
-    })
+    let t0 = inp.kinetics.as_ref().map_or_else(Vec::new, Kinetics::t0);
+    let at = crate::evid::parent_at::places(inp.aligned, mz, tol, Some(rt), &t0);
+    at.first().map(|p| p.row)
 }
 
 /// The graph: identities ordered by the explanation of their points (none against first, then the total, higher first, then the larger area; equal

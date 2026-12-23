@@ -1,6 +1,8 @@
-"""tools/controlla_pip.py: release workflows install Python packages only through the hashed tools/requirements-ci.txt."""
+"""tools/controlla_pip.py: release workflows install Python packages only through the hashed files of `LOCKED`."""
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -13,11 +15,21 @@ def test_repo_release_jobs_are_pinned():
     assert "release.yml" in names and "desktop.yml" in names
 
 
-def test_hashed_file_pins_every_package():
-    lines = (ROOT / "tools" / "requirements-ci.txt").read_text().splitlines()
+@pytest.mark.parametrize("name,wanted", [("tools/requirements-ci.txt", {"numpy", "playwright"}), ("tools/requirements-libraries.txt", {"rdkit"})])
+def test_hashed_file_pins_every_package(name, wanted):
+    assert name in c.LOCKED
+    lines = (ROOT / name).read_text().splitlines()
     pkgs = [ln for ln in lines if ln and not ln.startswith((" ", "#"))]
     assert pkgs and all("==" in p and p.endswith("\\") for p in pkgs)
-    assert {p.split("==")[0] for p in pkgs} >= {"numpy", "playwright"}
+    assert {p.split("==")[0] for p in pkgs} >= wanted
+
+
+def test_only_a_locked_file_alone_is_accepted(tmp_path):
+    wf = tmp_path / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    bad = ["-r tools/requirements-libraries.txt extra", "-r tools/requirements-libraries.txt2", "-r other.txt"]
+    (wf / "release.yml").write_text("".join(f"      - run: pip install --require-hashes {b}\n" for b in [*bad, "-r tools/requirements-libraries.txt"]))
+    assert len(c.unpinned(tmp_path)) == len(bad)
 
 
 def test_called_workflow_is_checked(tmp_path):

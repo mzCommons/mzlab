@@ -99,12 +99,12 @@ fn num(r: &std::collections::BTreeMap<String, String>, k: &str) -> f64 {
 /// A scan type, its method values and the source the factor must name.
 type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a str);
 
-/// Every scan type with the method values that give 1 / `Q_POS` seconds a point: the factor is the method's and the ions are the quantum's.
+/// Every scan type with the method values that give 1 / `Q_POS` seconds a point (a fill time gives none): the factor is the method's and the ions are the quantum's.
 #[test]
 fn each_scan_type_gives_the_factor_of_its_method_values() {
     let cases: [Case; 5] = [
-        ("ems", &[("fill_ms", "5")], "method"),
-        ("epi", &[("fill_ms", "5")], "method"),
+        ("ems", &[("fill_ms", "9")], "data"),
+        ("epi", &[("fill_ms", "9")], "data"),
         ("sim", &[("dwell_ms", "5")], "method"),
         // 5 s over 100 Da in steps of 0.1 Da: 1000 steps of 5 ms
         (
@@ -154,12 +154,12 @@ fn a_method_time_twice_the_data_one_doubles_the_ions_and_says_it_disagrees() {
     let a = go(
         &[("a.mzML", "", false)],
         TARGETS,
-        &[("ions", "true"), ("scan_type", "ems"), ("fill_ms", "5")],
+        &[("ions", "true"), ("scan_type", "sim"), ("dwell_ms", "5")],
     );
     let b = go(
         &[("a.mzML", "", false)],
         TARGETS,
-        &[("ions", "true"), ("scan_type", "ems"), ("fill_ms", "10")],
+        &[("ions", "true"), ("scan_type", "sim"), ("dwell_ms", "10")],
     );
     let (ra, rb) = (&table(&a)[0], &table(&b)[0]);
     assert_eq!(num(rb, "height_ions"), 2.0 * num(ra, "height_ions"));

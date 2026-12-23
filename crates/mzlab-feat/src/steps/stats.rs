@@ -138,7 +138,7 @@ pub(super) fn pca() -> Step {
         errors: vec!["error.badStatInput", "error.stats.param", "err.stat.pca.few", "err.stat.pca.nofeatures", "err.stat.pca.param", "err.stat.blank.param"],
         ..Step::core(
             "table.pca",
-            "Explore with PCA",
+            "Run PCA",
             "Principal components of the samples after the blank filter, the imputation and the scaling, with the variance explained and the stability of the loadings leaving one sample out; refused under 5 samples. A view: it tests nothing.",
         )
     }
@@ -212,7 +212,7 @@ pub(super) fn compare() -> Step {
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.compare.noiseIndex", "err.stat.ref.notreated"],
         ..Step::core(
             "table.compare",
-            "Compare to reference and blank",
+            "Compare with a reference",
             "Each feature against the reference (t0) and the blank columns: levels, ratios, log2 fold changes, shape over time and a class (candidate, blank_artefact, decreasing, unchanged, no_signal) that only sorts and filters; every row is kept.",
         )
     }

@@ -13,6 +13,9 @@ impl TpBlock {
             .str(SCHEMA)
             .raw(",\"parent\":")
             .int(i64::from(self.parent_row) + 1);
+        if let Some(mz) = self.parent_mz {
+            j.raw(",\"parent_mz\":").num(mz);
+        }
         j.raw(",\"params\":{\"ratio\":")
             .num(p.ratio)
             .raw(",\"isf_cv\":")
@@ -50,6 +53,21 @@ impl TpBlock {
             }
             j.raw("]");
         }
+        if !self.network.is_empty() {
+            j.raw(",\"network\":[");
+            for (i, x) in self.network.iter().enumerate() {
+                j.raw(if i > 0 { ",{\"row\":" } else { "{\"row\":" })
+                    .int(i64::from(x.row) + 1)
+                    .raw(",\"from\":")
+                    .int(i64::from(x.from) + 1)
+                    .raw(",\"rule\":")
+                    .str(&x.rule)
+                    .raw(",\"delta\":")
+                    .str(&x.delta)
+                    .raw("}");
+            }
+            j.raw("]");
+        }
         j.raw("}");
         j.0
     }
@@ -62,6 +80,7 @@ impl TpBlock {
         let get = |k: &str, dv: f64| o.map_or(dv, |o| num(o, k, dv));
         TpBlock {
             parent_row: (num(v, "parent", 0.0) as u32).wrapping_sub(1),
+            parent_mz: v.get("parent_mz").and_then(Value::f64),
             params: TpParams {
                 ratio: get("ratio", d.ratio),
                 isf_cv: get("isf_cv", d.isf_cv),
@@ -88,6 +107,21 @@ impl TpBlock {
                             x.get("c").map(|c| c.arr()).unwrap_or_default(),
                         ),
                     )
+                })
+                .collect(),
+            network: v
+                .get("network")
+                .map(Value::arr)
+                .unwrap_or_default()
+                .iter()
+                .map(|x| {
+                    let text = |k: &str| x.get(k).and_then(Value::str).unwrap_or("").to_string();
+                    NetworkLink {
+                        row: (num(x, "row", 0.0) as u32).wrapping_sub(1),
+                        from: (num(x, "from", 0.0) as u32).wrapping_sub(1),
+                        rule: text("rule"),
+                        delta: text("delta"),
+                    }
                 })
                 .collect(),
             ..TpBlock::default()

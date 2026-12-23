@@ -125,7 +125,11 @@ fn a_nan_cps_leaves_out_its_cycle_only_and_counts_it() {
         (10, 9, DAMAGED, CYCLES)
     );
     assert_eq!(content(broken.as_mut(), 1), content(whole.as_mut(), 1));
-    assert_eq!(broken.losses(1).unwrap(), Losses::complete(0));
+    // the pair has no method: the three transitions have no masses, and that is all sample 2 misses
+    assert_eq!(
+        broken.losses(1).unwrap(),
+        Losses::complete(0).with_unnamed(3)
+    );
     let _ = std::fs::remove_dir_all(&d);
 }
 

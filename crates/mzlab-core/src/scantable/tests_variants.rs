@@ -270,7 +270,8 @@ fn an_ft_icr_cell_is_high_resolution_also_behind_a_quadrupole() {
 
 #[test]
 fn a_faims_voltage_joins_the_filter_in_one_text_per_voltage() {
-    use super::rows::faims_filter;
+    use super::rows::table_filter;
+    let faims_filter = |f: &str, cv| table_filter(f, cv, false);
     assert_eq!(faims_filter("", Some("-45")), "cv=-45");
     assert_eq!(faims_filter("", Some(" -45.0 ")), "cv=-45");
     assert_eq!(
@@ -281,4 +282,14 @@ fn a_faims_voltage_joins_the_filter_in_one_text_per_voltage() {
     assert_eq!(faims_filter("x cv=-45.00", Some("-60")), "x cv=-45.00");
     assert_eq!(faims_filter("x", Some("abc")), "x");
     assert_eq!(faims_filter("x", None), "x");
+}
+
+#[test]
+fn a_sim_scan_without_a_filter_is_named_sim_in_the_table() {
+    use super::rows::table_filter;
+    assert_eq!(table_filter("", None, true), "SIM");
+    assert_eq!(table_filter("", Some("-45"), true), "SIM cv=-45");
+    // a filter text is never changed
+    assert_eq!(table_filter("EI SIM 91.0", None, true), "EI SIM 91.0");
+    assert_eq!(table_filter("", None, false), "");
 }

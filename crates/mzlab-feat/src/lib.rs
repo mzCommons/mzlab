@@ -45,6 +45,7 @@ pub mod export_inclusion;
 pub mod export_inclusion_tp;
 pub mod export_ms;
 pub mod export_mztab;
+pub mod export_mztab_evidence;
 pub mod export_write;
 pub mod facts;
 pub mod famalign;
@@ -98,6 +99,7 @@ mod histbin;
 pub mod hypo;
 pub mod iimn;
 pub mod import;
+pub mod inclusion_row;
 #[cfg(feature = "interp")]
 pub mod interp;
 pub mod interp_read;

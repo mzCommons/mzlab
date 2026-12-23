@@ -29,7 +29,7 @@ impl Rows {
             .iter()
             .find(|(k, _)| k.starts_with("MS:1001581 ") || k == "cv:MS:1001581")
             .map(|(_, v)| v.as_str());
-        let filt = rows::faims_filter(&esc(&sp.filter), cv);
+        let filt = table_filter(&esc(&sp.filter), cv, extra.sim && sp.level <= 1);
         let filt = filt.as_str();
         let level = sp.level;
         let polarity = match sp.polarity {
@@ -123,4 +123,29 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
         };
     }
     m
+}
+
+/// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
+/// scan range, so the scan key (and so the channel) tells the voltages apart. A `sim` scan (`MS:1000582`) with no filter text gets `SIM`, for the same reason
+/// (msconvert writes no filter for an Agilent run). Only the table sees it; the mzML a scan is written to keeps its own header.
+pub(in crate::scantable) fn table_filter(filter: &str, cv: Option<&str>, sim: bool) -> String {
+    let filter = match filter.trim_end() {
+        "" if sim => "SIM",
+        _ => filter,
+    };
+    // one text per voltage: `-45` and `-45.0` are the same channel
+    let v = cv
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .map(|v| v.to_string());
+    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
+        return filter.to_string();
+    };
+    let t = filter.trim_end();
+    match t.rfind('[').filter(|_| t.ends_with(']')) {
+        Some(p) => format!("{} cv={v} {}", t[..p].trim_end(), &t[p..])
+            .trim_start()
+            .to_string(),
+        None => format!("{t} cv={v}").trim_start().to_string(),
+    }
 }

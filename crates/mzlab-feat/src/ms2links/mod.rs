@@ -14,8 +14,11 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Value};
 
+use crate::ms2own::{row_of_scan, time_of_flight, Near, TOF_PICK};
+
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
+const TOL_PPM: f64 = 6.0;
 /// Mass of a proton, for the neutral nominal mass of the (de)protonated ion.
 const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 
@@ -23,7 +26,8 @@ const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Params {
     pub tol_ppm: f64,
-    /// Da on every file when set; else ppm on a high-resolution index and `UNIT_TOL` on a unit-resolution one.
+    /// Da on every file when set; else ppm on a high-resolution index (`TOF_PICK` on a time-of-flight one, unless `tol_ppm` is changed) and `UNIT_TOL` on a
+    /// unit-resolution one.
     pub tol_da: Option<f64>,
     /// Minutes on each side of the row RT within which an MS2 scan outside the edges of the peak may belong to it.
     pub rt_window: f64,
@@ -32,7 +36,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            tol_ppm: 6.0,
+            tol_ppm: TOL_PPM,
             tol_da: None,
             rt_window: 0.2,
         }
@@ -159,6 +163,8 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
     let dda = ix.scans.iter().any(|s| s.level == 1);
     let tol = match p.tol_da {
         Some(d) => (d, "Da"),
+        // a tolerance the plan writes wins
+        None if ix.hr1() && p.tol_ppm == TOL_PPM && time_of_flight(&ix) => (TOF_PICK, "Da"),
         None if ix.hr1() => (p.tol_ppm, "ppm"),
         None => (UNIT_TOL, "Da unit"),
     };
@@ -228,21 +234,21 @@ pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     }
 }
 
-/// The closest row to a scan: m/z within the file window and RT inside the peak or within `rt_window` of its apex. A peak that holds the scan comes before one
-/// that does not (isomers have the same m/z, and only the RT tells them apart); then the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
+/// The row of a scan (`row_of_scan`) among those with m/z within the file window and RT inside the peak or within `rt_window` of its apex.
 fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
     let w = f.window(s.prec);
-    let near = |r: &Row| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window);
-    let rank = |r: &Row| (!r.holds(s.rt), (s.prec - r.mz).abs(), (s.rt - r.rt).abs());
-    let of_mz = rows.iter().enumerate().filter(|(_, r)| near(r));
-    of_mz
-        .min_by(|a, b| {
-            let (x, y) = (rank(a.1), rank(b.1));
-            (x.0.cmp(&y.0))
-                .then(x.1.total_cmp(&y.1))
-                .then(x.2.total_cmp(&y.2))
+    let near: Vec<Near> = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window))
+        .map(|(row, r)| Near {
+            row,
+            mz: r.mz,
+            holds: r.holds(s.rt),
+            d_rt: (s.rt - r.rt).abs(),
         })
-        .map(|(k, _)| k)
+        .collect();
+    row_of_scan(s.prec, w, &near)
 }
 
 /// The CE of a scan as a group key (0.1 V steps; `None` when the file does not record it).

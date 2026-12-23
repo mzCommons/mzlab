@@ -18,8 +18,8 @@ hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; a module of its own, loaded at the first .mzpeak; it reuses the mzML reader of `open`
 mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:mzlab-parquet"]
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
-# the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`
-thermo-cold = ["thermo"]
+# the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`, and the UV spectra in the mzML it writes
+thermo-cold = ["thermo", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
 agilent = ["mzlab-core/agilent-d"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
@@ -30,9 +30,11 @@ bruker = ["zstd", "mzlab-core/precursori", "mzlab-core/mobility"]
 brukerbaf = ["mzlab-core/precursori", "dep:libm"]
 # `fid` + `acqus`, the MALDI-TOFs of the flex series: a module of its own, loaded at the first sample
 brukerflex = ["mzlab-core/precursori", "dep:libm"]
+# `Analysis.yep`, the ion traps esquire, HCT and amaZon: a module of its own, loaded at the first one
+brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "wrapped"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "wrapped"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 

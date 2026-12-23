@@ -82,7 +82,7 @@ Measured on the published catalogue `static/librerie/catalogo.json` of the site 
 - The three slim packages add up to 35.8 MB on the site; the three complete files to 96.0 MB on the user's disk. The index more than doubles a file (x2.9 ESI+): that is why the download is the slim one.
 - Contributors of the ESI+ package: MassBank 35 273, MSnLib 47 565, GNPS 14 151, lab standards 42 (ESI-: 14 703, 36 513, 2 077, 17). MSnLib is the largest part of both; 29 060 and 10 276 near-repeats were left out.
 - Sources, for the build only (never shipped): the MSnLib record holds 73 files, 17.6 GB, of which the MS2 `.mgf` files are 1.19 GB (the 1.2 GB the cache comment of `librerie_extra.py` mentions). GNPS: the sources are `external`, the length of `GNPS-LIBRARY.mgf` was not answered by the host, `ALL_GNPS_NO_PROPOGATED.mgf` is 2.23 GB in the catalogue.
-- Not measured: browser memory and OPFS use of the complete step (the native peak is the lower bound).
+- Browser time, storage and memory: `library-install.md`.
 - Storage losses and query times (#5742): `--example libdata_measure -- loss|speed`. Lost install record: `CARTELLA_RECORD` rebuilds it.
 
 Most prudent choice for the limits: keep the design (slim download, index built after it) and keep each slim package under 50 MB and each complete file under 100 MB, the per-file limit of a GitHub repository. ESI+ is at 45% and 65% of those two figures. Do not raise the GNPS cap of 30 peaks or add a source to `mzlab-pos` without measuring the browser first; if ESI+ grows past the margin, split it by source instead of raising a limit. No change to `PIECE` (4 MiB) or the catalogue.

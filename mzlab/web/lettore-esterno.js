@@ -14,10 +14,14 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   // a Bruker `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
   if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "brukerbaf";   // Q-TOF before the timsTOF, and FT-ICR
+  if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "brukeryep";   // ion traps
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "brukerflex";   // a MALDI sample of the flex series
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
+  // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
+  const open = names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata|mzmlb|mz5)$/i.exec(names[0])?.[1].toLowerCase();
+  if (open) return open === "mzpeak" ? open : open === "mzmlb" || open === "mz5" ? "hdf5" : open.startsWith("mz") ? "mzxml" : "andi";
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -105,7 +109,7 @@ export function createEsterno(native_external) {
       if (!registered) { native_external(open); registered = true; }
       // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
       // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
-      if (fam === "aperti") await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
+      if (fam === "aperti" || fam === "mzpeak" || fam === "hdf5") await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
       if (loaded.has(fam)) return;
       try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },

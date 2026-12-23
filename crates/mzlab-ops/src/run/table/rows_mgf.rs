@@ -40,13 +40,13 @@ pub fn rows_mgf<R: ReadAt, I: ReadAt>(
     let files: Vec<_> = (0..MAX_FILES).map_while(|k| open(k).ok()).collect();
     // unit-resolution files: the MGF carries the note that tells the matcher to use its Da windows
     let kind = if files.first().is_some_and(|f| !f.hr1()) {
-        "mgf_unit"
+        "rows_unit"
     } else {
-        "mgf"
+        "rows"
     };
     let polarity = pol::of_table(r, size, &files)?;
     drop(files);
-    let mgf = core::ms2_file(
+    let mut mgf = core::ms2_file(
         r,
         size,
         &samples,
@@ -56,7 +56,6 @@ pub fn rows_mgf<R: ReadAt, I: ReadAt>(
         kind,
         &mut open,
     )?;
-    let mut mgf = mgf.replace("\nFEATURE_ID=", "\nACCESSION=");
     let (table, samples) = core::load(r, size, &samples)?;
     let (opts, blanks) = core::ms2_options(&spec_text(params), kind, &samples);
     let c = core::ctx(&table, &samples, None, table_sha256, polarity);

@@ -1,4 +1,4 @@
-//! `Encoding::array`: one `<binaryDataArray>` of a spectrum or a chromatogram (floats or numpress, zlib, base64).
+//! `Encoding::array`: one `<binaryDataArray>` of a spectrum or a chromatogram (floats, integers or numpress, zlib, base64).
 
 use std::fmt::Write as _;
 
@@ -12,6 +12,16 @@ use super::{spectrum_head_into, SpectrumExtra};
 use crate::error::Result;
 use crate::mzml::Spectrum;
 use crate::numpress::{self, Np};
+
+/// The charge array: 32-bit integers in the files of the other programs, and here.
+const CHARGE: &str = "MS:1000516";
+
+/// The values as 32-bit integers; `None` when one would change (then they stay floats).
+fn whole(v: &[f64]) -> Option<Vec<i32>> {
+    v.iter()
+        .map(|&x| (f64::from(x as i32) == x).then_some(x as i32))
+        .collect()
+}
 
 impl Encoding {
     /// Appends to `s` the whole `<spectrum>` number `index`: head, the m/z and intensity arrays, closing tags.
@@ -43,7 +53,9 @@ impl Encoding {
                 } else {
                     (a.name.as_str(), "")
                 };
-                self.array_as(s, Data::F64(&a.values), (&a.cv, label, value), None)
+                let charges = (a.cv == CHARGE).then(|| whole(&a.values)).flatten();
+                let data = charges.as_deref().map_or(Data::F64(&a.values), Data::I32);
+                self.array_as(s, data, (&a.cv, label, value), None)
             })
         });
         *s += "</binaryDataArrayList></spectrum>\n";
@@ -93,7 +105,7 @@ impl Encoding {
         self.array(s, "intensity", "counts", data)
     }
 
-    /// Appends `<binaryDataArray>` to `s`: the values as little-endian floats (or a numpress codec), zlib (level `Opzioni::livello`) and base64.
+    /// Appends `<binaryDataArray>` to `s`: the values as little-endian numbers (or a numpress codec), zlib (level `Opzioni::livello`) and base64.
     pub fn array(&mut self, s: &mut String, kind: &str, unit: &str, data: Data) -> Result<()> {
         {
             let (cv, label) = kind_term(kind);
@@ -120,6 +132,10 @@ impl Encoding {
             Data::F32(v) => {
                 le_bytes(&mut self.raw, v, |x| x.to_le_bytes());
                 ("MS:1000521", "32-bit float", true)
+            }
+            Data::I32(v) => {
+                le_bytes(&mut self.raw, v, |x| x.to_le_bytes());
+                ("MS:1000519", "32-bit integer", true)
             }
             Data::Np(Np::Slof, v) => {
                 numpress::encode_slof_into(&mut self.raw, v, numpress::slof_fixed_point(v));

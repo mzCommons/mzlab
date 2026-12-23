@@ -2,6 +2,7 @@
 # covers: mzlab/web/disegno-barra.js, mzlab/web/disegno-tavolozza.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from playwright.sync_api import expect
 from lib import Run, free_port, sync_playwright, wait_for_js
 
 with sync_playwright() as pw, TemporaryDirectory() as tmp:
@@ -26,7 +27,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         buttons.first.press("Alt+ArrowDown")
         assert buttons.first.get_attribute("aria-expanded") == "true"
         page.click("#ex-smi")
-        assert buttons.first.get_attribute("aria-expanded") == "false"
+        expect(buttons.first).to_have_attribute("aria-expanded", "false")   # closed right after the press (closable.js), not during it
         assert frame.locator("#tp-bar [role=menu]:visible").count() == 0
         buttons.first.press("Enter")
         wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")
