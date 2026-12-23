@@ -217,6 +217,7 @@
   },
   "READERS-WASM-ROOM": {
     "branch": "claude/readers-size-room",
+    "checkout": "8671bdce388d4a0e947b3f7997fdce7b",
     "created": 1797984136,
     "expires": 1797994936,
     "lease": 10800,
