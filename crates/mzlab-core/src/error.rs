@@ -21,6 +21,19 @@ impl Error {
         self.with_text(name, value.to_string())
     }
 
+    /// A failure of the file system: `key`, or `err.run.output` when the cause can only be a write (no room, a file size limit, a read-only volume), so
+    /// that a full disk is never told as a bad input.
+    pub fn io(key: &'static str, e: std::io::Error) -> Self {
+        use std::io::ErrorKind::{FileTooLarge, QuotaExceeded, ReadOnlyFilesystem, StorageFull};
+        // the browser has no such error kinds: its modules do not carry the test
+        let write = !cfg!(target_family = "wasm")
+            && matches!(
+                e.kind(),
+                StorageFull | QuotaExceeded | FileTooLarge | ReadOnlyFilesystem
+            );
+        Error::new(if write { "err.run.output" } else { key }).with("detail", e)
+    }
+
     // Out of line: the push has one copy, each type of `with` keeps only its `to_string` (error paths are cold).
     #[inline(never)]
     fn with_text(mut self, name: &'static str, value: String) -> Self {

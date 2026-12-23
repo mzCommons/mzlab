@@ -149,6 +149,21 @@ fn of_two_isomers_the_peak_that_holds_the_scan_wins() {
 }
 
 #[test]
+fn of_two_isomers_with_overlapping_peaks_the_nearest_apex_wins() {
+    for (a, b) in [(MZ, MZ + 0.0001), (MZ + 0.0001, MZ)] {
+        let rows = [(a, 5.0, 4.8, 5.3), (b, 5.15, 4.9, 5.5)];
+        assert_eq!(
+            links(&[5.0, 5.05, 5.12, 5.2], &rows, None),
+            [(1, vec![2, 3]), (2, vec![4, 5])]
+        );
+    }
+    // another ion 5 ppm away is not an isomer: the closest m/z wins
+    let rows = [(MZ, 5.0, 4.8, 5.3), (MZ + 0.0015, 5.15, 4.9, 5.5)];
+    let bytes = index("FTMS + p ESI Full ms", MZ, &[5.2]);
+    assert_eq!(links_of(bytes, &rows, None, "{}").0, [(1, vec![2])]);
+}
+
+#[test]
 fn a_link_of_the_user_without_a_time_reaches_the_same_scans() {
     let d = |rt: &str| {
         format!(

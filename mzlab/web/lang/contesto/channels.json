@@ -54,6 +54,7 @@
   "canali.manint.auto.done": "Status (aria-live) and notice after «Integrate peaks in all selected files»; {n} peaks added, {f} files, {g} groups (peaks of one ion at the same time in two or more files), {u} peaks with no counterpart, {tol} = time tolerance between apexes in min, {sm} = text of canali.manint.auto.sm or the text of int.lrAll.auto, {v} valley depth in %, {sn} minimum S/N, {split} = text of pk.split.0 or pk.split.1.",
   "canali.manint.auto.sm": "Smoothing window of the automatic integration; {w} = points (odd).",
   "canali.manint.auto.skip": "Tail of the canali.manint.auto.done notice; {n} = peaks found but not added because they overlap integrations already there.",
+  "canali.manint.auto.partial": "Tail of the canali.manint.auto.done notice when one or more of the files were read only in part (a damaged or cut copy); {files} = their names.",
   "canali.manint.auto.few": "Notice when «Integrate peaks in all selected files» is chosen with fewer than two files shown.",
   "canali.manint.log.h": "Heading of the log under the card «Manual integrations» after the automatic integration of all files: the peaks the engine found in each file.",
   "canali.manint.log.line": "One line of that log; {f} = sample, {c} = channel, {n} = number of peaks, {rt} = apex times in min, separated by commas.",

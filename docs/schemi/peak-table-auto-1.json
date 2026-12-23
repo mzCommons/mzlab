@@ -165,6 +165,38 @@
       "type": "integer",
       "description": "Peaks alone in their group while the channel exists in more than one sample."
     },
+    "partial": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Only when a file was read in part or not at all (exit 3): a file listed here is not a sample without peaks.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "name",
+          "cause",
+          "channels"
+        ],
+        "properties": {
+          "file": {
+            "type": "integer",
+            "description": "Place of the sample, as in windows and log."
+          },
+          "name": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string",
+            "description": "Key of the reason: warn.* for a file read in part (warn.file.noChannel: no spectrum and no SIM or MRM channel), err.file.* for one that cannot be read."
+          },
+          "channels": {
+            "type": "integer",
+            "description": "SIM and MRM channels read from the file; 0 when nothing was read."
+          }
+        }
+      }
+    },
     "table": {
       "type": "object",
       "description": "The `peak table --json` table of the windows above.",

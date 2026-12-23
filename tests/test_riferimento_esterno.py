@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("external_reference", ROOT / "tools" / "external_reference.py")
 re_ = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(re_)
+import external_mzml  # noqa: E402  (the harness puts tools/ on the path)
 MANIFEST = json.loads((ROOT / "tools" / "external_reference.json").read_text())
 TOL = MANIFEST["tolerances"]
 
@@ -306,7 +307,7 @@ def _ch(time, y):
 def test_the_same_intensities_on_another_time_axis_fail():
     res = re_.Result()
     re_.compare_chromatograms([_ch([1.0, 2.0], [1.0, 2.0])], [_ch([3.0, 5.0], [1.0, 2.0])], TOL, res)
-    assert res.failed() == {"chrom_time"}
+    assert res.failed() == {"chrom_time", "chrom_intensity"}
     res = re_.Result()
     re_.compare_chromatograms([_ch([1.0, 2.0], [1.0, 2.0])], [_ch([1.0, 2.0], [1.0, 2.0])], TOL, res)
     assert not res.failed()
@@ -332,9 +333,9 @@ def test_a_different_precursor_charge_fails():
 
 
 def test_milliseconds_are_minutes_after_conversion():
-    assert re_._minutes("90000", re_.UO_MS) == 1.5
-    assert re_._minutes("90", re_.UO_SEC) == 1.5
-    assert re_._minutes("1.5", re_.UO_MIN) == 1.5
+    assert external_mzml._minutes("90000", external_mzml.UO_MS) == 1.5
+    assert external_mzml._minutes("90", external_mzml.UO_SEC) == 1.5
+    assert external_mzml._minutes("1.5", external_mzml.UO_MIN) == 1.5
 
 
 def test_a_short_intensity_array_is_not_hidden_by_the_zero_filter():
@@ -348,3 +349,93 @@ def test_a_short_intensity_array_is_not_hidden_by_the_zero_filter():
     assert "array_length" in run([100.0, 200.0], [10.0], [100.0, 200.0], [10.0, 0.0], False).failed()
     assert run([100.0], [10.0], [100.0], [10.0], True).failed() == set()
     assert run([100.0, 200.0], [10.0, 0.0], [100.0, 200.0], [10.0, 0.0], True).failed() == set()
+
+
+# --- the parent scan of a precursor (#7384) --------------------------------------------------------------------------
+
+THERMO = "controllerType=0 controllerNumber=1 scan="
+
+
+def _parent_mzml(tmp: Path, name: str, parent: str | None, unit_ids=THERMO) -> Path:
+    """Two MS1 and an MS2, invented values; `parent` is the whole `spectrumRef` of the MS2, None = no attribute."""
+    def spectrum(n, level, pre=""):
+        return (f'<spectrum id="{unit_ids}{n}"><cvParam accession="MS:1000511" value="{level}"/><cvParam accession="MS:1000130"/>'
+                f'<cvParam accession="MS:1000127"/><scanList><scan><cvParam accession="MS:1000016" value="{n}" unitAccession="UO:0000031"/>'
+                f'</scan></scanList>{pre}<binaryDataArrayList>{_arr("MS:1000514", (100.0,))}{_arr("MS:1000515", (10.0,))}'
+                '</binaryDataArrayList></spectrum>')
+    link = "" if parent is None else f' spectrumRef="{parent}"'
+    pre = (f'<precursorList><precursor{link}><isolationWindow><cvParam accession="MS:1000827" value="300"/></isolationWindow>'
+           '<selectedIonList><selectedIon><cvParam accession="MS:1000744" value="300"/></selectedIon></selectedIonList></precursor></precursorList>')
+    p = tmp / name
+    p.write_text(f'<mzML><run><spectrumList>{spectrum(1, 1)}{spectrum(2, 1)}{spectrum(3, 2, pre)}</spectrumList></run></mzML>')
+    return p
+
+
+def _parents(tmp_path, mine, ref, ids=THERMO):
+    a = re_.read_mzml(_parent_mzml(tmp_path, "a.mzML", mine, ids))
+    b = re_.read_mzml(_parent_mzml(tmp_path, "b.mzML", ref))
+    res = re_.Result()
+    re_.compare_spectra(a["spectra"], b["spectra"], TOL, res, True)
+    return res
+
+
+def test_the_same_parent_scan_passes_and_is_counted(tmp_path):
+    res = _parents(tmp_path, THERMO + "1", THERMO + "1")
+    assert not res.failed() and res.n["parent_ref"] == 1 and res.parents == {"compared": 1}
+
+
+def test_another_parent_scan_fails_and_names_both(tmp_path):
+    res = _parents(tmp_path, THERMO + "1", THERMO + "2")
+    assert res.bad == {"parent_ref": 1}
+    assert f"{THERMO}1 vs {THERMO}2" in res.ex["parent_ref"][0] and f"({THERMO}3)" in res.ex["parent_ref"][0]
+
+
+def test_a_missing_and_an_unresolved_parent_are_told_apart(tmp_path):
+    res = _parents(tmp_path, None, THERMO + "2")
+    assert res.bad == {"parent_ref": 1} and "no link vs" in res.ex["parent_ref"][0]
+    res = _parents(tmp_path, THERMO + "9", THERMO + "2")
+    assert res.bad == {"parent_ref": 1} and "not a spectrum of the file" in res.ex["parent_ref"][0]
+
+
+def test_a_link_that_cannot_be_compared_is_never_an_agreement(tmp_path):
+    for mine, ref, ids, why in ((None, None, THERMO, "on neither side"), (THERMO + "1", None, THERMO, "not in the reference"),
+                                (THERMO + "9", THERMO + "9", THERMO, "unresolved in the reference"),
+                                ("scan=1", THERMO + "1", "scan=", "spectra not paired by id"),
+                                ("x1", THERMO + "1", "x", "spectra not paired by id")):
+        res = _parents(tmp_path, mine, ref, ids)
+        assert "parent_ref" not in res.n and res.parents == {why: 1}, why
+
+
+# --- the time of each chromatogram intensity (#7423) -------------------------------------------------------------------
+
+def _pair(mine, ref):
+    res = re_.Result()
+    re_.compare_chromatograms(mine, ref, TOL, res)
+    return res
+
+
+def test_intensities_moved_in_time_on_the_same_axis_fail():
+    t = [0.0, 1.0, 2.0, 3.0]
+    res = _pair([_ch(t, [10.0, 20.0, 0.0, 0.0])], [_ch(t, [0.0, 10.0, 20.0, 0.0])])
+    assert res.bad == {"chrom_intensity": 1} and "at 0.0 min 10.0 vs 0.0" in res.ex["chrom_intensity"][0]
+    assert not _pair([_ch(t, [0.0, 10.0, 20.0, 0.0])], [_ch(t, [0.0, 10.0, 20.0, 0.0])]).failed()
+
+
+def test_a_time_or_intensity_array_that_is_short_fails():
+    res = _pair([_ch([0.0, 1.0, 2.0], [1.0, 2.0])], [_ch([0.0, 1.0, 2.0], [1.0, 2.0, 0.0])])
+    assert res.failed() == {"chrom_length"}
+
+
+def test_left_out_zeros_are_aligned_by_time_and_counted_apart():
+    ref = _ch([0.0, 1.0, 2.0, 3.0], [0.0, 5.0, 0.0, 7.0])
+    res = _pair([_ch([1.0, 3.0], [5.0, 7.0])], [ref])
+    assert res.failed() == {"chrom_time"} and res.n["chrom_intensity"] == 1 and res.omitted_zeros == 2
+    res = _pair([_ch([1.0, 2.0], [5.0, 7.0])], [ref])
+    assert res.failed() == {"chrom_time", "chrom_intensity"}
+
+
+def test_two_traces_with_the_same_values_at_other_times_are_two_traces():
+    t = [0.0, 1.0, 2.0]
+    early, late = _ch(t, [4.0, 0.0, 0.0]), _ch(t, [0.0, 0.0, 4.0])
+    assert not _pair([late, early], [early, late]).failed()       # each finds the one with its data at its times
+    assert _pair([early], [early, late]).failed() == {"chrom_count", "chrom_paired"}  # the second is not a repeat
