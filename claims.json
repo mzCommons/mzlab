@@ -18,6 +18,7 @@
   },
   "MSX-ISOLATION-WIDTH": {
     "branch": "claude/msx-isolation-width",
+    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
     "created": 1798063696,
     "expires": 1798078096,
     "lease": 14400,
