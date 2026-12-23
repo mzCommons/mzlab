@@ -1,7 +1,7 @@
 """Unit tests for the initial boot 10-second timeout and full reset button:
 - 10-second boot timeout shows full reset button on initial site/engine load
 - Timer does not fire if qqReady is true (or cancelled via ldClearBootTimer)
-- Full reset button executes QQRESET.run('all') without confirmation dialogs
+- Delete everything button executes QQRESET.run('all') without confirmation dialogs
 - RESET.wipe('all') completely clears localStorage, sessionStorage, and resets hash
 """
 import json
@@ -63,7 +63,7 @@ def test_boot_timer_triggers_full_reset_button():
       }}
     }};
 
-    global.window = {{ MZLAB_PHONE: false, qqReady: false, I18N: {{ t: (k) => k === 'reset.all.btn' ? 'Full reset' : k }} }};
+    global.window = {{ MZLAB_PHONE: false, qqReady: false, I18N: {{ t: (k) => k === 'reset.all.btn' ? 'Delete everything' : k }} }};
     global.I18N = window.I18N;
     global.FRAME = {{ cancel() {{}}, next() {{}} }};
 
@@ -83,7 +83,7 @@ def test_boot_timer_triggers_full_reset_button():
     """
     res = run_node(code)
     assert res["buttonCreated"] is True
-    assert res["buttonText"] == "Full reset"
+    assert res["buttonText"] == "Delete everything"
     assert res["buttonId"] == "ldreset"
     assert res["isImp"] is True
 
@@ -230,7 +230,7 @@ def test_browser_fail_action_button_on_engine_start_error():
         }}
       }},
       I18N: {{
-        t: (k) => k === 'reset.all.btn' ? 'Full reset' : k
+        t: (k) => k === 'reset.all.btn' ? 'Delete everything' : k
       }}
     }};
     global.I18N = window.I18N;
@@ -262,7 +262,7 @@ def test_browser_fail_action_button_on_engine_start_error():
     }}));
     """
     res = run_node(code)
-    assert res["actionLabel"] == "Full reset"
+    assert res["actionLabel"] == "Delete everything"
     assert res["msgText"] == "load.err.engineStart"
     assert res["segnalaCalled"] is True
 
