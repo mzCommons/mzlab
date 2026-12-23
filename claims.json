@@ -1,24 +1,4 @@
 {
-  "DIA-PSEUDO-LOCK": {
-    "branch": "claude/dia-pseudo-lock",
-    "checkout": "563708cca3984ee6a49de77b38364e73",
-    "created": 1797997823,
-    "expires": 1798012223,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/lockmass.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs",
-      "crates/mzlab-feat/src/dia.rs",
-      "crates/mzlab-feat/src/flow_ms2.rs",
-      "crates/mzlab-feat/src/flow_src.rs",
-      "crates/mzlab-feat/tests/dia_pseudo.rs",
-      "crates/mzlab-feat/tests/dia_pseudo_lock.rs",
-      "docs/agenti/dia.md"
-    ],
-    "seen": 1797997823
-  },
   "FIRST-SPECTRUM-NOW": {
     "branch": "claude/first-spectrum-now-1797998519",
     "checkout": "cac9e5b71f7d424cb0c25636abb1b30a",
