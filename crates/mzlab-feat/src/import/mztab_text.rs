@@ -37,7 +37,7 @@ impl<'a> Part<'a> {
             .filter_map(|(i, h)| Some((index_of(h, prefix, suffix)?, i)))
             .collect();
         self.read.borrow_mut().extend(out.iter().map(|c| c.1));
-        out.sort_unstable();
+        crate::sortc::by(&mut out, |a, b| a.cmp(b));
         out
     }
 

@@ -106,11 +106,11 @@ fn groups(meta: &Meta, ns: &[usize]) -> Vec<String> {
 /// 1, -1, or 0 when the runs do not say it or say both.
 fn polarity(meta: &Meta) -> (i32, bool) {
     let runs = meta.all(|k| k.starts_with("ms_run[") && k.contains("]-scan_polarity["));
-    let has = |a: &str, w: &str| {
+    let has = |w: &str, a: &str| {
         runs.iter()
             .any(|(_, v)| v.contains(a) || v.to_lowercase().contains(w))
     };
-    match (has("MS:1000130", "positive"), has("MS:1000129", "negative")) {
+    match (has("positive", "MS:1000130"), has("negative", "MS:1000129")) {
         (true, true) => (0, true),
         (true, false) => (1, false),
         (false, true) => (-1, false),
