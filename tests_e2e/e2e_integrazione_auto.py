@@ -1,6 +1,6 @@
 """«Integrate peaks in all selected files» (the ▾ of the automatic tool): the engine finds every peak of every ion of every file shown (synthetic SIM .wiff of
 tools/wiff_sim.py, `sim3`: a blank and three samples whose peaks drift 0.04 min from one to the next, an isomer pair of one ion in one sample only; no laboratory
-data), groups the peaks at the same time, and the page adds them in one undoable step: one row of the card «Manual integrations» per peak, grouped by ion then by
+data), groups the peaks at the same time, and the page adds them in one undoable step: one row of the card «Integrations» per peak, grouped by ion then by
 peak (Origin «Automatic», or «No counterpart» for the peak no other file has), the area labels the usual ones, a live status with every number the engine used, the
 per-file log of the peaks found under the card, no layout shift. The card is the bytes of `mzlab-cli peak table` for the same windows and `api/manauto` is the
 bytes of `mzlab-cli peak table --auto`. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI.

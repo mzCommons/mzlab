@@ -79,5 +79,6 @@
   "draw.quick.count": "Status read by screen readers below the \"Quick draw\" field when the compound search has found results; {n} = how many suggestions.",
   "draw.export.filePrefix": "Prefix of the name of the downloaded files (drawing_YYYY-MM-DD_HHMM.png): only lowercase letters without accents.",
   "draw.export.transparentSuffix": "Suffix of the name of the files with a transparent background: only lowercase letters without accents.",
-  "draw.error": "Text on the chart when the drawing fails; {message} = technical text."
+  "draw.error": "Text on the chart when the drawing fails; {message} = technical text.",
+  "draw.error.ketcherOffline": "Notice in place of the chemical editor when it fails to load because the browser is offline and its files are not cached yet."
 }

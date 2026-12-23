@@ -5,8 +5,9 @@ use crate::idxread::ReadAt;
 use crate::routes::Routes;
 
 impl<R: ReadAt> Routes<R> {
-    /// Scans of one level, those of a lock mass left out (the length of each half of the buffer `xic_into` fills).
-    pub fn xic_len(&self, level: u8) -> usize {
+    /// Points of a trace of one level: its scans without those of a lock mass, one for each cycle of FAIMS voltages (the length of each half of the buffer
+    /// `xic_into` fills).
+    pub fn xic_len(&mut self, level: u8) -> usize {
         self.idx.trace_scans(level, self.pol)
     }
 
@@ -45,11 +46,11 @@ impl<R: ReadAt> Routes<R> {
         let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok(0);
         };
-        let n = self.idx.sections[si].n_scans;
+        let n = self.xic_len(level);
         if out.len() < 2 * n {
             return Ok(0);
         }
-        if self.turns(level)?.is_some() {
+        if self.turns(level)?.is_some() || n < self.idx.sections[si].n_scans {
             let (rt, y) = self.xic_raw(mz, tol, level)?;
             let n = rt.len();
             for i in 0..n {

@@ -1,5 +1,5 @@
 {
-  "load.err.engineStartPurged": "Error banner at startup: the engine still does not start after the one automatic cache purge and reload; Full reset is offered.",
+  "load.err.engineStartPurged": "Error banner at startup: the engine still does not start after the one automatic cache purge and reload; Delete everything is offered.",
   "load.engine.refreshing": "Status line of the waiting screen while the page purges the site cache after the engine died at start, then reloads once.",
   "load.err.engineStart": "Serious error at startup, on the waiting screen: the engine does not start (the technical detail goes to the console).",
   "load.tprov.ix": "Status in the header of the chromatogram panel drawn from the provisional TIC while the first file is being indexed; {pc} = loading percentage (number already formatted).",

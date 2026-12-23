@@ -81,3 +81,18 @@ fn a_target_at_two_energies_names_neither() {
         [("ms:ms2 300 @cid", "MS² 300 @CID", "ms|2|300|cid|||", 40)]
     );
 }
+
+#[test]
+fn precursors_isolated_together_are_not_written_as_steps() {
+    let mut v = list(20, &[(300.2, 28.0)]);
+    for i in 0..20 {
+        v.push(scan(
+            2,
+            3.0 + 0.1 * i as f64,
+            &[(300.2, 28.0), (412.2, 28.0)],
+        ));
+    }
+    let c = da(&v);
+    let labels: Vec<&str> = ms2(&c).iter().map(|x| x.1).collect();
+    assert_eq!(labels, ["MS² 300+412 @CID28", "MS² 300 @CID28"]);
+}

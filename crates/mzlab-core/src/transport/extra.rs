@@ -4,7 +4,7 @@
 //! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID, 16 points with mobility, 32 that mobility is a drift time)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
-//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms), an optional number.
+//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms) and the number of the experiment, optional numbers.
 //! Last, with flag 16 (builds with `mobility`), the points before the sum over the mobility (`Frame`): `u32 count`, the m/z as `f64`s, the intensities
 //! and the mobilities; since version 8 which mobility array it is (`Frame::array`, a `u8`) comes before them, and each of the two begins with its width in bytes (4 or 8).
 use super::guasto;
@@ -164,6 +164,7 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     // the instrument configuration of the scan, after everything else
     o.0.push(e.ic);
     o.number(e.fill_ms);
+    o.number(e.preset.map(f64::from));
     #[cfg(feature = "mobility")]
     if let Some(f) = &e.frame {
         // the flags are the first byte of the block
@@ -365,6 +366,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
     e.arrays = i.arrays()?;
     e.ic = i.take(1)?.first().copied().unwrap_or(0);
     e.fill_ms = i.number()?;
+    e.preset = i.number()?.map(|v| v as u32);
     #[cfg(feature = "mobility")]
     if flags & FRAME != 0 {
         e.frame = Some(i.frame()?);

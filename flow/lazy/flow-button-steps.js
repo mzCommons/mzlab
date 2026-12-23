@@ -244,10 +244,10 @@
   /** The cards after the run, from the attribution tables of the groups.
    * @param {any} view @param {any} doc the batch @param {any[]} tables @param {number} outputs */
   function found(view, doc, tables, outputs) {
-    const done = doc.groups.flatMap((/** @type {any} */ g) => g.files).filter((/** @type {any} */ f) => f.state === "done"), rows = tables.flatMap(t => t.rows);
+    const done = doc.groups.flatMap((/** @type {any} */ g) => g.files).filter((/** @type {any} */ f) => f.state === "done"), rows = tables.flatMap(t => t.rows), left = tables.reduce((n, t) => n + (t.leftOut || 0), 0);
     view.say("files", count("flow.step.count.one", "flow.step.count", new Set(done.map((/** @type {any} */ f) => f.file)).size));
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
-    view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }));
+    view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }), left ? I18N.t("flow.rows.card", { n: left }) : "");
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
     view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));

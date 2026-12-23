@@ -122,11 +122,19 @@ fn file(o: &mut Out, f: &FileResult, refs: &[RefIon], corrected: bool) {
     } else {
         o.raw("null,\"coef\":null");
     }
-    o.raw(",\"corrected\":").raw(if corrected && f.fitted {
-        "true"
+    o.raw(",\"mz_range\":");
+    if f.fitted {
+        let (lo, hi) = f.mz_range;
+        o.raw("[")
+            .num(round(lo, 4))
+            .raw(",")
+            .num(round(hi, 4))
+            .raw("]");
     } else {
-        "false"
-    });
+        o.raw("null");
+    }
+    o.raw(",\"corrected\":")
+        .raw(if corrected { "true" } else { "false" });
     o.raw(",\"warnings\":");
     strings(o, &f.warnings);
     o.raw(",\"lock_mass\":");
@@ -147,7 +155,8 @@ pub(super) fn write(
     files: &[FileResult],
     batch: &[IstdBatch],
     has_table: bool,
-    corrected: bool,
+    // per file: whether its fit corrected a column of the table
+    used: &[bool],
 ) -> String {
     let mut o = Out::default();
     // `schema` is the key every other answer uses; `format` stays for the agents that read it
@@ -163,10 +172,14 @@ pub(super) fn write(
     o.raw(",\"table\":")
         .raw(if has_table { "true" } else { "false" });
     o.raw(",\"applied\":")
-        .raw(if corrected { "true" } else { "false" })
+        .raw(if used.contains(&true) {
+            "true"
+        } else {
+            "false"
+        })
         .raw("}");
     o.raw(",\"files\":[");
-    for (i, f) in files.iter().enumerate() {
+    for (i, (f, &corrected)) in files.iter().zip(used).enumerate() {
         o.raw(if i > 0 { "," } else { "" });
         file(&mut o, f, refs, corrected);
     }

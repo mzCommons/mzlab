@@ -37,6 +37,7 @@ def note_in(want, not_want):
                 try: pg.goto("about:blank")        # the reader workers retry the module: no new request while the handlers finish
                 except Exception: pass
                 pg.context.unroute_all(behavior="wait")
+                pg.context.close()      # a request that no route answers any more ends with its context, not cancelled when Playwright stops
     finally:
         r.close()
 step("module unreachable: the note names the reader that did not download, not the engine",

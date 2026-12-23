@@ -7,6 +7,8 @@
 pub(crate) mod csv;
 mod json;
 mod route;
+#[cfg(test)]
+mod route_break_tests;
 
 pub use csv::from_csv;
 pub use json::{errors_json, from_json, to_json};

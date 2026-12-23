@@ -91,6 +91,17 @@ impl Model {
         }
     }
 
+    /// Whether the ions seen (one observation each) are enough for the model. A slope needs two ions more than the coefficients, over at least `MZ_SCALE`:
+    /// with fewer, or closer, an error of a few ppm between two ions becomes a steep line.
+    fn supported(self, ions: &[Obs]) -> bool {
+        if !matches!(self, Model::LinearMz | Model::LinearMzRt) {
+            return true;
+        }
+        let ends = |(a, b): (f64, f64), o: &Obs| (a.min(o.mz), b.max(o.mz));
+        let (lo, hi) = ions.iter().fold((f64::MAX, f64::MIN), ends);
+        ions.len() >= self.n_params() + 2 && hi - lo >= MZ_SCALE
+    }
+
     /// Whether the model reads the RT, so that each scan of a reference is an observation.
     pub fn uses_rt(self) -> bool {
         self == Model::LinearMzRt
@@ -145,10 +156,15 @@ pub fn fit(model: Model, robust: Robust, obs: &[Obs]) -> Option<Fit> {
     }
 }
 
-/// `fit`, and when the terms cannot be told apart the same with the next simpler model: the fit of the model that could be told, never a guess.
-pub fn fit_down(model: Model, robust: Robust, obs: &[Obs]) -> Option<Fit> {
+/// `fit`, and when the `ions` seen (one observation each) do not support the terms or cannot tell them apart the same with the next simpler model: the fit of the
+/// model that could be told, never a guess.
+pub fn fit_down(model: Model, robust: Robust, obs: &[Obs], ions: &[Obs]) -> Option<Fit> {
     let mut m = model;
     while m != Model::None {
+        if !m.supported(ions) {
+            m = m.simpler();
+            continue;
+        }
         if let Some(f) = fit(m, robust, obs) {
             return Some(f);
         }

@@ -12,14 +12,15 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 | ZenoTOF 7600 DDA (library) | 1 | read; 39,954 spectra, the same count as msconvert; first 2,000 compared: level, time, points, precursor, collision energy, charge |
 | ZenoTOF 7600 MRM-HR (library) | 1 | MS1 and the points of MS/MS equal msconvert; the precursor of MS/MS is left out (see follow-ups) |
 | ZenoTOF 7600 SWATH | 1 | read; the deposit lacks two blocks (`warn.file.truncated`) |
+| QSTAR Elite IDA (Analyst QS 2.0, public deposit) | 1 | read, both samples; no msconvert file |
 | X500 QTOF, ZenoTOF DDA and EAD deposits, QStar Pulsar (no `.wiff.scan` in the deposit) | 4 | `err.file.wiffNeeds2` for X500 and ZenoTOF (the spectra are in the `.wiff2`, an encrypted container, `LEGAL.md`: never read, no protection is circumvented; the user exports mzML with SCIEX OS), `err.file.wiffNoScan` for QStar |
 
 `tests/wiff_tof_reference.rs` keeps the two runs with an msconvert mzML in the data repository as a test (every spectrum: id, level, time, polarity, non-zero points, m/z within 1e-9, counts).
 
 ## What the format says
 1. **Blocks.** A scan with code 8 or 9 is a `0xffffffff` TDC block (`wiff-full-spec.md` §4.5). The bytecode gives the same non-zero points and counts as msconvert, and the same number of non-empty scans (one per `Idx` row with a size).
-2. **m/z.** With `dt` = `TDCInfo` +32, the time of point `k` of a block (empty bins counted) is `dt * (first_bin + step * (k + 1))`, then `m/z = ((t - t0) * a)^2`, with `a` and `t0` of the scan in `TOFCalibrationData` (row `cycle * experiments + experiment`; fit residual 1e-14).
-3. **`step` is the u32 at +56 of `ExperimentHeaderEx`** of each experiment: 4 (TripleTOF MS1), 8 (TripleTOF 5600 MS/MS), 6 (ZenoTOF DDA), 80 (ZenoTOF TOF-MS), 4 on the other runs.
+2. **m/z.** With `dt` = `TDCInfo` +32, the time of point `k` of a block (empty bins counted) is `dt * (first_bin + step * (k + 1))`, then `m/z = ((t - t0) * a)^2`, with `a` and `t0` of the scan in `TOFCalibrationData` (row `cycle * experiments + experiment`; fit residual 1e-14). A QSTAR keeps no row per scan (the count at +52 is 0): every scan is read with the calibration of the run, `a` at +32 and `t0` at +40 (`TofSampleData::calibration_of`). With rows, the calibration of the run never stands in for a missing one.
+3. **`step` is the u32 at +56 of `ExperimentHeaderEx`** of each experiment: 4 (TripleTOF MS1), 8 (TripleTOF 5600 MS/MS), 6 (ZenoTOF DDA), 80 (ZenoTOF TOF-MS), 12 and 40 (QSTAR MS1 and MS/MS), 4 on the other runs.
 4. **Calibration rows of scans never acquired are junk** (zero, NaN or tiny numbers): the row must stay in its place, or every later scan gets the calibration of its neighbour. A scan whose calibration is not finite is left out and counted, never read with a guess.
 5. **Empty scans.** A row with size 0 is a cycle with no ion: no spectrum, as msconvert. The unfinished last cycle of a run is left out by msconvert (the vendor library counts whole cycles); mzLab keeps its scans, which are real (TripleTOF 5600 SWATH: 30 more spectra, all of the last cycle).
 6. **Profile points.** msconvert writes a zero-count neighbour next to some points; mzLab writes only the points that hold counts (`profile` flag, as for the 3200 QTRAP). Intensities are the ion counts.
@@ -37,8 +38,8 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 - **Coverage table.** The SCIEX rows of `docs/reader-coverage.md` come from a sweep of every `.wiff` of the data repository (`--only wiff`, 21 Dec 2026); the rows of the other formats are those of the last full sweep. A full sweep (`tools/reader_coverage.py sweep`, then `table --write`) needs the big files of the reference library and still has to be run on the owner machine or in a workflow.
 - **Header checks that differ from msconvert.** TripleTOF 5600 SWATH is the one TOF run with a reference mzML; its data checks are all equal (level, time, points, m/z, intensity, window, selected ion, collision energy). Differing:
   - `count` and `paired`: mzLab keeps the 30 scans of the unfinished last cycle (point 5).
-  - `scan_terms`: mzLab writes the `analyst scan type` userParam, a stated choice.
-  - The ZenoTOF TOF-MS run differs in `scan_terms` only. The TripleTOF 5600 IDA, 6600 SWATH and ZenoTOF SWATH files have no msconvert mzML in the data repository: proof `none`.
+  - `scan_terms`: no longer differs. Every scan has the number of its experiment as `MS:1000616`, as msconvert writes it (`SpectrumExtra::preset`). The `analyst scan type` userParam is a choice of mzLab and no check counts it.
+  - The ZenoTOF TOF-MS run differed in `scan_terms` only. The TripleTOF 5600 IDA, 6600 SWATH and ZenoTOF SWATH files have no msconvert mzML in the data repository: proof `none`.
 - **Real parity.** The site and the app run the same Rust code; a byte-for-byte parity run on a real TOF file needs the library in CI.
 
 The `.wiff2` is not a follow-up: its bytes look random (8.0 bits per byte) and `LEGAL.md` rules out reading encrypted formats. Rebuild only from the open format of the `.wiff` and `.wiff.scan` and from public files.

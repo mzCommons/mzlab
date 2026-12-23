@@ -80,7 +80,7 @@ Rule: no information of the raw files is thrown away; what I cannot map is kept 
 - The count at 0x116 is checked: whole records beyond those declared (length from the number of peaks, `5 4 0` tail, time not smaller) are read too and the declared number goes in the metadata ("scans declared by the header"), never just the first scans (`whole_records_after`).
 - A `data.ms` record that does not fit (length, number of peaks) ends the reading: the scans before are read, the declared ones after are counted in `AgilentD::damaged` (`warn.agilent.damaged`); a file that ends inside a record counts them in `missing`. Only the first broken record is `err.file.agilent` with the numbers.
 - The low byte of the second `u16` after the time is the scan type: 1 full scan, 3 SIM (`DmScan::kind`); a scan is SIM when its record or the method says so. A Scan/SIM run writes the SIM scans to `dataSim.ms` (same format): read with `data.ms` in time order (`Files::data_sim`; one that does not parse is a note).
-- An LC/MSD run writes `MSD1.MS` («MSD Spectral File», same records): read as `data.ms` when that is missing (`Files::data_name`). Without `Devices.xml` the instrument is the header string at 0xD0. Checked against `rainbow-api` (LGPL, its test folders `yellow.D`, `orange.D`): same scans, times, SIM flags and binned points.
+- An LC/MSD run writes `MSD1.MS`... (same records): `agilent-lcmsd.md`. Without another model the instrument is the header string at 0xD0. Checked against `rainbow-api` (LGPL, `yellow.D`, `orange.D`): same scans, times, SIM flags and binned points.
 
 
 ## `MSPeak.bin`

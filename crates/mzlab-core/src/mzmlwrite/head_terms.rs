@@ -113,6 +113,12 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         Some((n, name)) => t.push(term(&format!("MS:1000{n}"), name, "", None)),
         None => t.push(term("MS:1000795", "no combination", "", None)),
     }
+    scan_terms(&mut t, sp, extra);
+    t
+}
+
+/// The terms of the scan: its times, its filter, what the reader gives of it and its window.
+fn scan_terms(t: &mut Vec<Term>, sp: &Spectrum, extra: &SpectrumExtra) {
     let minute = ("UO:0000031", "minute");
     if !extra.untimed {
         t.push(term("MS:1000016", "scan start time", sp.rt, Some(minute)));
@@ -122,6 +128,9 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     }
     #[cfg(feature = "precursori")]
     t.extend(extra.scan_params.iter().map(given));
+    if let Some(v) = extra.preset {
+        t.push(term("MS:1000616", "preset scan configuration", v, None));
+    }
     if let Some(v) = extra.declustering {
         let volt = ("UO:0000218", "volt");
         t.push(term("MS:1000875", "declustering potential", v, Some(volt)));
@@ -137,7 +146,6 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     if let Some(e) = extra.rt_end.filter(|_| extra.combination.is_some()) {
         t.push(term("MS:1000016", "scan start time", e, Some(minute)));
     }
-    t
 }
 
 /// The isolation window terms: the target and the offsets that are given.

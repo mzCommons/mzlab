@@ -1,5 +1,5 @@
 // @ts-check
-// The ion-ratio column group of the card «Manual integrations»: the labels and tooltips of its five columns (the engine's `ionratio` group,
+// The ion-ratio column group of the card «Integrations»: the labels and tooltips of its five columns (the engine's `ionratio` group,
 // mzlab_core::manint), the verdict word, and the role of each open file the engine judges against (`kd` of api/manint).
 /** @param {(k: string) => string} t */
 export const irHeads = t => ({ ion_ratio: t("canali.manint.h.ir"), ion_ratio_ref: t("canali.manint.h.irRef"), ion_ratio_tol: t("canali.manint.h.irTol"), ion_ratio_eu: t("canali.manint.h.irEu"), ion_ratio_40: t("canali.manint.h.ir40") });
