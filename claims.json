@@ -77,6 +77,7 @@
   },
   "SCAN-SIM-REST": {
     "branch": "claude/scan-sim-rest",
+    "checkout": "d6e0171b42c74015acb30fbf17562d08",
     "created": 1798019497,
     "expires": 1798033897,
     "lease": 14400,
