@@ -1,0 +1,4 @@
+{
+  "flow.report.revision.at": "One signal in the tables of a library revision; {mz} = m/z, {rt} = retention time in minutes.",
+  "flow.report.revision.ties": "Summary line of a library revision; {n} = signals whose first two candidates now have the same score."
+}
