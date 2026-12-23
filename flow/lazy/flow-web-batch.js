@@ -33,11 +33,24 @@
 
   /** the items of a file open in Data @param {string} name */
   const itemsOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name);
-  /** Gives each file the role set in the sample table. Without one, or when the samples of a file have different roles, the engine reads the role in the name. @param {any[]} files @returns {boolean} whether one changed */
+  /** the role of an item of Data, as the engine calls it; "" when it has none @param {any} i */
+  const roleOf = i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i);
+  /** what the name of each file says, asked once */
+  const NAMED = /** @type {Map<string, string>} */ (new Map());
+  /** @param {string[]} names */
+  const nameThem = async names => {
+    const todo = names.filter(n => !NAMED.has(n));
+    if (!todo.length) return;
+    const doc = await fetch("api/samples/propose", { method: "POST", body: JSON.stringify({ files: todo.map(name => ({ name, sha256: "", kind: "" })) }) }).then(r => r.json()).catch(() => null);
+    for (const s of doc?.samples || []) NAMED.set(s.file, roleOf({ ...s, role: s.kind }));
+  };
+  /** Gives each file the role set in the sample table. A file with full scan and MS2 is two items, and Data itself writes "sample": the item with another role speaks for the file.
+   * When the table says what the name says, has no role or has two that disagree, the engine reads the name, and tells when it is in doubt. @param {any[]} files @returns {boolean} whether one changed */
   const roles = files => {
     let changed = false;
     for (const f of files) {
-      const said = new Set(itemsOf(f.name).map(i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i))), role = said.size === 1 ? [...said][0] : "";
+      const all = [...new Set(itemsOf(f.name).map(roleOf))], set = all.filter(r => r && r !== "sample");
+      const said = set.length === 1 ? set[0] : all.length === 1 ? all[0] : "", role = said === NAMED.get(f.name) ? "" : said;
       if ((f.role || "") === role) continue;
       changed = true;
       if (role) f.role = role; else delete f.role;
@@ -64,6 +77,7 @@
       seen.add(name);
     }
     await Promise.all(work);
+    await nameThem(files.map(f => f.name));
     roles(files);
     for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
     return { files, unreadable };

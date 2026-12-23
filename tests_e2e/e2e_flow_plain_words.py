@@ -77,6 +77,8 @@ try:
             review.get_by_label("All signals").check(); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
             expect(review.locator("tbody tr").first).to_be_visible(timeout=120000); review.get_by_role("tab", name=re.compile("^Export")).click()
             with pg.expect_download() as d: review.get_by_role("button", name="Save batch report").click()
+            seen = review.locator(".flow-table tbody tr").evaluate_all("rows => rows.map(r => +[...r.cells].find(c => /^[0-9]+\\/[0-9]+$/.test(c.textContent)).textContent.split('/')[0])")
+            assert len(seen) > 20 and seen == sorted(seen, reverse=True), "the rows found in both files are not the first"
             assert [f["role"] for f in json.loads(Path(d.value.path()).read_bytes())["groups"][0]["files"]] == ["t0", "qc"]; pg.context.close()
         step("a role of the sample table is the one of the run", roles)
 
