@@ -80,7 +80,7 @@ impl Head {
     }
     /// Whether the header states a level or a total ion current that is no number of that kind (changed bytes): what is read in its place is not the
     /// file's, so the spectrum counts as damaged. An empty value states nothing. A retention time that is no number is a NaN (`rt`), counted by
-    /// whoever reads it, and a scan with no retention time at all counts here, because the 0 it reads is not the file's either.
+    /// whoever reads it.
     #[inline(never)]
     pub fn odd(&self) -> bool {
         let bad = |acc, ok: fn(f64) -> bool| {
@@ -93,7 +93,6 @@ impl Head {
         }) || bad("MS:1000285", |_| true)
             || self.broken
             || self.msn() && !self.terms.has("MS:1000511")
-            || !self.chromatogram && self.scans > 0 && !self.terms.has("MS:1000016")
     }
     /// The points the item declares: the `arrayLength` its two main arrays both state (it overrides the default one), else `defaultArrayLength`.
     #[inline(never)]

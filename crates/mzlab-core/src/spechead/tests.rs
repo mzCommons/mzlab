@@ -330,19 +330,3 @@ fn a_level_of_zero_states_no_level() {
     assert_eq!(parse(&with_precursor, &Groups::new()).unwrap().level(), 2);
 }
 
-#[test]
-fn a_spectrum_with_no_retention_time_is_counted() {
-    let no_time = r#"<spectrum id="scan=1" index="0" defaultArrayLength="2"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><scanList><scan/></scanList>"#;
-    let h = parse(no_time, &Groups::new()).unwrap();
-    assert!(
-        h.odd(),
-        "a scan with no start time reads 0, which is not the file's"
-    );
-    assert_eq!(h.rt_minutes(), 0.0);
-    let with_time = no_time.replace(
-        "<scan/>",
-        r#"<scan><cvParam accession="MS:1000016" name="scan start time" value="1.25" unitAccession="UO:0000031" unitName="minute"/></scan>"#,
-    );
-    let ok = parse(&with_time, &Groups::new()).unwrap();
-    assert_eq!((ok.odd(), ok.rt_minutes()), (false, 1.25));
-}
