@@ -1,31 +1,4 @@
 {
-  "CLI-OUT-SAFE": {
-    "branch": "claude/cli-out-rest-7033",
-    "checkout": "b6077ad76950422194287e33f54a8efd",
-    "created": 1798015494,
-    "expires": 1798044294,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/archive_cmd.rs",
-      "crates/mzlab-cli/src/flow.rs",
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_lock.rs",
-      "crates/mzlab-cli/src/flow_out.rs",
-      "crates/mzlab-cli/src/layout_cmd.rs",
-      "crates/mzlab-cli/src/layout_render.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-core/src/error.rs",
-      "crates/mzlab-core/src/mzidx.rs",
-      "crates/mzlab-core/src/mzidx_spill.rs",
-      "docs/agenti/cli-agenti.md",
-      "tests/test_cli_output_safety.py",
-      "tools/ci_prebuilt.py",
-      "tools/ci_pytest_hang.py"
-    ],
-    "seen": 1798015494
-  },
   "DIA-PSEUDO-PRECURSOR": {
     "branch": "claude/dia-pseudo-precursor",
     "checkout": "87aed5def47c4d1fa233e0de6f17a8bd",
