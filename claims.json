@@ -1,17 +1,4 @@
 {
-  "APP-NIGHT-1053": {
-    "branch": "claude/app-night-disk-1798028518",
-    "checkout": "019a9e240c714de282486d41f0713b87",
-    "created": 1798028558,
-    "expires": 1798035758,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/tests/e2e_smoke.py"
-    ],
-    "seen": 1798028558
-  },
   "DIA-FRAGMENT-TWICE": {
     "branch": "claude/dia-fragment-twice",
     "checkout": "c3fbd4dd2b6b4fee8a2a344d3f4a25a2",
