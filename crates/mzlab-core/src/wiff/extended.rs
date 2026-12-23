@@ -198,9 +198,9 @@ impl Wiff {
 
 /// The instrument of the mzML for the models the Log names, as `(accession, name)`; `m` is the `Component ID` without spaces and in lower case.
 /// Every accession and name is a term of the PSI-MS CV v4.2.6 kept in `data/psims-cv.json`. Longer keys come first (`contains` takes the first hit).
-/// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as a userParam (`instrument_terms`), never as a made-up accession.
+/// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as the text of the generic term (`instrument_term`), never as a made-up accession.
 fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
-    const MODELS: [(&str, &str, &str); 24] = [
+    const MODELS: [(&str, &str, &str); 27] = [
         ("qtrap6500+", "MS:1002582", "QTRAP 6500+"),
         ("qtrap6500", "MS:1002581", "QTRAP 6500"),
         ("qtrap5500", "MS:1000931", "QTRAP 5500"),
@@ -225,7 +225,10 @@ fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
         ("qstarelite", "MS:1000655", "QSTAR Elite"),
         ("qstarxl", "MS:1000657", "QSTAR XL"),
         ("qstarpulsar", "MS:1000656", "QSTAR Pulsar"),
+        ("tripletof4600", "MS:1002583", "TripleTOF 4600"),
+        ("tripletof5600+", "MS:1002584", "TripleTOF 5600+"),
         ("tripletof5600", "MS:1000932", "TripleTOF 5600"),
+        ("tripletof6600+", "MS:1003456", "TripleTOF 6600+"),
         ("tripletof6600", "MS:1002533", "TripleTOF 6600"),
         ("zenotof7600+", "MS:1003444", "ZenoTOF 7600+"),
         ("zenotof7600", "MS:1003293", "ZenoTOF 7600"),
@@ -253,7 +256,6 @@ impl Wiff {
             .and_then(instrument_cv)
         {
             h.instrument = Some((acc.to_string(), term.to_string()));
-            h.run_params.clear();
         }
         for e in &self.experiments {
             if let Some((acc, term)) = spectrum_term(e.code)
@@ -300,10 +302,9 @@ mod tests {
             assert!(h.run_params.is_empty(), "{log}");
         }
         let h = header_of("QTRAP 7500");
-        assert_eq!(h.instrument.map(|i| i.0), Some("MS:1000031".to_string()));
         assert_eq!(
-            h.run_params,
-            [("instrument model".to_string(), "QTRAP 7500".to_string())]
+            h.instrument,
+            Some(("MS:1000031".into(), "QTRAP 7500".into()))
         );
         // the 3200 QTRAP keeps its own term (the probe and the engine reader treat it apart)
         assert_eq!(
@@ -338,6 +339,10 @@ mod tests {
             ("API 3200", "MS:1000653"),
             ("QTRAP 6500+", "MS:1002582"),
             ("QTRAP 5500", "MS:1000931"),
+            ("TripleTOF 4600", "MS:1002583"),
+            ("Triple TOF 5600", "MS:1000932"),
+            ("TripleTOF 5600+", "MS:1002584"),
+            ("TripleTOF 6600+", "MS:1003456"),
         ] {
             let key = log.replace(' ', "").to_lowercase();
             let (a, n) = instrument_cv(&key).unwrap_or_else(|| panic!("{log}: no term"));

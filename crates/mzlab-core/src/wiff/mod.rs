@@ -105,7 +105,7 @@ impl Wiff {
     /// The method says experiment `e` acquires scans: a block of it that is not a readable scan is not an MRM block.
     pub(crate) fn scan_experiment(&self, e: usize) -> bool {
         let code = self.experiments.get(e).and_then(|x| x.code);
-        modes::nativo(code)
+        (modes::nativo(code) || code == Some(modes::CODE_ER))
             && code
                 .and_then(modes::mode)
                 .is_some_and(|m| m.output == Output::Spettro)
@@ -175,6 +175,8 @@ pub struct Record {
     /// The point count of the scan as the index row tells it (0 for an empty scan, NaN when the row is not known or holds none: IDA). On the row of
     /// an MRM or SIM cycle it is 0 or, on newer acquisition software, the highest value of the cycle: never a point count (`losses::cycles`).
     pub points: f64,
+    /// The index row says the block is a scan (`idx::Entry::scan`): one with no scan head may hold m/z and intensity pairs (`scan::pairs`).
+    pub scan: bool,
     /// How a TOF (TDC) block turns into m/z, `None` for the other blocks.
     pub tof: Option<tof::Tof>,
 }
@@ -190,8 +192,10 @@ impl Record {
     }
     /// The index row says the block holds points (+26 > 0) and it has no scan head (`head` false): left out, counted (`warn.wiff.damaged`). The value
     /// at +26 is not compared with the head's point count: on sparse product-ion scans it is not one; `scan::read_scan_block` checks the block's bytes.
+    /// A row with no bytes and no ion current is an experiment the cycle did not acquire (scheduled TOF MRM-HR, a dependent scan with no trigger):
+    /// SCIEX OS writes 1 at +26 there and the vendor library gives no spectrum, so nothing is lost.
     pub fn damaged(&self, head: bool) -> bool {
-        !head && self.points > 0.0
+        !head && self.points > 0.0 && !(self.size == 0 && self.tic == 0.0)
     }
     /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block.
     pub fn data_end(&self) -> u64 {
