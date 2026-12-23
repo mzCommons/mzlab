@@ -168,6 +168,7 @@
   },
   "THERMO-WASM-CAP": {
     "branch": "claude/thermo-wasm-cap-1798011406",
+    "checkout": "a2cb81c81624414e81ab00d7728ed63f",
     "created": 1798016059,
     "expires": 1798019659,
     "lease": 3600,
