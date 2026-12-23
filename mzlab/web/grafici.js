@@ -190,7 +190,7 @@ async function draw(p) {
     if (p._drawAt != null && t - p._drawAt < 12) { if (!p._drawQ) { p._drawQ = 1; FRAME.next(() => { p._drawQ = 0; draw(p); }); } return; }
     p._drawAt = t;
   }
-  p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); syncView(p); if (p.tl) syncT(p); uiSave(); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
+  p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); window.UVSPEC?.follow(p); syncView(p); if (p.tl) syncT(p); uiSave(); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
 }
 const MSG = { xic: I18N.t("msg.xic"), chrom: I18N.t("msg.chrom"), mrm: I18N.t("msg.mrm") }, msgOf = (/** @type {Pannello} */ p) => tabFiles(p.tab || E.tab).some(f => f.vis) ? MSG[p.type] : I18N.t("msg.noFiles");
 const isHid = (p, s) => !!(p.hid && (p.hid[s.key] || (s.mz != null && p.hid["t" + s.mz])));
@@ -540,8 +540,8 @@ function mapImage(p, A, B, scale, norm = "abs", fix = 0) {
   if (p._img && p._img.key === key && p._img.a === A.m && p._img.b === (B ? B.d || B.m : null)) return p._img;
   const n = A.m.length, v = new Float32Array(n);
   if (B && B.d) v.set(B.d); else { const mA = mapNorm(A.m, norm), mB = B ? mapNorm(B.m, norm) : null; for (let i = 0; i < n; i++) v[i] = mB ? mA[i] - mB[i] : mA[i]; }
-  const ref = fix > 0 ? fix : MAPREND.ref(v), floor = dop.thr;        // 99.5th percentile (MAPREND.ref), or the common one of the open files with the fixed scale
-  const T = x => { if (B && (dop.show === "up" && x < 0 || dop.show === "down" && x > 0)) return 0; const r = Math.min(1, Math.abs(x) / ref); if (r < floor) return 0; return scale === "lin" ? r : scale === "log" ? Math.log10(1 + 1000 * r) / 3 : scale === "gamma" ? Math.pow(r, p.gamma || 0.6) : Math.sqrt(r); };
+  const up = !B && A.kind === "pda", ref = fix > 0 ? fix : MAPREND.ref(v, up), floor = dop.thr;        // `up`: absorbance below zero is the floor of a DAD map, never as bright as a peak; ref = 99.5th percentile (MAPREND.ref), or the common one of the open files with the fixed scale
+  const T = x => { if (up && x < 0) return 0; if (B && (dop.show === "up" && x < 0 || dop.show === "down" && x > 0)) return 0; const r = Math.min(1, Math.abs(x) / ref); if (r < floor) return 0; return scale === "lin" ? r : scale === "log" ? Math.log10(1 + 1000 * r) / 3 : scale === "gamma" ? Math.pow(r, p.gamma || 0.6) : Math.sqrt(r); };
   const { nrt, nmz } = A, off = document.createElement("canvas"); off.width = nrt; off.height = nmz;
   const ctx = /** @type {CanvasRenderingContext2D} */ (off.getContext("2d")), im = ctx.createImageData(nrt, nmz), tab = B ? LUT_DIV : lutSeq(pal);
   const tab32 = /** @type {Uint32Array} */ ((/** @type {any} */ (tab))._u32 || ((/** @type {any} */ (tab))._u32 = new Uint32Array(tab.buffer))), buf32 = new Uint32Array(im.data.buffer);
@@ -582,7 +582,7 @@ async function drawMap(p) {
   p._part = null;
   const A = sub ? { ...sub, k: f.k } : { ...(await (isPda || rf ? getMap(f.k, lv, mapBg(p)) : MAPPA_PARTI.show(p, `${f.k}|${lv}|${mapBg(p)}`, getMap(f.k, lv, mapBg(p)), mapOf))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
   if (B && !sub && window.MAPPA) B.d = await MAPPA.diffMap(f.k, rf.k, lv, p.norm || "abs");       // mappa.js: A - B in numpy, with the tolerance in RT
-  const fix = fixed && !B ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"))))) : 0;      // fixed colour scale: the top is the same on every file
+  const fix = fixed && !B ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"), isPda)))) : 0;      // fixed colour scale: the top is the same on every file
   const im = mapImage(p, A, B, p.scale, p.norm || "abs", fix);
   const rt0 = A.rt0, rt1 = A.rt1, mzA = A.mz0, mzB = A.mz0 + A.nmz * A.dmz;
   const ext = mapView(A, B, rt0, rt1, mzA, mzB, others);                     // the whole view is where the files have data (no empty bands at the sides)

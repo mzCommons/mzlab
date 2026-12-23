@@ -143,9 +143,9 @@
     }
     return Object.assign(ord, { all });
   }
-  /** @param {ArrayLike<number>} v @returns {number} */
-  function ref(v) {
-    const nz = []; for (let i = 0; i < v.length; i++) { const a = Math.abs(v[i]); if (a > 0) nz.push(a); }
+  /** The top of the colour scale: the 99.5th percentile of the values (of their size; with `up`, of the positive ones only). @param {ArrayLike<number>} v @param {boolean} [up] @returns {number} */
+  function ref(v, up) {
+    const nz = []; for (let i = 0; i < v.length; i++) { const a = up ? v[i] : Math.abs(v[i]); if (a > 0) nz.push(a); }
     const n = Math.min(nz.length, 10000), samp = new Float64Array(n), s = nz.length / (n || 1); for (let i = 0; i < n; i++) samp[i] = nz[Math.floor(i * s)];
     samp.sort();
     return n ? samp[Math.min(n - 1, Math.floor(n * 0.995))] : 1;

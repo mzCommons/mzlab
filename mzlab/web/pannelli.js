@@ -428,6 +428,8 @@ function front(/** @type {HTMLElement} */ el) {
 }
 // active panel (outlined): its cursor can be moved scan by scan with the arrow keys
 function setActive(/** @type {Pannello | null} */ p) { STATO.attiva(p, "activate"); E.panels.forEach((/** @type {Pannello} */ q) => q.el.classList.toggle("act", q === p)); if (window.BANCO) BANCO.sync2(); if (window.PBAR) PBAR.sync(); }
+// a point the arrows stop at: an MS scan with no signal (0) is skipped; an optical or pump trace is measured at every point, zero and below included
+const hasPoint = (/** @type {Pannello} */ p, /** @type {number} */ y) => (p.kind === "pda" || isAnalog(p.kind) ? Number.isFinite(y) : !!y);
 // MS2 precursor chromatograms: scans are sparse (one every few cycles) and many are empty. Nearest scan WITH data, either around x (d = 0)
 // or strictly beyond x in the direction d; g = half the smaller gap to its neighbours, so the spectrum window holds that scan and no other.
 function ms2Near(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type {number} */ d) {
@@ -436,7 +438,7 @@ function ms2Near(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type {
     if (E.files[s.k]?.kind === "mrm") continue;
     const xs = s.x, yy = s.y, e = 1e-6;
     for (let i = 0; i < xs.length; i++) {
-      if (!(yy[i] > 0) || (d > 0 && xs[i] <= x + e) || (d < 0 && xs[i] >= x - e)) continue;
+      if (!hasPoint(p, yy[i]) || (d > 0 && xs[i] <= x + e) || (d < 0 && xs[i] >= x - e)) continue;
       const dist = Math.abs(xs[i] - x); if (best && dist >= best.dist) { if (d > 0) break; continue; }
       best = { dist, rt: xs[i], k: s.k, i, s };
       if (d > 0) break;  // first scan beyond x going right
@@ -463,7 +465,7 @@ function stepScan(/** @type {Pannello} */ p, /** @type {number} */ d, /** @type 
     const yy = s.y || s.ys, i0 = nearIdx(s.x, p.cur); i = i0;
     for (let j = 0; j < n; j++) {
       let /** @type {number} */ t = i + sg;
-      while (t >= 0 && t < s.x.length && !(yy[t] > 0)) t += sg;  // empty scans (MS2 files have many) are skipped: the cursor jumps to the nearest scan with data
+      while (t >= 0 && t < s.x.length && !hasPoint(p, yy[t])) t += sg;  // empty scans (MS2 files have many) are skipped: the cursor jumps to the nearest scan with data
       if (t < 0 || t >= s.x.length) break;
       i = t;
     }
