@@ -5,7 +5,7 @@ pub mod edge;
 #[cfg(feature = "chem")]
 pub mod fragtree;
 pub mod identity;
-pub mod inclusion;
+pub use crate::inclusion_row as inclusion;
 pub mod ms2;
 #[cfg(feature = "chem")]
 pub mod msn;

@@ -1,0 +1,3 @@
+m/z,charge,RT_start_min,RT_end_min,note
+200.05,1,2.6,3.6,"follow-up msms: Signal A (spectrum)"
+400.1,2,2.6,3.6,"follow-up msms: Signal B (spectrum)"

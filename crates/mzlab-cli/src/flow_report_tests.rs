@@ -115,3 +115,51 @@ fn a_run_folder_with_a_table_report_of_the_old_format_is_refused() {
     let e = crate::flow_report::report(&work).unwrap_err();
     assert_eq!(e.key, "err.flow.format.reportOld");
 }
+
+#[test]
+fn a_reviewed_ms2_action_becomes_an_inclusion_list() {
+    let run = |a: &[&str]| crate::execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    let data = |n: &str| {
+        format!(
+            "{}/../../tests/data/flow_reports/{n}",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    };
+    let (request, result) = (data("follow_request.json"), data("follow_result.json"));
+    let list = std::fs::read_to_string(data("follow_msms.csv")).unwrap();
+    // from the request, or from the report saved and read before
+    for a in [
+        &[
+            "flow",
+            "report",
+            &request,
+            "--inputs",
+            "--inclusion",
+            "msms",
+        ][..],
+        &["flow", "report", &request, "--inclusion", "msms"],
+        &["flow", "report", &result, "--inclusion", "msms"],
+    ] {
+        let o = run(a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert_eq!(
+            String::from_utf8(o.stdout).unwrap().trim_end(),
+            list.trim_end()
+        );
+    }
+    // a request file is a request with or without --inputs
+    let (with, without) = (
+        run(&["flow", "report", &request, "--inputs"]),
+        run(&["flow", "report", &request]),
+    );
+    assert_eq!((with.code, without.code), (0, 0), "{}", without.stderr);
+    assert_eq!(with.stdout, without.stdout);
+    let o = run(&["flow", "report", &result, "--inclusion", "solvent"]);
+    assert_ne!(o.code, 0);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(
+        t.contains("err.flow.followUp.ms2") && t.contains("solvent"),
+        "{t}"
+    );
+    assert_eq!(run(&["flow", "report", &result, "--inclusion"]).code, 2);
+}

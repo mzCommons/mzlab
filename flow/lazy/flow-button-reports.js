@@ -7,7 +7,7 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: "flow-report-tables.js", quality: "flow-report-tables.js" });
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: "flow-report-tables.js", quality: "flow-report-tables.js", follow_up: "flow-report-follow.js" });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));

@@ -25,4 +25,14 @@ Batch quality opens a run chart and three tables. The chart shows one signal aga
 
 Select an injection to open its trace. The file must be open in Data.
 
+## Save an inclusion list from the follow-up plan
+
+Follow-up lists the injections that answer the most open questions. A second table lists the other candidates, each with its reason.
+
+1. Open an MS2 action and read its targets. Check the m/z, the charge and the time window.
+2. Tick "I reviewed these targets".
+3. Select "Save inclusion list (CSV)".
+
+Each action has its own list, for one injection. mzLab sends nothing to the instrument. Import the file in the software of your instrument.
+
 Keep the plan, settings, file and row IDs. Review exclusions for partial results. See [Export and report](export.md) and [Quantify with MRM](quantify-mrm.md).

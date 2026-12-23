@@ -159,6 +159,42 @@ def browser(wasm, chromium, requests, expected, engines):
         app.close()
 
 
+LIST = """
+async ([report, id]) => {
+    const engines = await import('https://flow.invalid/engines/mzlab_feat_wasm.js');
+    await engines.default();
+    const plan = JSON.parse(report).nodes.find(n => n.id === 'follow_up').payload;
+    // the document as the CLI saves it, and the payload as the page sends it
+    return [report, JSON.stringify(plan)].map(text => engines.flow_follow_inclusion(text, id));
+}
+"""
+
+
+def follow_list(cli, engines, chromium):
+    """The inclusion list of a reviewed MS2 action: the bytes of the CLI and of the browser module."""
+    report = Path(__file__).resolve().parents[1] / "tests/data/flow_reports/follow_result.json"
+    with TemporaryDirectory() as tmp:
+        saved = Path(tmp) / "msms.csv"
+        subprocess.run([cli, "flow", "report", report, "--inclusion", "msms", "--out", saved], check=True, timeout=30)
+        want = saved.read_bytes().decode()
+
+    def serve(route):
+        name = route.request.url.rsplit("/", 1)[-1]
+        if name:
+            route.fulfill(path=engines / name)
+        else:
+            route.fulfill(body="<html></html>", content_type="text/html")
+
+    with sync_playwright() as pw:
+        app = pw.chromium.launch(executable_path=chromium)
+        page = app.new_page()
+        page.route("**/*", serve)
+        page.goto("https://flow.invalid/")
+        lists = page.evaluate(LIST, [report.read_text(encoding="utf-8"), "msms"])
+        app.close()
+    assert want.count("\n") >= 2 and lists == [want] * 2, "inclusion list: browser differs from CLI"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True)
@@ -177,6 +213,8 @@ def main():
     if args.flowreports:
         verify_payloads(expected[-1])
     browser(args.flowtab.resolve(), args.chromium, requests, expected, args.flowreports)
+    if args.flowreports:
+        follow_list(args.cli.resolve(), args.flowreports.resolve(), args.chromium)
     print(f"Flow reports: 12 nodes, {len(requests)} requests, CLI = MCP = Chromium (1 and 4 workers)")
 
 
