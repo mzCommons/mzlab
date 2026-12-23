@@ -221,6 +221,33 @@
     ],
     "seen": 1798045798
   },
+  "TRACE-UNITS-MZML": {
+    "branch": "claude/trace-units-mzml-1798045109",
+    "created": 1798046292,
+    "expires": 1798057092,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/mzml_validate/array.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/content.rs",
+      "crates/mzlab-core/src/mzmlwrite/content_tests.rs",
+      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_units.rs",
+      "crates/mzlab-core/src/pressure_unit.rs",
+      "crates/mzlab-core/src/spechead.rs",
+      "crates/mzlab-lettori/src/mzpeak/auxiliary.rs",
+      "crates/mzlab-lettori/src/waters/analog.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "docs/agenti/data-3200.md",
+      "docs/agenti/extending.md",
+      "mzlab/reader/mzml.py"
+    ],
+    "seen": 1798046292
+  },
   "WASM-JOIN-OPEN": {
     "branch": "claude/wasm-join-open-1798028407",
     "checkout": "d66d882514714a41b3e2ffa369ac5e6b",
