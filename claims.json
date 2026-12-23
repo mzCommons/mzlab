@@ -87,6 +87,7 @@
   },
   "REF-MANIFEST-DRIFT": {
     "branch": "claude/reference-manifest-7433",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1798018024,
     "expires": 1798032424,
     "lease": 14400,
