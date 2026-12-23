@@ -475,6 +475,7 @@ I18N.add("en", {
   "flow.left.polarity": "the file does not say if it is in positive or negative mode. Choose it above.",
   "flow.left.resolution": "the file does not say if it is high or unit resolution.",
   "flow.left.preset": "it does not fit the preset. Choose Automatic or another preset.",
+  "flow.left.preset.none": "no preset takes this kind of data at its resolution.",
   "flow.left.copy": "it is a copy of {other}.",
   "flow.left.name": "another file has the same name.",
   "flow.left.plan": "the custom plan does not read it.",
