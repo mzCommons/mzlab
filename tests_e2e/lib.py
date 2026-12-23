@@ -439,7 +439,7 @@ class Run:
                 urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1).read(); break
             except Exception:
                 time.sleep(0.1)
-    def page(s, p, tour=False, qaqc=False, motion=False, draw_cards=False, touch=False, **ctx):
+    def page(s, p, tour=False, qaqc=True, motion=False, draw_cards=False, touch=False, **ctx):
         s.b = p.chromium.launch()
         pg = s.b.new_page(**{"viewport": {"width": 1500, "height": 2200}, "reduced_motion": "no-preference" if motion else "reduce", "draw_cards": draw_cards, **({"has_touch": True} if touch else {}), **ctx})
         pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload',new URLSearchParams(location.search).get('ripn')||'1');}catch(_){}")          # the one reload of the first visit (browser.js isolateOnce) would cut a test short: e2e_isolamento is the one that wants it
@@ -447,8 +447,8 @@ class Run:
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         else:          # the tour tests want the invitation of the tour, but not the hint of the side-by-side panels: it shows up after a few seconds (later under load) over the spectrum and takes the clicks of the test
             pg.add_init_script("try{localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
-        if qaqc:       # QA/QC is dormant: only this switch (as ?qaqc=1) makes it visible
-            pg.add_init_script("try{localStorage.setItem('mzlab.dev.qaqc','1');}catch(_){}")
+        if not qaqc:       # QA/QC is visible by default: this switch (as ?qaqc=0) hides it
+            pg.add_init_script("try{localStorage.setItem('mzlab.dev.qaqc','0');}catch(_){}")
         pg.on("pageerror", lambda e: None if "ResizeObserver loop" in str(e) else s.errs.append(("pageerror", str(e) + " @ " + " | ".join((getattr(e, "stack", "") or "").split("\n")[1:5]))))          # diagnostics: the first stack frames say which script threw. WebKit alone reports the ResizeObserver notice as an error; errori.js drops it too
         pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text else None)       # not page errors: software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
         pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure))); pg.on("framenavigated", lambda f: s.navs.append(time.strftime("%H:%M:%S ") + f.url) if f == pg.main_frame else None)       # printed by report(): a page that started again under the test explains missing panels

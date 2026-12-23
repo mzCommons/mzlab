@@ -48,7 +48,7 @@ def sections(pg):
 r = Run(port=8932, wd="/tmp/wdstat")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, qaqc=True)
+        pg = r.page(p)
         load(pg, [D / "S_t0.mzML", D / "S_t30.mzML", D / "S_t60.mzML", D / "Blank_1.mzML"], 4)
         def lr_sections():
             assert pg.locator("#stbar [data-cmd=stat]").count() == 0 and pg.locator("#np-stat").count() == 0, "no button for it"
@@ -134,7 +134,7 @@ finally:
 r2 = Run(port=8933, wd="/tmp/wdstathr")
 try:
     with sync_playwright() as p:
-        pg = r2.page(p, qaqc=True)
+        pg = r2.page(p)
         load(pg, sorted(HRD.glob("*.mzML")), 4)
         def hr_profile():
             assert pg.evaluate("BANCO.on()"), "high resolution"
@@ -191,7 +191,7 @@ finally:
 r3 = Run(port=8934, wd="/tmp/wdstatpca")
 try:
     with sync_playwright() as p:
-        pg = r3.page(p, qaqc=True)
+        pg = r3.page(p)
         load(pg, sorted(PCD.glob("*.mzML")), 9)
         drawer(pg, "stat"); pg.wait_for_selector("#feat-list")
         def pca_table():
