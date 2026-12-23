@@ -65,6 +65,7 @@ const run = s => {
     case "mobility": return { s: mob().mobility(idx.length, rdIdx, slotPol, rdMzml, s.query || "") };
     case "map": return { s: e.map_route(s.path, s.items, s.query || "") };
     case "origin": return { s: e.origin(s.items, s.k, s.query || "") };
+    case "qaqc": return { s: e.qaqc_ion(s.query) };
     case "diff": return { s: e.diff_traces(s.path, s.query || "") };
     case "flow_command": return { s: rotte().flow_command(s.body) };
     case "flow_defaults": return { s: rotte().flow_defaults(s.body) };

@@ -36,6 +36,8 @@ def opened(browser, url, files=(), **more):
         page.set_input_files("#pick", [str(f) for f in files])
         page.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(files))
     page.locator("#flow-start").click()
+    if files:
+        page.get_by_label("All signals").check()   # the example files propose their molecule
     return page
 
 

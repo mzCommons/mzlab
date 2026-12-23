@@ -36,7 +36,7 @@
 .tp .tpr-ch svg .zero{stroke:var(--line);stroke-width:1}.tp .tpr-ch svg .st-prec{stroke:var(--accent);stroke-width:2.4;stroke-dasharray:4 2}
 .tp .tpr-chh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;margin:0 0 2px;min-height:24px}.tp .tpr-chh h4{margin:0}
 .tp .tpr-leg{display:flex;flex-wrap:wrap;gap:0 12px;font-size:11px;color:var(--muted);margin:0}.tp .tpr-leg span{display:inline-flex;align-items:center;gap:4px;min-height:18px}
-.tp .tpr-leg i{display:inline-block;width:16px;height:0;border-top:3px solid currentColor}.tp .tpr-leg i.d{border-top-style:dashed}
+.tp .tpr-leg i{display:inline-block;width:16px;height:0;border-top:3px solid currentColor}.tp .tpr-leg i.d{border-top-style:dashed}.tp .tpr-leg i.g{width:48px;height:3px;border:0;background:linear-gradient(90deg,var(--tpr-v0),var(--tpr-v1),var(--tpr-v2),var(--tpr-v3),var(--tpr-v4))}
 .tp .tpr-none{margin:4px 0;font-size:12px;color:var(--muted)}
 .tp .tpr-head{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.tp .tpr-words{flex:1 1 20em;font-size:12px}
 .tp .tpr-sums{display:inline-flex;flex-wrap:wrap;gap:2px 14px;align-items:center;flex:1 1 16em;min-width:0;font-size:12px}.tp .tpr-sum{display:inline-flex;gap:4px;align-items:baseline;min-height:24px;align-items:center}.tp .tpr-sum .k{color:var(--muted)}
@@ -117,6 +117,19 @@
   /** @param {HTMLElement} box @param {string} what @param {string} [why] */
   function none(box, what, why) { const p = document.createElement("p"); p.className = "tpr-none"; p.textContent = `${what}: ${why || "not available for this row"}.`; box.appendChild(p); }
 
+  /** The names of the lines: one entry per colour, so each time of the samples has its own; above eight times a band with its first and last one.
+   * @param {TpXic[]} xs @param {(t: TpXic) => string} kind @param {(t: TpXic) => string} colour */
+  function legend(xs, kind, colour) {
+    const timed = xs.filter(t => kind(t) === "time" && fin(t.time)).sort((a, b) => Number(a.time) - Number(b.time)), times = [...new Set(timed.map(t => t.time))];
+    const seen = new Map(), entry = (/** @type {string} */ line, /** @type {string} */ name) => `<span><i${line}></i><span style="color:var(--ink)">${esc(name)}</span></span>`;
+    for (const t of [...xs.filter(t => !timed.includes(t)), ...(times.length > 1 && times.length <= 8 ? timed : times.length === 1 ? timed.slice(0, 1) : [])]) {
+      const k = kind(t), group = t.group || "samples", name = k === "time" && times.length > 1 && timed.includes(t) ? `${t.time} min` : group;
+      if (!seen.has(name)) seen.set(name, entry(k === "blank" ? ` class="d"` : ` style="color:${k === "t0" ? "var(--ink)" : colour(t)}"`, name));
+    }
+    if (times.length > 8) seen.set("band", entry(` class="g"`, `${times[0]} to ${times[times.length - 1]} min`));
+    return `<p class="tpr-leg" aria-hidden="true">${[...seen.values()].join("")}</p>`;
+  }
+
   // XIC of all the samples: colour = time, blank/dark grey dashed, t0 black, edges of the peak shaded, line at the apex
   const W = 340, H = 150, M = { l: 40, r: 8, t: 8, b: 22 };
   /** @param {HTMLElement} box @param {TpRiga} m */
@@ -141,9 +154,7 @@
     }
     if (fin(m.apexRt) && /** @type {number} */ (m.apexRt) >= x0 && /** @type {number} */ (m.apexRt) <= x1) s += `<line class="apex" x1="${X(/** @type {number} */ (m.apexRt)).toFixed(1)}" x2="${X(/** @type {number} */ (m.apexRt)).toFixed(1)}" y1="${M.t}" y2="${H - M.b}"/>`;
     s += `<text x="${M.l}" y="${H - 8}">${esc(x0.toFixed(2))}</text><text x="${W - M.r}" y="${H - 8}" text-anchor="end">${esc(x1.toFixed(2))} min</text><text x="${M.l - 3}" y="${M.t + 8}" text-anchor="end">${esc(sci(ym))}</text><text x="${M.l - 3}" y="${H - M.b}" text-anchor="end">0</text></svg>`;
-    // one legend entry per group (not per file)
-    const groups = /** @type {Map<string, TpXic>} */ (new Map()); for (const t of xs) { const g = t.group || "samples"; if (!groups.has(g)) groups.set(g, t); }
-    const leg = `<p class="tpr-leg" aria-hidden="true">${[...groups].map(([g, t]) => `<span style="color:${kind(t) === "time" ? colour(t) : "var(--muted)"}"><i${kind(t) === "blank" ? ` class="d"` : ""}${kind(t) === "t0" ? ` style="color:var(--ink)"` : ""}></i><span style="color:var(--ink)">${esc(g)}</span></span>`).join("")}</p>`;
+    const groups = new Set(xs.map(t => t.group || "samples")), leg = legend(xs, kind, colour);
     const stride = Math.max(1, Math.ceil(xs.reduce((a, t) => a + t.rt.length, 0) / 600)), rows = /** @type {string[][]} */ ([]);
     for (const t of xs) for (let i = 0; i < t.rt.length; i += stride) rows.push([t.file, t.group || "", fin(t.time) ? String(t.time) : "", t.rt[i].toFixed(3), String(Math.round(t.y[i] || 0))]);
     const apex = fin(m.apexRt) ? `, apex at ${/** @type {number} */ (m.apexRt).toFixed(2)} min` : "", edges = lo != null && hi != null && hi > lo ? `, peak edges ${lo.toFixed(2)} to ${hi.toFixed(2)} min (shaded)` : "";

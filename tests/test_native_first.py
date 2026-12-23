@@ -15,7 +15,7 @@ def test_native_first():
     build = source[start:source.index("\n}", start) + 2]
     script = """
 import assert from 'node:assert/strict';
-const reader = () => null, prints = () => null;
+const reader = () => null, prints = () => null, lostOf = () => {};
 const openSource = async () => ({close() {}});
 const W = {copy: .1, sha: .2, open: .1, scans: .5, chrom: .1};
 const PHASES = {1:'sha',4:'open',2:'scans',3:'chrom'}, SHOWN = {open:'open',scans:'scans',chrom:'chrom'};

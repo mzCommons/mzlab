@@ -9,6 +9,7 @@
 //! A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
 
 use super::blank_words::is_blank_name;
+use super::json::role_alias;
 use super::positions::{self, Proposal};
 use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{is_sep, time_of};
@@ -340,6 +341,32 @@ pub fn propose_with_words(
     (p.into_iter().map(|p| p.sample).collect(), uses)
 }
 
+/// Takes away what the name says against a role that comes from the user, not from a word of the name (the empty span of its `Hit`).
+fn settle(c: &mut Sample) {
+    let unit = c.time_unit.clone();
+    match c.kind.as_str() {
+        "t0" => c.set_time(Some(0.0), &unit),
+        "sample" if c.time_min == Some(0.0) => c.set_time(None, &unit),
+        "blank" if c.blank_kind.as_deref() == Some("wash") => c.blank_kind = None,
+        _ => {}
+    }
+}
+
+/// `propose_explained` with the role the user gave each file (`roles`, one per file; empty: the name decides). It wins over the name, and what the name says
+/// against it goes: a time zero is at 0 minutes, a sample is not, a blank is no wash.
+pub fn propose_with_roles(files: &[(String, String, String)], roles: &[&str]) -> Vec<Proposal> {
+    let given = |name: &str| {
+        let i = files.iter().position(|f| f.0 == name)?;
+        let role = role_alias(roles.get(i)?)?;
+        Some(Hit {
+            role,
+            start: 0,
+            end: 0,
+        })
+    };
+    explained(files, given).0
+}
+
 /// The one loop of the proposals; `word` is the role word of a name (none for the built-in rules alone, which then compile as before).
 fn explained<F: Fn(&str) -> Option<Hit>>(
     files: &[(String, String, String)],
@@ -383,6 +410,9 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         }
         if c.kind == "blank" {
             c.blank_kind = blank_kind(&low);
+        }
+        if hit.as_ref().is_some_and(|h| h.end == 0) {
+            settle(&mut c);
         }
         if let (Some((v, u)), "standard") = (guess_conc(&bare), guess) {
             c.conc = Some(v);

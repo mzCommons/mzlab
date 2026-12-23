@@ -16,7 +16,7 @@ EX = ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"
 r = Run(port=8967, wd="/tmp/wd_lazy_panels")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, qaqc=True)
+        pg = r.page(p)
         # the tags the loader put in the page: the service worker also fetches files, for its cache, and those are not a start-up cost
         tags = lambda n: pg.evaluate("n => [...document.scripts].filter(s => s.src.split('?')[0].endsWith('/static/' + n)).length", n)
         stage(pg, [EX]); open_first(pg); ready(pg)

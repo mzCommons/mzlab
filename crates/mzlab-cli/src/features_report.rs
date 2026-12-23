@@ -342,7 +342,7 @@ fn measured_levels(
     if let Some((mode, _)) = recipe.min_height_basis {
         let why = format!(
             "measured: {} times the mode of the noise lump ({mode:.0}), to two figures, never below {}; set min_height in --params to choose",
-            mzlab_feat::params_height::MIN_HEIGHT_FACTOR,
+            mzlab_feat::params_height::UNIT_HEIGHT_FACTOR,
             mzlab_feat::recipe_lr::LR_MIN_HEIGHT
         );
         choice(o, "min_height", &d.min_height.to_string(), &why);

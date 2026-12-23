@@ -4,6 +4,7 @@
 //! method gives no time, the ion quantum of the trace. It lives apart from `manint` so the cps table (the `rotte` module) never links it.
 
 use super::*;
+use crate::ionfill::Exposure;
 use crate::ionscale::{Facts, ScanKind, Source};
 use crate::ionstat::{measure, FloorAsk, FloorParams, OneIon};
 use crate::ionstat_ions::{measure_ions, IonsAsk};
@@ -28,8 +29,11 @@ struct SampleIons {
     from: String,
     facts: Facts,
     traces: Vec<Option<Given>>,
-    /// The scans behind the traces were filled for different times (`ionscale::VARIES`): no single factor counts their ions.
-    varies: bool,
+    /// The scans behind the traces were filled for different times: what each has of the factor, for the sample and for a trace with its own.
+    exposure: Option<Exposure>,
+    own: Vec<Option<Exposure>>,
+    /// No scan behind the traces can be counted (`ionscale::UNCOUNTED`).
+    uncounted: bool,
 }
 
 /// The ion-scale request of a table: one entry per sample, in the order of the files.
@@ -41,9 +45,20 @@ fn pos(v: &Value, k: &str) -> Option<f64> {
         .filter(|x| x.is_finite() && *x > 0.0)
 }
 
+/// `"exposure": {"rt": [min], "weight": [..]}` of a sample or of a trace.
+fn exposure(v: &Value) -> Option<Exposure> {
+    let e = v.get("exposure")?;
+    let list = |k: &str| e.get(k).map_or(&[][..], Value::arr).iter();
+    let (rt, weight) = list("rt")
+        .zip(list("weight"))
+        .filter_map(|(t, w)| t.f64().zip(w.f64()))
+        .unzip();
+    Some(Exposure { rt, weight })
+}
+
 impl Ions {
     /// `{"samples":[{"scan_type"?, "scan_from"?, "fill_ms"?, "dwell_ms"?, "scan_s"?, "step_da"?, "mass_lo"?, "mass_hi"?,
-    /// "traces"?: [{"ions_per_cps"} | {"dwell_ms"} | null, ...], "varies"?: true}]}`; an unknown scan type is an error, never ignored.
+    /// "traces"?: [{"ions_per_cps", "exposure"?} | {"dwell_ms"} | null, ...], "exposure"?: {"rt", "weight"}, "uncounted"?: true}]}`; an unknown scan type is an error, never ignored.
     pub(super) fn parse(text: &str) -> Result<Ions> {
         let doc = parse(text.as_bytes())?;
         let mut out = Vec::new();
@@ -55,9 +70,8 @@ impl Ions {
                         .ok_or_else(|| Error::new("err.manint.ions").with("scan_type", k))?,
                 ),
             };
-            let traces = s
-                .get("traces")
-                .map_or(&[][..], Value::arr)
+            let list = s.get("traces").map_or(&[][..], Value::arr);
+            let traces = list
                 .iter()
                 .map(|t| {
                     pos(t, "ions_per_cps")
@@ -81,7 +95,9 @@ impl Ions {
                     mass_hi: pos(s, "mass_hi"),
                 },
                 traces,
-                varies: matches!(s.get("varies"), Some(Value::Bool(true))),
+                exposure: exposure(s),
+                own: list.iter().map(exposure).collect(),
+                uncounted: matches!(s.get("uncounted"), Some(Value::Bool(true))),
             });
         }
         Ok(Ions(out))
@@ -91,6 +107,9 @@ impl Ions {
 /// The factor of one row's trace and the noise at it.
 struct At {
     kind: ScanKind,
+    /// The factor of the trace, of its peak and of the scan of the apex: one number unless the fill time changes from scan to scan.
+    factor: Option<f64>,
+    over: Option<f64>,
     seconds: Option<f64>,
     source: &'static str,
     noise_cps: Option<f64>,
@@ -101,6 +120,8 @@ impl Ions {
     fn at(&self, t: &Trace, r: &Row) -> At {
         let none = At {
             kind: ScanKind::Other,
+            factor: None,
+            over: None,
             seconds: None,
             source: "",
             noise_cps: None,
@@ -116,18 +137,24 @@ impl Ions {
         };
         let given = s.traces.get(r.tr).copied().flatten();
         let kind = s.kind.unwrap_or(ScanKind::Other);
-        if s.varies {
+        if s.uncounted {
             return At { kind, ..none };
         }
         if let Some(Given::Seconds(sec)) = given {
+            let own = s.own.get(r.tr).and_then(Option::as_ref);
+            let (over, apex) = own
+                .or(s.exposure.as_ref())
+                .map_or((1.0, 1.0), |e| e.of_peak(&t.t, &t.y, (r.a, r.b)));
             let p = FloorParams {
-                one_ion: OneIon::Cps(1.0 / sec),
+                one_ion: OneIon::Cps(1.0 / (sec * apex)),
                 ..FloorParams::default()
             };
             let m = measure(&t.t, &t.y, ask, p).ok();
             return At {
                 kind,
-                seconds: Some(sec),
+                factor: Some(sec),
+                over: Some(sec * over),
+                seconds: Some(sec * apex),
                 source: "trace",
                 noise_cps: m.as_ref().map(|m| m.floor.noise),
                 sn: m.and_then(|m| m.peak).and_then(|p| p.sn),
@@ -144,9 +171,12 @@ impl Ions {
         match measure_ions(&t.t, &t.y, ask, FloorParams::default(), Some(ask_ions)) {
             Ok((_, Some(o))) => {
                 let m = o.at_factor.as_ref();
+                let seconds = o.factor.as_ref().map(|f| f.seconds);
                 At {
                     kind,
-                    seconds: o.factor.as_ref().map(|f| f.seconds),
+                    factor: seconds,
+                    over: seconds,
+                    seconds,
                     source: match o.factor.as_ref().map(|f| f.source) {
                         Some(Source::Method) => "method",
                         Some(Source::Data) => "data",
@@ -168,18 +198,25 @@ impl csv::Extra for Ions {
     fn width(&self) -> usize {
         7
     }
-    /// Area and height in ions summed where every row has the same factor (and so the same scale); noise and S/N do not add and stay empty.
+    /// Area and height in ions summed where every row has the same factor (and so the same scale); noise and S/N do not add and stay empty, and so does
+    /// the factor when the apexes are in scans filled for different times.
     /// Rows with different or missing factors leave the cells empty except `ion_source` = `mixed` (the CLI logs it).
     fn sum_cells(&self, rows: &[(&Trace, &Row)]) -> String {
+        let mut height = 0.0;
+        let mut apex: Vec<f64> = Vec::new();
         let at: Vec<(Option<f64>, &str, &str, Option<f64>)> = rows
             .iter()
             .map(|(t, r)| {
                 let a = self.at(t, r);
                 let area = a
-                    .seconds
+                    .over
                     .zip(cycle_s(&t.t, r.a, r.b))
                     .map(|(s, dt)| r.area / dt * s);
-                (a.seconds, a.source, a.kind.name(), area)
+                if let Some(s) = a.seconds {
+                    height += r.height * s;
+                    apex.push(s);
+                }
+                (a.factor, a.source, a.kind.name(), area)
             })
             .collect();
         let same = at.first().and_then(|f| f.0).is_some_and(|s0| {
@@ -190,9 +227,9 @@ impl csv::Extra for Ions {
         if !same {
             return ",,,,,mixed,".to_string();
         }
-        let s = at[0].0.unwrap_or(0.0);
         let area: Option<f64> = at.iter().map(|x| x.3).sum();
-        let h: f64 = rows.iter().map(|(_, r)| r.height * s).sum();
+        let one =
+            (apex.first().copied()).filter(|s0| apex.iter().all(|s| (s - s0).abs() <= 1e-9 * s0));
         let cell = |v: Option<f64>| {
             v.filter(|x| x.is_finite())
                 .map_or(String::new(), |x| sci(x, 5))
@@ -200,8 +237,8 @@ impl csv::Extra for Ions {
         format!(
             ",{},{},,,{},{},{}",
             cell(area),
-            cell(Some(h)),
-            round(s, 9),
+            cell(Some(height)),
+            one.map_or(String::new(), |s| format!("{}", round(s, 9))),
             at[0].1,
             at[0].2
         )
@@ -214,7 +251,7 @@ impl csv::Extra for Ions {
         };
         let s = a.seconds;
         // ions in the peak = the sum of the points x the seconds each accumulates; the area is that sum x the cycle
-        let area = s
+        let area = (a.over)
             .zip(cycle_s(&t.t, r.a, r.b))
             .map(|(s, dt)| r.area / dt * s);
         format!(
@@ -279,8 +316,8 @@ pub fn choices_text(files: &str, ions: &str) -> Result<String> {
         });
         o.raw("},\"trace_factors\":").int(own as i64);
         o.raw(",\"needs\":").str(kind.needs());
-        if s.is_some_and(|s| s.varies) {
-            o.raw(",\"no_ions\":").str(crate::ionscale::VARIES);
+        if s.is_some_and(|s| s.uncounted) {
+            o.raw(",\"no_ions\":").str(crate::ionscale::UNCOUNTED);
         }
         o.raw("}");
     }

@@ -10,11 +10,11 @@ globalThis.FileReaderSync = class { readAsArrayBuffer(b) { fileReads++; return b
 const mkBlob = (u, name) => { const f = new File([u], name); f.__bytes = u; f.slice = (a, b) => { const x = new Blob([u.slice(a, b)]); x.__bytes = u.slice(a, b); return x; }; return f; };
 const filesDir = { getFileHandle: async n => { if (!bytes.has(n)) throw new Error("NotFound"); return { createSyncAccessHandle: async o => { handleOpens++; modes.push(o && o.mode); const u = bytes.get(n); let closed = false; return { getSize: () => u.length, read: (buf, { at }) => { if (closed) throw new Error("closed"); handleReads++; const k = Math.min(buf.length, u.length - at); buf.set(u.subarray(at, at + k)); return k; }, close: () => { closed = true; } }; } }; } };
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { storage: { getDirectory: async () => ({ getDirectoryHandle: async n => { if (n === "mzlab") return { getDirectoryHandle: async k => { if (k === "files") return filesDir; throw new Error("no " + k); } }; throw new Error("no " + n); } }) } } });
-// a .wiff sample is written by the `sciex-cold` readers module (carica-modulo.js): a stand-in module in wasm-lettori/ whose to_mzml_with is the fake engine below, served by a file fetch
+// a .wiff sample is written by the `sciex` readers module (carica-modulo.js): a stand-in module in wasm-lettori/ whose to_mzml_with is the fake engine below, served by a file fetch
 const { mkdirSync, writeFileSync, readFileSync } = await import("fs");
 const { fileURLToPath } = await import("url");
 const modWasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), man = {};
-for (const fam of ["sciex", "sciex-cold"]) {      // `sciex` reads the session (SRM), `sciex-cold` writes the mzML with the text of the method document
+for (const fam of ["sciex"]) {      // it reads the session (SRM) and writes the mzML
   const modDir = process.argv[2] + "/wasm-lettori/" + fam;
   mkdirSync(modDir, { recursive: true });
   writeFileSync(modDir + "/mzlab_lettori_wasm_bg.wasm", modWasm);

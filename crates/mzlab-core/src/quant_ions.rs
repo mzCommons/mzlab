@@ -4,6 +4,7 @@
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::ionfill::Exposure;
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::ionstat::{measure, FloorAsk, FloorParams, OneIon};
 use crate::json::round;
@@ -16,8 +17,8 @@ pub struct FileScale {
     pub factor: Option<ionscale::Factor>,
     pub kind: ScanKind,
     pub named: bool,
-    /// Trap scans filled for different times: one factor cannot count the ions, so there is none.
-    pub varies: bool,
+    /// Trap scans filled for different times: what each of them has of the factor.
+    pub exposure: Option<Exposure>,
 }
 
 impl FileScale {
@@ -35,11 +36,7 @@ impl FileScale {
             "the scans of the level"
         };
         let absent = "the ions columns are empty";
-        o += &if self.varies {
-            ionscale::varies_json(self.kind, from, absent)
-        } else {
-            ionscale::choice_json(self.factor.as_ref(), self.kind, from, absent)
-        };
+        o += &ionscale::choice_json(self.factor.as_ref(), self.kind, from, absent);
         o
     }
 }
@@ -57,12 +54,11 @@ impl<R: ReadAt> Routes<R> {
             .filter(|q| q.accepted)
             .map(|q| q.q);
         let (factor, kind, named) = self.ion_scale_of(ions, level, q)?;
-        let varies = factor.as_ref().is_some_and(|f| f.fill_ref_ms.is_some());
         Ok(FileScale {
-            factor: factor.filter(|_| !varies),
+            exposure: self.exposure(level, factor.as_ref())?,
+            factor,
             kind,
             named,
-            varies,
         })
     }
 }
@@ -93,14 +89,15 @@ pub struct PeakIons {
     pub sn: Option<f64>,
 }
 
-/// The peak of `rt` (min) and `y` (cps) between `a` and `b` (min), its area (counts x s) and height (cps) in ions at `seconds` per point.
+/// The peak of `rt` (min) and `y` (cps) between `a` and `b` (min), its area (counts x s) and height (cps) in ions: `seconds` a point accumulates ions,
+/// over the peak and in the scan of its apex (one number unless the fill time changes, `Exposure::of_peak`).
 pub fn peak_ions(
     rt: &[f64],
     y: &[f64],
     (a, b): (f64, f64),
     area: f64,
     height: f64,
-    seconds: f64,
+    (over, apex): (f64, f64),
 ) -> PeakIons {
     let ask = FloorAsk {
         from: None,
@@ -108,7 +105,7 @@ pub fn peak_ions(
         peak: Some((a, b)),
     };
     let p = FloorParams {
-        one_ion: OneIon::Cps(1.0 / seconds),
+        one_ion: OneIon::Cps(1.0 / apex),
         ..FloorParams::default()
     };
     let sn = measure(rt, y, ask, p)
@@ -117,8 +114,8 @@ pub fn peak_ions(
         .and_then(|p| p.sn)
         .filter(|v| v.is_finite());
     PeakIons {
-        area: cycle_s(rt, a, b).map(|dt| round(area / dt * seconds, 3)),
-        height: round(height * seconds, 3),
+        area: cycle_s(rt, a, b).map(|dt| round(area / dt * over, 3)),
+        height: round(height * apex, 3),
         sn: sn.map(|v| round(v, 2)),
     }
 }
