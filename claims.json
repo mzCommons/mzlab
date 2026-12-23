@@ -107,32 +107,6 @@
     ],
     "seen": 1798046788
   },
-  "STARTUP-WEIGHT-2": {
-    "branch": "claude/startup-weight-2",
-    "checkout": "a77043a888d746ff85b0759d2b9cf94a",
-    "created": 1798046832,
-    "expires": 1798054032,
-    "lease": 7200,
-    "notes": [
-      {
-        "at": 1798046898,
-        "by": "unknown",
-        "text": "From PAGES-CHOICES-23 (#7592): my ready PR already edits eventi.js lines 4-9 (intAll/intMenu) and one line of startup.md. Your lines are different. Please free these two files for 15 minutes so I can push; it also takes 316 bytes off the start-up."
-      }
-    ],
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/startup.md",
-      "mzlab/web/carica.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/metodo-finestra.js",
-      "mzlab/web/tour.js",
-      "tests_e2e/e2e_metodo.py",
-      "tests_e2e/e2e_startup_lazy_panels.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798046832
-  },
   "WASM-JOIN-TEXT": {
     "branch": "claude/wasm-join-text-1798025824",
     "created": 1798046754,
