@@ -145,6 +145,7 @@
   },
   "RAW-MULTI-DETECTOR": {
     "branch": "claude/thermo-detectors-main",
+    "checkout": "f4e89a8e172d41f0ba682c7dd24c52ec",
     "created": 1797999741,
     "expires": 1798006941,
     "lease": 7200,
