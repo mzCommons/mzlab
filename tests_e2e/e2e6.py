@@ -139,28 +139,46 @@ try:
         step("caption / adduct table / fragment-calculation boxes and cream option removed", no_boxes)
         def sel_smiles():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); lbl(["C8H9NO2", "nominal mass 151"])
-            # no selection: only the hint; the table appears once the molecule is selected
-            assert pg.is_visible("#prop-card") and "Select a molecule" in pg.inner_text("#prop-body") and pg.locator("#prop-body table").count() == 0
-            pg.evaluate(SELALL); wait_for_js(pg, "(c => !!c && !isNaN(parseFloat(c.textContent)))(document.querySelector('#prop-body tr:nth-child(2) td:nth-child(2)'))")
-            assert pg.is_visible("#prop-card"); t = pg.inner_text("#prop-body"); print("PROP:", t.replace("\n", " | ")[:200])
-            lp = float(pg.inner_text("#prop-body tr:nth-child(2) td:nth-child(2)")); assert 0.3 < lp < 1.8, lp
-            # select the 4-aminophenol part (N, ring, OH), acetyl C(=O)CH3 stays out: a PIECE, 1 cut bond
+            # one molecule: the Molecule tab has its properties at once, with or without a selection, and the table of the selected pieces stays away (#7100)
+            PANEL = "document.querySelector('#ds-properties').innerText"
+            LOGP = "(r => r ? parseFloat(r.querySelector('strong').textContent) : NaN)([...document.querySelectorAll('#ds-properties .ds-row')].find(r => r.querySelector('span').textContent === 'logP'))"
+            wait_for_js(pg, f"!isNaN({LOGP})"); assert pg.is_visible("#ds-properties") and pg.is_hidden("#prop-card")
+            t = pg.evaluate(PANEL); print("PROP:", t.replace("\n", " | ")[:200]); lp = pg.evaluate(LOGP); assert 0.3 < lp < 1.8, lp
+            assert all(x in t for x in ("DBE", "TPSA", "logS", "151.16")), t
+            # select the 4-aminophenol part (N, ring, OH), acetyl C(=O)CH3 stays out: a PIECE with 1 cut bond is no compound, the properties stay those of the whole molecule
             pg.evaluate("""(()=>{const k=%s,st=k.editor.struct(),acyl=new Set(),keep=[];
                st.bonds.forEach(b=>{const a=st.atoms.get(b.begin),c=st.atoms.get(b.end);if(b.type===2&&(a.label==='O'||c.label==='O')){acyl.add(b.begin);acyl.add(b.end)}});
                const co=[...acyl].find(i=>st.atoms.get(i).label==='C');st.bonds.forEach(b=>{if(b.begin===co&&st.atoms.get(b.end).label==='C')acyl.add(b.end);if(b.end===co&&st.atoms.get(b.begin).label==='C')acyl.add(b.begin)});
                st.atoms.forEach((a,i)=>{if(!acyl.has(i))keep.push(i)});k.editor.selection({atoms:keep})})()""" % KQ)
-            wait_for_js(pg, "document.querySelector('#prop-body').innerText.includes('Selection')")
-        step("properties table (logP...) of a selected piece; none without a selection", sel_smiles)
+            ready(pg, settle=1500); wait_for_js(pg, f"!isNaN({LOGP})"); assert pg.evaluate(LOGP) == lp and pg.is_hidden("#prop-card"), pg.evaluate(PANEL)
+            # two molecules and no selection: only the hint, no table
+            pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc(N)cc1')"); wait_for_js(pg, f"{LBL}.length === 4")
+            pg.wait_for_selector("#prop-card", state="visible"); wait_for_js(pg, "document.querySelector('#prop-body').textContent.includes('Select a molecule')")
+            assert pg.locator("#prop-body table").count() == 0 and pg.is_hidden("#ds-properties")
+        step("properties (logP...) of the molecule, the same for a selected part; two molecules without a selection show the hint", sel_smiles)
         def props_ion():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc([NH3+])cc1')"); wait_for_js(pg, f"{LBL}.length === 4"); pg.evaluate(SELALL); pg.wait_for_function("document.querySelectorAll('#prop-body tr').length===3", timeout=20000)
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS:", rows)
             # default: charge excluded -> the ion is computed on its neutral form (4-aminophenol, C6H7NO)
             assert len(rows) == 2 and rows[1][0] == "C6H7NO" and rows[1][1] != "\u2013" and rows[0][1] != "\u2013", rows
+            # the charged piece is shown on its neutral form: the same logP the panel gives for that form (#7260)
+            assert float(rows[1][1]) == 0.97, rows
             # untick "Exclude charge": the charged species has no logP
             pg.evaluate("(()=>{const c=document.querySelector('#prop-neut');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_function("(()=>{const r=document.querySelectorAll('#prop-body tr');return r.length===3&&r[2].cells[1].textContent==='\\u2013'})()", timeout=20000)
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS (charge kept):", rows)
             assert len(rows) == 2 and rows[1][1] == "\u2013" and rows[0][1] != "\u2013", rows
         step("properties: ions on the neutral form by default, no logP with the charge kept", props_ion)
+        def one_logp():
+            # #7260: the molecule panel (one structure) and the table of the selection must show the same logP, both from the engine
+            SIDE = "(()=>{const r=[...document.querySelectorAll('#ds-properties .ds-row')].find(r=>r.children[0].textContent==='logP');return r?r.children[1].textContent:null})()"
+            pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); wait_for_js(pg, f"{LBL}.length === 2")
+            wait_for_js(pg, f"{SIDE} !== null", timeout=20000)
+            side = float(pg.evaluate(SIDE).replace("\u2212", "-")); print("SIDE logP:", side)
+            pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc([NH3+])cc1')"); wait_for_js(pg, f"{LBL}.length === 4"); pg.evaluate(SELALL)
+            pg.wait_for_function("document.querySelectorAll('#prop-body tr').length===3", timeout=20000)
+            table = float(pg.inner_text("#prop-body tr:nth-child(2) td:nth-child(2)"))
+            assert table == side, (table, side)
+        step("the same logP in the molecule panel and in the table of the selection", one_logp)
         def hires():
             w = pg.evaluate("""async()=>{const b=await TPDraw.image('png');const i=await createImageBitmap(b);return [i.width,i.height]}"""); print("PNG px:", w)
             assert w[0] >= 3000, w

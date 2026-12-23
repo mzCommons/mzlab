@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "session.unmatchedRoles": "The saved role was not used for these names, because another file has the name now or two files share it: {list}.",
   "nav.data": "Data",
   "nav.draw": "Drawing",
   "nav.data.tip": "Inspect chromatograms and spectra",
