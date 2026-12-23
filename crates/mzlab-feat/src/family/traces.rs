@@ -109,7 +109,7 @@ pub fn gather<R: ReadAt>(
         start: vec![0],
         ..Default::default()
     };
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(t);
     };
     let nscan = index.arrays(si)?.rt.len();

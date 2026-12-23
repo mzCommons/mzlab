@@ -192,6 +192,11 @@ fn names_follow_the_folder_rule_and_clashes_are_refused() {
         "S1.d/AcqData/MSScan.bin"
     );
     assert_eq!(display_name("x.RAW/_FUNC001.DAT"), "x.RAW/_FUNC001.DAT");
+    // a Bruker flex sample: the spectra and their parameters, below the folder of the spots
+    let fid = "data/mix/0_B1/1/1SRef/fid";
+    assert_eq!(display_name(fid), "mix/0_B1/1/1SRef/fid");
+    assert!(known(fid) && known("mix/0_B1/1/650.5.LIFT/1SRef/acqus"));
+    assert!(!known("mix/0_B1/1/1SRef/pdata/1/procs") && !known("nmr/1/fid"));
     let (mut m, l) = open(zip(&[("a/run.mzML", 0, b"x"), ("b/RUN.mzml", 0, b"y")], 0));
     assert_eq!(
         plan(&list(&mut m, l).unwrap(), l, Limit::Usual(1 << 20))

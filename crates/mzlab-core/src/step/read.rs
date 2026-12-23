@@ -1,8 +1,9 @@
 //! Reads `step/1` descriptors back from their JSON (the registry the Flow page already holds), keeping what the plan check, the canonical parameters and the
-//! scheduler use: ports, parameters, algorithms, presets, where a step runs. Texts for people (titles, docs, references) are left empty, except a preset's evidence and a parameter's unit, which the plan compiler of `flow auto` writes into its decision log. Used by `flow::sched_route`.
+//! scheduler use: ports, parameters, algorithms, presets, where a step runs. Texts for people (titles, docs) are left empty, except a preset's evidence and a parameter's unit, which the plan compiler of `flow auto` writes into its decision log, and the citation keys of the references, which the record of a run names. Used by `flow::sched_route`.
 
 use super::{
-    Algorithm, DataType, Facets, Kind, Param, Port, Preset, RunsIn, Status, Step, WrittenIf,
+    Algorithm, DataType, Facets, Kind, Param, Port, Preset, Reference, RunsIn, Status, Step,
+    WrittenIf,
 };
 use crate::error::{Error, Result};
 use crate::json::Value;
@@ -131,13 +132,27 @@ fn params(v: Option<&Value>) -> Vec<Param> {
         .collect()
 }
 
+/// The references as the record of a run names them: their citation keys only.
+fn references(v: &Value) -> Vec<Reference> {
+    v.get("references")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .filter_map(|r| text(r, "citation_key"))
+        .map(|citation_key| Reference {
+            doi: "",
+            citation_key,
+            note: "",
+        })
+        .collect()
+}
+
 fn algorithm(a: &Value) -> Result<Algorithm> {
     Ok(Algorithm {
         id: text(a, "id").ok_or_else(bad)?,
         version: a.get("version").and_then(Value::f64).unwrap_or(1.0) as u32,
         title: "",
         doc: "",
-        references: Vec::new(),
+        references: references(a),
         applicability: Default::default(),
         params: params(a.get("params")),
         status: if a.get("status").and_then(Value::str) == Some("planned") {
@@ -178,6 +193,7 @@ fn step(s: &Value) -> Result<Step> {
             native: r.get("native").and_then(Value::bool) == Some(true),
         };
     }
+    out.references = references(s);
     out.algorithms = s
         .get("algorithms")
         .map(Value::arr)

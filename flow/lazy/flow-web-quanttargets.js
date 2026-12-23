@@ -55,10 +55,10 @@
     const j = J().job(spec), p = await kit().getPool(), files = rawFiles(x, inst), targets = portText(x, inst, "targets");
     if (!files.length || files.length !== x.items.length || targets === null) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // the job cache holds one {name, text} per key: the log is a second entry, `<key>-log`, and a hit needs both
-    const key = await J().sha(spec.key + "\n" + await J().sha(targets)), hit = await J().recall(p, key), hitLog = hit && await J().recall(p, key + "-log");
+    const key = await J().sha(spec.key + "\n" + await J().sha(targets)), hit = await J().recall(p, key, inst.id), hitLog = hit && await J().recall(p, key + "-log", inst.id + ".log");
     const keepBoth = async (/** @type {any} */ r) => {
       await F.webMsn.keep(r.name, r.text); await F.webMsn.keep(r.logName, r.log);
-      x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text }); x.files.set(inst.id + ".log", { id: inst.id, name: r.logName, text: r.log });
+      x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text, warnings: r.warnings }); x.files.set(inst.id + ".log", { id: inst.id, name: r.logName, text: r.log });
     };
     if (hit && hitLog) { await keepBoth({ ...hit, logName: hitLog.name, log: hitLog.text }); note(x, inst, hit.warnings, hit.hints, hitLog.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
@@ -70,7 +70,7 @@
       try {
         out = await p.ident(mod, "flow_quant_targets", { which: mod, paths: files.map((/** @type {any} */ f) => f.src.path), names: JSON.stringify(files.map((/** @type {any} */ f) => f.name)), targets: enc(targets), params }, true);
       } catch (e) { throw asError(e); }
-      const warnings = out.warnings || [], hints = out.hints || [], r = { name: inst.id + ".csv", text: out.text, logName: inst.id + ".log.json", log: out.log };
+      const warnings = out.warnings || [], hints = out.hints || [], r = { name: inst.id + ".csv", text: out.text, logName: inst.id + ".log.json", log: out.log, warnings };
       await keepBoth(r);
       await J().remember(p, key, { name: r.name, text: r.text, warnings, hints }); await J().remember(p, key + "-log", { name: r.logName, text: r.log });
       note(x, inst, warnings, hints, r.log);

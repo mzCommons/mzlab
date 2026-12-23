@@ -26,6 +26,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [MRM transitions](data/mrm.md)
 - [Peak integration](data/integration.md)
 - [RT-m/z map](data/map.md)
+- [UV detector (DAD)](data/uv.md)
 - [Method and file details](data/method.md)
 
 ## High resolution
@@ -44,7 +45,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Draw molecules](tools/draw.md)
 - [Drawing check and stereodescriptors](tools/draw-check.md)
 - [Substructure search and evidence colors](tools/draw-search.md)
-- [Bond cuts, mechanism and formula analysis](tools/draw-pieces.md)
+- [Bond cuts and mechanism](tools/draw-pieces.md)
 - [Reactivity (Fukui indices)](tools/draw-reactivity.md)
 
 ## Files

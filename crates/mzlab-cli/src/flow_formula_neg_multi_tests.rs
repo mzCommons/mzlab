@@ -11,8 +11,8 @@ use crate::flow_match_web_tests::resolved;
 /// m/z of the ion C16H26O12 with charge 2-: the atoms plus two electrons, per charge.
 const MZ: f64 = 205.071_76;
 
-/// A negative mzML with one doubly charged ion: [M]2- at `MZ`, its 13C peaks half a mass unit apart, a Gaussian peak at 3.0 min and a flat noise floor.
-fn mzml() -> Vec<u8> {
+/// An mzML of polarity `pol` with one ion of charge `z` at `mz` and its 13C peaks, a Gaussian peak at 3.0 min and a flat noise floor.
+fn mzml(mz: f64, z: f64, pol: i8) -> Vec<u8> {
     use mzlab_core::mzml::Spectrum;
     use mzlab_core::mzmlwrite::{Header, MzmlWriter};
     let mut w = MzmlWriter::new(
@@ -29,9 +29,9 @@ fn mzml() -> Vec<u8> {
         let rt = 0.5 + 0.05 * i as f64;
         let a = 3.0e6 * (-0.5 * ((rt - 3.0) / 0.07f64).powi(2)).exp();
         let mut peaks = vec![
-            (MZ, a as f32),
-            (MZ + 0.501_67, (a * 0.178) as f32),
-            (MZ + 1.003_35, (a * 0.034) as f32),
+            (mz, a as f32),
+            (mz + 1.003_35 / z, (a * 0.178) as f32),
+            (mz + 2.006_7 / z, (a * 0.034) as f32),
             (150.0 + (i % 7) as f64, 2e3),
         ];
         peaks.retain(|p| p.1 > 100.0);
@@ -41,9 +41,12 @@ fn mzml() -> Vec<u8> {
             id: format!("scan={}", i + 1),
             level: 1,
             rt,
-            polarity: -1,
+            polarity: pol,
             profile: false,
-            filter: "- c ESI Full ms [100.000-400.000]".into(),
+            filter: format!(
+                "{} c ESI Full ms [100.000-400.000]",
+                if pol < 0 { "-" } else { "+" }
+            ),
             precursor: None,
             mz: peaks.iter().map(|p| p.0).collect(),
             intensity: peaks.iter().map(|p| p.1).collect(),
@@ -62,7 +65,7 @@ const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"an.mzML","type":"m
 #[test]
 fn a_doubly_charged_anion_is_found_at_its_true_error_and_the_browser_agrees() {
     let dir = fixture("neg_multi");
-    let bytes = mzml();
+    let bytes = mzml(MZ, 2.0, -1);
     std::fs::write(dir.join("an.mzML"), &bytes).unwrap();
     let (run, prov) =
         crate::flow::run_plan(PLAN.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
@@ -106,4 +109,56 @@ fn a_doubly_charged_anion_is_found_at_its_true_error_and_the_browser_agrees() {
     let joined: Vec<String> = rows.into_iter().map(|r| r.1).collect();
     assert_eq!(ms1_join(&joined), text);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Glucose as its acetate anion and as the cation that lost water: `formula.ms1` gives M itself among its candidates, `formula.ms2` names the ion and explains
+/// its fragments, and the browser's function gives the bytes of `flow run`.
+#[test]
+fn acetate_and_water_loss_are_searched_and_the_browser_agrees() {
+    for (name, ion, ms2_name, mz, pol, peaks) in [
+        (
+            "acetate",
+            "[M+CH3COO]-",
+            "[M+CH3COO]-",
+            239.077_241,
+            -1,
+            "59.01385 1000\n179.05611 600\n",
+        ),
+        (
+            "water",
+            "[M+H-H2O]+",
+            "[M-H2O+H]+",
+            163.060_1,
+            1,
+            "145.04954 1000\n85.02841 600\n",
+        ),
+    ] {
+        let dir = fixture(&format!("ion_{name}"));
+        let bytes = mzml(mz, 1.0, pol);
+        std::fs::write(dir.join("an.mzML"), &bytes).unwrap();
+        let plan = PLAN
+            .replace("\"polarity\":-1", &format!("\"polarity\":{pol}"))
+            .replace(
+                "\"ion\":\"[M-H]-\",\"z\":2",
+                &format!("\"ion\":\"{ion}\",\"z\":1"),
+            );
+        crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
+        let text = std::fs::read_to_string(dir.join("work/f1.json")).unwrap();
+        assert!(text.contains("\"neutral\":\"C6H12O6\""), "{ion}: {text}");
+        let table = std::fs::read(dir.join("work/t.csv")).unwrap();
+        let p = json_params(&resolved(&plan, "f1")).unwrap();
+        let web = ms1_text(&p, &table, &[("an.mzML", &bytes)], usize::MAX).unwrap();
+        assert_eq!(web, text, "{ion}");
+
+        let mode = if pol < 0 { "Negative" } else { "Positive" };
+        let mgf = format!("BEGIN IONS\nTITLE=q\nPEPMASS={mz}\nIONMODE={mode}\n{peaks}END IONS\n");
+        let of = r#"{"features":[{"id":"F1","result":{"candidates":[{"neutral":"C6H12O6"}]}}]}"#;
+        let ms2 = super::run_with("subformula", 1e6, &mgf, of);
+        assert!(
+            ms2.contains(&format!("\"adduct\":\"{ms2_name}\""))
+                && ms2.contains("\"n_explained\":2"),
+            "{ion}: {ms2}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

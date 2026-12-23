@@ -10,9 +10,21 @@ from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
 Data checkboxes select open files. Trace visibility is the fallback for files without a Data checkbox. The page follows them until Start;
-after that the run and the results stay, also when the user goes to Data and back. The page loads the three flow-button scripts on demand.
+after that the run and the results stay, also when the user goes to Data and back. The page loads the five flow-button scripts on demand.
 `#flow-review` is a `<dialog>` that is never modal: it is part of the page, and the settings and the results read its `open`, `close()` and `close` event.
 `close()` ends the visit: after a run it drops the results. To leave the page use `setView`, not `close()`.
+The settings and the results share one row of five steps (`flow-button-steps.js`, `#flow-step-files|find|align|identify|export`): a tab list with one
+panel below. A card says what its step will do and, after the run, what it found. During the run the same cards are a list that follows the step events of the batch (`U.steps.progress`). The panels hold the forms of the canvas (`F.form`) on the plan the engine made.
+An edit becomes a `--set` line (`INSTANCE.NAME=VALUE`), so the engine makes and checks the plan again; a value that a line cannot hold needs the canvas.
+Before the run the plan has only automatic values and these lines: Reset drops the lines.
+Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
+
+The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
+`flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
+After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
+
+A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
+
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
 
 The engine supplies file facts, roles, exclusions, steps, values and keys.

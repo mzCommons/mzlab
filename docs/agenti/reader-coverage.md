@@ -15,6 +15,7 @@
 ## Outcomes and proofs
 - Outcome: `reads`, `partial` (loss stated, exit 3), `refused` (keys of `UNSUPPORTED`: a format or instrument the program says it does not read), `input not whole` (keys of `NOT_WHOLE`: the deposit is cut, unfinished or lacks its data), `fails` (any other error), `crash` (panic or timeout: never seen).
 - Proof, strongest first: `reference (msconvert), N samples: equal | data equal, headers differ in <checks> | K differ in <checks>` (data = count, level, time, points, m/z, intensity, traces; headers = what a spectrum or trace says about itself), `reference: equal | differs in <checks>`, `second reader agrees | differs: <first difference>`, `none`. A run of chromatograms only (MRM) cannot be compared with the second reader, which writes spectra: its proof is `none` unless a reference exists.
+- The table is older than three readers: Bruker `analysis.baf` (`bruker-baf.md`), Shimadzu Q-TOF (`shimadzu-qtof.md`) and Bruker flex (`bruker-flex.md`). Their checks against references are in those guides; the next sweep adds their rows.
 - «second reader differs» is a question, not a verdict. Triage of 2026-12-07: Shimadzu `.qgd`/`.lcd`, its m/z are twice ours and ours match the method range and the alkane fragments (its defect); Agilent Q-TOF, it writes the scans with no peaks and we omit them without a count (ours, open); Thermo FT, it writes the profile where we write the vendor centroids (a stated choice, RE-4); Bruker TDF, same summed intensities, points merged differently, m/z within a few ppm (its fallback calibration); SCIEX, it declares its own m/z unreliable.
 
 ## State on 2026-12-22 (225 public inputs, whole sweep on `main` after 1.2.0)
@@ -49,6 +50,14 @@
 - SCIEX rows regenerated 21 Dec 2026 (`sweep` and `references` with `--only wiff`, other formats unchanged): the TripleTOF and ZenoTOF `.wiff` that have a `.wiff.scan` are read now (rows and header checks that differ: `wiff-tof-check.md`); the lone SCIEX OS `.wiff` of ZenoTOF and X500 deposits are refused with `needs .wiff2`. `chrom_time` on MRM rows is the scheduled-MRM choice (`wiff-variants.md`, we keep the zeros outside the window); the check exists since #6060.
 - Missing from the corpus: SCIEX 3200 QTRAP (public), enhanced resolution, MS3, multiple periods; Waters small DDA; Shimadzu with a reference mzML. The owner's own 3200 QTRAP files (Q1 scan, MRM, product ion, EMS, EPI) are converted and compared with msconvert privately, never in the table: same spectra, times, intensities and precursors, with findings 1 and 2 above.
 
+## Agilent scan description against msconvert (2026-12-22, #6706, #6745)
+- Equal now on every public pair: charge, parent scan, beam-type CID and collision energy of the MS2; collision energy of every MRM transition; scan window of the QqQ scans.
+- Stated choices:
+  - Precursor intensity (`MS:1000042`): not written. msconvert puts the total ion current of the MS2 itself there, which is not the intensity of the precursor, and the record has no such value.
+  - Isolation target and selected ion of a Q-TOF: the `MzOfInterest` of the record. In part of the MS2 msconvert writes a value a few mDa away that is in no file of the run and on no peak of the parent scan.
+  - Scan window of a Q-TOF: the range of the method. msconvert writes the first and last centroid (and says so in a `userParam`); mzLab has those as lowest and highest observed m/z. No window when the folder has no readable method or the method has more than one range.
+  - The neutral-loss scan has a selected ion (the loss) and no isolation window. Not tried: a precursor ion scan (no public Agilent file has one).
+
 ## New msconvert references (2026-12-21)
 - msconvert ran on the owner's computer on the public inputs of `dati/formati` that had no reference (Agilent, Bruker, Waters, Shimadzu and a few others): 121 converted, 23 refused by msconvert (mostly deposits that are not whole, Shimadzu `.qgd`), 2 too slow (large timsTOF).
 - The references are not in the data repository yet, so the table does not show them; `reference_tree.py` also compares only `.wiff` and Thermo `.raw`.
@@ -65,13 +74,13 @@
 Every Thermo and SCIEX run of the reference library and of `dati/formati` that has an msconvert mzML, all cvParams, userParams and arrays of each spectrum and trace. Count, level, polarity, time, m/z and intensity are equal once these are fixed:
 - An ISQ (GC-MS single quadrupole, flat scans, no scan events) was read as SRM, level 2. A single quadrupole, a run whose method names one full scan, and a scan whose event says full, zoom or SIM are never SRM (`opentfraw` `RawFileReader::srm_run`, `scan_level`). The ISQ filter has segment and event first and two decimals, as msconvert shows it.
 - An ISQ scan with two neighbours in falling m/z order was lost as damaged: `read_scan_footer_v66` puts the peaks in ascending order.
-- The model comes from the InstID strings (the instrument's own name) before the words of the file head (`DeviceFamily::choose`): an LTQ FT was "LTQ". Added: Orbitrap IQ-X and ID-X, Astral Zoom, ISQ, ISQ LT, ISQ 7000, TSQ Quantis, TSQ 8000, TSQ Quantum Access MAX.
+- The model comes from the InstID strings (the instrument's own name) before the words of the file head (`DeviceFamily::choose`): an LTQ FT was "LTQ". Added: Orbitrap IQ-X and ID-X, Astral Zoom, ISQ, ISQ LT, ISQ 7000, TSQ Quantis, TSQ 8000, TSQ Quantum Access MAX. A model with no PSI-MS term (LCQ Deca XP, LCQ DUO, Stellar) is written as the generic Thermo term with its name in the `userParam` `instrument model`.
 - `peak intensity` (MS:1000042) of a precursor with no signal in its parent scan was "-0": now left out. The source fragmentation voltage (`sid=`) is written as MS:1001879.
-- SCIEX: the scan window (MS:1000501 and MS:1000500) of every scan experiment comes from the method.
+- SCIEX: the scan window (MS:1000501 and MS:1000500) of every scan experiment comes from the method, precursor ion and neutral loss scans included (three public runs).
 - An LCQ Deca XP (Thermo version 63) opened with no spectra: its scan index says packet type 15, the fixed-point peak list of the version 50 LCQ. The packet type and the bytes per peak decide now, not the version (`opentfraw` `scan_legacy::is_peak_list`).
 - A `.wiff` stores a method again when it is edited and saved under the same name. A sample without a method of its own number takes the nearest one of its name stored before it (`wiff/method_name.rs` `by_name`), as msconvert does. Before, it took the first, so the collision energy could be that of an older revision.
 
-Differences that stay: of equal base peaks mzLab names the last, msconvert the first; an ISQ keeps the last stored point when it lies above the scan range, msconvert drops it; msconvert's `ms level` array in the TIC and its trailer userParams are its own.
+Differences that stay: the SRM traces of a TSQ carry no isolation offsets: msconvert writes half the stored product range (about 0.001), which is not the width of the quadrupole, and the real Q1 and Q3 resolution is in the method (`not_carried` of `conversion/1` says so); of equal base peaks mzLab names the last, msconvert the first; an ISQ keeps the last stored point when it lies above the scan range, msconvert drops it; msconvert's `ms level` array in the TIC and its trailer userParams are its own.
 
 MSn chains of version 66 or later: each step has the width of its own reaction record. It is equal to the instrument method, and to msconvert's where it writes one (on some runs it leaves out the last step's).
 The trailer's `MS2 Isolation Width` is the first step's. Its charge is the final step's: it differs from the charge of the parent MS2. msconvert writes no charge, or the same one on every step. SPS notches have no width (the record says -1).

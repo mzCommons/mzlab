@@ -17,7 +17,7 @@
   const run = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), tab = await J().tableOf(x, p, inst, "table");
     if (!tab) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + tab.key), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + tab.key), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });

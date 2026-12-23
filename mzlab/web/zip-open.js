@@ -63,7 +63,7 @@ async function expand(files, rep) {
       }
     } catch (e) { fail(f, e); }
   }
-  // a .D or Waters .raw folder of the archive is one sample, as when the folder itself is dropped
+  // a .D or Waters .raw folder of the archive, or a Bruker flex sample, is one sample, as when the folder itself is dropped
   const wr = WatersRaw.group(out), ag = AgilentD.group(wr.rest);
   return [...ag.rest, ...[...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)].filter(f => !told(f))];
 }

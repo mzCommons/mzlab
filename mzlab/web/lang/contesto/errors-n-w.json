@@ -44,6 +44,7 @@
   "err.trend.points": "Engine error message of the trend and priority step (browser and terminal); {detail} = what to give: a samples file with times, or file names that carry a time.",
   "err.tree.formula": "{formula} = text typed by the user.",
   "err.tree.tooMany": "{n} = number of paths.",
+  "err.mobility.none": "Ion mobility map error (panel and trace mobility): no scan of the time window and MS level has a mobility; no placeholders.",
   "err.pda.scale": "DAD subtraction error; {scale} = the scale text given (none, max, tic, fit or a number).",
   "err.dad.msNoLevel": "DAD ms-at error; {level} = the MS level asked for (--level).",
   "err.dad.msRange": "DAD ms-at error; {level} = MS level, {rt} = the MS time asked (UV time plus offset, minutes), {start} and {end} = first and last scan time of that level (minutes).",

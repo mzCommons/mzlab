@@ -109,6 +109,7 @@ I18N.add("en", {
   "canali.manint.xlsx.traces": "Traces",
   "canali.manint.opt": "Optional columns",
   "canali.manint.au": "Auto",
+  "canali.manint.ir.notSaved": "This session did not save the ion ratio setting. Turn on Ion ratio in Manual integrations to check the results.",
   "canali.manint.ir": "Ion ratio",
   "canali.manint.ir.title": "Qualifier over quantifier area, against the standards (historic 2002/657 band)",
   "canali.manint.ir.pass": "Pass",

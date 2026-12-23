@@ -95,6 +95,68 @@ fn compare_folder(folder: &str, reference_mzml: &str) {
     }
 }
 
+/// The points of every spectrum with their mobility, as (m/z, intensity, 1/K0); the scan's own mobility beside them.
+type WithMobility = (Vec<(f64, f64, f32)>, Option<f64>);
+
+fn points_with_mobility(mzml: impl std::io::BufRead) -> Vec<WithMobility> {
+    let (mut out, mut mob) = (Vec::new(), None);
+    mzml::parse(mzml, |it| match it {
+        Item::Mobility(m) => mob = Some(m),
+        Item::Spectrum(s) => {
+            let m = mob.take();
+            let values = m.as_ref().and_then(|m| m.values.clone());
+            let v = values.unwrap_or_default();
+            let own = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
+            let apart = m.as_ref().and_then(|m| m.apart.clone());
+            let (mz, y) = apart.unwrap_or((s.mz.clone(), own));
+            assert_eq!(v.len(), mz.len(), "{}: one mobility per point", s.id);
+            let points = (0..v.len()).map(|i| (mz[i], y[i], v[i] as f32));
+            out.push((points.collect(), m.and_then(|m| m.scan).map(|x| x.0)));
+        }
+        _ => {}
+    })
+    .unwrap();
+    out
+}
+
+/// The mzML we write holds the points of the reference one by one: m/z within 5 ppm, the same intensity, the same 1/K0.
+#[test]
+fn every_point_has_the_mobility_of_the_reference() {
+    let Some(base) = dati_percorsi::path("dati/formati/aperti/lettori_open_test/pwiz/Bruker")
+    else {
+        eprintln!("SKIP bruker mobility: no data repository (MZLAB_DATI)");
+        return;
+    };
+    for run in ["Hela_QC_PASEF_Slot1-first-6-frames", "ThyroglobMRM000003"] {
+        let folder = set_of(&base.join(format!("{run}.d")));
+        let mut l = mzlab_lettori::open_bare(folder, &Limits::desktop()).unwrap();
+        let mut ours = Vec::new();
+        mzlab_core::readers_mzml::write(&mut *l, 0, &mut ours, &mut |_, _| {}).unwrap();
+        let ours = points_with_mobility(&ours[..]);
+        let file = std::fs::File::open(base.join(format!("{run}-combineIMS.mzML"))).unwrap();
+        let reference = points_with_mobility(std::io::BufReader::new(file));
+        assert_eq!(ours.len() + l.missing(0), reference.len(), "{run}");
+        for (k, ((mut a, mid), (mut b, mid_reference))) in
+            ours.into_iter().zip(reference).enumerate()
+        {
+            assert_eq!(a.len(), b.len(), "{run} #{k}: points");
+            // equal m/z may be in any order there
+            let order = |x: &(f64, f64, f32), y: &(f64, f64, f32)| {
+                x.2.total_cmp(&y.2).then(x.0.total_cmp(&y.0))
+            };
+            mzlab_core::sortc::slice_by(&mut a, order);
+            mzlab_core::sortc::slice_by(&mut b, order);
+            for (x, y) in a.iter().zip(&b) {
+                assert!((x.0 - y.0).abs() <= y.0 * 5e-6, "{run} #{k}: {x:?} {y:?}");
+                assert_eq!((x.1, x.2), (y.1, y.2), "{run} #{k}");
+            }
+            if let (Some(m), Some(r)) = (mid, mid_reference) {
+                assert!((m - r).abs() < 1e-9, "{run} #{k}: {m} {r}");
+            }
+        }
+    }
+}
+
 #[test]
 fn dda_pasef_come_msconvert() {
     compare_folder(

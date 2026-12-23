@@ -1,6 +1,6 @@
 """Flow «This browser» centroids low-resolution profile mzML itself (spectra.centroid -> rb.flowCentroid, the engine call of Settings; flow/lazy/flow-live-jobs.js): the «Feature table» plan on two profile P_FullMass files runs to the end,
-no job is blocked by platform.computer, MZLAB_LR_MISS stays empty and series.mzfeat is the file of `mzlab-cli flow run`, byte for byte; a second run reuses the copy; the «Feature table» of the map does it at its first run too. Decoys: a high-resolution profile file still needs the desktop
-app, a file of centroids is «already centroided» and makes no copy. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_centroid_web.py"""
+no job is blocked by platform.computer, MZLAB_LR_MISS stays empty and series.mzfeat is the file of `mzlab-cli flow run`, byte for byte; a second run reuses the copy; the «Feature table» of the map does it at its first run too. A
+high-resolution profile file gives the MS2 spectra of `flow run` (centroid, then spectra.ms2). Decoy: a file of centroids is «already centroided» and makes no copy. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_centroid_web.py"""
 # covers: flow/lazy/flow-live
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -48,7 +48,7 @@ RUN = """async (plan) => {
   finally { document.removeEventListener('flow:web-step', on); }
 }"""
 READ = """async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow'); return Array.from(new Uint8Array(await (await (await d.getFileHandle('series.mzfeat')).getFile()).arrayBuffer())); }"""
-CENS = """async () => { let d = await navigator.storage.getDirectory(); d = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); const out = []; for await (const [n] of d.entries()) if (/\\.cen\\.(mzidx|key)$/.test(n)) out.push(n); return out.sort(); }"""
+CENS = """async () => { let d = await navigator.storage.getDirectory(); d = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); const out = []; for await (const [n, h] of d.entries()) if (/\\.cen\\.(mzidx|key)$/.test(n)) { const f = await h.getFile(); out.push([n, f.size, f.lastModified]); } return out.sort(); }"""
 # the jobs route gives the state only: the reason a job is blocked is in its last event
 JOBS = """async () => { const S = document.querySelector('.flx-list').__flow, c = S.plan.steps.find(s => String(s.step).split('@')[0] === 'spectra.centroid');
   if (!c) return null;
@@ -93,8 +93,9 @@ try:
         step("two low-resolution profile files: the browser centroids them, no job waits for the desktop app, series.mzfeat is the file of flow run", first)
 
         def again():
+            made = pg.evaluate(CENS); assert len(made) == 4 and all(size for _, size, _ in made), ("a copy without its key is made again at every run", made)
             r = pg.evaluate(RUN, plan); assert not r.get("err"), r.get("err")
-            assert len(pg.evaluate(CENS)) == 4, pg.evaluate(CENS)
+            assert pg.evaluate(CENS) == made, ("the copies were made again", made, pg.evaluate(CENS))
         step("a second run takes the copies it made", again)
         step("no request was left unserved by the engine", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
         pg.context.close()
@@ -113,12 +114,17 @@ try:
             q.context.close()
         step("the first run of the map's Feature table centroids the files and reaches the table, the Flow view never opened", map_panel)
 
-        def decoy_hr():
-            q = fresh(b, [hr / "HR_profile.mzML"]); pl = q.evaluate(BUILD, ["HR_profile.mzML"]); q.evaluate(RUN, pl)
-            jobs = q.evaluate(JOBS); assert jobs and jobs[0][2] == "platform.computer", jobs
-            assert q.evaluate(CENS) == [], q.evaluate(CENS)
+        def hr_ms2():
+            pl = {"format": "mzflow/2", "inputs": [{"name": "HR_profile.mzML", "type": "mzml", "sha256": ""}], "steps": [{"id": "cen", "step": "spectra.centroid@1", "in": {"source": ["file:HR_profile.mzML"]}, "params": {}},
+                {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": ["cen.mzml"]}, "params": {}}]}
+            (hr / "plan.json").write_text(json.dumps(pl))
+            r = subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(hr / "plan.json"), "--in", str(hr), "--out", str(hr / "out")], cwd=ROOT, capture_output=True, text=True)
+            assert r.returncode == 0, r.stderr[-1500:]
+            q = fresh(b, [hr / "HR_profile.mzML"]); got = q.evaluate(RUN, pl); assert not got.get("err"), got
+            jobs = q.evaluate(JOBS); assert jobs and jobs[0][1] == "done" and not jobs[0][2], jobs
+            text = q.evaluate("FLOW.live.state().files.get('ms2').text"); assert "BEGIN IONS" in text and text == (hr / "out" / "ms2.mgf").read_text(), text[:300]
             q.context.close()
-        step("decoy: a high-resolution profile file still needs the desktop app and makes no copy", decoy_hr)
+        step("a high-resolution profile file: centroid and spectra.ms2 run in the browser, the MGF is the file of flow run", hr_ms2)
 
         def decoy_centroid():
             q = fresh(b, [cen / "C_FullMass-t0.mzML"]); pl = q.evaluate(BUILD, ["C_FullMass-t0.mzML"]); q.evaluate(RUN, pl)

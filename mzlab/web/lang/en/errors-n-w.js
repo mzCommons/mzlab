@@ -115,6 +115,7 @@ I18N.add("en", {
   "err.dad.purityRows": "The peak holds {n} DAD spectra: purity needs at least 3 (widen --rt).",
   "err.dad.purityNm": "The wavelength range holds {n} wavelengths: purity needs at least 3 (widen --nm).",
   "err.dad.purityFlat": "The peak has no absorbance over the baseline, so its spectra cannot be compared.",
+  "err.mobility.none": "This file has no ion mobility in the chosen scans.",
   "err.pda.none": "This file has no DAD matrix.",
   "err.pda.nooverlap": "The two DAD matrices share no retention time and wavelength range, so there is nothing to subtract (check the shift).",
   "err.pda.scale": "Unknown scale {scale}: use none, max, tic, fit or a number.",

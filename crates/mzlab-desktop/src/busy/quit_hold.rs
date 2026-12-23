@@ -29,6 +29,12 @@ pub fn must_hold(
     }
 }
 
+/// The close button of the last window with jobs running: asked while the window is still there. The exit that follows a closed window finds none left
+/// to ask in (`must_hold`), so without this the jobs would be lost unasked.
+pub fn close_asks(confirmed: bool, windows: usize, jobs: usize, jobs_ok: bool) -> bool {
+    windows == 1 && must_hold(false, confirmed, true, windows, jobs, jobs_ok) == Hold::Jobs
+}
+
 #[cfg(test)]
 #[path = "quit_hold_tests.rs"]
 mod tests;
