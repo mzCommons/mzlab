@@ -76,6 +76,32 @@
     ],
     "seen": 1798039663
   },
+  "FLOW-PAGE-POLISH": {
+    "branch": "claude/flow-page-polish",
+    "created": 1798042997,
+    "expires": 1798064597,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-programs.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button-tp.js",
+      "flow/lazy/flow-button.js",
+      "flow/lazy/flow-chain.js",
+      "flow/lazy/flow-form.js",
+      "flow/lazy/flow-inspect.js",
+      "mzlab/web/lang/contesto/flow-button.json",
+      "mzlab/web/lang/en/flow-button.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/e2e_flow_button_reports.py",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_save_open.py"
+    ],
+    "seen": 1798042997
+  },
   "SPEC-BG-LOST-IONS": {
     "branch": "claude/spec-bg-lost-ions",
     "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
