@@ -24,6 +24,8 @@ pub struct Facts {
     pub header_polarity: String,
     /// (min, max) retention time over the SRM chromatograms.
     pub srm_rt: Option<(f64, f64)>,
+    /// The same of each SRM chromatogram, in the order of the file (a scheduled transition covers only its window); `None` for an empty one.
+    pub srm_windows: Vec<Option<(f64, f64)>>,
     /// The non-MS traces that are not the PDA (pressure, flow...): chromatogram index, kind, id, unit, first and last time, points.
     pub analog: Vec<Analog>,
     /// Number of non-MS / additional PDA channels dropped because decoding failed.
@@ -673,7 +675,9 @@ pub(crate) fn add_mrm<M: ReadAt>(
         let (mut lo, mut hi): (Option<f64>, Option<f64>) = (None, None);
         let srm: Vec<_> = chroms.iter().filter(|c| c.kind == "srm").collect();
         m.chromatograms_times(&srm, |t| {
-            if !t.is_empty() {
+            if t.is_empty() {
+                f.srm_windows.push(None);
+            } else {
                 // Ascending times (the norm) make the ends the extremes; anything else (descending, NaN) keeps the fold.
                 let (a, b) = if t.windows(2).all(|w| w[0] <= w[1]) {
                     (t[0], t[t.len() - 1])
@@ -683,6 +687,7 @@ pub(crate) fn add_mrm<M: ReadAt>(
                         t.iter().copied().fold(f64::NEG_INFINITY, f64::max),
                     )
                 };
+                f.srm_windows.push(Some((a, b)));
                 lo = Some(lo.map_or(a, |x| x.min(a)));
                 hi = Some(hi.map_or(b, |x| x.max(b)));
             }

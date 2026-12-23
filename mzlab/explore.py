@@ -442,7 +442,7 @@ class Item:
             t, y = self.run.chromatogram(c["index"])
             unit = self.run.chromatogram_unit(c["index"])
             out.append({"id": c["index"], "q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""),
-                        "dwell": c.get("dwell"), **({"intensity_unit": unit} if unit else {}),
+                        "dwell": c.get("dwell"), **({"polarity": p[0]} if (p := re.findall(r"\bpolarity=(positive|negative)\b", c["id"]) or [{"- S": "negative", "+ S": "positive"}[s] for s in (c["id"][:3],) if s in ("- S", "+ S")]) else {}), **({"intensity_unit": unit} if unit else {}),
                         "rt": [round(float(v), 4) for v in t], "y": [round(float(v), 1) for v in y]})
         return out
 

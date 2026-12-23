@@ -34,6 +34,15 @@ fn con_blocco<R: Read + Seek, T>(
     })
 }
 
+/// The next `n` words of a label stream.
+fn words<R: Read + Seek>(r: &mut BinaryReader<R>, n: usize) -> Result<Vec<u32>> {
+    let len = r.block_len(n as u64, 4)?;
+    con_blocco(r, len, |b| {
+        let (list, _) = b.as_chunks::<4>();
+        list.iter().map(|w| u32::from_le_bytes(*w)).collect()
+    })
+}
+
 /// The centroid peaks of one window (`f32` or `f64` m/z, then the `f32` abundance, little endian) appended to `mz` and `int`; a trailing partial item is ignored.
 /// The words of the peak list must be one count per window plus 2 (f32 m/z) or 3 (f64 m/z) per peak: a second rule for the width that the layout bit gives.
 /// A mismatch means a damaged packet; the scan is then reported as damaged instead of read with wrong m/z.
@@ -96,12 +105,14 @@ fn permute<T: Clone>(v: &mut [T], p: &[usize]) {
     }
 }
 
-/// The peaks of a packet (and their resolutions, when there is one per peak) in ascending m/z: see `ascending_order`.
-fn peaks_ascending(peaks: &mut [Peak], resolutions: &mut [f32]) {
+/// The peaks of a packet (and their resolutions and charges, when there is one per peak) in ascending m/z: see `ascending_order`.
+fn peaks_ascending(peaks: &mut [Peak], resolutions: &mut [f32], charges: &mut [f32]) {
     if let Some(p) = ascending_order(&|i| peaks[i].mz, peaks.len()) {
         permute(peaks, &p);
-        if resolutions.len() == p.len() {
-            permute(resolutions, &p);
+        for v in [resolutions, charges] {
+            if v.len() == p.len() {
+                permute(v, &p);
+            }
         }
     }
 }
@@ -198,6 +209,9 @@ pub struct ScanDataPacket {
     pub header: PacketHeader,
     pub profile: Option<Profile>,
     pub peaks: Vec<Peak>,
+    /// The charge the instrument assigned to each peak (0: none), aligned 1:1 with `peaks`. Empty when the packet has no descriptor stream or one that does
+    /// not list the peaks in order.
+    pub charges: Vec<f32>,
     /// Per-peak resolution, aligned 1:1 with `peaks`. Empty when the scan
     /// carries no FT label data (e.g. ion-trap scans) or its layout did not
     /// match the expected encoding.
@@ -219,13 +233,15 @@ impl ScanDataPacket {
         };
 
         let mut peaks = Self::read_peaks(r, &header)?;
-        let (mut resolutions, noise_nodes) = Self::read_labels(r, &header, peaks.len())?;
-        peaks_ascending(&mut peaks, &mut resolutions);
+        let (mut charges, mut resolutions, noise_nodes) =
+            Self::read_labels(r, &header, peaks.len())?;
+        peaks_ascending(&mut peaks, &mut resolutions, &mut charges);
 
         Ok(Self {
             header,
             profile,
             peaks,
+            charges,
             resolutions,
             noise_nodes,
         })
@@ -260,13 +276,15 @@ impl ScanDataPacket {
         }
 
         let mut peaks = Self::read_peaks(r, &header)?;
-        let (mut resolutions, noise_nodes) = Self::read_labels(r, &header, peaks.len())?;
-        peaks_ascending(&mut peaks, &mut resolutions);
+        let (mut charges, mut resolutions, noise_nodes) =
+            Self::read_labels(r, &header, peaks.len())?;
+        peaks_ascending(&mut peaks, &mut resolutions, &mut charges);
 
         Ok(Self {
             header,
             profile: None,
             peaks,
+            charges,
             resolutions,
             noise_nodes,
         })
@@ -285,7 +303,7 @@ impl ScanDataPacket {
         }
 
         let mut peaks = Self::read_peaks(r, &header)?;
-        peaks_ascending(&mut peaks, &mut []);
+        peaks_ascending(&mut peaks, &mut [], &mut []);
         Ok(peaks)
     }
 
@@ -370,22 +388,29 @@ impl ScanDataPacket {
     }
 
     /// Decode the per-peak label streams that follow the centroid peak list:
-    /// descriptor (peak index, skipped), unknown (per-peak resolution), and
+    /// descriptor (peak index and charge), unknown (per-peak resolution), and
     /// triplet (noise-vs-m/z function). Assumes the cursor sits immediately
     /// after the peak list.
     fn read_labels<R: Read + Seek>(
         r: &mut BinaryReader<R>,
         header: &PacketHeader,
         n_peaks: usize,
-    ) -> Result<(Vec<f32>, Vec<NoiseNode>)> {
-        // Descriptor stream: one u32 per peak (a peak index), not label data.
+    ) -> Result<(Vec<f32>, Vec<f32>, Vec<NoiseNode>)> {
+        // Descriptor stream: one u32 per peak, its position in the low 20 bits, flags above them and its charge in the top byte. Another count or order is
+        // not that layout and gives no charge.
         //
         // Cast to usize *before* multiplying: `descriptor_list_size` is an
         // untrusted u32 read straight from the file, and multiplying by 4 in
         // u32 arithmetic first can overflow (and panic, in a debug/fuzz
         // build) for values above ~1.07 billion. Widening first is safe
         // because `usize` is 64-bit on every platform this crate targets.
-        if header.descriptor_list_size > 0 {
+        let mut charges = Vec::new();
+        if n_peaks > 0 && header.descriptor_list_size as usize == n_peaks {
+            let list = words(r, n_peaks)?;
+            if (0..).zip(&list).all(|(i, w)| w & 0xF_FFFF == i) {
+                charges = list.iter().map(|w| (w >> 24) as f32).collect();
+            }
+        } else if header.descriptor_list_size > 0 {
             r.skip(header.descriptor_list_size as usize * 4)?;
         }
 
@@ -395,13 +420,8 @@ impl ScanDataPacket {
         // left untouched.
         let resolutions = if n_peaks > 0 && header.unknown_stream_size as usize == n_peaks + 1 {
             // the count word and the n resolutions in one read
-            let n = r.block_len(n_peaks as u64 + 1, 4)?;
-            con_blocco(r, n, |b| {
-                b.chunks_exact(4)
-                    .skip(1)
-                    .map(|c| read_f32_le(c, 0))
-                    .collect::<Result<Vec<f32>>>()
-            })??
+            let list = words(r, n_peaks + 1)?;
+            list[1..].iter().map(|w| f32::from_bits(*w)).collect()
         } else {
             // Same overflow hazard as the descriptor stream above: widen
             // before multiplying.
@@ -437,7 +457,7 @@ impl ScanDataPacket {
             r.skip((header.triplet_stream_size - consumed) as usize * 4)?;
         }
 
-        Ok((resolutions, noise_nodes))
+        Ok((charges, resolutions, noise_nodes))
     }
 
     /// Linearly interpolate `(noise, baseline)` at `mz` from the scan's
@@ -911,7 +931,7 @@ pub fn read_scan_footer_v66<R: Read + Seek>(
     let n = r.block_len(n_bytes / 8, 8)?;
     let mut peaks = con_blocco(&mut r, n, peaks_f32_pairs)?;
     // an ISQ stores a few neighbours a few mDa apart in falling order
-    peaks_ascending(&mut peaks, &mut []);
+    peaks_ascending(&mut peaks, &mut [], &mut []);
     Ok(peaks)
 }
 
@@ -1268,7 +1288,8 @@ mod tests {
     fn read_labels_with_no_streams_returns_empty() {
         let header = header_with(0, 0, 0);
         let mut r = BinaryReader::new(Cursor::new(Vec::new()));
-        let (resolutions, noise_nodes) = ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
+        let (_, resolutions, noise_nodes) =
+            ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
         assert!(resolutions.is_empty());
         assert!(noise_nodes.is_empty());
     }
@@ -1282,7 +1303,7 @@ mod tests {
         bytes.extend_from_slice(&1.5f32.to_le_bytes());
         bytes.extend_from_slice(&2.5f32.to_le_bytes());
         let mut r = BinaryReader::new(Cursor::new(bytes));
-        let (resolutions, _) = ScanDataPacket::read_labels(&mut r, &header, 2).unwrap();
+        let (_, resolutions, _) = ScanDataPacket::read_labels(&mut r, &header, 2).unwrap();
         assert_eq!(resolutions, vec![1.5, 2.5]);
     }
 
@@ -1293,7 +1314,7 @@ mod tests {
         bytes.extend_from_slice(&5.0f32.to_le_bytes());
         bytes.extend_from_slice(&1.0f32.to_le_bytes());
         let mut r = BinaryReader::new(Cursor::new(bytes));
-        let (_, noise_nodes) = ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
+        let (_, _, noise_nodes) = ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
         assert_eq!(noise_nodes.len(), 1);
         assert_eq!(noise_nodes[0].mz, 100.0);
         assert_eq!(noise_nodes[0].noise, 5.0);

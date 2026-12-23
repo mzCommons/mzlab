@@ -272,3 +272,36 @@ fn srm_scans_cycling_over_transitions_are_an_mrm_run_not_an_infusion() {
         Some("method_without_lc")
     );
 }
+
+/// A DIA run: `windows` isolation windows of `width` m/z, side by side, after each MS1, for `minutes`.
+fn dia(width: f64, windows: usize, minutes: f64) -> Vec<Scan> {
+    let mut v = vec![];
+    for c in 0..60 {
+        let rt = c as f64 * minutes / 60.0;
+        v.push(ms1(rt));
+        for w in 0..windows {
+            let lo = 400.0 + width * w as f64;
+            let mut s = msn(rt + 0.001 * (w + 1) as f64, &[(lo + width / 2.0, 25.0)]);
+            s.iso = Some((lo, lo + width));
+            v.push(s);
+        }
+    }
+    v
+}
+
+#[test]
+fn the_name_of_a_dia_run_does_not_make_an_infusion_of_it() {
+    for (width, windows) in [(20.0, 20), (2.0, 60)] {
+        let run = dia(width, windows, 15.0);
+        for name in ["x_direct_wash.raw", "qualifiant.mzML", "blank.raw"] {
+            assert_eq!(infusione(&run, None, name), None, "{name} {width}");
+        }
+        // the plain word still counts, and so does a short run with any of them
+        for name in ["infusion_1.raw", "syringe.mzML"] {
+            assert_eq!(infusione(&run, None, name).unwrap().reason, "name");
+        }
+        let short = dia(width, windows, 1.0);
+        let n = infusione(&short, None, "x_direct.raw").unwrap();
+        assert_eq!(n.reason, "name");
+    }
+}

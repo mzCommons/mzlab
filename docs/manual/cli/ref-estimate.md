@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json estimate`. Every command also has `--j
 Parameters from data.
 
 ```
-mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]
+mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |

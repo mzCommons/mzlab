@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 What "Open folder" lists.
 
 ```
-mzlab-cli file list DIR [--out PATH]
+mzlab-cli file list DIR [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -167,7 +167,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 Thermo sequence rows.
 
 ```
-mzlab-cli file sequence FILE.sld [--out PATH]
+mzlab-cli file sequence FILE.sld [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -189,7 +189,7 @@ See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`
 Lock mass or MS2.
 
 ```
-mzlab-cli file functions FILE [--sample ID] [--out PATH]
+mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -236,7 +236,7 @@ See also: `trace chrom`, `peak table`.
 SCIEX companion file.
 
 ```
-mzlab-cli file pair FILE...
+mzlab-cli file pair FILE... [--json]
 ```
 
 | Argument | Kind | Required |
@@ -252,7 +252,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 MzML validity check.
 
 ```
-mzlab-cli file validate FILE.mzML...
+mzlab-cli file validate FILE.mzML... [--json]
 ```
 
 | Argument | Kind | Required |
@@ -372,7 +372,7 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 Export a frozen figure.
 
 ```
-mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH
+mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
 ```
 
 | Argument | Kind | Required |

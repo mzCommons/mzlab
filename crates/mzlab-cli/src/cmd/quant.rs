@@ -9,13 +9,13 @@ use super::Entry;
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "quant ion-ratio",
-        "mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--out PATH]   Ion-ratio 2002/657",
+        "mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657",
         crate::quant_ion_ratio_cmd::run,
     )
     .exits(&[0, 2, 3, 4, 5, 6]),
     Entry::new(
         "quant semi",
-        "mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--out PATH]   semi-quantitative estimate",
+        "mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate",
         crate::quant_semi_cmd::run,
     )
     .exits(&[0, 2, 3, 4, 6]),

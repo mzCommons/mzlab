@@ -4,7 +4,7 @@ use super::{pre, Entry};
 use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[
-    Entry::new("file list", "mzlab-cli file list DIR [--out PATH]   what \"Open folder\" lists", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
+    Entry::new("file list", "mzlab-cli file list DIR [--json] [--out PATH]   what \"Open folder\" lists", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
     Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
     Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
@@ -15,15 +15,15 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
-    Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence rows", crate::sequence_cmd::run)
+    Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows", crate::sequence_cmd::run)
         .schema("sequence/1")
         .exits(&[0, 2, 4, 6]),
-    Entry::new("file functions", "mzlab-cli file functions FILE [--sample ID] [--out PATH]   lock mass or MS2", crate::functions_cmd::run)
+    Entry::new("file functions", "mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]   lock mass or MS2", crate::functions_cmd::run)
         .schema("functions/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file channels", "mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON", crate::channels_cmd::run).schema("channels/1"),
-    Entry::new("file pair", "mzlab-cli file pair FILE...   SCIEX companion file", crate::pair_cmd::run).exits(&[0, 1, 2]),
-    Entry::new("file validate", "mzlab-cli file validate FILE.mzML...   mzML validity check", validate).schema("mzml-validation/1").exits(&[0, 1, 2, 4]),
+    Entry::new("file pair", "mzlab-cli file pair FILE... [--json]   SCIEX companion file", crate::pair_cmd::run).exits(&[0, 1, 2]),
+    Entry::new("file validate", "mzlab-cli file validate FILE.mzML... [--json]   mzML validity check", validate).schema("mzml-validation/1").exits(&[0, 1, 2, 4]),
     Entry::new("file pack", "mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-run] [--force]   split into parts", pack_run).schema("pack-run/1").exits(&[0, 2, 3, 4, 6, 8]),
     Entry::new("file unpack", "mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files", unpack_run).schema("unpack-run/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
@@ -84,7 +84,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
-    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set NAME=VALUE...]   MS2 against libraries", crate::spectrum_cmd::match_run)
+    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries", crate::spectrum_cmd::match_run)
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum export", "mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export", crate::spectrum_cmd::export),

@@ -15,7 +15,8 @@ use mzlab_feat::table::Aligned;
 use mzlab_feat::view::{self, View};
 
 pub use super::feature::{
-    attrib_json, card_docs, card_html, kinetics_json, row_json, slots_json, tags_json,
+    attrib_json, card_docs, card_html, kinetics_json, mobility_json, row_json, slots_json,
+    tags_json,
 };
 
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.

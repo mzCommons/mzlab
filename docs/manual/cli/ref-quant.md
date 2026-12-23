@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json quant`. Every command also has `--json
 Targets per file.
 
 ```
-mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--dry-run] [--out PATH] [--workers N]
+mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]
 ```
 
 | Argument | Kind | Required |
@@ -46,7 +46,7 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 Series tables as targets.
 
 ```
-mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]
+mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -80,12 +80,12 @@ See also: [`quant targets`](#quant-targets), `features`.
 Ion-ratio 2002/657.
 
 ```
-mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--out PATH]
+mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `FILE.mzML...` | path | yes |
+| `FILE...` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -102,7 +102,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 Semi-quantitative estimate.
 
 ```
-mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--out PATH]
+mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |

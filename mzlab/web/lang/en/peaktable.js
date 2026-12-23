@@ -59,7 +59,7 @@ I18N.add("en", {
   "dc.label": "z={z}, M {m}",
   "dc.file": "charges",
   "lblf.z": "Charge in the labels",
-  "lblf.z.title": "Write z under peaks that belong to an isotope cluster",
+  "lblf.z.title": "Write z over the peaks: from the file, otherwise from their isotope cluster",
   "lblf.r": "Resolution in the labels",
   "lblf.r.title": "Write m / FWHM under each peak, from its profile width",
   "lblf.r.short": "R {r}",
