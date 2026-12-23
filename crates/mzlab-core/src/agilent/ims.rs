@@ -351,8 +351,10 @@ fn join(
             continue;
         };
         let block = sum.as_deref().and_then(|s| row.block(s));
-        // its own total is the one of its bins: with other bins one of the files is cut or damaged
-        let whole = of.real(r, "FrameTic").is_none_or(|t| agree(t, place.tic));
+        // one of its totals is that of its bins, else a file is cut or damaged; a program that drops weak points leaves `FrameTic` as it was
+        let own = |t: f64| agree(t, place.tic);
+        let summed = sum.as_deref().and_then(|s| row.real(s, "TIC"));
+        let whole = of.real(r, "FrameTic").is_none_or(own) || summed.is_some_and(own);
         if !whole || place.end > profile {
             missing += 1;
             continue;

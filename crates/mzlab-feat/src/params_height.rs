@@ -5,6 +5,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 
+use crate::known;
 use crate::params::{intensity_hist, noise_from_hist, Hist, Noise};
 use crate::trace_base::filled;
 
@@ -75,6 +76,32 @@ pub fn noise_of<R: ReadAt>(index: &mut Index<R>, si: usize, h: &Hist) -> Result<
     }))
 }
 
+fn numbers(n: Noise) -> [f64; 3] {
+    [n.floor, n.mode, n.sigma]
+}
+
+fn noise_in([floor, mode, sigma]: [f64; 3]) -> Noise {
+    Noise { floor, mode, sigma }
+}
+
+/// `noise_from_hist` of the intensities of the section `si`, measured once (`known`).
+pub(crate) fn lump<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<Noise>> {
+    let n = known::or_measure(index, si, (known::LUMP, 0.0), |index| {
+        Ok(noise_from_hist(&intensity_hist(index, si)?).map(numbers))
+    })?;
+    Ok(n.map(noise_in))
+}
+
+/// `noise_of` with the histogram of the section `si`, measured once (`known`).
+pub fn section_noise<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<Noise>> {
+    let fourier = f64::from(u8::from(crate::post::is_fourier(index, None)));
+    let n = known::or_measure(index, si, (known::NOISE, fourier), |index| {
+        let h = intensity_hist(index, si)?;
+        Ok(noise_of(index, si, &h)?.map(numbers))
+    })?;
+    Ok(n.map(noise_in))
+}
+
 /// Median over evenly spaced scans of the noise level of each (`NOISE_SHARE`), a scan counting for its peaks as in the lump: the empty scans before and after
 /// the gradient do not set it. `None` with fewer than `NOISE_LEVELS` scans that can tell.
 fn scan_noise<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f64>> {
@@ -133,8 +160,7 @@ pub fn unit_levels<R: ReadAt>(
     si: usize,
     profile: bool,
 ) -> Result<Option<UnitLevels>> {
-    let h = intensity_hist(index, si)?;
-    Ok(noise_from_hist(&h).map(|noise| {
+    Ok(lump(index, si)?.map(|noise| {
         // a centroid floor above the minimum height would cut every weak product: capped as at high resolution
         let (floor, sigmas) = if profile {
             (noise.mode, 0.0)
@@ -152,8 +178,7 @@ pub fn unit_levels<R: ReadAt>(
 
 /// The levels of the MS1 section `si` of a high-resolution file; `None` when the histogram has no noise lump (the constants then stay).
 pub fn high_levels<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<UnitLevels>> {
-    let h = intensity_hist(index, si)?;
-    Ok(noise_of(index, si, &h)?.map(|noise| {
+    Ok(section_noise(index, si)?.map(|noise| {
         let (floor, sigmas) = floor_from_noise(&noise);
         UnitLevels {
             floor,

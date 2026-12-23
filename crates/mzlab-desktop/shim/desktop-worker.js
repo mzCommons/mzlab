@@ -64,6 +64,9 @@ const stub = (name, id) => new File([], name, { type: tag(id) });
 //  - what opens a file (LOOSE): with 100 files these answers came one after the other behind everything else. A file that arrives says its place
 //    (`turn`), so the app keeps the order of the list whatever ends first.
 // An operation on the list itself (SESSION) waits for all that was sent before it, and what is sent after waits for it.
+// Taken and dropped, never answered: nothing of the WASM worker's memory protocol applies here. There is no .wasm to compile and the native engine keeps its
+// own memory, so the four messages `ordered()` sends first (rust-supervisor.js) would come back from the native `rpc` as operations it has not (#7642).
+const DROPPED = new Set(["recycle", "module", "policy", "budget", "down"]);
 const FREE = new Set(["lr_index", "lr_index_cen", "lr_cancel", "lr_warm", "nat2mzml", "mzml2cen", "natscan", "natsamples"]);
 const LOOSE = new Set(["lr_put", "lr_warm_claim", "lr_entry"]);
 const SESSION = new Set(["lr_clear", "lr_boot", "lr_remove"]);
@@ -71,7 +74,7 @@ let line = Promise.resolve(), session = line, turn = Date.now();   // later than
 const loose = new Set(), places = new Map();
 onmessage = ev => {
   const m = ev.data;
-  if (m.op === "recycle") return;
+  if (DROPPED.has(m.op)) return;
   if (FREE.has(m.op)) { handle(m); return; }
   if (SESSION.has(m.op)) { places.clear(); session = line = Promise.all([line, ...loose]).then(() => handle(m)); return; }
   if (!LOOSE.has(m.op)) { line = line.then(() => handle(m)); return; }

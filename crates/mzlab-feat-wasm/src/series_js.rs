@@ -56,6 +56,18 @@ pub fn series_recipe(
     Ok((r, facts))
 }
 
+/// What the steps of this worker measured on the files since the last call (`mzlab_feat::known`): the page hands it to its other workers.
+#[wasm_bindgen]
+pub fn known_take() -> Vec<f64> {
+    mzlab_feat::known::take()
+}
+
+/// Keeps what `known_take` gave in another worker, so the same file is not measured again; the outputs are the same with or without it.
+#[wasm_bindgen]
+pub fn known_put(numbers: &[f64]) {
+    mzlab_feat::known::put(numbers)
+}
+
 /// L4-L6: alignment and gap filling of the `.mzfeatf` of a series (an `Array` of `Uint8Array`, in the order of the indexes) written to
 /// `write(offset, bytes)`: `{"bytes", "sha256"}` of the `.mzfeat`. The same bytes whatever `budget_mb` (0/NaN = 192): in memory, in slabs of m/z, or
 /// the error `error.memoryBudget` with `{fase, stima_mb, budget_mb}`. The optional `spill` keeps the weak tables outside the module (`spill_js`); the
