@@ -131,11 +131,15 @@ impl Sessions {
         Ok(self.reader(h)?.losses(c)?.cause.to_string())
     }
 
-    /// The `read-report/1` of sample `c`: the same document `file info` gives as `read_report` (`readers::report::of_reader`).
+    /// The `read-report/1` of sample `c`: the same document `file info` gives as `read_report` (`readers::report::build` over `Reader::losses`, no notes).
     pub fn read_report(&mut self, h: u32, c: usize) -> Result<String> {
-        let l = self.reader(h)?;
-        let losses = l.losses(c)?;
-        Ok(mzlab_core::readers::report::of_reader(&mut **l, c, &losses))
+        let losses = self.reader(h)?.losses(c)?;
+        let mut o = mzlab_core::json::Out::default();
+        mzlab_core::json::write_value(
+            &mut o,
+            &mzlab_core::readers::report::build(&losses, &[], None),
+        );
+        Ok(o.0)
     }
 
     /// The header of the mzML of sample `c` (`Lettore::mzml_header`), `null` when the reader has none: `{run, sources, instrument:[acc,name]|null, components:[[kind,acc,name]],
