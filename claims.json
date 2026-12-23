@@ -18,6 +18,7 @@
   },
   "FLOW-ALIGN-ROWS-PAGE": {
     "branch": "claude/flow-align-ui",
+    "checkout": "3a9d4768815147e2951c30e54d68d6ce",
     "created": 1798064044,
     "expires": 1798085644,
     "lease": 21600,
