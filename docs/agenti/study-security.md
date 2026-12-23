@@ -29,7 +29,7 @@ What protects the user from a crafted file or from hostile page content, and the
 ## Workflows
 - Every third-party `uses:` is pinned to a commit SHA. Each workflow has a top-level `permissions:`; a write grant goes only to the job that needs it.
 - Event values and inputs reach `run:` through `env:` (`tests/test_ci_input_env.py`). No `pull_request_target`. A `workflow_run` job never runs code of the PR.
-- **Python packages** on the path of the installers come from `tools/requirements-ci.txt` with hashes; `tools/controlla_pip.py` fails on any other `pip install` there. `cargo install` names a version.
+- **Python packages** on the path of the installers come from `tools/requirements-ci.txt` with hashes (RDKit for the library packages: `tools/requirements-libraries.txt`); `tools/controlla_pip.py` fails on any other `pip install` there. `cargo install` names a version.
 - `advisories.yml` checks the dependencies every day; `deny.toml` refuses unknown registries and git sources.
 
 ## Report form

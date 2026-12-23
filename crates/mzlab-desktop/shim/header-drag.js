@@ -5,11 +5,15 @@
 
 const CONTROLS = "button,a,input,select,textarea,label,summary,[role=button],[role=tab],[role=menu],[role=menuitem],[role=dialog],[role=listbox],[role=tooltip],[popover],dialog,[contenteditable],#win-ctl";
 
+/** The header, when `target` is free space of it (no control, menu or window button), else null. @param {EventTarget | null} target */
+export function freeSpace(target) {
+  const t = /** @type {Element | null} */ (target), h = t && t.closest ? t.closest("header") : null;
+  return h && (t === h || !t.closest(CONTROLS)) ? h : null;
+}
+
 /** The header a press lands on when it may drag or zoom the window, else null. @param {MouseEvent} e @param {boolean} fullScreen */
 export function headerOf(e, fullScreen) {
-  const t = /** @type {Element | null} */ (e.target), h = t && t.closest ? t.closest("header") : null;
-  if (!h || e.button !== 0 || fullScreen) return null;
-  return t === h || !t.closest(CONTROLS) ? h : null;
+  return e.button !== 0 || fullScreen ? null : freeSpace(e.target);
 }
 
 /** @param {{ startDragging: () => Promise<void>, toggleMaximize: () => Promise<void> }} win @param {HTMLElement} root the <html> element (class desk-fs = full screen) */

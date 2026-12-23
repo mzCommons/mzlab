@@ -61,7 +61,13 @@ fn facts_of_sample(
         "ms2" | "scan" => "epi".to_string(),
         other => other.to_string(),
     };
-    let (polarity, mixed) = polarities(items);
+    let (mut polarity, mixed) = polarities(items);
+    // electron ionisation makes positive ions: a GC-MS file often does not write it
+    let ei = |it: &Value| it.get("info").and_then(|i| i.get("ei")).is_some();
+    let deduced = polarity.is_empty() && items.iter().any(ei);
+    if deduced {
+        polarity.push(1);
+    }
     let hr = matches!(info.and_then(|i| i.get("hr")), Some(Value::Bool(true)));
     Facts {
         name: name.into(),
@@ -72,6 +78,7 @@ fn facts_of_sample(
         resolution: if hr { "hr" } else { "lr" }.into(),
         polarity,
         mixed,
+        polarity_from: if deduced { "ei" } else { "" }.into(),
         lc: text("instrument"),
         // a DIA file is recognised from windows that cycle, so a DIA file here has them
         windows_ok: text("mode") == "dia",

@@ -37,6 +37,55 @@ fn a_file_with_scans_of_both_polarities_is_in_a_group_for_each() {
 }
 
 #[test]
+fn a_file_without_a_polarity_is_positive_when_it_says_electron_ionization_else_the_user_answers() {
+    let read = |extra: &str| {
+        let doc = String::from_utf8(info_json(&[("full", "unknown")])).unwrap();
+        let doc = doc.replace("\"instrument\"", &format!("{extra}\"instrument\""));
+        mzlab_core::flow::facts_of_info("a.mzML", "mzml", None, doc.as_bytes()).unwrap()
+    };
+    let said = |a: &mzlab_core::flow::auto::Auto| {
+        let g = &a.groups[0];
+        let d = g.decisions.iter().find(|d| d.param == "polarity").unwrap();
+        assert!(g.notes.contains(&d.reason), "{:?}", g.notes);
+        (g.polarity, d.reason.clone())
+    };
+    let gc = read("\"ei\":true,");
+    assert_eq!(
+        (gc.polarity.as_slice(), gc.polarity_from.as_str()),
+        (&[1][..], "ei")
+    );
+    let (p, why) = said(&run(std::slice::from_ref(&gc), "auto"));
+    assert!(
+        p == 1 && why.contains("deduced from electron ionization"),
+        "{why}"
+    );
+
+    let mut mute = read("");
+    assert_eq!(
+        run(std::slice::from_ref(&mute), "auto").skipped[0].reason,
+        "unknown_polarity"
+    );
+    mute.answer_polarity(-1);
+    let (p, why) = said(&run(std::slice::from_ref(&mute), "auto"));
+    assert!(
+        p == -1 && why.contains("negative is the answer of the user"),
+        "{why}"
+    );
+
+    // a file that declares its polarity keeps it, and its plan does not change
+    let declared = f("ok.mzML", "dda", "hr", 1);
+    let mut asked = declared.clone();
+    asked.answer_polarity(-1);
+    assert_eq!(asked, declared);
+    let r = run(&[declared], "auto");
+    assert!(
+        !r.groups[0].notes.iter().any(|n| n.contains("polarity")),
+        "{:?}",
+        r.groups[0].notes
+    );
+}
+
+#[test]
 fn preset_dia_on_a_file_that_is_not_dia_is_a_mismatch_and_dia_without_windows_keeps_ms1_only() {
     for (acq, res) in [("full", "lr"), ("mrm", "lr"), ("dda", "hr")] {
         let a = run(&[f("x.mzML", acq, res, 1)], "dia");

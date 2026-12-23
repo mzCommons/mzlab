@@ -3,6 +3,7 @@
 //! A member that is missing or fails its checksum leaves the archive open with what can be read, counted in `Reader::losses` and named in the same note (`damage.rs`).
 //! The draft is pinned in `DRAFT`: another version is opened with what can be read and the problem is written in the file content (`mzPeak note`).
 //! Written from the specification (hupo-psi.github.io/mzPeak-specification); the Parquet side is the crate `mzlab-parquet`.
+mod child;
 mod chroms;
 mod container;
 mod damage;
@@ -223,12 +224,13 @@ impl Ctx {
         self.damage.tolerate(&name, signal(&self.a, &name, entity))
     }
 
-    /// The spectra as mzML text, and the spacing model of each (null marking).
+    /// Adds the spectra to the mzML text and gives the spacing model of each (null marking).
     fn spectra(
         &self,
         data: Option<&Signal>,
         peaks: Option<&Signal>,
-    ) -> Result<(String, Vec<Vec<f64>>)> {
+        xml: &mut String,
+    ) -> Result<Vec<Vec<f64>>> {
         let sm = member(
             &self.index,
             "spectrum",
@@ -236,7 +238,7 @@ impl Ctx {
             "spectra_metadata.parquet",
         );
         let Some(m) = self.damage.tolerate(&sm, table(&self.a, &sm, self.rows))? else {
-            return Ok((String::new(), Vec::new()));
+            return Ok(Vec::new());
         };
         let scan_name = member(
             &self.index,
@@ -267,8 +269,7 @@ impl Ctx {
             data_arrays: data.map(|s| s.kinds().len()),
             peak_arrays: peaks.map(|s| s.kinds().len()),
         };
-        let s = spectra::build(&inputs);
-        Ok((s.xml, s.models))
+        Ok(spectra::build(&inputs, xml))
     }
 
     /// The optical spectra as mzML text, after the `first` scans, with their count; none when the archive has no arrays for them.
@@ -338,7 +339,8 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     };
     let mut data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
     let mut peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
-    let (spectra_xml, models) = cx.spectra(data.as_ref(), peaks.as_ref())?;
+    let list = xml.len();
+    let models = cx.spectra(data.as_ref(), peaks.as_ref(), &mut xml)?;
     let uv = cx.signal(
         "wavelength_spectrum",
         "data_arrays",
@@ -353,9 +355,10 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     };
     let n = models.len() + n_uv + lost;
     if n > 0 {
-        xml.push_str(&format!(
-            "<spectrumList count=\"{n}\">{spectra_xml}{uv_xml}</spectrumList>"
-        ));
+        // the text of a long run is tens of MB: it is written once, in place
+        xml.insert_str(list, &format!("<spectrumList count=\"{n}\">"));
+        xml.push_str(&uv_xml);
+        xml.push_str("</spectrumList>");
     }
     let chrom = cx.signal("chromatogram", "data_arrays", "chromatograms_data.parquet")?;
     let traces = cx.chromatograms(chrom.as_ref())?;

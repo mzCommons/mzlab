@@ -34,6 +34,8 @@ pub struct Facts {
     pub lc: Option<bool>,
     /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum, when it has any (`Mzml::mobility_kind`).
     pub ims: Option<&'static str>,
+    /// The header names an electron ionisation source (`ei.rs`).
+    pub ei: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -568,6 +570,10 @@ pub fn item_info<R: ReadAt>(
         }
         o.raw("}");
     }
+    // only for electron ionisation, so every other file keeps its bytes: Flow reads the polarity from it when no scan declares one
+    if facts.ei || all.iter().any(|s| crate::ei::in_filter(&s.filter)) {
+        o.raw(",\"ei\":true");
+    }
     o.raw(",\"mode1\":");
     match mode_of(&phys1) {
         Some(m) => o.str(m),
@@ -618,8 +624,10 @@ pub(crate) fn facts_with<M: ReadAt>(
     need_mrm: bool,
 ) -> Result<Facts> {
     use crate::json::round;
+    let head = m.metadata()?;
     let mut f = Facts {
-        instrument: m.metadata()?.instrument,
+        ei: crate::ei::in_components(&head.components),
+        instrument: head.instrument,
         n_chromatograms,
         srm: chroms.iter().filter(|c| c.kind == "srm").count(),
         pda: chroms.iter().any(|c| c.kind == "pda"),

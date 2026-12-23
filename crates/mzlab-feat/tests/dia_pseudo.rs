@@ -165,8 +165,10 @@ fn prec(id: usize, s: &Spec) -> Prec {
     Prec {
         id: id.to_string(),
         mz: s.mz,
+        max_charge: 0,
         rt_lo_s: s.apex - 5.0 * s.sigma,
         rt_hi_s: s.apex + 5.0 * s.sigma,
+        peak_s: None,
     }
 }
 
@@ -268,8 +270,10 @@ fn no_cycles_gives_nothing() {
     let p = Prec {
         id: "x".into(),
         mz: 150.0,
+        max_charge: 0,
         rt_lo_s: 0.0,
         rt_hi_s: 10.0,
+        peak_s: None,
     };
     assert!(pseudo_ms2(&none, &[p], &DiaParams::default()).is_empty());
 }
@@ -316,4 +320,36 @@ fn windows_are_grouped_per_polarity() {
     assert_eq!(hits(&out[0], &b), 0, "no fragment of the negative ion");
     assert_eq!(hits(&out[1], &c), c.frags.len());
     assert_eq!(hits(&out[1], &a), 0);
+}
+
+/// An all-ion run with a heavy ion at the time of a light one: a fragment heavier than the precursor, or than its mass on one charge, is not its own.
+#[test]
+fn no_fragment_is_heavier_than_the_precursor() {
+    let mut r = Lcg(5);
+    let light = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![(120.0, 0.5), (241.0034, 0.1), (300.0, 0.4), (520.0, 1.0)],
+    };
+    let mut run = build(&mut r, std::slice::from_ref(&light), 200, 0, 0);
+    run.scans.retain(|s| s.1 == 1 || s.2 == Some(WINDOWS[1]));
+    for s in &mut run.scans {
+        s.2 = None;
+    }
+    let scans = view(&run);
+    let kept = |max_charge: u32| {
+        let p = Prec {
+            max_charge,
+            ..prec(0, &light)
+        };
+        let out = pseudo_ms2(&scans, &[p], &DiaParams::default());
+        out[0].peaks.iter().map(|k| k.0).collect::<Vec<_>>()
+    };
+    assert_eq!(kept(1), [120.0, 241.0034]);
+    assert_eq!(kept(2), [120.0, 241.0034, 300.0]);
+    assert_eq!(kept(3), [120.0, 241.0034, 300.0, 520.0]);
+    assert_eq!(kept(0), kept(3), "nothing says the charge: no limit");
 }

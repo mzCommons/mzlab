@@ -35,6 +35,12 @@ function ddaEdges(byId, phys) {
   return { joined, seam, shared };
 }
 
+function ddaIndex(/** @type {Bag} */ j) {
+  const idx = new Map(j.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])), byParent = new Map();
+  j.parent.forEach((/** @type {number} */ p, /** @type {number} */ i) => { if (p != null) { let l = byParent.get(p); if (!l) byParent.set(p, l = []); l.push(i); } });
+  return { ...j, idx, byParent, ms1pos: new Map(j.ms1.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])) };
+}
+
 const DDA = (() => {
   const NEAR_MIN = 1.0, NEAR_MAX = 5; // Nearby Precursors (Thermo FreeStyle): MS2 scans of the same ion within +-1.0 min, at most 5 (the closest in time)
   const OFF = I18N.t("dda.off");
@@ -45,14 +51,9 @@ const DDA = (() => {
   // ---------------------------------------------------------------- the MS2 scans of a file (one request per file, memo + sync copy)
   const store = new Map();            // physical file name + polarity -> prepared data
   const keyOf = (/** @type {number} */ k) => phys(E.files[k]) + "|" + (E.files[k]?.polarity || "");
-  function prepare(/** @type {Bag} */ j) {
-    const idx = new Map(j.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])), byParent = new Map();
-    j.parent.forEach((/** @type {number} */ p, /** @type {number} */ i) => { if (p != null) { let l = byParent.get(p); if (!l) byParent.set(p, l = []); l.push(i); } });
-    return { ...j, idx, byParent, ms1pos: new Map(j.ms1.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])) };
-  }
   function get(/** @type {number} */ k) {
     const key = keyOf(k);
-    return memo(`dda|${key}`, () => J(`api/dda?k=${k}` + HR.q()).then((/** @type {Bag} */ j) => { const d = prepare(j); store.set(key, d); return d; }));
+    return memo(`dda|${key}`, () => J(`api/dda?k=${k}` + HR.q()).then((/** @type {Bag} */ j) => { const d = ddaIndex(j); store.set(key, d); return d; }));
   }
   const ready = (/** @type {number} */ k) => store.get(keyOf(k)) || null;          // already loaded? (drawing code cannot wait)
   const preload = (/** @type {number} */ k) => get(k).catch(() => null);
@@ -172,6 +173,7 @@ const DDA = (() => {
       const s1 = byId(s2.dda); if (!s1) return false;
       const c = s1.link != null ? byId(s1.link) : null, f = E.files[s1.k];
       const D = await get(f.k), i = D.idx.get(sid); if (i == null) return false; own(s2, f);
+      /** @type {Bag} */ (s2).diaPeak = dia(f) && o.ms1Mz >= D.lo[i] && o.ms1Mz <= D.hi[i] ? { sid, mz: o.ms1Mz } : null;
       s2.sid = sid; s2.avg = null; s2.auto = !!o.auto; s2.r0 = D.rt[i] - 1e-4; s2.r1 = D.rt[i] + 1e-4;
       s1.ddaSel = { sid, i };
       const dec = HR.prof(E.files[/** @type {number} */ (s2.k)], 2).dec;
@@ -294,7 +296,7 @@ const DDA = (() => {
     const b = p._a.snap(px), h = b && DDAMARK.peak(_in, p, b.m); if (!h) return false;
     if (X) X.click(p, px, py);                                                // the peak is also the one of the XIC button, as a plain click makes it
     if (h.near) { s2.ion = D.prec[h.j]; s2._mixed = null; nearMsg(I18N.t("dda.peak.near", { d: Math.abs(D.rt[h.j] - h.rt).toFixed(2) })); }
-    selectMs2(s2, D.sid[h.j], h.keep ? { parent: false, zoom: false } : h.near ? { parent: false } : {}).then(() => reveal(s2)); return true;
+    selectMs2(s2, D.sid[h.j], { ms1Mz: b.m, ...(h.keep ? { parent: false, zoom: false } : h.near ? { parent: false } : {}) }).then(() => reveal(s2)); return true;
   }
   function lowerBound(/** @type {number[]} */ a, /** @type {number} */ v) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; }
   function nearest(/** @type {number[]} */ a, /** @type {number} */ v) { if (!a.length) return -1; const i = lowerBound(a, v); if (i <= 0) return 0; if (i >= a.length) return a.length - 1; return Math.abs(a[i] - v) < Math.abs(a[i - 1] - v) ? i : i - 1; }
@@ -338,7 +340,7 @@ const DDA = (() => {
       s1.link = x.id; s1.src = x.id; x.ddaFollow = true;
       relayout(); fitHost(); ctl(x); ctl(s2); draw(c);
       const windows = dia(f), lst = list(s2, D, windows);      // initially require an exact precursor for DDA, allow isolation windows for DIA
-      if (lst.length) await selectMs2(s2, D.sid[top(lst, await pints(f.k, D, lst, mz, tolOf(E.files[s2.k], mz)))], windows ? { zoomMz: mz } : {});
+      if (lst.length) await selectMs2(s2, D.sid[top(lst, await pints(f.k, D, lst, mz, tolOf(E.files[s2.k], mz)))], windows ? { zoomMz: mz, ms1Mz: mz } : {});
       else { draw(s2); draw(s1); }
       draw(x); uiSave(); return true;
     } catch (e) { return fail("follow", e); }

@@ -165,6 +165,24 @@ fn dia_pseudo_spectra_have_the_fragments_of_each_feature() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The charge of the row is in its record; a row of unknown charge has none.
+#[test]
+fn dia_pseudo_spectra_carry_the_charge_of_the_row() {
+    let dir = fixture("ms2diacharge");
+    std::fs::write(dir.join("dia.mzML"), dia_mzml()).unwrap();
+    let table = "id,mz,rt,charge\nf1,130,0.5,2\nf2,170,1.0,0\nf3,250,0.75,\n";
+    std::fs::write(dir.join("feat.csv"), table).unwrap();
+    let mgf = run(&dir, r#"{"dia_pseudo":true}"#, true);
+    assert_eq!(mgf.matches("BEGIN IONS").count(), 3, "{mgf}");
+    assert_eq!(mgf.matches("CHARGE=").count(), 1, "{mgf}");
+    let first = mgf.split("END IONS").next().unwrap();
+    assert!(
+        first.contains("SPECTRUMID=f1\n") && first.contains("CHARGE=2+\n"),
+        "{mgf}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Without `dia_pseudo` the DIA scans are written as they always were: the same bytes with the parameter absent or false.
 #[test]
 fn without_dia_pseudo_the_output_is_unchanged() {
@@ -278,6 +296,7 @@ fn the_dia_preset_names_the_rows_from_the_library() {
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        polarity_from: String::new(),
     };
     let opts = Options {
         preset: "auto".into(),

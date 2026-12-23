@@ -33,8 +33,9 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         Activation::PQD => &[("MS:1000599", "pulsed q dissociation")],
         Activation::UVPD => &[("MS:1003246", "ultraviolet photodissociation")],
         Activation::SID => &[("MS:1000136", "surface-induced dissociation")],
-        // msconvert writes an empty activation for these (no PSI-MS term for proton transfer)
-        Activation::PD | Activation::PTR | Activation::NETD | Activation::NPTR => &[],
+        Activation::NETD => &[("MS:1003247", "negative electron transfer dissociation")],
+        // msconvert writes an empty activation for these (PSI-MS has proton transfer only as an ionization)
+        Activation::PD | Activation::PTR | Activation::NPTR => &[],
     };
     t.iter()
         .map(|(a, n)| (a.to_string(), n.to_string()))
@@ -397,7 +398,8 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         observed: true,
         ..SpectrumExtra::default()
     };
-    e.ic = super::header::config_of(l, &s.filter);
+    // from the metadata: the site hands over a scan without its filter (`scan_data`)
+    e.ic = super::header::config_of(l, m.filter.as_deref().unwrap_or(&s.filter));
     e.scan_params = scan_terms(
         params.as_ref().and_then(|p| p.orbitrap_resolution()),
         m.has_event.then_some(m.scan_event),
