@@ -1,7 +1,6 @@
 //! Views, report and exports of the feature table, moved from `mzlab-feat-table-wasm` with their bodies unchanged.
 
 pub mod core;
-pub mod mztab;
 pub mod curve;
 mod curve_read;
 pub mod curve_route;
@@ -19,6 +18,7 @@ pub mod kinetics_read;
 #[cfg(test)]
 mod kinetics_tests;
 mod kinetics_write;
+pub mod mztab;
 pub mod pol;
 pub mod quant;
 mod rows_ions;
