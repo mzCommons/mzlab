@@ -315,7 +315,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// The scan type of the scans of `level` in this sample (`ScanKind::of`).
     fn scan_kind(&mut self, level: u8) -> ScanKind {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return ScanKind::Other;
         };
         let Ok(ids) = self.idx.arrays(si).map(|a| a.scan_ids.clone()) else {

@@ -107,7 +107,12 @@ impl Batch {
         let rows = self.rows(k);
         o.raw("{\"group\":").str(&g.id);
         o.raw(",\"preset\":").str(&g.preset);
-        o.raw(",\"reason\":").str(&g.reason);
+        o.raw(",\"reason\":").str(&g.reason).raw(",\"notes\":[");
+        for (i, n) in g.notes.iter().enumerate() {
+            sep(o, i);
+            o.str(n);
+        }
+        o.raw("]");
         if let Some(t) = &g.tp {
             group_tp(o, t);
         }
@@ -236,6 +241,9 @@ impl Batch {
         for (k, (g, w)) in self.auto.groups.iter().zip(&self.walks).enumerate() {
             let (id, preset, n) = (&g.id, &g.preset, g.files.len());
             t += &format!("{id}  {preset}  {}  {n} files\n", w.state);
+            for n in &g.notes {
+                t += &format!("  note: {n}\n");
+            }
             for f in self.rows(k).iter().filter(|f| f.state == "error") {
                 t += &format!("  {}  failed at {}: {}\n", f.file, f.step, f.error_key);
             }

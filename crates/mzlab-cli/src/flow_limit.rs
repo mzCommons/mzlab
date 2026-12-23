@@ -2,6 +2,7 @@
 //! instead of running (the ones running finish whole); a rerun takes the finished steps from the cache. The clock is injected, so tests never sleep.
 
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -30,6 +31,8 @@ pub(crate) struct Limit {
     secs: f64,
     start: f64,
     clock: Clock,
+    /// Cancel of the page of the app: when it is up, the time is up.
+    stop: Option<Arc<AtomicBool>>,
 }
 
 impl Limit {
@@ -38,7 +41,14 @@ impl Limit {
             secs,
             start: clock(),
             clock,
+            stop: None,
         }
+    }
+
+    /// The same limit, over as soon as `stop` is up.
+    pub(crate) fn or_when(mut self, stop: Option<Arc<AtomicBool>>) -> Limit {
+        self.stop = stop;
+        self
     }
 
     fn elapsed(&self) -> f64 {
@@ -48,7 +58,8 @@ impl Limit {
     /// The error of a job that is not started because the time is up; None while there is time.
     pub(crate) fn expired(&self) -> Option<Error> {
         let at = self.elapsed();
-        (at >= self.secs).then(|| {
+        let stop = self.stop.as_ref();
+        (at >= self.secs || stop.is_some_and(|s| s.load(Ordering::SeqCst))).then(|| {
             Error::new(KEY)
                 .with("elapsed_s", format!("{at:.1}"))
                 .with("limit_s", self.secs)
