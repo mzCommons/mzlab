@@ -245,7 +245,7 @@ pub(crate) fn raw_lc<M: ReadAt>(m: &mut Mzml<M>) -> Result<Option<bool>> {
     if !m.nce()? {
         return Ok(None);
     }
-    let head = m.run_head(1 << 20)?;
+    let head = m.run_head(crate::method_fit::DOC_MAX as u64)?;
     let Some(doc) = crate::method::from_userparam(&head) else {
         return Ok(None);
     };

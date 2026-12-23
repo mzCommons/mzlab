@@ -353,9 +353,17 @@ const WORKFLOW = (() => {
 
   const windowSpecData = (p, i = 0) => scanRecord(p, p?._a?.data?.[i], extractSpecData(p, i));
 
+  /** Whether the file is electron ionisation (`EI_FILES.ask`, amdis-azione.js): its MSP assumes no protonated molecule. */
+  async function isEi(f) {
+    try { return !!(f && f.k != null && await /** @type {any} */ (window).EI_FILES?.ask(f.k)); } catch (_) { return false; }
+  }
   /** Writes the spectra drawn in the panel (one for each precursor of a low-resolution file, one for each file of an overlay) as one file: a block each, those without peaks left out. */
   async function exportSpectra(p, format) {
-    const all = (await Promise.all(((p && p._a && p._a.data) || []).map((_, i) => windowSpecData(p, i)))).filter(Boolean), drawn = all.filter(x => x.spec.peaks.length), out = drawn.length ? drawn : all.slice(0, 1);
+    const all = (await Promise.all(((p && p._a && p._a.data) || []).map(async (item, i) => {
+      const x = await windowSpecData(p, i);
+      if (x && await isEi(item.f || E.files[p.k])) x.spec.ei = true;
+      return x;
+    }))).filter(Boolean), drawn = all.filter(x => x.spec.peaks.length), out = drawn.length ? drawn : all.slice(0, 1);
     if (!out.length) return;
     const texts = [];
     for (const lr of [true, false]) {          // low and high resolution are written with different fields
@@ -391,11 +399,12 @@ const WORKFLOW = (() => {
     logOp("export_all_ms2_mgf", { file: fn, n: spectra.length });
   }
 
-  function exportQueriesMsp(queries, f) {
+  async function exportQueriesMsp(queries, f) {
     if (!queries || !queries.length) return;
     const isHr = f && typeof HR !== "undefined" ? HR.isHr(f, 2) : true;
     const isLr = !isHr;
     const fn = f ? (f.label || f.file || "file") : "file";
+    const ei = await isEi(f);
     const spectra = queries.map(q => ({
       sid: q.no ?? q.key + 1,
       rt: q.rt,
@@ -404,6 +413,7 @@ const WORKFLOW = (() => {
       polarity: q.pol || (f && f.polarity === "negative" ? -1 : 1),
       file: fn,
       peaks: q.peaks || [],
+      ei,
     }));
     const text = piecesOf("msp", { lr: isLr }, spectra);
     const safeName = fn.replace(/[^\w.-]+/g, "_");

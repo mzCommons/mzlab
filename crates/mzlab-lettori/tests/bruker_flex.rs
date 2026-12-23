@@ -145,6 +145,38 @@ fn a_damaged_spectrum_is_counted_and_the_others_are_read() {
 }
 
 #[test]
+fn a_spectrum_without_its_fid_or_with_cut_parameters_is_counted() {
+    let at = |m: &Members, n: &str| m.iter().position(|x| x.0 == n).unwrap();
+    let whole = sample("mix", &plate());
+    let left = |m: &Members| {
+        let mut l = open(m);
+        let loss = l.losses(0).unwrap();
+        assert_eq!((loss.declared, loss.cause), (4, SPECTRUM_DAMAGED));
+        (l.index(0).unwrap().len(), loss.read)
+    };
+    let mut m = whole.clone();
+    m.remove(at(&m, "mix/0_B1/1/1SRef/fid"));
+    assert_eq!(left(&m), (3, 3));
+    // the cut falls after the numbers of the flight times and before the calibration
+    let mut m = whole;
+    let k = at(&m, "mix/0_B1/1/1SRef/acqus");
+    let text = String::from_utf8_lossy(&m[k].1).to_string();
+    m[k].1.truncate(text.find("##$CMT1").unwrap());
+    assert_eq!(left(&m), (3, 3));
+
+    // the first parameters found are empty: the sample is still one of this series
+    m[k].1.clear();
+    assert_eq!(left(&m), (3, 3));
+
+    let mut none = sample("mix", &[Shot::ms("0_B1/1/1SRef", 1)]);
+    none.remove(0);
+    let e = mzlab_lettori::open(fileset(&none), &Limits::desktop());
+    let e = e.err().unwrap();
+    assert_eq!(e.key, "err.file.brukerDamaged");
+    assert!(e.to_string().contains("no fid beside"), "{e}");
+}
+
+#[test]
 fn acqu_alone_and_a_folder_without_a_spot() {
     let mut s = Shot::ms("1SRef", 1);
     s.file = "acqu";

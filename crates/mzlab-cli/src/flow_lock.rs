@@ -92,6 +92,8 @@ impl Drop for RunLock {
 }
 
 /// The refusal of a second run on the folder: the code, the message and the hint that names the owner.
+pub(crate) const NOT_WRITABLE: &str = "--out must be a folder that can be written";
+
 pub(crate) fn busy_error(work: &Path, b: Busy) -> (Error, String, String) {
     match b {
         Busy::Owner(pid) => {
@@ -102,11 +104,11 @@ pub(crate) fn busy_error(work: &Path, b: Busy) -> (Error, String, String) {
                 format!("owned by {who}; wait for it to end or give another --out (the lock is released when that run ends or dies)"),
             )
         }
-        Busy::Io(e) => (
-            Error::new("err.cli.out").with("path", work.join("cache").join("run.lock").display()),
-            format!("cache/run.lock: {e}"),
-            "--out must be a folder that can be written".to_string(),
-        ),
+        Busy::Io(e) => {
+            let err = crate::emit::output_error(&work.join("cache").join("run.lock"), e);
+            let said = crate::error_text::human_error(&err);
+            (err, said, NOT_WRITABLE.to_string())
+        }
     }
 }
 

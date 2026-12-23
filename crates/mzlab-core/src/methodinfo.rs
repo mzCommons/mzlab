@@ -277,6 +277,11 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
                     Kind::Mrm(Vec::new())
                 }
                 Some(k) => k,
+                // the table of this experiment only is lost: it is said, and the ones after it are read
+                None if mass_range::table_after(ole, base, i) => {
+                    damaged.push(DAMAGED_RANGE);
+                    mass_range::no_table(is_mrm)
+                }
                 None => break,
             },
         };

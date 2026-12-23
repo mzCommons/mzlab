@@ -79,6 +79,7 @@ I18N.add("en", {
   "lib.dl.err.catalog": "The list of libraries is not valid ({detail}).",
   "lib.dl.err.nocatalog": "This site offers no library packages.",
   "lib.dl.err.io": "Write error in the folder ({detail}).",
+  "lib.dl.err.noStore": "This browser window cannot keep libraries. Open mzLab in a normal window, not a private one.",
   "lib.dl.err.host": "Address not allowed ({detail}).",
   "lib.dl.err.externalOff": "External sources are off: turn on “External libraries” in the Settings.",
   "lib.drop": "Drop MSP, MGF or JSON files here.",
