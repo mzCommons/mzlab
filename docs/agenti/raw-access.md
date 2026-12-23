@@ -38,6 +38,8 @@ Held index (RAW-SIDECAR-INDEX): the lazy modules `rawxic`, `rawscan`, `rawms2`, 
 - Needs `--cache DIR` or `MZLAB_CACHE` (exit 2 with the hint otherwise: nothing is written where it was not asked); a cache it cannot write: exit 6.
 
 ## `raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--ions [--scan-type ems|epi|q1|sim|other]] [--sample ID] [--limit N] [--dry-run] [--out PATH]`
+- Window: `--da`; without it ±0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (`tolerance` among the members of the sample), never
+  narrower than the digits typed (`429.2`: ±0.05). `raw profile` and the products of `raw ms2 xic` do the same.
 - Per file and mass one row of `rows` (the first sample of each file; `file`, `sample`, then the route's row): `verdict` `peak`, `trace`, `nothing` or `no_data` with its `rule` (the test, its values and thresholds), `flags`
   (`edge`, `no_quantum`, `no_background`, `one_side`, `offset_applied`). `state` (value-states.md: peak detected, trace forced, nothing absent, no_data na) follows `verdict`. `area`, `height`, `sn`, `apex_rt`, `start_rt`, `end_rt`, `points`, `shape` are the cells of `quant targets` for the same file, mass and window (one integrator, `rawxic::tallest`).
 - Counts (ion-count data, `ion_quantum.cps` set): `counts_gross`, `counts_net`, `counts_sigma`, `background_per_scan`, `l_c`, `l_d` (Currie levels at `alpha`), `z_counts`, `sn_floor` (S/N with a one-ion floor: sigma per scan = q * max(1, sqrt(background in ions))).

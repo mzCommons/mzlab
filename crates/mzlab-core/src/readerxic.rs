@@ -143,6 +143,34 @@ impl Walker {
     }
 }
 
+/// The analyzer named by the first scan of `level` (of polarity `pol`) that is no lock mass; `None` when that scan names none or there is no such scan.
+pub fn first_analyzer(
+    l: &mut dyn Reader,
+    c: usize,
+    level: u8,
+    pol: Option<i8>,
+) -> Result<Option<&'static str>> {
+    let w = Walker::new(l, c)?;
+    let mut rows = rows_of_header(&w.header)?;
+    let mut skips = Skips::default();
+    for (k, &declared) in w.levels.iter().enumerate() {
+        if declared != 0 && declared != level {
+            continue;
+        }
+        let s = l.scan(c, k);
+        let s = cut(skips.take(l, (c, k), s)?)?;
+        row(&mut rows, l, (c, k), &s, None)?;
+        let Some(f) = rows.last_facts() else {
+            continue;
+        };
+        let own = pol.is_none_or(|q| f.pol == q || f.pol == 0);
+        if f.level == level && own && !f.lock {
+            return Ok(Some(f.an).filter(|a| !a.is_empty() && *a != "?"));
+        }
+    }
+    Ok(None)
+}
+
 /// The scans `k0..k1` of sample `c` for `ask` (one piece: a reader that gives many keeps its `Walker`).
 pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> Result<Piece> {
     Walker::new(l, c)?.piece(l, c, ask, k0, k1)
