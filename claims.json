@@ -1,6 +1,7 @@
 {
   "CLI-OUT-SAFE": {
     "branch": "claude/cli-out-rest-7033",
+    "checkout": "b6077ad76950422194287e33f54a8efd",
     "created": 1798002089,
     "expires": 1798030889,
     "lease": 28800,
