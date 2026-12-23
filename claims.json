@@ -328,24 +328,6 @@
     ],
     "seen": 1797992593
   },
-  "PAGE-CONST-WINDOW": {
-    "branch": "claude/page-const-globals",
-    "checkout": "71a1dcb078db4ea98b094412cc4c2b6f",
-    "created": 1797992185,
-    "expires": 1798013785,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/cartella-puntata.js",
-      "mzlab/web/fair.js",
-      "mzlab/web/integra-base.js",
-      "mzlab/web/riferimento-corpo.js",
-      "mzlab/web/spettro-perdita.js",
-      "tests/test_page_script_names.py",
-      "tests_e2e/e2e_fair.py"
-    ],
-    "seen": 1797992185
-  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
