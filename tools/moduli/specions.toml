@@ -1,6 +1,6 @@
 uscita = "wasm-feat/specions"
 pacchetto = "mzlab-specions-wasm"
-chiavi = { specions = 77 }
+chiavi = { specions = 78 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 155648
