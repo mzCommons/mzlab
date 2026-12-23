@@ -70,6 +70,7 @@ I18N.add("en", {
   "conv.row.wiffParts": "partial read: {n} parts of the .wiff cannot be found, its inner list is damaged",
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
   "conv.row.noPeaks": "partial read: {read} of {declared} scans, AcqData/MSPeak.bin is missing from the folder: its {n} scans and MRM transitions are not read",
+  "conv.row.profileUnread": "partial read: {read} of {declared} scans, {n} profile scans are not read yet (the file is whole)",
   "conv.row.noProfile": "partial read: {read} of {declared} scans, AcqData/MSProfile.bin is missing from the folder: its {n} profile scans are not read",
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
   "conv.row.recalibration": "Calibrator.ami cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",

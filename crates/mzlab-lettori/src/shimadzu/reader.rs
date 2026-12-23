@@ -4,8 +4,8 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SPECTRUM_DAMAGED,
-    TRUNCATED,
+    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SHIMADZU_PROFILE,
+    SPECTRUM_DAMAGED, TRUNCATED,
 };
 
 use super::load::Fam;
@@ -24,6 +24,8 @@ impl Reader for ShimadzuReader {
         let (bad, n, all) = (self.d.unreadable, self.d.indice.len(), self.d.records);
         let cause = if self.cut {
             TRUNCATED
+        } else if self.d.profiles == bad {
+            SHIMADZU_PROFILE
         } else {
             SPECTRUM_DAMAGED
         };
@@ -32,7 +34,7 @@ impl Reader for ShimadzuReader {
             (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
             // the records of a triple quadrupole are MRM cycles, some of them scans
-            (_, n) if n == 0 || self.fam == Fam::Tlm => {
+            (_, n) if (n == 0 && self.d.profiles == 0) || self.fam == Fam::Tlm => {
                 Losses::of(all, all.saturating_sub(bad), cause).in_cycles()
             }
             _ => Losses::of(n + bad, n, cause),
