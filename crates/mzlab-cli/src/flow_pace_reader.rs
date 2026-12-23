@@ -3,24 +3,6 @@
 
 use super::*;
 use mzlab_core::upload;
-use std::cell::Cell;
-
-thread_local! {
-    static JOINING: Cell<bool> = const { Cell::new(false) };
-}
-
-/// `job` with every index it builds made on the joined windows of a file whose isolation window moves at every mobility scan
-/// (`Reader::join_moving_windows`): for a caller that asks what a file holds and not its scans. Never with a cache, which keeps the scans of the file.
-pub(crate) fn joining<R>(job: impl FnOnce() -> R) -> R {
-    struct Back(bool);
-    impl Drop for Back {
-        fn drop(&mut self) {
-            JOINING.set(self.0);
-        }
-    }
-    let _back = Back(JOINING.replace(crate::idx_cache::dir().is_none()));
-    job()
-}
 
 /// The index of a file read through the registry (maker's files, Numpress, gzip). The peaks that do not fit in `budget` wait in a scratch file, so the
 /// scans are decoded once and not once per round (a Numpress file decodes slowly: rounds made it quadratic). The fingerprints are taken by a second
@@ -38,7 +20,7 @@ pub(super) fn index_reader(
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let snapshot = flow_set::Snapshot::open(path)?;
-    let join = JOINING.get(); // `open` also runs on the threads of the decoders
+    let join = crate::idx_cache::joins(); // `open` also runs on the threads of the decoders
     let open = || {
         if up(stop) {
             return Err(cancelled());

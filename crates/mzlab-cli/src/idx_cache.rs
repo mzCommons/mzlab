@@ -38,6 +38,28 @@ pub(crate) fn dir() -> Option<PathBuf> {
     ctx().map(|c| c.dir)
 }
 
+thread_local! {
+    static JOINING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `job` with every index it builds made on the joined windows of a file whose isolation window moves at every mobility scan
+/// (`Reader::join_moving_windows`): for a caller that asks what a file holds and not its scans. Never with a cache, which keeps the scans of the file.
+pub(crate) fn joining<R>(job: impl FnOnce() -> R) -> R {
+    struct Back(bool);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            JOINING.set(self.0);
+        }
+    }
+    let _back = Back(JOINING.replace(dir().is_none()));
+    job()
+}
+
+/// Whether an index is built on the joined windows (`joining`).
+pub(crate) fn joins() -> bool {
+    JOINING.get()
+}
+
 /// `f` for a thread of a pool: it runs there with the cache of the thread that called `carry`.
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
     let (c, l) = (ctx(), crate::flow_out::limit::current());
