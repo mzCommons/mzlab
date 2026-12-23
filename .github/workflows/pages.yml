@@ -289,7 +289,7 @@ jobs:
       - name: Fingerprint the package builder, inputs and locked dependencies
         id: bundle
         run: |
-          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
+          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
           test -n "$key"
           # GNPS URLs are mutable. Refresh both the filtered sources and the finished bundle each ISO week.
           epoch=$(date -u +%G-W%V)

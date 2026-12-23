@@ -6,6 +6,9 @@
   const { node, button, save } = U;
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
+  // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -126,6 +129,14 @@
       if (report.no_measurements) block.append(node("p", t("empty")));
       if (report.reason) block.append(node("p", report.reason));
       const payload = report.result ?? report.payload ?? report.data;
+      if (payload != null && VIEWS[report.id]) {
+        const place = node("div");
+        block.append(place);
+        G.TPLAZY.load(...new Set(["flow-evidence.js", TABLES, VIEWS[report.id]])).then(() => U.reportTables(place, report.id, payload, result.inputs, doc))
+          .catch(() => { place.textContent = t("failed"); });
+      }
+      // without its analytes the engine has nothing to compare and gives no payload
+      if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
       if (payload != null) {
         const evidence = node("details"), text = node("div");
         evidence.append(node("summary", t("method")), text);

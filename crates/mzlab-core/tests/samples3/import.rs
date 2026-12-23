@@ -191,3 +191,21 @@ fn the_answer_is_the_same_bytes_every_time() {
     assert_eq!(first, samples::route_all("import", &files).unwrap());
     assert!(first.starts_with("{\"report\":{\"choices\":"));
 }
+
+#[test]
+fn literal_sample_names_win_before_any_normalization() {
+    for pair in [
+        [" A.raw", "A.raw"],
+        ["A.raw", "a.raw"],
+        ["A.raw", "A.mzML"],
+        ["A.raw#1", "A.raw#2"],
+    ] {
+        let d = run(&pair, &format!("file,role\n{},blank\n", pair[0]));
+        assert_eq!(sample(&d, pair[0])["kind"], "blank");
+        assert_ne!(sample(&d, pair[1])["kind"], "blank");
+        let d = run(&pair, "file,role\nA,blank\n");
+        assert_eq!(d["report"]["matched"], 0);
+    }
+    let d = run(&["A.raw"], "file,role\n A.raw ,blank\n");
+    assert_eq!(sample(&d, "A.raw")["kind"], "blank");
+}
