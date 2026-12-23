@@ -151,6 +151,7 @@
     "../../mzlab/web/infusione-grafo.js",
     "../../mzlab/web/banco-file.js",
     "../../mzlab/web/banco-scans.js",
+    "../../mzlab/web/metodo-finestra.js",
     "../../mzlab/web/barra-lato.js",
     "../../mzlab/web/infusione-grafo-campo.js",
     "../../mzlab/web/infusione-grafo-css.js",
