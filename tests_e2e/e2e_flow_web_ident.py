@@ -1,6 +1,6 @@
 """Flow «This browser» spectra.ms2, spectra.match (the algorithms other than tree) and table.match (flow/lazy/flow-web-ident.js, `flow_ms2` of the `hr` .wasm, `flow_match` of the `lib` .wasm,
 `table_match_rows` of the `table` .wasm): over the synthetic identity series (tools/feat_synthetic.py) and a small MSP library made here (a true pair, a decoy, an entry that does not match) the browser
-writes the MGF, the candidates of every algorithm (decoys on) and the candidates of the rows of the table that `mzlab-cli flow run` writes of the same plans, byte for byte; a second run takes them from OPFS.
+writes the MGF, the candidates of every algorithm (decoys on) the candidates of the rows of the table and the mzTab-M with its evidence section that `mzlab-cli flow run` writes of the same plans, byte for byte; a second run takes them from OPFS.
 Builds the site and the .wasm of mzFinder and of the library (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_web_ident.py"""
 import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -90,10 +90,17 @@ PLAN_B = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "
                     {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
                     {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
                     {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}}]
-          + [{"id": "t_" + a, "step": "table.match@1", "in": {"table": "gap.table", "samples": "file:samples.json", "index": ["idx.index"], "library": "file:lib.msp"}, "algorithm": a, "params": MATCH_OF(a)} for a in ALGS]}
+          + [{"id": "t_" + a, "step": "table.match@1", "in": {"table": "gap.table", "samples": "file:samples.json", "index": ["idx.index"], "library": "file:lib.msp"}, "algorithm": a, "params": MATCH_OF(a)} for a in ALGS]
+          # the levels, and the mzTab-M with its evidence section: of the whole table, and of a filter view whose hits have the row numbers of the whole table
+          + [{"id": "lev", "step": "annot.level@1", "in": {"candidates": ["t_spectral_entropy.hits"]}},
+             {"id": "flt", "step": "table.filter@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"min_detected": 2}}]
+          + [{"id": i, "step": "export.mztab@1", "in": {"table": t, "samples": "file:samples.json", "annot": "lev.annot", "candidates": ["t_spectral_entropy.hits", "t_cosine.hits"]}} for i, t in (("mzt", "gap.table"), ("mztf", "flt.table"))]}
 out_a, out_b = native(PLAN_A, "plan_a"), native(PLAN_B, "plan_b")
 NAT = {"s.mgf": (out_a / "s.mgf").read_bytes()}
 for a in ALGS: NAT["m_" + a + ".json"] = (out_a / ("m_" + a + ".json")).read_bytes(); NAT["t_" + a + ".json"] = (out_b / ("t_" + a + ".json")).read_bytes()
+for i in ("mzt", "mztf"):
+    NAT[i + ".mzTab"] = (out_b / (i + ".mzTab")).read_bytes()
+    assert b"\nSME\t" in NAT[i + ".mzTab"] and b"\tTruePair\t" in NAT[i + ".mzTab"], i
 print("native sizes:", {k: len(v) for k, v in NAT.items()})
 data = site / "static" / "dati_flow_ident"; data.mkdir()
 for n in NAMES: shutil.copy2(out_b / ("idx-" + n + ".mzidx"), data / (n + ".mzidx"))
@@ -166,11 +173,12 @@ try:
         step("a second run of the plan takes them from OPFS", again_a)
 
         pg.evaluate(PUT, NAMES)
-        IDS_B = ["t_" + a for a in ALGS]
+        IDS_B = ["t_" + a for a in ALGS] + ["mzt", "mztf"]
         def first_b():
             r = pg.evaluate(RUN, [PLAN_B, SAMPLES, LIB]); check(r, IDS_B, "done")
             same(["t_" + a + ".json" for a in ALGS])
         step("table.match (each algorithm) writes the files of the native flow run", first_b)
+        step("export.mztab with the levels and the library candidates writes the evidence section of the native flow run, also of a filter view", lambda: same(["mzt.mzTab", "mztf.mzTab"]))
         def again_b():
             r = pg.evaluate(RUN, [PLAN_B, SAMPLES, LIB]); check(r, IDS_B, "reused")
         step("a second run of the base chain and table.match takes them from OPFS", again_b)

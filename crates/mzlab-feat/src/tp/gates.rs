@@ -5,6 +5,7 @@ use mzlab_core::error::{Error, Result};
 use super::*;
 use crate::aligned::no_peak;
 use crate::evid::match_hypotheses_for;
+use crate::evid::parent_at::{places, t0_files, Place};
 use crate::hypo::{SRC_CLEAVAGE, SRC_IMPORTED, SRC_NETWORK, SRC_RULE};
 
 /// Neutral losses by which an in-source fragment can differ from an accepted product (H2O, NH3, CO, 2 H2O, CO2, CH3OH, C2H4, HCOOH), Da.
@@ -12,8 +13,9 @@ const LOSSES: [f64; 8] = [
     18.010565, 17.026549, 27.994915, 36.02113, 43.989829, 32.026215, 28.0313, 46.005479,
 ];
 
-/// Window of the parent in the table: 5 ppm (on the unit axis, `params.ppm < 0`, the offset the Dig accepts, in Da) and 0.3 min, the nearest in m/z.
-pub(super) fn parent_row(inp: &TpInputs) -> Option<usize> {
+/// Window of the parent in the table: 5 ppm (on the unit axis, `params.ppm < 0`, the offset the Dig accepts, in Da) and 0.3 min, the nearest in m/z
+/// among the best places (`parent_at::places`).
+pub(super) fn parent_place(inp: &TpInputs) -> Option<Place> {
     let (mz, rt) = inp.parent;
     let t = inp.aligned;
     let tol = if inp.params.ppm < 0.0 {
@@ -21,9 +23,10 @@ pub(super) fn parent_row(inp: &TpInputs) -> Option<usize> {
     } else {
         mz * 5e-6
     };
-    (0..t.len())
-        .filter(|&r| (t.mz[r] - mz).abs() <= tol && (t.rt[r] - rt).abs() <= 0.3)
-        .min_by(|&a, &b| (t.mz[a] - mz).abs().total_cmp(&(t.mz[b] - mz).abs()))
+    let off = |p: &Place| (p.member_mz.unwrap_or(t.mz[p.row]) - mz).abs();
+    places(t, mz, tol, Some(rt), &t0_files(inp.minutes))
+        .into_iter()
+        .min_by(|a, b| off(a).total_cmp(&off(b)))
 }
 
 /// The area of the cell when the file has a peak there (not absent, finite, above zero).
@@ -169,8 +172,9 @@ fn in_ms2(inp: &TpInputs, mz: f64) -> bool {
 pub(super) fn not_in_source(inp: &TpInputs, parent: usize, b: &mut TpBlock) {
     let t = inp.aligned;
     let near = |a: usize, p: usize| (t.rt[a] - t.rt[p]).abs() <= inp.params.isf_rt;
+    let parent_mz = b.parent_ion_mz(t);
     for r in 0..t.len() {
-        if b.status[r] != ST_TP || t.mz[r] >= t.mz[parent] - 1.0 || !near(r, parent) {
+        if b.status[r] != ST_TP || t.mz[r] >= parent_mz - 1.0 || !near(r, parent) {
             continue;
         }
         let rat = ratios(inp, r, parent);
