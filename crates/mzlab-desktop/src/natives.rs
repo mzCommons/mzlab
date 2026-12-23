@@ -58,6 +58,9 @@ pub(crate) fn fileset(members: &[(String, PathBuf)]) -> Result<FileSet> {
 
 /// `fileset` and the maps its members read from.
 fn fileset_maps(members: &[(String, PathBuf)]) -> Result<(FileSet, Vec<Arc<Mapped>>)> {
+    if members.len() > 64 {
+        mzlab_lettori::folder::allow_open_files();
+    }
     let (mut out, mut maps) = (Vec::new(), Vec::new());
     for (name, path) in members {
         let map = Arc::new(Mapped::open_reads(path).map_err(|e| crate::rpc::io_error(&e))?);

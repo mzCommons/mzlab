@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mobilogram/1",
+  "title": "mobilogram/1: mobilogram of one ion",
+  "description": "The answer of `mzlab-cli trace mobility FILE --mz M` and of the page's api/mobility with `mz` (crates/mzlab-core/src/mobility_map.rs, same bytes in the site, the app and the CLI): the intensity of the ion at each step of the mobility ramp, added over the scans of the window.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "unit",
+    "level",
+    "rt0",
+    "rt1",
+    "scans",
+    "mz",
+    "tol",
+    "apex",
+    "mob",
+    "y"
+  ],
+  "properties": {
+    "schema": {
+      "const": "mobilogram/1"
+    },
+    "unit": {
+      "enum": [
+        "k0",
+        "ms"
+      ],
+      "description": "k0: 1/K0 in V s/cm2; ms: drift time in milliseconds"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rt0": {
+      "type": "number"
+    },
+    "rt1": {
+      "type": "number"
+    },
+    "scans": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "scans of the window that have a mobility"
+    },
+    "mz": {
+      "type": "number"
+    },
+    "tol": {
+      "type": "number",
+      "description": "half the m/z window, in Da"
+    },
+    "z": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "the charge of the request"
+    },
+    "gas": {
+      "type": "number",
+      "description": "mass of the gas in Da, with z"
+    },
+    "temp": {
+      "type": "number",
+      "description": "temperature in K, with z"
+    },
+    "apex": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mob",
+            "y",
+            "width"
+          ],
+          "properties": {
+            "mob": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "full width at half height; null when the intensity does not go under the half on both sides"
+            },
+            "ccs": {
+              "type": "number",
+              "description": "CCS in square angstrom of the apex: only with z and unit k0"
+            }
+          }
+        }
+      ]
+    },
+    "mob": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "y": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}
