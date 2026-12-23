@@ -59,6 +59,7 @@
   },
   "DAMAGED-FILES-AG": {
     "branch": "claude/project-thread-k2ably",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1797987559,
     "expires": 1798001959,
     "lease": 14400,
