@@ -234,35 +234,6 @@
     ],
     "seen": 1797988231
   },
-  "KMD-UNKNOWN-UNIT": {
-    "branch": "claude/kmd-pca-inputs",
-    "checkout": "bc722da13e9c4e9bb8f85c4fbda539e3",
-    "created": 1797987248,
-    "expires": 1798016048,
-    "lease": 28800,
-    "notes": [
-      {
-        "at": 1797988242,
-        "by": "unknown",
-        "text": "MSN-ROOT-ADDUCT (branch claude/project-thread-zffu2s) waits for tools-1.json, tools-demo-1.json and fuori_tema.jsonl: please release right after your push, I regenerate them on top"
-      }
-    ],
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/kendrick.rs",
-      "crates/mzlab-core/src/statroute.rs",
-      "crates/mzlab-core/tests/kmd_input.rs",
-      "crates/mzlab-core/tests/stat_filters.rs",
-      "crates/mzlab-feat/src/steps/stats.rs",
-      "docs/schemi/steps-1.json",
-      "docs/schemi/tools-1.json",
-      "docs/schemi/tools-demo-1.json",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "tests/data/assist/reg/fuori_tema.jsonl"
-    ],
-    "seen": 1797987248
-  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
