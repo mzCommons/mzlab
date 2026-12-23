@@ -334,6 +334,7 @@ pub mod specres;
 pub mod specdiff;
 pub mod specpeaks;
 mod scan_window;
+mod linejoin;
 pub mod spectrum;
 pub mod subxic;
 pub mod subpeaks;

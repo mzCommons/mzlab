@@ -1,11 +1,11 @@
 // @ts-check
 // The card «Manual integrations» of the Data view (#manint, under the panels): every window drawn by hand on an ion or transition trace (the `p.ints`
 // of the transition panels, kept in the session), measured again by the engine (`api/manint`, mzlab_core::manint) as one row per window grouped by
-// channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table`. Loaded by grafici.js on the first integration.
+// channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table` (one joined table when both are there). Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
 import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
 import { edited } from "./integra-originale.js";
-import { colorOfSample, concKey, concOfSample, renameInCal, rows, sampleOf } from "./integrazioni-campione.js";
+import { colorOfSample, concKey, concOfSample, joined, renameInCal, rows, sampleOf } from "./integrazioni-campione.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
@@ -172,6 +172,8 @@ const optsHtml = () => typeof INTOPT === "undefined" ? "" : h`<span class="manin
 /** The role of a sample's file (sample, blank, standard...) as the sheets of the Excel file write it. @param {string} name */
 const roleOf = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name), k = f ? SAMPLES.kindOf(f) : "sample";
   return t(`export.int.role.${k === "calibration" ? "std" : ["sample", "blank", "dark", "infusion", "std", "qc"].includes(k) ? k : "sample"}`); };
+/** The CSV of every row of the card: the engine's bytes of the transitions or of the traces, one table when there are both. */
+const cardCsv = () => { const X = G.MANTR, x = X && X.count() ? X.csv() : ""; return st.csv && x ? joined(st.csv, x, st.ks, X.ks()) : st.csv || x; };
 const TEXT_COLS = ["channel", "sample", "label", "baseline", "origin", "overlap", "panel", "correction", "conc_unit", "area_unit"];
 /** One sheet of the Excel file from a table of the engine: its header as shown, the numbers as numbers, the role of the file last. @param {string} text @param {string} name @param {Record<string, string>} labels */
 function sheetOf(text, name, labels) {
@@ -243,6 +245,7 @@ function draw() {
   const X = G.MANTR, xn = X ? X.count() : 0, total = body.length + xn;      // + the windows on the traces the page makes itself (integrazioni-tracce.js)
   const had = st.had; st.had = total;
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
+  const csv = cardCsv();      // what the buttons give is what this draw shows
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
   const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu", "ion_ratio_40"];
   if (iC > 0) { cols.pop(); cols.splice(cols.indexOf(col(head, "time_min")) + 1, 0, iC); }      // after the time, as in the table of the traces
@@ -277,8 +280,8 @@ function draw() {
   el.querySelector("[data-shsort]")?.addEventListener("click", () => { st.byShape = !st.byShape; draw(); /** @type {HTMLElement | null} */ (el.querySelector("[data-shsort]"))?.focus(); });
   el.querySelector("[data-carry]")?.addEventListener("click", carryOpen);
   el.querySelector("[data-batch-json]")?.addEventListener("click", downloadBatch);
-  el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", st.csv, "text/csv", { table: "manint" }));
-  el.querySelector("[data-copy]")?.addEventListener("click", e => copy(all, /** @type {HTMLElement} */ (e.currentTarget)));
+  el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", csv, "text/csv", { table: "manint" }));
+  el.querySelector("[data-copy]")?.addEventListener("click", e => copy(xn ? rows(csv) : all, /** @type {HTMLElement} */ (e.currentTarget)));
   /** A row shows its integration on the chart (click, Enter or Space); its X deletes it. @param {Element} b */
   const show = b => { const rec = recOf(body[Number(/** @type {HTMLElement} */ (b).dataset.go)], head); if (rec) { G.reveal(rec.p); G.draw(rec.p); } };
   el.querySelectorAll("tr[data-go]").forEach(b => {
@@ -504,9 +507,9 @@ const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 
 /** «Copy peak list» of the chart menu: the same TSV as the table button, after the latest sync. @param {number} x @param {number} y */
 async function copyList(x, y) {
-  const job = await refresh(); if (!job || !st.csv) return false;
+  const job = await refresh(), csv = job ? cardCsv() : ""; if (!csv) return false;
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(st.csv).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(csv).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }
