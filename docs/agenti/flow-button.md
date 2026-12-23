@@ -3,7 +3,8 @@
 Flow is one view (`flow`, section `#v-flow` inside `#v-data`) between Data and Drawing. Its tab (`#flow-start`) is written in `index.html`, so the header keeps its width
 from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in `tpmine-loader.js` makes the section at the start:
 
-- `#flow-page`: the title, Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other.
+- `#flow-page`: the title, Open (`#flow-open`), Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other. The open settings or results have their own title: `headed()` hides
+  the one of the page and puts its buttons in that row.
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
