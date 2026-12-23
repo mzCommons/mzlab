@@ -150,12 +150,8 @@ pub struct Inputs<'a> {
     pub peak_arrays: Option<usize>,
 }
 
-pub struct Spectra {
-    /// The `<spectrum>` elements, without their list.
-    pub xml: String,
-    /// The spacing model of each spectrum (`polynomial_delta_coordinate_interpolation_parameters`), for null marking.
-    pub models: Vec<Vec<f64>>,
-}
+/// Spectra written before the size of the whole text is estimated.
+const SAMPLE: usize = 256;
 
 /// The array list of a spectrum: placeholders when the data of `source` have `n` arrays per spectrum, else an empty list.
 fn array_list(source: &str, n: Option<usize>, k: usize) -> String {
@@ -168,7 +164,9 @@ fn array_list(source: &str, n: Option<usize>, k: usize) -> String {
     }
 }
 
-pub fn build(i: &Inputs) -> Spectra {
+/// Adds the `<spectrum>` elements to `xml`, without their list, and gives the spacing model of each spectrum
+/// (`polynomial_delta_coordinate_interpolation_parameters`), for null marking.
+pub fn build(i: &Inputs, xml: &mut String) -> Vec<Vec<f64>> {
     let m = i.meta;
     let (ids, pol, repr) = (
         m.texts("id"),
@@ -184,8 +182,13 @@ pub fn build(i: &Inputs) -> Spectra {
     let extra = m.params("parameters");
     let scans = i.scans.map(|s| Scans::new(s, mapped_rows(s, &i.scan_cols)));
     let precursors = i.prec.map(|p| Precursors::new(p, i.ions));
-    let mut xml = String::new();
+    let start = xml.len();
     for k in 0..m.rows {
+        // room for all the spectra from the size of the first ones: a text that doubles takes three times its size for a moment
+        if k == SAMPLE {
+            let each = (xml.len() - start) / SAMPLE + 1;
+            let _ = xml.try_reserve((each + each / 16).saturating_mul(m.rows - SAMPLE));
+        }
         let (pts, pk) = (
             n_data[k].unwrap_or(0).max(0),
             n_peaks[k].unwrap_or(0).max(0),
@@ -211,20 +214,19 @@ pub fn build(i: &Inputs) -> Spectra {
         xml.push_str(&polarity_xml(pol[k]));
         extra[k].iter().for_each(|p| xml.push_str(&param_xml(p)));
         if let Some(s) = &scans {
-            s.write(&mut xml, k, &id);
+            s.write(xml, k, &id);
         }
         if let Some(p) = &precursors {
-            p.write(&mut xml, k);
+            p.write(xml, k);
         }
         xml.push_str(&array_list(source.0, source.2, k));
         xml.push_str("</spectrum>");
     }
-    let models = if m.has("polynomial_delta_coordinate_interpolation_parameters.list.item") {
+    if m.has("polynomial_delta_coordinate_interpolation_parameters.list.item") {
         m.list_f64("polynomial_delta_coordinate_interpolation_parameters.list.item")
     } else {
         vec![Vec::new(); m.rows]
-    };
-    Spectra { xml, models }
+    }
 }
 
 /// The array placeholder that `fill::Fill` replaces.
