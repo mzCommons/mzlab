@@ -94,26 +94,5 @@
       "tools/build_public.py"
     ],
     "seen": 1798065699
-  },
-  "FLOW-WIDE-RESULTS": {
-    "branch": "claude/flow-wide-results",
-    "checkout": "8c0cd13224cb4a04b9eb525eb968dcd1",
-    "created": 1798065912,
-    "expires": 1798076712,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-button.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/lang/en/flow-files.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798065912
   }
 }
