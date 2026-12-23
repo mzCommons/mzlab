@@ -43,6 +43,28 @@
     ],
     "seen": 1798053382
   },
+  "RAW-XIC-HR-WINDOW": {
+    "branch": "claude/raw-xic-hr-window",
+    "created": 1798053490,
+    "expires": 1798067890,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_xic_cmd.rs",
+      "crates/mzlab-core/src/rawms2/xic.rs",
+      "crates/mzlab-core/src/rawms2_spec.rs",
+      "crates/mzlab-core/src/rawxic.rs",
+      "crates/mzlab-core/src/rawxic_json.rs",
+      "crates/mzlab-core/src/rawxic_reader.rs",
+      "crates/mzlab-core/src/rawxic_tests.rs",
+      "crates/mzlab-core/src/rawxic_window.rs",
+      "crates/mzlab-core/src/readerxic.rs",
+      "docs/agenti/raw-access.md",
+      "docs/agenti/raw-ms2.md"
+    ],
+    "seen": 1798053490
+  },
   "STARTUP-WEIGHT-3": {
     "branch": "claude/startup-weight-3",
     "checkout": "a77043a888d746ff85b0759d2b9cf94a",
