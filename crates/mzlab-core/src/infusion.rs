@@ -9,6 +9,9 @@
 //! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`, unless it is a PRM: a cycling MS2 precursor list over >= 5 min), or B and a name with
 //! `infus`/`fia`/`direct`/`syringe` (`name`). A targeted LC run (PRM) has B but cycles its precursors (no C); a DDA run has neither.
 //! The isolation windows of a DIA cycle have B too: over a gradient only `infus` and `syringe` make an infusion of them (`fia` and `direct` are found in ordinary names).
+//!
+//! A file of MS1 scans only has no precursors to look at: it is an infusion when its name says so (`fia` and `direct` as whole words, or `sofia` would be one)
+//! or when the `.raw` method has no LC and the run is shorter than 5 min.
 
 use std::collections::HashMap;
 
@@ -34,10 +37,10 @@ const MIN_SCANS: usize = 5;
 const MIN_COVER: f64 = 0.95;
 const MIN_RUN: usize = 5;
 const MIN_BLOCKS: f64 = 0.8;
-/// Minutes of run time from which a cycling precursor list is a PRM on a gradient, not an infusion.
+/// Minutes of run time from which a cycling precursor list is a PRM on a gradient, and a survey an LC run, not an infusion.
 const MIN_GRADIENT: f64 = 5.0;
 const NAME_WORDS: [&str; 4] = ["infus", "syringe", "fia", "direct"];
-/// The first ones of `NAME_WORDS` say infusion whatever the scans are.
+/// The first ones of `NAME_WORDS` say infusion whatever the scans are; the others are also a part of ordinary names.
 const SURE_WORDS: usize = 2;
 
 /// Key of an MSn scan: the path of the filter at nominal m/z with activation and energy of each stage; without a path, the precursor
@@ -61,27 +64,69 @@ fn key(s: &Scan, nominal: bool) -> String {
     }
 }
 
-/// B: few keys, many scans each, the well-populated keys covering almost every MSn scan.
-fn fixed_precursors(keys: &[String]) -> bool {
-    let mut count: HashMap<&str, usize> = HashMap::new();
-    for k in keys {
-        *count.entry(k.as_str()).or_default() += 1;
+/// The keys of the MSn scans as numbers (one for each distinct `key`), with how many distinct keys and nominal nodes there are. `None` as soon as the
+/// keys are more than `max`. A run can hold a million scans over a few precursors: the text of a key is made once for each precursor, not for each scan.
+struct Keys {
+    of: Vec<u32>,
+    keys: usize,
+    nodes: usize,
+}
+
+impl Keys {
+    fn of(msn: &[&Scan], max: usize) -> Option<Keys> {
+        let mut seen: HashMap<Option<u64>, u32> = HashMap::new(); // scans without a path: their key is the precursor alone
+        let mut texts: HashMap<String, u32> = HashMap::new();
+        let mut nodes = std::collections::HashSet::new();
+        let mut of = Vec::with_capacity(msn.len());
+        for s in msn {
+            let plain = s
+                .path
+                .as_deref()
+                .is_none_or(|p| p.is_empty())
+                .then(|| s.precursor.map(f64::to_bits));
+            let known = plain.and_then(|p| seen.get(&p).copied());
+            let i = known.unwrap_or_else(|| {
+                nodes.insert(key(s, true));
+                let next = texts.len() as u32;
+                let i = *texts.entry(key(s, false)).or_insert(next);
+                if let Some(p) = plain {
+                    seen.insert(p, i);
+                }
+                i
+            });
+            if texts.len() > max {
+                return None;
+            }
+            of.push(i);
+        }
+        Some(Keys {
+            of,
+            keys: texts.len(),
+            nodes: nodes.len(),
+        })
     }
-    if count.is_empty() || count.len() > MAX_KEYS {
+}
+
+/// B: few keys, many scans each, the well-populated keys covering almost every MSn scan.
+fn fixed_precursors(keys: &Keys) -> bool {
+    if keys.keys == 0 || keys.keys > MAX_KEYS {
         return false;
     }
-    let mut n: Vec<usize> = count.values().copied().collect();
+    let mut n = vec![0usize; keys.keys];
+    for k in &keys.of {
+        n[*k as usize] += 1;
+    }
     crate::sortc::slice_ord(&mut n);
     let median = match n.len() % 2 {
         1 => n[n.len() / 2] as f64,
         _ => (n[n.len() / 2 - 1] + n[n.len() / 2]) as f64 / 2.0,
     };
     let covered: usize = n.iter().filter(|c| **c >= MIN_SCANS).sum();
-    median >= MIN_MEDIAN as f64 && covered as f64 >= MIN_COVER * keys.len() as f64
+    median >= MIN_MEDIAN as f64 && covered as f64 >= MIN_COVER * keys.of.len() as f64
 }
 
 /// C: share of the MSn scans that lie in runs (file order, MS1 = a key of its own) of the same key at least `MIN_RUN` long.
-fn long_blocks(order: &[Option<&str>], n_msn: usize) -> bool {
+fn long_blocks(order: &[Option<u32>], n_msn: usize) -> bool {
     let (mut in_blocks, mut i) = (0usize, 0usize);
     while i < order.len() {
         let mut j = i + 1;
@@ -96,18 +141,36 @@ fn long_blocks(order: &[Option<&str>], n_msn: usize) -> bool {
     n_msn > 0 && in_blocks as f64 >= MIN_BLOCKS * n_msn as f64
 }
 
-/// The name of the file says infusion with one of `words` (lower-case base name).
-fn name_says(name: &str, words: &[&str]) -> bool {
+/// The name of the file says infusion with one of the first `n` of `NAME_WORDS` (lower-case base name); `whole`: a word that is not sure counts only between
+/// characters that are not letters.
+fn name_says(name: &str, n: usize, whole: bool) -> bool {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
     let base = base.split('#').next().unwrap_or(base).to_lowercase();
-    words.iter().any(|w| base.contains(w))
+    let words = base.split(|c: char| !c.is_alphabetic());
+    NAME_WORDS[..n]
+        .iter()
+        .enumerate()
+        .any(|(i, w)| match whole && i >= SURE_WORDS {
+            true => words.clone().any(|x| x == *w),
+            false => base.contains(w),
+        })
 }
 
-/// An infusion recognised from the structure of its MSn scans: the file the Dati view shows as one item of kind `infusion`. A file of MS1 scans
-/// only stays `full`, and one of constant RT (a product-ion scan of a low-resolution instrument) stays `ms2`.
-pub fn with_msn(scans: &[Scan], lc: Option<bool>, name: &str) -> bool {
-    scans.iter().any(|s| s.level >= 2)
-        && infusione(scans, lc, name).is_some_and(|i| i.reason != "constant_rt")
+/// The infusion the Dati view shows as one item of kind `infusion`. A file of constant RT stays what its scans are: `full`, or `ms2` (a product-ion scan of
+/// a low-resolution instrument).
+pub fn shown(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusione> {
+    infusione(scans, lc, name).filter(|i| i.reason != "constant_rt")
+}
+
+/// Why a run of `minutes` with MS1 scans only is an infusion.
+fn survey_only(minutes: f64, lc: Option<bool>, name: &str) -> Option<&'static str> {
+    if name_says(name, NAME_WORDS.len(), true) {
+        Some("name")
+    } else if lc == Some(false) && minutes < MIN_GRADIENT {
+        Some("method_without_lc")
+    } else {
+        None
+    }
 }
 
 /// Whether the scans are an infusion (see the module), with `lc` = the `.raw` method has an LC part (`None`: unknown, e.g. an mzML).
@@ -116,50 +179,49 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
         return None;
     }
     let msn: Vec<&Scan> = scans.iter().filter(|s| s.level >= 2).collect();
-    let mut nominal: Vec<String> = msn.iter().map(|s| key(s, true)).collect();
-    let keys: Vec<String> = msn.iter().map(|s| key(s, false)).collect();
     let levels = scans.iter().map(|s| s.level).max().unwrap_or(1);
-    crate::sortc::slice_ord(&mut nominal);
-    nominal.dedup();
-    let n_nodes = nominal.len();
-    let n_keys = keys.iter().collect::<std::collections::HashSet<_>>().len();
-    let out = |reason| {
-        Some(Infusione {
-            reason,
-            levels,
-            nodes: n_nodes,
-            keys: n_keys,
-        })
-    };
     let (lo, hi) = scans
         .iter()
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
             (a.min(s.rt), b.max(s.rt))
         });
-    if scans.len() == 1 || hi - lo < 1e-6 {
+    let constant = scans.len() == 1 || hi - lo < 1e-6;
+    // more than `MAX_KEYS` keys are no infusion, unless the RT is constant: then they are counted for the answer
+    let keys = Keys::of(&msn, if constant { usize::MAX } else { MAX_KEYS })?;
+    let out = |reason| {
+        Some(Infusione {
+            reason,
+            levels,
+            nodes: keys.nodes,
+            keys: keys.keys,
+        })
+    };
+    if constant {
         return out("constant_rt");
+    }
+    if msn.is_empty() {
+        return survey_only(hi - lo, lc, name).and_then(out);
     }
     if !fixed_precursors(&keys) {
         return None;
     }
-    let mut it = keys.iter();
-    let order: Vec<Option<&str>> = scans
+    let mut it = keys.of.iter().copied();
+    let order: Vec<Option<u32>> = scans
         .iter()
         .map(|s| match s.level >= 2 {
-            true => it.next().map(String::as_str),
+            true => it.next(),
             false => None,
         })
         .collect();
     // one key over the whole run is a targeted MS2 of an LC run (a chromatographic peak), not an infusion: blocks need at least two segments
-    let segments = keys.iter().collect::<std::collections::HashSet<_>>().len();
-    if segments >= 2 && long_blocks(&order, msn.len()) {
+    if keys.keys >= 2 && long_blocks(&order, msn.len()) {
         out("blocks")
     } else if srm_only(&msn, scans.len()) {
         // SRM scans cycling over transitions are an MRM run whatever the method says about the LC; only whole blocks of one precursor are an infusion
         None
     } else if lc == Some(false) && !gradient_prm(&msn) {
         out("method_without_lc")
-    } else if name_says(name, &NAME_WORDS[..words_of(&msn, msn.len() < scans.len())]) {
+    } else if name_says(name, words_of(&msn, msn.len() < scans.len()), false) {
         out("name")
     } else {
         None

@@ -20,3 +20,12 @@ def add_wasm(site: Path) -> None:
         src_extra = ROOT / "site" / "static" / extra
         if (src_extra / marker).exists():
             shutil.copytree(src_extra, Path(site) / "static" / extra, dirs_exist_ok=True)
+
+
+def add_lib(site: Path) -> None:
+    """The libraries module (wasm-lib) for a test that matches a library: `add_wasm` only copies it when it is there, and nothing else builds it."""
+    dst = Path(site) / "static" / "wasm-lib"
+    if (dst / "mzlab_lib_wasm.js").exists():
+        return
+    subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], cwd=ROOT, check=True, capture_output=True)
+    subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(dst), "target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm"], cwd=ROOT, check=True)

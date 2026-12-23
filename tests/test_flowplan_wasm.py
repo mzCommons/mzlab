@@ -69,6 +69,19 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     assert want.startswith('{"schema":"flowauto/1"')
 
 
+ROLES = {"FullScan-0min.mzML": "sample", "FullScan-5min.mzML": "blank", "FullScan-10min.mzML": "QC"}
+
+
+def test_the_roles_of_the_user_give_the_same_bytes(pkg, tmp_path):
+    files = [{**f, "role": ROLES[n]} for f, n in zip(infos(tmp_path, FULL), FULL)]
+    want = cli("flow", "auto", "--json", "--dry-run", *[x for n in FULL for x in ("--file-role", f"{n}={ROLES[n]}")], *[str(EX / n) for n in FULL]).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": files, "preset": "auto", "steps": str(pkg / "steps.json")}), encoding="utf-8")
+    assert run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout == want
+    roles = {r["file"]: (r["role"], r["from"]) for r in json.loads(want)["groups"][0]["roles"]}
+    assert roles == {n: (ROLES[n].lower(), "user") for n in FULL}
+
+
 def switching(tmp_path, name, every):
     """The example `name` with one spectrum in `every` said to be negative."""
     head, *spectra = (EX / name).read_text(encoding="utf-8").split("<spectrum ")

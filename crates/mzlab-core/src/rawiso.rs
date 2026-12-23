@@ -263,9 +263,14 @@ impl<R: ReadAt> Routes<R> {
         if let Some(o) = &off {
             self.mz_off = o.da;
         }
+        // one type of scan for the three masses, the one that measures M: a ratio between two types means nothing
+        let keep = self.type_at(ask.mz.round(), 0.5, ask.level)?;
+        self.in_type(ask.level, keep, |r| r.raw_isotopes_in(ask, off.as_ref()))
+    }
+
+    fn raw_isotopes_in(&mut self, ask: &Ask, off: Option<&Offset>) -> Result<IsoOut> {
         let probe = self.probe(ask.level, PROBE)?;
-        let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        let q = quant.map(|q| q.q);
+        let counting = self.counting(&probe, PROBE)?;
         // the bins of `raw scan --bin nominal`: M is the whole mass nearest to --mz, M+1 and M+2 the next two
         let base = ask.mz.round();
         let centres = [base, base + 1.0, base + 2.0];
@@ -283,13 +288,13 @@ impl<R: ReadAt> Routes<R> {
             )
         };
         self.forget_sweep();
-        let found = crate::rawiso_found::found_of(ask, &rt, &y, centres, q)?;
+        let found = crate::rawiso_found::found_of(ask, &rt, &y, centres, counting.by())?;
         let svg = ask
             .figure
             .then(|| crate::rawiso_fig::svg(ask, &found, &rt, &y, centres));
         Ok(IsoOut {
             svg,
-            members: crate::rawiso_json::members_json(ask, n, &probe, off.as_ref(), q.is_some()),
+            members: crate::rawiso_json::members_json(ask, n, &counting, off),
             result: crate::rawiso_json::result_json(ask, &found),
         })
     }

@@ -208,8 +208,12 @@ jobs:
       - name: numpy (the Python reference of tests/fast_spectra_merge.rs; the program itself has no Python)
         run: python -m pip install --require-hashes -r tools/requirements-ci.txt
       - name: cargo test (the mzlab:// protocol against the golden data)
+        # no debug information: over 100 test programs with it took 86 GB on Windows and filled the disk of the Linux runner (the linker died with «Bus error»),
+        # and compiling them took 17 of the 60 min of the Windows job, which was cancelled at the limit. A failed test still names its file and line
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
         run: cargo test --locked -p mzlab-desktop
       # the test programs are over 100 and nothing later uses them; with them the disk of the Linux runner was full before the installer was built
       - name: Free the disk of the test programs
@@ -232,6 +236,13 @@ jobs:
           python tools/ci_tool.py wasm-bindgen
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
+      # the plan compiler of the Flow button is a module of its own: without it the start check cannot run a batch (it says so and runs the rest)
+      - name: Flow plan module in the page (the batch of the start check; built like in pages.yml, never committed)
+        shell: bash
+        run: |
+          cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-flowplan-wasm
+          wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-feat/flowplan target/wasm32-unknown-unknown/release/mzlab_flowplan_wasm.wasm
+          python tools/moduli.py --manifest site/static/wasm-feat --only flowplan
       - name: Desktop folder
         run: python crates/mzlab-desktop/prepare.py
       # the pinned release binary (tools/ci_tools.json); compiled only when the version has no pinned archive

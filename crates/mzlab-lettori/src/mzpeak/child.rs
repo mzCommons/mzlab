@@ -8,6 +8,38 @@ use super::names;
 use super::spectra::num;
 use super::table::{PVal, Param, Table};
 
+/// The mobility of each row (`ion_mobility_value` with the term `ion_mobility_type`), left out where `given` says the row has that term already.
+fn mobilities(t: &Table, given: impl Fn(usize, &str) -> bool) -> Vec<String> {
+    let kinds = t.texts("ion_mobility_type");
+    let one = |(r, (v, kind)): (usize, (Option<f64>, Option<String>))| {
+        let (v, kind) = v.zip(kind)?;
+        let unit = match kind.as_str() {
+            "MS:1002815" => Some("MS:1002814"),
+            "MS:1002476" => Some("UO:0000028"),
+            "MS:1001581" => Some("UO:0000218"),
+            _ => None,
+        };
+        let p = Param {
+            name: names::name(&kind).into(),
+            value: Some(PVal::Text(num(v))),
+            unit: unit.map(String::from),
+            accession: Some(kind),
+        };
+        let new = !given(r, p.accession.as_deref()?);
+        new.then(|| param_xml(&p))
+    };
+    let values = t.f64s("ion_mobility_value").into_iter().zip(kinds);
+    values
+        .enumerate()
+        .map(|x| one(x).unwrap_or_default())
+        .collect()
+}
+
+/// Whether the parameters `p` have the term `acc`.
+fn has(p: &[Param], acc: &str) -> bool {
+    p.iter().any(|p| p.accession.as_deref() == Some(acc))
+}
+
 /// The rows of a child table by `source_index`.
 fn by_source(source: &[Option<i64>]) -> HashMap<i64, Vec<usize>> {
     let mut m: HashMap<i64, Vec<usize>> = HashMap::new();
@@ -28,17 +60,23 @@ pub struct Scans {
     low: Vec<Vec<f64>>,
     high: Vec<Vec<f64>>,
     params: Vec<Vec<Param>>,
+    mobility: Vec<String>,
 }
 
 impl Scans {
     pub fn new(t: &Table, own: Vec<String>) -> Scans {
+        let params = t.params("parameters");
+        let mobility = mobilities(t, |r, acc| {
+            has(&params[r], acc) || own[r].contains(&format!("\"{acc}\""))
+        });
         Scans {
+            mobility,
             rows: by_source(&t.ints("source_index")),
             own,
             config: t.ints("instrument_configuration_id"),
             low: t.list_f64("scan_windows.list.item.scan_window_lower_limit"),
             high: t.list_f64("scan_windows.list.item.scan_window_upper_limit"),
-            params: t.params("parameters"),
+            params,
         }
     }
 
@@ -55,6 +93,7 @@ impl Scans {
             }
             let _ = write!(xml, " spectrumRef=\"{}\">", esc(id));
             xml.push_str(&self.own[r]);
+            xml.push_str(&self.mobility[r]);
             self.params[r]
                 .iter()
                 .for_each(|p| xml.push_str(&param_xml(p)));
@@ -140,6 +179,7 @@ struct Ions {
     charge: Vec<Option<i64>>,
     intensity: Vec<Option<f64>>,
     params: Vec<Vec<Param>>,
+    mobility: Vec<String>,
 }
 
 impl Ions {
@@ -151,12 +191,14 @@ impl Ions {
                 rows.entry((s, p)).or_default().push(i);
             }
         }
+        let params = t.params("parameters");
         Ions {
             rows,
+            mobility: mobilities(t, |r, acc| has(&params[r], acc)),
             mz: t.f64s("selected_ion_mz"),
             charge: t.ints("charge_state"),
             intensity: t.f64s("peak_intensity"),
-            params: t.params("parameters"),
+            params,
         }
     }
 
@@ -196,6 +238,7 @@ impl Ions {
                 self.intensity[r],
                 Some("MS:1000131"),
             ));
+            xml.push_str(&self.mobility[r]);
             self.params[r]
                 .iter()
                 .for_each(|p| xml.push_str(&param_xml(p)));

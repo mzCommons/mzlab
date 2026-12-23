@@ -26,7 +26,7 @@ urls = []
 r = Run(port=8953, wd="/tmp/wd_analisi_garbage")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, qaqc=True); pg.set_viewport_size({"width": 1500, "height": 1500})
+        pg = r.page(p); pg.set_viewport_size({"width": 1500, "height": 1500})
         pg.on("request", lambda q: urls.append(q.url))
         pg.set_input_files("#pick", [str(f) for f in FILES])
         pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length>={len(FILES)}", timeout=120000)

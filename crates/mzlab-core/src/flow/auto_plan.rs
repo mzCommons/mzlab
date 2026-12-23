@@ -1,7 +1,8 @@
 //! The plan of one group of `flow auto`: the steps of the preset with the placeholders filled, the edits of the user applied, the check against the
 //! descriptors, and the list of values with their origin.
 
-use super::auto::{roles, Decision, Facts, Group, Options, PresetDef};
+use super::auto::{Decision, Facts, Group, Options, PresetDef};
+use super::auto_roles::roles;
 use super::auto_tp::{self, Parent};
 use super::{apply_sets, check, parse, Plan, Platform, Ref};
 use crate::budget::sha256_hex;

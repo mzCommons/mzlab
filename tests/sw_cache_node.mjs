@@ -474,4 +474,28 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   assert.ok(await (await w.ctx.caches.open("mzlab-app-abc")).match(O + ".fill-done"), "off: the fill runs and completes");
   assert.ok(!(await w.ctx.caches.keys()).includes("mzlab-opz"), "off: the switch is forgotten");
 }
+{ // stale tab after a deploy: no-cache on wasm-feat/manifest.json revalidates sw-manifest.json and fetches the new manifest while normal requests stay cache-first
+  const OLD_F = { ...FILES, "static/wasm-feat/manifest.json": '{"v":1}', "static/wasm-feat/a.wasm": "old" };
+  const NEW_F = { ...FILES, "static/wasm-feat/manifest.json": '{"v":2}', "static/wasm-feat/a.wasm": "new" };
+  const oldMan = manifest({ app: "abc", files: Object.fromEntries(Object.entries(OLD_F).map(([k, v]) => [k, sha(v)])) });
+  const newMan = manifest({ app: "zzz", files: Object.fromEntries(Object.entries(NEW_F).map(([k, v]) => [k, sha(v)])) });
+  const w = mondo({ ...OLD_F }, oldMan);
+  assert.equal(await (await w.get("static/wasm-feat/manifest.json")).text(), '{"v":1}');
+  assert.equal(await (await w.get("static/wasm-feat/a.wasm")).text(), "old");
+  // Deploy happens: server swaps sw-manifest.json, wasm-feat/manifest.json, and a.wasm
+  w.st.net["static/wasm-feat/manifest.json"] = '{"v":2}';
+  w.st.net["static/wasm-feat/a.wasm"] = "new";
+  const baseFetch = w.ctx.fetch;
+  w.ctx.fetch = async (r, init) => {
+    const u = new URL(typeof r === "string" ? r : r.url);
+    if (u.pathname === "/static/sw-manifest.json") { w.st.fetches.push("static/sw-manifest.json"); return new Response(newMan, { status: 200 }); }
+    return baseFetch(r, init);
+  };
+  // Normal request while worker does not yet know of the deploy: cache-first (preserves offline behavior)
+  assert.equal(await (await w.get("static/wasm-feat/manifest.json")).text(), '{"v":1}');
+  // Retry with cache: "no-cache" revalidates sw-manifest.json, marks worker stale, and returns the new manifest and wasm
+  assert.equal(await (await w.get("static/wasm-feat/manifest.json", { cache: "no-cache" })).text(), '{"v":2}');
+  assert.equal(await (await w.get("static/wasm-feat/a.wasm", { cache: "no-cache" })).text(), "new");
+  assert.ok(w.netCount("static/sw-manifest.json") >= 2, "sw-manifest.json was revalidated");
+}
 console.log("sw_cache_node ok");

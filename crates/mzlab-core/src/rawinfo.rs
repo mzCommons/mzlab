@@ -82,6 +82,9 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
     if path == "/api/specpeak" {
         return r.spec_peak_route(q);
     }
+    if path == "/api/specions" {
+        return r.spec_ions_route(q);
+    }
     r.handle(path, q)
 }
 
@@ -183,7 +186,10 @@ impl<R: ReadAt> Routes<R> {
         };
         o.raw(",\"probe\":").raw(&probe_json(p.as_ref(), probe));
         o.raw(",\"grid\":").raw(&grid_json(p.as_ref()));
-        o.raw(",\"ion_quantum\":").raw(&quantum_json(p.as_ref()));
+        o.raw(",\"ion_quantum\":").raw(&match &p {
+            Some(p) => self.counting(p, probe)?.json,
+            None => quantum_json(None),
+        });
         o.raw(",\"mass_offset\":");
         match offset {
             None => o.raw("{\"status\":\"not_measured\",\"how\":\"--offset-ion MZ[@RT]\"}"),

@@ -19,7 +19,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
                 --rt A,B [--precursor MZ]: the mean of the scans of one precursor from A to B
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`)
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`), or the one `spectrum get` writes
+                (e.g. after `--minus-rt`, to search a spectrum without its background)
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
@@ -29,8 +30,9 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
                 ei (true: a spectrum with no precursor, electron ionization: it is matched by its fragments against the library entries that have none, with the Stein
-                composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
-                Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+                composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum: it multiplies the score by 1 for
+                an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
+                about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
@@ -47,7 +49,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 21] = [
+const NAMES: [&str; 22] = [
     "ms1_mz",
     "mode",
     "adduct",
@@ -62,6 +64,7 @@ const NAMES: [&str; 21] = [
     "chrom",
     "ei",
     "ri",
+    "ri_sigma",
     "ri_window",
     "contaminant_entropy_min",
     "contaminant_peaks_min",
@@ -352,8 +355,11 @@ pub fn run(args: Vec<String>) -> Outcome {
     };
     let mut from = None;
     let spectrum = match (p.get("--spectrum"), p.pos.as_slice()) {
-        (Some(f), []) => std::fs::read_to_string(f)
-            .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        (Some(f), []) => match std::fs::read_to_string(f).map(super::window::peak_doc) {
+            Ok(Ok(t)) => Ok(t),
+            Ok(Err(o)) => return o,
+            Err(e) => Err(Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        },
         (None, [file]) => {
             let at = match scan_at(&p) {
                 Ok(a) => a,

@@ -19,6 +19,20 @@ pub(crate) struct Picked {
     pub kind: Kind,
 }
 
+impl Picked {
+    /// A file taken as it is.
+    pub(crate) fn whole(path: PathBuf) -> Self {
+        Picked {
+            path,
+            label: String::new(),
+            column: String::new(),
+            id: None,
+            sample: String::new(),
+            kind: Kind::Own,
+        }
+    }
+}
+
 fn file_name(p: &Path) -> String {
     p.file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned())
@@ -44,14 +58,7 @@ pub(crate) fn expand(files: &[PathBuf], want: &[u32]) -> Result<Vec<Picked>> {
             crate::sample_select::named(f)?
         };
         if present.len() < 2 {
-            out.push(Picked {
-                path: f.clone(),
-                label: String::new(),
-                column: String::new(),
-                id: None,
-                sample: String::new(),
-                kind: Kind::Own,
-            });
+            out.push(Picked::whole(f.clone()));
             continue;
         }
         applied = true;
