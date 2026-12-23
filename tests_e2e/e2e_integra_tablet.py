@@ -37,8 +37,18 @@ def history_download(pg, keyboard):
     entry = pg.locator('[data-azione="int.exportHistory"]:visible')
     if not entry.count(): pg.locator('#ctx [data-azione="menu.more"]').press("Enter", timeout=10000)
     assert entry.count(), pg.locator("#ctx [data-azione]").evaluate_all("els=>els.map(e=>e.dataset.azione)")
-    with pg.expect_download(timeout=12000) as download:
-        entry.press("Enter", timeout=10000)
+    try:
+        with pg.expect_download(timeout=12000) as download:
+            entry.press("Enter", timeout=10000)
+    except Exception as e:                 # the action can answer with a notice instead of a file: say which guard refused
+        said = pg.evaluate("""() => {
+          const p=E.panels.find(q=>q.type==='mrm'), b=p?._a?.lbls?.find(q=>q.copy!=null&&q.int?.peakHistory), h=b?.int?.peakHistory;
+          const note=document.querySelector('#qnote');
+          return {note: note && !note.hidden ? note.textContent : "", label: !!b, cmp: !!p?._cmp, split: !!p?._split,
+            version: h?.version, route: h?.route, source: (h?.source || "").slice(0, 8), method: !!h?.metadata?.method,
+            checks: Array.isArray(h?.metadata?.checks), revisions: (h?.revisions || []).map(r => `${r.action}/${typeof r.at}`)};
+        }""")
+        raise AssertionError(f"{str(e).splitlines()[0]} | the page says {said}") from None
     assert download.value.suggested_filename == "peak-history.json"
     text = download.value.path().read_text()
     doc = json.loads(text)

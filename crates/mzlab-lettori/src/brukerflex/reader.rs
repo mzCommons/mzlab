@@ -26,18 +26,19 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
     open,
 };
 
-/// A `fid` beside parameters that name the flex series. The same two names are an FT-ICR run in a `.d` folder, and an NMR experiment.
+/// Parameters that name the flex series. The same two names are an FT-ICR run in a `.d` folder, and an NMR experiment.
 fn recognize(fs: &mut FileSet) -> Fiducia {
-    let pairs = listing::pairs(&fs.members);
-    let Some(acqu) = pairs.iter().find_map(|(_, a)| *a) else {
-        return Fiducia::No;
-    };
-    let head = Params::new(&fs.testa(acqu, 2048));
-    let system = head.text("SPECTROMETER/DATASYSTEM").unwrap_or_default();
-    if system.to_ascii_lowercase().contains("flex") {
-        Fiducia::Si
-    } else {
-        Fiducia::No
+    // any of them: the parameters of the first spectrum may be the damaged ones
+    let found = listing::pairs(&fs.members).iter().any(|(_, acqu)| {
+        let head = acqu.map(|a| Params::new(&fs.testa(a, 2048)));
+        let system = head
+            .as_ref()
+            .and_then(|h| h.text("SPECTROMETER/DATASYSTEM"));
+        system.is_some_and(|s| s.to_ascii_lowercase().contains("flex"))
+    });
+    match found {
+        true => Fiducia::Si,
+        false => Fiducia::No,
     }
 }
 
@@ -65,17 +66,14 @@ impl FlexReader {
     fn open(fs: FileSet, limits: &Limits) -> Result<FlexReader> {
         let mut members = fs.members;
         let pairs = listing::pairs(&members);
-        let sample = pairs.first().map(|p| members[p.0].name.clone());
+        let first = pairs.first().and_then(|p| p.0.or(p.1));
+        let sample = first.map(|i| members[i].name.clone());
         let sample = listing::sample_folder(&sample.unwrap_or_default());
         limits.ok_entries(pairs.len() as u64)?;
         let mut rows = Vec::new();
         let mut first_error = None;
-        for &(fid, acqu) in &pairs {
-            let row = match acqu {
-                Some(a) => Row::read(&mut members, (fid, a), &sample, limits),
-                None => Err(broken(format!("no acqus beside {}", members[fid].name))),
-            };
-            match row {
+        for &pair in &pairs {
+            match Row::read(&mut members, pair, &sample, limits) {
                 Ok(r) => rows.push(r),
                 Err(e) => {
                     first_error.get_or_insert(e);

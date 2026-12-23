@@ -114,7 +114,11 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
         if key not in ole.streams:
             older = _older(ole, f"{base}DeviceMethod0/Period0/Experiment{i}/")
             if older is None:
-                break
+                if not _table_after(ole, base, i):
+                    break
+                # the table of this experiment only is lost: no value is invented, the ones after it are read
+                mrm = _code(ole, f"{base}DeviceMethod0/Period0/Experiment{i}/") in (1, 3, 4)
+                older = {"kind": "mrm", "transitions": []} if mrm else {"kind": "scan", "range": None, "ce": []}
             out.append({"index": i, **older})
             continue
         d = ole.read(key)
@@ -141,6 +145,17 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
             rng = _tof_range(ole, exp)
         out.append({"index": i, "kind": "scan", "range": rng, "ce": ces})
     return out
+
+
+def _table_after(ole: Ole, base: str, i: int) -> bool:
+    """Whether an experiment after `i` (their headers follow each other) has a mass table."""
+    for k in itertools.count(i):
+        exp = f"{base}DeviceMethod0/Period0/Experiment{k}/"
+        if exp + "ExperimentHeader" not in ole.streams:
+            return False
+        if exp + "MassRangeEx/MassRangeEx" in ole.streams:
+            return True
+    return False
 
 
 def _code(ole: Ole, exp: str) -> int | None:

@@ -119,3 +119,8 @@ def link_parents(run, refs: dict):
         if s.path:
             last_path[(s.level, _path_key(s.path))] = s.index
     run.hr1 = bool(mass_profile([s for s in run.scans if s.level == 1])["hr"])        # high-resolution survey scans (used to size the peak table)
+
+
+def is_ei(run, components) -> bool:
+    """Electron ionisation: a scan filter with EI as a word of its own, or the source in the header (the Rust rule is `ei.rs`)."""
+    return any("ei" in (s.filter or "").lower().split() for s in run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in components)
