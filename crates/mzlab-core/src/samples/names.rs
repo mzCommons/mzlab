@@ -6,10 +6,11 @@
 //! `t0` `T0` `t=0` `t 0` `t30` (minutes), a number with a unit `0h` `3h` `3 h` `3hr` `8hrs` `3 hours` `30min` `30 min` `15 mins` `90s` `1d` `2 days` `1,5h`
 //! (units `s sec secs second(s)`, `min mins minute(s)`, `h hr hrs hour(s) ore`, `d day(s) gg giorno giorni`; `m` only after a `t`), `t=3h`, a day written
 //! before its number `d1` (only when the name has no other time) and hours with minutes `1 h 30`, `1h30`, `1h 30min`. The LAST one wins (`Smp_01_30h_2` is 30 h).
-//! A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
+//! A series `C0` `C2` `C5` is read from the whole set (`letter_times.rs`). A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
 
 use super::blank_words::is_blank_name;
 use super::json::role_alias;
+use super::letter_times::letter_times;
 use super::positions::{self, Proposal};
 use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{is_sep, time_of};
@@ -352,6 +353,14 @@ fn settle(c: &mut Sample) {
     }
 }
 
+/// The time the user gave a file, in minutes, over the one of its name (None: it has none). Only a sample and a time zero have one: a sample at 0 is the time zero.
+pub fn give_time(c: &mut Sample, minutes: Option<f64>) {
+    if matches!(c.kind.as_str(), "sample" | "t0") {
+        c.kind = if minutes == Some(0.0) { "t0" } else { "sample" }.into();
+        c.set_time(minutes, "min");
+    }
+}
+
 /// `propose_explained` with the role the user gave each file (`roles`, one per file; empty: the name decides). It wins over the name, and what the name says
 /// against it goes: a time zero is at 0 minutes, a sample is not, a blank is no wash.
 pub fn propose_with_roles(files: &[(String, String, String)], roles: &[&str]) -> Vec<Proposal> {
@@ -377,6 +386,20 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
     let mut prefixes = Vec::with_capacity(files.len());
     let mut written = Vec::with_capacity(files.len());
     let mut spans = Vec::with_capacity(files.len());
+    // the names that say no time and no role of their own
+    let plain = files.iter().map(|(name, _, file_kind)| {
+        let (stem, _, guess) = guess_sample(name);
+        let low: Vec<char> = stem.to_lowercase().chars().collect();
+        let kind = kind_of(
+            &without_tie(name).to_lowercase(),
+            &low,
+            guess,
+            None,
+            file_kind == "msn",
+        );
+        (kind == "sample" && time_of(&low).is_none()).then_some(low)
+    });
+    let mut letters = letter_times(&plain.collect::<Vec<_>>());
     for (i, (name, sha, file_kind)) in files.iter().enumerate() {
         let bare = without_tie(name);
         let (stem, _, guess) = guess_sample(name);
@@ -387,6 +410,10 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         } else {
             None
         };
+        let letter = letters[i].take().map(|(t, rest)| {
+            time = Some(t);
+            rest
+        });
         let mut c = Sample::new(name, sha, i as u32 + 1);
         if let Some(t) = &time {
             c.set_time(Some(t.value), t.unit);
@@ -423,7 +450,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             sp.set_kind(h.start, h.end);
         }
         spans.push(sp);
-        prefixes.push(time.map(|t| prefix_of(&stem, &lowc, t.start)));
+        prefixes.push(time.map(|t| letter.unwrap_or_else(|| prefix_of(&stem, &lowc, t.start))));
         written.push(written_replicate_at(&stem.chars().collect::<Vec<_>>()));
         out.push(c);
     }

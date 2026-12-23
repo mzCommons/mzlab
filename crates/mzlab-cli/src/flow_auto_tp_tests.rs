@@ -24,6 +24,7 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         sample: String::new(),
         functions: String::new(),
         role: String::new(),
+        time_min: None,
         polarity_from: String::new(),
     }
 }
@@ -343,4 +344,25 @@ fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_pro
             "product {m} is not a target"
         );
     }
+}
+
+#[test]
+fn a_group_without_a_file_to_compare_with_says_so_before_the_run() {
+    let missing = |names: &[&str]| {
+        let files: Vec<Facts> = names.iter().map(|n| f(n, "dda", "hr", 1)).collect();
+        let a = run(&files, ethanol());
+        let line = crate::flow_run::link_warning(&a.groups[0].plan, &a.groups[0].samples_json);
+        let said = a.groups[0].tp.as_ref().unwrap().missing;
+        assert_eq!(line.is_some(), !said.is_empty(), "{line:?}");
+        assert_eq!(auto_json(&a).contains("\"missing\":"), !said.is_empty());
+        said
+    };
+    assert_eq!(missing(&["mix_a.mzML", "mix_b.mzML"]), "control");
+    assert_eq!(missing(&["blank_1.mzML", "blank_2.mzML"]), "treated");
+    assert_eq!(missing(&["mix_a.mzML", "blank_1.mzML"]), "");
+    // the time zero of a series is read from its names
+    assert_eq!(
+        missing(&["C0_Lamp.mzML", "C2_Lamp.mzML", "C5_Lamp.mzML"]),
+        ""
+    );
 }

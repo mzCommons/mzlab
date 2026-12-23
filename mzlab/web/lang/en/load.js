@@ -104,6 +104,7 @@ I18N.add("en", {
   "load.table.concStd.title": "Concentration of the standard",
   "load.guess.title": "Read from the file name: please check",
   "load.role.sample": "Sample",
+  "load.role.t0": "Time zero",
   "load.role.blank": "Blank",
   "load.role.dark": "Dark",
   "load.role.infusion": "Infusion",
