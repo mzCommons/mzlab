@@ -12,7 +12,7 @@ use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "file figure",
-    "mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   export a frozen figure",
+    "mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file",
     run,
 )
 .schema("figure-export/1")
