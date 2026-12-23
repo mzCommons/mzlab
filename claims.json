@@ -125,27 +125,5 @@
       "docs/agenti/mzidx.md"
     ],
     "seen": 1797995776
-  },
-  "WIFF-PROBE-LIGHT": {
-    "branch": "claude/wiff-probe-light-1797990000",
-    "checkout": "e8fb78e8c81f4dc893dca28cb9702646",
-    "created": 1797992038,
-    "expires": 1798002838,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/open_modes.rs",
-      "crates/mzlab-core/src/wiff/probe.rs",
-      "crates/mzlab-core/src/wiff/reader.rs",
-      "crates/mzlab-core/src/wiff/reader_extra.rs",
-      "crates/mzlab-core/src/wiff/scan.rs",
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "crates/mzlab-lettori/tests/sciex_probe.rs",
-      "docs/agenti/measurements-speed-raw.md",
-      "docs/agenti/wiff-variants.md",
-      "tests/test_wiff_sonda_leggera.py"
-    ],
-    "seen": 1797992038
   }
 }
