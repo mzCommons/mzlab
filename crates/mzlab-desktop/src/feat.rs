@@ -276,7 +276,7 @@ impl State {
                     |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
                 )?
             }
-            "row" | "slots" | "tags" | "attrib" | "kinetics" | "uv_query" | "card"
+            "row" | "slots" | "tags" | "mobility" | "attrib" | "kinetics" | "uv_query" | "card"
             | "card_docs" => super::feat_row::text(kind, &mut at, size, p)?,
             "row_traces" | "row_traces_set" | "row_iso_spectra" => {
                 let ns = names(p);

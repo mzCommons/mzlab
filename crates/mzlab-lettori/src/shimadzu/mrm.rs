@@ -1,6 +1,7 @@
 //! MRM of the Shimadzu files as chromatograms: the points of a `.qgd` MRM record and of the records of `TLM Raw Data` (`.lcd` of a triple quadrupole) are (Q1, Q3, counts) at the time of
 //! the record; one chromatogram per channel (event of the method, place in the event, Q1, Q3, polarity),
-//! with the id `SRM SIC Q1=<q1> Q3=<q3> sample=1 period=1 experiment=<event> transition=<j>` as the `.wiff` reader writes it.
+//! with the id `SRM SIC Q1=<q1> Q3=<q3> sample=1 period=1 experiment=<event> transition=<j>` as the `.wiff` reader writes it, with the
+//! ` ce=`, ` dwell=` and ` name=` of the method the `.lcd` keeps.
 //! A `TLM Raw Data` record is a 12-byte head (`FFFFFFFF`-style marker, sizes) and a zlib stream of `u32` pairs (Q1 × 100, Q3 × 100) and counts; `Spectrum Index` has 24 bytes per record.
 
 use std::collections::HashMap;
@@ -8,6 +9,7 @@ use std::io::Read;
 
 use flate2::read::ZlibDecoder;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::methodinfo::Transition;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::Limits;
 
@@ -34,9 +36,14 @@ pub(super) struct Channel {
 /// One transition and its points.
 pub(super) struct Series {
     pub event: u32,
+    /// The place in the event (from 0).
+    pub place: usize,
     pub q1: f64,
     pub q3: f64,
     pub pol: i8,
+    /// What only the method says (`name`), as the id holds it: ` ce=` (V) and ` dwell=` (ms), then ` name=`.
+    pub settings: String,
+    pub name: String,
     pub t: Vec<f64>,
     pub y: Vec<f64>,
 }
@@ -67,9 +74,12 @@ impl Traces {
                 limits.ok_entries(self.series.len() as u64 + 1)?;
                 self.series.push(Series {
                     event: c.event,
+                    place: c.place,
                     q1: f64::from(c.q1) / scale,
                     q3: f64::from(c.q3) / scale,
                     pol: c.pol,
+                    settings: String::new(),
+                    name: String::new(),
                     t: Vec::new(),
                     y: Vec::new(),
                 });
@@ -82,6 +92,31 @@ impl Traces {
         Ok(())
     }
 
+    /// Gives each channel the energy, the dwell time and the compound of its transition in the method of the run: the same event and place, and the same masses to the
+    /// hundredth the records keep. A channel the method does not hold stays as it is.
+    pub(super) fn name(&mut self, m: &[Vec<Transition>]) {
+        for s in &mut self.series {
+            let event = (s.event as usize).checked_sub(1);
+            let Some(rows) = event.and_then(|e| m.get(e)) else {
+                continue;
+            };
+            let near = |a: f64, b: f64| (a - b).abs() < 0.011;
+            if let Some(t) = rows
+                .get(s.place)
+                .filter(|t| near(t.q1, s.q1) && near(t.q3, s.q3))
+            {
+                for (key, x) in [("ce", t.ce.unwrap_or(0.0)), ("dwell", t.dwell)] {
+                    if x > 0.0 {
+                        s.settings += &format!(" {key}={x}");
+                    }
+                }
+                if !t.name.is_empty() {
+                    s.name = format!(" name={}", t.name);
+                }
+            }
+        }
+    }
+
     /// The chromatograms, numbered from `da` (the TIC takes the ones before).
     pub(super) fn chromatograms(&self, da: usize) -> Vec<Chromatogram> {
         self.series
@@ -90,15 +125,17 @@ impl Traces {
             .map(|(j, s)| Chromatogram {
                 index: da + j,
                 id: format!(
-                    "SRM SIC Q1={} Q3={} sample=1 period=1 experiment={} transition={j}{}",
+                    "SRM SIC Q1={} Q3={}{} sample=1 period=1 experiment={} transition={j}{}{}",
                     s.q1,
                     s.q3,
+                    s.settings,
                     s.event.max(1),
                     match s.pol {
                         1 => " polarity=positive",
                         -1 => " polarity=negative",
                         _ => "",
-                    }
+                    },
+                    s.name
                 ),
                 kind: ChromKind::Srm,
                 q1: Some(s.q1),

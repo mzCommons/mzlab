@@ -175,6 +175,9 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
     }
+    if let Some(m) = mobility(c) {
+        head.extend(m.head());
+    }
     if tagged(c) {
         head.push("tags".into());
     }
@@ -197,6 +200,25 @@ fn write_snr(out: &mut String, t: &crate::table::Aligned, r: usize) {
 /// The view carries user tags: the export gets a last `tags` column (words joined by `;`); a table without tags keeps its old bytes.
 fn tagged(c: &Ctx) -> bool {
     c.view.is_some_and(|v| !v.tags.is_empty())
+}
+
+/// The mobility of the rows when the view carries it: three columns before the tags; a table without it keeps its old bytes.
+fn mobility<'a>(c: &Ctx<'a>) -> Option<&'a crate::row_mobility::Mobility> {
+    c.view.map(|v| &v.mobility).filter(|m| !m.is_empty())
+}
+
+/// The last columns of a row: the mobility and the CCS, then the tags.
+fn write_last(out: &mut String, c: &Ctx, id: u32) {
+    for v in mobility(c).into_iter().flat_map(|m| m.cells(id)) {
+        out.push(',');
+        if let Some(v) = v {
+            write_sig8(out, v);
+        }
+    }
+    if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
+        out.push(',');
+        write_quoted(out, &text_cell(&v.tags.of(id).join(";")), ',');
+    }
 }
 
 /// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
@@ -270,11 +292,7 @@ fn csv_rows(
                 }
             }
         }
-        if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
-            out.push(',');
-            let tags = v.tags.of(t.id(r)).join(";");
-            write_quoted(&mut out, &text_cell(&tags), ',');
-        }
+        write_last(&mut out, c, t.id(r));
         out.push('\n');
         flush(&mut out, emit);
     }
@@ -364,6 +382,9 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
     }
+    if let Some(m) = mobility(c) {
+        head.extend(m.head());
+    }
     if tagged(c) {
         head.push("tags".into());
     }
@@ -401,6 +422,9 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>, qc: Option<&[usize]
                 .into_iter()
                 .map(|v| v.map(Cell::Num)),
         );
+    }
+    if let Some(m) = mobility(c) {
+        row.extend(m.cells(t.id(r)).map(|v| v.map(Cell::Num)));
     }
     if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
         row.push(Some(Cell::Owned(v.tags.of(t.id(r)).join(";"))));

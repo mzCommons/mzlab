@@ -43,6 +43,10 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - `MsMsType` 0 (MS1): one frame is one spectrum, summed over the mobility ramp.
 - 8 (DDA-PASEF): one spectrum per (frame, precursor), rows of the same pair merged, scans summed, with isolation (`IsolationMz`, `IsolationWidth`) and CE; order: first scan of the window (like msconvert). In the `<precursor>` of the mzML the selected ion is `MonoisotopicMz` (or `LargestPeakMz`), the window center `IsolationMz` and the charge `Charge` of `Precursors` (a charge of 0 or empty is not written); test `tests/bruker_precursor.rs`.
 - 9 (diaPASEF): one spectrum per window of the group (`DiaFrameMsMsInfo` → `DiaFrameMsMsWindows`) and per cycle.
+  A quadrupole that moves while the ramp runs (synchro-PASEF) has a window per mobility scan: hundreds of MS2 spectra a frame, of a few points each. The list, the mzML and the index keep them.
+  Flow asks `Reader::join_moving_windows` first (`sweep.rs`): consecutive windows of a frame whose centre moves by at most a quarter of the width are joined while the centres span at most half of it.
+  An ion nearer to the middle of a joined window was then isolated in all of its scans. The window goes from the lowest to the highest edge, the energy is the mean, the id is `frame=2 window=1-12`; no point is lost.
+  `prov.json` says `moving_windows` with the spectra before and after. Plain diaPASEF is not touched. Tests: `sweep_tests.rs`, `tests/bruker_sweep.rs`, `flow_centroid_sweep_tests.rs`.
 - 10 (PRM-PASEF): one spectrum per row of `PrmFrameMsMsInfo`.
 - Other types: one spectrum per frame, level 2 if `FrameMsMsInfo` exists.
 - Scan ranges are half-open [start, end), from 0. The filter strings contain neither «SRM», «MRM» nor «CRM» (so they are not mistaken for triple-quadrupole traces).

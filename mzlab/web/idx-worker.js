@@ -25,7 +25,7 @@ onmessage = async ev => {
   const m = ev.data;
   if (m.op === "module") { if (!ready) { wasmModule = m.module || null; initWith(m.module); } startInit(); return; }
   await waiting; await ready;
-  await (m.op === "earlyscan" ? earlyScan(m) : m.op === "warm" ? warm(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
+  await (m.op === "earlyscan" ? earlyScan(m) : m.op === "warm" ? warm(m) : m.op === "table" ? table(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
 };
 
 // The provisional TIC of a sample of a .raw (`warm` when the file cannot be kept open): its scan index (and events) read from the dropped files, while the engine's worker copies them; nothing is written.
@@ -84,17 +84,33 @@ async function warm(m) {
     if (!w || !w.open(m.names, Float64Array.from(m.files.map(f => f.size)), reader(m.files, undefined), tellTic)) return early(m);
     const at = (/** @type {number} */ k, /** @type {number} */ rt) => { try { const b = w.scan(k, rt); return b && b.length ? b.buffer : null; } catch (_) { return null; } };      // a module that trapped: the page reads the long way
     const apex = at(-1, NaN); postMessage({ op: "progress", apex }, apex ? [apex] : []); postMessage({ op: "side" });      // from now on it only waits: its place in the pool goes to an index
-    m.port.onmessage = (/** @type {MessageEvent} */ ev) => {
-      const q = ev.data;
-      let buf = null;
-      if (q.parent == null) buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
-      else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && w.child &&
-          (q.k == null || (Number.isInteger(q.k) && q.k > q.parent && q.k <= 0x7fffffff))) {
-        try { const b = w.child(q.parent, q.k ?? -1); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
-      }
-      m.port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
-    };
+    const child = w.child; serve(m.port, at, child && ((/** @type {number} */ p, /** @type {number} */ k) => child(p, k)));
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
+}
+/** answers the scans asked on `port`: { id, k | rt } a scan of the TIC, { id, parent[, k] } an MS2 of it; { id, buf } with no buffer when only the index can say it */
+function serve(port, scan, child) {
+  port.onmessage = (/** @type {MessageEvent} */ ev) => {
+    const q = ev.data;
+    let buf = null;
+    if (q.parent == null) buf = scan(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
+    else if (Number.isInteger(q.parent) && q.parent >= 0 && q.parent < 0xffffffff && child &&
+        (q.k == null || (Number.isInteger(q.k) && q.k > q.parent && q.k <= 0x7fffffff))) {
+      try { const b = child(q.parent, q.k ?? -1); if (b && b.length) buf = b.buffer; } catch (_) { /* wait for the full index */ }
+    }
+    port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
+  };
+}
+
+/** the scan table of an mzML (`rows` of prepare_upload) as the engine keeps it to read single scans; undefined with an older engine, or for a table too long to copy into its memory */
+const openTable = (size, rows) => wasm.EarlyMzml && rows && rows.byteLength <= (32 << 20) ? wasm.EarlyMzml.open(size, rows) : undefined;
+// An mzML that another worker indexes: its scans asked on `m.port` (tic-nativo.js), as those of a `.raw` kept open. The page ends this worker.
+function table(m) {
+  try {
+    const t = openTable(m.blob.size, new Uint8Array(m.rows)), at = reader([m.blob], undefined), read = (/** @type {number} */ o, /** @type {number} */ n) => at(0, o, n);
+    if (!t) throw new Error("scan table");
+    serve(m.port, (/** @type {number} */ k, /** @type {number} */ rt) => { try { const b = t.scan(read, k, rt); return b.length ? b.buffer : null; } catch (_) { return null; } },
+      (/** @type {number} */ p, /** @type {number} */ k) => t.child(read, p, k));
+  } catch (e) { postMessage({ op: "error", text: String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
 
 // The dropped files read in 1 MiB blocks, the last 16 kept: opening a reader asks thousands of small ranges, and each FileReaderSync call costs far more than the copy.
@@ -232,16 +248,16 @@ function scanTable(m, blob, fonte) {
   const prepared = Array.from(prepare_upload(blob.size, (off, len) => { got += len; tick("scan", blob.size ? Math.min(1, got / blob.size) : 0, 0); return fonte.read(off, len); }, m.name, sha, probe, m.cap || 0));
   const ins = prepared.slice(0, 8), rows = ins[4];
   const early = earlyTicInputs(ins, k => {
-    // Bound the wasm-bindgen copy of the prepared rows. Older engines and unreadable scans keep the TIC alone.
-    if (!wasm.early_mzml_scan || !rows || rows.byteLength > (8 << 20)) return;
+    let t;
     try {
-      // The view is borrowed only for this call. Transfer a copy, never the engine memory.
-      let buf;
-      const write = (/** @type {number} */ off, /** @type {Uint8Array} */ view) => { if (!off) buf = view.slice().buffer; };
-      return wasm.early_mzml_scan(blob.size, fonte.read, rows, k, write) ? buf : undefined;
+      t = openTable(blob.size, rows);
+      const scan = t && t.scan(fonte.read, k, 0), child = scan && scan.length && t.child(fonte.read, k, -1);
+      return scan && scan.length ? { buf: scan.buffer, child: child && child.length ? child.buffer : null } : undefined;
     }
-    catch (_) { return undefined; }
+    catch (_) { return undefined; } finally { if (t) t.free(); }      // an unreadable scan keeps the TIC alone
   });
-  postMessage({ op: "progress", frac: 1, phase: "scan", done: 0, total: early ? early.rt.length : 0, early_tic: early || undefined }, early?.apex ? [early.apex.buf] : []);
+  // the other scans are asked of a worker beside this one, which only builds from now on (tic-nativo.js): it gets a copy of the table
+  const apex = early && early.apex, copy = apex ? /** @type {ArrayBuffer} */ (rows.slice().buffer) : undefined;
+  postMessage({ op: "progress", frac: 1, phase: "scan", done: 0, total: early ? early.rt.length : 0, early_tic: early || undefined, rows: copy }, apex && copy ? [apex.buf, copy, ...(apex.child ? [apex.child] : [])] : []);
   return { ins, declared: prepared[9] || 0 };
 }

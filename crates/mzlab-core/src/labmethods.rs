@@ -12,6 +12,7 @@ use crate::methodinfo::{read_methods, Kind, Method};
 mod exp;
 mod lcm;
 mod meth;
+pub use lcm::transitions as shimadzu_transitions;
 
 /// The extensions of the methods that are read from their bytes alone, so the page and the app keep the file and read it again (lower case).
 pub const KEPT: [&str; 3] = [".dam", ".exp", ".lcm"];

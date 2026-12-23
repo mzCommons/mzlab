@@ -51,6 +51,7 @@ const FAIR = (() => {
 
   async function openDialog(p, kind) {
     const spec = specOf(p); if (!spec) return;
+    const w = await WORKFLOW.windowSpecData(p); spec.sid = w.sid; spec.rt = w.spec.rt; spec.prec = w.spec.prec;
     const mem0 = mem.get(); let info = {};
     try { if (spec.k != null && window.J) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
     // the adducts and the instrument type the analyzers suggest come from the engine's tables (spectrum-export-options/1)
