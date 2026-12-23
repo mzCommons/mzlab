@@ -54,9 +54,11 @@
   const openInData = async G0 => {
     const to = target(); if (!to) throw new Error("The plan has no fragmentation graph.");
     const p = to.inst.params || {}, text = (/** @type {string} */ n) => (typeof p[n] === "string" ? p[n].trim() : "");
+    // the default of the step: a plan leaves it out
+    const adduct = p.adduct === undefined ? "[M+H]+" : text("adduct");
     await G.loadScript("m:infusione-grafo.js");
     const k = F.webMsn.infusion(to.S);
-    Object.assign(G0, { mol: null, text: text("formula"), adduct: text("adduct"), smiles: text("smiles"), j: null, sel: null, k: -1, ro: null });
+    Object.assign(G0, { mol: null, text: text("formula"), adduct, smiles: text("smiles"), j: null, sel: null, k: -1, ro: null });
     // the step parameters (spectra.msn_graph@2) under the names of the tab's state
     for (const [n, step] of [["ppm_formula", "ppm_formula"], ["low_mz", "low_mz"], ["low_ppm", "wide_ppm"], ["min_evidence", "min_evidence"]]) if (typeof p[step] === "number") G0.o[n] = p[step];
     G0.o.activation = text("activation"); G0.o.isotopes = p.isotopes === true;

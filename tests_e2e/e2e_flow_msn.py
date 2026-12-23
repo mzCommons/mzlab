@@ -81,6 +81,15 @@ try:
             cli = cli_text()
             assert mask(t) == mask(cli), (len(t), len(cli))
         step("the graph is the text of mzlab-cli msn graph --interpret (the template starts with the interpretation on)", graph)
+        def options():
+            smi = "CNC(=O)c1cnc(N)nc1C"
+            x = pg.evaluate(REF, {"formula": ION, "smiles": smi, "rules": True, "cutoff_q": 0.4, "breaks": True, "max_bonds": 1})
+            pg.evaluate("for (const n of ['smiles', 'rules', 'cutoff_q', 'breaks', 'max_bonds']) delete document.querySelector('.flx-list').__flow.plan.steps[0].params[n]")
+            assert x["err"] is None, x["err"]
+            j = json.loads(x["files"][0]["text"])
+            assert j["rules"] and j["breaks"] and j["options"]["smiles"] == smi, list(j)
+            assert x["files"][2]["text"].splitlines()[0].endswith(",bond_break_explained"), x["files"][2]["text"][:300]
+        step("the rules and the bond breaks of the step reach the engine of the page", options)
         def molecule_box():
             pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow, inst = S.plan.steps[0]; inst.params = { interpret: true };
               const box = FLOW.form(inst, FLOW.stepOf(S.reg, inst), () => {}); box.id = 'tmpform'; document.body.append(box); }""")
@@ -116,6 +125,8 @@ try:
             t = got["r"]["files"][2]["text"]
             assert t.startswith("from,from_mz,from_formula,to,to_mz,to_formula,loss_mass,loss_formula,loss_ppm"), t[:200]
             assert len(t.splitlines()) > 1, t
+            # the template interprets the losses: their names are columns of the table, as for the command line
+            assert t.splitlines()[0].endswith(",loss_name,loss_confidence"), t.splitlines()[0]
         step("the table is the CSV of the modifications", table)
         def graph_view():
             g = json.loads(got["r"]["files"][0]["text"])

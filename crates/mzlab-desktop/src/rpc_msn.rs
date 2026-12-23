@@ -342,7 +342,7 @@ fn with_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> Result<String>
             Some(v) => v
                 .parse::<f64>()
                 .ok()
-                .filter(|p| p.is_finite() && *p > 0.0)
+                .filter(|p| p.is_finite() && *p >= 0.0)
                 .ok_or_else(|| Error::new("err.request.badNumber").with("name", "loss_ppm"))?,
         };
         j = with_interpretation(&j, g, ppm);
@@ -379,7 +379,7 @@ fn graph_text(q: &Query, run: &mut dyn FnMut() -> Computed) -> Result<String> {
                 Some(v) => v
                     .parse::<f64>()
                     .ok()
-                    .filter(|p| p.is_finite() && *p > 0.0)
+                    .filter(|p| p.is_finite() && *p >= 0.0)
                     .ok_or_else(|| {
                         Error::new("err.request.badNumber").with("name", "struct_ppm")
                     })?,

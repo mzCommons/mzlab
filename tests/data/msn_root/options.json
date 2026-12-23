@@ -1,0 +1,14 @@
+[
+  {"name": "the fragmentation rules with their defaults", "params": {"formula": "C14H15N3O5+", "rules": true}},
+  {"name": "the rules with their own cut-off and tolerance", "params": {"formula": "C14H15N3O5+", "rules": true, "cutoff_q": 0.4, "loss_tol_mda": 0.1}},
+  {"name": "the numbers of an option that is off change nothing", "params": {"formula": "C14H15N3O5+", "cutoff_q": 0.4, "loss_ppm": 1, "h_max": 0}},
+  {"name": "the losses with their own window", "params": {"formula": "C14H15N3O5+", "interpret": true, "loss_ppm": 3}},
+  {"name": "a loss window of zero", "params": {"formula": "C14H15N3O5+", "interpret": true, "loss_ppm": 0}},
+  {"name": "the bond breaks with their defaults", "params": {"formula": "C14H15N3O5+", "smiles": "CCOC(=O)c1c[nH]c2ccccc12", "breaks": true}},
+  {"name": "the bond breaks with their own limits and window", "params": {"formula": "C14H15N3O5+", "smiles": "CCOC(=O)c1c[nH]c2ccccc12", "breaks": true, "h_max": 1, "max_bonds": 1, "struct_ppm": 50}},
+  {"name": "the structure and its molfile without a formula", "params": {"smiles": "CCOC(=O)c1c[nH]c2ccccc12", "molfile": "\n  mzlab\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\nM  END\n"}},
+  {"name": "a structure written with spaces around it", "params": {"formula": "C14H15N3O5+", "smiles": " CC "}},
+  {"name": "the cleavages of every node", "params": {"formula": "C14H15N3O5+", "smiles": "CCOC(=O)c1c[nH]c2ccccc12", "structures": "all", "struct_ppm": 50}},
+  {"name": "a chosen formula, the other windows and the M+1 peaks", "params": {"formula": "C14H15N3O5+", "pick": "177.0546=C9H8NO2+", "ppm_formula": 5, "low_mz": 100, "wide_ppm": 15, "min_evidence": 2, "isotopes": true, "activation": "cid"}},
+  {"name": "everything at once", "params": {"formula": "C14H14N3O5", "smiles": "CCOC(=O)c1c[nH]c2ccccc12", "molfile": "\n  mzlab\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\nM  END\n", "rules": true, "interpret": true, "breaks": true, "structures": "all"}}
+]

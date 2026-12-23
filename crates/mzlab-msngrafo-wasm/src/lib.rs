@@ -117,7 +117,7 @@ fn with_query_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> mzlab_co
             Some(v) => v
                 .parse::<f64>()
                 .ok()
-                .filter(|p| p.is_finite() && *p > 0.0)
+                .filter(|p| p.is_finite() && *p >= 0.0)
                 .ok_or_else(|| Error::new("err.request.badNumber").with("name", "loss_ppm"))?,
         };
         j = with_interpretation(&j, g, ppm);
@@ -167,7 +167,7 @@ pub fn msn_graph(
                 Some(v) => v
                     .parse::<f64>()
                     .ok()
-                    .filter(|p| p.is_finite() && *p > 0.0)
+                    .filter(|p| p.is_finite() && *p >= 0.0)
                     .ok_or_else(|| {
                         js_err(Error::new("err.request.badNumber").with("name", "struct_ppm"))
                     })?,

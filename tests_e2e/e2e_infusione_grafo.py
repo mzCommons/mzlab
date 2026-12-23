@@ -89,6 +89,13 @@ try:
             assert "Most of the fragment intensity" in txt, txt
             pg.fill("#ig-ion", "C14H15N3O5+"); pg.click("#ig-go"); pg.wait_for_function("document.querySelectorAll('#ig-msg .ig-warn').length === 1", timeout=15000)
         step("a graph-level note appears when most of the fragment intensity has no candidate formula", most_unexplained)
+        def labelled():
+            # a labelled neutral formula has a bracket and is not an ion: the adduct of the menu goes with it, and the engine puts the two together
+            pg.fill("#ig-ion", "[13C]C13H15N3O5"); pg.click("#ig-go")
+            wait_for_js(pg, "window.__REQ.filter(r=>r[0]==='api/msn_grafo').slice(-1)[0][1].includes('formula=%5B13C%5DC13H15N3O5&adduct=%5BM%2BH%5D%2B')")
+            pg.fill("#ig-ion", "C14H15N3O5+"); pg.click("#ig-go")
+            wait_for_js(pg, "window.__REQ.filter(r=>r[0]==='api/msn_grafo').slice(-1)[0][1].includes('formula=C14H15N3O5%2B') && document.querySelector('.ig-cand')")
+        step("a formula with an isotope label takes the adduct of the menu", labelled)
         def use():
             pg.click(".ig-node[data-id=n2]"); pg.wait_for_selector(".ig-use", timeout=10000)
             assert pg.locator(".ig-cands tbody tr").count() == 2
@@ -289,7 +296,7 @@ try:
             pg.click("#ig-mol [role=option]"); pg.wait_for_function("INFG.G.mol && INFG.G.mol.id==='ik:TESTONLY'", timeout=5000)
             wait_for_js(pg, "window.__REQ.filter(r=>r[0]==='api/msn_grafo').slice(-1)[0][1].includes('smiles=')")
             last = pg.evaluate("window.__REQ.filter(r=>r[0]==='api/msn_grafo').slice(-1)[0][1]")
-            assert "formula=C14H15N3O5+%5BM%2BH%5D%2B" in last.replace("%20", "+") and "smiles=" in last, last
+            assert "formula=C14H15N3O5&adduct=%5BM%2BH%5D%2B" in last and "smiles=" in last, last
         step("a molecule chosen in the search box fills the ion formula with the adduct and the SMILES; the id is kept", names)
         def ionfield():
             assert pg.input_value("#ig-ion") == "C14H15N3O5" and pg.input_value("#ig-add") == "[M+H]+", pg.input_value("#ig-ion")
