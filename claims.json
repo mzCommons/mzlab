@@ -40,6 +40,7 @@
   },
   "FLOW-CONTROL-BEFORE-START": {
     "branch": "claude/flow-control-before-start",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1798067639,
     "expires": 1798082039,
     "lease": 14400,
