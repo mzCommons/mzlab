@@ -1,6 +1,7 @@
 {
   "FAIMS-TRACE-CYCLE": {
     "branch": "claude/faims-trace-cycle",
+    "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
     "created": 1798064079,
     "expires": 1798078479,
     "lease": 14400,
