@@ -122,4 +122,21 @@ fn batch_one_bad_file_indexes_remaining_and_single_keeps_exit_4() {
         .filter(|e| e.path().extension().is_some_and(|x| x == "mzidx"))
         .count();
     assert_eq!(idx_count, 2, "both good files must be indexed");
+    let report_path = d.path().join("idx_report.json");
+    let rs = report_path.display().to_string();
+    let bo = run(&[
+        "file", "index", &g1s, &bs, &g2s, "--cache", &cs, "--out", &rs,
+    ]);
+    assert_eq!(bo.code, 1, "{}", bo.stderr);
+    let written = std::fs::read_to_string(&report_path).unwrap();
+    assert!(
+        written.contains("a_good.mzML")
+            && written.contains("c_good.mzML")
+            && written.contains("b_bad.mzML"),
+        "{written}"
+    );
+    // A cache path that is a file cannot be written: stop at once with exit 6.
+    let bad_cache = bad.display().to_string();
+    let fatal = run(&["file", "index", &g1s, &g2s, "--cache", &bad_cache]);
+    assert_eq!(fatal.code, 6, "{}", fatal.stderr);
 }

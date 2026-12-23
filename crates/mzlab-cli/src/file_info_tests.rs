@@ -343,5 +343,16 @@ fn batch_one_bad_file_keeps_good_files_and_single_keeps_exit_4() {
         "{}",
         batch.stderr
     );
+    let report_path = dir.join("report.json");
+    let report_s = report_path.display().to_string();
+    let batch_out = run(&["file", "info", &good1, &bad_s, &g2_s, "--out", &report_s]);
+    assert_eq!(batch_out.code, 1, "{}", batch_out.stderr);
+    let written = std::fs::read_to_string(&report_path).unwrap();
+    assert!(
+        written.contains("info_batch_a")
+            && written.contains("c_good.mzML")
+            && written.contains("b_bad.mzML"),
+        "{written}"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }

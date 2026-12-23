@@ -18,7 +18,8 @@ usage: mzlab-cli file index FILE... [--sample ID] [--threads N] [--out PATH]
   --out PATH  write there instead of the standard output
 the cache is the global flag `--cache DIR` or the variable MZLAB_CACHE (one of them is required); the other file commands reuse the entries with it,
 and say `index reused` or `index built` on the standard error
-exit 3: a file was read only in part (cut, or scans left out); the index is kept and the answer is whole, stderr says how many spectra were read";
+exit 3: a file was read only in part (cut, or scans left out); the index is kept and the answer is whole, stderr says how many spectra were read
+exit 1: with several files, one or more failed (the rest are indexed and written, `failed` lists each with its reason); a single unreadable file keeps exit 4";
 
 /// The `files[]` member of one file.
 fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Result<String> {
@@ -88,7 +89,12 @@ pub fn run(args: Vec<String>) -> Outcome {
             .and_then(|sample| one(&dir, f, sample));
         match res {
             Ok(d) => docs.push(d),
-            Err(e) => failed.push((f.display().to_string(), e)),
+            Err(e) => {
+                if let Some(fatal) = crate::file_info_cmd::fatal_in_batch(&e) {
+                    return fatal;
+                }
+                failed.push((f.display().to_string(), e));
+            }
         }
     }
     if failed.is_empty() {
@@ -114,6 +120,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         docs.len(),
         files.len(),
         "indexed",
+        &p.out(),
     )
 }
 

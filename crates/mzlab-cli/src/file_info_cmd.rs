@@ -17,7 +17,8 @@ usage: mzlab-cli file info FILE... [--sample LIST] [--out PATH]
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...); several files give one entry each, in order
   --sample LIST the samples of a file with several (.wiff) to read in full, by their ids (1,3,5 or 2-4); default the first. Every sample is listed with
               its id, name and scans; only the ones read carry `items` (items/1), `channels` (channels/1) and `kind`; an id the file does not have: exit 5
-  --out PATH  write there instead of the standard output";
+  --out PATH  write there instead of the standard output
+exit 1: with several files, one or more failed (the rest are read and written, `failed` lists each with its reason); a single unreadable file keeps exit 4";
 
 fn size_of(p: &Path) -> String {
     std::fs::metadata(p)
@@ -178,6 +179,12 @@ fn args_of(args: Vec<String>) -> std::result::Result<Option<Args>, String> {
     Ok(Some((p, files, want)))
 }
 
+/// True when `err` is not about a single file (usage 2, unknown sample 5, unwritable output/cache 6) and must stop a batch at once.
+pub(crate) fn fatal_in_batch(err: &mzlab_core::error::Error) -> Option<Outcome> {
+    let o = crate::sample_select::fail(err);
+    matches!(o.code, 2 | 5 | 6).then_some(o)
+}
+
 /// Builds the exit-1 outcome when a multi-file command finishes good entries and records failed ones (matching `convert_report.rs`).
 pub(crate) fn batch_failed(
     body_without_close: String,
@@ -186,6 +193,7 @@ pub(crate) fn batch_failed(
     ok: usize,
     total: usize,
     verb: &str,
+    out: &Option<PathBuf>,
 ) -> Outcome {
     let mut stderr = notes;
     let mut bad = Vec::with_capacity(failed.len());
@@ -206,6 +214,11 @@ pub(crate) fn batch_failed(
     } else {
         "the other files succeeded; check the failed files listed above"
     };
+    let text = format!("{body_without_close},\"failed\":[{}]}}\n", bad.join(","));
+    let emitted = crate::emit(text, out);
+    if emitted.code != 0 {
+        return emitted;
+    }
     let error = Some(Box::new(crate::Failure {
         key: crate::exit::generic_key(1).to_string(),
         params: vec![
@@ -219,7 +232,7 @@ pub(crate) fn batch_failed(
     }));
     Outcome {
         code: 1,
-        stdout: format!("{body_without_close},\"failed\":[{}]}}\n", bad.join(",")).into_bytes(),
+        stdout: emitted.stdout,
         stderr,
         error,
     }
@@ -238,7 +251,12 @@ pub fn run(args: Vec<String>) -> Outcome {
                 docs.push(d);
                 notes += &n;
             }
-            Err(e) => failed.push((f.display().to_string(), e)),
+            Err(e) => {
+                if let Some(fatal) = fatal_in_batch(&e) {
+                    return fatal;
+                }
+                failed.push((f.display().to_string(), e));
+            }
         }
     }
     if failed.is_empty() {
@@ -259,7 +277,15 @@ pub fn run(args: Vec<String>) -> Outcome {
         "{{\"schema\":\"file_info/1\",\"files\":[{}]",
         docs.join(",")
     );
-    batch_failed(body, notes, &failed, docs.len(), files.len(), "read")
+    batch_failed(
+        body,
+        notes,
+        &failed,
+        docs.len(),
+        files.len(),
+        "read",
+        &p.out(),
+    )
 }
 
 #[cfg(test)]
