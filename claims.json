@@ -1,6 +1,7 @@
 {
   "FLOW-DIAPASEF-COST": {
     "branch": "claude/flow-diapasef-merge",
+    "checkout": "0e973d810a6e42c081901a234489c5d4",
     "created": 1797987907,
     "expires": 1798005907,
     "lease": 18000,
