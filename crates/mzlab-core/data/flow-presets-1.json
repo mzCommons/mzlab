@@ -12,7 +12,7 @@
       "id": "q1",
       "title": "QqQ Q1 scan (also EPI)",
       "doc": "Full-scan or product-ion files at unit resolution: nominal-mass feature table, no formulas, no row dropped.",
-      "acquisition": ["full", "sim", "epi", "ms2-targeted"],
+      "acquisition": ["full", "dda", "sim", "epi", "ms2-targeted"],
       "resolution": ["lr"],
       "steps": [
         {"id": "cen", "step": "spectra.centroid@1", "in": {"source": "@files"}},

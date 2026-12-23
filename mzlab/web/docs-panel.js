@@ -12,6 +12,8 @@ full.target = "_blank";
 full.rel = "noopener";
 const close = document.createElement("button");
 close.type = "button";
+close.textContent = "\u00d7";
+full.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 bar.append(title, full, close);
 panel.append(bar);
 document.body.append(panel);
@@ -32,11 +34,13 @@ ESC.registra({ id: "docs-panel", prio: 24, aperto: () => !panel.hidden, chiudi: 
 export function openManual(opener) {
   trigger = opener;
   title.textContent = I18N.t("help.header.docs");
-  close.textContent = I18N.t("help.close");
-  full.textContent = I18N.t("help.header.fullTab");
+  close.title = I18N.t("help.close");
+  close.setAttribute("aria-label", close.title);
+  full.title = I18N.t("help.header.fullTab");
+  full.setAttribute("aria-label", full.title);
   if (panel.hidden) {
     const frame = document.createElement("iframe");
-    frame.title = title.textContent;
+    frame.setAttribute("aria-label", title.textContent);   // not title: it would show a tooltip over the page
     const home = new URL("docs/index.html", location.href);
     full.href = home.href;
     frame.onload = () => {

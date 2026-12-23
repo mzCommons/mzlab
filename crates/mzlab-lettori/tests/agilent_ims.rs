@@ -175,6 +175,29 @@ fn a_copy_cut_short_keeps_the_whole_frames() {
     }
 }
 
+/// The PNNL PreProcessor drops the weak points and leaves `FrameTic` with their counts; the sum beside the bins is that of the ones left.
+#[test]
+fn a_reduced_run_opens_and_a_frame_without_a_bin_is_still_lost() {
+    let mut few = frames();
+    few.iter_mut().for_each(|f| f.stray.clear());
+    let same = folder(&few, 1);
+    few.iter_mut().for_each(|f| f.dropped = 5_000.0);
+    let mut m = folder(&few, 1);
+    let (mut l, mut full) = (open(&m), open(&same));
+    assert_eq!(l.index(0).unwrap().len(), 4);
+    assert_eq!(l.losses(0).unwrap().lost(), 0);
+    assert_eq!(written(&mut *l).1.len(), 4);
+    for k in 0..4 {
+        let (a, b) = (l.scan(0, k).unwrap(), full.scan(0, k).unwrap());
+        assert_eq!((a.mz, a.intensity), (b.mz, b.intensity));
+        assert_eq!(l.index(0).unwrap()[k].tic, full.index(0).unwrap()[k].tic);
+    }
+    let b = part(&mut m, "MSScan.bin");
+    b.truncate(b.len() - (b.len() - 296) / 28);
+    let mut l = open(&m);
+    assert_eq!(l.losses(0).unwrap().lost(), 1);
+}
+
 /// The first count of the last frame is changed, first in its sum and then in a bin.
 #[test]
 fn a_block_of_other_counts_is_damaged() {
