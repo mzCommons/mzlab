@@ -2,10 +2,10 @@
 mod cache;
 mod evidence;
 mod messages;
-pub use cache::PayloadCache;
 #[cfg(test)]
 use super::array;
 use super::{bad, field, key, parse, report_payload, Result, Value, VERSION};
+pub use cache::PayloadCache;
 use mzlab_core::jsonb::{text, write};
 
 /// Consume the exact JSON from ReportSession.run. Keep the registry and
