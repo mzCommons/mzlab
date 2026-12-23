@@ -347,7 +347,12 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
 #[rustfmt::skip] #[wasm_bindgen] pub fn scan_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.scan_extra(h, c as usize, k as usize)) } // `transport::encode_extra`: the engine writes the header this reader would write
 #[rustfmt::skip] #[wasm_bindgen] pub fn row_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.row_extra(h, c as usize, k as usize)) } // `scan_extra` less what no row of the `.mzidx` reads
 /// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
-#[cfg(feature = "mobility")]
+#[cfg(any(
+    feature = "aperti",
+    feature = "hdf5",
+    feature = "mzpeak",
+    feature = "bruker"
+))]
 #[wasm_bindgen]
 pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<f64>, JsValue> {
     with_sessions(|s| s.frame(h, c as usize, k as usize))

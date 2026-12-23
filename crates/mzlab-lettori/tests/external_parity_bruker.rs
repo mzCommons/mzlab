@@ -84,9 +84,10 @@ fn a_folder_with_mobility_is_the_same_through_the_session() {
     assert_eq!(mzml.matches("MS:1003008").count(), 121);
 }
 
-/// The page reads the ion mobility of a folder through the module (`Sessions::frame`), the app and the CLI from the reader: the same points of each scan.
+/// The page gets each scan with its ion mobility packed (`mobility_frames`), the app and the CLI from the reader: the same points of each scan.
 #[test]
-fn the_mobility_of_each_scan_is_the_same_through_the_session() {
+fn the_mobility_of_each_scan_is_the_same_when_it_is_packed() {
+    use mzlab_core::mobility_frames::{pack, Frames};
     use mzlab_core::source::{ReaderSource, Scansioni};
     let open = || {
         let folder = common_sqlite::pasef::folder_mobility(1, 400, 120, 2);
@@ -94,10 +95,9 @@ fn the_mobility_of_each_scan_is_the_same_through_the_session() {
             .unwrap_or_else(|e| panic!("{}", e.key))
     };
     let mut direct = open();
-    let mut s = Sessions::default();
-    let h = s.insert(open());
+    let mut packed = open();
     let n = direct.index(0).unwrap().len();
-    let mut frames = mzlab_core::mobility_frames::Frames(|k| s.frame(h, 0, k));
+    let mut frames = Frames(|k| pack(&mut *packed, 0, k));
     let mut of_reader = ReaderSource {
         l: &mut *direct,
         c: 0,

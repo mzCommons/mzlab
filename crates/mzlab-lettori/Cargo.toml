@@ -73,7 +73,7 @@ opentfraw = { path = "../../vendor/opentfraw" }
 sha2 = { version = "0.11", default-features = false }
 # tests/external_parity.rs: the engine's external reader over the session of the `thermo` module against the linked reader, on synthetic files (runs in CI)
 mzlab-wasm = { path = "../mzlab-wasm", default-features = false }
-mzlab-lettori-wasm = { path = "../mzlab-lettori-wasm", default-features = false, features = ["thermo", "mobility"] }
+mzlab-lettori-wasm = { path = "../mzlab-lettori-wasm", default-features = false, features = ["thermo"] }
 
 [[example]]
 name = "thermo_scandump"
