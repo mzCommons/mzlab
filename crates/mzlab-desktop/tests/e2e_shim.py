@@ -303,9 +303,8 @@ try:
         def upd_newapp():
             upd_set({"status": "newapp", "min": "9.9.9", "url": "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml"})
             gear_check()
-            assert pg.evaluate("document.querySelector('#updbox a').href").startswith("https://github.com/mzCommons/mzlab/")
-            assert "9.9.9" in pg.inner_text("#updbox")
-        step("settings: a web part that needs a newer app points to the installers", upd_newapp)
+            assert "9.9.9" in pg.inner_text("#updbox") and pg.locator("#updbox a").count() == 0      # the notice of the new version installs it
+        step("settings: a web part that needs a newer app says so, with no page to visit", upd_newapp)
         def upd_silent():
             pg.evaluate("document.querySelector('#updbox') && document.querySelector('#updbox').remove()")
             upd_set({"status": "uptodate", "version": "b"})

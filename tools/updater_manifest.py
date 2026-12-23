@@ -25,6 +25,9 @@ PLATFORMS = {
     "windows-x86_64": "windows",
     "windows-aarch64": "windows_arm",
     "linux-x86_64": "appimage",
+    # asked for by name (crates/mzlab-desktop/src/selfupdate_place.rs): a .deb install and the portable copy never take the file of the lines above
+    "linux-x86_64-deb": "deb",
+    "windows-x86_64-portable": "windows_portable",
 }
 
 
