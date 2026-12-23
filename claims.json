@@ -88,6 +88,23 @@
     ],
     "seen": 1797991351
   },
+  "MZML-SIM-TERM": {
+    "branch": "claude/mzml-sim-term",
+    "created": 1797995776,
+    "expires": 1798010176,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/trace_xic_channel_tests.rs",
+      "crates/mzlab-core/src/readerxic.rs",
+      "crates/mzlab-core/src/scantable/direct.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/scantable/tests_variants.rs",
+      "crates/mzlab-core/tests/scan_sim_trace.rs",
+      "docs/agenti/mzidx.md"
+    ],
+    "seen": 1797995776
+  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
