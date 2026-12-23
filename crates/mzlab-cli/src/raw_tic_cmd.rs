@@ -1,9 +1,10 @@
 //! `mzlab-cli raw info FILE... --tic` (`raw-tic/1`, RAW-OPEN-PREVIEW): the TIC a file declares for its MS1 scans (every scan when none is MS1), without building
-//! an index or hashing the file: a Thermo `.raw` from its scan index and scan events alone (`rawreader::early_tic`), any other file from its reader's
-//! index (`readers::tic_ms1`). The same numbers the site and the app draw while a file loads (`early_tic` of the `thermo` module, `native_early_tic`).
+//! an index or hashing the file: a Thermo `.raw` from its scan index and scan events alone (`rawreader::early_tic`), an mzML from its scan table
+//! (`early_scan::mzml`), any other file from its reader's index (`readers::tic_ms1`). The same numbers the site and the app draw while a file loads (`early_tic` of the `thermo` module, `native_early_tic`).
 
 use std::path::{Path, PathBuf};
 
+use mzlab_core::early_scan::mzml;
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
 use mzlab_core::rawreader::{First, Warm, Which};
@@ -83,6 +84,32 @@ fn scan_json(b: &[u8]) -> String {
     o.0
 }
 
+/// The trace of an mzML, the scan `w` of it and, with `request_child`, its first product: from the scan table, without an index or a hash.
+fn mzml(f: &Path, w: Option<Which>, request_child: bool) -> Result<(First, Option<Vec<u8>>)> {
+    let mut file = std::fs::File::open(f).map_err(crate::extract::io)?;
+    let size = file.metadata().map_err(crate::extract::io)?.len();
+    // the prints given as known: they are not taken, and nothing here shows them
+    let known = Some((String::new(), String::new()));
+    let table = mzlab_core::upload::prepare_with(&mut file, size, &name_of(f), known)?.table;
+    let rows = (table.rt.iter().zip(&table.tic).zip(&table.level)).map(|((r, t), l)| (*r, *t, *l));
+    let (rt, tic) = mzlab_core::readers::tic_ms1_rows(rows);
+    let Some(w) = w else {
+        let scan = None;
+        return Ok((First { rt, tic, scan }, None));
+    };
+    let outside = || mzlab_core::Error::new("err.scan.outside");
+    let t = mzml::Table::whole(size, &table.scans_json).ok_or_else(outside)?;
+    let k = match w {
+        Which::K(k) => Some(k),
+        Which::Rt(x) => t.nearest(x),
+        Which::Apex => mzlab_core::rawreader::apex(&rt, &tic).and_then(|x| t.nearest(x)),
+    }
+    .ok_or_else(outside)?;
+    let scan = Some(t.row(&mut file, k)?);
+    let child = request_child.then(|| t.child(&mut file, k, None)).flatten();
+    Ok((First { rt, tic, scan }, child))
+}
+
 /// The entry of one file: where the trace comes from, and its points; with `which`, also that scan, read from the scan head when it can say it
 /// (`rawreader::first`), else from the reader (`early_scan::bytes`): no index is built in either case.
 fn one(
@@ -91,6 +118,7 @@ fn one(
     which: Option<Which>,
     request_child: bool,
 ) -> Result<(String, bool)> {
+    let as_mzml = crate::flow_pace::reads_as_mzml(f);
     let mut fs = Some(crate::flow_set::file_set(f)?);
     let (mut source, mut scan_source) = ("scan_head", "scan_head");
     let mut held = None;
@@ -98,6 +126,12 @@ fn one(
     let mut child = None;
     // The Thermo reader has one sample, id 1. All other sample ids go through normal validation.
     let fast = match (sample, which, request_child) {
+        _ if as_mzml => {
+            (source, scan_source) = ("scan_table", "scan_table");
+            let (first, product) = mzml(f, which, request_child)?;
+            child = product;
+            Some(first)
+        }
         (None | Some(1), Some(w), true) => {
             pair(fs.take().unwrap_or_default(), w).map(|(first, product)| {
                 child = product;
