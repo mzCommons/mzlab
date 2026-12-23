@@ -119,6 +119,7 @@
   },
   "LETTORI-FRAME-FEATURES": {
     "branch": "claude/lettori-frame-features-7551",
+    "checkout": "ebd7c41614b740c4a69d17be43b546bc",
     "created": 1798056408,
     "expires": 1798085208,
     "lease": 28800,
