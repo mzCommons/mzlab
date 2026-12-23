@@ -59,6 +59,20 @@ for kind in ("hr", "lr"):
                         assert bm == "zero" and has_base and abs(page - zero) <= 1e-6 * zero, v       # from zero by default: the Rust area from y = 0 (counts x s)
                         assert over > 0 and over <= zero * (1 + 1e-6), v                              # the engine's own baseline only takes background away (its area is counts x s as well, the default unit)
                 step("the area shown is the Rust area from zero; the engine's baseline is kept on the record", parity)
+                def moved_end():
+                    # the engine's line stopped high on the tail: an end moved further out goes down with the trace, a wider window never loses area to a line above it
+                    P = "E.panels.find(q=>q.type==='xic')"; L = f"{P}.ints.slice().sort((u,v)=>u.a-v.a)[0]"
+                    was = pg.evaluate(f"JSON.stringify({P}.ints)")
+                    h = pg.evaluate(f"Math.max(...{P}._a.sr[0].y)")
+                    pg.evaluate(f"(i=>{{delete i.zero;i.bm='edges';const s={P}._a.sr[0];i.b=s.x[nearIdx(s.x,9.05)];i.base=[i.a,0,i.b,{h}*0.3]}})({L})"); pg.evaluate(f"draw({P}).then(()=>1)")
+                    wait_for_js(pg, f"Number.isFinite({L}.area)"); v0 = pg.evaluate(f"(i=>[i.b,i.base,i.area])({L})")
+                    pg.evaluate(f"{P}._ep.find(q=>q._it==={L}&&q.dataset.e==='1').focus()"); pg.keyboard.press("Shift+ArrowRight")
+                    wait_for_js(pg, f"{L}.b>{v0[0]!r}&&{L}.area!=={v0[2]!r}"); v = pg.evaluate(f"(i=>[i.b,i.base,i.area])({L})")
+                    assert v[1][2] == v[0] and v[1][3] < v0[1][3] and v[2] > v0[2], (v0, v)
+                    pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('.icmp')")
+                    assert pg.evaluate(f"(i=>[i.b,i.base])({L})") == v0[:2]
+                    pg.evaluate(f"{P}.ints=JSON.parse({was!r})"); pg.evaluate(f"draw({P}).then(()=>1)")
+                step("an end of the engine's line moved out goes down with the trace, Esc gives it back", moved_end)
                 def undo_redo():
                     pg.evaluate("HISTORY.undo()"); wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length===0")
                     click_at(pg, 10.2); wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length===2")

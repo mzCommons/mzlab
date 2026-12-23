@@ -39,7 +39,14 @@ function setMode(/** @type {Bag} */ p, /** @type {Bag} */ n, /** @type {string} 
   if (it.snap[e] !== q) { it.snap = { ...it.snap, [e]: q }; it.st = E.seq++; }
 }
 // moved in time, an end the engine set keeps the engine's level but never stands above the trace: past the peak it goes down with the tail (`_lv`: that level, for this gesture)
-const hold = (/** @type {Bag} */ n) => { n._lv = autoEnd(n._it, n._e) ? n._it.my[n._e] : null; };
+const hold = (/** @type {Bag} */ n) => { n._lv = autoEnd(n._it, n._e) ? n._it.my[n._e] : null; n._ln = onBase(n._it) ? { base: [...n._it.base], t: n._it[n._e] } : null; };
+// the same for the engine's own line of a high-resolution peak (`base`): inside its window the line as it is, outside its level at that end, never above the trace
+const onBase = (/** @type {Bag} */ it) => !it.zero && !!it.base && (!it.bm || it.bm === "edges");
+async function lineTo(/** @type {Bag} */ n, /** @type {number} */ t) {
+  const { base, t: from } = n._ln, first = n._e === lo(n._it), out = first ? t < from : t > from, txt = out ? await QUALITA.peakArea(n._s.x, n._s.y, t, t, 3, []) : null;
+  const at = (/** @type {number} */ x) => INTBASE.edgeAt(n._s, { base }, x), y = txt ? Math.min(at(from), JSON.parse(txt).line[1]) : at(t), o = n._it[n._e === "a" ? "b" : "a"];
+  return first ? [t, y, o, at(o)] : [o, at(o), t, y];
+}
 // the first change of a gesture opens the pending edit (integra-confronto.js: prior baseline, before/after, Apply or Esc); without that module an edit is applied at once
 const pend = (/** @type {Bag} */ p, /** @type {Bag} */ n) => { const W = /** @type {any} */ (window); return W.INTCMP ? W.INTCMP.begin(p, n._it, n._snap ?? intSnap(p)) : true; };
 // a pending edit of this record: its own undo entry comes from Apply; any other record keeps the immediate one
@@ -50,7 +57,8 @@ async function move(/** @type {Bag} */ p, /** @type {Bag} */ n, /** @type {numbe
   const txt = window.QUALITA ? await QUALITA.windowEnd(s.x, it[e], it[o], at, step, l, h) : null;
   if (!txt || tok !== n._tok || ep !== (p._cmpEpoch || 0)) return;   // a later move, or Esc / Apply meanwhile, drops this answer
   const t = JSON.parse(txt).t; if (t === it[e]) { if (dirty) draw(p); return; }
-  if (!pend(p, n)) return; if (n._lv != null) setMode(p, n, s.y[nearIdx(s.x, t)] < n._lv ? "curve" : "man", n._lv); it[e] = t; p._iepSay = { it, e }; draw(p);
+  const line = n._ln ? await lineTo(n, t) : null; if (tok !== n._tok || ep !== (p._cmpEpoch || 0)) return;
+  if (!pend(p, n)) return; if (line) it.base = line; if (n._lv != null) setMode(p, n, s.y[nearIdx(s.x, t)] < n._lv ? "curve" : "man", n._lv); it[e] = t; p._iepSay = { it, e }; draw(p);
 }
 function button(/** @type {Bag} */ p) {
   const n = /** @type {HTMLButtonElement & Bag} */ (document.createElement("button")); n.type = "button"; n.className = "iep"; n.setAttribute("role", "slider"); p.el.appendChild(n);
