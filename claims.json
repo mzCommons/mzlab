@@ -139,6 +139,21 @@
     ],
     "seen": 1798045338
   },
+  "MASS-AREA-FROM-BASE": {
+    "branch": "claude/mass-peak-base",
+    "created": 1798046139,
+    "expires": 1798049739,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "proxy/build-allowlist.mjs",
+      "proxy/test/body.test.mjs",
+      "tests/data/llm/demo/body.sha256",
+      "tests_e2e/e2e_integrazioni.py"
+    ],
+    "seen": 1798046139
+  },
   "NOVELTY-ONE": {
     "branch": "claude/version-guess-7590",
     "checkout": "aea969947a694224ad3153d66af2ca69",
