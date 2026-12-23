@@ -32,6 +32,7 @@
   },
   "CLI-WASI-FOLDER": {
     "branch": "claude/cli-wasi-folder",
+    "checkout": "c1690234377143f497acf82af086a9b0",
     "created": 1797992473,
     "expires": 1798006873,
     "lease": 14400,
