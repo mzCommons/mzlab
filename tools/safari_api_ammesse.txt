@@ -39,7 +39,6 @@ mzlab/web/app-pbar.css::scrollbar props::1  # ::-webkit-scrollbar beside it
 mzlab/web/tavola-periodica.js::scrollbar props::1  # scrollbar-gutter ignored: cosmetic
 mzlab/web/touch.js::wheel ctrlKey zoom::1  # the synthetic events of the e2e tests
 mzlab/web/draw.js::wheel ctrlKey zoom::1  # no zoom: only stops a sideways swipe going back in history
-flow/lazy/flow-canvas.js::wheel ctrlKey zoom::1  # Safari's gesture* pinch is turned into this wheel by compat.js pinchWheel (.fl-view is touch-action:none)
 mzlab/web/compat.js::wheel ctrlKey zoom::1  # pinchWheel: the Ctrl+wheel it dispatches for Safari's gesture* pinch
 mzlab/web/app-cards.css::CSS zoom::1  # zoom:var(--z,1), --z never set: 1, a no-op everywhere
 mzlab/web/app-dialogs.css::subgrid::1  # the rule and its @supports not (grid-template-columns:subgrid) fallback (.xrw repeats the columns of #xic-rows); .pk-sec inside @supports (grid-template-columns:subgrid), .pk-row keeps its own grid otherwise

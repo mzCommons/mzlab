@@ -9,7 +9,7 @@ WebKitWebDriver), as a user would: open the files, extract the ions, run a Flow.
 Needs: the app built with `--features app` (`cargo build --profile desktop -p mzlab-desktop --features app`, after tools/build_site.py and
 crates/mzlab-desktop/prepare.py), `cargo install tauri-driver`, WebKitWebDriver (Debian/Ubuntu package webkit2gtk-driver) and xvfb-run.
 Session 1 (low resolution): start, open every LR file, one XIC of three ions over all of them. Session 2 (high resolution): start, open every HR
-file, run the default Flow (Import data, Build feature table: index, detect, align, gap fill). Each session starts from an empty profile."""
+file, run the default Flow (Import data, Find features: index, detect, align, gap fill). Each session starts from an empty profile."""
 import argparse
 import json
 import os
@@ -183,7 +183,7 @@ XIC_FILL = """document.querySelector('#xic-add').click();
 const f = [...document.querySelectorAll('#xicdlg input.mzf')]; arguments[0].forEach((v, i) => { f[i].value = v; f[i].dispatchEvent(new Event('input', { bubbles: true })); });
 document.querySelector('#xic-go').click();"""
 XIC_DONE = "E.panels.some(q => q.type === 'xic' && q.traces.length === {n} && q._a && q._a.ymax != null)"
-FLOW_STATE = "return [...document.querySelectorAll('.fln')].map(n => n.innerText.includes('done in') ? 'done' : /err|fail/i.test(n.className) ? 'error' : 'run')"
+FLOW_STATE = "return [...document.querySelectorAll('.fln')].filter(n => !/^(import$|file:|view:)/.test(n.dataset.key)).map(n => n.innerText.includes('done in') ? 'done' : /err|fail/i.test(n.className) ? 'error' : 'run')"
 
 
 def _step(name: str, w: Watch, fn) -> dict:
@@ -254,7 +254,7 @@ def session(kind: str, files: list[Path], cfg: tuple[int, int, float], app: str,
                 d.wait(XIC_DONE.format(n=len(IONS)), timeout)
             steps.append(_step(f"XIC of {len(IONS)} ions over the {n} files", w, xic))
         else:
-            steps.append(_step("Flow run (Import data, Build feature table)", w, lambda: _flow(d, timeout)))
+            steps.append(_step("Flow run (Import data, Find features)", w, lambda: _flow(d, timeout)))
             shown = d.js("return (document.querySelector('.flx-res') || {}).innerText || ''")
             if "error." in shown:            # a raw error key in the results block: the run ended, but its table did not open
                 steps[-1]["note"] = shown[shown.index("error."):][:60].split()[0]
