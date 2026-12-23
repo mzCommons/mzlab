@@ -96,7 +96,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--summary", "numbers only"),
     ("--strict", "check hashes"),
     ("--rules", "use the rules"),
-    ("--roles", "JSON file roles"),
+    ("--roles", "file roles"),
     ("--role", "role words"),
     ("--names", "one a line"),
     ("--candidates", "add unvalidated"),
@@ -247,6 +247,9 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--a-sample", "A: sample id"),
     ("--b-sample", "B: sample id"),
     ("--peak", "auto: window apex"),
+    ("--win", "half RT window"),
+    ("--ratio", "over the blanks"),
+    ("--thr", "least ratio"),
     ("--note", "text"),
     ("--blank-sample", "blank's sample"),
 ];

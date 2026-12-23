@@ -2,6 +2,8 @@
 //! goes to the desktop engine and to the engine `.wasm` (`mzlab-wasm`, wasm-bindgen `--target nodejs`, run by `tests/rotte_wasm_node.js`) on the same example and the
 //! same `.mzidx`, and every answer must be the same: the text, the numbers or the bytes, or the key of the error. `MZLAB_WASM_PKG` names the folder of the built module;
 //! `tests/test_parita_rotte_app.py` builds it and runs this test. Without it (or without node) the test does nothing.
+#[path = "parity_routes/qaqc.rs"]
+mod qaqc;
 #[path = "parity_routes/raw_pol.rs"]
 mod raw_pol;
 #[path = "parity_routes/route_steps.rs"]
@@ -182,6 +184,7 @@ fn plan() -> Vec<Value> {
     steps.push(json!({"op": "lr_elements"}));
     steps.extend(route_steps::search_steps());
     steps.extend(route_steps::oplog_and_sample_steps());
+    steps.extend(qaqc::steps());
     // the exact lookup of a scan by identity: no scan has the id, and a reader number must be a whole number
     steps.extend([
         json!({"op": "route", "slot": 0, "path": "/api/nearest_scan", "query": "?k=0&rt=0.5&level=1&exact=1&native=no-such-scan"}),
@@ -329,6 +332,7 @@ fn every_common_route_gives_the_same_answer_in_the_app_and_in_the_wasm() {
         &[1, 3, 4, 14, 17, 20, 21, 27, 29, 32, 33, 37, 38, 39, 40],
     );
     route_steps::check_import_answers(&plan, &wasm);
+    qaqc::check_the_cli(&plan, &wasm);
     // a slot that was never opened is an error with the same key in both
     for w in &wasm[wasm.len() - 3..] {
         assert_eq!(from_wasm(w), Got::Err("err.file.raw".into()));

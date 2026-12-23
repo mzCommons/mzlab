@@ -66,6 +66,8 @@ pub(crate) mod ms2_link_cmd;
 pub(crate) mod peak_area_cmd;
 #[path = "peak_candidates_cmd.rs"]
 pub(crate) mod peak_candidates_cmd;
+#[path = "peak_qc_cmd.rs"]
+pub(crate) mod peak_qc_cmd;
 #[path = "peak_split_cmd.rs"]
 pub(crate) mod peak_split_cmd;
 #[path = "peak_window_cmd.rs"]
