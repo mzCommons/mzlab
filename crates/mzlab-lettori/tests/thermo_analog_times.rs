@@ -153,11 +153,7 @@ fn a_label_that_is_only_a_unit_gives_the_unit() {
         })
         .unwrap();
         let raw = f.bytes_with(None, Checksum::Right);
-        reader(&raw)
-            .unwrap()
-            .chromatogram(0, name)
-            .unwrap()
-            .unit
+        reader(&raw).unwrap().chromatogram(0, name).unwrap().unit
     };
     assert_eq!(unit("Emission_1", "counts"), "counts");
     assert_eq!(unit("Oven_Temp", "°C"), "°C");
@@ -183,7 +179,10 @@ fn both_analog_inputs_of_the_mass_spectrometer_are_traces_in_volts() {
         let c = r.chromatogram(0, id).unwrap();
         assert_eq!(c.unit, "V");
         assert_eq!(c.time, points.iter().map(|p| p.0).collect::<Vec<_>>());
-        assert_eq!(c.intensity, points.iter().map(|p| p.1[i]).collect::<Vec<_>>());
+        assert_eq!(
+            c.intensity,
+            points.iter().map(|p| p.1[i]).collect::<Vec<_>>()
+        );
     }
 }
 
