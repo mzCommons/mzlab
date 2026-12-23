@@ -39,6 +39,12 @@ try:
             assert pg.evaluate(names) == before, "no button of the bar moves after an integration"
             bar(pg, ".pnl.mrm", "iall"); pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('panel.iclr')")).first.click(); wait_for_js(pg, f"{M}.ints.length===0", 5000)
         step("the first integration shows its table; the bar does not move; Clear integrations is in the menu", table)
+        def every_file():
+            pg.evaluate("(()=>{const l=E.files.filter(f=>!f.gone);l.forEach((f,i)=>{f.vis=i<2});syncBrowse();redrawAll()})()"); ready(pg)
+            pt = pg.evaluate(f"(()=>{{const p={M},a=p._a,s=a.sr[0];let i=0;s.y.forEach((v,j)=>{{if(v>s.y[i])i=j}});const b=p.el.querySelector('canvas').getBoundingClientRect();return [b.left+a.X(s.x[i]),b.top+a.Y(s.y[i]/2)]}})()")
+            pg.mouse.click(*pt, button="right"); pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.files')")).first.click()
+            wait_for_js(pg, f"new Set({M}.ints.map(i=>i.k)).size>1", 30000)
+        step("the menu of a trace integrates every file too", every_file)
         r.b.close(); pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900}); ready(pg)
         def ms2():
             demo(pg, "hrms"); wait_for_js(pg, "(()=>{const s=E.panels.find(p=>p.dda!=null);return !!(s&&s.sid!=null&&s.auto)})()", 60000)
