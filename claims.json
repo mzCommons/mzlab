@@ -98,33 +98,6 @@
     ],
     "seen": 1798006371
   },
-  "LIB-SOURCE-RECOVERY": {
-    "branch": "claude/library-round-trips-6251",
-    "checkout": "38d359e3d65c453ca303f6666732e648",
-    "created": 1798008010,
-    "expires": 1798036810,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/parity_libmatch.rs",
-      "crates/mzlab-lib/Cargo.toml",
-      "crates/mzlab-lib/examples/round_trip.rs",
-      "crates/mzlab-lib/src/inchikey.rs",
-      "crates/mzlab-lib/src/libinfo.rs",
-      "crates/mzlab-lib/src/parse.rs",
-      "crates/mzlab-lib/src/parse/ident.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/src/spec.rs",
-      "crates/mzlab-lib/tests/round_trip.rs",
-      "docs/agenti/index/library-sources.md",
-      "docs/agenti/library-sources.md",
-      "tests/test_libmatch_wasm.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/librerie_extra.py",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1798008010
-  },
   "WIFF-DAMAGED-METHOD": {
     "branch": "claude/wiff-broken-method-17979736854188",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
