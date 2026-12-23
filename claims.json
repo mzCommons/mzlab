@@ -202,6 +202,7 @@
   },
   "NIGHT-0008-REDS": {
     "branch": "claude/night-0008-reds-1797988336",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1797989451,
     "expires": 1798003851,
     "lease": 14400,
