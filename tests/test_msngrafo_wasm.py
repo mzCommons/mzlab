@@ -9,6 +9,8 @@ import pytest
 from cargo_util import build, build_example, cli, cli_argv, example, run, wasm_leg
 
 ROOT = Path(__file__).resolve().parents[1]
+ROOT_WARNINGS = ("warn.msngrafo.badFormula", "warn.msngrafo.polarity", "warn.msngrafo.rootMissing")   # about the ion of the root, the only ones the cases list
+ROOT_CASES = json.loads((ROOT / "tests" / "data" / "msn_root" / "cases.json").read_text(encoding="utf-8"))
 MZML = ROOT / "tests" / "golden" / "ref" / "msntree_rotta" / "msn.mzML"
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
@@ -36,6 +38,16 @@ def test_wasm_and_cli_give_the_same_graph(pkg, query, args):
     assert got + "\n" == want  # the command line ends its output with a newline
     assert '"schema":"msn-graph/1"' in got
     assert ('"structures":{' in got) == ("structures=" in query)
+
+
+@pytest.mark.parametrize("case", ROOT_CASES, ids=[c["name"] for c in ROOT_CASES])
+def test_the_page_and_the_command_line_make_the_same_root_from_a_formula_and_an_adduct(pkg, case):
+    # the query is the one flow-web-msn.js builds; crates/mzlab-cli/src/flow_msngraph_tests.rs runs the plan of the same cases
+    query = json.loads(run("node", str(ROOT / "tests" / "flow_msn_root_node.js"), json.dumps([case["params"]])).stdout)[0]
+    got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), query).stdout
+    assert got + "\n" == cli("msn", "graph", str(MZML), *(["--formula", case["ion"]] if case["ion"] else [])).stdout
+    assert [w["key"] for w in json.loads(got)["warnings"] if w["key"] in ROOT_WARNINGS] == case["warnings"]
+
 
 
 def test_the_whole_structure_and_the_molfile_are_the_same_in_cli_and_wasm(pkg, tmp_path):
