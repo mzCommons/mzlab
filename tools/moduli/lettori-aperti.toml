@@ -5,7 +5,7 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 933888
-misura = 886233
+misura = 887018
 nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5 and mzPeak, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. Local build, binaryen as CI, with `mzlab-core` at `s`; measured plus 5 %, rounded up to 4 KiB."
 
 [exception]

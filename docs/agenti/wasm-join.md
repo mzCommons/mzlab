@@ -44,7 +44,7 @@ Eleven modules opened the same `.mzidx` with the same code, one route each. Now 
 
 ## Open formats (WASM-JOIN-OPEN)
 Five modules repeated the mzML reader and the writer of the indexed mzML. Now `aperti` reads mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF, mzMLb, mz5 and mzPeak. The zstd decoder stays apart: few files need it.
-- Size: 2,660,420 -> 886,233 B, gzip 1,237,058 -> 405,467 B (`mzlab-core` at `s` takes 4 % off).
+- Size: 2,663,133 -> 887,018 B, gzip 1,238,424 -> 405,840 B (`mzlab-core` at `s` takes 4 % off).
 - Same answers on 45 files (33 of the open formats, private and synthetic, and 12 plain mzML), whole and cut at 60 %: 1,948 answers, 615 of them refusals. Open and conversion to mzML take the same time, within the spread of the runs.
 - The first file downloads 400 kB instead of 162 to 326 kB: at most 0.5 s more at 4 Mbps, 20 ms at 100 Mbps. A second format downloads nothing.
 
