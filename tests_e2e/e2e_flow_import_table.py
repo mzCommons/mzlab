@@ -80,8 +80,9 @@ try:
             expect(review).to_contain_text("Table from mzMine"); expect(review.locator(".flow-table thead")).not_to_contain_text("Level")   # a name of another program has no level
             ids = {r["id"]: r["external_id"] for r in json.loads(members["outputs/import.json"])["rows"]}
             attrib = json.loads(next(v for n, v in members.items() if n.startswith("attrib/")))
+            # the table puts the best rows first, so its first row is found in the document by its key
             first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter")
-            expect(review.locator("td[colspan]")).to_contain_text("ID in mzMine: " + ids[attrib["rows"][0]["id"]])
+            expect(review.locator("td[colspan]")).to_contain_text("ID in mzMine: " + ids[next(r["id"] for r in attrib["rows"] if r["row_uid"] == before[0][0])])
             first.get_by_role("button").press("Enter"); expect(pg.locator("#flow-panel-identify")).not_to_contain_text("SIRIUS")
             to, ours = saved(); same(ours, members)
             review.get_by_role("button", name="New run").click(); pick(to); assert table() == before; expect(review).to_contain_text("Table from mzMine")

@@ -11,6 +11,7 @@ use mzlab_wasm::external::{ExternalReader, Module};
 
 mod common;
 use common::shimadzu::*;
+use common::shimadzu_ittof::{lcd_ittof, lcd_ittof_of, MS};
 use common::shimadzu_pda::pda;
 use common::shimadzu_qtof::*;
 
@@ -138,8 +139,16 @@ fn a_qtof_lcd_is_the_same_through_the_session() {
 }
 
 #[test]
+fn an_it_tof_lcd_is_the_same_through_the_session() {
+    let (a, t) = same("i.lcd", &lcd_ittof(4));
+    assert!(a.contains("<spectrumList count=\"12\""));
+    assert!(t.starts_with("TIC "), "{t}");
+}
+
+#[test]
 fn the_uv_of_an_lcd_is_the_same_through_the_session() {
-    for b in [lcd2020_with(3, pda(5)), lcd_qtof_with(RUN, pda(5))] {
+    let ittof = lcd_ittof_of(3, &[MS], pda(5), "");
+    for b in [lcd2020_with(3, pda(5)), lcd_qtof_with(RUN, pda(5)), ittof] {
         let (_, t) = same("u.lcd", &b);
         assert!(t.contains("DAD TWC "), "{t}");
         assert!(open("u.lcd", &b).dad_map(0).unwrap().is_some());

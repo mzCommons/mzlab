@@ -96,7 +96,9 @@ mod rpc_sequence;
 mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
+pub mod selfupdate_admin;
 pub mod selfupdate_pending;
+pub mod selfupdate_place;
 pub mod session_last;
 #[cfg(test)]
 mod session_last_tests;

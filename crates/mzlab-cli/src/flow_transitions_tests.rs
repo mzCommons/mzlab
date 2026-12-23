@@ -1,4 +1,4 @@
-//! `chrom.transitions@2` through `flow run` on the SIM `.wiff` of `tools/wiff_sim.py` written as mzML (skipped without python3): the CSV is the bytes
+//! `chrom.transitions@3` through `flow run` on the SIM `.wiff` of `tools/wiff_sim.py` written as mzML (skipped without python3): the CSV is the bytes
 //! of `transitions_text` on the same files, the two isomers of 237.1 keep their own RT, the negative ion needs a negative row, and the example preset
 //! gives candidates for its rows without an RT.
 
@@ -55,12 +55,12 @@ fn fixture(tag: &str) -> Option<PathBuf> {
     Some(d)
 }
 
-/// The CSV of a plan with one `chrom.transitions@2` instance; `extra` are more keys of the instance (`"params":{…}` and the like).
+/// The CSV of a plan with one `chrom.transitions@3` instance; `extra` are more keys of the instance (`"params":{…}` and the like).
 fn run(d: &Path, extra: &str) -> String {
-    run_at(d, 2, extra)
+    run_at(d, 3, extra)
 }
 
-/// `run` with the instance written at `version` (a saved version 1 plan is migrated by `flow::parse`).
+/// `run` with the instance written at `version` (a saved version 1 or 2 plan is migrated by `flow::parse`).
 fn run_at(d: &Path, version: u32, extra: &str) -> String {
     let plan = format!(
         r#"{{"format":"mzflow/2","inputs":[{{"name":"s1.mzML","type":"mzml"}},{{"name":"s2.mzML","type":"mzml"}}],"steps":[
@@ -203,9 +203,10 @@ fn from_zero_the_cli_and_the_browser_entry_agree_and_say_so() {
         .str(TABLE)
         .raw("}");
     let zero = run(&d, &o.0);
-    assert_eq!(zero, run(&d, &params("peaks", TABLE)));
-    // a saved version 1 plan keeps the numbers of the edge line it was made with, and now says so
+    // a saved version 2 plan keeps the numbers from zero, a version 1 plan those of the edge line, the default again
+    assert_eq!(zero, run_at(&d, 2, &params("peaks", TABLE)));
     let edges = run_at(&d, 1, &params("peaks", TABLE));
+    assert_eq!(edges, run(&d, &params("peaks", TABLE)));
     let mut o = Out::default();
     o.raw(",\"params\":{\"output\":\"peaks\",\"baseline\":\"edges\",\"transitions\":")
         .str(TABLE)
@@ -293,7 +294,7 @@ fn flow_run_below_the_read_estimate_refuses_the_step() {
     };
     let plan = format!(
         r#"{{"format":"mzflow/2","inputs":[{{"name":"s1.mzML","type":"mzml"}},{{"name":"s2.mzML","type":"mzml"}}],"steps":[
-        {{"id":"tr","step":"chrom.transitions@2","in":{{"source":["file:s1.mzML","file:s2.mzML"]}}{}}}]}}"#,
+        {{"id":"tr","step":"chrom.transitions@3","in":{{"source":["file:s1.mzML","file:s2.mzML"]}}{}}}]}}"#,
         params("table", TABLE)
     );
     std::fs::write(d.join("plan.json"), plan).unwrap();

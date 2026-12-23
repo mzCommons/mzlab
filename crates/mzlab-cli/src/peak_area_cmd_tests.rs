@@ -70,22 +70,22 @@ fn the_area_is_the_text_of_the_page() {
 }
 
 #[test]
-fn no_baseline_named_is_from_zero() {
+fn no_baseline_named_is_from_the_edges() {
     let (_, _, p) = trace_file("mzlab_peak_area_zero.tsv");
     let plain = run(args(&[&p, "--from", "1.7", "--to", "2.3"]));
-    let zero = run(args(&[
+    let edges = run(args(&[
         &p,
         "--from",
         "1.7",
         "--to",
         "2.3",
         "--baseline",
-        "zero",
+        "edges",
     ]));
-    assert_eq!((plain.code, &plain.stdout), (0, &zero.stdout));
+    assert_eq!((plain.code, &plain.stdout), (0, &edges.stdout));
     assert!(String::from_utf8(plain.stdout)
         .unwrap()
-        .starts_with("{\"baseline\":\"zero\""));
+        .starts_with("{\"baseline\":\"edges\""));
 }
 
 #[test]
@@ -326,7 +326,8 @@ fn rows_out_of_time_order_give_the_area_of_the_sorted_trace() {
     let area = |name: &str, body: &str| {
         let f = std::env::temp_dir().join(format!("{}-{name}", std::process::id()));
         std::fs::write(&f, body).unwrap();
-        let o = run(args(&[f.to_str().unwrap(), "--from", "0", "--to", "2"]));
+        let zero = ["--from", "0", "--to", "2", "--baseline", "zero"];
+        let o = run(args(&[&[f.to_str().unwrap()][..], &zero].concat()));
         let _ = std::fs::remove_file(&f);
         assert_eq!(o.code, 0, "{}", o.stderr);
         String::from_utf8(o.stdout).unwrap()

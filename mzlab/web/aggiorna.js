@@ -4,7 +4,7 @@
 // (crates/mzlab-desktop/src/update.rs: manifest, only the changed files, SHA-256, atomic swap); this file only asks and shows.
 // In a browser nothing here runs. The silent check at every start (in the background, 1.5 s after load) shows a small notice only when there is something to install: up to date, offline or failed = nothing.
 window.DESKUPD = (() => {
-  const DAY = 864e5, REL_LATEST = "https://github.com/mzCommons/mzlab/releases/latest", REL = "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml",
+  const DAY = 864e5, REL_LATEST = "https://github.com/mzCommons/mzlab/releases/latest",
     BUILD_PAGE = "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt";
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
@@ -37,9 +37,8 @@ window.DESKUPD = (() => {
       if (!silent) { setTimeout(go, 0); return; }                              // asked by hand: the click was the consent, the download starts at once (after check() frees `busy`)
       show(EH(I18N.t("update.notice")), [["go", I18N.t("update.download")], closeBtn()]);
     } else if (r.status === "newapp") {
-      // no public download: text without the link
-      const pub = SITO_PUBBLICO.scaricaApp;
-      show(EH(I18N.t(pub ? "update.newapp" : "update.newapp.nolink", { min: r.min })) + (pub ? `<br><a href="${REL}" target="_blank" rel="noopener noreferrer">${REL}</a>` : ""), [closeBtn()]);
+      // these pages need a newer app: its own notice (aggiorna-app.js) offers that version, so only a check by hand says it
+      if (!silent) show(EH(I18N.t("update.newapp", { min: r.min })), [closeBtn()]);
     } else if (!silent) fail(r);
   }
 
@@ -99,8 +98,9 @@ window.DESKUPD = (() => {
     };
   };
 
+  const getLink = href => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = I18N.t("release.get"); return a; };
   // Small corner notice (release or build of main): text, download link, Close; Close remembers `seenVal` under `seenKey`.
-  // seenKey "" = nothing remembered (the update box): Close only calls `onClose`.
+  // seenKey "" = nothing remembered (the update box): Close only calls `onClose` with who closed it ("time" = the timer). href "" = no link.
   function corner(id, text, href, seenKey, seenVal, onClose) {
     const old = document.getElementById(id); if (old) old.remove();
     const d = document.createElement("div"); d.id = id; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite");
@@ -108,12 +108,12 @@ window.DESKUPD = (() => {
     d.style.cssText = `position:fixed;right:12px;bottom:${up}px;z-index:7000;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2)`;
     const msg = document.createElement("div"); msg.textContent = text;
     const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:10px;margin-top:6px;justify-content:flex-end;align-items:center";
-    const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = I18N.t("release.get");
+    if (href) bar.append(getLink(href));
     const btn = document.createElement("button"); btn.type = "button"; btn.textContent = I18N.t("update.close");
-    bar.append(a, btn); d.append(msg, bar);
+    bar.append(btn); d.append(msg, bar);
     document.body.appendChild(d);
     // the timer (not marked as seen: it comes back at the next check) and Close both end in one close, so `onClose` runs once
-    const shut = window.avvisoAuto ? avvisoAuto(d, { x: false, onClose: () => { if (onClose) onClose(); } }) : () => { d.remove(); if (onClose) onClose(); };
+    const shut = window.avvisoAuto ? avvisoAuto(d, { x: false, onClose: by => { if (onClose) onClose(by); } }) : () => { d.remove(); if (onClose) onClose("api"); };
     btn.onclick = () => { if (seenKey) try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } shut(); };
     return d;
   }
@@ -137,8 +137,9 @@ window.DESKUPD = (() => {
   // Newer release of the app: aggiorna-app.js
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
   // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`daily`).
-  const release = force => live() && SITO_PUBBLICO.scaricaApp
-    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, seenOf, mb, T, REL_LATEST, bgOn, daily: due("rel", force) }, force), () => {}) : Promise.resolve();
+  // Not behind SITO_PUBBLICO.scaricaApp (what the public site shows its visitors): there it was off in the app too, and no installed copy ever offered a new version.
+  const release = force => live()
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, getLink, seenOf, mb, T, REL_LATEST, bgOn, daily: due("rel", force) }, force), () => {}) : Promise.resolve();
 
   // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
   // (command build_check) compares the commit the binary was built from with the tiny asset of that pre-release; closed = qqq.build.seen.
