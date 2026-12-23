@@ -26,37 +26,6 @@
     ],
     "seen": 1798039663
   },
-  "FLOW-PAGE-POLISH": {
-    "branch": "claude/flow-page-polish",
-    "checkout": "23b2b737c24f4754a2b569266e17b46a",
-    "created": 1798043038,
-    "expires": 1798064638,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-programs.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-button-tp.js",
-      "flow/lazy/flow-button.js",
-      "flow/lazy/flow-chain.js",
-      "flow/lazy/flow-form.js",
-      "flow/lazy/flow-inspect.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/contesto/flow-button.json",
-      "mzlab/web/lang/contesto/flow-goal.json",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/lang/en/flow-goal.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_button_reports.py",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_row_evidence.py",
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798043038
-  },
   "SPEC-BG-LOST-IONS": {
     "branch": "claude/spec-bg-lost-ions",
     "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
