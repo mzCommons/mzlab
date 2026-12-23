@@ -11,34 +11,6 @@
     ],
     "seen": 1797992398
   },
-  "FLOW-DIAPASEF-COST": {
-    "branch": "claude/flow-diapasef-merge",
-    "checkout": "0e973d810a6e42c081901a234489c5d4",
-    "created": 1797993460,
-    "expires": 1797997060,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_centroid.rs",
-      "crates/mzlab-cli/src/flow_centroid_sweep_tests.rs",
-      "crates/mzlab-cli/src/flow_centroid_tests.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers_centroids.rs",
-      "crates/mzlab-core/src/readers_finite.rs",
-      "crates/mzlab-lettori/src/bruker/mod.rs",
-      "crates/mzlab-lettori/src/bruker/sweep.rs",
-      "crates/mzlab-lettori/src/bruker/sweep_tests.rs",
-      "crates/mzlab-lettori/src/bruker/tdf.rs",
-      "crates/mzlab-lettori/src/srm.rs",
-      "crates/mzlab-lettori/tests/bruker_sweep.rs",
-      "crates/mzlab-lettori/tests/common_sqlite/mod.rs",
-      "crates/mzlab-lettori/tests/common_sqlite/sweep.rs",
-      "docs/agenti/bruker.md",
-      "tests/data/bruker_sweep/moving.d/analysis.tdf",
-      "tests/data/bruker_sweep/moving.d/analysis.tdf_bin"
-    ],
-    "seen": 1797993460
-  },
   "FLOW-LIBRARY-UNUSED-NOTE": {
     "branch": "claude/flow-library-note",
     "checkout": "d4101e1989c94d988dad832dd4c6fd17",
