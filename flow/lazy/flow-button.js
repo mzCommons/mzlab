@@ -111,7 +111,7 @@
       await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
-      const choice = await Promise.race([T.guided.configure(d, body, { focus() {} }, F, lists, q), closed.then(() => null)]);
+      const choice = await Promise.race([T.guided.configure(d, body, F, lists, q), closed.then(() => null)]);
       if (!choice) return;
       d.close();
       await closed; // Drain this close event before reusing the dialog for a cached result.

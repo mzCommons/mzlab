@@ -199,6 +199,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
         dialog.get_by_role("button", name="Retry with the same settings").click()
         page.wait_for_function("typeof window.finish === 'function'")
         page.evaluate("window.finish()")
+        dialog.get_by_text("All (101)", exact=True).click()
         expect(dialog.get_by_text("Signal 0", exact=True).first).to_be_visible()
         expect(dialog).not_to_contain_text("Partial results")
         expect(dialog).not_to_contain_text("File omitted")

@@ -58,6 +58,7 @@ try:
                 pg.set_input_files("#pick", [str(f) for f in files])
                 pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(files))
             pg.locator("#flow-start").click()
+            if files: pg.get_by_label("All signals").check()   # the example files propose their molecule
             return pg
         def rows(pg):
             """Every row of the table: its key and what the user reads."""
