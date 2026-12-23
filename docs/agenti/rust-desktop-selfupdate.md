@@ -20,7 +20,7 @@ The app installs a new release with the Tauri updater (`tauri-plugin-updater`, f
   «Install now (stops N jobs)» (`selfupdate_install_now`) or «Later»; each choice goes to `selfupdate/log`. Open files return through
   the store (`files.json`), as after any restart. Live Flow (`flow/live/*`) is not counted.
 - **Install at close** (`src/selfupdate_quit.rs`, on by default, no setting; the file `selfupdate/no-install-on-quit` turns it off):
-  on the first exit request, with a verified kept download and no job running, `install(app, true)`
+  on an exit request that `quit_guard` does not hold for a question, with a verified kept download and no job running, `install(app, true)` (not when the app restarts itself; Windows: without the installer's restart of the app)
   swaps the unit and writes a trial with `quit: true`; no watcher starts and nothing is downloaded at close. The user starts the new
   version; `setup` asks the old copy (first thing, via `selfupdate::guard_wanted`; `probe` repeats it as a no-op) to run `--selfupdate-guard <dir> <pid>` (`selfupdate::guard`: keep on confirmation, else kill
   the pid, restore, start the previous version, `rolled.json`). Caught: a start that fails in `setup` or while the window is built. Not caught: a binary that dies before `setup` (loader error, panic in `main` before the builder runs): nothing of the new version runs, and a watcher cannot see a launch that ends in milliseconds without a launcher in front of the unit.
@@ -42,8 +42,8 @@ Moved from `rust-desktop.md`.
 
 ## Tests
 - `cargo test -p mzlab-desktop --lib selfupdate`: the folder ID of the `.app` is the same after install and return, refusals leave the old bundle whole (fake `.app` tree); copy and restore (files, bundle folders with links), confirmation, the watcher's decisions with fake processes (kept, closed at once, hanging).
-- `crates/mzlab-desktop/tests/e2e_selfupdate.py` (step of `desktop.yml` `build (Linux)`, after `e2e_window.py`): the real AppImage under xvfb and tauri-driver installs from a local `latest.json`; one signed with another key is refused with nothing changed, a good new version (signed for 99.0.0) is kept in about 3 s, an ELF that exits at once is replaced by the previous AppImage, which starts again.
-  Not run for key-less release installers. Windows: the same Rust logic, its install path is the plugin's. macOS: the in-place swap is run only on a fake tree (here by `renameat2`), not on a real Mac in CI.
+- `crates/mzlab-desktop/tests/e2e_selfupdate.py` (last steps of `desktop.yml` `build`): the installed app takes a new version from a local `latest.json`. Cases: `forged` (refused, nothing changed), `good` (kept), `broken` (goes back), `close` (installed when the window closes, not opened again, kept at the next start), `dies` (as `close`, ended before its engine is up: goes back).
+  Linux AppImage in every run with a key; the macOS `.app` and the Windows NSIS installer at night and by hand (on Windows a hanging version is waited for 180 s). Not run for key-less release installers. No WebDriver: `src/selfupdate_try.rs` does what a click does, only with the local test endpoint and `MZLAB_SELFUPDATE_TEST_RUN=<answers file>` (`MZLAB_SELFUPDATE_TEST_ACT=install|close`).
 
 ## The web part uses the same key (SEC-WEB-MANIFEST-SIGN, owner 14 Dec 2026)
 - `pages.yml` (`assemble`) signs `static/manifest.json` with this key into `static/manifest.json.sig` (`cargo tauri signer sign`, the pinned CLI); the file is outside the manifest.
