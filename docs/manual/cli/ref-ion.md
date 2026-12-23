@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json ion`. Every command also has `--json` 
 
 ## `ion mz`
 
-M/z of an ion, signed shift.
+M/z of an ion, shift.
 
 ```
 mzlab-cli ion mz TEXT [--adduct A]
