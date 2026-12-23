@@ -95,6 +95,25 @@
     ],
     "seen": 1798052512
   },
+  "PRM-SCHEDULED": {
+    "branch": "claude/scheduled-prm",
+    "created": 1798052811,
+    "expires": 1798067211,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs",
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/groups.rs",
+      "crates/mzlab-core/src/channels/target_tests.rs",
+      "crates/mzlab-core/src/infusion.rs",
+      "crates/mzlab-core/src/infusion/tests.rs",
+      "docs/agenti/data-channels.md",
+      "docs/agenti/raw-ms2.md"
+    ],
+    "seen": 1798052811
+  },
   "RAW-EMPTY-NAN": {
     "branch": "claude/raw-empty-nan",
     "checkout": "089e184a3ea341c9952df43d94ed9bc7",
