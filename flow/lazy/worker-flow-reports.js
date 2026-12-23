@@ -19,5 +19,5 @@ self.onmessage = async ({ data }) => {
       const enriched = payloads ? payloads.flow_report_payloads(result) : result;
       self.postMessage({ result: JSON.parse(enriched) });
     } finally { session.free(); }
-  } catch (_) { self.postMessage({ failed: true }); }
+  } catch (e) { self.postMessage({ failed: String(e) }); }
 };

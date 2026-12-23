@@ -21,6 +21,7 @@ pub(crate) fn build_commit() -> Option<&'static str> {
 
 /// A failure of a command: a usage mistake (exit 2) or a refusal the data caused (exit 3).
 enum Fail {
+    Output(mzlab_core::error::Error),
     Usage(String),
     Refused(String, String),
 }
@@ -49,6 +50,7 @@ fn refused(e: mzlab_core::error::Error) -> Fail {
 fn outcome(r: Result<Vec<u8>, Fail>, log: String) -> Outcome {
     let mut o = match r {
         Ok(out) => Outcome::ok(out),
+        Err(Fail::Output(e)) => Outcome::fail_error(&e),
         Err(Fail::Usage(m)) => Outcome::fail(&m),
         Err(Fail::Refused(m, hint)) => Outcome {
             code: 3,
@@ -177,9 +179,9 @@ pub fn record(args: Vec<String>) -> Outcome {
         .map_err(refused)?;
         match &got[1] {
             None => Ok(text.into_bytes()),
-            Some(p) => std::fs::write(p, text)
+            Some(p) => crate::emit::save(std::path::Path::new(p), text.as_bytes())
                 .map(|_| Vec::new())
-                .map_err(|x| Fail::Usage(format!("{p}: {x}"))),
+                .map_err(Fail::Output),
         }
     };
     let r = go(&mut log);

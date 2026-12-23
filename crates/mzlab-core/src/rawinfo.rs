@@ -416,8 +416,13 @@ pub fn quantum_of(p: Option<&Probe>) -> Option<Quantum> {
 
 /// `ion_quantum`: cps per ion when the quantum is accepted (else `null`, with the candidate and its evidence).
 pub fn quantum_json(p: Option<&Probe>) -> String {
+    quantum_text(quantum_of(p))
+}
+
+/// `quantum_json` of a quantum already looked for.
+pub(crate) fn quantum_text(q: Option<Quantum>) -> String {
     let mut o = Out::default();
-    let Some(q) = quantum_of(p) else {
+    let Some(q) = q else {
         return "{\"cps\":null,\"candidate\":null,\"support\":null,\"n_positive\":0,\"median_ions\":null,\"method\":\"min_positive_or_step\",\"status\":\"none\"}".into();
     };
     o.raw("{\"cps\":");

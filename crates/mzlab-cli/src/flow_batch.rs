@@ -22,7 +22,7 @@ use crate::Outcome;
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
 usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--workers N] [--budget-mb N]
-                            [--max-runtime TIME] [--fresh] [--dry-run] [--json]
+                            [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME] [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
   --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
@@ -30,7 +30,10 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --preset P       auto (default), q1, mrm, hrms or dia
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
-  --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp` (also --tp-adduct, --tp-max, --tp-confirmed)
+  --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
+  --tp-adduct A    the adduct of its products (default: by the polarity of the group)
+  --tp-max N       formulas kept per generation (default 100)
+  --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
   --max-runtime T  stop starting jobs after T (90s, 20m, 2h) in the whole batch: the groups and files not reached are `not processed`; exit 9

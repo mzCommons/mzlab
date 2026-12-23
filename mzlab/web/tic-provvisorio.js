@@ -4,7 +4,7 @@
 // They are the panels of the open file (addPanel: same axes, units, labels, zoom and cursor) on the tab "pre". They draw through the usual code: provisional entries stand in
 // E.files (`_pre`) and `ask` answers the page's requests about them from the file, since the engine has not opened it yet. Only the tools wait (`inert`).
 // The first layout of the file takes the same panels over (tabs.js defaultLayoutTab → adopt) and spectrumAt finds the same scans in the index: nothing moves.
-// A blank, MS2, MRM or infusion file opened first leaves them (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
+// An MS2, MRM or infusion file opened first, or a blank that waits for a sample, leaves them (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
 import { createXicProv } from "./xic-provvisorio.js";
 const W = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
