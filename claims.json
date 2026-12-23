@@ -113,5 +113,25 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798055441
+  },
+  "PAGES-CHOICES-24": {
+    "branch": "claude/pages-review-choices",
+    "created": 1798056173,
+    "expires": 1798059773,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/sim-ui.js",
+      "tests_e2e/e2e_banco_barra.py",
+      "tests_e2e/e2e_hr_dda2.py",
+      "tests_e2e/e2e_hr_vista.py",
+      "tests_e2e/e2e_sim_colore_file.py",
+      "tests_e2e/e2e_sim_ui.py",
+      "tests_e2e/e2e_tocco.py",
+      "tests_e2e/e2e_trace_key.py",
+      "tests_e2e/e2e_trace_key_panels.py"
+    ],
+    "seen": 1798056173
   }
 }
