@@ -430,29 +430,19 @@ pub struct AgilentReader {
 
 /// The chromatograms of the run without their points: the TIC, the BPC one SIC per ion of the SIM groups, the SRM ones and the traces of the LC modules.
 fn listed(l: &mut AgilentReader) -> Result<Vec<ChromatogramEntry>> {
-    let survey = l.d.survey_chromatograms().into_iter();
-    let mut v: Vec<ChromatogramEntry> = survey
-        .map(|h| ChromatogramEntry {
-            id: h.id,
-            tipo: h.kind,
-            unita: h.unit,
-        })
-        .collect();
+    let entry = |h: &Chromatogram| ChromatogramEntry {
+        id: h.id.clone(),
+        tipo: h.kind,
+        unita: h.unit.clone(),
+    };
+    let mut v: Vec<_> = l.d.survey_chromatograms().iter().map(entry).collect();
     v.extend(l.sim_ions().into_iter().map(|key| ChromatogramEntry {
         id: format!("SIC {:.2}", key as f64 / 100.0),
         tipo: ChromKind::Sic,
         unita: "number of detector counts".into(),
     }));
-    v.extend(l.srm()?.iter().map(|h| ChromatogramEntry {
-        id: h.id.clone(),
-        tipo: h.kind,
-        unita: h.unit.clone(),
-    }));
-    v.extend(l.d.traces.iter().map(|h| ChromatogramEntry {
-        id: h.id.clone(),
-        tipo: h.kind,
-        unita: h.unit.clone(),
-    }));
+    v.extend(l.srm()?.iter().map(entry));
+    v.extend(l.d.traces.iter().map(entry));
     Ok(v)
 }
 
