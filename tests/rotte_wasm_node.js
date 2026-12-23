@@ -62,7 +62,7 @@ const run = s => {
     case "scanbin": return { b: Buffer.from(e.scanbin(s.slot, s.query || "", rdMzml)).toString("hex") };
     case "specexact": return { s: e.spectrum_exact(s.slot, s.query || "", rdMzml) };
     case "ticbg": return { s: tic().tic_background(idx.length, rdIdx, 0, idx.length, s.blank >= 0 ? rdIdx : null, 0, s.query || "") };   // every slot holds the same index
-    case "mobility": return { s: mob().mobility(idx.length, rdIdx, slotPol, rdMzml, s.query || "") };
+    case "mobility": return { s: mob().mobility(idx.length, rdIdx, slotPol, rdMzml, false, s.query || "") };
     case "map": return { s: e.map_route(s.path, s.items, s.query || "") };
     case "origin": return { s: e.origin(s.items, s.k, s.query || "") };
     case "qaqc": return { s: e.qaqc_ion(s.query) };
