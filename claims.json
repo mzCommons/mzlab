@@ -40,5 +40,18 @@
       "vendor/opentfraw/src/types.rs"
     ],
     "seen": 1798002006
+  },
+  "XIC-NAME-WORDS": {
+    "branch": "claude/xic-name-words",
+    "created": 1798005121,
+    "expires": 1798019521,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/infusion-graph.md",
+      "mzlab/web/xic-spettro.js",
+      "tests_e2e/e2e_xic_infusione.py"
+    ],
+    "seen": 1798005121
   }
 }
