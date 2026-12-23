@@ -125,6 +125,7 @@
   },
   "MAIN-RED-MANUAL-INDEX": {
     "branch": "claude/main-red-manual-index",
+    "checkout": "8520c434719f40e787e49f9f1a68349f",
     "created": 1798057669,
     "expires": 1798064869,
     "lease": 7200,
