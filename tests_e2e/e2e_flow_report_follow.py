@@ -26,9 +26,30 @@ def box(area, name):
     return area.locator("details").filter(has=area.page.locator("summary", has_text=re.compile("^" + name)))
 
 
-def mount(page):
+# the app: no worker at all, the native engine answers over the route `flow/report-inclusion` (#7518)
+DESKTOP = """
+window.asked = [];
+window.MZLAB_DESKTOP = true;
+window.FLOW = Object.assign(window.FLOW || {}, { desktopRaw: async (route, body) => {
+  const id = new URLSearchParams(route.split("?")[1]).get("id");
+  window.asked.push({ id, payload: JSON.parse(new TextDecoder().decode(body)) });
+  if (window.broken) throw { key: "err.flow.followUp.action", params: {} };
+  return new TextEncoder().encode(window.list);
+} });
+window.Worker = class {            // the run of the report is another route of #7518: here only the list must not go through a worker
+  postMessage(m) {
+    if (m.inclusion) throw Error("the app asks no worker for the inclusion list");
+    setTimeout(() => this.onmessage({ data: { result: window.answer } }));
+  }
+  terminate() {}
+};
+null;  // lib.py evaluates the script
+"""
+
+
+def mount(page, app=False):
     page.goto("https://example.test/?flow=1")
-    page.add_script_tag(content=WORKER)
+    page.add_script_tag(content=DESKTOP if app else WORKER)
     page.evaluate("""([answer, doc, list]) => { Object.assign(window, { answer, list }); QTOOLS.ctx ??= {base: location.href};
       const host = document.createElement("div"), area = document.createElement("div");
       host.id = "flow-review"; host.append(area); document.body.replaceChildren(host);
@@ -81,12 +102,12 @@ def check_list(page, area):
     expect(save).to_be_disabled()
 
 
-def run(browser, width, height, theme, contrast):
+def run(browser, width, height, theme, contrast, app=False):
     page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
     errors, unexpected = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, [], unexpected, "")
-    area = mount(page)
+    area = mount(page, app)
     expect(area.get_by_role("heading", name="Follow-up · Partial evidence")).to_be_visible()
     check_plan(area)
     check_list(page, area)
@@ -98,7 +119,8 @@ def run(browser, width, height, theme, contrast):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for config in [(1280, 800, "light", "none"), (1440, 900, "dark", "none"), (1180, 820, "light", "active"), (820, 1180, "dark", "none")]:
+        for config in [(1280, 800, "light", "none"), (1440, 900, "dark", "none"), (1180, 820, "light", "active"),
+                       (820, 1180, "dark", "none"), (1280, 800, "light", "none", True)]:
             run(browser, *config)
             print("OK", config)
         browser.close()

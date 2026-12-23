@@ -97,6 +97,23 @@ fn the_routes_that_take_the_body_of_the_post_answer_the_bytes_of_the_engine() {
     // the packed run, not the package: `needs/1` reads prov.json and the files of the run
     let wanted = mzlab_feat::flow_reports::search::needs_packed(&members).unwrap();
     assert_eq!(got("flow/library-needs", "", &members), wanted.into_bytes());
+    // the inclusion list of one reviewed action of the follow-up report: the payload is the body, `id` names the action
+    let payload = r#"{"ranked":[{"id":"ms2 a","action":"ms2","targets":[{"row_uid":"r1","mz":200.1,"charge":1,"start_min":4.5,"end_min":5.5}],"new_questions":[{"row_uid":"r1","question":"which isomer"}]}]}"#;
+    assert_eq!(
+        got("flow/report-inclusion", "id=ms2%20a", payload.as_bytes()),
+        mzlab_feat::flow_reports::inclusion(payload, "ms2 a")
+            .unwrap()
+            .into_bytes()
+    );
+    let unknown = mzlab_desktop::protocol::handle_body(
+        &state,
+        "flow/report-inclusion",
+        "id=none",
+        payload.as_bytes(),
+    );
+    assert_eq!(unknown.status, 400);
+    assert!(String::from_utf8_lossy(&unknown.body).contains("err.flow.followUp.action"));
+
     // a body that is not a package: the key of the engine, never an empty answer
     let bad = mzlab_desktop::protocol::handle_body(&state, "flow/package", "op=read", b"x");
     assert_eq!(bad.status, 400);

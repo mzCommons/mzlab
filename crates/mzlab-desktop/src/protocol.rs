@@ -172,6 +172,13 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             &decode(q.get("params").unwrap_or(&"{}")),
             body,
         )),
+        // the inclusion list of one reviewed action of the follow-up report: the payload of the report is the body, `id` names the action (the page of the app: flow-report-follow.js)
+        "flow/report-inclusion" => raw(
+            String::from_utf8(body.to_vec())
+                .map_err(|_| mzlab_core::Error::new("err.flow.json"))
+                .and_then(|report| mzlab_feat::flow_reports::inclusion(&report, &decode(q.get("id").unwrap_or(&""))))
+                .map(String::into_bytes),
+        ),
         "flow/library-revision" => raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes)),
         "flow/library-needs" => raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes)),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
