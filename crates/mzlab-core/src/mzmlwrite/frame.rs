@@ -118,7 +118,9 @@ impl Frame {
                 k += 1;
             }
             // from the last point back, as the parser adds them: another order can change the last bit
-            let sum = (from..k).rev().fold(0.0, |sum, j| self.intensity.get(j) + sum);
+            let sum = (from..k)
+                .rev()
+                .fold(0.0, |sum, j| self.intensity.get(j) + sum);
             let same = match &sp.wide {
                 Some(w) => w.get(i) == Some(&sum),
                 None => sp.intensity.get(i) == Some(&(sum as f32)),
