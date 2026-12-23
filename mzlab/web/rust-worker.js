@@ -56,11 +56,7 @@ async function tilesSave(/** @type {{ slot: number, level: number, name: string 
     let at = 0, complete = false;
     try {
       ah.truncate(0);
-      while (at < bytes.length) {
-        const n = ah.write(bytes.subarray(at), { at });
-        if (!Number.isInteger(n) || n <= 0 || n > bytes.length - at) break;
-        at += n;
-      }
+      at = ARCH.writeFull(ah, bytes, 0);
       ah.flush();
       complete = at === bytes.length && ah.getSize() === bytes.length;
     } catch (e) {

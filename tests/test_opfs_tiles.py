@@ -4,13 +4,15 @@ import subprocess
 
 
 def test_tile_cache_write_counts():
-    worker = (Path(__file__).parents[1] / "mzlab/web/rust-worker.js").read_text(encoding="utf-8")
+    web = Path(__file__).parents[1] / "mzlab/web"
+    worker, archive = ((web / n).read_text(encoding="utf-8") for n in ("rust-worker.js", "archivio.js"))
+    rule = archive[archive.index("function writeFull("):archive.index("// the error of a refused write")]
     save = worker[worker.index("async function tilesSave("):worker.index("async function mapOp(")]
     script = """
 import assert from "node:assert/strict";
 const engine = {tiles_export: () => Uint8Array.of(1,2,3,4)};
 const tilesFile = () => "tile.mzt";
-const ARCH = {quotaError: async () => JSON.stringify({error_key:"error.quota",params:{}})};
+const ARCH = {writeFull, quotaError: async () => JSON.stringify({error_key:"error.quota",params:{}})};
 let dir, events;
 const tilesDir = async () => dir, postMessage = m => events.push(m.key);
 for (const [counts, size, good] of [
@@ -30,6 +32,7 @@ for (const [counts, size, good] of [
       offset += n;
       return n;
     },
+    read(back,{at}) {back.set([1,2,3,4].slice(at,at+back.length)); return back.length;},
     flush(){}, getSize(){return size;}, close(){events.push("close");}
   };
   dir = {getFileHandle: async () => ({createSyncAccessHandle: async () => handle}),
@@ -38,4 +41,4 @@ for (const [counts, size, good] of [
   assert.deepEqual(events,good ? ["close"] : ["close","tile.mzt","error.quota"]);
 }
 """
-    subprocess.run(["node", "--input-type=module", "-e", save + script], check=True)
+    subprocess.run(["node", "--input-type=module", "-e", rule + save + script], check=True)
