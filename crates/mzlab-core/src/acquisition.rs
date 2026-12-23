@@ -47,13 +47,25 @@ fn centres<'a>(sc2: &'a [&Scan]) -> impl Iterator<Item = f64> + 'a {
         .map(|(lo, hi)| ((lo + hi) / 2.0 * 10.0).round() / 10.0)
 }
 
-/// The distinct values, sorted. A run can repeat a few of them a million times: each is kept once before the sort.
+/// The distinct values, sorted. A run can repeat a few of them a million times: the list is cut to the distinct ones each time it doubles.
+/// No `HashSet`: its code would weigh 3 kB in each .wasm module that classifies a run.
 pub(crate) fn distinct(values: impl Iterator<Item = f64>) -> Vec<f64> {
-    let mut seen = std::collections::HashSet::new();
-    let mut v: Vec<f64> = values.filter(|x| seen.insert(x.to_bits())).collect();
-    crate::sortc::by(&mut v, f64::total_cmp);
-    v.dedup();
+    let mut v = Vec::new();
+    let mut full = 4096;
+    for x in values {
+        v.push(x);
+        if v.len() == full {
+            cut(&mut v);
+            full = (2 * v.len()).max(4096);
+        }
+    }
+    cut(&mut v);
     v
+}
+
+fn cut(v: &mut Vec<f64>) {
+    crate::sortc::by(v, f64::total_cmp);
+    v.dedup();
 }
 
 /// A fixed precursor list cycling over the whole run: MS2 only, several precursors, each seen often and spread over the run.

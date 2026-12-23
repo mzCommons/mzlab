@@ -1,7 +1,8 @@
 //! The rows of the scan table of an index (`SCAN_COLUMNS`, `docs/agenti/mzidx.md`) as `Scan`.
 
+use crate::error::{Error, Result};
 use crate::idxread::{Scan, KINDS};
-use crate::json::Value;
+use crate::json::{self, Value};
 use crate::readers::Position;
 
 /// `[membro, offset, length]` of a row of version 2, or `null`.
@@ -108,6 +109,17 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
     };
     loss_apart(&mut scan);
     Some(scan)
+}
+
+/// The scans of the rows of an index (`scan_of_row`).
+pub(crate) fn scans_of(rows: &[u8], nativo: bool) -> Result<Vec<Scan>> {
+    // counted first: a `Vec` that doubles holds one and a half times its rows while it moves; no room is `error.memoryBudget`, not a trap
+    let mut scans = crate::budget::scan_table(json::count_rows(rows))?;
+    json::each_row(rows, PRECURSORS, |r| {
+        scans.push(scan_of_row(r, nativo).ok_or_else(|| Error::new("error.badIndex"))?);
+        Ok(())
+    })?;
+    Ok(scans)
 }
 
 /// The mass in the row of a neutral-loss or gain scan is its loss or gain, not a precursor; a window around it is the reader's, not one of the instrument.
