@@ -9,7 +9,6 @@
   /** the steps this runner knows, and the ones that need a computer */
   const KNOWN = ["spectra.centroid", "index.mzidx", "features.detect", "features.align", "features.gapfill", ...(F.webMsn ? F.webMsn.STEPS : []), ...(F.webTp ? F.webTp.STEPS : []), ...(F.webIdent ? F.webIdent.STEPS : []), ...(F.webQc ? F.webQc.STEPS : []), ...(F.webSuspects ? F.webSuspects.STEPS : []), ...(F.webInsilico ? F.webInsilico.STEPS : []), ...(F.webDrift ? F.webDrift.STEPS : []), ...(F.webPlausible ? F.webPlausible.STEPS : []), ...(F.webRtPredict ? F.webRtPredict.STEPS : []), ...(F.webGroup ? F.webGroup.STEPS : []), ...(F.webCompanions ? F.webCompanions.STEPS : []), ...(F.webUnion ? F.webUnion.STEPS : []), ...(F.webPair ? F.webPair.STEPS : []), ...(F.webTpTable ? F.webTpTable.STEPS : []), ...(F.webStat ? F.webStat.STEPS : []), ...(F.webStruct ? F.webStruct.STEPS : []), ...(F.webEstimate ? F.webEstimate.STEPS : []), ...(F.webTransitions ? F.webTransitions.STEPS : []), ...(F.webQuantTargets ? F.webQuantTargets.STEPS : []), ...(F.webQuant ? F.webQuant.STEPS : []), ...(F.webUv ? F.webUv.STEPS : []), ...(F.webInclusion ? F.webInclusion.STEPS : []), ...(F.webQcReport ? F.webQcReport.STEPS : []), ...(F.webExportAnnot ? F.webExportAnnot.STEPS : []), "export.table_csv", "export.mztab", "table.filter"];
   /** @type {any} */ let pool = null;
-  /** @type {any} */ let estimator = null;
   let asked = 0;
   /** @type {Map<string, Promise<string>>} */ const recipes = new Map();
 
@@ -73,22 +72,56 @@
     return pool;
   };
 
-  /** one answer of the estimator, a worker of its own (worker-flow-web.js): the message `m` with the `feat` .wasm and the budget of the page @param {any} m @param {Transferable[]} [move] */
+  // The facts of the files (worker-flow-web.js) come from a few workers, at most FACT_WORKERS, closed after a while with nothing to do. Where two readers can have an index open together (`shared`) a
+  // question goes to the worker with the shortest line. Elsewhere the questions about one file go to one worker in their order, and a question about more files runs alone.
+  const FACT_WORKERS = 4, FACT_IDLE_MS = 20000;
+  /** @type {{ w: Worker | null, tail: Promise<any>, n: number }[]} */ const lanes = [];
+  /** @type {Map<string, number>} */ const laneOf = new Map();
+  /** @type {Promise<boolean> | null} */ let shared = null;
+  let open = 0, idle = 0;
+  const closeFacts = () => { for (const l of lanes) { l.w?.terminate(); l.w = null; } };
+
+  /** @param {{ w: Worker | null }} lane @param {any} m @param {Transferable[]} move */
+  const send = (lane, m, move) => new Promise((resolve, reject) => {
+    const w = lane.w ||= new Worker(new URL("mzfinder/lazy/worker-flow-web.js", G.QTOOLS.ctx.base), { type: "module" });
+    // each answer carries the id of its question: two questions in flight never take each other's answer
+    const id = ++asked, done = (/** @type {MessageEvent} */ ev) => {
+      if (ev.data.id !== id) return;
+      w.removeEventListener("message", done); w.removeEventListener("error", lost);
+      if (ev.data.error) reject(Object.assign(new Error(ev.data.error.text), ev.data.error)); else resolve(JSON.parse(ev.data.json));
+    };
+    const lost = () => { w.terminate(); if (lane.w === w) lane.w = null; reject(Object.assign(new Error("estimator"), { key: "error.featWorker", params: {} })); };
+    w.addEventListener("message", done); w.addEventListener("error", lost);
+    w.postMessage({ id, ...m }, move);
+  });
+
+  /** the workers a question about `paths` holds (`null`: a job of the pool that opens every index) @param {string[] | null} paths @param {boolean} together */
+  const lanesOf = (paths, together) => {
+    if (together) return paths ? [lanes.reduce((a, l) => (l.n < a.n ? l : a))] : [];
+    const files = [...new Set(paths)];
+    if (!paths || files.length > 1) return lanes;
+    if (files.length && !laneOf.has(files[0])) laneOf.set(files[0], laneOf.size % lanes.length);
+    return [lanes[files.length ? Number(laneOf.get(files[0])) : 0]];
+  };
+
+  /** runs `fn` when the workers that `paths` holds have done what was asked before @template T @param {string[] | null} paths @param {(lane: any) => Promise<T>} fn @returns {Promise<T>} */
+  const inTurn = async (paths, fn) => {
+    const p = await getPool();
+    while (lanes.length < Math.min(p.limit, FACT_WORKERS)) lanes.push({ w: null, tail: Promise.resolve(), n: 0 });
+    const together = await (shared ||= send(lanes[0], { op: "shared", paths: [] }, []).then(Boolean, () => false)), mine = lanesOf(paths, together);
+    open++; clearTimeout(idle);
+    const r = Promise.all(mine.map(l => l.tail)).then(() => fn(mine[0]));
+    const end = r.then(() => {}, () => {}).then(() => { for (const l of mine) l.n--; if (!--open) idle = window.setTimeout(closeFacts, FACT_IDLE_MS); });
+    for (const l of mine) { l.n++; l.tail = end; }
+    return r;
+  };
+
+  /** the working memory of the page in MB, which the pool gives whole to a detection (0 = the one of the .wasm) */
+  const safeMb = () => { const r = G.MZLAB_RUST; return r ? Number(r.budgetMb || (r.choice && r.choice.mb)) || 0 : 0; };
+  /** one answer of worker-flow-web.js: the message `m` with the `feat` .wasm and the budget of the page @param {any} m @param {Transferable[]} [move] */
   const ask = async (m, move = []) => {
     const p = await getPool();
-    if (!estimator) estimator = new Worker(new URL("mzfinder/lazy/worker-flow-web.js", G.QTOOLS.ctx.base), { type: "module" });
-    const w = estimator;
-    return new Promise((resolve, reject) => {
-      // each answer carries the id of its question: two questions in flight never take each other's answer
-      const id = ++asked, done = (/** @type {MessageEvent} */ ev) => {
-        if (ev.data.id !== id) return;
-        w.removeEventListener("message", done);
-        if (ev.data.error) reject(Object.assign(new Error(ev.data.error.text), ev.data.error)); else resolve(JSON.parse(ev.data.json));
-      };
-      w.addEventListener("message", done);
-      w.addEventListener("error", () => { estimator = null; reject(Object.assign(new Error("estimator"), { key: "error.featWorker", params: {} })); }, { once: true });
-      w.postMessage({ id, wasm: p.featWasm, rotte: p.rotteWasm, budgetMb: Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, ...m }, move);
-    });
+    return inTurn(m.paths || [], lane => send(lane, { wasm: p.featWasm, rotte: p.rotteWasm, budgetMb: Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, ...m }, move));
   };
 
   /** what aligning `stored` (.mzfeatf bytes) asks for: { mb, via, files, rows } from the Rust rule @param {Uint8Array[]} stored @param {string} recipe */
@@ -97,8 +130,20 @@
     return ask({ files, recipe }, files);
   };
 
-  /** what detecting the index at the OPFS `path` asks for: { mb, via } from the Rust rule (`trace_stima`), read from its header @param {string} path @param {string} recipe */
-  const stimaDetect = async (path, recipe) => ask({ op: "detect", paths: [path], recipe });
+  /** @type {Map<string, Promise<any>>} */ const detections = new Map();
+  /** what detecting the index `idx` of `listIdx` asks for: { mb, via } from the Rust rule (`trace_stima`). Its answer reads the profile of the file, so it is kept for the same index, recipe and budget: the
+   * estimate before Start, the one after a change that does not touch the detection and the run ask it once @param {{ path: string, key: string }} idx @param {string} recipe @param {number} [mb] */
+  const stimaDetect = (idx, recipe, mb = safeMb()) => {
+    const key = [idx.path, idx.key, mb, recipe].join("\n");
+    let r = detections.get(key);
+    if (!r) {
+      r = ask({ op: "detect", paths: [idx.path], recipe, budgetMb: mb });
+      r.catch(() => detections.delete(key));
+      if (detections.size >= 2048) detections.clear();
+      detections.set(key, r);
+    }
+    return r;
+  };
 
   /** the SHA-256 of the file a series item is, when the index `src` its steps read holds a copy of it (the centroids of `spectra.centroid`): what `flow run` hands from the
    * centroid step to the detection. Empty for an item read as it is @param {any} it @param {any} src @returns {Promise<string>} */
@@ -131,6 +176,6 @@
   const preflight = async S => (!available() || !F.live ? null : F.live.preflight(S));
 
   /** the pieces the live session uses: the pool of workers, the list of the indexes, the estimates, the recipe */
-  const kit = { getPool, listIdx, ask, stima, stimaDetect, originalOf, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
+  const kit = { getPool, listIdx, ask, inTurn, safeMb, stima, stimaDetect, originalOf, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
   F.runners.web = { name: "This browser", available, run, preflight, small, highMb, recipeOf, kit };
 })();

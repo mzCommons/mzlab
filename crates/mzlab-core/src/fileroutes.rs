@@ -128,8 +128,8 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
         }
     };
     let (rmin, rmax) = (
-        round(rt(f64::min, f64::INFINITY), 3),
-        round(rt(f64::max, f64::NEG_INFINITY), 3),
+        round(routes.idx.stated(rt(f64::min, f64::INFINITY)), 3),
+        round(routes.idx.stated(rt(f64::max, f64::NEG_INFINITY)), 3),
     );
     let mut levels: Vec<(u8, usize)> = vec![];
     for s in scans.iter() {

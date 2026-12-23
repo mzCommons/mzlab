@@ -1,6 +1,6 @@
 // @ts-strict
 // The ion scale of the integrations table (`peak table --ions`) in the worker of the engine (rust-worker.js, ops "manint" with `ions` and "manionchoices"): the .wasm
-// `manions` of wasm-feat/manifest.json (crates/mzlab-manions-wasm) is fetched on the first request that asks for it. It writes the table of `manual_table` (module
+// `raw` of wasm-feat/manifest.json (crates/mzlab-raw-wasm) is fetched on the first request that asks for it. It writes the table of `manual_table` (module
 // `rotte`) with the ion columns after the others, and what the request told the engine per sample; "E" + JSON = the user's error, as in `rotte`.
 
 import { load } from "./rust-msngrafo.js";
@@ -10,11 +10,11 @@ import { load } from "./rust-msngrafo.js";
  * @param {boolean} choices  true: the per-sample log (`manint::choices_text`) instead of the table
  */
 export async function manIons(m, choices) {
-  const mod = await load("manions");
+  const mod = await load("raw");
   return choices ? mod.manual_ion_choices(m.files, m.ions) : mod.manual_table_ions(m.files, m.windows || "[]", !!m.sums, m.ions);
 }
 
-/** api/manint and api/mantraces (op "manint"): the table of `rotte` (or of `manions` with the ion scale); with `rtref` (MZ@RT[:SPAN], peak table --rt-ref) the engine's
+/** api/manint and api/mantraces (op "manint"): the table of `rotte` (or of `raw` with the ion scale); with `rtref` (MZ@RT[:SPAN], peak table --rt-ref) the engine's
  * evidence moves each sample's windows first and adds the column rt_shift_min: the calls of manint_rtref::table_any of the app. "E" + JSON = the user's error.
  * @param {any} m  @param {() => Promise<any>} rotte  @param {{manual_rtref: (f: string, s: string) => string, manual_rtref_windows: (w: string, e: string) => string, manual_rtref_column: (c: string, e: string) => string}} eng */
 export async function manTable(m, rotte, eng) {

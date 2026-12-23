@@ -6,7 +6,7 @@ use crate::steps::recipe_map;
 use crate::steps::registry;
 use mzlab_core::step::find;
 
-/// The two presets of `features.detect` hold the constants of the two profiles (`Params::default`, `LR_FLOOR`, `LR_MIN_HEIGHT`).
+/// The two presets of `features.detect` hold the constants of the two profiles (`Params::default`, `Params::lr`).
 #[test]
 fn presets_are_the_constants_of_the_two_profiles() {
     let reg = registry();
@@ -20,8 +20,11 @@ fn presets_are_the_constants_of_the_two_profiles() {
     assert_eq!(preset("hr", "min_height").f64(), Some(hr.min_height));
     assert_eq!(preset("hr", "axis").str(), Some("ppm"));
     let lr = Recipe::lr(0.0, LR_FLOOR, LR_MIN_HEIGHT).detect;
-    assert_eq!(preset("lr", "floor").f64(), Some(lr.floor));
-    assert_eq!(preset("lr", "min_height").f64(), Some(lr.min_height));
+    // the levels are the ones measured on each file: a fixed one would win over them
+    let named = &detect.presets.iter().find(|p| p.id == "lr").unwrap().params;
+    assert!(!named
+        .iter()
+        .any(|(k, _)| matches!(*k, "floor" | "min_height")));
     assert!(lr.axis.is_da());
     assert_eq!(preset("lr", "min_snr").f64(), Some(LR_MIN_SNR));
     assert_eq!(preset("lr", "axis").str(), Some("Da"));

@@ -30,6 +30,7 @@ def node(js: str):
     ("x.lcd", "Shimadzu .lcd / .qgd", "read"),
     ("x.lcdx", "Shimadzu .lcdx", "unsupported"),
     ("run.mzPeak", "PSI mzPeak", "read"),
+    ("run.UIMF", "PNNL UIMF", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")

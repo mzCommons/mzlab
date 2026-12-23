@@ -74,15 +74,20 @@ pub fn one_kind_of<R: ReadAt>(indexes: &[Index<R>], polarity: Option<i8>) -> Res
     one_kind(&files)
 }
 
+/// The MS1 scans that state a positive and a negative polarity. The `+` and `-` sections of the index cannot be counted for this: a scan with no polarity
+/// is in both, so a GC-MS file that states none would look like a file of two polarities (#7564).
+pub fn stated_polarities<R: ReadAt>(index: &Index<R>) -> (usize, usize) {
+    let of = |p: i8| {
+        let ms1 = index.scans.iter().filter(|s| s.level == 1);
+        ms1.filter(|s| s.polarity.signum() == p).count()
+    };
+    (of(1), of(-1))
+}
+
 /// `features.detect` with polarity 0 (`None`) on a file that has MS1 scans of both polarities would interleave them in one trace (runs reset, areas
 /// halve, positive adducts named on negative ions): `err.flow.detect.polarity` names the two counts and the user picks 1 or -1.
 pub fn one_polarity<R: ReadAt>(index: &Index<R>, polarity: Option<i8>) -> Result<()> {
-    let scans = |p: i8| {
-        index
-            .section_of(1, Some(p))
-            .map_or(0, |si| index.sections[si].n_scans)
-    };
-    let (pos, neg) = (scans(1), scans(-1));
+    let (pos, neg) = stated_polarities(index);
     if polarity.is_none() && pos > 0 && neg > 0 {
         return Err(Error::new("err.flow.detect.polarity")
             .with("positive", pos)

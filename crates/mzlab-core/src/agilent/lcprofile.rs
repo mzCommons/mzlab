@@ -9,13 +9,19 @@ pub(super) fn bad(detail: String) -> Error {
 /// Run-length stream of the profile: `[.., i32 −first index, ..]` then integers of the current width; a negative value `v` skips `!v >> 2` points and sets the
 /// width to `1 << (!v & 3)` bytes, a non-negative one is the intensity of the next point.
 pub(super) fn run_length(s: &[u8], n: usize) -> Result<Vec<i32>> {
+    let mut out = crate::budget::try_vec(n)?;
+    out.resize(n, 0i32);
+    run_points(s, n, |pos, v| out[pos] = v)?;
+    Ok(out)
+}
+
+/// The points of the run-length stream of `n` points, one at a time: `on(point, intensity)`.
+pub(super) fn run_points(s: &[u8], n: usize, mut on: impl FnMut(usize, i32)) -> Result<()> {
     let first = s
         .get(4..8)
         .map(|b| -(i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as i64))
         .filter(|f| *f >= 0)
         .ok_or_else(|| bad("profile: no start index".into()))? as usize;
-    let mut out = crate::budget::try_vec(n)?;
-    out.resize(n, 0i32);
     let (mut pos, mut w, mut i) = (first, 4usize, 8usize);
     while i < s.len() {
         let Some(raw) = s.get(i..i + w) else { break };
@@ -27,9 +33,10 @@ pub(super) fn run_length(s: &[u8], n: usize) -> Result<Vec<i32>> {
             _ => i64::from_le_bytes(raw.try_into().unwrap_or([0; 8])),
         };
         if v >= 0 {
-            *out.get_mut(pos)
-                .ok_or_else(|| bad("profile: a point past the end".into()))? =
-                v.min(i32::MAX as i64) as i32;
+            if pos >= n {
+                return Err(bad("profile: a point past the end".into()));
+            }
+            on(pos, v.min(i32::MAX as i64) as i32);
             pos += 1;
         } else {
             let u = !v as u64;
@@ -37,7 +44,7 @@ pub(super) fn run_length(s: &[u8], n: usize) -> Result<Vec<i32>> {
             w = 1 << (u & 3);
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 /// LZF (liblzf format) of `s`, expected to give `size` bytes.
