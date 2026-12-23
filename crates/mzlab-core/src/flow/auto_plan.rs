@@ -90,7 +90,7 @@ fn plan_text(
     let mut first = true;
     for s in &def.steps {
         let when = s.get("when").and_then(|v| v.str());
-        let set = auto_rows::asked(&opts.sets);
+        let set = auto_rows::asked(&opts.sets, s.get("id").and_then(|v| v.str()).unwrap_or(""));
         if !wanted(when, acq, !opts.libraries.is_empty(), set) {
             continue;
         }

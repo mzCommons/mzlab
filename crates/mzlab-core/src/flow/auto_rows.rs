@@ -12,10 +12,10 @@ pub(super) const ID: &str = "flt";
 /// The QC files `table.filter` asks for when the plan writes no `qc_min_files`.
 const QC_MIN: f64 = 3.0;
 
-/// Do the edits name the filter?
-pub(super) fn asked(sets: &[String]) -> bool {
+/// Do the edits name this step?
+pub(super) fn asked(sets: &[String], id: &str) -> bool {
     sets.iter()
-        .any(|s| s.split_once('.').is_some_and(|(id, _)| id == ID))
+        .any(|s| s.split_once('.').is_some_and(|(i, _)| i == id))
 }
 
 /// A reference of the preset: `@files`, `@samples`, `@libraries`, `inst.port`, or `flt.table|inst.port` (the filter when the edits ask for it).
@@ -29,7 +29,7 @@ pub(super) fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
             .map(|l| format!("file:{}", l.name))
             .collect(),
         other => match other.split_once('|') {
-            Some((first, _)) if asked(&opts.sets) => vec![first.into()],
+            Some((first, _)) if asked(&opts.sets, ID) => vec![first.into()],
             Some((_, plain)) => vec![plain.into()],
             None => vec![other.into()],
         },
