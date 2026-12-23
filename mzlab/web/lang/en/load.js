@@ -57,7 +57,6 @@ I18N.add("en", {
   "drop.lib.loaded": "Library loaded",
   "files.hint.empty": "Your files will land here!",
   "files.dl.btn": "Download the desktop app",
-  "files.docs.btn": "Documentation",
   "empty.lists": "Matches will land here!",
   "empty.losses": "Losses will land here!",
   "empty.adducts": "Adducts will land here!",
