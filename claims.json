@@ -23,6 +23,19 @@
     ],
     "seen": 1798045082
   },
+  "FLOW-CENTROID-RACE": {
+    "branch": "claude/flow-centroid-race-1798045432",
+    "created": 1798046484,
+    "expires": 1798060884,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-live-jobs.js",
+      "flow/lazy/flow-live.js",
+      "tests_e2e/e2e_flow_centroid_web.py"
+    ],
+    "seen": 1798046484
+  },
   "FLOW-IMPORT-PAGE": {
     "branch": "claude/flow-import-page",
     "checkout": "c46bad57f8634a3d91325919534689ff",
