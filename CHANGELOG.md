@@ -21,7 +21,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
 ### Added
-- «Series QA/QC» is back in the toolbar (site and app): RT, area and ppm error of an internal standard or a known ion in every file, the ratio to the blanks and the study report. `mzlab-cli peak qc` gives the same measures as JSON (`qaqc/1`).
 - «Load a .m folder» in the Method window (site and app) and `mzlab-cli method check X.m FILE`: an Agilent method folder is checked against the run. When the run records that method file name, each compound's ions are compared with the run's SIM ions or mass range; with another name one `na` row says so.
 - `cell_snr` on `features.align` (off by default): keeps the S/N of the peak behind every detected cell, in the `.mzfeat` (format 3, older files still open) and as `datafile:F:snr` columns in the full CSV. Off, every output keeps its bytes.
 
