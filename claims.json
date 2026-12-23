@@ -182,24 +182,6 @@
     ],
     "seen": 1797988231
   },
-  "LIB-SOURCE-RECOVERY": {
-    "branch": "claude/lib-source-recovery",
-    "checkout": "4f22bde416b848a4b00c55a75c2a4316",
-    "created": 1797988822,
-    "expires": 1798010422,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/examples/audit_losses.rs",
-      "crates/mzlab-lib/examples/compare_builds.rs",
-      "docs/agenti/index/library-sources.md",
-      "docs/agenti/library-sources.md",
-      "tests/test_librerie_recupero.py",
-      "tools/librerie_pacchetti.py",
-      "tools/librerie_recupero.py"
-    ],
-    "seen": 1797988822
-  },
   "NIGHT-0008-REDS": {
     "branch": "claude/night-0008-reds-1797988336",
     "checkout": "e3a6bc6f70a848719642c52e7953bd17",
