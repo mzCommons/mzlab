@@ -87,7 +87,13 @@ impl<R: ReadAt> Routes<R> {
         let mask = scan_mask(q.some("scans"), self.idx.scans.len())?;
         let win = (rt0.min(rt1), rt0.max(rt1));
         let sum = |r: &mut Self| {
-            r.sum_evidence(level, win, (precursor, mask.as_deref()), fill, NO_BACKGROUND)
+            r.sum_evidence(
+                level,
+                win,
+                (precursor, mask.as_deref()),
+                fill,
+                NO_BACKGROUND,
+            )
         };
         // the scans of the mean spectrum of the window, unless the request names its own
         let keep = self.type_in(level, win)?;
