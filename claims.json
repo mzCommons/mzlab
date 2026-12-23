@@ -88,5 +88,32 @@
       "docs/schemi/raw-xic-1.json"
     ],
     "seen": 1798018338
+  },
+  "WASM-TABLE-ROOM": {
+    "branch": "claude/table-wasm-room-1798017432",
+    "created": 1798019089,
+    "expires": 1798029889,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-attributio-wasm/src/flow_suspects.rs",
+      "crates/mzlab-attributio-wasm/src/lib.rs",
+      "crates/mzlab-core/src/pca.rs",
+      "crates/mzlab-feat-table-wasm/src/lib.rs",
+      "crates/mzlab-feat/src/attributio/ms2_engine/rearrange.rs",
+      "crates/mzlab-feat/src/attributio/review/explain.rs",
+      "crates/mzlab-feat/src/attributio/review/explain/metal.rs",
+      "crates/mzlab-feat/src/attributio/review/structures.rs",
+      "docs/agenti/flow-web.md",
+      "docs/agenti/wasm-caps-log-2026-12a.md",
+      "docs/agenti/wasm-caps-log.md",
+      "flow/lazy/flow-web-suspects.js",
+      "tests/test_normative_screen_wasm.py",
+      "tests_e2e/e2e_flow_suspects.py",
+      "tools/moduli/attributio-all.toml",
+      "tools/moduli/table.toml"
+    ],
+    "seen": 1798019089
   }
 }
