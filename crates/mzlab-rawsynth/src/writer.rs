@@ -163,6 +163,7 @@ impl<W: Read + Write + Seek> RawWriter<W> {
             data,
             size: 0,
             rows: Vec::new(),
+            tune: Vec::new(),
         }
     }
 
@@ -342,12 +343,25 @@ impl OpticalRow {
     }
 }
 
+/// A self-describing schema: the count, then type, length and label of every field.
+fn schema_bytes(fields: &[(u32, String)]) -> Vec<u8> {
+    let mut b = Vec::new();
+    put_u32(&mut b, fields.len() as u32);
+    for (t, label) in fields {
+        put_u32(&mut b, *t);
+        put_u32(&mut b, 0);
+        b.extend(pascal(label));
+    }
+    b
+}
+
 /// An MS run being written.
 pub struct MsWriter<'a, W: Write + Seek> {
     f: &'a mut RawWriter<W>,
     data: u64,
     size: u64,
     rows: Vec<(u64, u32, IndexRow)>,
+    tune: Vec<u8>,
 }
 
 impl<W: Read + Write + Seek> MsWriter<'_, W> {
@@ -364,6 +378,12 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
         self.size
     }
 
+    /// The tune data, written between the trailer schema and the index: the (type, label) of every field, then the bytes of the records.
+    pub fn tune(&mut self, schema: &[(u32, String)], records: &[u8]) {
+        self.tune = schema_bytes(schema);
+        self.tune.extend(records);
+    }
+
     /// Writes the logs, the trailer schema, the index, the run header, the scan events (`event(k)`) and the trailer records (`trailer(k)`); the
     /// run-header address.
     pub fn finish(
@@ -372,17 +392,17 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
         mut event: impl FnMut(usize) -> Vec<u8>,
         mut trailer: impl FnMut(usize) -> Vec<u8>,
     ) -> std::io::Result<u64> {
-        let MsWriter { f, data, rows, .. } = self;
+        let MsWriter {
+            f,
+            data,
+            rows,
+            tune,
+            ..
+        } = self;
         let n = rows.len() as u32;
         let inst_log = f.put(&0u32.to_le_bytes())?;
-        let mut schema = Vec::new();
-        put_u32(&mut schema, tail.schema.len() as u32);
-        for (t, label) in tail.schema {
-            put_u32(&mut schema, *t);
-            put_u32(&mut schema, 0);
-            schema.extend(pascal(label));
-        }
-        let error_log = f.put(&schema)?;
+        let error_log = f.put(&schema_bytes(tail.schema))?;
+        f.put(&tune)?;
         let index = f.pos;
         for (i, (off, len, r)) in rows.iter().enumerate() {
             f.put(&index_entry(f.version, i as u32, *off, *len, r))?;

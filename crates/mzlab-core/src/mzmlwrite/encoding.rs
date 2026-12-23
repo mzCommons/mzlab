@@ -7,10 +7,11 @@ use super::{io, Options};
 use crate::error::Result;
 use crate::numpress::Np;
 
-/// The values of one binary array: 64-bit or 32-bit floats.
+/// The values of one binary array: 64-bit or 32-bit floats, 32-bit integers.
 pub(super) enum Data<'a> {
     F64(&'a [f64]),
     F32(&'a [f32]),
+    I32(&'a [i32]),
     /// 64-bit values written with a numpress codec (`Np::Linear` or `Np::Slof`).
     Np(Np, &'a [f64]),
     /// 32-bit values written with the numpress codec `Np::Slof` (widened while they are encoded).
