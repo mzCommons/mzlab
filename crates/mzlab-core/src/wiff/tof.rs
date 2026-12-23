@@ -3,7 +3,7 @@
 //! sparse profile data. Checked against ProteoWizard's mzML in `tests/wiff_tof_reference.rs`.
 
 use super::bad;
-use super::dad::{decode_tof_block, tof_bin_step, TofSampleData};
+use super::dad::{decode_old_tof_block, decode_tof_block, tof_bin_step, TofSampleData};
 use super::modes::is_tof;
 use super::scan::{Block, Points};
 use super::{Experiment, Record};
@@ -21,6 +21,8 @@ pub struct Tof {
     pub t0: f64,
     pub dt: f64,
     pub step: u32,
+    /// The block starts with its tokens (`dad::decode_old_tof_block`).
+    pub old: bool,
 }
 
 impl Tof {
@@ -67,6 +69,7 @@ pub(super) fn mark(
             t0,
             dt: data.tdc_bin_time_ns,
             step,
+            old: ole.long_heads(),
         });
     }
     Ok(())
@@ -89,7 +92,12 @@ pub(super) fn read_block(
     };
     let mut bytes = vec![0u8; len];
     scan.read_at(r.at, &mut bytes)?;
-    let Ok(points) = decode_tof_block(&bytes, t.step) else {
+    let decode = if t.old {
+        decode_old_tof_block
+    } else {
+        decode_tof_block
+    };
+    let Ok(points) = decode(&bytes, t.step) else {
         return Ok(Block::Damaged);
     };
     if !keep {

@@ -391,11 +391,17 @@ pub struct TofSampleData {
     pub tdc_statistics_count: usize,
 }
 
+/// The tick of the first QSTAR files, which do not state it: the resolution of their time-to-digital converter.
+const OLD_TICK_NS: f64 = 0.625;
+
 impl TofSampleData {
     pub fn read(ole: &Ole, sample: u32) -> Option<TofSampleData> {
         let base = format!("SampleSubtree/Sample{sample}/");
-        let tdc = ole.read(&format!("{base}TDCInfo"))?;
-        let tdc_bin_time_ns = f64_at(&tdc, 32)?;
+        let tdc_bin_time_ns = match ole.read(&format!("{base}TDCInfo")) {
+            Some(tdc) => f64_at(&tdc, 32)?,
+            None if ole.long_heads() => OLD_TICK_NS,
+            None => return None,
+        };
         let cal = ole.read(&format!("{base}TOFCalibrationData"))?;
         let (initial_a, initial_t0, n_scans) = (
             f64_at(&cal, 32)?,
@@ -477,14 +483,31 @@ pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
         return Err(bad("not a TOF 0xffffffff block"));
     }
     let first = u32_at(block, 4).unwrap_or(0);
-    let tick = |k: u32| first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)));
+    tof_tokens(block, 9, 0xff, |k| {
+        first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)))
+    })
+}
+
+/// A TOF block of a file with long headers (`Ole::long_heads`): the same tokens from the first byte, with no marker and no first bin, so the bins are counted
+/// from the pulse. Zeros fill the block up to a multiple of four bytes.
+pub fn decode_old_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
+    tof_tokens(block, 0, 0, |k| step.wrapping_mul(k))
+}
+
+/// The points of the tokens of `block` from byte `from` up to the token `end` (what follows a 0 is filling, all zeros).
+fn tof_tokens(
+    block: &[u8],
+    from: usize,
+    end: u8,
+    tick: impl Fn(u32) -> u32,
+) -> Result<Vec<(u32, u32)>> {
     let mut k = 0u32;
-    let mut pos = 9usize;
+    let mut pos = from;
     let mut pts = Vec::new();
     while let Some(b) = u8_at(block, pos) {
         let cut = || bad("truncated TOF token");
         let (skip, count, len) = match b {
-            0xff => break,
+            b if b == end => break,
             0x81..=0xfb => (u32::from(b - 0x80), None, 1),
             0xfc => (u32::from(u8_at(block, pos + 1).ok_or_else(cut)?), None, 2),
             0xfd => (u32::from(u16_at(block, pos + 1).ok_or_else(cut)?), None, 3),
@@ -509,6 +532,9 @@ pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
             k = k.wrapping_add(1);
         }
         pos += len;
+    }
+    if end == 0 && block.iter().skip(pos).any(|b| *b != 0) {
+        return Err(bad("bytes after the end of a TOF block"));
     }
     Ok(pts)
 }

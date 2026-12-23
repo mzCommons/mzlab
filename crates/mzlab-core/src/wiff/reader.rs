@@ -103,6 +103,8 @@ pub struct WiffReader {
     pub(super) parts: Vec<Part>,
     /// SHA-1 of the `.wiff.scan` for the header, read once (the whole member).
     scan_sha1: Option<Option<String>>,
+    /// The spectra are inside the `.wiff` (`embedded.rs`): there is no `.wiff.scan`.
+    pub(super) embedded: bool,
 }
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
@@ -301,6 +303,9 @@ fn file_header(l: &mut WiffReader, c: usize) -> Result<Header> {
     let mut h = w.header_estesi(&l.name, sha);
     #[cfg(not(feature = "estesi"))]
     let mut h = w.header(&l.name, sha, false);
+    if l.embedded {
+        h.sources.truncate(1);
+    }
     // a section the index does not list: the run says that its name, method and times were inferred from an indexed sample
     if let Some(d) = w.inferred_from {
         h.run_params.push((
@@ -335,10 +340,13 @@ pub(super) fn open_with(
     let (name, ole, si) = super::listing::container_of(&mut fs, limits)?;
     let sm = member(&mut fs, si)?;
     let scan_len = sm.dim;
+    let embedded = sm.name.is_empty();
     // the SHA-1 of the `.wiff.scan` when the fingerprints were already taken (`upload::impronte`, `known_fingerprints`): the header does not read the whole file again
     let scan_sha1 = sm.sha1.take().filter(|s| !s.is_empty()).map(Some);
+    // spectra inside the `.wiff` have no file of their own to name in the mzML
+    let scan_sha1 = if embedded { Some(None) } else { scan_sha1 };
     let mut scan = std::mem::replace(&mut sm.data, Box::new(Vec::<u8>::new()));
-    let membro = u16::try_from(si).unwrap_or(0);
+    let membro = u16::try_from(if embedded { 0 } else { si }).unwrap_or(0);
     let (mut parti, mut campioni, mut total) = (Vec::new(), Vec::new(), 0u64);
     let mut raw_names = Vec::new();
     let ids = samples(&ole);
@@ -405,6 +413,7 @@ pub(super) fn open_with(
         unindexed,
         parts: parti,
         scan_sha1,
+        embedded,
     }))
 }
 

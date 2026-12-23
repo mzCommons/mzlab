@@ -29,6 +29,7 @@ pub mod idx;
 pub mod inventory;
 #[cfg(feature = "wiffwrite")]
 mod inventory_verify;
+pub mod embedded;
 mod experiments;
 pub mod listing;
 mod open_modes;

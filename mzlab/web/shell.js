@@ -229,16 +229,19 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
   for(const f of files.filter(isW)){const sc=/\.scan$/i.test(f.name),stem=f.name.replace(/\.wiff(\.scan)?$/i,""),k=CartCarica.pairKey(f,stem),e=WIFF_WAIT.get(k)||{stem};if(kinds.has(k+sc))twins.add(k);kinds.add(k+sc);e[sc?"scan":"wiff"]=f;if(!sc)e.stem=stem;WIFF_WAIT.set(k,e);dropped.add(k)}
   for(const k of twins){const e=WIFF_WAIT.get(k);WIFF_WAIT.delete(k);dropped.delete(k);res.errs.push([T("load.wiffTwin"),e.stem+".wiff"])}
   const taken=[...res.files.map((/** @type {FileRiga} */ x)=>x.name),...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name)],pairs=/** @type {any[]} */ ([]);
+  // a .wiff of the first programs holds its own spectra (wiff/embedded.rs): it is a dataset of one file and waits for no partner
+  for(const k of dropped){const e=WIFF_WAIT.get(k);if(e&&e.wiff&&!e.scan&&rb.wiffWhole)try{e.whole=await rb.wiffWhole(e.wiff)}catch(_){}}
+  const members=(/** @type {any} */ e)=>[e.wiff,...e.whole?[]:[e.scan]].map(f=>({name:f.name,blob:f}));
   // a pair is in the list as soon as its two files are together, before anything is read
   for(const [k,e] of [...WIFF_WAIT]){
     // a .wiff alone: after the loading it may turn out to be the method of an mzML (loneWiffs)
-    if(!(e.wiff&&e.scan)){if(dropped.has(k)){if(e.wiff)(res.lone=res.lone||[]).push({e,rb});else res.errs.push([T("load.wiffWait"),e.scan.name])}continue}
-    WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc([e.wiff,e.scan]))}
+    if(!(e.wiff&&(e.scan||e.whole))){if(dropped.has(k)){if(e.wiff)(res.lone=res.lone||[]).push({e,rb});else res.errs.push([T("load.wiffWait"),e.scan.name])}continue}
+    WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc(members(e).map(m=>m.blob)))}
   // a file with several samples: the user ticks which to open (wiff-choose.js; the engine lists them from the index; always asked, no setting); null = nothing to ask
   let pick=/** @type {any} */ (null);
   for(const e of pairs)e.nkey=NATIVO.key(e.stem);      // ONE key per dataset: the dialog's copies ahead and the opening land on the same stores
   const unpre=(/** @type {{ nkey: string }} */ e)=>{if(pick&&pick.prefetch)Promise.resolve(rb.nativeUnprefetch(e.nkey,null,true)).catch(()=>{})};      // the dialog's copies of a pair no sample will use: holds go, unused stores are removed
-  if(pairs.length&&!(signal&&signal.aborted)){try{await loadScript("wiff-choose.js");pick=await WIFFCHOOSE.ask(pairs.map(e=>({key:e.row,name:e.wiff.name,nkey:e.nkey,mem:[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],cached:(/** @type {unknown} */ j)=>NATIVO.cached(rb,[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],ST.files||[],async()=>j).then((/** @type {unknown} */ h)=>!!h,()=>false)})),rb,{show:()=>pairs.forEach(e=>CONVROWS.set(e.row,"choose"))})}catch(x){pick=null;(res.notes=res.notes||[]).push(T("pick.failed",{reason:String(x&&/** @type {any} */ (x).message||x)}))}}
+  if(pairs.length&&!(signal&&signal.aborted)){try{await loadScript("wiff-choose.js");pick=await WIFFCHOOSE.ask(pairs.map(e=>({key:e.row,name:e.wiff.name,nkey:e.nkey,mem:members(e),cached:(/** @type {unknown} */ j)=>NATIVO.cached(rb,members(e),ST.files||[],async()=>j).then((/** @type {unknown} */ h)=>!!h,()=>false)})),rb,{show:()=>pairs.forEach(e=>CONVROWS.set(e.row,"choose"))})}catch(x){pick=null;(res.notes=res.notes||[]).push(T("pick.failed",{reason:String(x&&/** @type {any} */ (x).message||x)}))}}
   for(const e of pairs)CONVROWS.set(e.row,"open");      // the dialog is gone: the neutral «Choose samples» ends and the clock of the opening starts
   // the name of each chosen sample of a file with several: the engine's column label (`sample_labels`, the one of `features --sample`), over every chosen sample of the loading at once so that
   // two samples of one name, in one file or two, are told apart by their file and number; without a choice (the dialog failed) the samples of the pair alone
@@ -251,7 +254,7 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     const want=/** @type {number[] | null} */ (pick&&pick.picks?pick.picks.get(e.row)||null:null),partial=!!want&&want.length<(pick.total.get(e.row)||0);
     if(pick&&(pick.cancelled||(want&&!want.length))){unpre(e);CONVROWS.drop(e.row);continue}      // a deliberate cancel is no news: no notice
     // a cache hit comes before anything is read; else the engine parses the pair while the module probes it, and a «variant» pair drops the parse: its samples are read through the module (`mod`)
-    try{const mem=[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],M0=window.LETTORI_MOD;let sp=/** @type {Promise<{ samples: any[] }> | null} */ (null);const parsed=()=>sp||(sp=rb.nativeSamples(mem));
+    try{const mem=members(e),M0=window.LETTORI_MOD;let sp=/** @type {Promise<{ samples: any[] }> | null} */ (null);const parsed=()=>sp||(sp=rb.nativeSamples(mem));
       // the Centroid box of the sample dialog (off unless ticked, remembered for the session): ticked samples are centroided by the engine (`centroidato`), the others kept as profile; the note says which, with the scan count
       const cenOn=!!(pick&&pick.centroid!=null?pick.centroid:/** @type {any} */ (window).MZLAB_WIFF_CENTROID);
       let hit=partial?null:await NATIVO.cached(rb,mem,ST.files||[],parsed);if(hit&&hit.some((/** @type {any} */ x)=>!!(x.mzlabNat&&x.mzlabNat.centroid)!==cenOn))hit=null;      // the copy in the list was made with the other choice: open it again
@@ -271,9 +274,9 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
       if(!own.size&&partial&&want&&!window.MZLAB_DESKTOP){try{const pl=await rb.nativePlan(mem,want.join(","));rangesTag=String(pl.tag||"");ranges=Object.fromEntries(pl.members.map((/** @type {{ name: string, ranges: number[][] }} */ m)=>[m.name,m.ranges]))}catch(x2){fail(x2)}}
       if(s.length>1&&!s.some((/** @type {{ id: number }} */ x)=>LB.has(e.row+"#"+x.id)))await labelSamples(s.filter((/** @type {{ id: number }} */ x)=>!want||want.includes(x.id)).map((/** @type {{ id: number, name?: string }} */ x)=>({k:e.row+"#"+x.id,file:e.wiff.name,id:x.id,sample:x.name||""})));
       s.forEach((/** @type {{ id: number, name?: string, size?: number, why?: string, scans?: number }} */ x,/** @type {number} */ i)=>{if(want&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,s.length>1,taken,x.name,s.length>1?LB.get(e.row+"#"+x.id):null),cen=cenOn&&x.why!=="empty"&&x.why!=="refused",f=NATIVO.sample(nm,key,mem,i,x.id,cen,x.size);if(cen)(res.notes=res.notes||[]).push(T("note.wiff.centroided",{name:nm,scans:x.scans||0}));const og=x.why==="empty"||x.why==="refused"?undefined:own.get(x.id);if(og){f.mzlabNat.ranges=og.ranges;f.mzlabNat.tag=og.tag}else if(ranges){f.mzlabNat.ranges=ranges;f.mzlabNat.tag=rangesTag}taken.push(nm);if(x.why)WHY.set(nm,x.why);if(pr)f.mzlabNat.probed=pr;res.files.push(f)})}      // the module's answer for the pair holds for its samples (moduloWants)
-    catch(x_){unpre(e);const x=/** @type {Lanciato} */(x_);const M=window.LETTORI_MOD,fam=M&&x.json?M.retriable(x.json.error||x.json.error_key):"";if(fam)res.files.push(M.stand(wiffName(e.stem,1,false,taken),[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],0,fam,undefined,e.wiff.name));
+    catch(x_){unpre(e);const x=/** @type {Lanciato} */(x_);const M=window.LETTORI_MOD,fam=M&&x.json?M.retriable(x.json.error||x.json.error_key):"";if(fam)res.files.push(M.stand(wiffName(e.stem,1,false,taken),members(e),0,fam,undefined,e.wiff.name));
       // the pair cannot be read: the error stays on its row, with «Details» and the trace
-      else{const er=x.json?I18N.err(x.json):x;CONVROWS.finish(e.row,"fail",{msg:er.message,diag:DIAG.da(er,{name:e.scan.name,size:e.wiff.size+e.scan.size})});continue}}
+      else{const er=x.json?I18N.err(x.json):x;CONVROWS.finish(e.row,"fail",{msg:er.message,diag:DIAG.da(er,{name:(e.scan||e.wiff).name,size:e.wiff.size+(e.scan?e.scan.size:0)})});continue}}
     CONVROWS.drop(e.row)}
   return res}
 // Rule R (docs/agenti/readers-module.md): the readers module (lettori-modulo.js) writes the mzML of what the engine does not read, into OPFS, and the mzML enters upload() as any other: a file with an extension of the
