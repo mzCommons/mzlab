@@ -82,7 +82,7 @@ function text(p) {
     return T("a11y.spec", { title: ptitle(p), a: nm(a.x0, 2), b: nm(a.x1, 2), n });
   }
   if (p.type === "map") return T(a.pda ? "a11y.mapPda" : "a11y.map", { title: ptitle(p), a: nm(a.x0, 2), b: nm(a.x1, 2), c: nm(a.y0, 1), d: nm(a.y1, 1) });
-  return T("a11y.line", { title: ptitle(p), n: (a.sr || []).length, a: nm(a.x0, 2), b: nm(a.x1, 2), y: nm(a.ymax, 0), p: (p.ints || []).length });
+  return T("a11y.line", { title: ptitle(p), n: (a.sr || []).length, a: nm(a.x0, 2), b: nm(a.x1, 2), y: nm(a.ymax, Math.abs(a.ymax) < 10 ? 3 : 0), p: (p.ints || []).length });
 }
 function update(p) {
   if (!p.cv || p._exp) return;

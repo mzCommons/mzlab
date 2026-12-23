@@ -1,5 +1,5 @@
 """The separate channels of the detectors of a run (one UV wavelength, a charged aerosol detector) are signals: they are integrated with an area in their own unit,
-exported whole with their name and unit, and listed under UV/Vis; the pump pressure is a reading: in bar, and it has no area. Synthetic mzML, no laboratory data."""
+from the base of the peak, exported whole with their name and unit, and listed under UV/Vis; the pump pressure is a reading: in bar, and it has no area. Synthetic mzML, no laboratory data."""
 # covers: mzlab/web/canali.js, mzlab/web/picchi.js, mzlab/web/integrazioni-tracce.js, mzlab/web/tdati-pannelli.js, mzlab/web/explore.js
 import os
 import re
@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 
 N = 9000          # more points than the reduced trace a chart is drawn with
-SIGMA, TOP = 0.05, {"UV_VIS_2": 40.0, "CAD_1": 12.0}
+SIGMA, FLOOR, TOP = 0.05, 3.0, {"UV_VIS_2": 40.0, "CAD_1": 12.0}
 P = "E.panels.find(q => q.type === 'chrom')"
 
 
@@ -27,8 +27,8 @@ def run_file(path):
     specs = [ds._spec(i, rt, np.array([150.1, 301.2]), np.array([500.0, 1000.0 + i])) for i, rt in enumerate(np.arange(0.2, 9, 0.05))]
     uv = '<cvParam cvRef="MS" accession="MS:1000812" name="absorption chromatogram" value=""/>'
     plain = '<cvParam cvRef="MS" accession="MS:1000626" name="chromatogram type" value=""/>'
-    cad = re.sub(r'<cvParam [^>]*accession="MS:1003019"[^>]*/>', plain, ds._chrom(2, "CAD_1", t, TOP["CAD_1"] * peak, "", "pA"))      # no term names a CAD trace
-    ds._write(path, specs, [ds._chrom(0, "TWC", t, 100 * peak + 1), ds._chrom(1, "UV_VIS_2", t, TOP["UV_VIS_2"] * peak, uv, "milliabsorbance unit"),
+    cad = re.sub(r'<cvParam [^>]*accession="MS:1003019"[^>]*/>', plain, ds._chrom(2, "CAD_1", t, TOP["CAD_1"] * peak + FLOOR, "", "pA"))      # no term names a CAD trace
+    ds._write(path, specs, [ds._chrom(0, "TWC", t, 100 * peak + 1), ds._chrom(1, "UV_VIS_2", t, TOP["UV_VIS_2"] * peak + FLOOR, uv, "milliabsorbance unit"),
                             cad, ds._pressure_chrom(3)])
 
 

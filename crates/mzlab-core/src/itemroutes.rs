@@ -176,6 +176,11 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
 
 /// `/api/analog`: one pressure, analog or UV trace, `n` points at most per extreme (10 to 20000).
 pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> Result<String> {
+    analog_points(m, chroms, i, n.clamp(10, 20000) as usize)
+}
+
+/// [`analog`] without a ceiling on `n`; 0: every point.
+pub fn analog_points<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: usize) -> Result<String> {
     let none = || Error::new("err.analog.none").with("i", i);
     let c = chroms.iter().find(|c| c.index as i64 == i && matches!(c.kind.as_str(), "pressure" | "analog" | "pda")).ok_or_else(none)?;
     let (t, y) = m.chromatogram(c)?;
@@ -183,7 +188,7 @@ pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> R
         return Err(none());
     }
     let unit = m.chromatogram_unit(c)?;
-    Ok(analog_json(i, &c.kind, &c.id, &unit, &t, &y, n.clamp(10, 20000) as usize))
+    Ok(analog_json(i, &c.kind, &c.id, &unit, &t, &y, n))
 }
 
 /// `/api/chrom?kind=pda`: the UV trace of the PDA (own time axis), empty when the file has none.

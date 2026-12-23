@@ -301,7 +301,12 @@ impl RawFileReader {
                 .map(|t| t.trim().to_string())
                 .unwrap_or_default()
         };
-        let time_min = channel_times(&Rows::read(r, &rh, n, self.version)?, &rh);
+        // the inputs are read at each scan: their index has the true, uneven times
+        let indexed = volts.then(|| self.sample_times(r, &rh, n)).flatten();
+        let time_min = match indexed {
+            Some(t) => t,
+            None => channel_times(&Rows::read(r, &rh, n, self.version)?, &rh),
+        };
         if !time_min.iter().all(|t| t.is_finite()) {
             return Err(DAMAGED);
         }
