@@ -71,5 +71,19 @@
       "tests/test_differenza.py"
     ],
     "seen": 1798042572
+  },
+  "THERMO-LEADING-EMPTY": {
+    "branch": "claude/thermo-leading-empty",
+    "created": 1798043229,
+    "expires": 1798054029,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/device.rs",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/robust.rs"
+    ],
+    "seen": 1798043229
   }
 }
