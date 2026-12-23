@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- Waters `.raw` folders exported by UNIFI (Vion) now have their polarity: it is read from the function list when the method text does not give it.
 - Agilent 6560 ion-mobility runs reduced with the PNNL PreProcessor now open. They were refused as cut short.
 - **Feature tables of unit-resolution full scans** (Flow, the table under the 2D map, `features`) no longer fill with noise. The preset for triple quadrupoles used a fixed threshold in place of the one measured on each file, and the S/N let single spikes through. A row must now also stand 5 sigmas above the background beside it without its highest scan (`min_sigma` of `features.detect`, 0 = off). On the demo series the rows go from 10057 to 345. Very weak peaks can leave the table: a lower `floor` and `min_height` bring them back.
 - Alignment per family (`features.align`, the default of Flow): an ion that only elutes with another one now keeps its own row and its own areas when some files show one without the other, or when fewer than half of the files that hold both link them. A transformation product under a constant contaminant is found again. Adducts and dimers that a file proves are joined as before.
