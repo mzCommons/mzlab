@@ -436,10 +436,13 @@ mod ionratio_tests;
 mod ions_tests;
 pub use fig::{auto_summary, AUTO_HEAD};
 pub use fig::{DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
+#[path = "compound.rs"]
+mod compound;
 #[path = "manint_fig.rs"]
 mod fig;
 #[path = "manint_ionratio.rs"]
 mod ionratio;
+pub use compound::same_compound;
 use fig::Cols;
 pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
 #[path = "manint_follow.rs"]

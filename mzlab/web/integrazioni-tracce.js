@@ -4,7 +4,7 @@
 // with the panel, the concentration of the sample, the correction note and what lies under the baseline. Loaded by integrazioni-manuali.js, which draws the card.
 const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
-const st = { sig: "", recs: [], csv: "", busy: 0 };
+const st = { sig: "", recs: [], ks: [], csv: "", busy: 0 };
 const UV = "mAU·s";
 const isXr = p => p && p.ints && p.ints.length && !ESP.mrm(p) && p._a && p._a.sr;
 /** The window of a record as the engine reads it: the baseline it was drawn with (older records: its zero window or its two-point line, else the edges). */
@@ -40,7 +40,7 @@ function build() {
       recs.push({ p, it, panel, label, rt: s.x, sample: sampleOf(e.name) });
     }
   }
-  return { files: [...files.values()], wins, recs, miss, signals };
+  return { files: [...files.values()], ks: [...files.keys()], wins, recs, miss, signals };
 }
 /** The series of panel p for file k alone, shown or not: the drawing's own route (grafici.js `seriesOf`) on a shadow of p that `shownFor` reads (`_only`). */
 const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
@@ -98,7 +98,7 @@ async function sync() {
   // Reading the response body can finish after another edit, even after a clear.
   if (n !== st.busy) return false;
   if (!csv) { st.sig = ""; return null; }
-  st.csv = csv;
+  st.csv = csv; st.ks = b.ks;
   return true;
 }
 
@@ -169,4 +169,4 @@ function bind(el) {
 const labels = () => Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, t(v)]));
 /** The rows of a table of this card with their records, for the noise readout (integrazioni-manuali.js `noiseFacts`). */
 const factRows = all => all.slice(1).map(row => ({ row, rec: recOf(row, n => all[0].indexOf(n)) }));
-G.MANTR = { sync, html, bind, count, labels, factRows, csv: () => st.csv, state: () => ({ csv: st.csv }) };
+G.MANTR = { sync, html, bind, count, labels, factRows, csv: () => st.csv, ks: () => st.ks, state: () => ({ csv: st.csv }) };

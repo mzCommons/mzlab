@@ -463,3 +463,14 @@ fn the_help_of_sample_table_names_the_steps_that_read_its_roles() {
 
 #[path = "samples_check_tests.rs"]
 mod check_tests;
+
+/// The folder of a maker is one sample of the table, like a file; it has no SHA-256 of its own.
+#[test]
+fn table_takes_the_folder_of_a_maker() {
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("STD_1.d");
+    std::fs::create_dir(&f).unwrap();
+    let (code, out, err) = run(&["sample", "table", f.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("\"kind\":\"std\""), "{out}");
+}
