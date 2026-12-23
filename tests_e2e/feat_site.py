@@ -21,7 +21,7 @@ def build_wasm(tmp: Path):
         if shutil.which("wasm-opt"):
             sh("wasm-opt", "-Oz", "--enable-bulk-memory", "--enable-sign-ext", "--enable-mutable-globals", "--enable-nontrapping-float-to-int", "-o", str(bg), str(bg))
             sizes[which] = bg.stat().st_size
-    for n in ("feat-worker.js", "feat-write.js", "feat-run.js"):
+    for n in ("feat-worker.js", "feat-known.js", "feat-write.js", "feat-run.js"):
         shutil.copy(ROOT / "TP_Mine/files" / n, tmp / n)
     (tmp / "index.html").write_text("<!doctype html><meta charset=utf-8><title>feat</title><body>feat</body>")
     return sizes
