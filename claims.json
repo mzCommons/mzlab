@@ -1,6 +1,7 @@
 {
   "FLOW-TP-NO-TIMES": {
     "branch": "claude/flow-tp-no-times",
+    "checkout": "723ddeac4d1c4b729c04cf69c69bf416",
     "created": 1798019793,
     "expires": 1798023393,
     "lease": 3600,
