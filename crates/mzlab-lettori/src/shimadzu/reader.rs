@@ -9,7 +9,9 @@ use mzlab_core::readers::{
 };
 
 use super::load::Fam;
-use super::{meta, mrm, rec, refusal, ShimadzuReader, F32_EXACT};
+use mzlab_core::wiff::dad::DadData;
+
+use super::{meta, mrm, pda, rec, refusal, ShimadzuReader, F32_EXACT};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -26,7 +28,7 @@ impl Reader for ShimadzuReader {
             SPECTRUM_DAMAGED
         };
         let (lost, total) = self.streams;
-        Ok(match (bad, n) {
+        let l = match (bad, n) {
             (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
             // the records of a triple quadrupole are MRM cycles, some of them scans
@@ -34,7 +36,8 @@ impl Reader for ShimadzuReader {
                 Losses::of(all, all.saturating_sub(bad), cause).in_cycles()
             }
             _ => Losses::of(n + bad, n, cause),
-        })
+        };
+        Ok(pda::told(l, self.uv.as_ref(), self.cut))
     }
 
     /// The records of a copy cut short that lie past its end (they are the unreadable ones: the directory and the streams the index needs are whole).
@@ -50,7 +53,7 @@ impl Reader for ShimadzuReader {
         use mzlab_core::conv::{IDENTITY, NOT_DECODED};
         &[
             ("oven and injector programs, GCMS Configuration, embedded .qgm method, Status curves, MS Status Data, Mass Parameters", NOT_DECODED),
-            ("UV (LSS Raw Data, PDA 3D Raw Data)", NOT_DECODED),
+            ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
             ("operator, computer, paths and file names", IDENTITY),
         ]
     }
@@ -161,6 +164,11 @@ impl Reader for ShimadzuReader {
             .find(|h| h.id == id)
             .cloned()
             .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        Ok(self.uv.as_ref().map(|p| p.data.clone()))
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

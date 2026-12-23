@@ -81,6 +81,13 @@
           "inchikey": {
             "type": "string"
           },
+          "charge": {
+            "description": "Signed precursor charge, omitted when unknown.",
+            "type": "integer",
+            "minimum": -127,
+            "maximum": 127,
+            "not": { "const": 0 }
+          },
           "adduct": {
             "type": "string"
           },

@@ -46,7 +46,7 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 Series tables as targets.
 
 ```
-mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]
+mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -80,12 +80,12 @@ See also: [`quant targets`](#quant-targets), `features`.
 Ion-ratio 2002/657.
 
 ```
-mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
+mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `FILE.mzML...` | path | yes |
+| `FILE...` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|

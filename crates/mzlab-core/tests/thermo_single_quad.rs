@@ -3,19 +3,13 @@
 //! the model named by the instrument's own strings (InstID). Invented numbers.
 
 use mzlab_core::readers::{self, FileSet, Limits, Member};
-use mzlab_rawsynth::checksum::{seal, Checksum};
 use mzlab_rawsynth::tsq::Raw;
 
-/// A flat run whose InstID block (after the run header, the end of the file) names `model`.
+/// A flat run whose instrument strings name `model`.
 fn run(model: &str) -> Vec<u8> {
-    let mut b = Raw::tsq(57, 6).bytes();
-    b.extend([0u8; 12]);
-    for text in [model, model, "", "", "", "", "", "", ""] {
-        b.extend((text.encode_utf16().count() as u32).to_le_bytes());
-        b.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-    }
-    seal(&mut b, Checksum::Right);
-    b
+    let mut raw = Raw::tsq(57, 6);
+    raw.model = model.into();
+    raw.bytes()
 }
 
 fn set(bytes: &[u8]) -> FileSet {
@@ -69,6 +63,37 @@ fn the_early_tic_is_the_one_of_the_index() {
         let early = mzlab_core::rawreader::early_tic(&mut set(&b)).expect("early");
         assert_eq!(early, whole, "{name}");
     }
+}
+
+/// The scan filters of these instruments name no analyzer: the header takes it from the model, and the scans say what read them.
+#[test]
+fn the_header_names_the_analyzer_of_the_model() {
+    let header = |name: &str| {
+        let mut r = readers::open(set(&run(name)), &Limits::sito()).expect("opens");
+        let h = r.mzml_header(0).expect("header").expect("a header");
+        assert!(h.configs.is_empty(), "{name}: one configuration");
+        h.components
+            .iter()
+            .filter(|c| c.0 != "source")
+            .map(|c| c.2.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(header("ISQ"), ["quadrupole", "electron multiplier"]);
+    assert_eq!(
+        header("TSQ Vantage"),
+        [
+            "quadrupole",
+            "quadrupole",
+            "quadrupole",
+            "electron multiplier"
+        ]
+    );
+    assert_eq!(
+        header("LCQ Deca"),
+        ["quadrupole ion trap", "electron multiplier"]
+    );
+    // no name: nothing is made up
+    assert!(header("").iter().all(|c| !c.contains("ion trap")));
 }
 
 /// A model the vocabulary has no term for is written as the generic term with its name in a `userParam`, and read back as that name.

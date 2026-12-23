@@ -390,7 +390,7 @@ function fsInert(on, closing) {
   });
   if (!on && !closing) document.documentElement.classList.remove("fs-on"); else if (on) document.documentElement.classList.add("fs-on");
 }
-const imageStrip = async () => (await import("./panel-image.js")).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
+const imageStrip = async () => (await window.sayLoading(import("./panel-image.js"))).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
 // copy of a plot on a white background (a transparent PNG looks black in some viewers), under the strip of panel-image.js
 function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: number, paint: (g: CanvasRenderingContext2D) => void }} */ strip) {
   const sc = cv.width / Math.max(cv.clientWidth, 1), top = Math.round(strip.height * sc);
@@ -651,7 +651,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
       label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
         const axes = p._a, dark = isDark();          // drawn once more in the palette of the saved images: the ink of a dark page is lost on paper
         try {
-          const M = p.type === "chrom" ? await import("./figure-chrom.js") : await import("./figure-preview.js");
+          const M = await window.sayLoading(p.type === "chrom" ? import("./figure-chrom.js") : import("./figure-preview.js"));
           if (!p.el.isConnected || p._a !== axes) return info(I18N.t("panel.dl.nodata"));
           if (dark) { EXPORTING = true; paintFiles(); await draw(p); }          // not p._exp: the vector layer declines it
           if ("openChromFigure" in M) return M.openChromFigure(p, p._a, saveBlob);
@@ -947,9 +947,9 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
         stackAfter(np, pre.after); relayout(); fitHost();
       }
     }
-    // the file: the one chosen in the window; with more than 3 ions and several files the panel starts on the selected file only (otherwise it is a tangle of lines)
+    // the file: the one chosen in the window; ticked if it was not (else the panel is empty); with more than 3 ions and several files the panel starts on the selected file only (otherwise it is a tangle of lines)
     const keep = fsel.value !== "" ? E.files[+fsel.value] : traces.length > 3 && ff.length > 1 && ff.includes(E.files[E.cur]) ? E.files[E.cur] : null;
-    if (keep) ff.forEach((/** @type {MzFile} */ f) => { if (f !== keep) traces.forEach(t => { np.hid["x|" + f.k + "|" + t.mz] = true; }); });
+    if (keep && !keep.vis) setVisOf([keep], true); if (keep) ff.forEach((/** @type {MzFile} */ f) => { if (f !== keep) traces.forEach(t => { np.hid["x|" + f.k + "|" + t.mz] = true; }); });
     if (np === panel) draw(np); else if (!(pre.after && E.panels.includes(pre.after))) reveal(np);
   };
   if (pre.diretto) return Q("#xic-go").onclick(null);  // no dialog, same rows and panel (pre.diretto: the caller knows the ion, e.g. the method inclusion list)

@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "session.unmatchedRoles": "The saved role was not used for these names, because another file has the name now or two files share it: {list}.",
   "nav.data": "Data",
   "nav.draw": "Drawing",
   "nav.data.tip": "Inspect chromatograms and spectra",
@@ -277,7 +278,7 @@ I18N.add("en", {
   "lv.name.1": "Confirmed",
   "lv.name.2a": "Probable (library)",
   "lv.name.2b": "Probable (diagnostic)",
-  "lv.name.3a": "Few candidates (isomers)",
+  "lv.name.3a": "Few candidates",
   "lv.name.3b": "Generic class",
   "lv.name.4": "Unequivocal formula",
   "lv.name.5": "Exact mass",

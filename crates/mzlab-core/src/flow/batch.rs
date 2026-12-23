@@ -4,6 +4,7 @@
 
 use super::auto::{compile, Auto, Facts, Group, Options, Skipped};
 use super::auto_tp::{parent_json, Parent};
+use super::batch_own::Own;
 use super::{Mem, Plan};
 use crate::error::{Error, Result};
 use crate::step::Step;
@@ -25,7 +26,7 @@ pub struct Problem {
 }
 
 impl Problem {
-    fn of((instance, error_key): (String, String)) -> Self {
+    pub(super) fn of((instance, error_key): (String, String)) -> Self {
         Self {
             instance,
             error_key,
@@ -41,7 +42,8 @@ pub struct Pass {
     pub lost: Vec<Lost>,
     /// The first failure that is not about a file: the instance and the error key.
     pub whole: Option<(String, String)>,
-    /// The first failure of the search of the TP option (a molecule absent from the files): it is an extra, so the table of the group stands.
+    /// The first failure of a step the table does not need: the search of the TP option (a molecule absent from the files), the spectra, the library. It is an
+    /// extra, so the table of the group stands.
     pub search: Option<Problem>,
     /// The first step whose work this program does not do (the page leaves it to a computer): the table of the group stands without it.
     pub undone: Option<(String, String)>,
@@ -49,19 +51,6 @@ pub struct Pass {
     pub stopped: bool,
     /// The memory the alignment asked for and the way it took.
     pub align: Option<Mem>,
-}
-
-impl Pass {
-    /// Takes a failure of the run of `g` that is not about a file: of a step of the TP option, or of the table.
-    pub fn failed(&mut self, g: &Group, p: Problem) {
-        let tp = g.tp.as_ref();
-        if tp.is_some_and(|t| t.steps.contains(&p.instance)) {
-            self.search.get_or_insert(p);
-        } else {
-            // its values can be of this computer (a path, its memory), so the document does not have them
-            self.whole.get_or_insert((p.instance, p.error_key));
-        }
-    }
 }
 
 /// Where a group is.
@@ -77,6 +66,28 @@ pub(super) struct Walk {
     pub align: Option<Mem>,
     /// The instances that run again to take a failed file in: what follows the step that failed.
     pub then: Vec<String>,
+    /// The plan of the user, when the group runs it in place of the automatic one.
+    pub own: Option<Own>,
+}
+
+impl Walk {
+    /// A group that has not started.
+    pub(super) fn of(g: Group, own: Option<Own>) -> Self {
+        Self {
+            state: if g.problems.is_empty() {
+                "planned"
+            } else {
+                "invalid"
+            },
+            begun: false,
+            failed: Vec::new(),
+            problem: g.problems.first().cloned().map(Problem::of),
+            align: None,
+            then: Vec::new(),
+            now: g,
+            own,
+        }
+    }
 }
 
 /// The groups of a set of files and how far each one got.
@@ -89,7 +100,7 @@ pub struct Batch {
 }
 
 /// The instances that read, directly or not, what `first` makes, in the order of the plan.
-fn after(plan: &Plan, first: &str) -> Vec<String> {
+pub(super) fn after(plan: &Plan, first: &str) -> Vec<String> {
     let mut hit = vec![first.to_string()];
     for s in &plan.steps {
         if s.sources().iter().any(|x| hit.iter().any(|h| h == x)) {
@@ -98,6 +109,15 @@ fn after(plan: &Plan, first: &str) -> Vec<String> {
     }
     hit.remove(0);
     hit
+}
+
+/// The table of the plan is made without the step `id`: it is not the export of the table, nor something the export reads. A plan with no export has no such step.
+pub(super) fn extra(plan: &Plan, id: &str) -> bool {
+    let csv = |s: &&super::Instance| s.step == "export.table_csv";
+    let Some(csv) = plan.steps.iter().find(csv) else {
+        return false;
+    };
+    csv.id != id && plan.steps.iter().any(|s| s.id == id) && !after(plan, id).contains(&csv.id)
 }
 
 impl Batch {
@@ -110,23 +130,8 @@ impl Batch {
     ) -> Result<Batch> {
         let mut auto = compile(&facts, &opts, &reg)?;
         auto.skipped.extend(unreadable);
-        let walks = auto
-            .groups
-            .iter()
-            .map(|g| Walk {
-                now: g.clone(),
-                state: if g.problems.is_empty() {
-                    "planned"
-                } else {
-                    "invalid"
-                },
-                begun: false,
-                failed: Vec::new(),
-                problem: g.problems.first().cloned().map(Problem::of),
-                align: None,
-                then: Vec::new(),
-            })
-            .collect();
+        let walks = auto.groups.iter().cloned();
+        let walks = walks.map(|g| Walk::of(g, None)).collect();
         Ok(Batch {
             auto,
             facts,
@@ -216,8 +221,17 @@ impl Batch {
         }
     }
 
-    /// Group `k` for the files still in: compiled again on them with the same options, so the same decisions, under the same id.
+    /// Group `k` for the files still in: the plan of the user without the others, else the automatic one.
     fn without(&self, k: usize, keep: &[String]) -> Result<Group> {
+        let mut g = self.compiled(k, keep)?;
+        if let Some(own) = &self.walks[k].own {
+            own.dress(&mut g, &self.reg)?;
+        }
+        Ok(g)
+    }
+
+    /// Group `k` compiled again on the files `keep` with the same options, so the same decisions, under the same id.
+    pub(super) fn compiled(&self, k: usize, keep: &[String]) -> Result<Group> {
         let kept = |f: &&Facts| keep.contains(&f.name);
         let facts: Vec<Facts> = self.facts.iter().filter(kept).cloned().collect();
         let id = &self.auto.groups[k].id;

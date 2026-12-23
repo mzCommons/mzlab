@@ -1,9 +1,8 @@
 // @ts-check
-// A result of the Flow page as one file (`flowpkg/1`), and the last results from the storage of the browser. The rules of the package are the engine's (worker-flow-package.js).
+// A result of the Flow page as one file (`flowpkg/1`), and the last results from the folder of the batch. The rules of the package are the engine's (worker-flow-package.js).
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
-  const DIR = "mzlab/flow/batch/";
   const enc = new TextEncoder(), dec = new TextDecoder();
 
   /** Files in one buffer, as `zip::unpack` reads them: u16 name length, u32 size, name, bytes. @param {[string, Uint8Array][]} files */
@@ -49,26 +48,38 @@
   const written = prov => [...new Set(Object.entries(JSON.parse(prov).entity || {}).filter(([key]) => !key.startsWith("file:")).map(([, e]) => String(e.label)))]
     .filter(name => name && !name.includes("/"));
 
-  /** The package of a group of the batch that is in the storage of the browser. @param {any} F @param {any} g the group in the batch @param {any} group its record and samples */
+  /** an output of the batch, null when it is not there @param {any} F @param {string} path @returns {Promise<Uint8Array | null>} */
+  const output = (F, path) => F.batch.read(path).catch(() => null);
+
+  /** The package of a group of the last batch. @param {any} F @param {any} g the group in the batch @param {any} group its record and samples */
   async function save(F, g, group) {
-    const { fs } = await F.runners.web.kit.getPool(), dir = DIR + g.run + "/", { plan, prov, run_report: report } = group.record;
+    const { plan, prov, run_report: report } = group.record;
     /** @type {[string, Uint8Array][]} */
     const files = [["plan.json", enc.encode(plan)], ["prov.json", enc.encode(prov)]];
     if (report) files.push(["report.json", enc.encode(report)]);
     if (group.samples) files.push(["../samples.json", enc.encode(group.samples)]);
-    for (const name of written(prov)) if (await fs.exists(dir + name)) files.push([name, await fs.read(dir + name)]);
+    for (const name of written(prov)) for (const path of [name, ...(name.endsWith(".mzfeat") ? [name.replace(/\.mzfeat$/, ".hits.json")] : [])]) {
+      const body = await output(F, g.run + "/" + path);
+      if (body) files.push([path, body]);
+    }
     return (await ask({ op: "save", body: pack(files) })).bytes;
+  }
+
+  /** A package with one member replaced, or taken away without a text. @param {Uint8Array} bytes @param {string} path @param {string | null} text @returns {Promise<Uint8Array>} */
+  async function put(bytes, path, text) {
+    const members = unpack((await ask({ op: "open", body: bytes.slice(), have: [] })).bytes);
+    if (text) members.set(path, enc.encode(text)); else members.delete(path);
+    return (await ask({ op: "write", body: pack([...members]) })).bytes;
   }
 
   /** the results of the last batch, from the files it left @param {any} F */
   async function last(F) {
-    const { fs } = await F.runners.web.kit.getPool();
-    const text = async (/** @type {string} */ path) => await fs.exists(path) ? dec.decode(await fs.read(path)) : null;
-    const json = await text(DIR + "batch.json");
+    const text = async (/** @type {string} */ path) => { const b = await output(F, path); return b ? dec.decode(b) : null; };
+    const json = await text("batch.json");
     if (!json) throw Error(I18N.t("flow.package.no.last"));
     const doc = JSON.parse(json), groups = [], plans = [];
     for (const g of doc.groups) {
-      const dir = DIR + g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
+      const dir = g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
       const files = [];
       for (const name of prov ? written(prov) : []) {
         if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;
@@ -90,8 +101,9 @@
     if (!info.shown) throw Error(I18N.t("flow.package.no.table"));
     const id = file.name.replace(/\.flowpkg$/i, ""), attrib = JSON.parse(text(info.shown) || ""), plan = JSON.parse(text("plan.json") || ""), samples = text("samples.json");
     const kinds = new Map((samples ? JSON.parse(samples).samples : []).map((/** @type {any} */ s) => [s.file, s.kind]));
+    const stem = info.shown.replace(/^attrib\/|\.json$/g, "");
     const group = {
-      group: id, samples, attrib, bytes, record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
+      group: id, samples, attrib, bytes, stem, table: members.get("tables/" + stem + ".mzfeat")?.slice(), hits: text("hits/" + stem + ".json"), record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
       files: info.files.filter((/** @type {any} */ f) => f.role === "output").map((/** @type {any} */ f) => ({ name: f.path.split("/").pop(), text: text(f.path) })),
       // the steps of unit-resolution files have their own presets, and only they read transitions
       unit: plan.steps.some((/** @type {any} */ s) => s.preset === "lr" || s.preset === "unit" || s.step.startsWith("features.mrm@")),
@@ -100,5 +112,5 @@
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
     return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
   }
-  U.package = { save, open, last };
+  U.package = { save, open, last, put };
 })();

@@ -16,6 +16,8 @@ mod table_diff_cmd;
 mod table_kinetics_cmd;
 #[path = "../table_long_cmd.rs"]
 mod table_long_cmd;
+#[path = "../table_mobility_cmd.rs"]
+mod table_mobility_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
 #[path = "../table_row_cmd.rs"]
@@ -23,6 +25,8 @@ mod table_row_cmd;
 pub(crate) use table_row_cmd::samples_of;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
+#[path = "../table_spectra_cmd.rs"]
+mod table_spectra_cmd;
 #[path = "../table_tag_cmd.rs"]
 mod table_tag_cmd;
 #[path = "../table_uv_cmd.rs"]
@@ -303,25 +307,26 @@ Entry::new(
 .exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "table row",
-    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2",
+    "mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions by mass, XICs, MS1, MS2",
     table_row_cmd::run,
 )
 .schema("row/2")
 .exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table slots",
-    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots",
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")
 .exits(&[0, 2, 3, 4, 5, 6]),
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
-table_attrib_cmd::ENTRY,
+table_mobility_cmd::ENTRY,
+table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
 table_long_cmd::ENTRY,
 Entry::new(
     "table kinetics",
-    "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",
+    "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time",
     table_kinetics_cmd::run,
 )
 .schema("kin-series/1")
@@ -346,14 +351,14 @@ Entry::new(
 .exits(&[0, 2, 4, 6]),
 Entry::new(
     "quant union",
-    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets",
+    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series tables as targets",
     crate::quant_union_cmd::run,
 )
 .schema("union/1")
 .exits(&[0, 2, 3, 4, 6]),
 Entry::new(
     "estimate",
-    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data",
+    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data",
     crate::estimate_cmd::run,
 )
 .schema("estimate/1")

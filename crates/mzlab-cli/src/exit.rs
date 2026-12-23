@@ -76,6 +76,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.scan.unknown",
     "err.parent.scan",
     "err.scan.level",
+    "err.scan.precursors",
     "err.spectrum.compare.precursors",
     "err.spectrum.compare.precursor",
     "err.msn.node",
@@ -140,6 +141,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
     "err.mobility.none",
+    "err.tablems2.none",
     "err.dad.msNoLevel",
     "err.dad.msRange",
     "err.dad.msEmpty",

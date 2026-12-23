@@ -12,6 +12,8 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::blocking::blocking;
 use crate::pick::{register, PickedFile};
 
+#[path = "recent_os.rs"]
+mod recent_os;
 #[path = "session_cmd.rs"]
 pub(crate) mod session_cmd;
 
@@ -42,8 +44,17 @@ pub(crate) fn note(app: &AppHandle, paths: &[PathBuf], kind: Kind) {
     if here.is_empty() {
         return;
     }
+    let shown = here.clone();
     change(&d, |r| r.add(here, kind, now()));
     crate::menu::refresh_recent(app);
+    in_system(app, move || recent_os::note(&shown));
+}
+
+/// The system's list of the app (Dock, jump list) follows ours, on the main thread as macOS wants it; never in portable mode.
+fn in_system(app: &AppHandle, f: impl FnOnce() + Send + 'static) {
+    if mzlab_desktop::portable::active().is_none() {
+        let _ = app.run_on_main_thread(f);
+    }
 }
 
 /// The list as the page and the menu see it.
@@ -115,4 +126,5 @@ pub(crate) fn clear(app: &AppHandle) {
         change(&d, Recent::clear);
     }
     crate::menu::refresh_recent(app);
+    in_system(app, recent_os::clear);
 }

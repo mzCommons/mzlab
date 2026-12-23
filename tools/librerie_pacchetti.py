@@ -38,6 +38,7 @@ from pathlib import Path
 
 import librerie_ei as ei
 import librerie_extra as extra
+import librerie_recupero as recovery
 import librerie_trasporto as wire
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -128,8 +129,15 @@ def with_ionisation_line(text: str) -> str:
     return re.sub(r"^(AC\$MASS_SPECTROMETRY:\s*ION_MODE\s+.*)$", r"\1\nAC$MASS_SPECTROMETRY: IONIZATION EI", text, count=1, flags=re.M)
 
 
+def withdrawn(text: str) -> bool:
+    """MassBank keeps the records it has withdrawn, with a `DEPRECATED:` line that says why (wrong measurement, wrong structure, duplicate): never a reference."""
+    return _field(text, "DEPRECATED:") is not None
+
+
 def keep(text: str):
     """(class, licence) of a MassBank record that goes into the packages, else None; the class is `pos` or `neg` (ESI MS2) or `ei` (GC-EI: positive, no precursor)."""
+    if withdrawn(text):
+        return None
     lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return None
@@ -146,6 +154,8 @@ def keep(text: str):
 
 def reject_reason(text: str) -> str | None:
     """Why `keep` leaves a record out (a short label that names the value at fault), or None when it is kept; the audit uses it to explain the GC-EI gap (#5441)."""
+    if withdrawn(text):
+        return "withdrawn by MassBank"
     lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return f"licence text `{lic or 'none'}`" if lic and ei.classify(lic) in ei.FREE else f"licence {ei.classify(lic)}"
@@ -400,6 +410,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 print(f"::warning::spectral-library packages not built: the download failed ({e})")
                 return None
         stats = filter_zip(zip_path, work)
+        completed = recovery.collect(zip_path, work)
         builder = builder or default_builder()
         completer = completer or default_completer()
         prov = extra.prepare(extra_cache, extra_sources, expanded=expanded) if extra_cache is not None else {"packages": {}}
@@ -427,6 +438,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 if lib_id.endswith("-" + pol) and p and p["records"]:
                     inputs.append((extra_cache / p["file"], GNPS_TOP_PEAKS if src == "GNPS" else None))
                     parts.append({"source": src, "records": p["records"], "attribution": attribution})
+            recovery.add(inputs, parts, completed.get(pol))
             if not inputs:
                 continue
             lib_id = f"mzlab-{pol}"

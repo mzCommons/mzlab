@@ -91,7 +91,7 @@ const CartPP = (() => {
 // the list in the page: rows, groups, messages (the buttons call CartPunt when they are pressed)
 const CartPuntVista = (() => {
   const { visible, listName, S, supported } = CartPP;
-  const loadedNames = () => new Set((/** @type {any} */ (window).ST && ST.files || []).map(f => f.name.toLowerCase()));
+  const loadedNames = () => new Set((typeof ST !== "undefined" && ST.files || []).map(f => f.name.toLowerCase()));
   // a file counts as loaded by its name only when no other file of the folder has that name (pos/qc.mzML and neg/qc.mzML are told apart by path)
   const sameNames = () => { const m = new Map(); for (const x of S.items) { const k = listName(x); m.set(k, (m.get(k) || 0) + 1); } return m; };
   const loadedTest = () => { const names = loadedNames(), same = sameNames(); return x => S.opened.has(x.path) || (names.has(listName(x)) && same.get(listName(x)) === 1); };

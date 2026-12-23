@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 What "Open folder" lists.
 
 ```
-mzlab-cli file list DIR [--json] [--out PATH]
+mzlab-cli file list DIR [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -45,7 +45,7 @@ mzlab-cli file info FILE... [--sample LIST] [--out PATH]
 
 Output: JSON, schema `file_info/1`.
 
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
 
@@ -167,7 +167,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 Thermo sequence rows.
 
 ```
-mzlab-cli file sequence FILE.sld [--json] [--out PATH]
+mzlab-cli file sequence FILE.sld [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -189,7 +189,7 @@ See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`
 Lock mass or MS2.
 
 ```
-mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]
+mzlab-cli file functions FILE [--sample ID] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -200,7 +200,7 @@ mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
-| `--function` | set | Waters: 2=lock\|ms2 |
+| `--function` | set | Waters: 2=lock\|ms1\|ms2 |
 
 Output: JSON, schema `functions/1`.
 
@@ -236,7 +236,7 @@ See also: `trace chrom`, `peak table`.
 SCIEX companion file.
 
 ```
-mzlab-cli file pair FILE... [--json]
+mzlab-cli file pair FILE...
 ```
 
 | Argument | Kind | Required |
@@ -252,7 +252,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 MzML validity check.
 
 ```
-mzlab-cli file validate FILE.mzML... [--json]
+mzlab-cli file validate FILE.mzML...
 ```
 
 | Argument | Kind | Required |
@@ -363,7 +363,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 
 Output: Text, schema `convert/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `sample list`, `sample select`, [`file validate`](#file-validate), `convert.mzml`, `dad delay`.
 

@@ -8,6 +8,7 @@
 //!
 //! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`, unless it is a PRM: a cycling MS2 precursor list over >= 5 min), or B and a name with
 //! `infus`/`fia`/`direct`/`syringe` (`name`). A targeted LC run (PRM) has B but cycles its precursors (no C); a DDA run has neither.
+//! The isolation windows of a DIA cycle have B too: over a gradient only `infus` and `syringe` make an infusion of them (`fia` and `direct` are found in ordinary names).
 
 use std::collections::HashMap;
 
@@ -35,7 +36,9 @@ const MIN_RUN: usize = 5;
 const MIN_BLOCKS: f64 = 0.8;
 /// Minutes of run time from which a cycling precursor list is a PRM on a gradient, not an infusion.
 const MIN_GRADIENT: f64 = 5.0;
-const NAME_WORDS: [&str; 4] = ["infus", "fia", "direct", "syringe"];
+const NAME_WORDS: [&str; 4] = ["infus", "syringe", "fia", "direct"];
+/// The first ones of `NAME_WORDS` say infusion whatever the scans are.
+const SURE_WORDS: usize = 2;
 
 /// Key of an MSn scan: the path of the filter at nominal m/z with activation and energy of each stage; without a path, the precursor
 /// to 4 decimals. `nominal` drops activation and energy (the node of the tree with the energies merged).
@@ -93,11 +96,11 @@ fn long_blocks(order: &[Option<&str>], n_msn: usize) -> bool {
     n_msn > 0 && in_blocks as f64 >= MIN_BLOCKS * n_msn as f64
 }
 
-/// The name of the file says infusion (lower-case base name).
-fn name_says(name: &str) -> bool {
+/// The name of the file says infusion with one of `words` (lower-case base name).
+fn name_says(name: &str, words: &[&str]) -> bool {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
     let base = base.split('#').next().unwrap_or(base).to_lowercase();
-    NAME_WORDS.iter().any(|w| base.contains(w))
+    words.iter().any(|w| base.contains(w))
 }
 
 /// An infusion recognised from the structure of its MSn scans: the file the Dati view shows as one item of kind `infusion`. A file of MS1 scans
@@ -156,7 +159,7 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
         None
     } else if lc == Some(false) && !gradient_prm(&msn) {
         out("method_without_lc")
-    } else if name_says(name) {
+    } else if name_says(name, &NAME_WORDS[..words_of(&msn, msn.len() < scans.len())]) {
         out("name")
     } else {
         None
@@ -172,6 +175,15 @@ fn gradient_prm(msn: &[&Scan]) -> bool {
             (a.min(s.rt), b.max(s.rt))
         });
     hi - lo >= MIN_GRADIENT && crate::acquisition::cycling(msn)
+}
+
+/// How many of `NAME_WORDS` count for these scans: a cycle of isolation windows over a gradient is a DIA run, and only the sure words say otherwise.
+fn words_of(msn: &[&Scan], survey: bool) -> usize {
+    let dia = || crate::acquisition::classify(survey, msn).is_some_and(|(mode, _)| mode == "DIA");
+    match gradient_prm(msn) && dia() {
+        true => SURE_WORDS,
+        false => NAME_WORDS.len(),
+    }
 }
 
 /// True when every scan of the run is an SRM/MRM scan (filter text of a triple quadrupole), with no survey scan.

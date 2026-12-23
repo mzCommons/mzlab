@@ -359,3 +359,42 @@ fn no_mobility_no_scans_and_bad_numbers_are_errors() {
     assert_eq!(key(&b, "mz=-1"), "err.request.badValue");
     assert_eq!(key(&b, "nmz=0"), "err.request.badValue");
 }
+
+/// Many ions in one call give what the mobilogram of each one gives.
+#[test]
+fn the_rows_are_the_apexes_of_the_mobilograms() {
+    let bytes = two_isomers();
+    let mut src = bytes.clone();
+    let mut r = Routes::new(index_of(&bytes));
+    let ions = "[[7,300,2,3,2],[3,100,1,2,1],[4,100,2.9,3.1,0],[9,555,1,3,1]]";
+    let q = Query(vec![("ions".into(), ions.into())]);
+    let t = mzlab_core::mobility_map::route(&mut r, &q, &mut src).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&t).unwrap();
+    assert_eq!(
+        (&v["schema"], &v["unit"]),
+        (&"mobility-rows/1".into(), &"k0".into())
+    );
+    let rows = v["rows"].as_array().unwrap();
+    // an ion with no signal has no row
+    assert_eq!(
+        rows.iter()
+            .map(|r| r[0].as_i64().unwrap())
+            .collect::<Vec<_>>(),
+        [7, 3, 4]
+    );
+    for (row, one) in rows.iter().zip([
+        "mz=300&rt0=2&rt1=3&z=2",
+        "mz=100&rt0=1&rt1=2&z=1",
+        "mz=100&rt0=2.9&rt1=3.1",
+    ]) {
+        let a = &mobility(&bytes, one).unwrap()["apex"];
+        assert_eq!(
+            (&row[1], &row[2], &row[3]),
+            (&a["mob"], &a["width"], &a["ccs"]),
+            "{one}"
+        );
+    }
+    let broken = Query(vec![("ions".into(), "[[1,2]]".into())]);
+    let e = mzlab_core::mobility_map::route(&mut r, &broken, &mut src).unwrap_err();
+    assert_eq!(e.key, "err.request.badValue");
+}

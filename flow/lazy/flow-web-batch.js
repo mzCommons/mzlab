@@ -8,7 +8,8 @@
 //   F.batch.retry(o)             the last request again: only the missing work is done
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
 //   F.batch.running()
-// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"] }
+// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
+// `plans` are the plans changed on the canvas (`flow batch --plan`): each runs as it is for the group that has its files; `texts` are its other inputs by name (sample list, molecule, libraries)
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
@@ -31,7 +32,7 @@
 
   /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
-    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
+    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files).filter(f => !f?._pre) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
     const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
     for (const f of items) {
       const name = String(f && f.file || "").split("#")[0];
@@ -48,8 +49,20 @@
     return { files, unreadable };
   };
 
+  /** the plan of the user for a group: the one that reads one of its files @param {any} q @param {string[]} files */
+  const ownOf = (q, files) => (q.plans || []).find((/** @type {any} */ o) => o.plan.inputs.some((/** @type {any} */ i) => files.includes(i.name)));
+  /** @param {any} plan @param {string} type */
+  const inputOf = (plan, type) => (plan.inputs.find((/** @type {any} */ i) => i.type === type) || {}).name;
+  /** gives the groups of `b` the plans of the user @param {any} b @param {any} q */
+  const own = (b, q) => {
+    for (let k = 0; q.plans && k < b.groups(); k++) {
+      const o = ownOf(q, JSON.parse(b.group(k)).files);
+      if (o) b.use_plan(k, JSON.stringify(o.plan), o.texts[inputOf(o.plan, "samples")]);
+    }
+    return b;
+  };
   /** the batch of a request: the groups of the engine @param {any} q */
-  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
+  const make = async q => own(await F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
   /** @param {any} b @param {string[]} written */
   const answer = async (b, written) => { const r = await room(), json = b.document(r.mb, r.workers, written.join("\n")); return { json, doc: JSON.parse(json) }; };
 
@@ -150,7 +163,11 @@
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
-      const parents = g.parent ? { "parent.json": g.parent } : {};      // the TP steps read the molecule from `parents`, as the parent card writes it
+      const parents = g.parent ? { "parent.json": g.parent } : {}, mine = ownOf(q, g.files);      // the TP steps read the molecule from `parents`, as the parent card writes it
+      if (mine) {
+        Object.assign(texts, mine.texts, { [inputOf(mine.plan, "samples")]: g.samples });
+        for (const i of mine.plan.inputs) if (i.type === "structure" && mine.texts[i.name]) parents[i.name] = g.parent = mine.texts[i.name];
+      }
       const kept = /** @type {Set<string>} */ (new Set()), fs = (await kit().getPool()).fs;
       // every output the record names is written as it is hashed: the folder holds the bytes the record tells of
       const keep = async (/** @type {string} */ name, /** @type {{ text?: string, path?: string }} */ from) => {
@@ -201,5 +218,12 @@
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
 
-  F.batch = { fromData, preflight, start, retry, cancel, running: () => !!now, DIR: OUT };
+  /** the bytes of an output of the last batch @param {string} path under its folder */
+  const read = async path => (await kit().getPool()).fs.read(OUT + path);
+  /** what the page keeps beside a table of the last batch, null takes it away @param {string} path @param {string | null} text */
+  const keep = async (path, text) => { const { fs } = await kit().getPool(); await (text ? fs.write(OUT + path, enc(text)) : fs.remove(OUT + path)); };
+  /** what reads a table together with the scans: the pool, and the indexes of the open files `[{ name, path }]` */
+  const tables = async () => ({ pool: await kit().getPool(), files: await kit().listIdx() });
+
+  F.batch = { fromData, preflight, own, ownOf, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();

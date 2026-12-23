@@ -63,10 +63,10 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, XICs, MS1, MS2.
+Row, ions by mass, XICs, MS1, MS2.
 
 ```
-mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -76,6 +76,8 @@ mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
+| `--mz` | string | m/z |
+| `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
 | `--traces` | bool | JSON |
@@ -96,7 +98,7 @@ See also: [`table compare`](#table-compare), `spectrum get`, `file index`.
 A feature's slots.
 
 ```
-mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]
+mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -106,10 +108,10 @@ mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--p
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
-| `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
 | `--pillars` | string | pillars/1 file |
 | `--out` | path | output file |
+| `--samples` | path | samples/1 file |
 | `--estimates` | string | quant.semi_estimate CSV |
 
 Output: JSON, schema `feature-slots/1`.
@@ -152,7 +154,7 @@ See also: [`table slots`](#table-slots), [`table row`](#table-row), [`table uv`]
 Tags on rows.
 
 ```
-mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]
+mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]
 ```
 
 | Argument | Kind | Required |
@@ -166,15 +168,42 @@ mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] 
 | `--remove` | string | tag word |
 | `--undo` | bool | last edit |
 | `--list` | bool | list names |
-| `--tags` | string | tags/1 file |
-| `--actor` | string | user, auto, agent |
 | `--dry-run` | bool | check only |
+| `--tags` | path | tags/1 file |
+| `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output file |
 
 Output: JSON, schema `tags/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `table mobility`
+
+Rows' CCS.
+
+```
+mzlab-cli table mobility TABLE FILE...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE` | path | yes |
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--ppm` | string | ppm |
+| `--set` | set | NAME=VALUE |
+| `--samples` | path | samples/1 file |
+| `--format` | json\|csv | format |
+| `--out` | path | output file |
+
+Output: JSON, schema `row-mobility/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `trace mobility`, `ion ccs`, [`table row`](#table-row).
 
 ## `table attrib`
 
@@ -209,6 +238,33 @@ Output: JSON, schema `attrib/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `table spectra`
+
+MS2 for GNPS2, SIRIUS.
+
+```
+mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--index` | path | .mzidx folder |
+| `--format` | mgf\|unit\|sirius | format |
+| `--samples` | path | samples/1 file |
+| `--set` | set | NAME=VALUE |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `table-spectra/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table attrib`](#table-attrib), `spectrum export`, [`table row`](#table-row).
+
 ## `table long`
 
 Attribution CSV.
@@ -237,7 +293,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 A feature over time.
 
 ```
-mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]
+mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -247,8 +303,8 @@ mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
-| `--samples` | path | samples/1 file |
 | `--out` | path | output file |
+| `--samples` | path | samples/1 file |
 
 Output: JSON, schema `kin-series/1`.
 

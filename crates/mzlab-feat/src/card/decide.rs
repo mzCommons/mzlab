@@ -14,7 +14,7 @@ const LEVELS: [(&str, &str); 9] = [
     ("1", "Confirmed"),
     ("2a", "Probable (library)"),
     ("2b", "Probable (diagnostic)"),
-    ("3a", "Few candidates (isomers)"),
+    ("3a", "Few candidates"),
     ("3b", "Generic class"),
     ("4", "Unequivocal formula"),
     ("5", "Exact mass"),

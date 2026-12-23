@@ -64,7 +64,7 @@ fn chromatograms(path: &Path, a: &Artifact) -> Result<(Vec<u8>, Losses)> {
     let shell = guscio(&mut *l, k)?;
     let losses = l.losses(k)?;
     if let Some(t) = losses.report(path) {
-        eprintln!("{t}");
+        crate::said::say(&t);
     }
     Ok((shell, losses))
 }

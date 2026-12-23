@@ -9,7 +9,7 @@ pub mod installed;
 mod ion;
 mod json;
 mod lookup;
-mod resolution;
+pub mod resolution;
 mod rival;
 mod set;
 
@@ -438,6 +438,14 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     o.raw("{\"format\":\"candidates/1\",\"step\":")
         .str(&format!("{}@1", job.step));
     o.raw(",\"algorithm\":").str(&alg);
+    if job.step == "table.match" {
+        // the files the hits come from: a hit names its own only when there are several
+        for (i, (name, _)) in libraries.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { ",\"libraries\":[" })
+                .str(name);
+        }
+        o.raw("]");
+    }
     if decoys {
         o.raw(",\"decoys\":\"spectrum\",\"fdr_note\":")
             .str(fdr_note());
@@ -471,10 +479,13 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                 o.raw(",");
             }
             first = false;
+            // the title of a row of `table.match` is the scans of its spectrum
+            let spectrum = Some(&spectra[h.query])
+                .filter(|s| job.step == "table.match" && !s.meta.name.is_empty());
             json::write_cand(
                 &mut o,
                 &lib,
-                &qid,
+                (&qid, spectrum),
                 &alg,
                 h,
                 fdr.as_ref().map(|f| &f[h.query]),

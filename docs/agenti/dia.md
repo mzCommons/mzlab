@@ -1,6 +1,6 @@
 # MS2 pseudo-spectra from DIA (`dia.rs`)
 
-From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the fragments whose trace follows that of the precursor. Off by default; no MCR deconvolution (`deconvolve.rs` stays DDA-only).
+From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the fragments whose trace follows that of the precursor. Off by default in the step, on in the `dia` preset of `flow auto` (`features` = `csv.report`, then `spectra.match` and `annot.level` when a library is given); no MCR deconvolution (`deconvolve.rs` stays DDA-only).
 
 ## Engine: `crates/mzlab-feat/src/dia.rs`
 - Pure functions on slices (`DiaScan`, `Prec`, `DiaParams`), no files or threads, sums in a fixed order: native and WASM give the same bits. `pseudo_ms2(scans, precs, params) -> Vec<Pseudo>`; peaks `(m/z, intensity at the apex, correlation)` in m/z order. Scans must have their peaks in m/z order.
@@ -9,8 +9,11 @@ From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the 
 - Polarity: windows, cycles and the MS1 trace are read in one polarity (`DiaScan.pol`); in a run that switches, a precursor takes the polarity where its MS1 trace is the highest (test `windows_are_grouped_per_polarity`).
 
 ## CLI: `spectra.ms2@1`
-- Parameters `dia_pseudo` (false), `dia_min_corr` (0.9), `dia_min_points` (5), `dia_frag_ppm` (10). With `true` the `features` port is required (absent: `err.flow.port.missing`, `port=features`); RT interval = RT ± `rt_tol`; one MGF record per feature with a pseudo-spectrum, TITLE `<file>.<id>.pseudo`, PEPMASS = the feature m/z, RTINSECONDS = apex. DDA MS2 scans are not written. With `false` the output is the usual one. Isolation window read from `MS:1000827` ± offset `MS:1000828/9`.
-- Tests: `crates/mzlab-feat/tests/dia_pseudo.rs` (synthetic batch: 600 s, 4 windows, 40 precursors, 8 interferents per window at apex delta 6-12 s, background and isolated peaks), `crates/mzlab-cli/src/flow_ms2_dia_tests.rs`.
+- Parameters `dia_pseudo` (false), `dia_min_corr` (0.9), `dia_min_points` (5), `dia_frag_ppm` (10). With `true` the `features` port is required (absent: `err.flow.port.missing`, `port=features`); RT interval = RT ± `rt_tol` (see below); one MGF record per feature with a pseudo-spectrum, TITLE `<file>.<id>.pseudo`, PEPMASS = the feature m/z, RTINSECONDS = apex. DDA MS2 scans are not written. With `false` the output is the usual one. Isolation window read from `MS:1000827` ± offset `MS:1000828/9`.
+- Lock mass: the scans of a Waters reference function take no part, written as MS1 or as MS2. `mzlab_core::lockmass` holds the rule, one for the scan table and for this step (`lock_scans`). An MS2 with no isolation window counts as full range here.
+- Edges: with `rt_range:min` and `rt_range:max` in the table (`Prec.peak_s`) the apex is that of the peak between the edges, or the maximum the trace climbs to from there when the file elutes a little off. The cycles compared stay RT ± `rt_tol`, or the peak and half a width on each side when that is wider, and stop at another peak of the same m/z. A row without edges keeps the highest apex of RT ± `rt_tol`.
+- Do not compare over the peak alone: 5 to 10 cycles with no baseline let chance fragments in. Check a change with a decoy: the same file with the MS2 scans moved by tens of seconds must give almost no fragment.
+- Tests: `crates/mzlab-feat/tests/dia_pseudo_lock.rs` (lock mass, edges, late file), `crates/mzlab-feat/tests/dia_pseudo.rs` (synthetic batch: 600 s, 4 windows, 40 precursors, 8 interferents per window at apex delta 6-12 s, background and isolated peaks), `crates/mzlab-cli/src/flow_ms2_dia_tests.rs`.
 
 ## Measures on the synthetic batch (fragment by fragment, within 10 ppm)
 recall 0.981 (true fragments with apex intensity >= 3x noise), precision 0.995, precision on co-eluting pairs 0.994.
@@ -18,4 +21,6 @@ recall 0.981 (true fragments with apex intensity >= 3x noise), precision 0.995, 
 ## Limits
 - Isomers that elute together (apex delta 0): the fragments end up in both (asserted by the test).
 - Overlapping windows: the window with the nearest centre wins, they are not merged.
-- Unit resolution and real data not tested: synthetic data only.
+- Unit resolution not tested. Real files tried: Waters MSe (all ions), Thermo Astral and Bruker diaPASEF windows.
+
+A DIA run with a gradient is an infusion only if its name says so without doubt (`infus`, `syringe`): `direct` or `fia` in the name of the file is not enough (`words_of` in `infusion.rs`).

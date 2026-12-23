@@ -136,3 +136,34 @@ fn a_command_with_a_form_without_arguments_does_not_require_them() {
         .iter()
         .any(|r| r.str() == Some("args")));
 }
+
+/// A client sees only what the schema lists: every flag that the command's own help writes in its usage is there, with its type.
+#[test]
+fn a_tool_lists_every_flag_of_its_command() {
+    let list = super::tools::list();
+    for (e, t) in super::tools::tool_entries().zip(list.arr()) {
+        let u = crate::catalog::usage_of(e);
+        let all = crate::catalog::full::flags(e, &u);
+        if all.is_empty() {
+            continue;
+        }
+        let schema = t.get("inputSchema").unwrap();
+        for f in all {
+            let one = flag(schema, f.name.trim_start_matches('-'));
+            assert!(one.get("type").is_some(), "{} {}", e.name, f.name);
+        }
+    }
+    // the options of the Flow button that the table line has no room for
+    let batch = tool("flow_batch");
+    for name in ["preset", "tp", "tp-adduct", "workers", "max-runtime"] {
+        assert_eq!(
+            flag(&batch, name).get("type").and_then(Value::str),
+            Some("string"),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        flag(&batch, "dry-run").get("type").and_then(Value::str),
+        Some("boolean")
+    );
+}

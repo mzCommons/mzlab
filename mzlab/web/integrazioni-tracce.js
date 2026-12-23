@@ -4,7 +4,7 @@
 // with the panel, the concentration of the sample, the correction note and what lies under the baseline. Loaded by integrazioni-manuali.js, which draws the card.
 const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
-const st = { sig: "", recs: [], csv: "", busy: 0 };
+const st = { sig: "", recs: [], ks: [], csv: "", busy: 0 };
 const UV = "mAU·s";
 const isXr = p => p && p.ints && p.ints.length && !ESP.mrm(p) && p._a && p._a.sr;
 /** The window of a record as the engine reads it: the baseline it was drawn with (older records: its zero window or its two-point line, else the edges). */
@@ -32,7 +32,7 @@ function build() {
       if (!s || !f || f.gone || !s.x || s.x.length < 2) continue;
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
-      if (!e) { e = { i: files.size, name: f.file || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
+      if (!e) { e = { i: files.size, name: f.file || "", source: G.MZLAB_LR?.sourceOf?.(f.file || "") || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
       const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: p.kind === "pda" ? UV : "", s }); }
@@ -40,7 +40,7 @@ function build() {
       recs.push({ p, it, panel, label, rt: s.x, sample: sampleOf(e.name) });
     }
   }
-  return { files: [...files.values()], wins, recs, miss, signals };
+  return { files: [...files.values()], ks: [...files.keys()], wins, recs, miss, signals };
 }
 /** The series of panel p for file k alone, shown or not: the drawing's own route (grafici.js `seriesOf`) on a shadow of p that `shownFor` reads (`_only`). */
 const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
@@ -70,9 +70,9 @@ function fingerprint(values) {
   }
   return [values.length, a, b];
 }
-const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.time, e.conc, e.cunit,
+const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
   e.trs.map(x => [x.panel, x.label, x.unit, fingerprint(x.s.x), fingerprint(x.s.y)])])]);
-const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
+const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, ...(e.source ? { source: e.source } : {}), time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
 
 /** Measures the windows again when they, the samples or the traces changed; true when the table changed. */
@@ -98,7 +98,7 @@ async function sync() {
   // Reading the response body can finish after another edit, even after a clear.
   if (n !== st.busy) return false;
   if (!csv) { st.sig = ""; return null; }
-  st.csv = csv;
+  st.csv = csv; st.ks = b.ks;
   return true;
 }
 
@@ -169,4 +169,4 @@ function bind(el) {
 const labels = () => Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, t(v)]));
 /** The rows of a table of this card with their records, for the noise readout (integrazioni-manuali.js `noiseFacts`). */
 const factRows = all => all.slice(1).map(row => ({ row, rec: recOf(row, n => all[0].indexOf(n)) }));
-G.MANTR = { sync, html, bind, count, labels, factRows, csv: () => st.csv, state: () => ({ csv: st.csv }) };
+G.MANTR = { sync, html, bind, count, labels, factRows, csv: () => st.csv, ks: () => st.ks, state: () => ({ csv: st.csv }) };

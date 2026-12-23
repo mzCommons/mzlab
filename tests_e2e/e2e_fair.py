@@ -56,7 +56,9 @@ try:
                 pg.click("#fa-go")
             txt = open(dl.value.path(), encoding="utf-8").read(); print(txt[:300])
             assert ">compound" in txt and ">parentmass" in txt and ">ionization [M+H]+" in txt and ("\n>collision" in txt or "\n>ms2" in txt), txt[:300]
-        step("SIRIUS: .ms with parent mass, ionisation and MS2", sirius)
+            ms1 = txt.split("\n>ms1\n")[1].split("\n>")[0].split("\n")      # the isotope pattern of the parent scan, around the precursor
+            prec = float(txt.split(">parentmass ")[1].split("\n")[0]); assert all(prec - 1.5 <= float(x.split()[0]) <= prec + 7 for x in ms1 if x), ms1[:5]
+        step("SIRIUS: .ms with parent mass, ionisation, MS1 and MS2", sirius)
         def lr():
             assert pg.evaluate("WORKFLOW.engineExport('massbank', {lr: true}, {mz: [], it: []}).then(d => d.errors[0].key)") == "err.export.lr"
         step("low resolution: the engine refuses the record", lr)

@@ -4,14 +4,17 @@
 
 pub mod auto;
 mod auto_facts;
+pub mod auto_input;
 mod auto_json;
 mod auto_plan;
 pub mod auto_tp;
 pub mod batch;
 mod batch_json;
+mod batch_own;
 mod canon;
 mod check;
 mod check_format;
+mod check_params;
 mod command;
 mod line;
 #[cfg(test)]
@@ -37,6 +40,7 @@ pub use auto_json::auto_json;
 pub use batch_json::Room;
 pub use canon::{cache_key, canonical, value_text, Resolved};
 pub use check::{check, conversion_path, Platform, Problem};
+pub use check_params::param_problems;
 pub use command::{command, route as command_route};
 pub use line::{apply_set, apply_sets, line, route as line_route, sets_of};
 pub use lineage::{job_layers_text, job_lineage_text, lineage_from_text, written, Layer, Lineage};

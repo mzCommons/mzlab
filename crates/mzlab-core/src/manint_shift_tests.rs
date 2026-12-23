@@ -129,3 +129,35 @@ fn the_shifts_document_carries_the_found_shift_and_the_refusal() {
     );
     assert!((a.get("found_shift").and_then(Value::f64).unwrap() - 0.3).abs() < 0.02);
 }
+
+/// `source`, the file or folder opened, is what `file` says; the sample, the order and the numbers stay the ones of `name`. Two samples of one source keep their `sample_id`.
+#[test]
+fn file_is_the_source_when_the_sample_is_listed_under_another_name() {
+    let list = |sources: [&str; 2]| {
+        let one = |name: &str, source: &str| {
+            format!(
+                r#"{{"name":"{name}"{source},"transitions":[{{"q1":100.1,"rt":[1,1.1,1.2,1.3],"y":[0,5,9,0]}}]}}"#
+            )
+        };
+        format!(
+            "[{},{}]",
+            one("Example.mzML", sources[0]),
+            one("Example_s2.mzML", sources[1])
+        )
+    };
+    let w = r#"[{"file":0,"tr":0,"a":1,"b":1.3},{"file":1,"tr":0,"a":1,"b":1.3}]"#;
+    let plain = table_text(&list(["", ""]), w, false).unwrap();
+    let given = table_text(&list([r#","source":"Example.D""#; 2]), w, false).unwrap();
+    assert_eq!(given.matches(",Example.D,").count(), 2, "{given}");
+    assert_eq!(
+        given,
+        plain
+            .replace("Example.mzML", "Example.D")
+            .replace("Example_s2.mzML", "Example.D")
+    );
+    // an empty source is no source
+    assert_eq!(
+        table_text(&list([r#","source":"""#; 2]), w, false).unwrap(),
+        plain
+    );
+}

@@ -42,6 +42,15 @@ pub const BRUKER_FLEX: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of the ion traps.
+pub const BRUKER_YEP: &[(&str, &str)] = &[
+    ("line spectra beside the profiles", OUT_OF_MODEL),
+    (
+        "electron transfer: the spectra of a run with the reagent source on name no dissociation",
+        NOT_DECODED,
+    ),
+];
+
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
     (
@@ -74,6 +83,6 @@ pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
         "collision energy and isolation width of the dependent scans, method, Acquisition Status, temperature and vacuum logs",
         NOT_DECODED,
     ),
-    ("UV (LSS Raw Data, PDA 3D Raw Data)", NOT_DECODED),
+    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];

@@ -1,6 +1,6 @@
 """Flow «This browser» prov/1 and run-report/2 (flow-web-prov.js, `record_prov` and `record_run_report` of the engine, `flow_job_meta`): over the five demo full-scan files the browser writes the record of the run of the base chain (index, detection, alignment, gap filling)
 that `mzlab-cli flow run` writes of the same plan, apart from the declared fields (times, memory peak, who ran it, reused or not); the files are kept in OPFS and the Report view opens the run-report/2. Then the presets: a high-resolution
-pair with a library, a DIA pair, a pair in profile and an MRM series, run as a batch in the page: plan.json is the one of `flow batch` byte for byte, prov.json and report.json too apart from the declared fields, the run folder in OPFS holds the outputs of the steps and `flow save` takes it; the same with a molecule, found or absent. Builds the site and the .wasm of mzFinder (needs cargo,
+pair with a library, a DIA pair (with a library too), a pair in profile and an MRM series, run as a batch in the page: plan.json is the one of `flow batch` byte for byte, prov.json and report.json too apart from the declared fields, the run folder in OPFS holds the outputs of the steps and `flow save` takes it; the same with a molecule, found or absent. Builds the site and the .wasm of mzFinder (needs cargo,
 wasm-bindgen and python3: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_prov.py"""
 import base64, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -62,11 +62,29 @@ DIA = ["DIA-0min.mzML", "DIA-10min.mzML"]
 for n, seed in zip(DIA, (67, 68)):
     dia(run / n, np.random.default_rng(seed)); (run / n).write_text((run / n).read_text().replace("</instrumentConfiguration>", ORBITRAP, 1))
 GROUPS["dia"] = ([run / n for n in DIA], "")
+# two more whose one ion has fragments that follow its trace: with the library the plan gets the steps that match them (`mat`) and give the level
+from dati_sintetici import _chrom, _g, _spec, _write
+def dia_match(path, rng):
+    """DIA of centroids whose one ion has fragments that follow its trace."""
+    specs, tic, rts = [], [], np.arange(0.5, 12.0, 0.08)
+    for rt in rts:
+        v = 2e7 * _g(rt, 6.0, 0.12) * rng.normal(1, 0.01); mz = [315.1483 + rng.normal(0, 2e-4)] if v > 200 else []
+        ground = np.sort(rng.uniform(120, 480, 8)); m = np.sort(np.r_[ground, mz]); it = np.where(np.isin(m, mz), v, 3e3)
+        specs.append(_spec(len(specs), rt, m, it)); tic.append(it.sum())
+        for k in range(8):
+            lo, hi = 120.0 + 45 * k, 165.0 + 45 * k; f, w = np.sort(rng.uniform(60, 110, 4)), np.full(4, 2e3)
+            if lo <= 315.1483 < hi and v > 200: f, w = np.r_[f, 120.05, 200.10, 250.07], np.r_[w, v * np.array([0.5, 0.3, 0.2])]
+            specs.append(_spec(len(specs), rt + 0.004 * (k + 1), f, w, level=2, prec=round((lo + hi) / 2, 1), ce=25.0, iso=(lo, hi)))
+    _write(path, specs, [_chrom(0, "TIC", rts, tic)]); path.write_text(path.read_text().replace("</instrumentConfiguration>", ORBITRAP, 1))
+MATCH = ["DIA-lib-0min.mzML", "DIA-lib-10min.mzML"]
+for n, seed in zip(MATCH, (69, 70)): dia_match(run / n, np.random.default_rng(seed))
+GROUPS["dialib"] = ([run / n for n in MATCH], LIB.replace("315.1483 20", "250.07 40"))
 # a low-resolution series in profile: the page makes the centroids in the browser and keeps only their index
 subprocess.run([sys.executable, str(ROOT / "tools" / "lr_synthetic.py"), str(run / "lr")], check=True, capture_output=True)
 GROUPS["profile"] = ([run / "lr" / n for n in ("LR_bench-s1.mzML", "LR_bench-blank-s1.mzML")], "")
 for g, (files, library) in GROUPS.items():
-    o = cli("flow", "batch", *[DEMO / f for f in files], "--out", run / g, "--budget-mb", "192", "--json", *(["--lib", run / "lib.msp"] if library else []))
+    lib_file = run / (g + "-lib") / "lib.msp"; lib_file.parent.mkdir(); lib_file.write_text(library)
+    o = cli("flow", "batch", *[DEMO / f for f in files], "--out", run / g, "--budget-mb", "192", "--json", *(["--lib", lib_file] if library else []))
     assert (run / g / "g1" / "run" / "prov.json").is_file(), (g, o.returncode, o.stderr[-900:])
 
 PUT = """async (names) => {
@@ -243,6 +261,11 @@ try:
             o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json"); assert o.returncode == 0, o.stderr[-900:]
         step("high resolution with a library: the page writes the run folder of flow batch, with the record and the outputs, and flow save takes it", lambda: presets("hr"))
         step("DIA: the page reads the MS2 spectra too, and writes the run folder of flow batch", lambda: presets("dia"))
+        def dia_library():
+            presets("dialib"); folder = tmp / "page_dialib" / "run"
+            assert "spectra.match@1" in {a["step"] for a in json.loads((folder / "prov.json").read_text())["activity"].values()}, "the preset has no match step"
+            assert "Invented A" in (folder / "mat.json").read_text(), "the library was not matched"
+        step("DIA with a library: the record tells the match of the MS2 spectra and the levels as flow batch does", dia_library)
         def profile():
             q = opened(GROUPS["profile"][0]); presets("profile", q)
             prov = json.loads((tmp / "page_profile" / "run" / "prov.json").read_text()); cen = prov["activity"]["cen"]

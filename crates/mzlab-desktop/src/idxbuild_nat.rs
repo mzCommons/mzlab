@@ -1,10 +1,14 @@
 //! The index of a native sample (a maker's file read as it is): built straight from its reader, version 2 (see `natives.rs`).
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::Stats;
 use mzlab_core::readers::{Limits, Reader};
 use mzlab_core::{mzidx_par, readers_centroids, upload, Error};
 
 use crate::idx_progress::SCANS;
-use crate::idxbuild::IdxBuilder;
+use crate::idxbuild::{cancelled, IdxBuilder};
 use crate::natives;
 use crate::store::Nat;
 
@@ -16,7 +20,7 @@ impl IdxBuilder {
         let entry = self.board.begin(name);
         let p = &*entry.p;
         let st = self.write(name, |out, spill, stop| {
-            let files = snapshot(nat)?;
+            let files = snapshot(nat, stop)?;
             let opener = || open_nat(nat, files());
             let l = early_then_open(p, nat.c, files(), opener)?;
             let mut par =
@@ -117,13 +121,49 @@ fn open_nat(nat: &Nat, mut fs: mzlab_core::readers::FileSet) -> Result<Box<dyn R
     })
 }
 
-fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Send + Sync, Error> {
+/// Bytes copied between two looks at the stop flag.
+const PIECE: usize = 8 << 20;
+
+/// A member of the dataset that fails with `err.load.cancelled` once the build is stopped: a reader that opens stops at its next read, and one that
+/// asks for a whole file at once stops within `PIECE` bytes.
+struct StopAt<T> {
+    inner: T,
+    stop: Arc<AtomicBool>,
+}
+
+impl<T: ReadAt> ReadAt for StopAt<T> {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<(), Error> {
+        let go = |stop: &AtomicBool| {
+            if stop.load(Ordering::Relaxed) {
+                return Err(cancelled());
+            }
+            Ok(())
+        };
+        if buf.len() <= PIECE {
+            go(&self.stop)?;
+            return self.inner.read_at(off, buf);
+        }
+        let mut at = off;
+        for part in buf.chunks_mut(PIECE) {
+            go(&self.stop)?;
+            self.inner.read_at(at, part)?;
+            at += part.len() as u64;
+        }
+        Ok(())
+    }
+}
+
+fn snapshot(
+    nat: &Nat,
+    stop: &Arc<AtomicBool>,
+) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Send + Sync, Error> {
     // All readers and the fingerprint pass share one mapping per member.
+    let stop = stop.clone();
     let mut maps = Vec::new();
     for (member, path) in &nat.members {
         let map = crate::mapped::Mapped::open_reads(path)
             .map_err(|e| Error::new("err.file.raw").with("detail", e))?;
-        maps.push((member.clone(), std::sync::Arc::new(map)));
+        maps.push((member.clone(), Arc::new(map)));
     }
     Ok(move || mzlab_core::readers::FileSet {
         members: maps
@@ -131,7 +171,10 @@ fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Sen
             .map(|(name, map)| mzlab_core::readers::Member {
                 name: name.clone(),
                 dim: map.len(),
-                data: Box::new(crate::rpc::MapAt(map.clone())),
+                data: Box::new(StopAt {
+                    inner: crate::rpc::MapAt(map.clone()),
+                    stop: stop.clone(),
+                }),
                 sha1: None,
             })
             .collect(),

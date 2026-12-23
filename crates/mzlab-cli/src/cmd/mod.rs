@@ -10,7 +10,7 @@ pub(crate) use features::card_docs_of;
 mod figure;
 mod file;
 mod file_zip;
-mod flow;
+pub(crate) mod flow;
 mod ion;
 mod layout;
 mod licenses;
@@ -52,6 +52,7 @@ const JSON_FLAG: &[&str] = &[
     "table card",
     "table compare",
     "table pfas",
+    "table spectra",
     "table pair",
     "table diff",
     "quant targets",
@@ -99,6 +100,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table row",
     "table slots",
     "table tag",
+    "table mobility",
     "table attrib",
     "table kinetics",
     "table uv",
@@ -157,6 +159,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum header",
     "spectrum compare",
     "spectrum residual",
+    "spectrum match",
     "file verify",
     "spectrum dda-window",
     "spectrum link",
