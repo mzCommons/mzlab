@@ -154,7 +154,10 @@ fn the_total_is_the_first_uv_trace_and_the_channels_follow() {
         assert_eq!(t.index, 2 + c);
         // at the sampling rate, the first after one interval, as msconvert gives them: not in the blocks of the index
         let even = t.time.iter().enumerate();
-        assert!(t.time.len() == N && even.fold(true, |ok, (k, x)| ok && (x - time(k + 1)).abs() < 1e-12));
+        assert!(
+            t.time.len() == N
+                && even.fold(true, |ok, (k, x)| ok && (x - time(k + 1)).abs() < 1e-12)
+        );
         for (k, y) in t.intensity.iter().enumerate() {
             assert_eq!(*y, channel(k, c) / 1000.0);
         }
