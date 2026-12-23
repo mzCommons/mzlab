@@ -1,4 +1,36 @@
 {
+  "CLI-TABLE-MS2": {
+    "branch": "claude/cli-table-ms2",
+    "created": 1798002689,
+    "expires": 1798013489,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/find_tests.rs",
+      "crates/mzlab-cli/src/catalog/related_rows.rs",
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/exit.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_row_cmd_tests.rs",
+      "crates/mzlab-cli/src/table_spectra_cmd.rs",
+      "crates/mzlab-cli/src/table_spectra_cmd_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/parity.md",
+      "docs/manual/cli/features.md",
+      "docs/manual/cli/ref-table.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/table-spectra-1.json",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "tests/test_feat_table_wasm.py"
+    ],
+    "seen": 1798002689
+  },
   "FIRST-SPECTRUM-NOW": {
     "branch": "claude/first-spectrum-now-1797998519",
     "checkout": "cac9e5b71f7d424cb0c25636abb1b30a",
