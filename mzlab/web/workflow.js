@@ -349,7 +349,7 @@ const WORKFLOW = (() => {
 
   /** Whether the file is electron ionisation (`EI_FILES.ask`, amdis-azione.js): its MSP assumes no protonated molecule. */
   async function isEi(f) {
-    try { return !!(f && f.k != null && await window.EI_FILES?.ask(f.k)); } catch (_) { return false; }
+    try { return !!(f && f.k != null && await /** @type {any} */ (window).EI_FILES?.ask(f.k)); } catch (_) { return false; }
   }
   /** Writes the spectra drawn in the panel (one for each precursor of a low-resolution file, one for each file of an overlay) as one file: a block each, those without peaks left out. */
   async function exportSpectra(p, format) {
