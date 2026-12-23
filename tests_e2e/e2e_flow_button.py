@@ -332,7 +332,7 @@ def check_run(pg, page, modal, start, desktop):
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
-    expect(steps.nth(1)).to_contain_text("Running…")
+    expect(steps.nth(1)).to_have_text("Find signalsRunning…")      # what the bar says is not said twice
     expect(steps.nth(2)).to_contain_text("Not in this plan")
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")

@@ -67,12 +67,13 @@
     first.children[1].textContent = I18N.t(files === 1 ? "flow.step.count.one" : "flow.step.count", { n: files });
     first.dataset.state = "done";
     cards.delete("files");
+    // the bar names the longest step at work: a card names its own only when it is another one
     const draw = () => {
       for (const [id, card] of cards) {
         const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
         card.dataset.state = c.state;
         value.textContent = I18N.t(STATES[c.state]);
-        note.textContent = busy ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
+        note.textContent = busy && c.now !== run.now() ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
         strip.hidden = c.state !== "running";
         strip.classList.toggle("uncounted", !c.counted);
         strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
