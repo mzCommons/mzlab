@@ -76,6 +76,16 @@ try:
             print(f"MISURA clic_flow: tab 1 + 4 steps + export 1 = {n['click']} clicks + {n['key']} keys = {total}; with the {ADMIN} clicks of the logo {total + ADMIN}")
             assert total <= CEILING, n
         step("export gives mzflow/2 in the order of the run, in few clicks", export)
+        def export_names():
+            """With files open in Data the saved plan names them, so `flow run` finds them; the plan on the page keeps its empty input."""
+            pg.evaluate("window.__files = E.files; E.files = [{ file: 'one.raw', k: 1 }, { file: 'two.raw', k: 2 }]")
+            try:
+                with pg.expect_download() as d: pg.click('button[aria-label="Export plan as mzflow/2 JSON"]')
+            finally: pg.evaluate("E.files = window.__files")
+            plan = json.loads(Path(d.value.path()).read_text())
+            assert [i["name"] for i in plan["inputs"]] == ["one.raw", "two.raw"] and plan["steps"][0]["in"] == {"source": ["file:one.raw", "file:two.raw"]}, plan
+            assert pg.evaluate("FLOW.current.plan.inputs.map(i => i.name)") == ["input1.raw"]
+        step("the exported plan names the files open in Data", export_names)
         def problems():
             pg.click('button[aria-label="Remove input input1.raw"]')
             wait_for_js(pg, "document.querySelector('#fl-status').textContent.includes('problem')")
