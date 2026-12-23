@@ -184,24 +184,6 @@
     ],
     "seen": 1798019443
   },
-  "WATERS-DRIFT-NOTICE": {
-    "branch": "claude/waters-drift-notice",
-    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
-    "created": 1798019154,
-    "expires": 1798033554,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/counts.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/src/waters/inf_tests.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/tests/waters_mobility.rs",
-      "docs/agenti/raw-not-extracted.md",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798019154
-  },
   "WIFF-BROKEN-METHOD": {
     "branch": "claude/wiff-broken-method-17979736854188",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
