@@ -186,18 +186,21 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
   #flow-review .fl-form>span:empty{display:none}
 }
 /* a run at work: one bar, above the cards on the page of Flow, over the other pages while the user is there */
-#flow-running{position:fixed;bottom:1rem;left:1rem;width:min(26rem,calc(100% - 2rem));z-index:1100;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;box-sizing:border-box;padding:.75rem 1rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 48px #0003}
+#flow-running{position:fixed;bottom:1rem;right:1rem;width:min(22rem,calc(100% - 2rem));z-index:1100;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;box-sizing:border-box;padding:.5rem .75rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 48px #0003}
 #flow-running.over{grid-template-columns:minmax(0,1fr) auto}
 #flow-running :is(p,button){margin:0}
 #flow-running output{min-width:4.4ch;font-size:calc(18px*var(--tz,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-#flow-running small{display:block;min-height:1.4em;margin:0;color:var(--muted)}
+#flow-running small{display:none}      /* over a plot the bar stays low */
+.flow-wait #flow-running small{display:block;min-height:1.4em;margin:0;color:var(--muted)}
 #flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--line)}
 #flow-running progress::-webkit-progress-bar{background:transparent}
 #flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
 #flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
-.flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;box-shadow:none}
+.flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;padding:.75rem 1rem;box-shadow:none}
 .flow-wait #flow-running output{font-size:calc(30px*var(--tz,1));line-height:1}
 .flow-wait>p{margin:0;color:var(--muted)}
+@media(pointer:coarse){#flow-running button{min-height:44px}}
+@media(max-width:700px){.flow-wait #flow-running small{min-height:4.2em}}      /* three lines: the cards stay still when the step changes */
 .flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;border-radius:0 0 7px 7px}
 .flow-wait .flow-steps i[hidden]{display:none}
 .flow-wait .flow-steps b{display:block;height:100%;background:var(--accent);transform-origin:0 0}
