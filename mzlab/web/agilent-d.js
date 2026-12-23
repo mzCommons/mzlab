@@ -115,6 +115,9 @@ const AgilentD = (() => {
     return { methods: [...found.values()], rest };
   }
 
+  // the notice of a folder that is not whole: one missing file is named, with both the list of what arrived is shown
+  const lackKey = /** @type {(r: { missing: string[] }) => string} */ r => r.missing.length > 1 ? "err.file.notAgilentDList" : r.missing[0] === NEED.scan ? "err.file.agilentNoScan" : "err.file.agilentNoPeaks";
+
   // name of the mzML of a run: «x.D» → «x.mzML»; two runs of the same name in different folders take the name of the folder above (as cartella-carica.js does for equal names)
   function mzmlName(run, taken) {
     const base = run.name.replace(/\.d$/i, "").replace(/#/g, "_");
@@ -133,7 +136,7 @@ const AgilentD = (() => {
     const taken = (ST.files || []).map(x => x.name);
     for (const r of runs) {
       if (r.bruker) await BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]), rb);
-      else if (r.missing.length) out.errs.push([T("err.file.notAgilentDList", { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
+      else if (r.missing.length) out.errs.push([T(lackKey(r), { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
       else if (!rb || rb.disabled || !rb.nativeSamples) out.errs.push([T("err.file.agilentNoEngine", { name: r.name }), r.name]);
       else {
         // the folder is read as it is: its files are the members, a run is one sample
@@ -148,6 +151,6 @@ const AgilentD = (() => {
     return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, mzmlName, toMzml };
+  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

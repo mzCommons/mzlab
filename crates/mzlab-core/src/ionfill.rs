@@ -186,7 +186,7 @@ impl<R: ReadAt> Routes<R> {
         let Some(weight) = self.weights_of(level, factor)? else {
             return Ok(None);
         };
-        let rt = match self.idx.section_of(level, self.pol) {
+        let rt = match self.idx.trace_section(level, self.pol) {
             Some(si) => self.idx.arrays(si)?.rt.clone(),
             None => Vec::new(),
         };

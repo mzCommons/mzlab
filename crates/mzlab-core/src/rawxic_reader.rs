@@ -88,6 +88,10 @@ pub fn direct(
         return Err(e);
     }
     let t = &state.trace;
+    // each mass is then read in one type of scan: the index does it (`scanturn`)
+    if t.turns().is_some() {
+        return Ok(None);
+    }
     let Some(probe) = probe(open()?.as_mut(), c, t, ask.level, PROBE)? else {
         return Ok(None);
     };

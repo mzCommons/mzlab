@@ -10,6 +10,7 @@ use crate::massdiff::{self, Rel};
 use crate::mzcal::{Offset, Spec};
 use crate::rawxic::{self, PROBE};
 use crate::routes::{Query, Routes};
+use crate::scanturn::Turn;
 
 /// Defaults (`--set`): the least r of a companion and of a weak row, the most apex shift in scans, the least r of an isotope (`spillrule`).
 pub const MIN_R: f64 = 0.8;
@@ -207,7 +208,8 @@ impl<R: ReadAt> Routes<R> {
     /// The answer of `ask` on this sample (its polarity `pol`).
     pub fn raw_companions(&mut self, ask: &Ask) -> Result<CompOut> {
         let keep = self.mz_off;
-        let r = self.raw_companions_at(ask);
+        // the full scans of a run that takes turns: the ions of one scan type are the ones that can be companions
+        let r = self.in_type(ask.level, Turn::Full, |r| r.raw_companions_at(ask));
         self.mz_off = keep;
         r
     }

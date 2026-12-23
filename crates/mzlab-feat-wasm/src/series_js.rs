@@ -6,7 +6,7 @@
 use js_sys::{Array, Function, Uint8Array};
 use mzlab_core::budget::{Hashing, MemBudget, WriteAt};
 use mzlab_core::error::{Error, Result};
-use mzlab_feat::facts::{file_facts, FileFacts};
+use mzlab_feat::facts::{facts_in, FileFacts};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::slabs::Stored;
 use wasm_bindgen::prelude::*;
@@ -42,7 +42,7 @@ pub fn series_recipe(
         } else {
             floors.push(r.fill.floor);
         }
-        let f = file_facts(&ix);
+        let f = facts_in(&ix, r.detect.polarity);
         let name = ix.source.get("name").and_then(|v| v.str()).unwrap_or("");
         kinds.push((name.to_string(), f.polarity, ix.hr1()));
         wanted.push(mzlab_feat::lrscreen::centroid_wanted(&mut ix, &r));

@@ -90,14 +90,22 @@ impl<R: ReadAt> Routes<R> {
         let fill = fill_of(q)?;
         let precursor = q.num("precursor")?;
         let mask = scan_mask(q.some("scans"), self.idx.scans.len())?;
-        let (lo, hi) = (rt0.min(rt1), rt0.max(rt1));
-        Ok(Some(self.sum_evidence(
-            level,
-            (lo, hi),
-            (precursor, mask.as_deref()),
-            fill,
-            NO_BACKGROUND,
-        )?))
+        let win = (rt0.min(rt1), rt0.max(rt1));
+        let sum = |r: &mut Self| {
+            r.sum_evidence(
+                level,
+                win,
+                (precursor, mask.as_deref()),
+                fill,
+                NO_BACKGROUND,
+            )
+        };
+        // the scans of the mean spectrum of the window, unless the request names its own
+        let keep = self.type_in(level, win)?;
+        Ok(Some(match &mask {
+            Some(_) => sum(self)?,
+            None => self.in_type(level, keep, sum)?,
+        }))
     }
 
     /// The evidence of the sum of a window (of the scans of `mask` when given), with the `background` member the caller states (`NO_BACKGROUND` or what

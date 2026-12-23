@@ -1,8 +1,12 @@
 //! Readiness and evidence for opt-in reports. No inference from area alone.
 //! Engines consume this contract separately from report/2 and run-report/2.
+mod emerging_isotopes;
+mod emerging_map;
+mod emerging_spectra;
 mod follow_list;
 mod input;
 mod payload;
+pub use emerging_map::run as emerging_map;
 #[cfg(feature = "flow_formula")]
 pub mod search;
 pub use follow_list::inclusion;

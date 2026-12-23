@@ -348,6 +348,22 @@ fn chain_of(
     None
 }
 
+/// The steps that read every scan, or the polarity most scans have, when the plan writes none: in a file of both they take the one of the group.
+fn write_polarity(plan: &mut Plan, pol: i8) {
+    let words = |pos: &str, neg: &str| Value::Str(if pol < 0 { neg } else { pos }.into());
+    for inst in &mut plan.steps {
+        let v = match inst.step.as_str() {
+            "features.estimate" => Value::Num(f64::from(pol)),
+            "features.group" => words("positive", "negative"),
+            "features.union" => words("+", "-"), // to the targets, and `quant.targets` reads the scans of each target's polarity
+            _ => continue,
+        };
+        if pol != 0 && !inst.params.iter().any(|(k, _)| k == "polarity") {
+            inst.params.push(("polarity".into(), v));
+        }
+    }
+}
+
 /// The group: plan, samples, roles, decisions and the problems of the check.
 pub(super) fn group(
     id: &str,
@@ -374,6 +390,9 @@ pub(super) fn group(
         )
         .as_bytes(),
     )?;
+    if members.iter().any(|f| f.mixed) {
+        write_polarity(&mut plan, pol);
+    }
     let mine = sets_of_plan(&plan, &opts.sets);
     apply_sets(&mut plan, reg, &mine)?;
     let problems = check(&plan, reg, Platform::Native)
