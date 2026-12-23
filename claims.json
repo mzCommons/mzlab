@@ -105,6 +105,7 @@
   },
   "NOISE-BY-SCAN": {
     "branch": "claude/noise-by-scan",
+    "checkout": "85b4cc955aa540b9b4ff59a9f5e6ddb6",
     "created": 1798002370,
     "expires": 1798016770,
     "lease": 14400,
