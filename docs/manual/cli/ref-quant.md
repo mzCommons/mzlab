@@ -101,7 +101,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `quant semi`
 
-Semi-quantitative estimate.
+Semi-quantitation.
 
 ```
 mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]

@@ -4,7 +4,7 @@
 
 use super::chem::{clean_name, norm_adduct, ppm_of};
 use super::delim::{cell, each_row, js_number, jstrim, num, txt, Cols};
-use super::model::{Ms2, Rec, Table, V};
+use super::model::{Ms2, Rec, SampleInfo, Table, V};
 use super::ImportError;
 use std::cell::RefCell;
 
@@ -31,6 +31,8 @@ struct Cx {
     samples: Vec<(String, usize)>,
     /// The scores are the 0-1 ones of MS-DIAL 5 («Simple» and «Weighted dot product»).
     unit_scores: bool,
+    about: Vec<(String, SampleInfo)>,
+    unread: Vec<String>,
 }
 
 const NAMES: [&[&str]; 14] = [
@@ -84,19 +86,38 @@ fn columns(h: &[String], top: &[Vec<String>]) -> Result<Cx, ImportError> {
     let class = top
         .iter()
         .find_map(|r| r.iter().position(|c| txt(c).eq_ignore_ascii_case("class")));
+    // a look apart: a column that only marks where the files begin is not a column that was read
+    let marks = Cols::new(h);
     let start = LAST_META
         .iter()
-        .filter_map(|n| c.pick(&[n]))
+        .filter_map(|n| marks.pick(&[n]))
         .chain(class)
         .max();
-    let samples = h
+    let samples: Vec<(String, usize)> = h
         .iter()
         .enumerate()
         .filter(|(i, c)| start.is_none_or(|s| *i > s) && !c.is_empty() && !is_statistic(top, *i))
         .map(|(i, c)| (c.clone(), i))
         .collect();
+    let row = |name: &str| {
+        let named = |r: &&Vec<String>| r.iter().any(|c| txt(c).eq_ignore_ascii_case(name));
+        top.iter().find(named)
+    };
+    let (class, kind, order) = (row("class"), row("file type"), row("injection order"));
+    let at = |r: Option<&Vec<String>>, i| txt(cell(r.map_or(&[][..], |r| r), Some(i))).to_string();
+    let about = samples.iter().map(|(name, i)| {
+        let info = SampleInfo {
+            class: at(class, *i),
+            kind: at(kind, *i).to_lowercase(),
+            order: num(&at(order, *i)),
+        };
+        (name.clone(), info)
+    });
+    let read: Vec<usize> = samples.iter().map(|s| s.1).collect();
     Ok(Cx {
         ix,
+        about: about.collect(),
+        unread: c.unread(h, &read),
         samples,
         unit_scores: c.pick(&["dot product"]).is_none() && ix[8].is_some(),
     })
@@ -148,13 +169,17 @@ fn annotation(x: &Cx, r: &[String], mz: f64, nm: &str) -> Rec {
     a
 }
 
-/// Names that are not annotations: «Unknown», «w/o MS2», «Low score», «No MS2», «null».
-fn is_placeholder(nm: &str) -> bool {
+/// A name MS-DIAL gives without an MS2 that supports it («w/o MS2», «Low score», «No MS2»): not an annotation, and the loss report counts it.
+pub(super) fn is_unproven(nm: &str) -> bool {
     let low = nm.to_lowercase();
-    low == "null"
-        || ["unknown", "w/o ms2", "low score", "no ms2"]
-            .iter()
-            .any(|p| low.starts_with(p))
+    let marks = ["w/o ms2", "low score", "no ms2"];
+    marks.iter().any(|p| low.starts_with(p))
+}
+
+/// Names that are not annotations: «Unknown», «null» and the ones without an MS2.
+pub(super) fn is_placeholder(nm: &str) -> bool {
+    let low = nm.to_lowercase();
+    low == "null" || low.starts_with("unknown") || is_unproven(nm)
 }
 
 pub fn read_msdial(text: &str, name: &str, pol: i32) -> Result<Table, ImportError> {
@@ -174,18 +199,17 @@ pub fn read_msdial(text: &str, name: &str, pol: i32) -> Result<Table, ImportErro
             num(cell(r, x.ix[2])),
             num(cell(r, x.ix[1])),
         );
-        let (Some(mz), Some(rt)) = (mz, rt) else {
+        let (Some(mz), Some(rt), false) = (mz, rt, id.is_empty()) else {
+            t.left.lines += 1;
             return Ok(());
         };
-        if id.is_empty() {
-            return Ok(());
-        }
         let nm = if x.ix[3].is_some() {
             txt(cell(r, x.ix[3]))
         } else {
             ""
         };
         let ann = (!nm.is_empty() && !is_placeholder(nm)).then(|| annotation(x, r, mz, nm));
+        t.left.unproven += usize::from(is_unproven(nm));
         let f = t.add_feature(id, mz, rt);
         for (s, i) in &x.samples {
             if let Some(a) = num(cell(r, Some(*i))).filter(|a| *a != 0.0) {
@@ -205,6 +229,8 @@ pub fn read_msdial(text: &str, name: &str, pol: i32) -> Result<Table, ImportErro
         return Err(ImportError::new("columns", "MS-DIAL header not found"));
     };
     t.samples = x.samples.into_iter().map(|s| s.0).collect();
+    t.about = x.about;
+    t.leave(x.unread);
     t.stat("features", t.features.len() as f64);
     t.stat(
         "ms2",

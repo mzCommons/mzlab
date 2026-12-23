@@ -56,6 +56,7 @@ struct Full {
     m: [Option<usize>; 12],
     samples: Vec<(String, usize)>,
     states: Vec<(String, usize)>,
+    unread: Vec<String>,
 }
 
 const MATCH: [&str; 12] = [
@@ -91,6 +92,7 @@ fn full_columns(h: &[String]) -> Result<Full, ImportError> {
         m,
         samples: vec![],
         states: vec![],
+        unread: vec![],
     };
     for (i, col) in h.iter().enumerate() {
         let Some((sn, area)) = datafile(col) else {
@@ -110,6 +112,8 @@ fn full_columns(h: &[String]) -> Result<Full, ImportError> {
             "mzMine table: columns id, mz and rt not found",
         ));
     }
+    let read: Vec<usize> = x.samples.iter().chain(&x.states).map(|s| s.1).collect();
+    x.unread = c.unread(h, &read);
     Ok(x)
 }
 
@@ -162,12 +166,10 @@ fn library_match(x: &Full, r: &[String], mz: f64) -> Option<Rec> {
 
 fn full_row(t: &mut Table, x: &Full, r: &[String]) {
     let (id, mz, rt) = (txt(cell(r, x.id)), num(cell(r, x.mz)), num(cell(r, x.rt)));
-    let (Some(mz), Some(rt)) = (mz, rt) else {
+    let (Some(mz), Some(rt), false) = (mz, rt, id.is_empty()) else {
+        t.left.lines += 1;
         return;
     };
-    if id.is_empty() {
-        return;
-    }
     let ann = library_match(x, r, mz);
     let f = t.add_feature(id, mz, rt);
     for (s, i) in &x.samples {
@@ -228,6 +230,7 @@ pub fn read_full(
         return Err(ImportError::new("empty", "empty table"));
     };
     t.samples = x.samples.iter().map(|s| s.0.clone()).collect();
+    t.leave(x.unread);
     t.stat("features", t.features.len() as f64);
     t.stat(
         "withMatch",
@@ -277,15 +280,29 @@ pub fn check_structures(t: &mut Table) {
     t.stat("unreliableStructures", before + bad);
 }
 
+/// The columns nobody read; some are asked for only where the main table has no value.
+fn unread_annotations(c: &Cols, h: &[String]) -> Vec<String> {
+    for name in [
+        "smiles",
+        "isomeric_smiles",
+        "mol_formula",
+        "adduct",
+        "precursor_mz",
+    ] {
+        c.pick(&[name]);
+    }
+    c.unread(h, &[])
+}
+
 /// The annotations file completes InChIKey / entry id of the SAME feature and name (else the same InChI); lipid rows are dropped.
 pub fn merge_annotations(t: &mut Table, text: &str) -> Result<(), ImportError> {
     let (mut dropped, mut merged, mut rows) = (0.0, 0.0, 0.0);
-    each_row(
+    let state = each_row(
         text,
         b',',
         None,
-        |h| Ok(Cols::new(h)),
-        |c, r, _| {
+        |h| Ok((Cols::new(h), h.to_vec())),
+        |(c, _), r, _| {
             let col = |k: &[&str]| c.pick(k);
             rows += 1.0;
             if txt(cell(r, col(&["method"])))
@@ -343,6 +360,9 @@ pub fn merge_annotations(t: &mut Table, text: &str) -> Result<(), ImportError> {
             Ok(())
         },
     )?;
+    if let Some((c, h)) = state.filter(|_| merged > 0.0) {
+        t.leave(unread_annotations(&c, &h));
+    }
     t.stat("annotationRows", rows);
     t.stat("lipidRowsDropped", dropped);
     t.stat("annotationsMerged", merged);
@@ -360,7 +380,7 @@ fn peak_area(c: &str) -> Option<String> {
     (!head.is_empty() && !head.contains(line_end)).then(|| strip_mzml(head))
 }
 
-type Quant = ([Option<usize>; 7], Vec<(String, usize)>);
+type Quant = ([Option<usize>; 7], Vec<(String, usize)>, Vec<String>);
 
 /// The FBMN quant table of mzMine (areas per sample, correlation groups, annotation networks).
 pub fn read_quant(text: &str, name: &str, pol: i32) -> Result<Table, ImportError> {
@@ -380,22 +400,20 @@ pub fn read_quant(text: &str, name: &str, pol: i32) -> Result<Table, ImportError
                 c.pick(&["best ion"]),
                 c.pick(&["neutral m mass"]),
             ];
-            Ok((
-                ix,
-                h.iter()
-                    .enumerate()
-                    .filter_map(|(i, c)| peak_area(c).map(|n| (n, i)))
-                    .collect::<Vec<_>>(),
-            ))
+            let areas: Vec<(String, usize)> = h
+                .iter()
+                .enumerate()
+                .filter_map(|(i, c)| peak_area(c).map(|n| (n, i)))
+                .collect();
+            let read: Vec<usize> = areas.iter().map(|a| a.1).collect();
+            Ok((ix, areas, c.unread(h, &read)))
         },
-        |(x, s), r, _| {
+        |(x, s, _), r, _| {
             let (id, mz, rt) = (txt(cell(r, x[0])), num(cell(r, x[1])), num(cell(r, x[2])));
-            let (Some(mz), Some(rt)) = (mz, rt) else {
+            let (Some(mz), Some(rt), false) = (mz, rt, id.is_empty()) else {
+                t.left.lines += 1;
                 return Ok(());
             };
-            if id.is_empty() {
-                return Ok(());
-            }
             let f = t.add_feature(id, mz, rt);
             for (n, i) in s.iter() {
                 if let Some(a) = num(cell(r, Some(*i))).filter(|a| *a != 0.0) {
@@ -421,27 +439,32 @@ pub fn read_quant(text: &str, name: &str, pol: i32) -> Result<Table, ImportError
             Ok(())
         },
     )?;
-    t.samples = state.map_or(vec![], |(_, s)| s.into_iter().map(|x| x.0).collect());
+    if let Some((_, areas, unread)) = state {
+        t.samples = areas.into_iter().map(|x| x.0).collect();
+        t.leave(unread);
+    }
     t.stat("features", t.features.len() as f64);
     Ok(t)
 }
 
 /// The IIN edges of FBMN (id1, id2, edge type, score, annotation).
 pub fn read_edges(t: &mut Table, text: &str) -> Result<usize, ImportError> {
-    let mut n = 0;
+    let (mut n, mut unread) = (0, vec![]);
     each_row(
         text,
         b',',
         None,
         |h| {
             let k = Cols::new(h);
-            Ok([
+            let ix = [
                 k.pick(&["id1"]),
                 k.pick(&["id2"]),
                 k.pick(&["edgetype"]),
                 k.pick(&["score"]),
                 k.pick(&["annotation"]),
-            ])
+            ];
+            unread = k.unread(h, &[]);
+            Ok(ix)
         },
         |x, r, _| {
             let (a, b) = (txt(cell(r, x[0])), txt(cell(r, x[1])));
@@ -460,6 +483,7 @@ pub fn read_edges(t: &mut Table, text: &str) -> Result<usize, ImportError> {
             Ok(())
         },
     )?;
+    t.leave(unread);
     t.stat("edges", n as f64);
     Ok(n)
 }
