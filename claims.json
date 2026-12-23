@@ -1,4 +1,15 @@
 {
+  "FLEX-MODEL-NAMES": {
+    "branch": "claude/flex-model-names",
+    "created": 1798049667,
+    "expires": 1798056867,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerflex/header.rs"
+    ],
+    "seen": 1798049667
+  },
   "FLOW-ALIGN-BUDGET": {
     "branch": "claude/flow-web-budget-1798044324",
     "created": 1798049300,
