@@ -242,6 +242,7 @@
   },
   "READ-BRUKER-YEP": {
     "branch": "claude/bruker-yep",
+    "checkout": "3b8a0b2d1f0440cb82a0519bd2c79ba0",
     "created": 1797992005,
     "expires": 1798006405,
     "lease": 14400,
