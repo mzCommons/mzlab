@@ -1,6 +1,7 @@
 {
   "FLOW-FILE-ROLES": {
     "branch": "claude/flow-file-roles-1798033123",
+    "checkout": "2669284a5de441ac8d73e82206caf2ee",
     "created": 1798035099,
     "expires": 1798042299,
     "lease": 7200,
