@@ -100,3 +100,7 @@ required-features = ["bruker"]
 [[example]]
 name = "synthetic"
 required-features = ["tutte"]
+
+[[example]]
+name = "fuzz_seeds"
+required-features = ["tutte"]

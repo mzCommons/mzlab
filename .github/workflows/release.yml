@@ -599,6 +599,8 @@ jobs:
             one mzlab-desktop-Windows '*.exe.sig' "${p}Windows.exe.sig"
             one mzlab-desktop-Windows-arm64 '*.exe.sig' "${p}Windows-ARM64.exe.sig"
             one mzlab-desktop-Linux '*.AppImage.sig' "${p}Linux.AppImage.sig"
+            one mzlab-desktop-Linux '*.deb.sig' "${p}Linux.deb.sig"
+            cp "$(find pezzi/mzlab-desktop-Windows -type f -name 'mzlab-portable.zip.sig')" "dist/${p}Windows-portable.zip.sig"
             python3 tools/updater_manifest.py --tag "$TAG" --repo "$GITHUB_REPOSITORY" --dist dist > dist/latest.json
           else
             echo "::warning::no updater signatures: the installers of this release cannot install new versions by themselves"
