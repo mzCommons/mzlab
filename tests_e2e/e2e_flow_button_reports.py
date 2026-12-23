@@ -1,5 +1,5 @@
 """Guided reports on a synthetic run. Exercise the real report worker against a local module stub."""
-# covers: flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
+# covers: flow/lazy/flow-evidence.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
 import hashlib
 import json
 from e2e_flow_button import BATCH, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
@@ -48,11 +48,37 @@ def check_evidence(dialog, page, partial):
     dialog.get_by_text("Alpha · uid17", exact=True).click()
     dialog.get_by_text("Reverse order", exact=True).click()
     expect(dialog.get_by_text("Alpha · uid17", exact=True)).to_have_attribute("aria-expanded", "true")
+    check_open(dialog, page)
     with page.expect_download() as download:
         dialog.get_by_text("Export filtered evidence", exact=True).click()
     assert download.value.suggested_filename == ("partial-" if partial else "") + "flow-evidence.json"
     exported = json.loads(download.value.path().read_text())
     assert exported["scope"]["included"] == 1 and exported["rows"][0]["cells"][0]["area"] == 0
+
+
+def check_open(dialog, page):
+    """The evidence of an injection opens from the result: the XIC at the m/z of the row, the spectrum at the apex, the QC trace of the file."""
+    for name in ("XIC", "Spectrum", "QC trace"):
+        expect(dialog.get_by_role("button", name=name, exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="XIC", exact=True).click()
+    page.wait_for_function("window.calls.some(c => c[0] === 'rt')")
+    assert page.evaluate("window.calls") == [["xic", 117.12345, True, 3], ["rt", 1.2345]]
+    page.evaluate("window.calls.length = 0; document.getElementById('v-flow').hidden = false")  # the Data view took the page
+    dialog.get_by_role("button", name="Spectrum", exact=True).click()
+    page.wait_for_function("window.calls.some(c => c[0] === 'rt')")
+    assert [c[0] for c in page.evaluate("window.calls")] == ["xic", "apex", "rt"]
+    page.evaluate("window.calls.length = 0; document.getElementById('v-flow').hidden = false")
+    dialog.get_by_role("button", name="QC trace", exact=True).click()
+    assert page.evaluate("window.calls") == [["qc", "a"]]
+    page.evaluate("document.getElementById('v-flow').hidden = false")
+    # a file that is not open, or open twice, is never guessed; without an m/z only the QC trace is offered
+    kinds = page.evaluate("""() => {
+      const k = at => QTOOLS.guided.evidence.kinds(at), one = k({file: "a", mz: 5}), none = k({file: "zz", mz: 5}), qc = k({file: "a"});
+      E.files.push({file: "a", k: 4});
+      const twice = k({file: "a", mz: 5});
+      E.files.pop();
+      return [one, none, qc, twice]; }""")
+    assert kinds == [["xic", "spectrum", "qc"], [], ["qc"], []]
 
 
 def serve_reports(page, requests, unexpected, evidence):
@@ -94,7 +120,7 @@ def serve_reports(page, requests, unexpected, evidence):
             scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
-        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "worker-flow")) else WEB / name
+        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "worker-flow")) else WEB / name
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     page.context.route("**/*", serve)
@@ -107,7 +133,13 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, requests, unexpected, evidence)
     page.goto("https://example.test/?flow=1")
-    page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
+    page.evaluate("""() => { E.files=[{file:"a",k:3}]; E.panels=[]; window.calls=[];
+      window.soloFile = f => window.calls.push(["qc", f.file]);
+      window.openXic = async (_, o) => { window.calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a:true}); };
+      window.apexSpectrum = async () => window.calls.push(["apex"]);
+      window.newSpec = () => ({});
+      window.ricGoRt = rt => window.calls.push(["rt", rt]);
+      document.dispatchEvent(new Event("filelist")); }""")
     page.evaluate("""() => { window.setView = v => {
       window.selectedView = v;
       document.getElementById("v-flow").hidden = v !== "flow";

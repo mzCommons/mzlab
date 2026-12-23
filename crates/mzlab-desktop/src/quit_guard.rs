@@ -58,19 +58,21 @@ pub fn quit_jobs_ask(app: AppHandle) -> bool {
     ask_on_close(&app)
 }
 
-pub fn run_event(app: &AppHandle, event: &RunEvent) {
+/// `true` when this event is a close or an exit held for a question.
+pub fn run_event(app: &AppHandle, event: &RunEvent) -> bool {
     if let RunEvent::WindowEvent {
         event: WindowEvent::CloseRequested { api, .. },
         ..
     } = event
     {
-        if ask_on_close(app) {
+        let asked = ask_on_close(app);
+        if asked {
             api.prevent_close();
         }
-        return;
+        return asked;
     }
     let RunEvent::ExitRequested { code, api, .. } = event else {
-        return;
+        return false;
     };
     let jobs = jobs_now(app);
     let held = must_hold(
@@ -82,7 +84,7 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
         JOBS_OK.load(Ordering::SeqCst),
     );
     match held {
-        Hold::No => {}
+        Hold::No => return false,
         Hold::Jobs => {
             api.prevent_exit();
             let _ = app.emit("quit-jobs", jobs.json());
@@ -92,4 +94,5 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
             let _ = app.emit("quit-requested", ());
         }
     }
+    true
 }

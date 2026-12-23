@@ -97,6 +97,7 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &a,
         Lineage {
             name,
+            original: r.original_of(&job.inputs[0].1[0]).unwrap_or_default(),
             instance: job.instance.id.clone(),
             item: job.item,
             ..Lineage::default()
@@ -140,7 +141,12 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &recipe,
         MemBudget::mb(r.budget.job_mb()).cap(),
     )?;
-    let bytes = run::detect(&mut index, &name, &recipe)?;
+    let original = r.original_of(input).unwrap_or_default();
+    let named = run::Source {
+        name: &name,
+        original: &original,
+    };
+    let bytes = run::detect(&mut index, named, &recipe)?;
     let out = out_path(r, job, "mzfeatf");
     // The weak candidates are made here, with the other files of the level at the same time, so the alignment and the gap filling do not detect again.
     let weak = run::detect_weak(&mut index, &recipe)?;

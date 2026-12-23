@@ -28,6 +28,7 @@ let calcMod; const calc = () => calcMod || (calcMod = require(path.join(process.
 // the SMILES and the free adducts live in the lazy module `ion` (crates/mzlab-ion-wasm)
 let ionMod; const ion = () => ionMod || (ionMod = require(path.join(process.argv[2], "mzlab_ion_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_cascadefig_wasm.js")));   // the cascade figure (crates/mzlab-cascadefig-wasm)
+let listMod; const lists = () => listMod || (listMod = require(path.join(process.argv[2], "mzlab_reflist_wasm.js")));   // the lists of reference ions (crates/mzlab-reflist-wasm)
 let fuzzyMod; const cmdfuzzy = () => fuzzyMod || (fuzzyMod = require(path.join(process.argv[2], "mzlab_cmdfuzzy_wasm.js")));
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_estimate_wasm.js")));   // estimate/1 of several files (crates/mzlab-estimate-wasm)
 let slotPol = 0;
@@ -69,12 +70,12 @@ const run = s => {
     case "estimate_set": return { s: estimate().estimate_set(s.body) };
     case "union_tables": return { s: rotte().union_tables(s.body) };
     case "layout_check": return { s: rotte().layout_check(s.body) };
-    case "lr_ricerca": return { s: wasm.search_number(s.body) };
+    case "lr_ricerca": return { s: search().search_number(s.body) };
     case "lr_cascade_figure": return { s: cascadefig().cascade_figure(s.body) };
     case "lr_cmd_fuzzy": return { s: cmdfuzzy().search_commands(s.body) };
     case "lr_search": { const r = search().search_box(s.body); return { s: r.startsWith('{"schema":"search/1","delegate":"calc"') ? calc().search_calc(s.body) : r.startsWith('{"schema":"search/1","delegate":"ion"') ? ion().search_ion(s.body) : r }; }
-    case "lr_reflist": return { s: wasm.reflist_parse(s.body) };
-    case "lr_reflist_match": return { s: wasm.reflist_match(s.body) };
+    case "lr_reflist": return { s: lists().reflist_parse(s.body) };
+    case "lr_reflist_match": return { s: lists().reflist_match(s.body) };
     case "lr_elements": return { s: wasm.elements() };
     case "lr_oplog": return { s: wasm.oplog_entry(s.body) };
     case "lr_formula": return { s: wasm.formula_mz(s.f, s.adduct) };
