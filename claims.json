@@ -83,22 +83,6 @@
     ],
     "seen": 1798016809
   },
-  "REFERENCE-STRICT": {
-    "branch": "claude/reference-strict",
-    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
-    "created": 1798017145,
-    "expires": 1798031545,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/test.md",
-      "tests/test_riferimento_esterno.py",
-      "tools/external_mzml.py",
-      "tools/external_reference.py",
-      "tools/reference_tree.py"
-    ],
-    "seen": 1798017145
-  },
   "SCAN-SIM-REST": {
     "branch": "claude/scan-sim-rest",
     "checkout": "d6e0171b42c74015acb30fbf17562d08",
