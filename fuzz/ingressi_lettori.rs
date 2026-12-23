@@ -1,124 +1,206 @@
-//! Entry points of the fuzz targets of the readers modules (`fuzz_targets/lettori_<famiglia>.rs`): arbitrary bytes dressed as the members of a dataset of the family must return, with a
+//! Entry points of the fuzz targets of the readers modules (`fuzz_targets/lettori_<family>.rs`): arbitrary bytes dressed as the members of a dataset of the family must return, with a
 //! result or an error, never panic or loop. Kept apart from `ingressi.rs` (which `mzlab-lib` includes in its tests) because it needs `mzlab-lettori`;
 //! `crates/mzlab-lettori/tests/fuzz_readers.rs` runs the same functions on a few inputs in `cargo test`.
 
 use mzlab_core::readers::{FileSet, Limits, Member};
 
-fn insieme(members: Vec<(&str, Vec<u8>)>) -> FileSet {
-    FileSet {
-        members: members
-            .into_iter()
+/// The files of a dataset folder of each family, in the order their numbers have in the input of its target (`unpack`).
+pub const AGILENT: &[&str] = &[
+    "x.D/AcqData/MSScan.bin",
+    "x.D/AcqData/MSScan.xsd",
+    "x.D/AcqData/MSPeak.bin",
+    "x.D/AcqData/MSProfile.bin",
+    "x.D/AcqData/MSTS.xml",
+    "x.D/AcqData/MSMassCal.bin",
+    "x.D/AcqData/DefaultMassCal.xml",
+    "x.D/AcqData/IMSFrame.bin",
+    "x.D/AcqData/IMSFrame.xsd",
+    "x.D/AcqData/IMSFrameMeth.xml",
+    "x.D/AcqData/AcqMethod.xml",
+    "x.D/AcqData/Devices.xml",
+    "x.D/AcqData/Contents.xml",
+    "x.D/AcqData/sample_info.xml",
+    "x.D/data.ms",
+    "x.D/dataSim.ms",
+    "x.D/MSD1.MS",
+];
+pub const SCIEX: &[&str] = &["x.wiff", "x.wiff.scan"];
+pub const WATERS: &[&str] = &[
+    "x.raw/_FUNCTNS.INF",
+    "x.raw/_HEADER.TXT",
+    "x.raw/_extern.inf",
+    "x.raw/_INLET.INF",
+    "x.raw/_FUNC001.DAT",
+    "x.raw/_FUNC001.IDX",
+    "x.raw/_FUNC002.DAT",
+    "x.raw/_FUNC002.IDX",
+    "x.raw/_FUNC003.DAT",
+    "x.raw/_FUNC003.IDX",
+    "x.raw/_FUNC004.DAT",
+    "x.raw/_FUNC004.IDX",
+    "x.raw/_CHROMS.INF",
+    "x.raw/_CHRO001.DAT",
+    "x.raw/_CHRO002.DAT",
+];
+pub const BRUKER: &[&str] = &[
+    "x.d/analysis.tdf",
+    "x.d/analysis.tdf_bin",
+    "x.d/analysis.tsf",
+    "x.d/analysis.tsf_bin",
+];
+pub const BRUKER_BAF: &[&str] = &["x.d/analysis.baf", "x.d/Calibrator.ami"];
+pub const BRUKER_FLEX: &[&str] = &[
+    "x/0_B1/1/1SRef/fid",
+    "x/0_B1/1/1SRef/acqus",
+    "x/0_B2/1/1SRef/fid",
+    "x/0_B2/1/1SRef/acqus",
+    "x/0_B2/1/650.5.LIFT/1SRef/fid",
+    "x/0_B2/1/650.5.LIFT/1SRef/acqus",
+];
+pub const BRUKER_YEP: &[&str] = &["x.d/Analysis.yep"];
+
+/// The files of a folder in `data`: for each one the number of its name in `names` (a byte, modulo their count), its length (u32 LE, cut to what is left) and its
+/// bytes. At most 32 files; of two with the same name the first is kept.
+fn unpack<'a>(names: &[&'a str], mut data: &[u8]) -> Vec<(&'a str, Vec<u8>)> {
+    let mut files: Vec<(&str, Vec<u8>)> = Vec::new();
+    for _ in 0..32 {
+        let Some((&[k, a, b, c, d], rest)) = data.split_first_chunk::<5>() else {
+            break;
+        };
+        let n = (u32::from_le_bytes([a, b, c, d]) as usize).min(rest.len());
+        let (body, rest) = rest.split_at(n);
+        let name = names[usize::from(k) % names.len()];
+        if files.iter().all(|(other, _)| *other != name) {
+            files.push((name, body.to_vec()));
+        }
+        data = rest;
+    }
+    files
+}
+
+/// The input that `unpack` turns back into `files`: a name that ends as one of `names` after its folder takes its number, any other file is left out.
+pub fn pack(names: &[&str], files: &[(String, Vec<u8>)]) -> Vec<u8> {
+    let inner = |n: &str| n.split_once('/').map_or(n, |(_, r)| r).to_ascii_lowercase();
+    let mut o = Vec::new();
+    for (name, body) in files {
+        let Some(k) = names.iter().position(|n| inner(n) == inner(name)) else {
+            continue;
+        };
+        o.push(k as u8);
+        o.extend((body.len() as u32).to_le_bytes());
+        o.extend(body);
+    }
+    o
+}
+
+/// Opens `files` as one dataset through the registry of the readers module and reads what a page reads first: `method/1`, index, a few scans and their headers, the
+/// chromatograms. The scans and the chromatograms of the first sample, `None` when no reader opens it.
+fn read(files: &[(&str, Vec<u8>)]) -> Option<usize> {
+    let set = || FileSet {
+        members: files
+            .iter()
             .map(|(name, b)| Member {
-                name: name.into(),
+                name: (*name).into(),
                 dim: b.len() as u64,
-                data: Box::new(b),
+                data: Box::new(b.clone()),
                 sha1: None,
             })
             .collect(),
-    }
-}
-
-/// Opens `data` as the members `nomi` of one dataset through the registry of the readers module and reads what a page reads first: `method/1`, index, a few scans and their
-/// headers, the chromatograms. With two names the input is a u32 LE length, that many bytes for the first member and the rest for the second (as `ingressi::wiff`).
-fn lettori_famiglia(nomi: &[&str], data: &[u8]) {
-    let members: Vec<(&str, Vec<u8>)> = match nomi {
-        [uno] => vec![(*uno, data.to_vec())],
-        [a, b] => {
-            let (Some(n), Some(corpo)) = (data.get(..4), data.get(4..)) else {
-                return;
-            };
-            let n = (u32::from_le_bytes([n[0], n[1], n[2], n[3]]) as usize).min(corpo.len());
-            let (x, y) = corpo.split_at(n);
-            vec![(*a, x.to_vec()), (*b, y.to_vec())]
-        }
-        [a, b, c] => {
-            // two u16 LE lengths, then the first, the second and (the rest) the third member
-            let (Some(h), Some(corpo)) = (data.get(..4), data.get(4..)) else {
-                return;
-            };
-            let n1 = (usize::from(u16::from_le_bytes([h[0], h[1]]))).min(corpo.len());
-            let (x, resto) = corpo.split_at(n1);
-            let n2 = (usize::from(u16::from_le_bytes([h[2], h[3]]))).min(resto.len());
-            let (y, z) = resto.split_at(n2);
-            vec![(*a, x.to_vec()), (*b, y.to_vec()), (*c, z.to_vec())]
-        }
-        _ => return,
     };
-    let _ = mzlab_lettori::riconosci(&mut insieme(members.clone()));
-    let Ok(mut l) = mzlab_lettori::open(insieme(members), &Limits::sito()) else {
-        return;
-    };
+    let mut l = mzlab_lettori::open(set(), &Limits::sito()).ok()?;
     let _ = l.method(0);
-    let Ok(ix) = l.index(0).map(<[_]>::to_vec) else {
-        return;
-    };
+    let ix = l.index(0).map(<[_]>::to_vec).ok()?;
     for j in [0, ix.len() / 2, ix.len().saturating_sub(1)] {
         if j < ix.len() {
             let _ = l.scan(0, j);
             let _ = l.scan_header(0, j);
         }
     }
-    if let Ok(cr) = l.chromatograms(0) {
-        for v in cr.iter().take(2) {
-            let _ = l.chromatogram(0, &v.id);
-        }
+    let traces = l.chromatograms(0).unwrap_or_default();
+    for v in traces.iter().take(2) {
+        let _ = l.chromatogram(0, &v.id);
     }
+    Some(ix.len() + traces.len())
 }
 
-/// The reader(s) of the family `aperti` over arbitrary bytes.
-pub fn lettori_aperti(data: &[u8]) {
-    lettori_famiglia(&["x.mzML"], data);
-    lettori_famiglia(&["x.mzXML"], data);
+fn file(name: &str, data: &[u8]) -> Option<usize> {
+    read(&[(name, data.to_vec())])
 }
 
-/// The reader(s) of the family `andi` over arbitrary bytes.
-pub fn lettori_andi(data: &[u8]) {
-    lettori_famiglia(&["x.cdf"], data);
+/// What a target found in its input: the scans and the chromatograms of the first dataset that opened.
+type Found = Option<usize>;
+
+/// The open text formats: mzML (plain, numpress, gzip) and mzXML or mzData.
+pub fn lettori_aperti(data: &[u8]) -> Found {
+    let names = ["x.mzML", "x.mzML.gz", "x.mzXML", "x.mzData"];
+    names
+        .into_iter()
+        .fold(None, |found, n| file(n, data).or(found))
 }
 
-/// The reader(s) of the family `thermo` over arbitrary bytes.
-pub fn lettori_thermo(data: &[u8]) {
-    lettori_famiglia(&["x.raw"], data);
+/// ANDI/netCDF.
+pub fn lettori_andi(data: &[u8]) -> Found {
+    file("x.cdf", data)
 }
 
-/// The reader(s) of the family `agilent` over arbitrary bytes.
-pub fn lettori_agilent(data: &[u8]) {
-    lettori_famiglia(&["x.D/AcqData/MSScan.bin", "x.D/AcqData/MSPeak.bin"], data);
-    lettori_famiglia(&["x.D/AcqData/MSScan.xsd", "x.D/AcqData/MSScan.bin"], data);
+/// A Thermo run or its method.
+pub fn lettori_thermo(data: &[u8]) -> Found {
+    file("x.raw", data).or(file("x.meth", data))
 }
 
-/// The reader(s) of the family `sciex` over arbitrary bytes.
-pub fn lettori_sciex(data: &[u8]) {
-    lettori_famiglia(&["x.wiff", "x.wiff.scan"], data);
+/// An Agilent `.D` folder: MassHunter, ion mobility, ChemStation.
+pub fn lettori_agilent(data: &[u8]) -> Found {
+    read(&unpack(AGILENT, data))
 }
 
-/// The reader(s) of the family `waters` over arbitrary bytes.
-pub fn lettori_waters(data: &[u8]) {
-    lettori_famiglia(&["x.raw/_FUNC001.DAT", "x.raw/_HEADER.TXT"], data);
-    // open refuses a folder without `_FUNCTNS.INF`: seed the analog traces and the function list
-    lettori_famiglia(
-        &[
-            "x.raw/_FUNCTNS.INF",
-            "x.raw/_CHROMS.INF",
-            "x.raw/_CHRO001.DAT",
-        ],
-        data,
-    );
+/// A SCIEX pair.
+pub fn lettori_sciex(data: &[u8]) -> Found {
+    read(&unpack(SCIEX, data))
 }
 
-/// The reader(s) of the family `shimadzu` over arbitrary bytes.
-pub fn lettori_shimadzu(data: &[u8]) {
-    lettori_famiglia(&["x.qgd"], data);
-    lettori_famiglia(&["x.lcd"], data);
+/// A MassLynx `.raw` folder.
+pub fn lettori_waters(data: &[u8]) -> Found {
+    read(&unpack(WATERS, data))
 }
 
-/// The reader(s) of the family `bruker` over arbitrary bytes.
-pub fn lettori_bruker(data: &[u8]) {
-    lettori_famiglia(&["x.d/analysis.tdf", "x.d/analysis.tdf_bin"], data);
-    lettori_famiglia(&["x.d/analysis.tsf", "x.d/analysis.tsf_bin"], data);
+/// A Shimadzu GC-MS or LC-MS file.
+pub fn lettori_shimadzu(data: &[u8]) -> Found {
+    let gc = file("x.qgd", data);
+    gc.or(file("x.lcd", data))
 }
 
-/// The reader of the family `mzpeak` (a ZIP of Parquet files) over arbitrary bytes.
-pub fn lettori_mzpeak(data: &[u8]) {
-    lettori_famiglia(&["x.mzpeak"], data);
+/// A timsTOF folder.
+pub fn lettori_bruker(data: &[u8]) -> Found {
+    read(&unpack(BRUKER, data))
+}
+
+/// A folder with `analysis.baf`.
+pub fn lettori_brukerbaf(data: &[u8]) -> Found {
+    read(&unpack(BRUKER_BAF, data))
+}
+
+/// A sample of a flex MALDI-TOF.
+pub fn lettori_brukerflex(data: &[u8]) -> Found {
+    read(&unpack(BRUKER_FLEX, data))
+}
+
+/// A folder with `Analysis.yep`.
+pub fn lettori_brukeryep(data: &[u8]) -> Found {
+    read(&unpack(BRUKER_YEP, data))
+}
+
+/// An ion-mobility `.UIMF`.
+pub fn lettori_uimf(data: &[u8]) -> Found {
+    file("x.uimf", data)
+}
+
+/// The formats on HDF5: mzMLb and mz5.
+pub fn lettori_hdf5(data: &[u8]) -> Found {
+    let b = file("x.mzMLb", data);
+    b.or(file("x.mz5", data))
+}
+
+/// mzPeak, a ZIP of Parquet files.
+pub fn lettori_mzpeak(data: &[u8]) -> Found {
+    file("x.mzpeak", data)
 }
