@@ -16,6 +16,7 @@
   },
   "AGILENT-DEVICE-TRACES": {
     "branch": "claude/agilent-device-traces-1798038000",
+    "checkout": "1312356488bb41b49bbefd4c2242af17",
     "created": 1798037901,
     "expires": 1798048701,
     "lease": 10800,
