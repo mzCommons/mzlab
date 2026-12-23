@@ -331,6 +331,7 @@
   },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
+    "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
     "created": 1797987611,
     "expires": 1798016411,
     "lease": 28800,
