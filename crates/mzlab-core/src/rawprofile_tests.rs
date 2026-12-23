@@ -274,3 +274,21 @@ fn the_route_refuses_bad_values_and_several_masses() {
     );
     assert!(route_json("[]", "{}", "").is_err());
 }
+
+#[test]
+fn the_sigma_of_scans_filled_for_different_times_follows_the_area_of_their_ions() {
+    let sigma = |net: &str| {
+        let a = answer("peak", 500.0)
+            .replace(r#""cps":200"#, r#""cps":200,"fill_ref_ms":20"#)
+            .replace(
+                r#""counts_sigma""#,
+                &format!(r#""counts_net":{net},"counts_sigma""#),
+            );
+        let q = format!(r#"[{{"file":"A1.mzML","answer":{a}}}]"#);
+        let v = parse(route_json(&q, &samples_doc(), "").unwrap().as_bytes()).unwrap();
+        v.get("rows").unwrap().arr()[0].get("sigma").unwrap().f64()
+    };
+    // 500 of area in 10 ions: 50 each
+    assert_eq!(sigma("10"), Some(125.0));
+    assert_eq!(sigma("0"), None);
+}

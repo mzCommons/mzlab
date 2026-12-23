@@ -45,9 +45,9 @@ try:
             assert pg.get_attribute("#stbar", "role") == "toolbar" and pg.get_attribute("#stbar", "aria-label") == "Tools"
             assert pg.locator("#sidebar-tablist").count() == 0, "no rail"
             ids = pg.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd]')].filter(b=>!b.hidden).map(b=>b.dataset.cmd)")
-            assert ids == ["file", "libraries", "addloss", "ptable", "search"], ids
+            assert ids == ["file", "libraries", "addloss", "qaqc", "ptable", "search"], ids
             lab = pg.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd]')].filter(b=>!b.hidden).map(b=>b.innerText.trim())")
-            assert lab == ["Files", "Libraries", "Adducts & losses", "Periodic table", "Search"], lab
+            assert lab == ["Files", "Libraries", "Adducts & losses", "QA/QC", "Periodic table", "Search"], lab
             for b in pg.query_selector_all("#stbar > button[data-cmd]"):
                 if b.is_visible(): assert b.get_attribute("aria-label") and (b.get_attribute("title") or b.get_attribute("data-tip")) and b.query_selector("svg"), b.get_attribute("data-cmd")
             assert pg.evaluate("document.querySelectorAll('header button#np-pc, header button#np-bt').length") == 0, "PubChem and BioTransformer are no bar buttons"
@@ -180,7 +180,9 @@ try:
                     names = pg.evaluate("[...document.querySelectorAll('#stbar .tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.getAttribute('aria-label'))"); assert all(names), (w, names)
                     if f["dropped"]:
                         txt = open_search(pg)
-                        for d in f["dropped"].split(","): assert pg.evaluate(f"BARRA.name(BARRA.byId('{d}'))") in txt, (w, d, txt)
+                        for d in f["dropped"].split(","):      # a menu (Scan) is listed by its items
+                            names = pg.evaluate("d => (BARRA.byId(d).items ? BARRA.notInBar().filter(c => c.item === d) : [BARRA.byId(d)]).map(c => BARRA.name(c))", d)
+                            assert names and all(n in txt for n in names), (w, d, names, txt)
                         pg.keyboard.press("Escape")
             pg.evaluate("BARRA.close(false)"); pg.set_viewport_size({"width": 1500, "height": 1000})
         step("measured labels: words on every button from 1280 px, fewer words then fewer groups below, nothing wrapped or cut (with and without the panel, iPad included); the rest is in Search", widths)
@@ -229,7 +231,7 @@ try:
 
         def hr_bar():
             ids = pg.evaluate("[...document.querySelectorAll('#stbar button[data-cmd],#stbar [data-cmd-main]')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
-            assert ids == ["file", "libraries", "addloss", "ptable", "scan", "form", "idn", "search"], ids
+            assert ids == ["file", "libraries", "addloss", "qaqc", "ptable", "scan", "form", "idn", "search"], ids
             pg.set_viewport_size({"width": 1800, "height": 1000}); wait_for_js(pg, "document.documentElement.dataset.barLab === 'all'")        # the words need room: the panel pill takes its own word from the bar
             lab = pg.evaluate("[...document.querySelectorAll('#stbar button.tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.innerText.trim()).filter(Boolean)")
             assert all(x in lab for x in ("Scan", "Formulas", "Libraries")) and any("MS²" in x for x in lab), lab         # the HR group keeps its words as long as the main tools do

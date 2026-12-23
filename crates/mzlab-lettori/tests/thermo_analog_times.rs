@@ -1,0 +1,169 @@
+#![cfg(feature = "thermo")]
+//! The times and the unit of a Thermo channel that holds one value per sample (pump and autosampler pressure), and a file whose MS run has no scan
+//! (`#7523`). Invented numbers only.
+#![allow(clippy::indexing_slicing, clippy::unwrap_used)]
+
+use std::io::Cursor;
+
+use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_rawsynth::{Analog, Checksum, Instrument, RawWriter};
+use opentfraw::{RawFileReader, Warning};
+
+mod common_thermo_multi_uv;
+use common_thermo_multi_uv::{
+    build_raw, build_raw_ms_last_addrs, build_raw_ms_last_listed, ms_run, AnalogSpec,
+};
+
+/// An autosampler writes a value when the pressure changes: the times are uneven.
+const UNEVEN: [(f64, f64); 5] = [
+    (0.0, 300.0),
+    (0.02, 310.0),
+    (0.05, 305.0),
+    (2.0, 120.0),
+    (6.0, 90.0),
+];
+
+fn spec(name: &'static str, unit: &'static str) -> AnalogSpec<'static> {
+    AnalogSpec {
+        name,
+        unit,
+        stride_16: false,
+        points: &UNEVEN,
+    }
+}
+
+fn times() -> Vec<f64> {
+    UNEVEN.iter().map(|p| p.0).collect()
+}
+
+fn reader(raw: &[u8]) -> mzlab_core::Result<Box<dyn Reader>> {
+    let set = FileSet {
+        members: vec![Member {
+            name: "run.raw".into(),
+            dim: raw.len() as u64,
+            data: Box::new(raw.to_vec()),
+            sha1: None,
+        }],
+    };
+    mzlab_lettori::open(set, &Limits::sito())
+}
+
+/// Where `value` stands in the run header at `rh` (the times come before its addresses).
+fn time_at(raw: &[u8], rh: usize, value: f64) -> usize {
+    let w = value.to_le_bytes();
+    rh + raw[rh..rh + 200].windows(8).position(|b| b == w).unwrap()
+}
+
+#[test]
+fn uneven_times_come_from_the_index() {
+    let raw = build_raw(3, &[spec("Sampler_Pressure", "bar")], false);
+    let c = reader(&raw)
+        .unwrap()
+        .chromatogram(0, "Sampler_Pressure")
+        .unwrap();
+    assert_eq!(c.time, times());
+}
+
+#[test]
+fn a_run_header_without_times_does_not_put_every_point_at_zero() {
+    let (mut raw, addrs) = build_raw_ms_last_addrs(3, &[spec("Pump_A", "bar")]);
+    let at = time_at(&raw, addrs[0] as usize, 6.0);
+    raw[at..at + 8].fill(0);
+    let c = reader(&raw).unwrap().chromatogram(0, "Pump_A").unwrap();
+    assert_eq!(c.time, times());
+}
+
+/// A pump with 16 bytes a sample whose second number is zero, not the time.
+#[test]
+fn sixteen_bytes_without_a_time_take_the_time_of_the_index() {
+    let mut s = spec("Pump_A", "bar");
+    s.stride_16 = true;
+    let mut raw = build_raw(3, &[s], false);
+    for (t, y) in UNEVEN {
+        let pair = [y.to_le_bytes(), t.to_le_bytes()].concat();
+        let at = raw.windows(16).position(|b| b == pair).unwrap();
+        raw[at + 8..at + 16].fill(0);
+    }
+    let c = reader(&raw).unwrap().chromatogram(0, "Pump_A").unwrap();
+    assert_eq!(c.time, times());
+}
+
+#[test]
+fn a_damaged_index_leaves_the_even_times_of_the_run_header() {
+    let mut raw = build_raw(3, &[spec("Pump_A", "bar")], false);
+    // the time of the third sample, in its index row only
+    let w = 0.05f64.to_le_bytes();
+    let at = raw.windows(8).position(|b| b == w).unwrap();
+    raw[at..at + 8].copy_from_slice(&f64::NAN.to_le_bytes());
+    let c = reader(&raw).unwrap().chromatogram(0, "Pump_A").unwrap();
+    assert_eq!(c.time, [0.0, 1.5, 3.0, 4.5, 6.0]);
+}
+
+#[test]
+fn a_unit_in_brackets_makes_a_pressure() {
+    // a pump that leaves the channel label empty and names the value axis
+    let mut f = RawWriter::memory(66, "synthetic");
+    ms_run(&mut f, 3);
+    let axis = [
+        "Pump (Pump 1)",
+        "Pump",
+        "1",
+        "2",
+        "3",
+        "",
+        "",
+        "Pressure (bar)",
+        "",
+    ];
+    f.analog(&Analog {
+        points: &UNEVEN,
+        with_times: false,
+        instrument: Instrument::Analog(axis),
+        mass: (100.0, 200.0),
+    })
+    .unwrap();
+    let raw = f.bytes_with(None, Checksum::Right);
+    let c = reader(&raw)
+        .unwrap()
+        .chromatogram(0, "Pump (Pump 1)")
+        .unwrap();
+    assert_eq!(c.unit, "pascal");
+    assert!((c.intensity[0] - 3.0e7).abs() < 1.0);
+    // the label with the unit in brackets
+    let raw = build_raw(3, &[spec("Pump 1", "Pressure (bar)")], false);
+    let c = reader(&raw).unwrap().chromatogram(0, "Pump 1").unwrap();
+    assert_eq!(c.unit, "pascal");
+    // brackets in the name itself are not a unit
+    let raw = build_raw(3, &[spec("Fan (left)", "")], false);
+    let c = reader(&raw).unwrap().chromatogram(0, "Fan (left)").unwrap();
+    assert_eq!((c.unit.as_str(), c.intensity[0]), ("", 300.0));
+}
+
+#[test]
+fn a_file_whose_ms_run_has_no_scan_opens_with_its_traces() {
+    let specs = [spec("Sampler_Pressure", "bar"), spec("Pump_A", "bar")];
+    for ms_first in [true, false] {
+        let (raw, _) = build_raw_ms_last_listed(0, &specs, ms_first);
+        let t = RawFileReader::open(&mut Cursor::new(&raw[..])).unwrap();
+        assert_eq!(t.num_scans, 0);
+        assert!(
+            t.warnings.iter().any(|w| matches!(
+                w,
+                Warning::Skipped {
+                    stage: "MS run",
+                    ..
+                }
+            )),
+            "{:?}",
+            t.warnings
+        );
+        let mut r = reader(&raw).unwrap();
+        for id in ["Sampler_Pressure", "Pump_A"] {
+            assert_eq!(r.chromatogram(0, id).unwrap().time, times(), "{id}");
+        }
+    }
+    // with nothing else in the file the refusal stays
+    let (raw, _) = build_raw_ms_last_listed(0, &[], true);
+    let e = reader(&raw).err().unwrap();
+    assert_eq!(e.key, "err.file.rawUnfinished");
+}

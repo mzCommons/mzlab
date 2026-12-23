@@ -1,10 +1,8 @@
 //! One row of `raw xic` as JSON (`rawxic`): the mass, its windows, the verdict with its rule and every number behind it.
 
-use crate::ionfill::Filled;
 use crate::ionscale::Factor;
 use crate::json::{round, Out};
 use crate::mzcal::Offset;
-use crate::rawinfo::{quantum_json, quantum_text, Probe};
 use crate::rawxic::{z_of, Ask, Judged, SMOOTH_HALF, SN_ESTIMATOR, VALLEY_PCT};
 
 fn opt3(o: &mut Out, v: Option<f64>) {
@@ -113,8 +111,8 @@ pub(crate) fn members_json(
     ask: &Ask,
     n: usize,
     dt_s: f64,
-    // the quantum of the level, or that of trap scans filled for different times
-    (probe, filled): (&Probe, Option<&Filled>),
+    // `ion_quantum` (`ionfill::Counting`)
+    quantum: &str,
     off: Option<&Offset>,
     // opt-in (`ions=1`): the factor (None: no method time and no quantum), the scan type and whether the caller named it
     scale: Option<(Option<&Factor>, crate::ionscale::ScanKind, bool)>,
@@ -125,15 +123,7 @@ pub(crate) fn members_json(
         .raw(",\"n_scans\":")
         .int(n as i64);
     o.raw(",\"scan_time_s\":").num(round(dt_s, 4));
-    o.raw(",\"ion_quantum\":");
-    match filled {
-        None => o.raw(&quantum_json(Some(probe))),
-        Some(f) => {
-            let mut q = quantum_text(f.quantum);
-            q.pop();
-            o.raw(&q).raw(",\"fill_ref_ms\":").opt(f.reference).raw("}")
-        }
-    };
+    o.raw(",\"ion_quantum\":").raw(quantum);
     o.raw(",\"mz_offset\":");
     match (&ask.offset, off) {
         (Some(s), Some(of)) => o

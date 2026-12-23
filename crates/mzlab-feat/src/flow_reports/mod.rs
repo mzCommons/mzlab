@@ -1,5 +1,6 @@
 //! Readiness and evidence for opt-in reports. No inference from area alone.
 //! Engines consume this contract separately from report/2 and run-report/2.
+//! Maps and sets are filled with `extend` or `insert`: `collect` puts a copy of the std sort in the .wasm for every type.
 mod emerging_isotopes;
 mod emerging_map;
 mod emerging_spectra;
@@ -9,8 +10,9 @@ mod payload;
 pub use emerging_map::run as emerging_map;
 #[cfg(feature = "flow_formula")]
 pub mod search;
+mod tables;
 pub use follow_list::inclusion;
-pub use payload::{with_payloads, with_progress};
+pub use payload::{with_payloads, with_progress, PayloadCache};
 #[cfg(test)]
 mod tests;
 mod validate;
@@ -162,6 +164,7 @@ impl Cache {
                 let uses = match id {
                     "blank" => matches!(*field, "method" | "known_background"),
                     "quality" => matches!(*field, "method" | "instrument" | "qc_kind"),
+                    "agreement" => *field == "tables",
                     _ => false,
                 };
                 if uses {
@@ -200,16 +203,23 @@ fn evaluate(o: &mut Out, data: &input::Prepared, needs: &[&str], settings: &Valu
                     || s.str().is_none_or(|x| x.trim().is_empty())
             })
     });
+    // Only a report that names other tables depends on what they hold.
+    let (available, incomplete) = match &data.tables {
+        Some((common, incomplete)) if settings.get("tables").is_some() => {
+            (common, data.incomplete || *incomplete)
+        }
+        _ => (&data.available, data.incomplete),
+    };
     let missing: Vec<_> = needs
         .iter()
         .copied()
-        .filter(|k| !data.available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
+        .filter(|k| !available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
         .collect();
     let status = if invalid || !matches!(settings, Value::Obj(_)) {
         "failed"
     } else if !data.usable || missing.contains(&"sample") || missing.len() == needs.len() {
         "unavailable"
-    } else if !missing.is_empty() || data.incomplete {
+    } else if !missing.is_empty() || incomplete {
         "partial"
     } else {
         "ready"

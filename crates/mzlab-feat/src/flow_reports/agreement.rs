@@ -1,7 +1,8 @@
 //! Settings: sources.methods identifies the mapping. first and second are
 //! method versions. file_methods maps file_uid to version. Each targets entry
 //! gives unit and rows[version] for the same confirmed analyte. Require explicit
-//! aliquots. Never pair polarities or compare raw areas.
+//! aliquots. tables[version] names the extra table of the request that holds the
+//! method, when each instrument has a table of its own. Never pair polarities or compare raw areas.
 use super::{array, bad, coverage, field, key, Result, Value};
 use mzlab_core::jsonb::{opt, text, Obj};
 use std::collections::{BTreeMap, BTreeSet};
@@ -155,11 +156,16 @@ fn summarize(matrix: &str, pairs: BTreeMap<&str, Pair<'_>>) -> Value {
 fn target(inputs: &Value, settings: &Value, methods: [&str; 2], t: &Value) -> Result<Value> {
     let unit = key(t, "unit")?;
     let map = field(t, "rows")?;
-    let files = array(inputs, "files")?;
     let assignments = field(settings, "file_methods")?;
     let mut groups = BTreeMap::new();
     let mut excluded = Vec::new();
     for (i, method) in methods.into_iter().enumerate() {
+        // Without a name the method is in the main table of the request.
+        let inputs = match settings.get("tables").and_then(|v| v.get(method)) {
+            Some(name) => field(field(inputs, "tables")?, name.str().ok_or_else(bad)?)?,
+            None => inputs,
+        };
+        let files = array(inputs, "files")?;
         let uid = key(map, method)?;
         let row = array(inputs, "rows")?
             .iter()
@@ -215,6 +221,13 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
     let methods = [key(settings, "first")?, key(settings, "second")?];
     if methods[0] == methods[1] {
         return Err(bad());
+    }
+    if let Some(tables) = settings.get("tables") {
+        // A misspelt method would silently fall back to the main table.
+        let known = |k: &String| methods.contains(&k.as_str());
+        if !matches!(tables, Value::Obj(_)) || !tables.entries().iter().all(|(k, _)| known(k)) {
+            return Err(bad());
+        }
     }
     let mut used = BTreeSet::new();
     let mut out = BTreeMap::new();

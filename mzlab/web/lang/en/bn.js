@@ -134,7 +134,7 @@ I18N.add("en", {
   "bn.idn.ei.needLib": "No library with EI spectra yet: download «mzLab GC-EI» from Libraries ▾, or open your own file.",
   "bn.idn.ei.riLib": "RI {ri}",
   "bn.idn.ei.riDelta": "RI {ri}, Δ {d}, score without RI {s}",
-  "bn.idn.ei.riNone": "no RI: score not lowered",
+  "bn.idn.ei.riNone": "no measured RI, score without RI {s}",
   "bn.idn.search": "Search",
   "bn.idn.mode": "Search mode",
   "bn.idn.mode.exact": "Exact",
