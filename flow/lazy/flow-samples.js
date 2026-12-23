@@ -6,9 +6,28 @@
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const TIMED = ["sample", "dark"];
 
+  /** the files open in the Data tab, each once under its own name: Data lists a file with full scan and MS2 as parts ("name#MS1", "name#MS2"), while a table and a plan know the file.
+   * "sample" is what Data gives by itself, so a part with another role speaks for the file; ranges and scans cover all the parts @returns {any[]} */
+  F.openFiles = () => {
+    const by = /** @type {Map<string, any[]>} */ (new Map());
+    for (const f of typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []) if (f && !f.gone && !f._pre && f.file) {
+      const name = String(f.file).split("#")[0]; by.set(name, [...(by.get(name) || []), f]);
+    }
+    return [...by].map(([file, parts]) => {
+      const out = { ...(parts.find(p => p.role && p.role !== "sample") || parts[0]), file };
+      if (parts.length < 2) return out;
+      for (const [k, pick] of /** @type {[string, (...v: number[]) => number][]} */ ([["rt_min", Math.min], ["mz_min", Math.min], ["rt_max", Math.max], ["mz_max", Math.max]])) {
+        const v = parts.map(p => p[k]).filter(x => x != null); if (v.length) out[k] = pick(...v);
+      }
+      for (const k of ["ms1", "ms2"]) out[k] = parts.reduce((n, p) => n + (p[k] || 0), 0);
+      if (parts.some(p => p.polarity !== parts[0].polarity)) out.polarity = "mixed";
+      return out;
+    });
+  };
+
   /** the document of the files open in the Data tab, or null when none is open */
   F.samplesFromData = () => {
-    const files = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre) : [];
+    const files = F.openFiles();
     return files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
   };
 
@@ -105,7 +124,7 @@
   const blank = F.sampleBlank = i => ({ compound: "", concentration: null, file: "", istd: false, note: "", injection_order: i + 1, replicate: 1, series: "", sha256: "", time: null, time_confirmed: false, time_min: null, kind: "sample", blank_kind: null, concentration_unit: null, time_unit: "min" });
 
   /** the pairing that tp.dig_lr, tp.link and tp.network make of a sample list with the scan files of the plan to run, shown before the run: the op `pair` (the Rust of
-   * `mzlab-cli sample pair --json`, sample-pair/1; on the site the lazy .wasm `samplepair`). No role words, as the steps use none @param {any} S @param {any} doc @returns {Promise<HTMLElement>} */
+   * `mzlab-cli sample pair --json`, sample-pair/1; on the site the lazy .wasm `search`). No role words, as the steps use none @param {any} S @param {any} doc @returns {Promise<HTMLElement>} */
   F.samplesPair = async (S, doc) => {
     const I = G.I18N, t = (/** @type {string} */ k, /** @type {any} */ p) => I.t(k, p), { el } = F, note = (/** @type {string} */ text) => el("p", { class: "fl-note", role: "status", text });
     const files = F.runPlanFromData(S).plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").map((/** @type {any} */ i) => i.name);

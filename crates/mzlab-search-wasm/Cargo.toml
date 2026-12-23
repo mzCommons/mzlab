@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-search-wasm"
-description = "wasm-bindgen bridge of the search box (search/1, mzlab_core::search_box::route); a .wasm of its own, loaded on the first search"
+description = "wasm-bindgen bridge of the search box, typed text, reference ions, sample names and sequences; one .wasm, loaded at the first of these requests"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

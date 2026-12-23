@@ -68,6 +68,9 @@ pub struct Entry {
 pub struct Manifest {
     pub version: String,
     pub desktop_min: String,
+    /// The commit time of the web part (seconds since 1970), covered by the signature: an update never goes back (`older`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub built: Option<u64>,
     pub files: BTreeMap<String, Entry>,
 }
 
@@ -263,8 +266,21 @@ pub fn diff(local: &Manifest, remote: &Manifest) -> Vec<String> {
         .collect()
 }
 
-/// Compares the manifests. `native` is the version of this binary.
+/// `remote` was made before `local`, or says no time where `local` does (a site from before the field). The signature of an old manifest stays
+/// good for ever, so this is what refuses one that is served again; a cache that is late after a deploy gives one too.
+pub fn older(local: &Manifest, remote: &Manifest) -> bool {
+    local
+        .built
+        .is_some_and(|l| remote.built.is_none_or(|r| r < l))
+}
+
+/// Compares the manifests. `native` is the version of this binary. An older web part is no update.
 pub fn check(local: &Manifest, remote: &Manifest, native: &str) -> Check {
+    if older(local, remote) {
+        return Check::Uptodate {
+            version: local.version.clone(),
+        };
+    }
     if !native_ok(native, &remote.desktop_min) {
         return Check::Newapp {
             min: remote.desktop_min.clone(),
@@ -535,6 +551,12 @@ pub fn apply(
     src: &dyn Source,
     mut on: impl FnMut(Progress),
 ) -> Result<usize, UpdateError> {
+    if older(local, remote) {
+        return Err(UpdateError::new(
+            "update.error.manifest",
+            format!("{} is older than {}", remote.version, local.version),
+        ));
+    }
     if !native_ok(native, &remote.desktop_min) {
         return Err(UpdateError::new(
             "update.error.newapp",

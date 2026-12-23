@@ -2,7 +2,8 @@
 import re
 from pathlib import Path
 
-SRC = (Path(__file__).resolve().parents[1] / "mzlab" / "web" / "workflow.js").read_text(encoding="utf-8")
+WEB = Path(__file__).resolve().parents[1] / "mzlab" / "web"
+SRC = "".join((WEB / f).read_text(encoding="utf-8") for f in ("workflow.js", "workflow-files.js"))
 
 
 def test_loader_reads_only_keys_the_exporter_writes():

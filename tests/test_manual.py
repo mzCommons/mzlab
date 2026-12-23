@@ -48,7 +48,7 @@ def test_search_index(tmp_path):
     assert data.startswith("window.MZ_DOCS=[") and size <= INDEX_MAX * INDEX_TOLERANCE, f"search index is {size} bytes (limit {INDEX_MAX})"
     if size >= INDEX_MAX:
         warnings.warn(f"search index is {size} bytes, over {INDEX_MAX}: trim it in the next change")
-    entries = json.loads(data[len("window.MZ_DOCS="):].rstrip(";\n"))
+    entries = manual_search.read_js(data)
     order = [p[:-3] + ".html" for _, pages in build_manual.summary() for _, p in pages]
     assert {e[0] for e in entries} == set(order)
     for url, hid, title, head, text in entries:
@@ -56,6 +56,12 @@ def test_search_index(tmp_path):
         if hid:
             assert f'id="{hid}"' in (out / url).read_text(encoding="utf-8"), (url, hid)
         assert not re.search(r"[`*|]|\]\(", text), (url, hid)   # no Markdown marks left in the text
+
+
+def test_search_index_writes_a_page_once():
+    e = manual_search.sections("a/b.md", "# T\n\nOne.\n\n## Part\n\nTwo.\n") + manual_search.sections("c.md", "# T\n\nThree.\n")
+    data = manual_search.data_js(e)
+    assert data.count("a/b.html") == 1 and manual_search.read_js(data) == e
 
 
 def test_search_plain_text():
@@ -87,7 +93,7 @@ def test_markdown_subset():
 
 def test_site_links_to_the_documentation():
     url = "https://mzcommons.github.io/mzlab/docs/"
-    assert url in (ROOT / "mzlab" / "web" / "help.js").read_text(encoding="utf-8")
+    assert url in (ROOT / "mzlab" / "web" / "help-about.js").read_text(encoding="utf-8")
     assert url in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
     assert "tools/build_manual.py --out site/docs" in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
 

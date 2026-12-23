@@ -12,7 +12,7 @@ for (const by of ["plan.problem", undefined]) { const v = V.look({ state: "block
 assert.strictEqual(w({ state: "running", frac: 0.42, di: 6, parte: 3 }), "3 of 6 files · 42 %");
 assert.strictEqual(w({ state: "running" }), "working");
 assert.strictEqual(w({ state: "done", ms: 12000 }), "done in 12 s");
-assert.strictEqual(w({ state: "reused" }), "Up to date (nothing changed)");
+assert.strictEqual(w({ state: "reused" }), "Up to date"); assert.strictEqual(V.look({ state: "reused" }).title, "Up to date (nothing changed)");
 // a card line is one short sentence (at most 28 characters: the card does not wrap); `title` is the whole sentence
 assert.strictEqual(w({ state: "stale" }), "Settings changed: press Run");
 assert.strictEqual(t({ state: "stale" }), "Settings changed: runs again on Run");

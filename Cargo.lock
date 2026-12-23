@@ -2471,15 +2471,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-calc-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-cascadefig-wasm"
 version = "1.2.0"
 dependencies = [
@@ -2535,15 +2526,6 @@ dependencies = [
  "tempfile",
  "ureq",
  "webpki-roots 1.0.12",
-]
-
-[[package]]
-name = "mzlab-cmdfuzzy-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -2745,15 +2727,6 @@ dependencies = [
 
 [[package]]
 name = "mzlab-functions-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-ion-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
@@ -2994,24 +2967,6 @@ name = "mzlab-rawsynth"
 version = "1.2.0"
 
 [[package]]
-name = "mzlab-reflist-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rolewords-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-rotte-wasm"
 version = "1.2.0"
 dependencies = [
@@ -3021,25 +2976,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-samplepair-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-search-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-sequence-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
@@ -3062,15 +2999,6 @@ dependencies = [
  "libm",
  "mzlab-core",
  "serde",
-]
-
-[[package]]
-name = "mzlab-textread-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
 ]
 
 [[package]]

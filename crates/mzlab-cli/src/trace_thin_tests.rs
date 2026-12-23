@@ -208,3 +208,26 @@ fn peak_table_refuses_a_thinned_trace_and_takes_the_whole_one() {
     assert_eq!(whole.code, 0, "{}", whole.stderr);
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// A pump or detector channel was thinned over the whole run before `--rt`: a window lost points, and `--whole` stopped at 40 000.
+#[test]
+fn an_analog_channel_is_cut_to_the_window_before_it_is_thinned() {
+    let (d, p) = long_srm(50_000);
+    let xml = std::fs::read_to_string(&p).unwrap();
+    let pump = xml
+        .replace("SRM SIC Q1=364.1 Q3=194.1 CE=20 sample=1", "Pump_Pressure")
+        .replace("MS:1001473", "MS:1003019");
+    std::fs::write(&p, pump).unwrap();
+    let ask = |more: &[&str]| {
+        let args = [&["trace", "chrom", p.as_str(), "--id", "an:0"], more].concat();
+        text(run(&args))
+    };
+    assert_eq!(doc_points(&ask(&["--whole"])).len(), 50_000);
+    let w = ask(&["--rt", "5,6"]);
+    assert_eq!(doc_points(&w).len(), 1001);
+    assert!(w.contains("\"points_in_source\":50000"));
+    let csv = ask(&["--rt", "5,6", "--format", "csv"]);
+    assert_eq!(csv.lines().count(), 1002);
+    assert_eq!(doc_points(&ask(&["--n", "50"])).len(), 100);
+    let _ = std::fs::remove_dir_all(d);
+}

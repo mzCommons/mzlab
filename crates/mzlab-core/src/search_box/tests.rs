@@ -177,9 +177,6 @@ fn a_command_word_before_the_number_extracts_that_ion_first() {
         assert_eq!(s(act, "verb"), "xic", "{t}");
         assert_eq!(f(act.get("args").unwrap(), "mz"), Some(mz), "{t}");
         assert_eq!(f(&v, "mz"), Some(mz), "{t}");
-        // the light module of the page answers by itself, with the same bytes
-        let body = format!(r#"{{"text":"{t}","scans":true}}"#);
-        assert_eq!(route_light(&body).unwrap(), route(&body).unwrap(), "{t}");
     }
 }
 
@@ -201,12 +198,6 @@ fn an_adduct_with_a_neutral_mass_gives_its_ion_first() {
         assert_eq!(
             s(all_rows(&v)[1].get("values").unwrap(), "mz"),
             shown,
-            "{t}"
-        );
-        // the light module answers itself or hands the text to the `ion` module, which gives the whole answer
-        let light = route_light(&body).unwrap();
-        assert!(
-            light == DELEGATE_ION || light == route(&body).unwrap(),
             "{t}"
         );
     }
