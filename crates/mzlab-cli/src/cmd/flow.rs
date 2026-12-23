@@ -58,7 +58,10 @@ fn command(args: Vec<String>) -> Outcome {
 }
 
 fn report(args: Vec<String>) -> Outcome {
-    if args.iter().any(|a| matches!(a.as_str(), "--lib" | "--help" | "-h")) {
+    if args
+        .iter()
+        .any(|a| matches!(a.as_str(), "--lib" | "--help" | "-h"))
+    {
         return flow_report_libraries::run(args);
     }
     crate::flow_report::run(args)
