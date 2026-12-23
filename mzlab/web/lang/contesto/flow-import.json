@@ -1,0 +1,5 @@
+{
+  "flow.import.found": "Flow page, before a table of another program is imported; {program} = mzMine or MS-DIAL, {n} = rows, {samples} = number of samples.",
+  "flow.import.id": "Flow page, open row of an imported table; {program} = mzMine or MS-DIAL, {id} = the ID that program gave to the row.",
+  "flow.import.no.raw": "Note above an imported table; {program} = mzMine or MS-DIAL."
+}
