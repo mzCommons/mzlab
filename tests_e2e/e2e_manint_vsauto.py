@@ -1,4 +1,4 @@
-"""The «Auto» switch of «Manual integrations» (MANINT-VS-AUTO): beside every window drawn by hand the engine writes what its automatic integration
+"""The «Auto» switch of «Integrations» (MANINT-VS-AUTO): beside every window drawn by hand the engine writes what its automatic integration
 finds there (auto_area, edges, the difference in %, the state), and one summary line gives the median and largest difference, the numbers of
 `manint::auto_summary` (api/mansummary), as `peak table --columns auto` prints them. Off by default; the export carries the columns only when shown.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""

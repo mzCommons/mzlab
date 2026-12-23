@@ -121,8 +121,8 @@ try:
             n = pg.evaluate("E.panels.length")
             pg.click("#hrbar [data-hb=map]"); pg.wait_for_timeout(2500)
             assert pg.evaluate("E.panels.length") == n + 1 and pg.evaluate("E.active.type") == "map", pg.evaluate("E.active&&E.active.type")
-            assert pg.evaluate("[...document.querySelectorAll('#hrbar [data-hb=chrom],#hrbar [data-hb=spec],#hrbar [data-hb=map]')].map(b => b.textContent.trim())") == ["+ Chromatogram", "+ Mass spectrum", "+ RT-m/z map"]
-        step("direct buttons «+ Chromatogram», «+ Mass spectrum», «+ RT-m/z map» add a cell of that kind", add_kind)
+            assert pg.evaluate("[...document.querySelectorAll('#hrbar [data-hb=chrom],#hrbar [data-hb=spec],#hrbar [data-hb=map]')].map(b => b.textContent.trim())") == ["+ Chromatogram", "+ Spectrum", "+ RT-m/z map"]
+        step("direct buttons «+ Chromatogram», «+ Spectrum», «+ RT-m/z map» add a cell of that kind", add_kind)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

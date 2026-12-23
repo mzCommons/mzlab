@@ -2,7 +2,7 @@
 to the same browser, with the headers of GitHub Pages (ETag, max-age=600). Build the site first: python tools/build_site.py.
 1 a normal reload after a deploy shows the new version at once (static/version.js) and the page never mixes files of two builds;
 2 the old cache goes, the new one is filled, and the next reload asks the server for no static file at all (cache-first);
-3 «Full reset» (QQRESET.wipe, then the reload it does) brings the newest version although the HTTP cache holds the old files;
+3 «Delete everything» (QQRESET.wipe, then the reload it does) brings the newest version although the HTTP cache holds the old files;
 4 ?nav=cache (opt-in): a load with no page request, the old version after a deploy, then the notice «New version ready», then the new version after «Reload»."""
 import hashlib, json, re, shutil, socket, subprocess, sys, tempfile, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -191,12 +191,12 @@ try:
             r = pg.evaluate("QQRESET.wipe('all').then(x => x.sw)")
             state["hits"].clear()
             after_wipe(1)
-            assert ver() == V0[0], ("Full reset kept a file of a newer or older build than the server's", ver())
+            assert ver() == V0[0], ("Delete everything kept a file of a newer or older build than the server's", ver())
             state["root"]["x"] = work / "n1"
             pg.evaluate("QQRESET.wipe('all')")
             after_wipe(2)
-            assert ver() == "N1", ("Full reset did not bring the newest version", ver())
-        step("«Full reset» brings the newest version although the HTTP cache holds the old files", reset_full)
+            assert ver() == "N1", ("Delete everything did not bring the newest version", ver())
+        step("«Delete everything» brings the newest version although the HTTP cache holds the old files", reset_full)
         # ?nav=cache, in a browser profile of its own: the default flow above is untouched
         state["root"]["x"] = work / "n0"
         ctx2 = b.new_context(); ctx2.add_init_script(SKIP); pc = ctx2.new_page()

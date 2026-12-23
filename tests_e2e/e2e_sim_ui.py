@@ -169,7 +169,7 @@ try:
             pg.click("#np-closeall"); wait_for_js(pg, "!E.panels.some(p => p.el)", timeout=20000); frames(pg, 2)
             need(pg.evaluate("!document.querySelector('#simhelp')"), "the SIM how-to card is still there")
             body = pg.inner_text("#v-data") if pg.query_selector("#v-data") else pg.inner_text("body")
-            need("Manual integrations»." not in body and "«+ SIM ions»" not in body, "how-to text on screen")
+            need("Integrations»." not in body and "«+ SIM ions»" not in body, "how-to text on screen")
         step("with no graph no how-to sentence is on screen", no_howto)
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
     r.close()

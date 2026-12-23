@@ -104,7 +104,6 @@ I18N.add("en", {
   "panel.iman.title": "Drag on the chart the interval to integrate",
   "panel.idel.title": "Click an integrated peak to delete it",
   "panel.intf.title": "The trace you click, all visible ones or one file",
-  "panel.iclr.title": "Delete all integrations of chart",
   "panel.iclr": "Clear integrations",
   "panel.xic.off": "Not available for MS2",
   "panel.dl.title": "Download chart image or data",

@@ -78,7 +78,7 @@ async function ms2trSeries(p) {
   const sel = p.tr === "__all" ? list.slice(0, MS2TR_MAX) : list.filter(t => t.key === p.tr);
   const out = await Promise.all(mf.flatMap((f, fi) => sel.map(t => getChrom(f.k, "tic", f.lv, t.q3 - 0.5, t.q3 + 0.5, t.q1, p.filt).then(d => (st => ({
     x: d.rt, y: d.y, k: f.k, key: `c|${f.k}|tr|${t.key}`, ion: t.key, tk: t.key, time: f.time, color: st.color,
-    dash: st.dash, w: st.w, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(sel.length === 1 ? SIMUI.style(f, 0, 1) : SIMUI.style(f, list.indexOf(t), list.length, fi))))));
+    dash: st.dash, w: st.w, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(sel.length === 1 ? SIMUI.style(f, 0, 1) : SIMUI.style(f, list.indexOf(t), list.length, fi, mf.length))))));
   return out.filter(s => s.x.length);
 }
 async function rawSeries(p) {
@@ -101,7 +101,7 @@ async function rawSeries(p) {
     sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
       x: d.rt, y: d.y, k: f.k, mz: t.mz, tid: t.id, key: `x|${f.k}|${t.mz}`, ion: t.label, tk: "t" + t.id, tf: "f" + f.k, time: f.time,
       color: st.color, dash: st.dash, w: st.w,
-      name: ts.length === 1 ? f.label : `${t.label} · ${f.label}`, tid_label: t.label }))(SIMUI.style(f, ti, ts.length, fi))))));
+      name: ts.length === 1 ? f.label : `${t.label} · ${f.label}`, tid_label: t.label }))(SIMUI.style(f, ti, ts.length, fi, sf.length))))));
     return Promise.all(out);
   }
   // MRM
@@ -109,14 +109,14 @@ async function rawSeries(p) {
   const data = await Promise.all(mf.map(f => getMrm(f.k).then(tr => ({ f, tr }))));
   data.forEach(({ tr }) => tr.forEach(t => { const key = trKey(t); if (!seen.has(key)) seen.set(key, { key, name: t.name || "" }); }));
   const list = [...seen.values()], sel = mrmSel(p.tr, list.map(l => l.key)); if (p.tr !== p._trAuto) mrmRemember(p.tr, list.map(l => l.key));   // the student's choice outlives the panel
-  const idx = new Map((window.SIMUI ? SIMUI.sortIons(list) : list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => window.SIMUI ? SIMUI.style(f, idx.get(key) ?? 0, list.length, rank) : { color: f.color, dash: [], w: fwidth(f) };   // the place among ALL ions (in the order of the menu): ticking one never recolours another
-  const lookNew = window.SIMUI && mf.length ? SIMUI.keep(p, Object.fromEntries(list.map(l => [l.key, SIMUI.lookOf(styOf(mf[0], l.key, 0), list.length, mf.length)]))) : false;   // the lists beside the chart read this: one colour per ion, computed here once
+  const idx = new Map((window.SIMUI ? SIMUI.sortIons(list) : list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => window.SIMUI ? SIMUI.style(f, idx.get(key) ?? 0, list.length, rank, mf.length) : { color: f.color, dash: [], w: fwidth(f) };   // the place among ALL ions (in the order of the menu): ticking one never recolours another
+  const lookNew = window.SIMUI && mf.length ? SIMUI.keep(p, Object.fromEntries(list.map(l => [l.key, SIMUI.lookOf(styOf(mf[0], l.key, 0), list.length, mf.length)]))) : false;   // the lists beside the chart read this: one line per ion, computed here once
   if (JSON.stringify(list) !== JSON.stringify(p._trs) || lookNew) { p._trs = list; ctl(p); }
   const want = key => !sel || (Array.isArray(sel) ? sel.includes(key) : sel === key);
   const lab = key => window.SIMUI ? SIMUI.label(key) : key;
   data.forEach(({ f, tr }) => tr.forEach(t => {
     const key = trKey(t); if (!want(key)) return;
-    // colour = the ion's own, dash = the sample (sim-ui.js style)
+    // several samples: colour = the sample; one sample: colour = the ion (sim-ui.js style)
     const st = styOf(f, key);
     out.push({ x: t.rt, y: t.y, k: f.k, key: `m|${f.k}|${t.id}`, ion: key, tk: key, q1: t.q1, q3: t.q3, tname: t.name || "", time: f.time, color: st.color, dash: st.dash, w: st.w,
       name: mf.length > 1 ? `${f.label} · ${lab(key)}` : `${lab(key)} ${t.name || ""}`.trim(), tid_label: `${lab(key)} ${t.name || ""}`.trim() });
@@ -422,7 +422,7 @@ async function drawLines(p) {
     if (DC.isSorted(s.x)) { const [i0, i1] = DC.windowIdx(s.x, x0, x1); for (const i of DC.runsAbove(s.ys, i0, i1, (/** @type {number} */ v) => U(s, v), ymax)) tri(s.x[i]); continue; }       // through the blocks of decima.js: 120 traces of 50 000 scans
     s.x.forEach((r, i) => { if (r < x0 || r > x1) return; const v = U(s, s.ys[i]); if (v > ymax) { if (!seg || v > seg.v) seg = { v, x: r }; } else if (seg) { tri(/** @type {any} */ (seg).x); seg = null; } }); if (seg) tri(/** @type {any} */ (seg).x);
   }
-  // a handle sits on the sample the area ends at; the thin baseline is the one subtracted (integ, picchi.js); «Manual integrations» follows the transition panels' windows (integrazioni-manuali.js)
+  // a handle sits on the sample the area ends at; the thin baseline is the one subtracted (integ, picchi.js); «Integrations» follows the transition panels' windows (integrazioni-manuali.js)
   if (typeof INTZERO === "undefined" && p.ints.some(i => i.zero)) await loadScript("integra-zero.js"); if (typeof INTBASE === "undefined" && p.ints.length) await loadScript("integra-base.js"); if (typeof AREALBL === "undefined" && p.ints.length) await loadScript("area-etichette.js"); if (typeof SEGUE === "undefined" && ESP.mrm(p) && p.ints.length) await loadScript("integra-segue.js"); const mi = /** @type {any} */ (window).MANINT; if (mi) mi.sync(); else if (p.ints.length) loadScript("m:integrazioni-manuali.js");
   if (p._carry && typeof INTBASE !== "undefined" && INTBASE.carry(p, sr)) { uiSave(); if (mi) mi.sync(); }      // the windows of the previous file, on the file chosen in the bar
   if (p._a && p._a !== frame) p._a.chromFigure = null;  // a late integration can paint over a newer frame

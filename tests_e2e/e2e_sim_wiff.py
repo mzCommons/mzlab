@@ -1,6 +1,6 @@
 """The manual integrations of SIM traces on the built site with the Rust engine (synthetic SIM .wiff of tools/wiff_sim.py, `sim3`: a blank and three named
 samples, seven ions at a 0.8 s cycle, an isomer pair in one channel; no laboratory data): dragging the pair with an msconvert log opens four files (the
-log is skipped with a note); windows integrated on the ion traces fill the card «Manual integrations» under the chart (collapsible and remembered,
+log is skipped with a note); windows integrated on the ion traces fill the card «Integrations» under the chart (collapsible and remembered,
 height of its rows up to a cap, then a scroll with a sticky header, nothing above it moves), one row per window grouped by channel, each with a name the user types; the card, its CSV
 export, the engine's sum rows and «Copy table» (tab-separated) are the bytes of `mzlab-cli peak table` on the same .wiff and windows (after the provenance line);
 a row's Delete removes the integration; «Split at valleys» (V) proposes the engine's drop line (`mzlab-cli peak split`), moved by mouse, keys and finger and
@@ -289,7 +289,8 @@ try:
             rows = pg.evaluate("[...document.querySelectorAll('#manint tbody tr')].map(r => r.textContent)")
             need(sum(pg.evaluate("I18N.t('int.base.line')") in x for x in rows) >= 2, rows)
             # «Clear integrations» empties the panel; undo brings every integration back
-            k = pg.evaluate(f"{P}.ints.length"); bar(pg, ".pnl.mrm", "iclr")
+            k = pg.evaluate(f"{P}.ints.length"); bar(pg, ".pnl.mrm", "iall")
+            pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('panel.iclr')")).first.click()
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=10000)
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length === {k}", timeout=10000)
             pg.evaluate(f"(() => {{ const p = {P}; p.zoom = null; draw(p); }})()")

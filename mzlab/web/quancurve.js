@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Calibration view of the card «Manual integrations» (Data tab): per analyte the calibration line of the integrated peaks, with the roles and
+// Calibration view of the card «Integrations» (Data tab): per analyte the calibration line of the integrated peaks, with the roles and
 // concentrations of the sample table (SAMPLES_DOC) as standards. Every number is the Rust's (POST api/curve, mzlab_ops curve_route: the bytes of
 // `mzlab-cli flow run` with quant.curve@1); the page only draws them. Model, weighting, origin, internal standard and exclusions are the user's
 // and go to the engine as the step's parameters, so the log of the answer says every choice. Loaded by integrazioni-manuali.js on the first click.

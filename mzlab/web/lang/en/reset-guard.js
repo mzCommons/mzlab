@@ -1,4 +1,11 @@
 I18N.add("en", {
+  "reset.title": "Start a new session?",
+  "reset.all.btn": "Delete everything",
+  "reset.all.sub": "Also drawings, libraries and settings",
+  "reset.files.btn": "Close the files",
+  "reset.files.sub": "Drawings, libraries and settings stay",
+  "reset.close": "Close",
+  "reset.busy": "Clearing the data of this browser…",
   "reset.guard.lock": "Another mzLab tab or window is holding the saved data. Close the other mzLab tabs: this one carries on by itself.",
   "nb.tabs.text": "Another tab saved different work on these files. Until you choose, changes to files and panels in this tab are not saved.",
   "nb.tabs.load": "Load the other tab's work",

@@ -13,7 +13,7 @@ const BANCO = (() => {
 .hrw #g-add{display:none}
 #hrbar{display:inline-flex;align-items:center;gap:var(--sp-4)}#hrbar[hidden]{display:none}
 #hrbar [hidden]{display:none!important}#hrbar .hg{display:inline-flex;align-items:center;gap:4px}#hrbar .hg+.hg{border-left:1px solid var(--line);padding-left:8px}
-#hrbar button{min-width:32px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:4px}#hrbar button:disabled{opacity:var(--off);cursor:default}#tools.nolab #hrbar .hl{display:none}
+#hrbar button{min-width:32px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:4px}#hrbar button:disabled{opacity:var(--off);cursor:default}#hrbar button:not(:disabled){border-color:transparent}#tools.nolab #hrbar .hl,#tools:not(.nolab) #hrbar [data-hb]:not([data-hb=add])>svg{display:none}
 #tools.one{flex-wrap:nowrap;overflow:hidden;align-items:center}#tools.one .tbx{flex-wrap:nowrap}#tools.one #fsel{min-width:110px;max-width:min(34vw,340px)}#tools.one .sp{flex:1 1 0;min-width:0}#tools.one #navfile{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:nowrap}#tools.one .tbx,#tools.one #hrbar,#tools.one #np-method{flex:none}#tools.one #g-file{flex:0 1 auto}#tools.one #fsel{flex:0 1 auto}
 #hrinfo{margin-top:10px;display:flex;flex-direction:column;resize:vertical;overflow:hidden;height:340px;min-height:170px;max-height:80vh;padding:0}
 #hrinfo[hidden]{display:none}#sb-panels>#hrinfo{height:100%!important;min-height:0;max-height:none;resize:none;margin:0;border:0;border-radius:0}

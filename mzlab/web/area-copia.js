@@ -1,7 +1,7 @@
 // @ts-strict
 // Area label of an integration ("A = 1.234E+05"): a click on it, or «Copia valore» in the context menu, puts the area on the clipboard at the precision of
 // the CSV (1.23456E+05, so it pastes into Excel). A small «Copiato!» (aria-live, a DOM element: never in a PNG/PDF) sits by the pointer and fades after 1.2 s;
-// a refused clipboard says so in the same place. `put` serves the other copyable values too (the cells of the «Manual integrations» table).
+// a refused clipboard says so in the same place. `put` serves the other copyable values too (the cells of the «Integrations» table).
 // The label boxes (p._a.lbls, with `copy` and `int`) come from grafici.js; a press on one is taken here, before the chart starts a drag or moves the cursor.
 /** @typedef {Record<string, any>} Bag */
 const hit = (/** @type {Bag} */ p, /** @type {number} */ px, /** @type {number} */ py) => (p._a?.lbls || []).find((/** @type {Bag} */ b) => b.copy != null && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);

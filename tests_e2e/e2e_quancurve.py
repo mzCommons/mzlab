@@ -1,4 +1,4 @@
-"""Calibration view of the card «Manual integrations»: with three standards and one sample of the sample table integrated on the same window, the line
+"""Calibration view of the card «Integrations»: with three standards and one sample of the sample table integrated on the same window, the line
 button opens a dialog with the line of the engine (POST api/curve, the bytes of `flow run` with quant.curve@1) and the amount of the sample; a choice
 (model) asks the engine again; a sample's name opens its chromatogram; with fewer than two standards the button is grey and says why.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""

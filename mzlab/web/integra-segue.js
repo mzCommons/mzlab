@@ -2,7 +2,7 @@
 // The windows drawn by hand on an ion or transition trace (SIM/MRM panel) follow the sample shown: on a trace of the same channel with no window of its own,
 // the windows of the sample that holds the last one drawn on that channel are drawn again (same minutes and anchors) and measured on that trace. A follower is
 // view state only: never in p.ints, the session or undo (the source window is, with its name `nm` and the names given to one sample alone `fn`); the table
-// «Manual integrations» has a row for each (the engine applies the same windows: `follow` of manint.rs). The apex is searched in each sample by the engine
+// «Integrations» has a row for each (the engine applies the same windows: `follow` of manint.rs). The apex is searched in each sample by the engine
 // (api/manfollow, MANINT.follow): a peak that drifted moves the window, none leaves it and says so. Drawing a window on that sample overrides it there.
 const SG_C = new WeakMap();      // panel -> Map(follower id -> follower): the same object across redraws, so the engine's answers cached per record stay
 // the last window drawn by hand on each channel (the automatic ones, `org`, hold a peak of their own in every file and apply to none)
