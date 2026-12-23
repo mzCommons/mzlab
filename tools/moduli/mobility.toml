@@ -5,4 +5,4 @@ wasm_opt = "@estesi"
 parte = "a"
 tetto = 282624
 misura = 293114
-nota = "Map of m/z against ion mobility, mobilogram of an ion and its CCS (api/mobility)"
+nota = "Map of m/z against ion mobility, mobilogram of an ion and its CCS (api/mobility); the passes @estesi since 23 Dec 2026: 296,826 -> 293,114 B, no change of the cap (MOBILITY-WASM-PASSES)"
