@@ -9,10 +9,10 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 # the method of every open file says `found`; the POSTs to the Worker are kept, and answered with `status`
-STAND_IN = """(found) => { window.__nf = { found, status: 500, sent: [], opened: [] }; const f = window.fetch;
+STAND_IN = """(found) => { window.__nf = { found, head: "", status: 500, sent: [], opened: [] }; const f = window.fetch;
   const json = (x, status = 200) => Promise.resolve(new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } }));
   window.fetch = (u, o) => { const s = String(u);
-    if (/api\\/metodo\\?/.test(s)) return json({ method: { instrument: { model: "Invented MS2 5000" }, warnings: __nf.found ? [{ key: "meta.versionGuessed", version: { format: "thermo-raw", mark: "version", found: __nf.found, read_as: "57" } }] : [] } });
+    if (/api\\/metodo\\?/.test(s)) return json({ method: { instrument: { model: "Invented MS2 5000" }, warnings: __nf.found ? [{ key: "meta.versionGuessed", version: { format: "thermo-raw", mark: "version", found: __nf.found, read_as: "57", ...(__nf.head && { head: __nf.head }) } }] : [] } });
     if (/workers\\.dev/.test(s)) { __nf.sent.push(JSON.parse(o.body)); return json({ number: 12 }, __nf.status); }
     return f(u, o); };
   window.open = u => { __nf.opened.push(String(u)); return null; }; }"""
@@ -55,8 +55,17 @@ try:
             assert "template=file-offer.yml" in u and "thermo-raw%20version%2059" in u and "Exploris-t30" not in u and pg.evaluate("__nf.sent.length") == n, u
             pg.keyboard.press("Escape"); dialog(pg, 0)
         step("the whole file goes through the public form", whole)
+        def header():
+            pg.evaluate("() => { __nf.head = '0000 01a1----\\n0020 0300'; }"); pg.evaluate(LOOK, "60"); dialog(pg)
+            pg.locator("#newfile label", has_text="Header").click(); pg.locator("#newfile summary").click(); text = pg.locator("#newfile pre").text_content()
+            assert text.endswith("\n\n0000 01a1----\n0020 0300"), text
+            pg.locator("#newfile .nf-go").click(); wait_for_js(pg, "() => /#12/.test(document.querySelector('#newfile').textContent)")
+            got = pg.evaluate("__nf.sent.at(-1)"); assert got["title"] + "\n\n" + got["body"] == text, got
+            pg.keyboard.press("Escape"); dialog(pg, 0); pg.evaluate("() => { __nf.head = ''; }")
+        step("the header is a third choice when the engine made one", header)
         def refused():
-            pg.evaluate("NEWFILE.refused({ version: 70, read_as: 66, check: 'scan index' }, 3e6)"); dialog(pg)
+            pg.evaluate("NEWFILE.refused({ version: 70, read_as: 66, check: 'scan index', head: '0000 01a1' }, 3e6)"); dialog(pg)
+            assert pg.locator("#newfile input[type=radio]").count() == 3, "a refused file has a header too"
             assert "can’t open it yet" in pg.locator("#newfile").text_content(); pg.keyboard.press("Escape"); dialog(pg, 0)
         step("a refused file has its own words", refused)
         for w, h in ((1440, 900), (1180, 820), (820, 1180), (390, 700)):

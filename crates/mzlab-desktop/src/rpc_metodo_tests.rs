@@ -249,8 +249,11 @@ fn an_unverified_version_reaches_the_page_and_a_known_one_does_not() {
             .and_then(|w| w.iter().find_map(|x| x.get("version").cloned()))
     };
     assert_eq!(version(57), None);
+    let mut v = version(58).unwrap();
+    let head = v.as_object_mut().unwrap().remove("head").unwrap();
+    assert!(head.as_str().unwrap().starts_with("0000 --"), "{head}");
     assert_eq!(
-        version(58),
-        Some(json!({"format": "thermo-raw", "mark": "version", "found": "58", "read_as": "57"}))
+        v,
+        json!({"format": "thermo-raw", "mark": "version", "found": "58", "read_as": "57"})
     );
 }

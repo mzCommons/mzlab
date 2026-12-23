@@ -289,6 +289,7 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
             found: guessed.to_string(),
             read_as: crate::wiff::scan::VERIFIED_MAX.to_string(),
             place: format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block"),
+            head: String::new(),
         };
         warn.push(guess.note());
     }
