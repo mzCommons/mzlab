@@ -141,28 +141,22 @@ pub(super) fn none_planned(a: &Auto) -> String {
 }
 
 fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
-    let io = |e: std::io::Error| {
-        Outcome::fail_error(
-            &Error::new("err.cli.out")
-                .with("path", dir.display().to_string())
-                .with("message", e.to_string()),
-        )
-    };
+    let io = |e| Outcome::fail_error(&crate::emit::output_error(dir, e));
     std::fs::create_dir_all(dir).map_err(io)?;
     for g in &a.groups {
         // one folder per group: the plan asks for the input `samples.json`, so `flow run DIR/gN/mzflow.json --in DIR/gN` finds it
         let sub = dir.join(&g.id);
         std::fs::create_dir_all(&sub).map_err(io)?;
-        std::fs::write(
-            sub.join("mzflow.json"),
-            mzlab_core::flow::plan_json(&g.plan),
-        )
-        .map_err(io)?;
-        std::fs::write(sub.join("samples.json"), &g.samples_json).map_err(io)?;
+        let put = |name: &str, text: &str| {
+            let to = sub.join(name);
+            crate::emit::save(&to, text.as_bytes()).map_err(|e| Outcome::fail_error(&e))
+        };
+        put("mzflow.json", &mzlab_core::flow::plan_json(&g.plan))?;
+        put("samples.json", &g.samples_json)?;
         // the plans of the TP option read `parent.json` as an input: it sits next to them, so `--in DIR/gN` finds it
         let adduct = g.tp.as_ref().map_or("", |t| t.adduct.as_str());
         if let Some(t) = a.tp.as_ref().and_then(|p| parent_json(p, adduct)) {
-            std::fs::write(sub.join("parent.json"), t).map_err(io)?;
+            put("parent.json", &t)?;
         }
     }
     Ok(())
