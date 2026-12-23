@@ -1,6 +1,7 @@
 {
   "FLOW-FILE-OPENING": {
     "branch": "claude/flow-file-opening",
+    "checkout": "a3b4602fd1e643ab9e11908229cfc683",
     "created": 1798025544,
     "expires": 1798039944,
     "lease": 14400,
