@@ -25,6 +25,7 @@
     return {
       attrib: (/** @type {any} */ request) => mod.table_attrib(read, data.length, samples, JSON.stringify(request)),
       row: (/** @type {number} */ id) => JSON.parse(mod.table_row(read, data.length, samples, id, "")),
+      find: (/** @type {any[]} */ ...query) => JSON.parse(mod.table_find_mass(read, data.length, ...query)),
     };
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
@@ -82,6 +83,64 @@
   }
   /** @param {string} tag @param {string} text */
   const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
+  /** @param {HTMLElement} host @param {any} doc @param {any} find @param {HTMLElement} filters @param {(rows:any[])=>void} draw */
+  function massSearch(host, doc, find, filters, draw) {
+    let generation = 0;
+    const hits = new Map(), form = document.createElement("form"), note = node("span");
+    form.className = "flow-mass";
+    note.setAttribute("role", "status");
+    function field(/** @type {string} */ key, value = "") {
+      const label = node("label", I18N.t(key) + " "), input = document.createElement("input");
+      input.type = "number"; input.min = "0"; input.step = "any"; input.defaultValue = value;
+      label.append(input);
+      form.append(label, " ");
+      return input;
+    }
+    const mz = field("flow.mass.mz"), ppm = field("flow.mass.ppm", "5"), rt = field("flow.mass.rt");
+    mz.required = ppm.required = true;
+    const submit = document.createElement("button");
+    submit.textContent = I18N.t("flow.mass.find");
+    const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); filters.querySelector("button")?.click(); mz.focus(); });
+    form.append(submit, " ", reset, " ", note);
+    host.append(form);
+    function clear() {
+      generation++;
+      note.textContent = "";
+      hits.clear();
+    }
+    form.oninput = () => {
+      if (note.textContent) filters.querySelector("button")?.click();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const run = ++generation;
+      for (const el of filters.children) el.setAttribute("aria-pressed", "false");
+      note.textContent = I18N.t("flow.mass.busy");
+      try {
+        const result = await find(mz.valueAsNumber, ppm.valueAsNumber, rt.value ? rt.valueAsNumber : undefined);
+        if (run !== generation || !form.isConnected) return;
+        hits.clear();
+        for (const row of result.rows) hits.set(String(row.id), row.ions);
+        const rows = doc.rows.filter((/** @type {any} */ r) => hits.has(String(r.id)));
+        if (rows.length !== hits.size) throw Error();
+        note.textContent = result.status !== "complete" ? I18N.t("flow.mass.unavailable") :
+          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : I18N.t("flow.mass.none");
+        draw(rows);
+      } catch (_) {
+        if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
+      }
+    };
+    return { hits, clear };
+  }
+  /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r @param {number} digits */
+  function ionNames(name, show, ions, r, digits) {
+    name.append(show);
+    for (const ion of ions) {
+      const family = I18N.t("flow.mass.family", { name: U.steps.named(r) ? r.name : I18N.t("flow.start.signal") + " " + r.id });
+      name.append(node("div", ["m/z " + ion.mz.toFixed(digits), ion.role.replace(/_/g, " ") + " " + family,
+        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(", ")));
+    }
+  }
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
   function sideways() {
     const box = node("div");
@@ -99,17 +158,23 @@
     cell.append(box);
     return box;
   }
-  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
-   * @param {(cell: HTMLElement, row: any, rivals: any[]) => void} evidence draws the signal and the spectrum of an open row */
-  function table(host, doc, annot, digits, other, evidence) {
+  /** What the library search says of each row, by row ID. @param {any} doc @param {string} annot */
+  function matches(doc, annot) {
     const byId = new Map();
     for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
     if (annot) for (const row of JSON.parse(annot).rows || []) {
       if (row.state || row.rivals?.length) byId.set(row.id, { state: row.state, rivals: row.rivals || byId.get(row.id)?.rivals });
     }
+    return byId;
+  }
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
+   * @param {any} find the search by mass in the table @param {(cell: HTMLElement, row: any, rivals: any[]) => void} evidence draws the signal and the spectrum of an open row */
+  function table(host, doc, annot, digits, other, find, evidence) {
+    const byId = matches(doc, annot);
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
+    const { hits, clear } = massSearch(host, doc, find, filters, draw);
     host.append(filters, view);
     /** @param {any[]} rows */
     function draw(rows) {
@@ -151,7 +216,9 @@
             measured(cell, r, doc.files, measures.get(r.id));
           });
           show.setAttribute("aria-expanded", "false");
-          tr.insertCell().append(show, ...(line ? [line] : []));
+          const name = tr.insertCell();
+          ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
+          if (line) name.append(line);
           tr.append(node("td", level ?? "—"));
           for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
             const cell = number("td", text ?? "—");
@@ -169,6 +236,7 @@
     function tab(name, match) {
       const rows = doc.rows.filter(match);
       const b = button(name + " (" + rows.length + ")", () => {
+        clear();
         for (const el of filters.children) el.setAttribute("aria-pressed", String(el === b));
         draw(rows);
       });
@@ -221,6 +289,8 @@
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
+    // a result saved before the tables were kept has rows and no table to search
+    const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals */
     async function evidence(cell, r, rivals) {
       const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
@@ -232,7 +302,7 @@
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren();
-      table(box, doc, annot, unit ? 1 : 4, other, evidence);
+      table(box, doc, annot, unit ? 1 : 4, other, find, evidence);
     };
     /** @param {string | null} text */
     async function keep(text) {

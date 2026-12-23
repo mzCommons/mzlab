@@ -67,9 +67,11 @@ fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Re
     Ok(rows.finish(chromatograms_written(l, c)?, None))
 }
 
-/// The rows of a table with no scan yet, from the header of the reader.
+/// The rows of a table with no scan yet, from the header of the reader, with room for all of them: a list that doubles holds the old and the new one together.
 pub(crate) fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
-    rows_of_header(&readers_mzml::table_header(l, c)?)
+    let mut rows = rows_of_header(&readers_mzml::table_header(l, c)?)?;
+    rows.reserve(l.index(c)?.len());
+    Ok(rows)
 }
 
 /// `empty_rows` from a header already read (`readerxic::Walker` keeps it: one read of the header, one empty table per piece).
@@ -235,10 +237,30 @@ pub(crate) fn rows_before_double(
 /// The rows of a vendor-file index: `[membro, offset, length]` (or `null` when the reader gives no position) and `k` in place of `start, end`.
 pub fn rows_json(t: &mut Table, entries: &[ScanEntry]) -> String {
     for (k, r) in t.rows.iter_mut().enumerate() {
-        r.at = Some(Box::new(Where {
-            k,
-            position: entries.get(k).and_then(|v| v.position),
-        }));
+        r.at = Some(place(k, entries));
     }
     t.rows_json()
+}
+
+/// `rows_json` written straight to `out` from `off`, each row freed as it goes: the text of a run of a million scans never stands in memory. Returns its length.
+pub(crate) fn write_rows(
+    t: &mut Table,
+    entries: &[ScanEntry],
+    out: &mut dyn crate::mzidx::Output,
+    off: u64,
+) -> Result<u64> {
+    let mut to = off;
+    t.drain_pieces(&mut |k| Some(place(k, entries)), &mut |p| {
+        out.write_at(to, p.as_bytes())?;
+        to += p.len() as u64;
+        Ok(())
+    })?;
+    Ok(to - off)
+}
+
+fn place(k: usize, entries: &[ScanEntry]) -> Box<Where> {
+    Box::new(Where {
+        k,
+        position: entries.get(k).and_then(|v| v.position),
+    })
 }

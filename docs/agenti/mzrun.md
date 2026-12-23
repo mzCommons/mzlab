@@ -55,7 +55,9 @@ One analysis in one canonical JSON file, in two modes: a `record` replicates a r
 
 ## From the CLI
 - The commit of `engine` comes from `crates/mzlab-cli/build.rs` (`MZLAB_COMMIT`, else `git rev-parse HEAD`); `flow run` writes it in the `prov/1` agent (`build_agent(name, Some(commit))`), the `.wasm` passes `None` and stays commit-free. A run from a build with neither has no commit: `flow record` exits 3 with `err.mzrun.commit` (set `MZLAB_COMMIT` at build time).
-- `flow record RUNDIR --roles ROLES.json`: only scan inputs need a role (others are recorded without one; a scan input with none: `err.mzrun.roleMissing`, hint names `--roles`); a role with an empty `sha256` takes it from the run input of the same file name (full name, then last path part), logged on stderr; no match or several: `err.mzrun.roles` (exit 3) naming the inputs. `sample table FILE...` hashes real files.
+- `flow record RUNDIR --roles ROLES.json`: only scan inputs need a role (others are recorded without one; a scan input with none: `err.mzrun.roleMissing`, hint names `--roles`); a role with an empty `sha256` takes it from the run input of the same file name (full name, then last path part), logged on stderr.
+  Several: `err.mzrun.roleSeveral`; none while a scan input lacks its role: `err.mzrun.roleNone` (both exit 3, naming the inputs). The same name with another hash: `err.mzrun.roleHash`, with both. `sample table FILE...` hashes real files as `flow run` does (`flow_set::digest_for`: a `.wiff` with its `.wiff.scan`, the files of a `.d` or `.raw` folder).
+- The samples of one container (`FILE@ID`) share its hash, so the name decides (`mzrun::ScanName`): the input, the name of the sample (the `label` of `file:FILE@ID` in `prov.json`, which `flow run` writes) or the container, whose role is then the one of all its samples. A run made before the label: name the inputs `FILE@ID` in the roles file.
 - `flow verify RECORD [--json]`: mismatches on stderr, exit 3; `--json` writes `{"schema":"verify/1","ok","self_sha256","problems"}` on stdout.
 
 ## BP4NTA reporting sheet (`flow bp4nta`, `bp4nta/1`)

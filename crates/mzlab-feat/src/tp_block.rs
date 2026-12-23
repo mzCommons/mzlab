@@ -97,6 +97,8 @@ pub struct TpBlock {
     pub via: Vec<u8>,
     pub kinship: Vec<u8>,
     pub parent_row: u32,
+    /// m/z of the ion of the parent when it is a member of its row (the reference ion is then a fragment of it); None when it is the reference ion.
+    pub parent_mz: Option<f64>,
     pub params: TpParams,
     /// Present when gate 1 read the roles (`build_by_role`).
     pub roles: Option<RoleCounts>,
@@ -115,6 +117,11 @@ impl TpBlock {
 
     pub fn heap_bytes(&self) -> usize {
         self.status.capacity() * 4
+    }
+
+    /// The m/z of the ion of the parent, which is not the one of its row when the parent is a member of it. The table has to hold the parent.
+    pub fn parent_ion_mz(&self, t: &crate::aligned::Aligned) -> f64 {
+        self.parent_mz.unwrap_or(t.mz[self.parent_row as usize])
     }
 
     /// Rows with `status`.
