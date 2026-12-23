@@ -20,7 +20,7 @@
   /** one injection: a button that opens its trace at the m/z of the signal, or its QC trace when the signal has no m/z; the bare name when the file is not open
    * @param {Ctx} c @param {string} uid @param {string} row @param {HTMLElement} status */
   function injection(c, uid, row, status) {
-    const name = nameOf(c, uid), place = c.place.get(row), at = { file: name, mz: place?.mz, rt: place?.rt };
+    const name = nameOf(c, uid), at = U.evidence.at(name, c.place.get(row));
     const kind = U.evidence.kinds(at)[0];
     if (!kind) return node("span", name);
     const b = button(name, async () => { status.textContent = (await U.evidence.open({ kind, ...at })) ? "" : t("openFailed"); });
