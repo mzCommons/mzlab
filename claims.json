@@ -26,6 +26,18 @@
     ],
     "seen": 1798039663
   },
+  "THERMO-LEADING-EMPTY": {
+    "branch": "claude/thermo-leading-empty",
+    "created": 1798042193,
+    "expires": 1798052993,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/robust.rs"
+    ],
+    "seen": 1798042193
+  },
   "WASM-JOIN-RAW": {
     "branch": "claude/wasm-join-raw-1798024000",
     "checkout": "42f7c752c5ed4d6bbc2cd6880e889f19",
