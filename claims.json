@@ -1,23 +1,4 @@
 {
-  "APP-MAC-ADHOC-SIGN": {
-    "branch": "claude/mac-adhoc-sign",
-    "checkout": "3619a577b92341719ccb771214747879",
-    "created": 1798068930,
-    "expires": 1798097730,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "DOWNLOAD.md",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
-      "crates/mzlab-desktop/tests/installer_check.py",
-      "docs/agenti/rust-desktop.md",
-      "docs/users/desktop.md",
-      "docs/users/usb.md",
-      "tools/build_public.py"
-    ],
-    "seen": 1798068930
-  },
   "FLOW-CONTROL-BEFORE-START": {
     "branch": "claude/flow-control-before-start",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
