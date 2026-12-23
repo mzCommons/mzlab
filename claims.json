@@ -52,27 +52,6 @@
     ],
     "seen": 1798061060
   },
-  "MASSCAL-FEW-IONS": {
-    "branch": "claude/masscal-fit-7695",
-    "checkout": "02ad3241fe964ba9862b7a0bf7a961ee",
-    "created": 1798061213,
-    "expires": 1798090013,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/massacc/analyse.rs",
-      "crates/mzlab-feat/src/massacc/correct.rs",
-      "crates/mzlab-feat/src/massacc/fit.rs",
-      "crates/mzlab-feat/src/massacc/measure.rs",
-      "crates/mzlab-feat/src/massacc/mod.rs",
-      "crates/mzlab-feat/src/massacc/refs.rs",
-      "crates/mzlab-feat/src/massacc/report.rs",
-      "crates/mzlab-feat/tests/massacc.rs",
-      "docs/agenti/qc-mass.md",
-      "docs/schemi/massacc-1.json"
-    ],
-    "seen": 1798061213
-  },
   "UV-CHANNEL-SIGNAL": {
     "branch": "claude/uv-channel-site",
     "checkout": "24a69b8af71e4824ae108c4f5a8628b6",
