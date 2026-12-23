@@ -2,7 +2,7 @@
 //! session and owner headers, body untouched) and the `demo_*` output limits of `assist-roles-1.json` the proxy enforces per role.
 mod common;
 
-use mzlab_core::json::parse;
+use mzlab_core::json::{parse, Value};
 use mzlab_llm::agent::{step, Input, Output, State};
 use mzlab_llm::assist::{orchestrator_caps, roles, roles_for, with_prompts, Caps, DEMO_PROVIDER};
 use mzlab_llm::policy::{Level, Profile};
@@ -284,4 +284,19 @@ fn a_key_only_goes_to_the_origin_of_its_provider() {
     ));
     // a vendor never accepts the proxy host
     assert!(!url_belongs(&a, &format!("{HOST}/x"), HOST));
+}
+
+#[test]
+fn the_roles_file_names_the_system_text_that_is_sent() {
+    let doc = parse(ROLES.as_bytes()).unwrap();
+    let file = doc
+        .get("orchestrator")
+        .and_then(|o| o.get("prompt"))
+        .and_then(Value::str)
+        .unwrap();
+    let path = format!("{}/data/assist/{file}", env!("CARGO_MANIFEST_DIR"));
+    assert_eq!(
+        std::fs::read_to_string(path).unwrap(),
+        mzlab_llm::agent::SYSTEM
+    );
 }
