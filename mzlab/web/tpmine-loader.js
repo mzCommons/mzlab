@@ -98,7 +98,8 @@
     if (shellReady()) { setView(id); return; }
     const first = early === null;
     early = id;
-    for (const s of document.querySelectorAll("section[id^='v-']")) /** @type {HTMLElement} */ (s).hidden = s.id !== "v-" + id;
+    for (const s of document.querySelectorAll("section[id^='v-']")) /** @type {HTMLElement} */ (s).hidden = s.id !== "v-" + id && !(id === "flow" && s.id === "v-data");      // Flow is inside Data: the side panel serves both
+    document.documentElement.classList.toggle("in-flow", id === "flow");
     for (const k of ["start", "cancadd"]) { const e = document.getElementById(k); if (e) e.hidden = true; }
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", /** @type {HTMLElement} */ (x).dataset.v === id));
     document.dispatchEvent(new CustomEvent("tpview", { detail: { view: id } }));
@@ -191,7 +192,7 @@
       return e;
     };
     const sec = mk("section", "v-flow"), page = mk("div", "flow-page"), head = mk("div", ""), none = mk("div", ""), host = mk("div", "flow-guided"), canvas = mk("div", "flow-canvas");
-    sec.setAttribute("role", "main");
+    sec.setAttribute("aria-label", "Flow");
     sec.hidden = canvas.hidden = none.hidden = true;
     const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
     title.textContent = "Flow";
@@ -213,8 +214,7 @@
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvas);
-    const draw = document.getElementById("v-draw");
-    if (draw) draw.after(sec); else document.body.append(sec);
+    (document.getElementById("v-data") || document.body).append(sec);      // beside the side panel, in the place of the work area
     /** @type {HTMLElement} */ (tab.closest("header") || document.body).prepend(back);
     tab.onclick = () => openView("flow");
 
@@ -312,7 +312,7 @@
     async function visit(state, more, run) {
       phase = state; guide.cancel = null; look();
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-files.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
         if (next || (state === "settings" && names().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();
@@ -321,6 +321,7 @@
         host.textContent = String(error);
         phase = "failed";
       }
+      document.getElementById("flow-files")?.remove();   // the side panel shows the list of Data again
       refresh();
     }
     return { refresh, load };

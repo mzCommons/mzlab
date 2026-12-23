@@ -63,6 +63,8 @@ const BARRA = (() => {
   const defaultW = () => (isHrMode() || _tab === "idn" ? 340 : MIN_W);      // the candidates and the mirror need the wide panel for a low-resolution GC-MS file too
   const inData = () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !S.adding;
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
+  // Flow keeps the panel too, with the file list alone (flow-button-files.js): the other tools read a chart, and Flow has none
+  const inFlow = () => typeof S !== "undefined" && S.view === "flow", dock = () => inDataOrOpening() || landing() || inFlow();
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
   const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
   const early = () => typeof E !== "undefined" && !!E.files[0]?._pre, /* the first file of a loading is on screen before the session (tic-provvisorio.js) */ inDataOrOpening = () => inData() || early() && S.view === "data" || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
@@ -291,7 +293,7 @@ const BARRA = (() => {
     if (!v || !aside) return;
     // A dock shown automatically on an empty tablet must not turn into a full-screen sheet on import.
     if (_open && sheet() && wasDockedEmpty) { _open = false; _restore = true; }
-    const shown = _open && (inDataOrOpening() || landing());
+    const shown = _open && dock();
     wasDockedEmpty = shown && !_forced && !sheet() && landing();
     const was = v.classList.contains("sb-open");
     const moved = shown && was && (_side === "right") !== v.classList.contains("sb-right");
@@ -315,7 +317,7 @@ const BARRA = (() => {
     const tg = Q1("#sb-toggle");
     if (tg) {
       const drawing = typeof S !== "undefined" && S.view === "draw", dv = Q1("#v-draw");
-      tg.hidden = !(inDataOrOpening() || landing() || drawing);
+      tg.hidden = !(dock() || drawing);
       const on = drawing ? !!dv && !dv.classList.contains("noside") : shown;
       tg.setAttribute("aria-pressed", on ? "true" : "false");
       tg.classList.toggle("on", on);
@@ -463,7 +465,7 @@ const BARRA = (() => {
     // the page lives only in the side panel: from another view (Disegno) it brings the student back to Dati, never a floating window
     if (id === "addloss" && !(inDataOrOpening() || landing()) && typeof setView === "function") setView("data");
     if (id === "ptable") { if (window.QQQRef) QQQRef.open("pt"); return false; }
-    if (!(inDataOrOpening() || landing()) || !validTab(id)) return false;
+    if (!dock() || inFlow() && id !== "file" || !validTab(id)) return false;
     const wasOpen = _open;
     if (wasOpen && _tab !== id && validTab(_tab)) _prev = _tab;
     _tab = id;
@@ -519,7 +521,7 @@ const BARRA = (() => {
   // the header button: show the last tool used (first start: File) or hide the panel
   function toggleDrawer() {
     if (typeof S !== "undefined" && S.view === "draw") { const sd = Q1("#side-toggle"); if (sd) sd.click(); return; }      // Drawing: the same header button shows or hides its panels column
-    if (_open && (inDataOrOpening() || landing())) { _opener = Q1("#sb-toggle"); close(true); }      // the focus stays on the button that was pressed
+    if (_open && dock()) { _opener = Q1("#sb-toggle"); close(true); }      // the focus stays on the button that was pressed
     else if (landing() && !inData()) { _open = _landOpen = _forced = true; _restore = false; applyLayout(); updateButtons(); saveState(); }
     else show(validTab(_tab) ? _tab : "file", { opener: Q1("#sb-toggle") });
   }
@@ -993,17 +995,20 @@ const BARRA = (() => {
       applyLayout();
       schedFit();
     });
-    let wasData = false, lastTop = 0;
+    let wasData = false, lastTop = 0, dataTab = "";
     // the view is hidden before "tpview" fires and a hidden element reads scrollTop 0: the scroll is followed as it happens
     document.addEventListener("scroll", e => { const t = /** @type {HTMLElement | null} */ (e.target); if (t && t.id === "sb-panels") lastTop = t.scrollTop; }, true);
     document.addEventListener("tpview", () => {
-      if (wasData && !inDataOrOpening()) { _away = { open: _open, top: lastTop }; _open = false; }        // leaving Dati hides the panel, remembering how it was (open or shut, scroll)
-      else if (!wasData && inDataOrOpening() && _away) {                                                          // back in Dati: the panel returns as it was left (width and tool are kept in _w / _tab)
+      const here = inDataOrOpening() || inFlow();
+      if (wasData && !here) { _away = { open: _open, top: lastTop }; _open = false; }        // leaving Dati hides the panel, remembering how it was (open or shut, scroll)
+      else if (!wasData && here && _away) {                                                          // back in Dati: the panel returns as it was left (width and tool are kept in _w / _tab)
         _open = _away.open; _forced = false; _restore = false; autoNarrow();
         const top = _away.top; _away = null;
         FRAME.next(() => { const e = Q1("#sb-panels"); if (e) e.scrollTop = top; });
       }
-      wasData = inDataOrOpening();
+      wasData = here;
+      if (inFlow()) { if (_tab !== "file") { dataTab = _tab; _tab = "file"; } if (sheet()) _open = false; renderPane("file"); }      // the tool of Data comes back with Data; a sheet would cover the page
+      else if (dataTab) { if (_tab === "file") _tab = dataTab; dataTab = ""; }
       syncMode();
       if (_open && inData() && validTab(_tab) && _painted !== _tab) renderPane(_tab);
       applyLayout();

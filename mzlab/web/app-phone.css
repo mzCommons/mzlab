@@ -83,6 +83,20 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 
 /* Guided Flow uses the Slate palette of the open workspace. */
 #flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
+/* Flow stands in the place of the work area, beside the side panel; its files take the place of the list of Data (flow-button-files.js) */
+html.in-flow :is(#v-workspace,#v-data>h1,#samptab,#sb-by,#sb-panel-file:has(>#flow-files)>:not(#flow-files)),html:not(.in-flow) #flow-files,html.flow-canvas #dfiles,#v-data.sb-sheet.sb-open #v-flow{display:none!important}
+html.flow-canvas #v-data{display:block;padding:0}
+#v-data.sb-right #v-flow{order:1}
+#v-flow{min-width:0}
+#flow-files label{display:flex;align-items:center;gap:6px;min-height:32px;padding:3px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#flow-files .flow-file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flow-files .flow-kind b{flex:1;font-size:calc(12px*var(--tz,1))}
+#flow-files small{flex:none;color:var(--muted)}
+#flow-files [data-left] :is(span,small){color:var(--muted)}
+#flow-files input{flex:none;width:18px;height:18px;margin:3px;accent-color:var(--accent)}
+#flow-files input:disabled{opacity:var(--off)}
+@media(pointer:coarse){#flow-files label{min-height:44px}}
+#v-data.sb-open:not(.sb-sheet) .flow-files-show{display:none}
 #flow-page{max-width:60rem;margin:0 auto;padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
 #flow-page>.fp-hd{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.75rem}
 #flow-page h1{margin:0;font-size:calc(20px*var(--tz,1))}

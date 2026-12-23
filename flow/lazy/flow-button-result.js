@@ -332,6 +332,7 @@
   async function results(host, result, F, plans) {
     const view = U.steps.row(), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
+    U.files(result.doc.groups.flatMap((/** @type {any} */ g) => g.files).map((/** @type {any} */ f) => ({ name: f.file })).filter((/** @type {any} */ f, /** @type {number} */ i, /** @type {any[]} */ all) => all.findIndex(x => x.name === f.name) === i), null).show(result.doc);
     await G.TPLAZY.load("flow-button-programs.js");
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
     if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));

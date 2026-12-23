@@ -11,7 +11,7 @@ const SHEETLBL = {
   paint(/** @type {HTMLElement} */ tg, /** @type {HTMLElement} */ tl, /** @type {boolean} */ narrow) {
     tg.dataset.lbl = "1";      // from now on .tl holds the label (app.css shows .tln before)
     tg.style.minInlineSize = narrow ? "10em" : "";      // «Files (N)» (Data) and «Hide/Show panels» (Drawing) differ in width: the button, and the tabs after it, stay put between the two views
-    if (!narrow || S.view !== "data") { delete tg.dataset.sheet; return false; }
+    if (!narrow || S.view === "draw") { delete tg.dataset.sheet; return false; }
     // the list is closed at this width: the button tells how far the first files have got
     const busy = !S.sess && typeof PROGRESSO !== "undefined" && PROGRESSO.busy();
     const txt = busy ? I18N.t("cmd.panel.filesBusy", { pc: PROGRESSO.state().pc }) : I18N.t("cmd.panel.files", { n: ST.files.length });
@@ -149,6 +149,7 @@ function tableToView(opened = false) {
 workQ("#samptab").onclick = () => tableToView();
 // «+» opens the same page the same way: one path, so both land at the same height, in the same turn as the click; the list of the methods comes after
 workQ("#addf").onclick = async () => {
+  if (S.view === "flow") setView("data");      // the page that adds files is in Data
   if (!S.sess) { workQ("#drop").click(); return; }
   const fresh = workState() === "panels";
   STATO.aggiunta(true, "add-files"); applyView(); tableToView(fresh);
