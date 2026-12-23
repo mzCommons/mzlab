@@ -26,6 +26,20 @@ pub(crate) fn is_set_folder(p: &Path) -> bool {
     p.is_dir() && [".d", ".raw"].iter().any(|e| n.ends_with(e))
 }
 
+/// The input `name` at the `--in` path `place`: `place` itself (a file, or the folder of a maker) when it has that name, else what a folder holds under it.
+pub(crate) fn given(place: &Path, name: &str) -> Option<PathBuf> {
+    let named = place
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy() == name);
+    if named && (place.is_file() || is_set_folder(place)) {
+        Some(place.to_path_buf())
+    } else if place.is_dir() {
+        crate::fence::below(place, name).filter(|p| p.exists())
+    } else {
+        None
+    }
+}
+
 fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()> {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
         .map_err(io)?
@@ -333,3 +347,7 @@ pub(crate) fn sample_index(label: &str, ids: &[u32]) -> Result<usize> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "flow_set_tests.rs"]
+mod tests;

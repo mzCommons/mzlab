@@ -24,7 +24,7 @@ let K = /** @type {DrawKet} */ (null), starting = /** @type {Promise<DrawKet> | 
 let onReady = () => {}; const everReady = /** @type {Promise<void>} */ (new Promise(r => { onReady = r; }));   // the first good start, whatever attempt it was
 
 let fitOnShow = false;                                     // Ketcher started while Draw was hidden: its zoom is fitted once more when the page is shown
-new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden || !fitOnShow) return; fitOnShow = false; if (K) setTimeout(() => { try { if (kFit) kFit(); fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden) return; const zoom = fitOnShow; fitOnShow = false; if (K) setTimeout(() => { try { kFit(); if (zoom) fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
 let kldTimer = /** @type {number | undefined} */ (undefined), kldN = 0, retried = false;
 function start() {
   if (starting) return starting;

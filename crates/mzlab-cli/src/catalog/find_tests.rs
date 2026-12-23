@@ -196,6 +196,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("feature table with an m/z offset per polarity", "features"),
     ("delay of the uv detector against the ms", "dad delay"),
     ("is this uv peak pure or does it hide a co-eluting compound", "dad purity"),
+    ("ion mobility of a timstof run", "trace mobility"),
+    ("separate two isomers by drift time", "trace mobility"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),
     ("peak table in one call", "peak table"),
