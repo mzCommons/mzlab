@@ -161,27 +161,40 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
         )),
         "rpc" => rpc_route(state, body).unwrap_or_else(bad),
         "zip" | "unzip" => zip_route(path, body),
-        "flow/library-rows" => {
+        r if r.starts_with("flow/") => flow_route(state, &r[5..], &q, body),
+        "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
+        r if r.starts_with("lib/") => lib_route(state, &r[4..], &q, body),
+        r if r.starts_with("normative/") => normative_route(state, &r[10..], &q, body),
+        r if r.starts_with("insilico/") => insilico_route(state, &r[9..]),
+        _ => json(404, "{}".into()),
+    }
+}
+
+/// The routes of Flow that carry bytes: `rpc` reads its whole body as JSON, so each of these takes the bytes as the body of the POST and its
+/// parameters in the query (the pages of the app: flow-button-package.js, flow-reports-desktop.js, flow-report-follow.js).
+fn flow_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) -> Response {
+    match route {
+        "library-rows" => {
             let step = decode(q.get("step").unwrap_or(&""));
             raw(state.library_rows(&step, body).map(String::into_bytes))
         }
         // the package of a run and the search of a saved one with a new library: the same two routes of `rpc`, with the packed files as the body of the POST,
         // because `rpc` reads its whole body as JSON and these carry bytes (the page of the app: flow-button-package.js)
-        "flow/package" => raw(mzlab_ops::flowpkg::native(
+        "package" => raw(mzlab_ops::flowpkg::native(
             &decode(q.get("op").unwrap_or(&"")),
             &decode(q.get("params").unwrap_or(&"{}")),
             body,
         )),
         // the inclusion list of one reviewed action of the follow-up report: the payload of the report is the body, `id` names the action (the page of the app: flow-report-follow.js)
-        "flow/report-inclusion" => raw(
-            String::from_utf8(body.to_vec())
-                .map_err(|_| mzlab_core::Error::new("err.flow.json"))
-                .and_then(|report| mzlab_feat::flow_reports::inclusion(&report, &decode(q.get("id").unwrap_or(&""))))
-                .map(String::into_bytes),
-        ),
+        "report-inclusion" => raw(String::from_utf8(body.to_vec())
+            .map_err(|_| mzlab_core::Error::new("err.flow.json"))
+            .and_then(|report| {
+                mzlab_feat::flow_reports::inclusion(&report, &decode(q.get("id").unwrap_or(&"")))
+            })
+            .map(String::into_bytes)),
         // the reports of a run: `rpc` reads its whole body as JSON, and the body here is the report input itself, so `op` (run, progress, cancel, map) and
         // `run` travel in the query (the page of the app: flow-reports-desktop.js)
-        "flow/reports" => {
+        "reports" => {
             let mut p = serde_json::Map::new();
             if let Some(op) = q.get("op") {
                 p.insert("op".into(), serde_json::Value::String(decode(op)));
@@ -196,17 +209,17 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             }
         }
         // the packed tables of another program: `op=report` (flow-import/1) or `op=folder`, the run folder that `flow/package?op=save` takes
-        "flow/import" => raw(mzlab_feat::import::flow::route(
+        "import" => raw(mzlab_feat::import::flow::route(
             &decode(q.get("op").unwrap_or(&"")),
             &decode(q.get("polarity").unwrap_or(&"")),
             body,
         )),
-        "flow/library-revision" => raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes)),
-        "flow/library-needs" => raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes)),
-        "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
-        r if r.starts_with("lib/") => lib_route(state, &r[4..], &q, body),
-        r if r.starts_with("normative/") => normative_route(state, &r[10..], &q, body),
-        r if r.starts_with("insilico/") => insilico_route(state, &r[9..]),
+        "library-revision" => {
+            raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes))
+        }
+        "library-needs" => {
+            raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes))
+        }
         _ => json(404, "{}".into()),
     }
 }
