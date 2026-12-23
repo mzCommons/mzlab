@@ -28,6 +28,38 @@
     ],
     "seen": 1798018595
   },
+  "ROW-RANGE-RT-FRAME": {
+    "branch": "claude/row-range-rt-frame",
+    "created": 1798018653,
+    "expires": 1798029453,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/36_feature_qc.js",
+      "TP_Mine/js/37_feature_table.js",
+      "crates/mzlab-feat/src/aligned.rs",
+      "crates/mzlab-feat/src/aligned_meta.rs",
+      "crates/mzlab-feat/src/legacy/dig.rs",
+      "crates/mzlab-feat/src/ms2links/apply.rs",
+      "crates/mzlab-feat/src/ms2links/json.rs",
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/src/ms2spec.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/src/row_mobility.rs",
+      "crates/mzlab-feat/src/rowmeta.rs",
+      "crates/mzlab-feat/src/rtref_align.rs",
+      "crates/mzlab-feat/src/series.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/tests/drift_ranges.rs",
+      "docs/agenti/mzfeat-broad.md",
+      "docs/agenti/mzfeat-table-view.md",
+      "docs/agenti/mzfeat-table.md",
+      "flow/lazy/flow-button-traces.js",
+      "mzlab/web/telefono-tabelle.js",
+      "tests/test_row_chart_peak.py"
+    ],
+    "seen": 1798018653
+  },
   "SCAN-SIM-REST": {
     "branch": "claude/scan-sim-rest",
     "checkout": "d6e0171b42c74015acb30fbf17562d08",
