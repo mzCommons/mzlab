@@ -10,17 +10,5 @@
       "tests_e2e/e2e_apri_subito.py"
     ],
     "seen": 1797992398
-  },
-  "FLOW-DIA-APP-FIX": {
-    "branch": "claude/flow-dia-app",
-    "checkout": "8da3b42cfa484efcbacb31c443fb4e88",
-    "created": 1797992330,
-    "expires": 1797995930,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow.rs"
-    ],
-    "seen": 1797992330
   }
 }
