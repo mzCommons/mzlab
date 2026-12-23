@@ -436,6 +436,18 @@ impl TofSampleData {
         })
     }
 
+    /// The `(a, t0)` that scan `scan_idx` is read with: its own row, or the calibration of the run when the stream keeps no row at all (QSTAR, which has
+    /// one calibration for the whole run). With rows, a scan that has none, or one that is not finite, gives `None`: never a guess.
+    pub fn calibration_of(&self, scan_idx: usize) -> Option<(f64, f64)> {
+        let (a, t0) = if self.scan_calibration.is_empty() {
+            (self.initial_a, self.initial_t0)
+        } else {
+            let &(a, t0, _) = self.scan_calibration.get(scan_idx)?;
+            (a, t0)
+        };
+        (a.is_finite() && t0.is_finite() && a > 0.0).then_some((a, t0))
+    }
+
     /// Converts a TDC tick index `bin` into $m/z$ using scan `scan_idx`'s `(a, t0)` calibration: $m/z = ((\text{bin} \times \Delta t_{\text{TDC}} - t_0) \times a)^2$; a bin before `t0` has no m/z (0.0).
     pub fn bin_to_mz(&self, scan_idx: usize, bin: u32) -> f64 {
         let (a, t0) = self

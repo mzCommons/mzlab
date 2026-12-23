@@ -1,5 +1,5 @@
-//! The TDC blocks of the SCIEX TOF instruments (TripleTOF, ZenoTOF) in a `.wiff.scan`: decoded by `dad::decode_tof_block`, turned into m/z with the
-//! calibration the sample keeps for each scan (`dad::TofSampleData`). A point is a bin with its ion count; nothing else is stored, so the scan is
+//! The TDC blocks of the SCIEX TOF instruments (QSTAR, TripleTOF, ZenoTOF) in a `.wiff.scan`: decoded by `dad::decode_tof_block`, turned into m/z with the
+//! calibration the sample keeps for each scan or, on a QSTAR, for the run (`dad::TofSampleData`). A point is a bin with its ion count; nothing else is stored, so the scan is
 //! sparse profile data. Checked against ProteoWizard's mzML in `tests/wiff_tof_reference.rs`.
 
 use super::bad;
@@ -31,7 +31,7 @@ impl Tof {
 }
 
 /// Sets `Record::tof` of the scans of the TOF experiments (`codes` 8 and 9): the calibration of scan `cycle * n_exp + experiment`, the bin step of the experiment.
-/// A scan with no calibration of its own keeps `None`, so it is counted as damaged and never read with a guess; a TOF sample with no calibration at all is refused.
+/// A scan with no calibration (`TofSampleData::calibration_of`) keeps `None`, so it is counted as damaged and never read with a guess; a TOF sample with no calibration at all is refused.
 pub(super) fn mark(
     ole: &Ole,
     sample: u32,
@@ -56,16 +56,12 @@ pub(super) fn mark(
         {
             continue;
         }
-        let (Some(&Some(step)), Some(&(a, t0, _))) = (
+        let (Some(&Some(step)), Some((a, t0))) = (
             steps.get(r.experiment),
-            data.scan_calibration.get(r.cycle * n_exp + r.experiment),
+            data.calibration_of(r.cycle * n_exp + r.experiment),
         ) else {
             continue;
         };
-        // the calibration of a scan with data is finite; anything else is left unread (damaged), never a guess
-        if !(a.is_finite() && t0.is_finite() && a > 0.0) {
-            continue;
-        }
         r.tof = Some(Tof {
             a,
             t0,
