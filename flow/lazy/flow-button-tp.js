@@ -106,6 +106,9 @@
     return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input };
   }
 
+  /** What the user answered in this visit: it stays when files are added or removed, until Reset. The kinetics are confirmed for one set of files only. @type {any} */
+  let answered = null;
+
   /** @param {any[]} files the files of the settings @param {() => void} changed */
   function molecule(files, changed) {
     const example = EXAMPLES.find(([names]) => files.length && files.every(f => names.test(f.name)))?.[1] || "";
@@ -121,17 +124,18 @@
       chosen = record;
       said.replaceChildren();
       layout();
+      note();
       changed();
     };
     box.oninput = e => { if (e.target === input) e.stopPropagation(); };   // a letter is not a molecule yet: the plan waits for the whole word
-    all.onchange = one.onchange = () => { layout(); if (one.checked) input?.focus(); };
+    all.onchange = one.onchange = () => { layout(); note(); if (one.checked) input?.focus(); };
+    ion.onchange = sure.onchange = () => note();
     layout();
     const adduct = () => ion.value || (files.some(f => f.polarity.some((/** @type {number} */ p) => p > 0)) ? IONS[0] : IONS[3]);
     const ready = searchBox(host, files, adduct, take).then(found => { input = found; layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
     const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked) : undefined;
-
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 */
     function show(doc) {
@@ -158,10 +162,12 @@
       all.checked = !was.one;
       layout();
     }
+    const keep = () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked });
+    const note = () => { answered = { ...keep(), sure: false }; };
+    if (answered) restore(answered);
     return {
-      box, ask, show, restore,
-      keep: () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked }),
-      reset() { restore({ one: !!example, text: example, chosen: null, ion: "", sure: false }); said.replaceChildren(); },
+      box, ask, show, restore, keep,
+      reset() { answered = null; restore({ one: !!example, text: example, chosen: null, ion: "", sure: false }); said.replaceChildren(); },
       /** the m/z to open the results on, or 0 */
       mass: () => one.checked ? massIn(text) : 0,
       /** The results asked for a run on a molecule. */

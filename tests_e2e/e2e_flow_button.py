@@ -204,6 +204,12 @@ def check_molecule(pg, modal):
     assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
     expect(said).to_contain_text("Twin, C6H6O")
+    # A file more or less is no new answer: the molecule stays.
+    for use in ("false", "true"):
+        pg.evaluate("ST.files[1].use = " + use + "; window.asked = null; document.dispatchEvent(new Event('change'))")
+        pg.wait_for_function("window.asked?.tp")
+        expect(field).to_have_value("Twin")
+        expect(said).to_contain_text("Twin, C6H6O")
     modal.get_by_text("Reset", exact=True).click()
     expect(card).not_to_contain_text("Twin")
 
@@ -361,6 +367,32 @@ def check_slow_download(pg, modal):
     assert pg.evaluate("window.taken") == [["a"]], pg.evaluate("window.taken")
 
 
+def check_files(pg, modal, none, trigger):
+    """The files open in Data are the ones on the page, also when they change while it is open; a closed list leaves some of them out."""
+    boxes, files = modal.locator(".flow-files label:not(.flow-kind) input"), modal.locator(".flow-files > summary")
+    expect(boxes).to_have_count(1)
+    assert pg.evaluate("window.taken") == [["a"]]
+    pg.evaluate("""() => {
+      window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
+      E.files.push({file:"c",vis:true});
+      document.dispatchEvent(new Event("filelist"));
+    }""")
+    expect(boxes).to_have_count(2)
+    expect(modal).to_contain_text("full scan")
+    expect(none).to_be_hidden()
+    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
+    expect(files).to_have_text("All 2 open files")
+    expect(boxes.first).to_be_hidden()
+    files.click()
+    kind = modal.get_by_label("Full scan, high resolution, positive")
+    boxes.first.uncheck()
+    expect(files).to_have_text("1 of 2 open files")
+    assert kind.evaluate("c => c.indeterminate")
+    kind.check()
+    expect(files).to_have_text("All 2 open files")
+    return boxes, files
+
+
 def check(browser, desktop, flag, width, height):
     pg = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
     errors = []
@@ -407,28 +439,7 @@ def check(browser, desktop, flag, width, height):
     advanced = page.get_by_role("button", name="Advanced", exact=True)
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
-    # The files checked in Data are the ones on the page, also when they change while it is open.
-    boxes, files = modal.locator(".flow-files label:not(.flow-kind) input"), modal.locator(".flow-files > summary")
-    expect(boxes).to_have_count(1)
-    assert pg.evaluate("window.taken") == [["a"]]
-    pg.evaluate("""() => {
-      window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
-      E.files.push({file:"c",vis:true});
-      document.dispatchEvent(new Event("filelist"));
-    }""")
-    expect(boxes).to_have_count(2)
-    expect(modal).to_contain_text("full scan")
-    expect(none).to_be_hidden()
-    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
-    expect(files).to_have_text("All 2 open files")
-    expect(boxes.first).to_be_hidden()
-    files.click()
-    kind = modal.get_by_label("Full scan, high resolution, positive")
-    boxes.first.uncheck()
-    expect(files).to_have_text("1 of 2 open files")
-    assert kind.evaluate("c => c.indeterminate")
-    kind.check()
-    expect(files).to_have_text("All 2 open files")
+    boxes, files = check_files(pg, modal, none, trigger)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()
     check_molecule(pg, modal)

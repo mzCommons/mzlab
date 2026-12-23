@@ -90,6 +90,8 @@
     let generation = 0;
     const hits = new Map(), form = document.createElement("form"), note = node("span");
     form.className = "flow-mass";
+    /** the group that was shown before the search */
+    const shown = () => /** @type {HTMLElement | null} */ (filters.querySelector(".was"))?.click();
     note.setAttribute("role", "status");
     function field(/** @type {string} */ key, value = "") {
       const label = node("label", I18N.t(key) + " "), input = document.createElement("input");
@@ -102,7 +104,7 @@
     mz.required = width.required = true;
     const submit = document.createElement("button");
     submit.textContent = I18N.t("flow.mass.find");
-    const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); filters.querySelector("button")?.click(); mz.focus(); });
+    const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); shown(); mz.focus(); });
     form.append(submit, " ", reset, " ", note);
     host.append(form);
     function clear() {
@@ -111,7 +113,7 @@
       hits.clear();
     }
     form.oninput = () => {
-      if (note.textContent) filters.querySelector("button")?.click();
+      if (note.textContent) shown();
     };
     form.onsubmit = async event => {
       event.preventDefault();
@@ -252,7 +254,7 @@
       const rows = match === product ? products(doc) : doc.rows.filter(match);
       const b = button(name + " (" + rows.length + ")", () => {
         clear();
-        for (const el of filters.children) el.setAttribute("aria-pressed", String(el === b));
+        for (const el of filters.children) { el.setAttribute("aria-pressed", String(el === b)); el.classList.toggle("was", el === b); }
         draw(rows);
       });
       b.setAttribute("aria-pressed", String(!filters.children.length));

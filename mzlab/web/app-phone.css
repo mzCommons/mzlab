@@ -138,8 +138,8 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-molecule>.flow-tp-said{grid-column:1/-1}
 #flow-review .flow-molecule p{margin:.4rem 0}
 #flow-review .flow-molecule label:not(.flow-check){padding:0;font-size:.875rem;font-weight:600}
-#flow-review .flow-molecule select{display:block;margin-top:4px;min-height:32px;font-weight:400}
-@media(pointer:coarse){#flow-review .flow-molecule select,#flow-review .flow-goal>.flow-check{min-height:44px}}
+#flow-review .flow-molecule select{display:block;margin-top:10px;min-height:34px;font-weight:400}
+@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check{min-height:44px}}
 #flow-review .flow-mass{display:flex;flex-wrap:wrap;align-items:end;gap:0 .75rem}
 #flow-review .flow-mass input{display:block;width:9rem}
 #flow-review .flow-mass button{margin:0 0 .75rem}
