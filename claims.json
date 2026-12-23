@@ -16,26 +16,6 @@
     ],
     "seen": 1798063439
   },
-  "MANINT-FOLLOW-LEVEL": {
-    "branch": "claude/follow-level",
-    "created": 1798063651,
-    "expires": 1798067251,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/manual_table_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_follow.rs",
-      "crates/mzlab-core/src/manint_level.rs",
-      "crates/mzlab-core/src/manint_level_tests.rs",
-      "docs/agenti/transitions.md",
-      "mzlab/web/integra-segue.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "tests_e2e/e2e_integrazione_multi.py"
-    ],
-    "seen": 1798063651
-  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
