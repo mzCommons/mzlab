@@ -1,8 +1,8 @@
-# Bond cuts, mechanism and formula analysis
+# Bond cuts and mechanism
 
 ## Bond cuts
 
-In the "Fragments" tab, press "Cut line" and draw a line across the bonds to break (two bonds of a ring too), or select them and right-click. The formula and mass appear under each piece. They are candidates.
+Click the scissors in the palette on the left of the canvas and draw a line across the bonds to break (two bonds of a ring too), or select them and right-click. The formula and mass appear under each piece. They are candidates. The card in the side panel has the same tool as "Cut line".
 
 ![A drawing cut across one bond, with the formula and mass under each of the two pieces.](../img/draw-cut.png)
 
@@ -18,7 +18,7 @@ Command line: `mzlab-cli mol cut`.
 
 ## Mechanism
 
-The card is in the "Scheme" tab. Draw with curved arrows where the electrons go. The check only says whether each arrow starts at a lone pair, a bond or a radical and ends at an atom or a bond, not whether the mechanism is right.
+Click the curved arrow in the palette. Its card opens in the side panel. Draw with curved arrows where the electrons go. The check only says whether each arrow starts at a lone pair, a bond or a radical and ends at an atom or a bond, not whether the mechanism is right.
 
 ![The mechanism card with one half-head arrow drawn and listed as well formed.](../img/draw-mech.png)
 
@@ -32,6 +32,6 @@ Command line: `mzlab-cli mol mech`.
 
 ## Formula analysis
 
-The card is in the "Structure" tab. With one molecule drawn or selected, it gives the average molecular weight and draws the theoretical isotope pattern of the formula, with its data table. The composition by mass is in a folded box. The formula and the exact masses are in the summary above the tabs, so the card does not repeat them. The pattern is theory, not a spectrum.
+The "Molecule" tab of the side panel gives the average molar mass, the theoretical isotope pattern with its data table, and the composition by mass. The pattern is theory, not a spectrum.
 
 Command line: `mzlab-cli mol anal`.

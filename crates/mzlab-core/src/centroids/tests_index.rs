@@ -6,7 +6,7 @@ use crate::idxread::Index;
 use crate::mzidx;
 use crate::upload;
 
-fn index_of(mzml: &[u8]) -> Index<Vec<u8>> {
+pub(super) fn index_of(mzml: &[u8]) -> Index<Vec<u8>> {
     let p = upload::prepare(&mut mzml.to_vec(), mzml.len() as u64, "demo.mzML").unwrap();
     let (bytes, _) = mzidx::build_mzml_to_vec(&p.table, mzml, mzidx::DEFAULT_BUDGET).unwrap();
     let n = bytes.len() as u64;

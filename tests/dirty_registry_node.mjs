@@ -1,10 +1,11 @@
 // mzlab/web/dirty-registry.js with a fake Tauri: the guard follows the sum of the areas, one dirty area asks its own question, two ask one shared question. See tests/test_dirty_registry.py.
 const calls = [], listeners = {};
+let jobs = false, onClose;
 globalThis.window = {
   I18N: { t: k => k }, addEventListener(n) { calls.push("add:" + n); }, removeEventListener(n) { calls.push("remove:" + n); },
   __TAURI__: {
-    core: { invoke: async (c, a) => { calls.push(a && "on" in a ? `${c}:${a.on}` : c); } },
-    window: { getCurrentWindow: () => ({ onCloseRequested() {}, destroy: async () => { calls.push("destroy"); } }) },
+    core: { invoke: async (c, a) => { calls.push(a && "on" in a ? `${c}:${a.on}` : c); return c === "quit_jobs_ask" ? jobs : null; } },
+    window: { getCurrentWindow: () => ({ onCloseRequested(f) { onClose = f; }, destroy: async () => { calls.push("destroy"); } }) },
     event: { listen: (n, f) => { listeners[n] = f; } },
   },
 };
@@ -29,5 +30,9 @@ await step(async () => { await listeners["quit-requested"](); });               
 // a second quit request while the shared question is open is refused, not stacked
 slow = true; state.a = true; state.b = true; R.setDirty("a", true); R.setDirty("b", true);
 await step(async () => { await Promise.all([listeners["quit-requested"](), listeners["quit-requested"]()]); });
+// the close button: with jobs running the window stays and no other question opens (theirs is quit-jobs.js); without, a clean page lets it go
+slow = false; const ev = { preventDefault: () => calls.push("stay") };
+jobs = true; await step(() => onClose(ev));
+state.a = state.b = false; R.setDirty("a", false); R.setDirty("b", false); jobs = false; await step(() => onClose(ev));
 console.log(JSON.stringify(out));
 process.exit(0);

@@ -34,5 +34,5 @@ In the app the files and their indexes belong to the native engine, not to OPFS.
 - The outputs are in `mzlab-flow/batch` of the app folder. A file of a maker waits for the mzML that the queue of the app writes, and the run reads that mzML.
 - A file whose name on disk is not its name in the page (a sample of a `.wiff`, the second of two files with one name) is given as a link with the name of the page (`batch-files`).
 - `cancel` stops the running jobs too: their files are `not processed`, and a new start reuses what was finished.
-- `flow-button-result.js` reads the group table with `F.batch.read` in the app and from OPFS on the site.
+- `F.batch.read(path)` gives an output of the last batch: from OPFS on the site, from the folder of the engine in the app. The table, the package (`flow-button-package.js`) and "last results" read with it.
 - Test: `crates/mzlab-desktop/tests/parity_flow_batch.rs` (the folder of the app against the one of the command, byte for byte).

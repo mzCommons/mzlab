@@ -1,4 +1,4 @@
-"""Spectrum panel: the % axis ends at 100, an MS2 spectrum has no XIC button in the bar (MS1 keeps it), and the peak table (threshold, max rows, sort, only labelled,
+"""Spectrum panel: the % axis ends at 100, the XIC button in the bar is there on MS1 and on MS2 (the trace of a fragment), and the peak table (threshold, max rows, sort, only labelled,
 Copy = TSV + html on the clipboard, Ctrl+C on the table, IT/EN, axe, target sizes)."""
 # covers: mzlab/web/tabella-picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,10 +39,10 @@ try:
         open_kind(pg, "ms2")
         wait_for_js(pg, f"(()=>{{const p={S2};return !!p&&!!p._a&&p._a.data[0].d.mz.length>0}})()")
         pg.evaluate(f"{S2}.el.scrollIntoView({{block:'center'}})"); frames(pg, 10)
-        def ms2_noxic():
-            assert pg.evaluate(f"{S2}.level") == 2 and pg.evaluate(f"{tool(pg, S2, 'xicb')}.hidden"), "no XIC button on MS2"
-            assert pg.evaluate(f"getComputedStyle({tool(pg, S2, 'xicb')}).display") == "none"
-        step("MS2 spectrum: no XIC button", ms2_noxic)
+        def ms2_xic():
+            assert pg.evaluate(f"{S2}.level") == 2 and not pg.evaluate(f"{tool(pg, S2, 'xicb')}.hidden"), "MS2 has the XIC button (the trace of a fragment)"
+            assert pg.evaluate(f"getComputedStyle({tool(pg, S2, 'xicb')}).display") != "none"
+        step("MS2 spectrum: the XIC button is there", ms2_xic)
         def ms2_pct():
             pg.evaluate(f"(()=>{{const p={S2};p.rel=true;draw(p)}})()"); frames(pg, 3)
             t = pg.evaluate(f"{S2}._a.yticks"); assert t and max(t) == 100, t

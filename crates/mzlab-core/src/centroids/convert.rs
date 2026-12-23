@@ -1,12 +1,13 @@
 //! A profile mzML already in the browser -> a copy with one point per peak (`MS:1000035`): the original is read twice (parameters first, then the spectra one at a time) and never held.
-//! Spectra that are already centroids and every chromatogram are copied as they are.
+//! Spectra that are already centroids and every chromatogram are copied as they are; every scan keeps what its header says (charge, window, activation, energy, ...).
 
 use std::io::{Read, Write};
 
+use super::head::{head_text, header_of};
 use super::{centroids, estimate, Buf, Estimate, Params, MERGED, SATURATED};
 use crate::error::Result;
 use crate::mzml::{self, Item};
-use crate::mzmlwrite::{Header, MzmlWriter, Options};
+use crate::mzmlwrite::{MzmlWriter, Options, SpectrumExtra};
 
 /// The f32 copy of a value written as f64 (`Spectrum::intensity` next to `wide`).
 #[allow(clippy::cast_possible_truncation)]
@@ -85,7 +86,7 @@ impl Over {
     }
 }
 
-/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called twice: parameters and count, then the spectra); `progress(done, total)` after every few spectra, `total` = spectra of the file.
+/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: parameters and count, the header, the spectra); `progress(done, total)` after every few spectra, `total` = spectra of the file.
 /// Returns false when the file has no profile spectrum (nothing was written).
 pub fn mzml_to_centroids<R: Read, W: Write>(
     open: impl FnMut() -> Result<R>,
@@ -94,20 +95,6 @@ pub fn mzml_to_centroids<R: Read, W: Write>(
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<bool> {
     Ok(mzml_to_centroids_with(open, out, name, Over::default(), progress)?.is_some())
-}
-
-/// The header of the centroid mzML of the file `name`.
-fn header_of(name: &str) -> Header {
-    Header {
-        run: name
-            .trim_end_matches(".mzML")
-            .trim_end_matches(".mzml")
-            .to_string(),
-        sources: vec![name.to_string()],
-        software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
-        centroided: true,
-        ..Default::default()
-    }
 }
 
 /// `mzml_to_centroids` with `over` applied to the estimated parameters; returns the estimate with the parameters used (`peaks` 0: the width is the
@@ -126,8 +113,9 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     over.apply(&mut e.params);
     let p = &e.params;
     let mut flagged = (0, 0);
+    let original = header_of(&head_text(open()?)?, name);
     // indexed, like every converted file: offsets of each spectrum and chromatogram and the SHA-1 of the file
-    let mut w = MzmlWriter::indicizzato(out, &header_of(name), Options::default())?;
+    let mut w = MzmlWriter::indicizzato(out, &original.header, Options::default())?;
     let mut buf = Buf::default();
     let mut chroms = Vec::new();
     let mut done = 0;
@@ -137,7 +125,8 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
         w.open_spectra(count)?;
     }
     let mut extras = Vec::new();
-    mzml::parse(open()?, |item| {
+    let mut said = SpectrumExtra::default();
+    mzml::parse_whole(open()?, |item| {
         if failed.is_some() {
             return;
         }
@@ -149,9 +138,9 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
                 }
                 // the extra arrays follow their peaks: a reduced spectrum has other peaks, so they are left out then
                 let arrays = std::mem::take(&mut extras);
-                let extra = crate::mzmlwrite::SpectrumExtra {
+                let extra = SpectrumExtra {
                     arrays: if was_profile { Vec::new() } else { arrays },
-                    ..Default::default()
+                    ..std::mem::take(&mut said)
                 };
                 if let Err(e) = w.spectrum_with(&s, &extra) {
                     failed = Some(e);
@@ -163,6 +152,10 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
             }
             Item::Chromatogram(c) => chroms.push(c),
             Item::Extra(e) => extras.push(e),
+            Item::Header(h) => {
+                said = h.extra;
+                said.ic = original.config(h.ic.as_deref());
+            }
             Item::Analyzer(_) | Item::Mobility(_) | Item::Damaged { .. } | Item::Rewidth => {}
         }
     })?;

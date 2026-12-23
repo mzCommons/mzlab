@@ -261,7 +261,7 @@ pub(crate) fn fill_find_in<R: ReadAt>(
     p: &FillParams,
     shifts: &[f64],
 ) -> Result<Vec<Filled>> {
-    let Some(si) = index.section_of(1, params.polarity) else {
+    let Some(si) = index.survey_of(params.polarity) else {
         return Ok(Vec::new());
     };
     let rt: Vec<f64> = index.arrays(si)?.rt.clone();

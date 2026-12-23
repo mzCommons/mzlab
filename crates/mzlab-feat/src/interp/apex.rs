@@ -18,7 +18,7 @@ pub(super) fn apex_ms1_many<R: ReadAt>(
     reqs: &[(f64, f64)],
 ) -> Res<Vec<Option<Apex>>> {
     let none = || vec![None; reqs.len()];
-    let Some(si) = ix.section_of(1, Some(pol)) else {
+    let Some(si) = ix.survey_of(Some(pol)) else {
         return Ok(none());
     };
     let rt = ix.arrays(si).map_err(|e| e.to_string())?.rt.clone();

@@ -124,7 +124,12 @@ fn series(n: usize, bad: Option<usize>) -> String {
 
 fn items(xml: &str, helpers: usize) -> (Vec<crate::mzml::Item>, Option<String>) {
     let mut out = Vec::new();
-    let r = crate::mzml::help::pool::parse_helped(xml.as_bytes(), &mut |it| out.push(it), helpers);
+    let r = crate::mzml::help::pool::parse_helped(
+        xml.as_bytes(),
+        &mut |it| out.push(it),
+        helpers,
+        false,
+    );
     // the error that refuses the file, else the cause of what the read lost (the damaged spectra counted)
     let said = match r {
         Err(e) => Some(e.key.to_string()),

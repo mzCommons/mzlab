@@ -65,6 +65,7 @@ I18N.add("en", {
   "conv.row.damaged": "{n} of {read} scans damaged: left without their points, the other scans are read",
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
+  "conv.row.recalibration": "Calibrator.ami cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",
   "conv.sum.head": "{n, plural, one {1 file} other {# files}}: {parts} · {time}",
   "conv.sum.full": "{n} full scan",
   "conv.sum.ms2": "{n} MS2",
