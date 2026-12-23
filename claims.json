@@ -1,6 +1,7 @@
 {
   "FLOW-LATE-EVENTS": {
     "branch": "claude/flow-reading-events",
+    "checkout": "b96e8073564b489aae3f42542ba2eefc",
     "created": 1798067415,
     "expires": 1798071015,
     "lease": 3600,
