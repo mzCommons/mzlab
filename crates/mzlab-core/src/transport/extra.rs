@@ -98,6 +98,36 @@ impl Out {
             self.number(p.ms_level.map(f64::from));
         }
     }
+    #[cfg(feature = "mobility")]
+    fn frame(&mut self, f: &Frame) {
+        let n = f.mz.len();
+        self.0.reserve(5 + 16 * n);
+        self.count(n);
+        for x in &f.mz {
+            self.0.extend_from_slice(&x.to_le_bytes());
+        }
+        self.0.push(f.array);
+        for c in [&f.intensity, &f.mobility] {
+            match c {
+                Column::F32(v) => {
+                    self.0.push(4);
+                    self.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+                Column::F64(v) => {
+                    self.0.push(8);
+                    self.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+            }
+        }
+    }
+}
+
+/// The points of a scan with their mobility as the last part of `encode_extra` writes them, after `first`.
+#[cfg(feature = "mobility")]
+pub(crate) fn encode_frame(first: u8, f: &Frame) -> Vec<u8> {
+    let mut o = Out(vec![first]);
+    o.frame(f);
+    o.0
 }
 
 /// The extras of a scan as a block of bytes.
@@ -139,25 +169,7 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     if let Some(f) = &e.frame {
         // the flags are the first byte of the block
         o.0[0] |= FRAME;
-        let n = f.mz.len();
-        o.0.reserve(5 + 16 * n);
-        o.count(n);
-        for x in &f.mz {
-            o.0.extend_from_slice(&x.to_le_bytes());
-        }
-        o.0.push(f.array);
-        for c in [&f.intensity, &f.mobility] {
-            match c {
-                Column::F32(v) => {
-                    o.0.push(4);
-                    o.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
-                }
-                Column::F64(v) => {
-                    o.0.push(8);
-                    o.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
-                }
-            }
-        }
+        o.frame(f);
     }
     o.0
 }

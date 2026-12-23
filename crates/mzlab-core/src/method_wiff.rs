@@ -281,10 +281,14 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
     let raw = raw_log(&log);
     let mut warn = warnings(ole, &sample, log.is_empty());
     if guessed > 0 {
-        warn.push(obj(vec![
-            ("key", Some(V::s("meta.versionGuessed"))),
-            ("place", Some(V::s(format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block")))),
-        ]));
+        let guess = crate::version_guess::Guess {
+            format: "sciex-wiff",
+            mark: "scan block version",
+            found: guessed.to_string(),
+            read_as: crate::wiff::scan::VERIFIED_MAX.to_string(),
+            place: format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block"),
+        };
+        warn.push(guess.note());
     }
 
     let path = wiff_path(&props, &log);

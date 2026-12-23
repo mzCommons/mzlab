@@ -49,6 +49,18 @@ RUN = """async (plan) => {
 }"""
 READ = """async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow'); return Array.from(new Uint8Array(await (await (await d.getFileHandle('series.mzfeat')).getFile()).arrayBuffer())); }"""
 CENS = """async () => { let d = await navigator.storage.getDirectory(); d = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); const out = []; for await (const [n, h] of d.entries()) if (/\\.cen\\.(mzidx|key)$/.test(n)) { const f = await h.getFile(); out.push([n, f.size, f.lastModified]); } return out.sort(); }"""
+# a list of the files that is asked for while the copies are being made, and has none of them, is given once they are all there
+LATE = """async () => {
+  const rb = await MZLAB_RUST_READY, make = rb.flowCentroid; let making = 0; window.HELD = 0;
+  rb.flowCentroid = Object.assign(async (...a) => { making++; await new Promise(r => setTimeout(r, 300)); return make(...a); }, make);
+  await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate;
+  const kit = F.runners.web.kit, list = kit.listIdx, copies = f => f.filter(i => i.cen).length;
+  kit.listIdx = async () => {
+    const r = await list();
+    if (making && !copies(r)) { window.HELD++; while (copies(await list()) < r.length) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 500)); }
+    return r;
+  };
+}"""
 # the jobs route gives the state only: the reason a job is blocked is in its last event
 JOBS = """async () => { const S = document.querySelector('.flx-list').__flow, c = S.plan.steps.find(s => String(s.step).split('@')[0] === 'spectra.centroid');
   if (!c) return null;
@@ -105,8 +117,9 @@ try:
         pg.context.close()
 
         # the same table from the panel of the map, on a page that never opened the Flow view: the copies do not exist before the first run
-        def map_panel():
+        def map_panel(late=False):
             q = fresh(b, [run / n for n in NAMES], flow=False); assert q.locator(".flx-list").count() == 0
+            if late: q.evaluate(LATE)
             q.click("#np-map"); q.wait_for_selector(".pnl.map [data-mz=ftab]", state="attached"); lib.frames(q, 30)
             # the controls that do not fit the header are in its «⋯» (panel-header.js): how many depends on the fonts of the computer
             if not q.locator(".pnl.map [data-mz=ftab]").is_visible(): q.click('.pnl.map [data-a="more"]')
@@ -115,8 +128,10 @@ try:
             q.wait_for_function("/^Done|stopped|fail|error|not start/i.test((document.querySelector('.pnl.map .mzft-s') || {}).textContent || '')", timeout=240000)
             said = q.inner_text(".pnl.map .mzft-s"); assert said.startswith("Done"), (said, q.inner_text(".pnl.map .mzft-l"))
             assert len(q.evaluate(CENS)) == 4 and len(q.evaluate(READ)) > 100, q.evaluate(CENS)
+            assert not late or q.evaluate("window.HELD"), "no list was asked for while the copies were being made: this step tests nothing"
             q.context.close()
         step("the first run of the map's Feature table centroids the files and reaches the table, the Flow view never opened", map_panel)
+        step("a list of the files read before the copies were made does not hide them from the detection", lambda: map_panel(late=True))
 
         def hr_ms2():
             pl = {"format": "mzflow/2", "inputs": [{"name": "HR_profile.mzML", "type": "mzml", "sha256": ""}], "steps": [{"id": "cen", "step": "spectra.centroid@1", "in": {"source": ["file:HR_profile.mzML"]}, "params": {}},

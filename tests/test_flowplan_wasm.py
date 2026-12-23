@@ -52,6 +52,7 @@ CASES = [
     (["MRM-Sample-0min.mzML", "MRM-Sample-10min.mzML"], "mrm", [], None),
     (["FullScan-0min.mzML", "HRMS-0min.mzML", "GC-EI.mzML"], "auto", [], None),
     (["FullScan-0min.mzML", "FullScan-5min.mzML"], "q1", ["det.max_gap=2"], None),
+    (["FullScan-0min.mzML", "FullScan-5min.mzML"], "q1", ["flt.min_detected=2", "flt.blank_ratio=3"], None),
     (["HRMS-0min.mzML", "HRMS-10min.mzML"], "hrms", [], "FullScan-0min.mzML"),
 ]
 
