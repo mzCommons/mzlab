@@ -3,6 +3,7 @@
 use std::io::{Read, Seek};
 
 use super::*;
+use crate::error_log::{read_log, ErrorEntry};
 use crate::status_log::{read_before, StatusLog};
 
 /// The status log of one controller that is not the mass spectrometer.
@@ -13,12 +14,21 @@ pub struct DeviceLog {
     pub log: StatusLog,
 }
 
+/// What the controllers that are not the mass spectrometer recorded.
+#[derive(Debug, Default)]
+pub struct DeviceLogs {
+    /// The status logs with at least two records. A log whose records have a counter in place of the time (the audit trail) is not one of them.
+    pub status: Vec<DeviceLog>,
+    /// The messages of each controller that has some, with its position in the list of the file.
+    pub errors: Vec<(usize, Vec<ErrorEntry>)>,
+    /// The status logs and the messages that cannot be read.
+    pub unread: usize,
+}
+
 impl RawFileReader {
-    /// The device logs with at least two records. A log whose records have a counter in place of the time (the audit trail) is not one of them; a log
-    /// that cannot be read counts in the second value.
-    pub fn device_logs<R: Read + Seek>(&self, source: &mut R) -> (Vec<DeviceLog>, usize) {
+    pub fn device_logs<R: Read + Seek>(&self, source: &mut R) -> DeviceLogs {
         let mut r = BinaryReader::new(source);
-        let (mut out, mut unread) = (Vec::new(), 0);
+        let mut out = DeviceLogs::default();
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
         for (controller, &addr) in addrs.iter().enumerate() {
             if addr == 0 || self.unread_header(addr) {
@@ -30,18 +40,30 @@ impl RawFileReader {
             else {
                 continue;
             };
-            let n = rh.sample_info.inst_log_length;
-            if self.is_ms_run(&rh) || n < 2 {
+            if self.is_ms_run(&rh) {
                 continue;
             }
-            let region = rh.error_log_addr.saturating_sub(rh.inst_log_addr);
-            match read_before(&mut r, rh.inst_log_addr, n, region) {
-                Ok(Some(log)) if counter(log.times_min()) => {}
-                Ok(Some(log)) => out.push(DeviceLog { controller, log }),
-                _ => unread += 1,
+            let info = &rh.sample_info;
+            if info.inst_log_length > 1 {
+                let region = rh.error_log_addr.saturating_sub(rh.inst_log_addr);
+                match read_before(&mut r, rh.inst_log_addr, info.inst_log_length, region) {
+                    Ok(Some(log)) if counter(log.times_min()) => {}
+                    Ok(Some(log)) => out.status.push(DeviceLog { controller, log }),
+                    _ => out.unread += 1,
+                }
+            }
+            match read_log(
+                &mut r,
+                self.version,
+                rh.error_log_addr,
+                info.error_log_length,
+            ) {
+                Ok(log) if log.is_empty() => {}
+                Ok(log) => out.errors.push((controller, log)),
+                Err(_) => out.unread += 1,
             }
         }
-        (out, unread)
+        out
     }
 }
 

@@ -384,8 +384,9 @@ pub fn series<R: Read + Seek>(raw: &RawFileReader, source: &mut R, id: &str) -> 
             id,
         )
     } else if id.starts_with(DEVICE) {
-        let (logs, _) = raw.device_logs(source);
-        logs.iter()
+        raw.device_logs(source)
+            .status
+            .iter()
             .find_map(|d| points(&d.log, Some(d.controller), id))
     } else {
         None

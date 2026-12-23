@@ -271,6 +271,7 @@ impl<W: Read + Write + Seek> RawWriter<W> {
         &mut self,
         labels: &[&str],
         records: &[(f32, Vec<f32>)],
+        messages: &[(f32, &str)],
     ) -> std::io::Result<u64> {
         let mut schema = Vec::new();
         put_u32(&mut schema, labels.len() as u32);
@@ -286,9 +287,25 @@ impl<W: Read + Write + Seek> RawWriter<W> {
             log.extend(values.iter().flat_map(|v| v.to_le_bytes()));
         }
         let at = self.put(&log)?;
+        let mut errors = 0u32.to_le_bytes().to_vec();
+        for (t, message) in messages {
+            errors.extend(t.to_le_bytes());
+            errors.extend(pascal(message));
+        }
+        let errors_at = self.put(&errors)?;
         let rh = self.pos;
-        let mut head = run_header(0, 0, (0.0, 0.0), (0.0, 0.0), [0, 0, at, rh, 0, 0, rh]);
-        head[LOG_LENGTH..LOG_LENGTH + 4].copy_from_slice(&(records.len() as u32).to_le_bytes());
+        let mut head = run_header(
+            0,
+            0,
+            (0.0, 0.0),
+            (0.0, 0.0),
+            [0, 0, at, errors_at, 0, 0, rh],
+        );
+        // the counts of the two logs, one after the other
+        for (k, n) in [records.len(), messages.len()].into_iter().enumerate() {
+            let at = LOG_LENGTH + 4 * k;
+            head[at..at + 4].copy_from_slice(&(n as u32).to_le_bytes());
+        }
         self.put(&head)?;
         self.controllers.push(rh);
         self.devices.push((rh, DEVICE_OTHER));

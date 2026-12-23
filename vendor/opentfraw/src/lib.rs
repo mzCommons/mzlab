@@ -42,7 +42,7 @@ pub use mzml::{
 };
 pub use reaction::ReactionInfo;
 pub use reader::{
-    AnalogTrace, ControllerInfo, ControllerType, DeviceLog, PdaField, RawFileReader, ScanHead,
+    AnalogTrace, ControllerInfo, ControllerType, DeviceLog, DeviceLogs, PdaField, RawFileReader, ScanHead,
     ScanParams, StatusLogEntry,
 };
 pub use robust::Warning;

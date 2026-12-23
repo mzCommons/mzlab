@@ -333,8 +333,8 @@ pub fn from_raw<R: Read + Seek>(
     let path = crate::method_origin::join_path(&s.path, &s.file_name);
     let path = Some(path).filter(|p| !p.is_empty());
     let (trailer, mut voci) = trailer_pass(raw, source);
-    let (devices, unread_logs) = raw.device_logs(source);
-    voci.extend(series::device_index(&devices));
+    let devices = raw.device_logs(source);
+    voci.extend(series::device_index(&devices.status));
     let ident = Ident {
         computer: raw.raw_file_info.computer_name.clone(),
         paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
@@ -355,7 +355,7 @@ pub fn from_raw<R: Read + Seek>(
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
     warn.extend(file_warnings(raw, notes));
     warn.extend(skipped_warnings(&unread));
-    warn.extend(device_log_warning(unread_logs));
+    warn.extend(device_log_warning(devices.unread));
     let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
     warn.extend(block_warnings(
         &blocks,
@@ -391,10 +391,19 @@ pub fn from_raw<R: Read + Seek>(
         (
             "fields",
             Some(V::Arr(fields::fields(
-                raw, trailer, &traces, &devices, &pairs, &items, &ident,
+                raw,
+                trailer,
+                &traces,
+                &devices.status,
+                &pairs,
+                &items,
+                &ident,
             ))),
         ),
-        ("log", Some(V::Arr(registry::entries(&raw.error_log)))),
+        (
+            "log",
+            Some(V::Arr(registry::all(&raw.error_log, &devices.errors))),
+        ),
         ("log_series", Some(V::Arr(series::sezione(&voci)))),
         ("raw", Some(V::Arr(raw_texts(&blocks)))),
         (
