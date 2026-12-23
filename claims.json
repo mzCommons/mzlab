@@ -289,28 +289,6 @@
     ],
     "seen": 1797990802
   },
-  "LIB-SOURCE-RECOVERY": {
-    "branch": "claude/lib-source-recovery",
-    "checkout": "4f22bde416b848a4b00c55a75c2a4316",
-    "created": 1797990414,
-    "expires": 1798012014,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/pages.yml",
-      ".github/workflows/release.yml",
-      "crates/mzlab-lib/examples/audit_losses.rs",
-      "crates/mzlab-lib/examples/compare_builds.rs",
-      "crates/mzlab-lib/tests/audit_losses.rs",
-      "docs/agenti/index/library-sources.md",
-      "docs/agenti/library-sources.md",
-      "tests/test_librerie_recupero.py",
-      "tools/librerie_audit_fonti.py",
-      "tools/librerie_pacchetti.py",
-      "tools/librerie_recupero.py"
-    ],
-    "seen": 1797990414
-  },
   "PUBLICATION-LEGAL": {
     "branch": "claude/privacy-stored-items",
     "checkout": "ede3eb9587d44d8eb080c143d33c22a1",
