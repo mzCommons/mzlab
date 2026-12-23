@@ -38,7 +38,7 @@ def table(files, rows):
 
 
 def site(R, p, files):
-    pg = R.page(p)
+    pg = R.page(p, service_workers="block")      # the offline copy would answer past the lost network of check_offline
     wait_for_js(pg, "window.AVVIO && AVVIO.stato !== 'pending' && window.qqReady")
     stage(pg, [DEMO / f for f in files])
     wait_for_js(pg, f"new Set(E.files.map(f => f.file.split('#')[0])).size === {len(files)} && OPENNOW.busy() === 0", 60000)
