@@ -17,9 +17,11 @@ const LETTORI_FAM = {
   andi: { ext: [".cdf", ".nc"], membri: [], errori: [], soloModulo: [".cdf", ".nc"] },
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
-  bruker: { ext: [], membri: ["analysis.tdf", "analysis.tsf", "analysis.yep"], errori: [], soloModulo: [] },
+  bruker: { ext: [], membri: ["analysis.tdf", "analysis.tsf"], errori: [], soloModulo: [] },
   // the older Q-TOF and FT-ICR runs of the same maker: rare beside the timsTOF, a module of their own (docs/agenti/bruker-baf.md)
   brukerbaf: { ext: [], membri: ["analysis.baf"], errori: [], soloModulo: [] },
+  // the ion traps of the same maker (docs/agenti/bruker-yep.md)
+  brukeryep: { ext: [], membri: ["analysis.yep"], errori: [], soloModulo: [] },
   agilent: { ext: [".d"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["_func001.dat"], errori: [], soloModulo: [] },

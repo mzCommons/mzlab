@@ -32,7 +32,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted, and Bruker `.yep` data and FT-ICR folders without `analysis.baf`, which need the maker's own library. For these, export to mzML with the instrument software.
+Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted, and Bruker FT-ICR folders without `analysis.baf`, which need the maker's own library. For these, export to mzML with the instrument software.
 
 ## How to offer a file
 

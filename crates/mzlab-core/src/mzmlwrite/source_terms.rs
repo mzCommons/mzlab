@@ -61,6 +61,13 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 10] = [
         ],
     ),
     (
+        ".yep",
+        [
+            ("MS:1000567", "Bruker/Agilent YEP format"),
+            ("MS:1000771", "Bruker/Agilent YEP nativeID format"),
+        ],
+    ),
+    (
         ".lcd",
         [
             ("MS:1003009", "Shimadzu Biotech LCD format"),

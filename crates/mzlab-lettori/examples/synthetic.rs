@@ -15,6 +15,8 @@ mod common_ims;
 mod common_sqlite;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
+#[path = "../tests/common_yep/mod.rs"]
+mod common_yep;
 
 fn main() {
     let out = std::env::args().nth(1).expect("usage: sintetici OUTDIR");
@@ -100,6 +102,10 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
     // an Agilent run with ion mobility: four frames of six drift bins
     for (name, bytes) in common_ims::folder(&common_ims::frames(), 1) {
         w(&format!("agilent_ims/{name}"), bytes);
+    }
+    // an ion-trap run: MS, MS2 in both polarities, MS3, a spectrum of lines alone
+    for (name, bytes) in common_yep::members("invented.d", common_yep::file(&common_yep::run())) {
+        w(&format!("bruker_yep/{name}"), bytes);
     }
 }
 

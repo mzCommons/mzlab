@@ -362,6 +362,7 @@ pub fn from_raw<R: Read + Seek>(
         raw.pda_field(source).ok().map(|f| f.is_some()),
     ));
     let lock = lock::section(raw, source, &blocks);
+    let tune = raw.tune_data(source);
     let doc = obj(vec![
         ("schema", Some(V::s(method::SCHEMA))),
         (
@@ -391,7 +392,7 @@ pub fn from_raw<R: Read + Seek>(
         (
             "fields",
             Some(V::Arr(fields::fields(
-                raw, trailer, &traces, &pairs, &items, &ident,
+                raw, trailer, &tune, &traces, &pairs, &items, &ident,
             ))),
         ),
         ("log", Some(V::Arr(registry::entries(&raw.error_log)))),

@@ -16,7 +16,7 @@ export const FORMATI = [
   { re: /\.d$/i, ext: ".d", vendors: ["Agilent", "Bruker"], fmt: ".d", st: "read" },
   { re: /\.(tdf|tsf)$/i, ext: ".tdf", vendors: ["Bruker"], fmt: ".tdf / .tsf", st: "read" },
   { re: /\.baf$/i, ext: ".baf", vendors: ["Bruker"], fmt: ".baf", st: "read" },
-  { re: /\.yep$/i, ext: ".yep", vendors: ["Bruker"], fmt: ".yep", st: "unsupported" },
+  { re: /\.yep$/i, ext: ".yep", vendors: ["Bruker"], fmt: ".yep", st: "read" },
   { re: /\.(lcd|qgd)$/i, ext: ".lcd", vendors: ["Shimadzu"], fmt: ".lcd / .qgd", st: "read" },
   { re: /\.lcdx$/i, ext: ".lcdx", vendors: ["Shimadzu"], fmt: ".lcdx", st: "unsupported" },
   { re: /\.(peg|smp)$/i, ext: ".peg", vendors: ["LECO"], fmt: ".peg / .smp", st: "unsupported" },

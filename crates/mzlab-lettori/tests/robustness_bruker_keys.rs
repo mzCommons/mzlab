@@ -1,10 +1,11 @@
-//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra) the ones of `analysis.baf`, of the flex samples and of `.uimf` files (the same SQLite reader) against the mutations of the shared bench of `mzlab-core`: no panic, hang or
+//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra), the ones of `analysis.baf` and `analysis.yep`, the one of the flex samples and the one of `.uimf` files (the same SQLite reader) against the mutations of the shared bench of `mzlab-core`: no panic, hang or
 //! allocation out of proportion to the folder, and every error a key of the catalogue whose text does not show the reader's raw detail (it stays after the key
 //! for scripts). Synthetic folders only.
 #![cfg(all(
     feature = "bruker",
     feature = "brukerbaf",
     feature = "brukerflex",
+    feature = "brukeryep",
     feature = "uimf"
 ))]
 
@@ -12,6 +13,7 @@ mod common_baf;
 mod common_flex;
 mod common_sqlite;
 mod common_uimf;
+mod common_yep;
 #[path = "../../mzlab-core/tests/robustness/mod.rs"]
 mod robustness;
 
@@ -195,6 +197,11 @@ fn flex_seed() -> Members {
     shots.iter().flat_map(|s| s.files("x")).collect()
 }
 
+/// Profiles, lines and every stage of isolation of an ion trap.
+fn yep_seed() -> Members {
+    common_yep::members("x.d", common_yep::file(&common_yep::run()))
+}
+
 #[test]
 fn the_seeds_read_whole() {
     for (name, seed) in [
@@ -203,6 +210,7 @@ fn the_seeds_read_whole() {
         ("tsf", tsf_seed()),
         ("baf", baf_seed()),
         ("flex", flex_seed()),
+        ("yep", yep_seed()),
     ] {
         MET.lock().unwrap().clear();
         assert!(
@@ -238,4 +246,9 @@ fn baf_mutated() {
 #[test]
 fn flex_mutated() {
     hunt("bruker flex", &flex_seed());
+}
+
+#[test]
+fn yep_mutated() {
+    hunt("bruker yep", &yep_seed());
 }

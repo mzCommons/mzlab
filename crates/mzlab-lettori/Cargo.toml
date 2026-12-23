@@ -32,9 +32,11 @@ brukerbaf = ["mzlab-core/precursori", "dep:libm"]
 brukerflex = ["mzlab-core/precursori", "dep:libm"]
 # `.UIMF`, the ion-mobility runs of the PNNL instruments, on the SQLite reader of `bruker/`: a module of its own, loaded at the first one
 uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
+# `Analysis.yep`, the ion traps esquire, HCT and amaZon: a module of its own, loaded at the first one
+brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "uimf", "wrapped"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 

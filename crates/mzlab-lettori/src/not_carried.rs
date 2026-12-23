@@ -55,6 +55,15 @@ pub const UIMF: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of the ion traps.
+pub const BRUKER_YEP: &[(&str, &str)] = &[
+    ("line spectra beside the profiles", OUT_OF_MODEL),
+    (
+        "electron transfer: the spectra of a run with the reagent source on name no dissociation",
+        NOT_DECODED,
+    ),
+];
+
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
     (
