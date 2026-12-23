@@ -102,6 +102,28 @@
     ],
     "seen": 1798023516
   },
+  "MZXML-GZ-NATIVE": {
+    "branch": "claude/hdf5-early-tic",
+    "created": 1798023741,
+    "expires": 1798034541,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/map-loading.md",
+      "docs/agenti/readers-open.md",
+      "docs/progressive-readers.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/gz-flusso.js",
+      "mzlab/web/rust-carica.js",
+      "mzlab/web/rust-nativo.js",
+      "mzlab/web/shell.js",
+      "tests/carica_worker_node.mjs",
+      "tests/test_parita_operazioni.py",
+      "tests_e2e/e2e_gz_flusso.py",
+      "tools/tipi/manuale.d.ts"
+    ],
+    "seen": 1798023741
+  },
   "ROW-RANGE-RT-FRAME": {
     "branch": "claude/row-range-rt-frame",
     "checkout": "2faae1b1305140619891aa96d280e3f6",
