@@ -2,8 +2,9 @@
 //! Used by `RawFileReader::open_with`; equivalent to scanning the window once per event.
 use std::collections::HashMap;
 
-use crate::bytes::read_f64_le;
+use crate::bytes::{read_f64_le, read_u32_le};
 use crate::error::Result;
+use crate::types::Polarity;
 
 /// The upper edges two values of which count as the same window.
 fn near(a: f64, b: f64) -> bool {
@@ -120,6 +121,73 @@ fn pick(table: &Table, want: &[f64], twin: usize) -> Option<f64> {
     q1
 }
 
+/// Where a row of the table holds its polarity, from its Q1: a u32, 0 positive and 1 negative (checked against the method text and the msconvert
+/// chromatograms of polarity-switching TSQ Quantiva and Quantis runs).
+const POLARITY_AT: usize = 84;
+
+/// The polarity of each event of `q1_by_event`, from the rows of the table that hold its Q1 and one of its product `windows`. A row whose field is
+/// neither value (it lies across two sectors of the method container) says nothing. An event whose rows disagree (the same reaction measured in
+/// both polarities) or say nothing is left out: unknown, not guessed.
+pub(crate) fn v66_polarity_by_event(
+    data: &[u8],
+    q1_by_event: &HashMap<u16, f64>,
+    windows: &HashMap<u16, Vec<(f32, f32)>>,
+) -> HashMap<u16, Polarity> {
+    let mut wanted: Vec<(f64, u16)> = q1_by_event.iter().map(|(e, q)| (*q, *e)).collect();
+    wanted.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    // per event: whether a row says positive, whether one says negative
+    let mut said: HashMap<u16, (bool, bool)> = HashMap::new();
+    for i in 0..data.len().saturating_sub(POLARITY_AT + 3) {
+        let Ok(q1) = read_f64_le(data, i) else { break };
+        if !(q1 > 50.0 && q1 < 3000.0) {
+            continue;
+        }
+        let from = wanted.partition_point(|w| w.0 < q1);
+        for &(_, event) in wanted[from..].iter().take_while(|w| w.0 == q1) {
+            let (Ok(lo), Ok(hi)) = (read_f64_le(data, i + 8), read_f64_le(data, i + 16)) else {
+                continue;
+            };
+            let monitored = hi > lo
+                && windows
+                    .get(&event)
+                    .is_some_and(|w| w.iter().any(|x| near(hi, f64::from(x.1))));
+            if !monitored {
+                continue;
+            }
+            let row = said.entry(event).or_default();
+            match read_u32_le(data, i + POLARITY_AT) {
+                Ok(0) => row.0 = true,
+                Ok(1) => row.1 = true,
+                _ => {}
+            }
+        }
+    }
+    said.into_iter()
+        .filter_map(|(event, row)| match row {
+            (true, false) => Some((event, Polarity::Positive)),
+            (false, true) => Some((event, Polarity::Negative)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The ion source the text of a TSQ method names (`Ion Source Type = H-ESI`), as a scan filter writes it. `None` for a source with no filter word.
+pub(crate) fn method_source(text: &str) -> Option<&'static str> {
+    let line = text
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("Ion Source Type"))?;
+    let name = line.trim_start().strip_prefix(['=', ':'])?.trim();
+    match name.to_ascii_uppercase().as_str() {
+        "H-ESI" | "HESI" | "ESI" => Some("ESI"),
+        "NSI" => Some("NSI"),
+        "APCI" => Some("APCI"),
+        "APPI" => Some("APPI"),
+        "EI" => Some("EI"),
+        "CI" => Some("CI"),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,6 +296,54 @@ mod tests {
         // without the windows every event takes the first precursor of the shared edge, as before
         let old = v66_q1_by_event(&data, &targets, &HashMap::new()).unwrap();
         assert!((1..=5).all(|e| old[&e] == 210.011));
+    }
+
+    /// Rows of the length the instrument writes, with the polarity field: the positive and the negative event take their own, a broken field is not
+    /// a vote, and a reaction measured in both polarities stays unknown.
+    #[test]
+    fn events_take_the_polarity_of_their_rows() {
+        let mut data = vec![0u8; 16];
+        for (q1, centre, polarity) in [
+            (210.011, 61.08, 0u32),
+            (210.011, 150.05, 0x0001_0900),
+            (211.024, 61.08, 1),
+            (212.061, 88.05, 0),
+            (212.061, 88.05, 1),
+            (213.103, 95.12, 7),
+        ] {
+            let mut row = vec![0u8; 200];
+            for (k, v) in [q1, centre - 0.001, centre + 0.001].into_iter().enumerate() {
+                row[8 * k..8 * k + 8].copy_from_slice(&f64::to_le_bytes(v));
+            }
+            row[POLARITY_AT..POLARITY_AT + 4].copy_from_slice(&polarity.to_le_bytes());
+            data.extend(row);
+        }
+        let q1 = HashMap::from([(0u16, 210.011), (1, 211.024), (2, 212.061), (3, 213.103)]);
+        let w = HashMap::from([
+            (0u16, windows(&[61.08, 150.05])),
+            (1, windows(&[61.08])),
+            (2, windows(&[88.05])),
+            (3, windows(&[95.12])),
+        ]);
+        assert_eq!(
+            v66_polarity_by_event(&data, &q1, &w),
+            HashMap::from([(0, Polarity::Positive), (1, Polarity::Negative)])
+        );
+        // a table cut inside the field gives nothing for its last row and does not fail
+        assert!(v66_polarity_by_event(&data[..16 + 80], &q1, &w).is_empty());
+    }
+
+    #[test]
+    fn the_method_names_the_source_as_the_filter_does() {
+        let text =
+            |s: &str| format!("Header\r\n\tIon Source Type = {s}\r\n\tSpray Voltage = Static\r\n");
+        assert_eq!(method_source(&text("H-ESI")), Some("ESI"));
+        assert_eq!(method_source(&text("NSI")), Some("NSI"));
+        assert_eq!(method_source(&text("Other")), None);
+        assert_eq!(
+            method_source("Use Ion Source Settings from Tune = False"),
+            None
+        );
     }
 
     /// The table lacks the row of one product of an event: the event still takes the precursor that holds its other product and nothing else.

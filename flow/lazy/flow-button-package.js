@@ -58,11 +58,18 @@
     const files = [["plan.json", enc.encode(plan)], ["prov.json", enc.encode(prov)]];
     if (report) files.push(["report.json", enc.encode(report)]);
     if (group.samples) files.push(["../samples.json", enc.encode(group.samples)]);
-    for (const name of written(prov)) {
-      const body = await output(F, g.run + "/" + name);
-      if (body) files.push([name, body]);
+    for (const name of written(prov)) for (const path of [name, ...(name.endsWith(".mzfeat") ? [name.replace(/\.mzfeat$/, ".hits.json")] : [])]) {
+      const body = await output(F, g.run + "/" + path);
+      if (body) files.push([path, body]);
     }
     return (await ask({ op: "save", body: pack(files) })).bytes;
+  }
+
+  /** A package with one member replaced, or taken away without a text. @param {Uint8Array} bytes @param {string} path @param {string | null} text @returns {Promise<Uint8Array>} */
+  async function put(bytes, path, text) {
+    const members = unpack((await ask({ op: "open", body: bytes.slice(), have: [] })).bytes);
+    if (text) members.set(path, enc.encode(text)); else members.delete(path);
+    return (await ask({ op: "write", body: pack([...members]) })).bytes;
   }
 
   /** the results of the last batch, from the files it left @param {any} F */
@@ -94,8 +101,9 @@
     if (!info.shown) throw Error(I18N.t("flow.package.no.table"));
     const id = file.name.replace(/\.flowpkg$/i, ""), attrib = JSON.parse(text(info.shown) || ""), plan = JSON.parse(text("plan.json") || ""), samples = text("samples.json");
     const kinds = new Map((samples ? JSON.parse(samples).samples : []).map((/** @type {any} */ s) => [s.file, s.kind]));
+    const stem = info.shown.replace(/^attrib\/|\.json$/g, "");
     const group = {
-      group: id, samples, attrib, bytes, record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
+      group: id, samples, attrib, bytes, stem, table: members.get("tables/" + stem + ".mzfeat")?.slice(), hits: text("hits/" + stem + ".json"), record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
       files: info.files.filter((/** @type {any} */ f) => f.role === "output").map((/** @type {any} */ f) => ({ name: f.path.split("/").pop(), text: text(f.path) })),
       // the steps of unit-resolution files have their own presets, and only they read transitions
       unit: plan.steps.some((/** @type {any} */ s) => s.preset === "lr" || s.preset === "unit" || s.step.startsWith("features.mrm@")),
@@ -104,5 +112,5 @@
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
     return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
   }
-  U.package = { save, open, last };
+  U.package = { save, open, last, put };
 })();

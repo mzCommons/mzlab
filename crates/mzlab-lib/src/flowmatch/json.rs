@@ -3,6 +3,7 @@
 use super::set::Libs;
 use super::{evidence as ev, ion::Ion, match_text_set, rival, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
+use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
 
@@ -58,7 +59,7 @@ pub fn match_json_set(
 pub(crate) fn write_cand(
     o: &mut Out,
     libs: &Libs,
-    qid: &str,
+    (qid, spectrum): (&str, Option<&Spectrum>),
     alg: &str,
     c: &Cand,
     fdr: Option<&Fdr>,
@@ -76,6 +77,12 @@ pub(crate) fn write_cand(
         .0
         .len();
     o.raw("{\"query\":").str(qid);
+    // the scans of the query and the ion of the entry, so that a match can be checked on the raw file
+    if let Some(s) = spectrum {
+        o.raw(",\"spectrum\":{\"ref\":").str(&s.meta.name);
+        o.raw(",\"mz\":").num(round(s.prec, 5));
+        o.raw(",\"adduct\":").str(&m.adduct).raw("}");
+    }
     o.raw(",\"id\":").str(&m.accession);
     o.raw(",\"name\":").str(&m.name);
     o.raw(",\"inchikey\":").str(&m.inchikey);

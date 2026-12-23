@@ -25,9 +25,12 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
-  /** An error in words. A full disk comes as the text of the browser, wherever the write was. @param {any} error an error, or the key of one @param {any} [params] */
+  /** An error in words. A full disk comes as the text of the browser, wherever the write was; a .wasm module throws its key and params as JSON text.
+   * @param {any} error an error, or the key of one @param {any} [params] */
   function reason(error, params) {
-    const raw = String(error?.message || error), key = error?.key || raw;
+    const raw = String(error?.message || error);
+    if (raw.startsWith('{"error_key"')) try { const e = JSON.parse(raw); return reason({ key: e.error_key, params: e.params }); } catch { /* not the text of a module */ }
+    const key = error?.key || raw;
     if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
     return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
   }
@@ -88,6 +91,7 @@
       F.goLate();
       await F.whenLate;
       if (!d.open) return;
+      await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
       const choice = await Promise.race([T.guided.configure(d, body, { focus() {} }, F, lists, q), closed.then(() => null)]);
@@ -150,7 +154,7 @@
       d.append(again);
       d.open = true;
       guide.phase("results");
-      await T.guided.results(body, result, F, choice.plans);
+      await T.guided.results(body, { ...result, libraries: choice.request.libraries }, F, choice.plans);
       done = "flow.page.done";
     } finally {
       wait.remove();

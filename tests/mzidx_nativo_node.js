@@ -18,11 +18,14 @@ const taken = () => members.flatMap(m => { const p = new w.Passata(fs.statSync(m
   return Array.from(p.fine()); });
 const mode = process.env.MZIDX_PRINTS, called = () => process.stderr.write("late prints asked\n"), late = { late: () => (called(), taken()), bad: () => (called(), null) };
 const prints = mode === "given" ? taken() : late[mode] || null;
+// MZIDX_STEPS: a file for what the build tells the page, one [done, total, rt, bytes of the packet] for each call (rt and bytes only with a first spectrum)
+const steps = [], step = process.env.MZIDX_STEPS ? (done, total, rt, packet) => { steps.push([done, total, rt ?? null, packet ? packet.length : 0]); } : undefined;
 const cap = process.env.MZIDX_CAP ? Number(process.env.MZIDX_CAP) : undefined;
 let stats;
-try { stats = w.build_mzidx_native(members.map(m => path.basename(m)), Float64Array.from(sizes), read, Number(c), name, false, write, 256, () => {}, prints, undefined, undefined, undefined, undefined, cap); }
+try { stats = w.build_mzidx_native(members.map(m => path.basename(m)), Float64Array.from(sizes), read, Number(c), name, false, write, 256, () => {}, prints, undefined, undefined, undefined, step, cap); }
 catch (e) { process.stderr.write(String(e)); process.exit(3); }
 for (const [o, d] of kept) fs.writeSync(fd, d, 0, d.length, o);
 if (viewsMode) process.stderr.write(`views ${views} of ${writes}\n`);
 fs.closeSync(fd);
+if (step) fs.writeFileSync(process.env.MZIDX_STEPS, JSON.stringify(steps));
 process.stdout.write(stats);

@@ -143,9 +143,12 @@ pub fn arcs_in(
     let mut rows: Vec<usize> = (0..t.len())
         .filter(|&r| matches!(b.status[r], ST_TP | ST_UNEXPLAINED | ST_PARENT))
         .collect();
-    crate::sortc::by(&mut rows, |&x, &y| {
-        t.mz[x].total_cmp(&t.mz[y]).then(x.cmp(&y))
-    });
+    // the parent counts at the m/z of its own ion, also when it is a member of the row of its fragment
+    let mz = |r: usize| match b.status[r] {
+        ST_PARENT => b.parent_ion_mz(t),
+        _ => t.mz[r],
+    };
+    crate::sortc::by(&mut rows, |&x, &y| mz(x).total_cmp(&mz(y)).then(x.cmp(&y)));
     let mut out = Vec::new();
     for (k, rule) in rules.rules.iter().enumerate() {
         if !rule.groups_all.is_empty()
@@ -160,15 +163,15 @@ pub fn arcs_in(
             continue;
         }
         for (i, &lo) in rows.iter().enumerate() {
-            let want = t.mz[lo] + dm.abs();
+            let want = mz(lo) + dm.abs();
             // the unit axis (`params.ppm < 0`) takes the tolerance of the Dig in Da
             let tol = if inp.params.ppm < 0.0 {
                 crate::axis::LR_TOL
             } else {
                 want * np.ppm * 1e-6
             };
-            let from = i + rows[i..].partition_point(|&h| t.mz[h] < want - tol);
-            for &hi in rows[from..].iter().take_while(|&&h| t.mz[h] <= want + tol) {
+            let from = i + rows[i..].partition_point(|&h| mz(h) < want - tol);
+            for &hi in rows[from..].iter().take_while(|&&h| mz(h) <= want + tol) {
                 let (src, dst) = if dm > 0.0 { (lo, hi) } else { (hi, lo) };
                 if b.status[dst] == ST_PARENT {
                     continue;

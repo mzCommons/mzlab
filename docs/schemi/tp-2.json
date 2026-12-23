@@ -19,6 +19,10 @@
    "minimum": 1,
    "description": "id of the row of the parent"
   },
+  "parent_mz": {
+   "type": "number",
+   "description": "m/z of the ion of the parent when it is a member of its row (the reference ion of the row is a fragment of it, stronger in the source); absent when the parent is the reference ion"
+  },
   "params": {
    "type": "object",
    "description": "the thresholds that were used",

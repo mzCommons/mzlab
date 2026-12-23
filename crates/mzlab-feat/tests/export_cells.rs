@@ -84,6 +84,7 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
             it: vec![1.0, 0.04],
             files: 1,
             charge: 0,
+            from: vec![],
         })
     };
     let sp = vec![one(250.1), one(400.2)];
@@ -122,6 +123,7 @@ fn a_row_of_unknown_charge_takes_the_one_its_ms2_declares() {
             it: vec![1.0, 2.0],
             files: 1,
             charge,
+            from: vec![],
         })
     };
     let sp = vec![said(3), said(1)];

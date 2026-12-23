@@ -33,6 +33,12 @@
     return new File([Uint8Array.from(atob(a.base64), c => c.charCodeAt(0))], name);
   };
   F.desktopFile = readFile;
+  /** the files a run made become the Results of their steps (those of the run before go) @param {any} S @param {any} res what `run` resolves with */
+  F.desktopKeep = (S, res) => {
+    S.results = {};
+    for (const s of res.steps) S.results[s.id] = s.made.map((/** @type {any} */ m) => ({ ...m, text: () => read(m.label), load: /\.mzfeat$/i.test(m.label) ? () => readFile(m.label) : undefined }));
+    if (S.redraw) S.redraw();
+  };
   F.runners.desktop = { name: "This computer", available, run, report: () => post("flow/report", {}) };
 
   /** the run box of the desktop: a button and one slot per step (waiting, done with its time, or the reason it failed) @param {any} S */
@@ -68,9 +74,7 @@
       document.addEventListener("flow:live-view", live);
       try {
         const res = await run(S).finally(() => document.removeEventListener("flow:live-view", live)), by = new Map(res.steps.map((/** @type {any} */ s) => [s.id, s]));
-        list.textContent = ""; S.results = {};
-        for (const s of res.steps) S.results[s.id] = s.made.map((/** @type {any} */ m) => ({ ...m, text: () => read(m.label), load: /\.mzfeat$/i.test(m.label) ? () => readFile(m.label) : undefined }));
-        if (S.redraw) S.redraw();
+        list.textContent = ""; F.desktopKeep(S, res);
         for (const inst of S.plan.steps) { const s = /** @type {any} */ (by.get(inst.id)); list.append(slot(inst, !s ? "skipped" : s.error ? F.message({ key: s.error.key, params: s.error.params }) : s.cached ? "reused (nothing changed)" : `done in ${(s.ms / 1000).toFixed(1)} s`)); }
         const reused = res.steps.filter((/** @type {any} */ s) => s.cached).length, made = res.steps.filter((/** @type {any} */ s) => !s.error).length - reused;
         const cut = res.excluded.length ? ` ${res.excluded.length} file${res.excluded.length > 1 ? "s" : ""} excluded (not held by the app): ${res.excluded.join(", ")}.` : "";

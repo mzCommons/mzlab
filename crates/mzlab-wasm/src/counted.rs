@@ -34,18 +34,16 @@ impl Counting {
             apex,
         }
     }
-    fn count(&mut self, c: usize, k: usize, scan: &mzlab_core::Result<mzlab_core::mzml::Spectrum>) {
+    /// The spectrum at the top of the provisional trace, read out of turn before the first scan: at its own turn it would come when half of the run is decoded.
+    /// A scan that does not decode, or that is not worth showing, leaves the page to the index.
+    fn first(&mut self, c: usize) {
         if c != self.c {
             return;
         }
-        self.done += 1;
-        // Only the first decoding of this physical row may supply the preview.
-        if self.apex.as_ref().is_some_and(|a| a.k == k)
-            && let Some(a) = self.apex.take()
-            && let Ok(s) = scan
-            && let Some(packet) = a.packet(s, self.n as usize)
+        if let Some(a) = self.apex.take()
+            && let Ok(s) = self.l.scan(c, a.k)
+            && let Some(packet) = a.packet(&s, self.n as usize)
         {
-            self.told = self.done;
             let _ = self.step.call4(
                 &JsValue::NULL,
                 &self.done.into(),
@@ -53,8 +51,13 @@ impl Counting {
                 &a.entry.rt.into(),
                 &Uint8Array::from(packet.as_slice()),
             );
+        }
+    }
+    fn count(&mut self, c: usize) {
+        if c != self.c {
             return;
         }
+        self.done += 1;
         if self.done - self.told >= (self.n / 100).max(1) {
             self.told = self.done;
             drop(
@@ -72,8 +75,8 @@ impl Reader for Counting {
     fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
     fn index(&mut self, c: usize) -> mzlab_core::Result<&[readers::ScanEntry]> { self.l.index(c) }
     fn index_without_tic(&mut self, c: usize) -> mzlab_core::Result<&[readers::ScanEntry]> { self.l.index_without_tic(c) }
-    fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<mzlab_core::mzml::Spectrum> { let s = self.l.scan(c, k); self.count(c, k, &s); s }
-    fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<mzlab_core::mzml::Spectrum> { let s = self.l.scan_data(c, k); self.count(c, k, &s); s }
+    fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<mzlab_core::mzml::Spectrum> { self.first(c); let s = self.l.scan(c, k); self.count(c); s }
+    fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<mzlab_core::mzml::Spectrum> { self.first(c); let s = self.l.scan_data(c, k); self.count(c); s }
     fn scan_header(&mut self, c: usize, k: usize) -> mzlab_core::Result<Vec<readers::Field>> { self.l.scan_header(c, k) }
     fn chromatograms(&mut self, c: usize) -> mzlab_core::Result<Vec<readers::ChromatogramEntry>> { self.l.chromatograms(c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> mzlab_core::Result<mzlab_core::mzml::Chromatogram> { self.l.chromatogram(c, id) }

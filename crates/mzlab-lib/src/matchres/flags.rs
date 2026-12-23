@@ -137,8 +137,14 @@ fn base(p: &Peaks) -> f64 {
 }
 
 fn lead(res: &MatchResult) -> Option<Item> {
-    let (a, b) = (res.compounds.first()?, res.compounds.get(1)?);
-    let (x, y) = (a.spectra.first()?, b.spectra.first()?);
+    let mut eligible = res.compounds.iter().filter_map(|c| {
+        c.spectra
+            .iter()
+            .find(|s| s.charge.status() != "mismatch")
+            .map(|s| (c, s))
+    });
+    let (_, x) = eligible.next()?;
+    let (b, y) = eligible.next()?;
     // an entropy and a modified cosine have no gap between them
     if x.score_kind != y.score_kind {
         return None;
