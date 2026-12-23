@@ -77,16 +77,16 @@ def leaks(texts, typed="\0"):
     return out
 
 def talk(pg, text):
-    """One message in the panel; every card gets its first button («Allow», «Apply»)."""
+    """One message in the panel; every card gets its first answer and its first button («Allow», «Apply»)."""
     pg.fill("#flx-llm-input", text); pg.click("#flx-llm button[aria-label='Send message']")
     pg.evaluate("""() => new Promise((ok, no) => { const end = Date.now() + 90000, t = setInterval(() => {
-      const b = document.querySelector('#flx-llm-log .flx-llm-card .row button'); if (b) b.click();
+      const b = document.querySelector('#flx-llm-log .flx-llm-card .row button'); if (b) { if (b.disabled) b.closest('.flx-llm-card').querySelector('input')?.click(); b.click(); }
       else if (document.getElementById('flx-llm-stop').hidden) { clearInterval(t); ok(); } else if (Date.now() > end) { clearInterval(t); no(new Error('the turn did not end')); } }, 60); })""")
 
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        def fresh(hide=True, demo=False):
+        def fresh(hide=True, demo=False, live=False):
             c = b.new_context(viewport={"width": 1400, "height": 1000}); pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
             settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-5", "level": "L1", "hideNames": hide})
             if not demo:
@@ -102,6 +102,7 @@ try:
             else:
                 pg.wait_for_selector("#flx-assistant", timeout=30000); pg.click("#flx-assistant")
             wait_for_js(pg, "!!window.MZLAB_LLM_AGENT")
+            if live: wait_for_js(pg, "(async () => !!(window.__item = await FLOW.webTableItem()))()", 60000)      # the table of the live run
             assert sorted(pg.evaluate(SETUP)) == sorted(NAMES.values())
             return pg
         def script(pg, turns, sub=""): pg.evaluate(CLIENT, {"turns": turns, "sub": sub})
@@ -130,14 +131,15 @@ try:
         step("names hidden: no request holds a name of a file, a sample or a folder, whatever tool is called", every_tool)
 
         def tables():
-            pg = fresh()
-            wait_for_js(pg, "(async () => !!(window.__item = await FLOW.webTableItem()))()", 90000)      # the table that the live run of the page left
+            pg = fresh(live=True)
             ids = {s["step"].split("@")[0]: s["id"] for s in plan(pg)["steps"]}
-            pg.evaluate("id => { __S.results = { [id]: [{ ...__item, type: 'table' }] }; }", ids["table.compare"])
+            pg.evaluate("id => { __S.samples = {}; __S.results = { [id]: [{ ...__item, type: FLOW.ports(__S.reg.byId.get('features.align').out).find(p => p.name === 'table').type }] }; }", ids["features.align"])
             turns = [["table_rows", {"limit": 5}], ["table_check", {}], ["flow_read_result", {"instance": ids["features.align"], "port": "table"}]]
             script(pg, turns); talk(pg, "Read the table")
             sent = pg.evaluate("window.__sent")
-            assert "max_area" in sent[-1] and "tabcheck/1" in sent[-1] and "f1" in sent[-1], sent[-1][-900:]
+            said = sent[-1][:sent[-1].index("input_schema")] if "input_schema" in sent[-1] else sent[-1]
+            said = said[said.index("Read the table"):] if "Read the table" in said else said[-3000:]
+            assert "max_area" in said and "tabcheck/1" in said and "f1" in said, said[-900:]
             assert not leaks(sent), leaks(sent)[:3]
             pg.context.close()
         step("names hidden: the table of the last run and its checks show aliases", tables)
