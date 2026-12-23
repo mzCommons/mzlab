@@ -115,7 +115,7 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review[open]{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.75rem .5rem}
 #flow-review>*{flex:0 0 100%;min-width:0}
 #flow-review>h2{flex:1 0 auto;max-width:100%;margin:0}
-#flow-review>:is(.fp-bar,.flow-actions,button){flex:0 0 auto;max-width:100%}
+#flow-review>:is(.fp-bar,.flow-actions,button,span){flex:0 0 auto;max-width:100%}
 #flow-review>:is(.fp-bar,.flow-actions,button),#flow-review>:is(.fp-bar,.flow-actions) button{margin:0}
 #flow-review>.flow-actions{display:flex;gap:.5rem}
 #flow-review .fl-form{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);gap:.3rem .75rem;align-items:center}

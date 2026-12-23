@@ -95,10 +95,12 @@
     for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
-  /** The choices of the last run. A new run on the same files starts from them, so one change does not cost all the others.
+  /** The choices of the last settings. New settings that share a file start from them, so one change (or one more file) does not cost all the others.
    * @type {any} */ let last = null;
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
+  /** @param {any} q */
+  const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
   function keep(q, { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign }) {
     last = {
@@ -108,7 +110,7 @@
   }
   /** @param {any} q @param {any} form */
   function recall(q, { preset, list, settings, sets, libs, installed, molecule, dialog, sign }) {
-    if (last?.files !== same(q)) return;
+    if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
     list.set(last.off);
@@ -170,7 +172,7 @@
       view.box.prepend(molecule.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
-      dialog.addEventListener("close", link.end, { once: true });
+      dialog.addEventListener("close", () => { keep(q, form); link.end(); }, { once: true });
       const form = { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign };
       recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
@@ -202,7 +204,7 @@
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
+          start.onclick = () => { U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
           if (turn === revision) status.textContent = U.reason(error);
         }
