@@ -92,7 +92,7 @@
       }
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }
-    for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f)));
+    for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
   /** The choices of the last run. A new run on the same files starts from them, so one change does not cost all the others.

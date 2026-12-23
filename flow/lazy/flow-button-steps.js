@@ -31,8 +31,11 @@
     preset: (/** @type {string} */ id) => PRESETS[id] ? I18N.t(PRESETS[id]) : id,
     role: (/** @type {string} */ role) => role === "t0" ? I18N.t("flow.role.start") : ["sample", "blank", "dark", "infusion", "std", "qc"].includes(role) ? I18N.t("export.int.role." + role) : role,
     state: (/** @type {string} */ state) => ENDED[state] ? I18N.t(ENDED[state]) : state,
-    /** @param {any} f a file of `left_out` */
-    left: f => I18N.t("flow.left.out", { file: f.file, why: LEFT[f.reason] ? I18N.t(LEFT[f.reason], { other: f.detail || "?" }) : f.reason }),
+    /** @param {any} f a file of `left_out` @param {string} preset the one asked for: with `auto` no other preset can take the file */
+    left: (f, preset) => {
+      const key = f.reason === "preset_mismatch" && preset === "auto" ? "flow.left.preset.none" : LEFT[f.reason];
+      return I18N.t("flow.left.out", { file: f.file, why: key ? I18N.t(key, { other: f.detail || "?" }) : f.reason });
+    },
     /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
     group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + (g.preset ? say.preset(g.preset) : ""),
     /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */

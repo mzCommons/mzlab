@@ -58,6 +58,20 @@ fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result
     Ok(Some(p))
 }
 
+/// `ask` with the window its scans call for.
+fn windowed(
+    open: &(dyn Fn() -> Result<Box<dyn Reader>> + Sync),
+    c: usize,
+    ask: &Ask,
+    pol: Option<i8>,
+) -> Result<Ask> {
+    if ask.open.is_empty() {
+        return Ok(ask.clone());
+    }
+    let named = readerxic::first_analyzer(open()?.as_mut(), c, ask.level, pol)?;
+    Ok(ask.for_analyzer(named.map(Into::into)))
+}
+
 /// The rows and members of `ask` for sample `c` (polarity `pol`) of the file `open` opens, or `None` when the question needs the index.
 pub fn direct(
     open: &(dyn Fn() -> Result<Box<dyn Reader>> + Sync),
@@ -77,8 +91,9 @@ pub fn direct(
         return Ok(None);
     }
     let shift = off.as_ref().map_or(0.0, |o| o.da);
+    let ask = &windowed(open, c, ask, pol)?;
     let job = Job::new(readerxic::Ask {
-        windows: ask.mz.iter().map(|&m| (m + shift, ask.da)).collect(),
+        windows: ask.windows(shift),
         level: ask.level,
         pol,
     });
@@ -114,7 +129,7 @@ pub fn direct(
             };
             row_json(
                 ask.mz[i],
-                ask.da,
+                ask.half(i),
                 ask.rt,
                 &j,
                 (dt_s, q),
