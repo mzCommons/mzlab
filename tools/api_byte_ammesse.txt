@@ -13,6 +13,8 @@ mzlab-lettori-wasm/reading.rs::index
 mzlab-lettori-wasm/reading.rs::scan
 # EXT-ROW-EXTRA: the few row fields of one scan (a smaller block than `scan_extra`, which predates this guard)
 mzlab-lettori-wasm/reading.rs::row_extra
+# MOBILITY-NO-MZML: one scan with the mobility of its points, handed once to the module `mobility` (as `scan`)
+mzlab-lettori-wasm/reading.rs::frame
 # W2: the export/import ZIP is built in one pass and handed to the worker once; the old size+write pair parsed it twice and copied it in and out
 mzlab-wasm/zip.rs::zip
 mzlab-wasm/zip.rs::unzip
