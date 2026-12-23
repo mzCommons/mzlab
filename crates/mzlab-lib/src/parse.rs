@@ -6,6 +6,42 @@ use crate::error::{Error, Result};
 use crate::spec::{Meta, Spectrum, MAX_FIELD_BYTES, MAX_RAW_PEAKS, PUBLICATION_NOTE};
 use serde_json::Value;
 
+/// The lines of a MassBank record that hold one value.
+const MASSBANK: [(&str, K); 12] = [
+    ("ACCESSION", K::Accession),
+    ("RECORD_TITLE", K::RecordTitle),
+    ("CH$NAME", K::ChName),
+    ("CH$FORMULA", K::Formula),
+    ("CH$SMILES", K::Smiles),
+    ("CH$IUPAC", K::Inchi),
+    ("AC$INSTRUMENT", K::Instrument),
+    ("AC$INSTRUMENT_TYPE", K::InstrumentType),
+    ("LICENSE", K::License),
+    ("AUTHORS", K::Authors),
+    ("COPYRIGHT", K::Copyright),
+    ("PUBLICATION", K::Publication),
+];
+/// The «SUBKEY value» lines of a MassBank record. `ION_TYPE` is the older name of `PRECURSOR_TYPE`, which is read first.
+const MASSBANK_SUB: [(&str, &str, K); 13] = [
+    ("CH$LINK", "INCHIKEY", K::InchiKey),
+    ("AC$CHROMATOGRAPHY", "RETENTION_TIME", K::RetentionTime),
+    ("AC$CHROMATOGRAPHY", "KOVATS_RTI", K::KovatsRi),
+    ("AC$CHROMATOGRAPHY", "KOVATS_RI", K::KovatsRi),
+    ("AC$CHROMATOGRAPHY", "RETENTION_INDEX", K::RetentionIndex),
+    ("AC$CHROMATOGRAPHY", "COLUMN_NAME", K::ColumnName),
+    ("AC$MASS_SPECTROMETRY", "ION_MODE", K::IonMode),
+    ("AC$MASS_SPECTROMETRY", "IONIZATION", K::Ionization),
+    (
+        "AC$MASS_SPECTROMETRY",
+        "COLLISION_ENERGY",
+        K::CollisionEnergy,
+    ),
+    ("AC$MASS_SPECTROMETRY", "MS_TYPE", K::SpectrumType),
+    ("MS$FOCUSED_ION", "PRECURSOR_M/Z", K::PrecursorMz),
+    ("MS$FOCUSED_ION", "PRECURSOR_TYPE", K::PrecursorType),
+    ("MS$FOCUSED_ION", "ION_TYPE", K::Adduct),
+];
+
 /// A text line longer than this is skipped (counted as broken); an unbounded line would eat the memory.
 const MAX_LINE: usize = 16 << 20;
 /// A JSON object larger than this is skipped (counted as broken).
@@ -195,6 +231,7 @@ fn limit(s: &str) -> String {
     t[..e].to_string()
 }
 
+mod ident;
 mod pol;
 mod rec;
 mod text;
@@ -470,63 +507,16 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         }
         let Some(c) = self.cur.as_mut() else { return };
         let v = v.trim();
-        // «SUBKEY value» lines
-        let sub = |v: &str, name: &str| -> Option<String> {
-            let (a, b) = v.split_once(char::is_whitespace)?;
-            a.eq_ignore_ascii_case(name).then(|| b.trim().to_string())
-        };
-        match k {
-            "ACCESSION" => c.field(K::Accession, v),
-            "RECORD_TITLE" => c.field(K::RecordTitle, v),
-            "CH$NAME" => c.field(K::ChName, v),
-            "CH$FORMULA" => c.field(K::Formula, v),
-            "CH$SMILES" => c.field(K::Smiles, v),
-            "CH$IUPAC" => c.field(K::Inchi, v),
-            "CH$LINK" => {
-                if let Some(x) = sub(v, "INCHIKEY") {
-                    c.field(K::InchiKey, &x);
-                }
+        if k == "PK$PEAK" {
+            self.in_peaks = true;
+        } else if let Some((_, key)) = MASSBANK.iter().find(|(line, _)| *line == k) {
+            c.field(*key, v);
+        } else if let Some((sub, x)) = v.split_once(char::is_whitespace) {
+            let named =
+                |(line, name, _): &&(&str, &str, K)| *line == k && sub.eq_ignore_ascii_case(name);
+            if let Some((_, _, key)) = MASSBANK_SUB.iter().find(named) {
+                c.field(*key, x.trim());
             }
-            "AC$INSTRUMENT" => c.field(K::Instrument, v),
-            "AC$INSTRUMENT_TYPE" => c.field(K::InstrumentType, v),
-            "AC$CHROMATOGRAPHY" => {
-                if let Some(x) = sub(v, "RETENTION_TIME") {
-                    c.field(K::RetentionTime, &x);
-                } else if let Some(x) = sub(v, "KOVATS_RTI").or_else(|| sub(v, "KOVATS_RI")) {
-                    c.field(K::KovatsRi, &x);
-                } else if let Some(x) = sub(v, "RETENTION_INDEX") {
-                    c.field(K::RetentionIndex, &x);
-                } else if let Some(x) = sub(v, "COLUMN_NAME") {
-                    c.field(K::ColumnName, &x);
-                }
-            }
-            "AC$MASS_SPECTROMETRY" => {
-                if let Some(x) = sub(v, "ION_MODE") {
-                    c.field(K::IonMode, &x);
-                } else if let Some(x) = sub(v, "IONIZATION") {
-                    c.field(K::Ionization, &x);
-                } else if let Some(x) = sub(v, "COLLISION_ENERGY") {
-                    c.field(K::CollisionEnergy, &x);
-                } else if let Some(x) = sub(v, "MS_TYPE") {
-                    c.field(K::SpectrumType, &x);
-                }
-            }
-            "MS$FOCUSED_ION" => {
-                if let Some(x) = sub(v, "PRECURSOR_M/Z") {
-                    c.field(K::PrecursorMz, &x);
-                } else if let Some(x) = sub(v, "PRECURSOR_TYPE") {
-                    c.field(K::PrecursorType, &x);
-                } else if let Some(x) = sub(v, "ION_TYPE") {
-                    // the older name of the same line; `PRECURSOR_TYPE` is read first
-                    c.field(K::Adduct, &x);
-                }
-            }
-            "LICENSE" => c.field(K::License, v),
-            "AUTHORS" => c.field(K::Authors, v),
-            "COPYRIGHT" => c.field(K::Copyright, v),
-            "PUBLICATION" => c.field(K::Publication, v),
-            "PK$PEAK" => self.in_peaks = true,
-            _ => {}
         }
     }
 
