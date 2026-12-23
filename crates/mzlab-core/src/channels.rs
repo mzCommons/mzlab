@@ -450,10 +450,10 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
 }
 
 #[cfg(test)]
+mod energy_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_routes;
-#[cfg(test)]
-mod energy_tests;
 #[cfg(test)]
 mod window_tests;
