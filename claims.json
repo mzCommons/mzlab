@@ -26,6 +26,21 @@
     ],
     "seen": 1798039663
   },
+  "LIB-PICK-ALLION": {
+    "branch": "claude/lib-pick-allion",
+    "created": 1798042276,
+    "expires": 1798056676,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
+      "docs/agenti/lib-default.md",
+      "mzlab/web/libreria-pick.js",
+      "tests/test_libreria_scarica.py"
+    ],
+    "seen": 1798042276
+  },
   "PAGES-REVIEW-23": {
     "branch": "claude/project-thread-hjze1y",
     "checkout": "5043d7987b4d426aaa29a58d308b690d",
