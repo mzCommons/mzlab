@@ -16,6 +16,8 @@ pub(super) struct Prepared {
     pub available: Vec<&'static str>,
     pub usable: bool,
     pub incomplete: bool,
+    /// What every extra table of the request offers too, and whether one of them is incomplete.
+    pub tables: Option<(Vec<&'static str>, bool)>,
 }
 
 struct File<'a> {
@@ -398,12 +400,10 @@ fn rows(
     Ok(())
 }
 
-pub(super) fn prepare(req: &Value) -> Result<Prepared> {
+/// One attribution table with its own samples: the request itself, or an entry of its `tables`.
+pub(super) fn project(req: &Value, prov: &str) -> Result<Prepared> {
     let a = field(req, "attrib")?;
-    let prov = field(req, "provenance")?;
-    if key(a, "schema")? != attrib::SCHEMA
-        || !matches!(key(prov, "schema")?, "prov/1" | "run-report/2")
-    {
+    if key(a, "schema")? != attrib::SCHEMA {
         return Err(bad());
     }
     let samples = samples::from_value(field(req, "samples")?)?;
@@ -426,7 +426,7 @@ pub(super) fn prepare(req: &Value) -> Result<Prepared> {
     o.raw(r#"{"schema":"#)
         .str(VERSION)
         .raw(r#","provenance":"#)
-        .str(&sha256_hex(value_text(prov).as_bytes()))
+        .str(prov)
         .raw(r#","columns":"#)
         .raw(&value_text(map));
     let bg = req.get("known_background").unwrap_or(&empty);
@@ -448,6 +448,17 @@ pub(super) fn prepare(req: &Value) -> Result<Prepared> {
     p.limits = sha256_hex(quantities.as_bytes());
     o.raw(r#","quantities":"#).raw(&quantities).raw("}");
     p.json = o.0;
+    Ok(p)
+}
+
+pub(super) fn prepare(req: &Value) -> Result<Prepared> {
+    let prov = field(req, "provenance")?;
+    if !matches!(key(prov, "schema")?, "prov/1" | "run-report/2") {
+        return Err(bad());
+    }
+    let prov = sha256_hex(value_text(prov).as_bytes());
+    let mut p = project(req, &prov)?;
+    super::tables::add(&mut p, req, &prov)?;
     Ok(p)
 }
 

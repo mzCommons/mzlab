@@ -73,6 +73,7 @@ Send `{"schema":"flow-report-input/1","reports":{}}` for the registry only. Each
 | `provenance` | The originating `prov/1` or `run-report/2` document. Keep it with the run. The report stores the SHA-256 of its canonical JSON. |
 | `columns` | Optional map from `aliquot`, `injection`, `pair` or `campaign` to text columns of the samples. Defaults to the same names. The file key identifies an injection without an explicit key. |
 | `quantities` | Optional object keyed by row UID and then file UID. A missing entry gives no quantitative evidence. |
+| `tables` | Optional map from a name to another table of the same run: `attrib`, `samples` and, when needed, `columns` and `quantities`. Only `agreement` reads it. |
 
 Each quantity specifies `validity` (valid, invalid or missing), `censor` (none, below_detection or below_quantification), `unit`, `limit_source`, `method_version`, `lod` and `loq`. Both limits must be finite and nonnegative. The detection limit cannot exceed the quantification limit. Give a finite `value` for a valid uncensored result. Give an `exclusion` for invalid or missing values. The engine never substitutes zero or a fraction of a limit.
 
@@ -143,6 +144,9 @@ A report gets a view of its own in two steps: one line in `VIEWS` of `flow-butto
 - Fingerprints: the overlap of groups and batches comes first, then scores, distances, the signals that make each distance, loadings.
 - Campaigns: rates at the own, common and higher limit, then every sample behind them. Without `targets` the page asks for them.
 - Agreement: difference against mean, agreement by analyte, then each pair of aliquots. Both injections of a pair open.
+  Two groups of a run (a triple quadrupole and a high-resolution one) have a table each and are never merged: put the second in `tables` of the
+  request and name it in the settings, `"tables":{"<method version>":"<name>"}`. A method without a name is in the main table. Pairs match on
+  matrix and aliquot; row, unit and `file_methods` stay explicit. The result of the other reports does not depend on `tables`.
 
 A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
 (explicit aliquot and method) it counts as the sample it is.

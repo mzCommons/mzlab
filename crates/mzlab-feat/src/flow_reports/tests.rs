@@ -333,3 +333,108 @@ fn duplicate_names_are_reported_before_uid_join() {
         assert_eq!(err.params, [("file", "one".into())]);
     }
 }
+
+/// Two instruments of one run: the same aliquot, one table each.
+fn two_tables(settings: &str, unit: &str, value: &str, matrix: &str) -> String {
+    let table = |file: &str, method: &str, unit: &str, value: &str, matrix: &str, reports: &str| {
+        let mut s = sample(file, "sample", 1);
+        s.matrix = matrix.into();
+        let limits = if unit == "ug/L" {
+            r#""lod":0.001,"loq":0.002,"cal_min":0.002,"cal_max":0.02"#
+        } else {
+            r#""lod":1,"loq":2,"cal_min":2,"cal_max":20"#
+        };
+        let q = format!(
+            r#"{{"r":{{"{}":{{"method_version":"{method}","validity":"valid","kind":"calibrated","approved":true,"limit_source":"lab","dilution":1,{limits},"value":{value},"unit":"{unit}","censor":"none"}}}}}}"#,
+            input::file_uid(&s)
+        );
+        request(vec![s], &[("detected", "1")], reports, &q)
+            .replace(r#""level":null"#, r#""level":"L1""#)
+    };
+    let uid = |file: &str, matrix: &str| {
+        let mut s = sample(file, "sample", 1);
+        s.matrix = matrix.into();
+        input::file_uid(&s)
+    };
+    let reports = format!(
+        r#"{{"coverage":{{}},"agreement":{{"sources":{{"methods":"m"}},{settings}"targets":{{"analyte":{{"unit":"ng/L","rows":{{"a":"r","b":"r"}}}}}},"file_methods":{{"{}":"a","{}":"b"}}}}}}"#,
+        uid("low", "water"),
+        uid("high", matrix)
+    );
+    let mut main = table("low", "a", "ng/L", "9", "water", &reports);
+    let other = table("high", "b", unit, value, matrix, "{}");
+    main.pop();
+    format!(r#"{main},"tables":{{"HRMS":{other}}}}}"#)
+}
+
+fn agreement(req: &str) -> Value {
+    let v = parse(
+        with_payloads(&run(req.as_bytes()).unwrap())
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    let nodes = array(&v, "nodes").unwrap();
+    nodes
+        .iter()
+        .find(|n| key(n, "id").ok() == Some("agreement"))
+        .unwrap()
+        .clone()
+}
+
+#[test]
+fn agreement_joins_the_tables_of_two_instruments() {
+    let strata = |node: &Value| {
+        let a = field(field(field(node, "payload")?, "targets")?, "analyte")?;
+        Ok::<_, Error>(array(a, "strata")?.to_vec())
+    };
+    let ab = r#""first":"a","second":"b","tables":{"b":"HRMS"},"#;
+    let ba = r#""first":"b","second":"a","tables":{"b":"HRMS"},"#;
+    // the units differ, and the order of the methods sets the sign
+    for (settings, bias) in [(ab, 4.), (ba, -4.)] {
+        let s = strata(&agreement(&two_tables(settings, "ug/L", "0.005", "water"))).unwrap();
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0].get("bias"), Some(&Value::Num(bias)));
+    }
+    // another matrix is another stratum: no pair
+    let s = strata(&agreement(&two_tables(ab, "ng/L", "5", "soil"))).unwrap();
+    assert_eq!(s.len(), 2);
+    assert!(s.iter().all(|s| s.get("bias") == Some(&Value::Null)));
+    // without the name of the table the second method has no injection
+    let alone = r#""first":"a","second":"b","#;
+    let s = strata(&agreement(&two_tables(alone, "ng/L", "5", "water"))).unwrap();
+    assert_eq!(s[0].get("quantitative_n"), Some(&Value::Num(0.)));
+    for wrong in [r#"{"c":"HRMS"}"#, r#"{"b":"absent"}"#, "3"] {
+        let node = agreement(&two_tables(
+            &ab.replace(r#"{"b":"HRMS"}"#, wrong),
+            "ng/L",
+            "5",
+            "water",
+        ));
+        assert_eq!(key(&node, "status").unwrap(), "failed");
+    }
+}
+
+#[test]
+fn a_second_table_changes_only_the_report_that_reads_it() {
+    let ab = r#""first":"a","second":"b","tables":{"b":"HRMS"},"#;
+    let hash = |v: &Value, id: &str| {
+        let nodes = array(v, "nodes").unwrap();
+        let n = nodes
+            .iter()
+            .find(|n| key(n, "id").ok() == Some(id))
+            .unwrap();
+        key(n, "cache_key").unwrap().to_owned()
+    };
+    let one = result(&two_tables(ab, "ng/L", "5", "water"));
+    let two = result(&two_tables(ab, "ng/L", "6", "water"));
+    assert_eq!(hash(&one, "coverage"), hash(&two, "coverage"));
+    assert_ne!(hash(&one, "agreement"), hash(&two, "agreement"));
+    // the aliquot column is missing from the second table only
+    let lost = two_tables(ab, "ng/L", "5", "water");
+    let at = lost.rfind(r#""columns":{"aliquot":"vial"}"#).unwrap();
+    let lost = format!("{}{}", &lost[..at], lost[at..].replacen("vial", "none", 1));
+    assert_eq!(status(&result(&lost), "agreement"), "partial");
+    assert_eq!(status(&one, "agreement"), "ready");
+    assert!(run(lost.replace(r#""HRMS""#, r#"" ""#).as_bytes()).is_err());
+}

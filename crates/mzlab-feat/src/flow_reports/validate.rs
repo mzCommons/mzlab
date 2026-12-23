@@ -15,7 +15,7 @@ pub(super) fn settings(id: &str, options: &Value) -> Result<()> {
         "fingerprint" => "",
         "follow_up" => "aliquots, blank, blank_kind, candidates, coverage, cycle_capacity, mode, quality, questions",
         "libraries" => "after, before",
-        "agreement" => "file_methods, first, second, targets",
+        "agreement" => "file_methods, first, second, tables, targets",
         _ => return Err(Error::new("err.flow.report.unknown").with("report", id)),
     };
     for (name, _) in options.entries() {

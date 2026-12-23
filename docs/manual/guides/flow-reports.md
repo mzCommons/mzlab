@@ -33,6 +33,6 @@ These reports need more inputs, such as limits, pairs or aliquots. Add them with
 - Paired samples lists the effect for each signal and each pair. A sample at time zero can be the "before".
 - Fingerprint shows first if groups and batches overlap. If each batch holds one group, a difference between groups can be a difference between batches.
 - Campaigns gives the rate at each campaign's own limit and at a common limit. The second table lists every sample.
-- Method agreement plots the difference against the mean. The dashed lines are the mean difference and the limits of agreement.
+- Method agreement plots the difference against the mean. The dashed lines are the mean difference and the limits of agreement. The two methods can come from two instruments: add the table of the second one, with its samples and results, under `tables` in the report inputs file.
 
 Keep the plan, settings, file and row IDs. Review exclusions for partial results. See [Export and report](export.md) and [Quantify with MRM](quantify-mrm.md).

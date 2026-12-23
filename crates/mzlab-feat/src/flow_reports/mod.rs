@@ -2,6 +2,7 @@
 //! Engines consume this contract separately from report/2 and run-report/2.
 mod input;
 mod payload;
+mod tables;
 pub use payload::{with_payloads, with_progress, PayloadCache};
 #[cfg(test)]
 mod tests;
@@ -154,6 +155,7 @@ impl Cache {
                 let uses = match id {
                     "blank" => matches!(*field, "method" | "known_background"),
                     "quality" => matches!(*field, "method" | "instrument" | "qc_kind"),
+                    "agreement" => *field == "tables",
                     _ => false,
                 };
                 if uses {
@@ -192,16 +194,23 @@ fn evaluate(o: &mut Out, data: &input::Prepared, needs: &[&str], settings: &Valu
                     || s.str().is_none_or(|x| x.trim().is_empty())
             })
     });
+    // Only a report that names other tables depends on what they hold.
+    let (available, incomplete) = match &data.tables {
+        Some((common, incomplete)) if settings.get("tables").is_some() => {
+            (common, data.incomplete || *incomplete)
+        }
+        _ => (&data.available, data.incomplete),
+    };
     let missing: Vec<_> = needs
         .iter()
         .copied()
-        .filter(|k| !data.available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
+        .filter(|k| !available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
         .collect();
     let status = if invalid || !matches!(settings, Value::Obj(_)) {
         "failed"
     } else if !data.usable || missing.contains(&"sample") || missing.len() == needs.len() {
         "unavailable"
-    } else if !missing.is_empty() || data.incomplete {
+    } else if !missing.is_empty() || incomplete {
         "partial"
     } else {
         "ready"

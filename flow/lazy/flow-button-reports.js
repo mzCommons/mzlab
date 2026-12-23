@@ -79,7 +79,7 @@
           if (!result?.nodes || !result.inputs) { abort(t("failed")); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
-          show(output, result, provenance, file, data.prefix, data.doc);
+          show(output, result, provenance, file, data.prefix, { rows: [...(e.data.places || []), ...(data.doc?.rows || [])] });
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
@@ -112,7 +112,7 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file @param {string} prefix @param {any} [doc] the attrib/1 of the run: m/z and RT of each row */
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file @param {string} prefix @param {any} [doc] the rows of the tables: m/z and RT of each */
   function show(out, result, provenance, file, prefix = "", doc = null) {
     out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify(result))),
       button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
