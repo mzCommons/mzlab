@@ -172,18 +172,6 @@
     ],
     "seen": 1798047517
   },
-  "SOURCE-CHANGED-TEST": {
-    "branch": "claude/source-changed-test-1798046771",
-    "checkout": "39f27cd591b04ca4984519de2912e890",
-    "created": 1798046788,
-    "expires": 1798050388,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_source_changed.py"
-    ],
-    "seen": 1798046788
-  },
   "WASM-JOIN-TEXT": {
     "branch": "claude/wasm-join-text-1798025824",
     "created": 1798046754,
