@@ -14,14 +14,20 @@
 // In LR, only spectra with precursor, charge, RT, file name (no candidate annotations or names: principle 1).
 /** The precursor window (Da) of a request: unit resolution, or a high-resolution file; a value written with one decimal stands for every precursor that rounds to it (`hrroutes::precursor_tol`). */
 const precTol = (lr, q) => (lr ? 0.6 : q != null && Math.abs(q * 10 - Math.round(q * 10)) < 1e-6 ? 0.0501 : 0.02);
+/** The scans a drawn spectrum was made of: the scan list `t` of its level and filter, and the rows `on` of it. */
+async function windowScans(p, item, isLr) {
+  const d = item.d, lv = p.level || 1, ask = item.prec ?? p.prec, want = ask == null || ask === "" ? null : +ask, tol = precTol(isLr, want), lo = Math.min(p.r0, p.r1), hi = Math.max(p.r0, p.r1);
+  const t = await J(`api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`);
+  const on = d.sid != null ? [t.sid.indexOf(d.sid)].filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
+  return !on.length || d.sid == null && on.length !== d.scans ? null : { t, on, lv };          // null: another file of the overlay gave its nearest scan
+}
 /** The record of a drawn spectrum with what the scan table says of it: the scan number (`first-last` for the mean of a window), its time and the precursor its scans share, as `spectrum export --rt A,B` does. */
 async function scanRecord(p, item, data) {
   const d = item && item.d;
   if (!data || d.scan || (d.prec ?? d.ion) != null || d.sid == null && (!(d.scans > 0) || p.r0 == null)) return data;
-  const lv = p.level || 1, ask = item.prec ?? p.prec, want = ask == null || ask === "" ? null : +ask, tol = precTol(data.isLr, want), lo = Math.min(p.r0, p.r1), hi = Math.max(p.r0, p.r1);
-  const t = await J(`api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`);
-  const on = d.sid != null ? [t.sid.indexOf(d.sid)].filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
-  if (!on.length || d.sid == null && on.length !== d.scans) return data;          // another file of the overlay gave its nearest scan
+  const w = await windowScans(p, item, data.isLr);
+  if (!w) return data;
+  const { t, on, lv } = w;
   const a = on[0], b = on[on.length - 1], q = lv > 1 ? t.prec[a] : null;
   data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = (t.rt[a] + t.rt[b]) / 2;
   if (q != null && on.every(j => Math.abs(t.prec[j] - q) <= precTol(data.isLr))) data.spec.prec = q;          // the mass the scans state, not the rounded one of the menu
@@ -434,7 +440,7 @@ const WORKFLOW = (() => {
     windowSpecData,
   };
 })();
-window.WORKFLOW = WORKFLOW;
+window.WORKFLOW = Object.assign(WORKFLOW, { windowScans });
 // the actions of the spectrum menu (registry actions/1): an MS2 spectrum as MGF or MSP
 if (typeof AZIONI !== "undefined") {
   /** @param {any} c */

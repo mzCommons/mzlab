@@ -295,7 +295,10 @@ def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dic
             "license": terms if only_msn else "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
-            "repeats_left_out": rep["merged"], **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+            "repeats_left_out": rep["merged"], "replicates": "kept" if profile else "merged",
+            # a GC-EI spectrum has no collision energy; `energies` is absent in the report of another builder
+            **({"energies": rep["energies"]} if "energies" in rep and lib_id != "mzlab-ei" else {}),
+            **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:

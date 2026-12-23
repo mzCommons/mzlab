@@ -8,7 +8,8 @@ pub const NO_FILE: u32 = u32::MAX;
 /// The summary of one row.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RowQ {
-    /// Median left and right edge of the peak over the files that detected it, minutes.
+    /// Left and right edge of the peak around the RT of the row, minutes: medians over the files that detected it. For the times of one file see
+    /// `Aligned::range_in`.
     pub rt_lo: f32,
     pub rt_hi: f32,
     /// Charge of the reference ion (0 = unknown).

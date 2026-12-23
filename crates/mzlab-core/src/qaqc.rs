@@ -176,7 +176,13 @@ impl Plan {
             return Ok(None);
         }
         let tol = if self.unit == "da" { self.tol } else { self.mz * self.tol * 1e-6 };
-        let Some(si) = r.idx.trace_section(self.level, None) else { return Ok(Some(None)) };
+        let keep = r.type_at(self.mz, tol, self.level)?;
+        // the trace and its peaks are read in the same scans, so the places of one are those of the other
+        r.in_type(self.level, keep, |r| self.measure_in(k, r, tol))
+    }
+
+    fn measure_in<R: ReadAt>(&self, k: u32, r: &mut Routes<R>, tol: f64) -> Result<Option<Option<Row>>> {
+        let Some(si) = r.idx.trace_section(self.level, r.pol) else { return Ok(Some(None)) };
         let (rt, y) = r.xic_raw(self.mz, tol, self.level)?;
         let Some(pk) = peak_in_window(&rt, &y, self.rt, self.win) else { return Ok(Some(None)) };
         let (a, b) = (r.idx.search(si, self.mz - tol, false)?, r.idx.search(si, self.mz + tol, true)?);
