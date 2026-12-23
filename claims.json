@@ -28,6 +28,7 @@
   },
   "LIB-PICK-ALLION": {
     "branch": "claude/lib-pick-allion",
+    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
     "created": 1798042276,
     "expires": 1798056676,
     "lease": 14400,
