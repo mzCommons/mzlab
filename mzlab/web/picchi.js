@@ -124,9 +124,9 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
   return true;
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
-  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null; if (an) zero = false;
+  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null, uv = /^c\|\d+\|pda/.test(s.key); if (an || uv) zero = false;      // uv: a DAD trace starts from the base of the peak, the solvent moves the whole absorbance
   const rec = { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
-    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 || uv && !PK.bmode ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
   lineFromEdges(p, s, rec); return rec;
 }
 // a new integration of the "line from the edges" mode starts as `edges`, whose line is the engine's (an HR record's own base); it becomes that line when the engine answers

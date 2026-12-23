@@ -270,3 +270,42 @@ fn a_file_that_cannot_be_opened_is_named_in_the_log_and_dedup_does_not_run() {
         c.reason
     );
 }
+
+/// `dedup` runs on files that state no polarity (GC-MS), alone or beside positive ones, and stays off when a file switches (#7564).
+#[test]
+fn files_that_state_no_polarity_are_of_one_polarity() {
+    let index = |terms: [&str; 2]| {
+        let scans: String = (0..4)
+            .map(|k| {
+                format!(
+                    r#"<spectrum index="{k}" id="scan={}" defaultArrayLength="0"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/>{}<scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{k}" unitAccession="UO:0000031" unitName="minute"/></scan></scanList></spectrum>"#,
+                    k + 1,
+                    terms[k % 2]
+                )
+            })
+            .collect();
+        let text = format!(
+            r#"<?xml version="1.0"?><mzML><run id="r"><spectrumList count="4">{scans}</spectrumList></run></mzML>"#
+        )
+        .into_bytes();
+        let p =
+            mzlab_core::upload::prepare(&mut text.clone(), text.len() as u64, "x.mzML").unwrap();
+        let bytes = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &text, 64 << 20)
+            .unwrap()
+            .0;
+        let n = bytes.len() as u64;
+        mzlab_core::idxread::Index::open(bytes, n)
+    };
+    let (pos, neg) = (
+        r#"<cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000129" name="negative scan"/>"#,
+    );
+    let mut r = Recipe::lr(0.0, 3e3, 7e3);
+    r.detect.polarity = None;
+    let one = |files: &[[&str; 2]]| one_polarity(files.len(), &r, &mut |k| index(files[k]));
+    assert!(one(&[["", ""]]));
+    assert!(one(&[["", ""], [pos, pos], [pos, ""]]));
+    assert!(one(&[[neg, ""]]));
+    assert!(!one(&[["", ""], [neg, neg]]));
+    assert!(!one(&[[pos, neg]]));
+}

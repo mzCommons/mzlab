@@ -24,7 +24,7 @@ export function begin(p, it, snap) {
   }
   const prior = {}; for (const k of KEYS) if (it[k] !== undefined) prior[k] = JSON.parse(JSON.stringify(it[k]));
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key), q = { ...it };
-  const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
+  const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x, s)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
   const meas = {}; for (const k of MEAS) if (it[k] !== undefined) meas[k] = it[k];
   p._cmp = { id: it.id, ref: it, prior, meas, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
   return true;

@@ -115,6 +115,27 @@ fn f64_at(b: &[u8], at: usize) -> f64 {
     f64::from_bits(u64_at(b, at))
 }
 
+/// The times of the samples of a multi-channel detector. Its index holds the time at which each block of samples was handed over, so those times come in bunches;
+/// the samples themselves are spaced by the sampling rate of the index (Hz), the first one interval after the start, as msconvert gives them. A rate that does
+/// not cover the run (within 5%) is not used: even spacing between the start and the end, or the index times when the run header has none.
+fn channel_times(rows: &Rows, rh: &RunHeader) -> Vec<f64> {
+    let times = || rows.rows().map(|b| f64_at(b, 32));
+    let n = times().count();
+    let (t0, t1) = (rh.sample_info.start_time, rh.sample_info.end_time);
+    let span = t1 - t0;
+    if n < 2 || !(t0.is_finite() && span.is_finite() && span > 0.0) {
+        return times().collect();
+    }
+    let rate = rows.rows().next().map_or(0.0, |b| f64_at(b, 24));
+    let step = 1.0 / (rate * 60.0);
+    let even = span / (n - 1) as f64;
+    if (step / even - 1.0).abs() <= 0.05 {
+        (1..=n).map(|i| t0 + i as f64 * step).collect()
+    } else {
+        (0..n).map(|i| t0 + i as f64 * even).collect()
+    }
+}
+
 /// Samples of a controller with data and no scan events; `None` for the MS controller, an empty one or one without an index after its run header.
 fn samples(rh: &RunHeader) -> Option<u64> {
     let info = &rh.sample_info;
@@ -280,10 +301,7 @@ impl RawFileReader {
                 .map(|t| t.trim().to_string())
                 .unwrap_or_default()
         };
-        let time_min: Vec<f64> = Rows::read(r, &rh, n, self.version)?
-            .rows()
-            .map(|b| f64_at(b, 32))
-            .collect();
+        let time_min = channel_times(&Rows::read(r, &rh, n, self.version)?, &rh);
         if !time_min.iter().all(|t| t.is_finite()) {
             return Err(DAMAGED);
         }

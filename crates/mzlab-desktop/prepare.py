@@ -2,10 +2,14 @@
 """Prepares the web folder of the desktop app: `python3 tools/build_site.py` first, then `python3 crates/mzlab-desktop/prepare.py`.
 Copies site/ (the page as published) to crates/mzlab-desktop/dist/ and changes only a few things there: the CSP of index.html allows the
 mzlab:// protocol, static/rust-worker.js is the native one and static/desktop-shim.js is loaded before browser.js, desktop-titlebar.css after app.css; the start-up packs are left out.
-Nothing of mzlab/web or tools/ is touched. Stdlib only."""
+With --require-modules (the packages of a release) every module of `tools/moduli.py --list-app` must be in the folder: the page of the app calls those itself, and the
+app must work on a computer with no internet. Nothing of mzlab/web or tools/ is touched. Stdlib only."""
+import argparse
+import json
 import re
 import shutil
 import sys
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -16,9 +20,37 @@ DIST = HERE / "dist"
 CSP_EXTRA = " mzlab: http://mzlab.localhost ipc: http://ipc.localhost"
 
 
-def prepare(site: Path = SITE, dist: Path = DIST) -> None:
+def app_modules() -> dict[str, dict]:
+    """The .wasm modules the package must carry: name -> its tools/moduli/ record (the field `app` names them)."""
+    mod = {}
+    for f in sorted((ROOT / "tools" / "moduli").glob("*.toml")):
+        r = tomllib.loads(f.read_text(encoding="utf-8"))
+        if r.get("app"):
+            mod[f.stem] = r
+    return mod
+
+
+def missing_modules(site: Path) -> list[str]:
+    """Those of them the built site has not got: no folder of files, or no entry of theirs in the manifest the page reads."""
+    feat = site / "static" / "wasm-feat"
+    try:
+        man = json.loads((feat / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return list(app_modules())
+    lost = []
+    for n, r in app_modules().items():
+        wasm = feat / r["uscita"].rsplit("/", 1)[1] / f"{r['pacchetto'].replace('-', '_')}_bg.wasm"
+        if not wasm.is_file() or any(k not in man for k in r.get("chiavi", {})):
+            lost.append(n)
+    return lost
+
+
+def prepare(site: Path = SITE, dist: Path = DIST, require_modules: bool = False) -> None:
     if not (site / "index.html").is_file():
         sys.exit(f"{site}/index.html not found: run python3 tools/build_site.py first")
+    if require_modules and (lost := missing_modules(site)):
+        sys.exit(f"the page of the app loads these .wasm modules and the folder has none of them: {', '.join(lost)}\n"
+                 "build them as pages.yml does, then run tools/moduli.py --manifest site/static/wasm-feat --only NAMES")
     if dist.exists():
         shutil.rmtree(dist)
     shutil.copytree(site, dist)
@@ -50,4 +82,6 @@ def prepare(site: Path = SITE, dist: Path = DIST) -> None:
 
 
 if __name__ == "__main__":
-    prepare()
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--require-modules", action="store_true", help="stop when a module of `tools/moduli.py --list-app` is not in the built site")
+    prepare(require_modules=ap.parse_args().require_modules)

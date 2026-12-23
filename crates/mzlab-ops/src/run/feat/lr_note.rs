@@ -20,6 +20,10 @@ pub const PROFILE_HR: &str = "warn.features.profileHr";
 /// Key of the note that says the profile scans of a high-resolution file were centroided before detection; same parameters.
 pub const CENTROIDED_HR: &str = "note.features.centroidedHr";
 
+/// Key of the note that says the MS1 scans keep one point per bin of the detector (a timsTOF frame) and the points of one peak were joined before
+/// detection; parameter `scans`.
+pub const BINS_JOINED: &str = "note.features.binsJoined";
+
 /// Key of the notice for a file whose scans are labelled profile but whose points are sparse ion counts: `auto` did not centroid it. Parameters `profile`,
 /// `scans`, `runs` (share of points in runs, %) and `fine` (share of fine-grid spacings, %).
 pub const LABEL_MISMATCH: &str = "warn.features.profileLabel";
@@ -164,6 +168,15 @@ pub fn note_of<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Note {
                     index,
                     CENTROIDED_HR,
                 );
+                if n.is_empty()
+                    && mzlab_feat::lrscreen::centroid_wanted(index, recipe)
+                    && mzlab_feat::lrscreen::bin_of(index).is_some()
+                {
+                    n.push(Notice {
+                        key: BINS_JOINED,
+                        params: vec![("scans", scans)],
+                    });
+                }
                 n.extend(levels_high(recipe, index));
                 n
             },

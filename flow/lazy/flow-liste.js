@@ -47,7 +47,10 @@
     function commit() { parsed({ rows: rows() }).then((/** @type {any} */ a) => { if (show(a)) set(a.csv); }); }
     const file = el("input", { type: "file", accept: ".csv,.txt,text/csv,text/plain", hidden: true, "aria-label": `Import CSV into ${p.title}`, onchange: async () => {
       const f = file.files && file.files[0]; if (!f) return;
-      const a = await parsed({ csv: await f.text() }); file.value = "";
+      let tx = "";
+      try { const b = new Uint8Array(await f.arrayBuffer()); tx = b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b); }
+      catch (err) { errs.replaceChildren(el("li", { text: `${f.name}: ${(/** @type {any} */ (err)).message || err}` })); file.value = ""; return; }
+      const a = await parsed({ csv: tx }); file.value = "";
       if (show(a)) { body.replaceChildren(); a.rows.forEach(addRow); set(a.csv); }
     } });
     const save = () => { const a = el("a", { href: URL.createObjectURL(new Blob([box.dataset.json || ""], { type: "application/json" })), download: `${kind}.liste.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
