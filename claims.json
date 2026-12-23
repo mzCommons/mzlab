@@ -81,21 +81,6 @@
     ],
     "seen": 1797995300
   },
-  "MZML-CHARGE-INT": {
-    "branch": "claude/mzml-extra-arrays-4774",
-    "created": 1797991351,
-    "expires": 1798034551,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/encoding.rs",
-      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
-      "crates/mzlab-core/tests/mzml_extra_arrays.rs",
-      "docs/agenti/raw-mzml.md",
-      "docs/agenti/raw-not-extracted.md"
-    ],
-    "seen": 1797991351
-  },
   "MZML-SIM-TERM": {
     "branch": "claude/mzml-sim-term",
     "checkout": "54fd0a808e2f407480b1b51eb77d2094",
