@@ -60,6 +60,17 @@
     ],
     "seen": 1797995894
   },
+  "FLOW-EMERGING-FIX": {
+    "branch": "claude/flow-emerging-page",
+    "created": 1797998307,
+    "expires": 1798005507,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/emerging_map_tests.rs"
+    ],
+    "seen": 1797998307
+  },
   "FLOW-FIND-MASS": {
     "branch": "claude/flow-find-mass",
     "checkout": "94e49048ad6f486c8f830e7cd99a3136",
