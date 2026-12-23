@@ -36,10 +36,10 @@ def test_notes_refuse_a_short_commit():
 
 
 def test_names_are_fixed_and_unique():
-    names = [f[2] for f in n.FILES]
+    names = [f[2] for f in n.FILES + n.UPDATE_FILES] + [n.BUILD_ASSET, n.UPDATE_ASSET]
     assert len(set(names)) == len(names) and not any(re.search(r"\d+\.\d+\.\d+", x) for x in names)
     out = subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), "--names"], capture_output=True, text=True, check=True).stdout
-    assert out.splitlines() == ["|".join(f) for f in n.FILES]
+    assert out.splitlines() == ["|".join(f) for f in n.FILES + n.UPDATE_FILES]
 
 
 def test_cli_exit_codes():
@@ -113,3 +113,28 @@ def test_build_asset_is_what_the_app_reads():
     assert out.returncode == 0 and json.loads(out.stdout) == {"commit": SHA, "date": "2026-11-26"}
     assert run("--build-json", "--sha", "abc123", "--commit-date", "2026-11-26").returncode == 2
     assert run("--build-json", "--sha", SHA, "--commit-date", "unknown").returncode == 2
+
+
+def test_a_build_is_numbered_between_its_release_and_the_next():
+    assert n.build_version("4.2.9", 1893553440) == "4.2.10-main.203001020304"
+    with pytest.raises(ValueError):
+        n.build_version("4.2.10-main.203001020304", 1893553440)      # numbered twice
+    text, version = n.numbered()
+    code = json.loads((ROOT / n.CONF).read_text(encoding="utf-8"))
+    new = json.loads(text)
+    assert new.pop("version") == version and re.fullmatch(r"\d+\.\d+\.\d+-main\.\d{12}", version)
+    assert code.pop("version") != version and new == code, "only the number changes"
+    run = subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), "--build-version"], capture_output=True, text=True, check=True)
+    assert run.stdout.strip() == version
+
+
+def test_the_app_and_the_workflows_agree_on_the_list_of_the_builds():
+    rust = (ROOT / "crates/mzlab-desktop/src/selfupdate_channel.rs").read_text(encoding="utf-8")
+    assert f'releases/download/{n.TAG}/{n.UPDATE_ASSET}"' in rust and 'MARK: &str = "-main."' in rust
+    # numbered before the installers are built and signed, only for a build of main
+    stamp = DESKTOP.index("--stamp")
+    assert "if: ${{ inputs.main_build }}" in DESKTOP[stamp - 200:stamp] and stamp < DESKTOP.index("cargo tauri build --features app")
+    assert "main_build: true" in WF and "main_build" not in (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    # the list is taken away before the files change and comes back after them
+    away, files, back = (WF.index(x) for x in ('delete-asset "$TAG" "$list"', 'upload "$TAG" out/* ', 'upload "$TAG" "out/$list"'))
+    assert away < files < back

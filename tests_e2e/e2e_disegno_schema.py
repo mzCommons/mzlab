@@ -37,7 +37,7 @@ try:
           await _editor.setMolecule('CCO>>CC(=O)O');
         }""")
         wait_for_js(pg, "_editor.editor.struct().rxnArrows.size === 1")
-        pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-draw-tool', {detail:'draw.cut.heading'}))")
+        pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))")
         pg.click('[data-draw-tool="electrons"]')
         assert pg.evaluate("document.activeElement.id") == "mech-arrow"
         pg.click('[data-draw-tool="captions"]')

@@ -10,3 +10,4 @@
   - Only the companion is read; «Found: X.wiff.scan, 3 MB, opening the pair.» is shown, then `upload()` pairs it. Absent: «Not found: X.wiff.scan. Looked in the folder F by file name only…» and the prompt stays.
   - Not done: persisting the folder chosen in the prompt (the session keeps it; the pointed folder is the persistent one, with its own «forget»).
 - Tests: `tests_e2e/e2e_wiff_pair.py` (fake folder handle: a native dialog cannot be driven), `tests/test_wiff_pair.py`.
+- **A `.wiff` that needs no partner** (first Analyst QS programs, `wiff-full-spec.md` 4.6): the page asks the module (`wiff_whole`, op `lr_metodo_wiff_whole`, same in the app) before it waits for a scan file, and opens it alone with no prompt. `file pair` reads names only, so it still lists the partner as missing.

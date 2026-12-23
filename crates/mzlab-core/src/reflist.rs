@@ -146,11 +146,7 @@ pub fn route(body: &str) -> Result<String> {
         return review::route(csv, name);
     }
     let (mut items, mut errors) = (Vec::new(), Vec::new());
-    let mut rows = csv
-        .trim_start_matches('\u{feff}')
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim_end_matches('\r')))
+    let mut rows = crate::csv_safe::records(csv.trim_start_matches('\u{feff}'))
         .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     if let Some((hl, h)) = rows.next() {
         let sep = separator(h);
