@@ -1,31 +1,4 @@
 {
-  "FLOW-CANVAS-IDENTIFY": {
-    "branch": "claude/flow-canvas-wiring-1798035654",
-    "checkout": "2edef757ae6a400081bbfe9918c50ebc",
-    "created": 1798039663,
-    "expires": 1798061263,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_pairs_known.rs",
-      "crates/mzlab-cli/src/flow_pairs_tests.rs",
-      "crates/mzlab-feat/src/steps/group.rs",
-      "docs/schemi/steps-1.json",
-      "flow/lazy/flow-check.js",
-      "flow/lazy/flow-fix.js",
-      "flow/lazy/flow-names.js",
-      "flow/lazy/flow-page.js",
-      "flow/lazy/flow-plan.js",
-      "flow/lazy/flow-web-ident.js",
-      "tests/flow_modelli_partenza.js",
-      "tests/flow_modello_nodo.js",
-      "tests/flow_wiring.js",
-      "tests/test_flow_grafico.py",
-      "tests_e2e/e2e_flow.py",
-      "tests_e2e/e2e_flow_web_ident2.py"
-    ],
-    "seen": 1798039663
-  },
   "QAQC-ONE-PEAK": {
     "branch": "claude/qaqc-one-peak",
     "checkout": "790c4088552b4711a8ef19d03e3a5c8a",
