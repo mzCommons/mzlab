@@ -19,6 +19,16 @@ pub struct FlexHeader {
     user: Option<String>,
 }
 
+/// The model a number of `InstTyp` stands for: only the ones seen in files whose instrument is known. An ultrafleXtreme writes 2 as the older ultraflex do.
+fn model_of(number: &str) -> Option<&'static str> {
+    Some(match number {
+        "2" => "ultraflex TOF/TOF",
+        "9" => "microflex",
+        "18" => "rapifleX",
+        _ => return None,
+    })
+}
+
 impl FlexHeader {
     /// `p`: the parameters of the first of `rows`.
     pub fn new(p: &Params, rows: &[Row]) -> FlexHeader {
@@ -61,8 +71,7 @@ impl FlexHeader {
         FlexHeader {
             fields,
             warnings,
-            // the only number of `InstTyp` seen beside its name
-            model: (p.text("InstTyp") == Some("2")).then(|| "ultraflex TOF/TOF".to_string()),
+            model: p.text("InstTyp").and_then(model_of).map(str::to_string),
             serial: own(p.text("InstrID")),
             software: p.text("FCVer").map(|v| match v.split_once(' ') {
                 Some((n, version)) => (n.to_string(), own(Some(version))),
@@ -162,5 +171,17 @@ impl FlexHeader {
         h.run_params
             .push((method::USERPARAM.to_string(), self.document(sample, files)));
         h
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::model_of;
+
+    #[test]
+    fn only_a_number_seen_beside_its_instrument_gives_a_model() {
+        assert_eq!(model_of("9"), Some("microflex"));
+        assert_eq!(model_of("18"), Some("rapifleX"));
+        assert_eq!((model_of("0"), model_of("")), (None, None));
     }
 }
