@@ -134,8 +134,7 @@
   function configure(dialog, body, F, lists, q) {
     return new Promise(resolve => {
       const { preset, pick, label, libs } = controls(q), sign = polarity(), list = U.files(q.files, () => update());
-      const advanced = node("details");
-      const settings = document.createElement("textarea"), plansBox = node("div");
+      const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
@@ -164,8 +163,7 @@
       });
       const installed = U.libraries(() => update());
       view.panel("identify").append(installed.box, label);
-      const rules = U.rows.switches(sets, () => update());
-      view.panel("align").append(rules.box);
+      const rules = U.rows.switches(sets, () => update()); view.panel("align").append(rules.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       const notice = node("div");
@@ -197,8 +195,7 @@
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
-          list.show(preview.doc);
-          rules.show(preview.doc);
+          for (const part of [list, rules]) part.show(preview.doc);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
