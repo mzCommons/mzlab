@@ -135,6 +135,7 @@ fn log(o: &mut Out, r: &Run) {
     for f in &r.files {
         let why = match f.tol.1 {
             "ppm" => "tol_ppm: the index records high-resolution survey scans",
+            "Da" if r.params.tol_da.is_none() => "time-of-flight survey scans: the instrument writes the ion it picked before the last calibration",
             "Da" => "tol_da set",
             _ => "unit-resolution index and no tol_da: the Q1 unit isolation window",
         };
