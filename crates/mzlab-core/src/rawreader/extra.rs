@@ -33,8 +33,9 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         Activation::PQD => &[("MS:1000599", "pulsed q dissociation")],
         Activation::UVPD => &[("MS:1003246", "ultraviolet photodissociation")],
         Activation::SID => &[("MS:1000136", "surface-induced dissociation")],
-        // msconvert writes an empty activation for these (no PSI-MS term for proton transfer)
-        Activation::PD | Activation::PTR | Activation::NETD | Activation::NPTR => &[],
+        Activation::NETD => &[("MS:1003247", "negative electron transfer dissociation")],
+        // msconvert writes an empty activation for these (PSI-MS has proton transfer only as an ionization)
+        Activation::PD | Activation::PTR | Activation::NPTR => &[],
     };
     t.iter()
         .map(|(a, n)| (a.to_string(), n.to_string()))

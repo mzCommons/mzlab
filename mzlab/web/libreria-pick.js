@@ -49,6 +49,14 @@ export async function nudge(/** @type {(cmd: string, p?: any) => Promise<any>} *
   } catch (e) { console.info("libreria-pick", e); }      // no catalogue yet: nothing to say
 }
 
+const drawn = new WeakMap();
+/** The window draws itself two or three times while it opens: what looks the same stays in place, or a press on its button loses the click. */
+function changed(/** @type {HTMLElement} */ box, /** @type {string} */ look) {
+  if (box.firstElementChild && drawn.get(box) === look) return false;
+  drawn.set(box, look);
+  return true;
+}
+
 /**
  * @param {HTMLElement} box
  * @param {{ avail: any, call: (cmd: string, p?: any) => Promise<any>, download: (ids: string[]) => unknown, mb: (n: number) => string, busy: () => boolean, tipHtml?: (id: string, name: string, lines: string[]) => string }} o
@@ -71,10 +79,11 @@ export async function mount(box, o) {
   // why these packages: in the tooltip; written out only where there is nothing to download and the reason says what to do
   if (label) { row.dataset.tiprow = ""; head.insertAdjacentHTML("beforeend", o.tipHtml ? o.tipHtml("lib-tip-ff", t("lib.pick.title"), [why]) : ""); }
   else row.append(mk("span", "sm muted", why));
-  if (label && todo.length) { const g = /** @type {HTMLButtonElement} */ (mk("button", "go", label, names)); g.id = "lib-ff-go"; g.setAttribute("aria-describedby", "lib-tip-ff"); g.disabled = o.busy(); row.append(g); }
+  if (label && todo.length) { const g = /** @type {HTMLButtonElement} */ (mk("button", "go", label, names)); g.id = "lib-ff-go"; g.setAttribute("aria-describedby", "lib-tip-ff"); row.append(g); }
   else if (label) row.append(mk("span", "sm st-ok", label));
-  box.replaceChildren(row);
+  if (changed(box, row.outerHTML)) box.replaceChildren(row);
   const b = /** @type {HTMLButtonElement | null} */ (box.querySelector("#lib-ff-go"));
+  if (b) b.disabled = o.busy();
   if (b) b.onclick = () => { b.disabled = true; try { localStorage.setItem(KEY(), "1"); } catch (_) { /* no storage */ } o.download(todo.map((/** @type {any} */ p) => p.id)); };
 }
 
@@ -96,6 +105,7 @@ export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol
     disk: todo.reduce((n, p) => n + (p.full?.size || p.size), 0), spectra: todo.reduce((n, p) => n + (p.spectra || 0), 0) };
 }
 
+const redraw = new WeakMap();
 /** @param {HTMLElement} box
  * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean}} o */
 export function coverage(box, o) {
@@ -103,6 +113,7 @@ export function coverage(box, o) {
   const previous = box.querySelector("details");
   const unchecked = new Set(Array.from(box.querySelectorAll("input[data-package]:not(:checked)"), n => n.getAttribute("data-package")));
   if (!all.length) { box.replaceChildren(); return; }
+  if (!changed(box, JSON.stringify([o.count, o.avail.avail, all]))) { redraw.get(box)?.(o); return; }
   const details = document.createElement("details"), summary = document.createElement("summary");
   details.open = previous?.open || false;
   summary.textContent = I18N.t("lib.cover.title");
@@ -153,4 +164,5 @@ export function coverage(box, o) {
   }
   list.onchange = update;
   row.append(info, go); details.append(summary, row, list); box.replaceChildren(details); update();
+  redraw.set(box, (/** @type {typeof o} */ next) => { o = next; update(); });
 }

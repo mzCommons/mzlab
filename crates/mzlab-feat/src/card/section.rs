@@ -233,7 +233,8 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
     let uv = c.uv.as_ref().filter(|_| slot == "uv");
     // and the structures of a feature-decisions/1 (the accepted one, the drawing of interp/1) fill the Structure slot
     let st = (slot == "structure" && (c.accepted.is_some() || c.structure.is_some())).then_some(c);
-    let state = if uv.is_some() || st.is_some() {
+    let link = (slot == "structure").then_some(&c.change);
+    let state = if uv.is_some() || st.is_some() || link.is_some_and(|l| l.has_formula()) {
         "filled"
     } else {
         text(s, "state").unwrap_or("empty")
@@ -248,6 +249,9 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
         "na" => "<span>– not applicable</span></h2>",
         _ => "<span>○ empty</span></h2>",
     });
+    if let Some(l) = link {
+        l.line(o);
+    }
     if let Some(u) = uv {
         uv::body(o, u);
     } else if let Some(c) = st {
@@ -256,11 +260,11 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
         }
         decide::structures(o, c.accepted.as_ref(), c.structure.as_ref());
     } else if state == "filled" {
-        if let Some(e) = s.get("evidence") {
+        if let Some(e) = s.get("evidence").filter(|e| !e.is_null()) {
             facts(o, slot, e, c.row);
         }
         chart(o, slot, c);
-        if let Some(src) = s.get("source") {
+        if let Some(src) = s.get("source").filter(|x| !x.is_null()) {
             o.p(true)
                 .t("Source: ")
                 .e(text(src, "output").unwrap_or("this table"));

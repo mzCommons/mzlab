@@ -1,6 +1,6 @@
 // @ts-check
 // Flow (administrator mode): screen.suspects, annot.regulatory and annot.hazard in this browser. The alignment is read from OPFS and, with the suspect lists of the plan (a .mzsus or a CSV the user gave; nothing is bundled or fetched) and the optional
-// MGF and candidate formulas of steps of this plan, handed to `flow_screen_suspects` of the `table` .wasm: the Rust function is the one `flow run` calls, so the screen/1 text is the same byte for byte.
+// MGF and candidate formulas of steps of this plan, handed to `flow_screen_suspects` of the `attributio` .wasm: the Rust function is the one `flow run` calls, so the screen/1 text is the same byte for byte.
 // annot.regulatory hands the annot/1 text of a step of this plan and the regulatory package (a .mzsus with the listings extension the user gave) to `flow_regulatory` of the `attributio` .wasm, the function
 // `flow run` calls. A .mzsus is binary; the page keeps it in S.samplesJson as "b64:" + base64, a CSV as its text. Results are kept in OPFS under the key of the job (flow-live-jobs.js). English only.
 (() => {
@@ -55,7 +55,7 @@
       const both = pack([...files, ...imp]), names = imp.length ? JSON.stringify({ suspects: files.map(f => f.name), imported: imp.map(f => f.name) }) : both.names;
       let text;
       try {
-        text = await p.ident("table", "flow_screen_suspects", { params, table: await p.fs.read(J().DIR + alKey + ".mzfeat"), names, lists: both.packed,
+        text = await p.ident("attributio_ms2", "flow_screen_suspects", { params, table: await p.fs.read(J().DIR + alKey + ".mzfeat"), names, lists: both.packed,
           mgf: spectra ? enc(spectra.text) : null, formulas: formulas ? enc(formulas.text) : null });
       } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text };

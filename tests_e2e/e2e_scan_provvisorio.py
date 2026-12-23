@@ -3,7 +3,7 @@
 # shown with no index, it is the scan of the TIC's first highest point, and the cursor put elsewhere on the panel reads the scan nearest to that time
 # (worker op earlyscan, the same module). Synthetic Thermo .raw (crates/mzlab-lettori/examples/thermo_synthetic), no laboratory data. Needs the site
 # with the .wasm and the readers modules (python3 tools/prepara_sito.py).
-import os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
@@ -90,6 +90,34 @@ def apex_then_cursor():
     finally:
         r.close()
 step("the scan at the apex comes with the provisional TIC and the cursor reads another scan, all with the index held back", apex_then_cursor)
+def range_then_index():
+    r = Run(port=8859, wd="/tmp/wd_scan_provvisorio_range")
+    try:
+        with sync_playwright() as p:
+            pg = r.page(p)
+            wait_for_js(pg, "window.qqReady === true && !!document.querySelector('#pick')?.onchange", 60000)
+            pg.evaluate(HOLD); pg.set_input_files("#pick", [f])
+            wait_for_js(pg, "window.__held === true && !!window.TICPROV?.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length && !!TICPROV.panels()[1]._a?.data", 120000)
+            # a click whose window holds two scans (a run with many scans a second) reads the nearest one, it does not wait for the index
+            two = pg.evaluate("""() => { const p = TICPROV.panel(), x = p._a.sr[0].x, i = Math.floor(x.length / 3); p.cur = x[i];
+              pushLinked(p, x[i] - 1e-6, x[i + 1] + 1e-6, 0); return [x[i], x[i + 1]]; }""")
+            wait_for_js(pg, f"{json.dumps(two)}.includes(TICPROV.scan()?.rt) && !TICPROV.panels()[1]._waits", 20000)
+            assert pg.evaluate("TICPROV.panel().cur === TICPROV.scan().rt && window.__held && !S.sess"), "the cursor stands on the scan shown"
+            box = pg.evaluate("(() => { const r = TICPROV.panel().cv.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()")
+            y = box[1] + box[3] * 0.5
+            pg.mouse.move(box[0] + box[2] * 0.5, y); pg.mouse.down(); pg.mouse.move(box[0] + box[2] * 0.7, y, steps=5); pg.mouse.up()
+            sel = pg.evaluate("TICPROV.panel().sel"); assert sel and sel[1] > sel[0], sel
+            wait_for_js(pg, "!!TICPROV.panels()[1]._waits")
+            pg.evaluate("window.__survey = TICPROV.panels()[1].cv; window.__go()")
+            open_first(pg); ready(pg)
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
+            wait_for_js(pg, "E.panels.find(p => p.cv === window.__survey)?._a?.data?.[0]?.d?.scans > 1", 30000)
+            got = pg.evaluate("(() => { const s = E.panels.find(p => p.cv === window.__survey), c = E.panels.find(p => p.id === s.link); return { sel: c.sel, at: [s.r0, s.r1], avg: s.averageWindow }; })()")
+            assert got == {"sel": sel, "at": sel, "avg": sel}, (got, sel)
+            assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+    finally:
+        r.close()
+step("a range dragged before the index is the averaged spectrum of the open file, and a click between two close scans reads one", range_then_index)
 shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)

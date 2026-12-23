@@ -37,7 +37,7 @@ const libraryWindow = (() => {
     const j = D?.idx.get(sid), lo = D?.lo?.[j], hi = D?.hi?.[j], dia = f?.acq?.includes("DIA");
     const picked = dia && sid != null && p.diaPeak?.sid === sid ? p.diaPeak.mz : null;
     const isolation = D ? isolationQuery(f, lo, hi, prec, picked) : null;
-    return { peaks, isolation, prec: isolation?.search_mz ?? prec, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
+    return { peaks, isolation, prec: isolation?.search_mz ?? prec ?? picked, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
   }
 
   // A DIA isolation interval is not evidence that the instrument picked its centre.
