@@ -8,6 +8,8 @@
   const STEPS = ["spectra.msn_graph", "msn.library_export", "msn.table_export", "spectra.match"], DIR = "mzlab/flow/";
   // the library the Fragmentation graph card keeps in OPFS (msn-lib/1), and the defaults of spectra.match that the command applies
   const LIB_FILE = "msnlib.json", MATCH = { precursor_ppm: 10, tol_da: 0.02, top_n: 5, min_evidence: 3 };
+  // the default of `adduct` of spectra.msn_graph: a plan does not write a parameter left at its default (the descriptor and this line are compared by tests/test_flow_msn_root.py)
+  const ADDUCT = "[M+H]+";
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   const fail = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
   /** @param {any} o @param {any} ev */
@@ -17,10 +19,11 @@
   const graphQuery = (inst, k) => {
     const p = inst.params || {}, q = new URLSearchParams({ k: String(k) });
     const text = (/** @type {string} */ n) => (typeof p[n] === "string" ? p[n].trim() : "");
-    let ion = text("formula");
+    const ion = text("formula"), adduct = p.adduct === undefined ? ADDUCT : text("adduct");
     if (!ion && text("molecule")) throw fail("err.flow.msn.molecule");
-    if (ion && text("adduct") && !/[+\-[]/.test(ion)) ion += " " + text("adduct");
     if (ion) q.set("formula", ion);
+    // the engine completes a neutral formula with it and leaves an ion alone (msngraph::with_adduct, the rule of the command line)
+    if (ion && adduct) q.set("adduct", adduct);
     if (ion && text("smiles")) q.set("smiles", text("smiles"));
     // step parameter (spectra.msn_graph@2) → query key of the route
     if (text("activation")) q.set("activation", text("activation"));
@@ -135,5 +138,5 @@
     return { steps, table: null, files, llm: S.llmRef || null };
   };
 
-  F.webMsn = { run, one, infusion, library, keep, STEPS };
+  F.webMsn = { run, one, graphQuery, infusion, library, keep, STEPS };
 })();
