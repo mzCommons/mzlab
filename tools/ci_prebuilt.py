@@ -59,8 +59,8 @@ LANES = {
     "wasm-a": [
         # the engine and the small route modules (one mzlab-core)
         _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-mobility-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm",
-              "mzlab-filemethod-wasm", "mzlab-sequence-wasm", "mzlab-agilentm-wasm", "mzlab-estimate-wasm", "mzlab-figure-wasm", "mzlab-functions-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-reflist-wasm",
-              "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-ion-wasm", "mzlab-specdeconv-wasm", "mzlab-methodview-wasm", "mzlab-pack-wasm"),
+              "mzlab-filemethod-wasm", "mzlab-agilentm-wasm", "mzlab-estimate-wasm", "mzlab-figure-wasm", "mzlab-functions-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm",
+              "mzlab-search-wasm", "mzlab-specdeconv-wasm", "mzlab-methodview-wasm", "mzlab-pack-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
         _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
               "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_package", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
@@ -170,6 +170,9 @@ def build(group: str, out: Path) -> int:
     """Runs the lanes of the group side by side and stores every file under OUT with one manifest; non-zero if any build fails."""
     lanes = range(len(LANES[group]))
     out.mkdir(parents=True, exist_ok=True)
+    # The lanes start together and each cargo creates the directories of its own CARGO_TARGET_DIR: made here, because two of them creating `target/fam`
+    # at the same moment end with «failed to create directory target/fam: File exists» (a cold cache, where the restore has not made it already).
+    lane_dir(group, 0).parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
         done = list(pool.map(lambda i: build_lane(group, i, out), lanes))
     mapa = {k: v for m, _ in done for k, v in m.items()}

@@ -172,7 +172,7 @@ fn uv_only_raw() -> Vec<u8> {
             },
             AnalogSpec {
                 name: "UV_VIS_2",
-                unit: "mAU",
+                unit: "",
                 stride_16: true,
                 points: &[(0.5, 21.0), (2.5, 99.0), (4.5, 24.0)],
             },
@@ -314,6 +314,8 @@ fn uv_only_zero_ms_raw_converts_to_valid_mzml() {
         entries.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
         ["UV_VIS_1", "UV_VIS_2"]
     );
+    // the second label names no unit: a UV detector writes mAU
+    assert!(entries.iter().all(|c| c.unita == "mAU"));
     assert!(nat.index(0).unwrap().is_empty());
     let xml = convert_mzml("uv_only.raw", raw);
     let report = mzlab_core::mzml_validate::validate(&xml[..]).unwrap();

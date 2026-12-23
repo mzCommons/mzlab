@@ -4,8 +4,8 @@
 //! the source's (`Found::shape`), so an interference that keeps the apex in place still shows.
 
 use super::{
-    channel_of, key_of, level::baseline_on, parse, samples_and_keys, Baseline, Error, Item, Key,
-    Result, Sample, Trace, Value, FOLLOW_SN, SN_POINTS, SN_SMOOTH,
+    channel_of, edges_area, key_of, level::baseline_on, parse, peak_area, samples_and_keys,
+    Baseline, Error, Item, Key, Result, Sample, Trace, Value, FOLLOW_SN, SN_POINTS, SN_SMOOTH,
 };
 use crate::json::{each_element, Out};
 use crate::peak1d::find_peak;
@@ -116,6 +116,47 @@ fn follow(
             }
         }
     }
+}
+
+/// The part of the area a window of another sample leaves out from which it counts as cut.
+const CUT_MIN: f64 = 0.10;
+
+/// The part (0..1) of the peak that the window `it`, applied to another sample with its edges kept, leaves out there: against the same window moved by
+/// the shift the search found, from `CUT_MIN` on. A wide window holds the same area in both places, and a window that already cuts the peak it was
+/// drawn on loses nothing more.
+fn cut_of(it: &Item, w: &Value, samples: &[Sample], base: Baseline) -> Result<Option<f64>> {
+    let Some(d) = it.found.map(|f| f.shift).filter(|&d| d != 0.0) else {
+        return Ok(None);
+    };
+    if it.origin == "shifted" {
+        return Ok(None);
+    }
+    let tr = &samples[it.file].1[it.tr];
+    let area = |a: f64, b: f64, base: Baseline| {
+        peak_area(&tr.t, &tr.y, a, b, base)
+            .map_or_else(|| edges_area(&tr.t, &tr.y, a, b)[0], |v| v[0])
+    };
+    let to = Item {
+        a: it.a + d,
+        b: it.b + d,
+        shift: it.shift + d,
+        origin: "shifted",
+        ..*it
+    };
+    let moved = area(to.a, to.b, baseline_on(w, &to, samples)?);
+    Ok((moved > 0.0)
+        .then(|| (1.0 - area(it.a, it.b, base) / moved).min(1.0))
+        .filter(|&c| c >= CUT_MIN))
+}
+
+/// The baseline the item `it` of the window `w` is measured on, and what the window leaves out of the peak there (`cut_of`).
+pub(super) fn base_and_cut(
+    it: &Item,
+    w: &Value,
+    samples: &[Sample],
+) -> Result<(Baseline, Option<f64>)> {
+    let base = baseline_on(w, it, samples)?;
+    Ok((base, cut_of(it, w, samples, base)?))
 }
 
 /// The `max_shift` of a window or of the windows document (min, a number ≥ 0): absent = a window moves as far as its apex is.

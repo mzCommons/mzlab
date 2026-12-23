@@ -16,7 +16,7 @@ mzLab reads the full UV spectra of SCIEX `.wiff` files with a DAD, Thermo `.raw`
 1. Open the menu with the name of the trace in the header of a chromatogram panel.
 2. Under "UV/Vis", choose "DAD (TWC)".
 
-Single UV channels saved by the instrument are in the same menu, under "Instrument".
+Single UV channels saved by the instrument are in the same menu, under "UV/Vis". Other detectors (fluorescence, charged aerosol, a signal wired to the mass spectrometer) are under "Instrument". You can integrate them all: the area is in the unit of the channel, for example mAU·s.
 
 In MRM and SIM files the same choice is in the menu of the transitions or ions, and the UV trace opens in a panel below them. To draw the TWC over the MRM traces instead, right click and choose "More panel actions ▸ TWC". Its axis is on the right.
 

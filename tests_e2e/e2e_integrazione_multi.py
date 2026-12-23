@@ -124,7 +124,7 @@ try:
             # the applied rows say how much their peak looks like the source's; a click on Shape puts the lowest first, a second click restores the order
             h, *b = pg.evaluate("MANINT.rows(MANINT.state().csv)")
             sh = {r[h.index("sample")]: r[h.index("shape")] for r in b}
-            need(h[-2:] == ["shape", "shape_points"] and sh["Sample_A"] == "" and all(0 <= float(sh[s]) <= 1 for s in ("Sample_B", "Sample_C")), sh)
+            need(h[-3:] == ["cut_pct", "shape", "shape_points"] and sh["Sample_A"] == "" and all(0 <= float(sh[s]) <= 1 for s in ("Sample_B", "Sample_C")), sh)
             order = lambda: [x[1] for x in pg.evaluate(ROWS)]
             before = order()
             pg.click("#manint [data-shsort]")

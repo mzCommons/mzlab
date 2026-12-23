@@ -7,7 +7,7 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
   const CSS = `
-.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr) 340px var(--llmw,360px)}.flx .flx-body.flx-adv.flx-llm-on{grid-template-columns:200px minmax(0,1fr) 340px var(--llmw,360px)}
+.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr) 340px var(--llmw,360px)}
 .flx .flx-llm{display:flex;flex-direction:column;gap:6px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px;max-height:70vh;position:relative}
 .flx .flx-llm[hidden]{display:none}.flx .flx-llm h3{margin:0;font-size:14px}.flx .flx-llm-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .flx .flx-llm-level{border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:1px 8px;font-weight:600}.flx .flx-llm-cost{color:var(--muted);font-size:12px}
@@ -25,7 +25,7 @@
 .flx .flx-llm textarea{width:100%;min-height:48px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .flx .flx-llm-chips{display:flex;flex-wrap:wrap;gap:6px}.flx .flx-llm-demo{color:var(--muted);font-size:12px}
 .flx .flx-llm-grip{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:12px}
-@media (max-width:900px){.flx .flx-body.flx-llm-on,.flx .flx-body.flx-adv.flx-llm-on{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.flx .flx-llm,.flx .flx-llm *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 `;
   const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan"]);

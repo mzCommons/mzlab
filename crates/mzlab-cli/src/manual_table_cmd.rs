@@ -43,8 +43,9 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   I = the sample (from 0, in the order above), J = its transition in the list of the file, a and b the edges in min,
                   NAME the name given to the window (at most 40 characters, optional). follow: apply the window to the same channel of every
                   other sample that has no window of its own on it (the apex is searched within the window's width on each side; an apex
-                  outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far; last columns shape,
-                  shape_points: peak vs source correlation 0..1, apexes aligned, empty under 5 points); names: a name for one sample alone,
+                  outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far; last columns cut_pct,
+                  shape, shape_points: cut_pct = the % of the peak a window that kept its edges leaves out, from 10 on (state flag cut_edge, a note on stderr);
+                  shape = peak vs source correlation 0..1, apexes aligned, empty under 5 points); names: a name for one sample alone,
                   by its place I; \"max_shift\": MIN on a window is its own --max-shift
                   \"noise\": [a, b] names the noise stretch of a window; \"noise_scope\": \"file\" keeps it on the window's own sample (a sample that follows the window does not measure it)
   --max-shift MIN  a followed window never moves more than MIN minutes (0 = rigid: windows never move): when the apex found in another sample is farther
@@ -57,6 +58,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               rt_ref (per sample: sample_id, file, channel, match_da, rt_shift_min and the evidence of trace xic --rt-ref); one stderr line per sample
   --sums      after the windows of each channel a row sum with the sum of their areas
   --roles PATH    a JSON object {{\"<sample>\": ROLE}} (std, calibration, sample, blank, qc, ...) that replaces the role a sample's name carries; --columns ionratio judges against the std and calibration ones
+              (transitions of one Q1, or SIM ions whose windows have the same name; `quant` in the name marks the quantifier, else it is the most intense ion)
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
               [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\", \"line\"}}] (the bytes of the page's api/manfollow);
@@ -370,6 +372,16 @@ fn negative_note(csv: &str, warn: &mut String) {
     one::auto_note(csv, warn);
     if n > 0 {
         *warn += &format!("note: {n} window(s) with a negative area (more under the baseline than above it) are state forced, flag negative_area; area_pos is the part above the line\n");
+    }
+    let head = csv.lines().next().unwrap_or_default();
+    // the columns from cut_pct on are numbers, so they are counted from the end: a name with a comma cannot move them
+    let Some(at) = head.rsplit(',').position(|h| h == "cut_pct") else {
+        return;
+    };
+    let cut = |l: &&str| l.rsplit(',').nth(at).is_some_and(|c| !c.is_empty());
+    let n = csv.lines().skip(1).filter(cut).count();
+    if n > 0 {
+        *warn += &format!("note: {n} followed window(s) cut the peak, which comes earlier or later in that sample (cut_pct = the % left out); widen the window or give that sample its own\n");
     }
 }
 

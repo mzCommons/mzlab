@@ -1,5 +1,5 @@
 {
- "about": "The samples `model` op with `roles` (the role words of a lab): request and expected bytes, held by the app (crates/mzlab-desktop/tests/parity_role_words.rs), the lazy .wasm rolewords and `mzlab-cli sample table --role` (tests/test_rolewords_wasm.py, the `samples` part). Synthetic names.",
+ "about": "The samples `model` op with `roles` (the role words of a lab): request and expected bytes, held by the app (crates/mzlab-desktop/tests/parity_role_words.rs), the lazy .wasm search and `mzlab-cli sample table --role` (tests/test_rolewords_wasm.py, the `samples` part). Synthetic names.",
  "cases": [
   {
    "name": "words only",

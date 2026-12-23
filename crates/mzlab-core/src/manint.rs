@@ -61,6 +61,8 @@ struct Row {
     gkey: f64,
     /// What the apex search found for a window applied to another sample (empty otherwise): the shift, also a refused one (`too_far`), and the shape.
     found: Option<follow::Found>,
+    /// The window kept its edges and cuts the peak of this sample: the part left out, 0..1 (`follow::cut_of`).
+    cut: Option<f64>,
 }
 
 /// A sample: its name without `.mzML`, its channels, its time point in minutes, the file name as given (the `file` column) and its role (`kind` of the
@@ -258,7 +260,7 @@ fn measure(
     keys: &[Channel],
 ) -> Result<Vec<(usize, Row)>> {
     let (file, tr, a, b) = (it.file, &samples[it.file].1[it.tr], it.a, it.b);
-    let base = level::baseline_on(w, it, samples)?;
+    let (base, cut) = follow::base_and_cut(it, w, samples)?;
     let (bl, zone) = fig::inputs(base, w, it.file);
     let ch = keys
         .iter()
@@ -285,6 +287,7 @@ fn measure(
             origin: it.origin,
             gkey: it.gkey,
             found: it.found,
+            cut,
             ion: ionratio::Ion::default(),
         };
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
@@ -419,6 +422,7 @@ fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) 
     });
     if cols.ion {
         ionratio::fill(&mut rows, &samples, &keys);
+        simratio::fill(&mut rows, &labels, &samples, &keys);
     }
     let names: (&[String], &[String]) = (&labels, &corrs);
     Ok(csv_text(&rows, names, &keys, &samples, sums, cols, extra))
@@ -442,13 +446,17 @@ mod ionratio_tests;
 #[path = "manint_ions_tests.rs"]
 mod ions_tests;
 pub use fig::{auto_summary, AUTO_HEAD};
-pub use fig::{DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
+pub use fig::{
+    CUT_EDGE, DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD,
+};
 #[path = "compound.rs"]
 mod compound;
 #[path = "manint_fig.rs"]
 mod fig;
 #[path = "manint_ionratio.rs"]
 mod ionratio;
+#[path = "manint_simratio.rs"]
+mod simratio;
 pub use compound::same_compound;
 use fig::Cols;
 pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
