@@ -242,5 +242,22 @@
       "tests_e2e/e2e_no_scan_times.py"
     ],
     "seen": 1798033322
+  },
+  "THERMO-TRACE-TIMES": {
+    "branch": "claude/thermo-traces-no-scans-1798030250",
+    "created": 1798033511,
+    "expires": 1798044311,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/tests/thermo_analog_times.rs",
+      "crates/mzlab-lettori/tests/thermo_data.rs",
+      "docs/agenti/readers-thermo-precursors.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/reader/pda.rs"
+    ],
+    "seen": 1798033511
   }
 }
