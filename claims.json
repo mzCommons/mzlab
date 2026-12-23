@@ -147,6 +147,7 @@
   },
   "LIB-CHARGE-TIE": {
     "branch": "claude/lib-charge-tie",
+    "checkout": "ab853d09f8ca47238a5d3e5f1f9db3b4",
     "created": 1797997932,
     "expires": 1798012332,
     "lease": 14400,
