@@ -3,7 +3,7 @@
 
 use super::auto::{roles, Decision, Facts, Group, Options, PresetDef};
 use super::auto_tp::{self, Parent};
-use super::{apply_sets, check, parse, Plan, Platform};
+use super::{apply_sets, check, parse, Plan, Platform, Ref};
 use crate::budget::sha256_hex;
 use crate::error::Result;
 use crate::json::{Out, Value};
@@ -370,15 +370,12 @@ pub(super) fn group(
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
     let mut notes = Vec::new();
-    if def.id == "hrms"
-        && matches!(
-            super::auto::lead(members).acquisition.as_str(),
-            "dda" | "ms2-targeted"
-        )
-        && opts.libraries.is_empty()
-    {
-        notes.push("no library given: the match of the spectra is left out".to_string());
-    }
+    notes.extend(library_note(
+        &plan,
+        def,
+        &super::auto::lead(members).acquisition,
+        opts,
+    ));
     if roles_list.iter().any(|r| r.doubtful) {
         notes.push(
             "some roles are doubtful: no word of the name decided them, those files are samples"
@@ -415,6 +412,30 @@ pub(super) fn group(
         notes,
         tp: chain.map(|c| c.info),
         problems,
+    })
+}
+
+/// What the group does without a library, or why no step of its plan reads the one given.
+fn library_note(plan: &Plan, def: &PresetDef, acq: &str, opts: &Options) -> Option<String> {
+    let is_library =
+        |r: &Ref| matches!(r, Ref::File(n) if opts.libraries.iter().any(|l| l.name == *n));
+    let mut read = plan.steps.iter().flat_map(|s| &s.ins).flat_map(|(_, r)| r);
+    let when = |s: &Value| s.get("when").and_then(|v| v.str()) == Some("ms2+library");
+    let has_step = def.steps.iter().any(when);
+    if opts.libraries.is_empty() {
+        let left_out = has_step && wanted(Some("ms2"), acq, false);
+        return left_out
+            .then(|| "no library given: the match of the spectra is left out".to_string());
+    }
+    if read.any(is_library) {
+        return None;
+    }
+    Some(match has_step {
+        true => "the library is not used: these files have no MS2 spectra to match".to_string(),
+        false => format!(
+            "the library is not used: preset {} has no library search",
+            def.id
+        ),
     })
 }
 

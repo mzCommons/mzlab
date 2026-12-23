@@ -4,7 +4,6 @@
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
   const { node, button, save } = U;
-  const DIR = "mzlab/flow/batch/";
   /** the presets of unit-resolution files: their m/z has one decimal */
   const UNIT = ["q1", "mrm"];
   /** @type {Record<string, string>} */
@@ -12,8 +11,8 @@
   /** The table of a group: the rows of tp.link when the run searched for the products of a molecule, the same rows with their role. @param {any} F @param {any} g @param {any} plan */
   async function tableOf(F, g, plan) {
     const link = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
-    const path = link && g.run + "/" + link.id + ".mzfeat", pool = await F.runners.web.kit.getPool();
-    return path && await pool.fs.exists(DIR + path) ? path : g.table.file;
+    const path = link && g.run + "/" + link.id + ".mzfeat";
+    return path && await F.batch.read(path).then(() => true, () => false) ? path : g.table.file;
   }
   /** The table functions of the engine on one table. `load` gives its bytes on demand: keeping those of every group can double the memory. @param {any} F @param {() => Promise<Uint8Array>} load */
   async function engine(F, load) {
@@ -36,8 +35,8 @@
         ? (await engine(F, async () => group.mzfeat))("table_find_mass", ...q) : { status: "members_unavailable", rows: [] };
       return { doc: group.attrib, find };
     }
-    const path = await tableOf(F, g, plan), pool = await F.runners.web.kit.getPool();
-    const call = await engine(F, () => pool.fs.read(DIR + path));
+    const path = await tableOf(F, g, plan);
+    const call = await engine(F, () => F.batch.read(path));
     return { doc: await call("table_attrib", samples, annot ? JSON.stringify({ annot }) : "{}"), find: (/** @type {any[]} */ ...q) => call("table_find_mass", ...q) };
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.

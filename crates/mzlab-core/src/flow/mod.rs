@@ -4,6 +4,7 @@
 
 pub mod auto;
 mod auto_facts;
+pub mod auto_input;
 mod auto_json;
 mod auto_plan;
 pub mod auto_tp;
