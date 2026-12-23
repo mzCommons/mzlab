@@ -1,19 +1,4 @@
 {
-  "DIA-SLIDING-WINDOWS": {
-    "branch": "claude/dia-sliding-windows",
-    "checkout": "4f7c222fa952484f91bd99ea7321ed47",
-    "created": 1798038756,
-    "expires": 1798053156,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/dia.rs",
-      "crates/mzlab-feat/src/flow_ms2.rs",
-      "crates/mzlab-feat/tests/dia_pseudo.rs",
-      "docs/agenti/dia.md"
-    ],
-    "seen": 1798038756
-  },
   "FLOW-WEB-RECORD-COST": {
     "branch": "claude/flow-web-record-cost-1798036290",
     "checkout": "8ea1736d78164b1aa1e2dec161ab4f16",
