@@ -1,4 +1,4 @@
-"""The ion scale of the integrations table in the site: the lazy .wasm `manions` (mzlab-manions-wasm, through Node: `manual_table_ions(files, windows, sums, ions)` and
+"""The ion scale of the integrations table in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `manual_table_ions(files, windows, sums, ions)` and
 `manual_ion_choices(files, ions)`, the calls rust-manions.js makes) writes byte for byte the text `mzlab-cli peak table --ions` writes for the same traces and request, for
 each scan type (ems, epi, q1, sim, other); the module `rotte` (`manual_table`) is untouched. Synthetic counts (20 cps per ion), no files of the lab.
 Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, filesPath, windowsPath, ionsPath, mode] = process.argv.slice(2);
-const m = require(dir + '/mzlab_manions_wasm.js'), fs = require('fs');
+const m = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const t = p => fs.readFileSync(p, 'utf8');
 const out = mode === 'choices' ? m.manual_ion_choices(t(filesPath), t(ionsPath)) : m.manual_table_ions(t(filesPath), t(windowsPath), mode !== 'table_plain', t(ionsPath));
 process.stdout.write(out);"""
@@ -53,7 +53,7 @@ def work(tmp_path_factory):
     (w / "windows.json").write_text(WINDOWS, encoding="utf-8")
     build("-p", "mzlab-cli")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"),
-        str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-manions-wasm")))
+        str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
 
