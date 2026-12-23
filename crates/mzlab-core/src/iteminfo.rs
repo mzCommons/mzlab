@@ -346,12 +346,12 @@ fn ranges<R: ReadAt>(idx: &mut Index<R>, part: Option<&Part>) -> Result<Ranges> 
 }
 
 /// The time and the precursor of each product-ion scan of a part.
-fn write_events(o: &mut Out, ms2: &[&Scan]) {
+fn write_events(o: &mut Out, ms2: &[&Scan], untimed: bool) {
     o.raw(",\"ms2_events\":[");
     for (i, s) in ms2.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("[")
-            .num(round(s.rt, 4))
+            .num(if untimed { f64::NAN } else { round(s.rt, 4) })
             .raw(",")
             .opt(s.precursor.filter(|p| *p != 0.0).map(|p| round(p, 1)))
             .raw("]");
@@ -431,7 +431,7 @@ pub(crate) fn item_of<R: ReadAt>(
     let (msn_level, r1, r2) = ranges(idx, part)?;
     let sc: Vec<&Scan> = idx.scans.iter().filter(|s| matches(s, part)).collect();
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
-    let (rt_min, rt_max, polarity) = span(&sc, facts);
+    let (mut rt_min, mut rt_max, polarity) = span(&sc, facts);
     let precs = crate::acquisition::distinct(
         ms2.iter().filter_map(|s| s.precursor.filter(|p| *p != 0.0)).map(|p| round(p, 1)),
     );
@@ -451,6 +451,11 @@ pub(crate) fn item_of<R: ReadAt>(
         .int(sc.iter().filter(|s| s.level == 1).count() as i64)
         .raw(",\"ms2\":")
         .int(ms2.len() as i64);
+    let untimed = !sc.is_empty() && idx.no_times();
+    if untimed {
+        o.raw(",\"no_times\":true");
+        (rt_min, rt_max) = (f64::NAN, f64::NAN);
+    }
     o.raw(",\"rt_min\":")
         .num(rt_min)
         .raw(",\"rt_max\":")
@@ -491,7 +496,7 @@ pub(crate) fn item_of<R: ReadAt>(
     if let Some(p) = part {
         o.raw(",\"part\":").str(&p.tag);
         if p.mode == "ms2" {
-            write_events(&mut o, &ms2);
+            write_events(&mut o, &ms2, untimed);
         }
     }
     o.raw("}");

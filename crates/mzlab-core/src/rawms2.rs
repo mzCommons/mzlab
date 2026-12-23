@@ -1,6 +1,6 @@
 //! `raw ms2` (`/api/rawms2`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, what is the mean product spectrum of one, and does a product
 //! trace follow it? `op=list` groups the product-ion scans of the sample by precursor m/z, `op=spectrum` (`rawms2_spec.rs`) and `op=xic` (`rawms2/xic.rs`) read only the
-//! scans of one group. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawms2`) answer through here, so the bytes are one.
+//! scans of one group. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 mod xic;
 
@@ -279,7 +279,7 @@ impl<R: ReadAt> Routes<R> {
             Op::Xic => self.ms2_xic(ask),
             Op::Find => self.ms2_find(ask),
             Op::Where => self.ms2_where(ask),
-            // `op=checks` is answered by `raw_checks_route` (`/api/rawchecks`, the lazy `rawchecks` module): this route does not carry it
+            // `op=checks` is answered by `raw_checks_route` (`/api/rawchecks`, the lazy `raw` module): this route does not carry it
             Op::Checks => Err(bad("op", "checks")),
         }
     }

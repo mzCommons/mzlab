@@ -5,8 +5,10 @@
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
-  const { node, button } = U;
+  const { node, chem, button } = U;
   const IONS = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M-H]-", "[M+Cl]-"];
+  /** an ion in a list, which holds no markup @param {string} ion */
+  const plain = ion => ion.replace("NH4", "NH₄").replace("M-", "M−").replace(/\+$/, "⁺").replace(/-$/, "⁻");
   /** @type {Record<string, string>} */
   const READ = { formula: "flow.tp.formula", ambiguous: "flow.tp.ambiguous", unknown: "flow.tp.unknown", impossible: "flow.tp.impossible" };
   /** @type {Record<string, string>} */
@@ -17,16 +19,16 @@
   const found = (/** @type {any} */ tp) => tp.state === "found" || tp.state === "formula";
   /** What the engine read in the text, and what each group does with it, as lines @param {any} doc flowbatch/1 @param {string} ion @param {(c: any) => void} choose */
   function reading(doc, ion, choose) {
-    const tp = doc.tp, lines = [node("p", tp.state === "found" ? [tp.name, tp.formula].filter(Boolean).join(", ") : I18N.t(READ[tp.state], { formula: tp.formula || "", reason: tp.reason || "" }))];
+    const tp = doc.tp, lines = [chem(node("p"), tp.state === "found" ? [tp.name, tp.formula].filter(Boolean).join(", ") : I18N.t(READ[tp.state], { formula: tp.formula || "", reason: tp.reason || "" }), { formulas: [tp.formula] })];
     if (tp.state === "ambiguous") {
       const list = node("div");
-      for (const c of tp.candidates || []) list.append(button(c.name + ", " + c.formula, () => choose(c)));
+      for (const c of tp.candidates || []) list.append(chem(button("", () => choose(c)), c.name + ", " + c.formula, { formulas: [c.formula] }));
       lines.push(list);
     }
     const groups = found(tp) ? doc.groups.filter((/** @type {any} */ g) => g.tp) : [];
     for (const g of groups) {
-      const line = I18N.t(GROUP[g.tp.status], { mz: g.tp.expected_mz?.toFixed(4) || "", adduct: g.tp.adduct || ion });
-      lines.push(node("p", (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + line));
+      const adduct = g.tp.adduct || ion, line = I18N.t(GROUP[g.tp.status], { mz: g.tp.expected_mz?.toFixed(4) || "", adduct });
+      lines.push(chem(node("p"), (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + line, { ions: [adduct] }));
     }
     return { lines, groups };
   }
@@ -91,7 +93,7 @@
     const sure = document.createElement("input"), confirm = node("label");
     const all = answer("flow.goal.all", !study), one = answer("flow.goal.one", study);
     ion.add(new Option(I18N.t("flow.tp.ion.auto"), ""));
-    for (const name of IONS) ion.add(new Option(name, name));
+    for (const name of IONS) ion.add(new Option(plain(name), name));
     pick.append(ion);
     sure.type = "checkbox";
     confirm.className = "flow-check";

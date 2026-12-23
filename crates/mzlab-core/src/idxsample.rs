@@ -34,6 +34,20 @@ impl<R: ReadAt> Index<R> {
         Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
     }
 
+    /// No scan of the file states a retention time (`scantable::Table::no_times`): the `rt` of every scan is a 0 that is only a position.
+    pub fn no_times(&self) -> bool {
+        self.run.get("no_times").and_then(|v| v.bool()) == Some(true)
+    }
+
+    /// The retention time `rt` of a scan as an answer shows it: NaN, which JSON writes as `null`, when the file states no time.
+    pub fn stated(&self, rt: f64) -> f64 {
+        if self.no_times() {
+            f64::NAN
+        } else {
+            rt
+        }
+    }
+
     /// The survey scans of the section `pol`, by the rule that made it.
     pub(crate) fn survey_scans(&self, pol: Option<i8>) -> impl Iterator<Item = &Scan> {
         (self.scans.iter())
