@@ -37,7 +37,7 @@ fn write_pieces(out: &Path, z: &[u8]) -> Result<Vec<(String, usize, String)>, No
     let mut pieces = Vec::new();
     for (i, b) in z.chunks(PIECE).enumerate() {
         let name = format!("{i:03}.bin");
-        std::fs::write(out.join(&name), b).map_err(|e| io(&out.join(&name), &e))?;
+        crate::emit::write_whole(&out.join(&name), b).map_err(|e| io(&out.join(&name), &e))?;
         pieces.push((name, b.len(), sha256_hex(b)));
     }
     Ok(pieces)
@@ -89,8 +89,8 @@ pub fn pack(input: &Path, out: &Path) -> Result<Vec<String>, NormError> {
     let pieces = write_pieces(out, &z)?;
     let cat = catalog_json(&raw, z.len(), sorted.len(), skipped, &lists, &pieces);
     let cp = out.join("catalogo.json");
-    std::fs::write(&cp, &cat).map_err(|e| io(&cp, &e))?;
-    std::fs::write(out.join(RAW_NAME), &raw).map_err(|e| io(&out.join(RAW_NAME), &e))?;
+    crate::emit::write_whole(&cp, cat.as_bytes()).map_err(|e| io(&cp, &e))?;
+    crate::emit::write_whole(&out.join(RAW_NAME), &raw).map_err(|e| io(&out.join(RAW_NAME), &e))?;
     Ok(vec![format!(
         "{} rows, {} lists, {} B raw, {} B compressed in {} piece(s); {skipped} screenable row(s) without mass or formula not packed",
         sorted.len(),

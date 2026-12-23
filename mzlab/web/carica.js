@@ -34,10 +34,24 @@
   }
   /** @param {string} n */
   function file(n) { return n.slice(0, 2) === "m:" ? n.slice(2) : n; }
+  // On a slow network a click whose script is not in yet must not look dead: «Loading…» after 0.8 s, again while it lasts; an open window has its own words.
+  var acted = -1e9;
+  ["click", "keydown"].forEach(function (e) { document.addEventListener(e, function () { acted = performance.now(); }, true); });
+  window.sayLoading = function (job) {
+    var tm = setInterval(function () {
+      var word = window.I18N.t("inf.loading"), shown = Array.from(document.querySelectorAll(".toast-msg")).some(function (m) { return m.textContent === word; });
+      if (window.toast && !shown && !document.querySelector("dialog[open]")) window.toast(word);
+    }, 800), end = function () { clearInterval(tm); };
+    job.then(end, end); return job;
+  };
   /** @param {string} n */
   function add(n) {
+    var had = done[file(n)], job = had || start(n);
+    return !had && performance.now() - acted < 100 ? window.sayLoading(job) : job;      // asked by the user, not by the page
+  }
+  /** @param {string} n */
+  function start(n) {
     var f = file(n);
-    if (done[f]) return done[f];
     // asked while a pack run is on (below): the tag goes in after the tags of the list, where it would have queued
     if (late) { var q = late; return done[f] = new Promise(function (ok, ko) { q.push(function () { tag(f, f !== n).then(ok, ko); }); }); }
     return done[f] = tag(f, f !== n);
