@@ -111,7 +111,7 @@ def serve_reports(page, requests, unexpected, evidence):
         if not name:
             return route.fulfill(body=html, content_type="text/html")
         if name == "labels.js":
-            return route.fulfill(body=LABELS + (WEB / "lang/en/flow-report-emerging.js").read_text(encoding="utf-8"), content_type="text/javascript")
+            return route.fulfill(body=LABELS + "".join((WEB / f"lang/en/{part}.js").read_text(encoding="utf-8") for part in ("flow-report-counts", "flow-report-emerging", "errors-n-w")), content_type="text/javascript")
         if name == "indice.json":
             return route.fulfill(json={"js": ["engine.js"]})
         if name == "worker-flow-reports.js":

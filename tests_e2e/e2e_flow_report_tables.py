@@ -1,6 +1,6 @@
-"""The tables and charts of the Flow reports: blanks, quality, and the five that compare samples. Each payload is the engine's own answer to an invented request
+"""The tables and charts of the Flow reports: blanks, quality, and the five that compare samples, and the two that count them. Each payload is the engine's own answer to an invented request
 (tests/data/flow_reports, kept fresh by crates/mzlab-feat/tests/flow_report_tables.rs)."""
-# covers: flow/lazy/flow-report-tables.js, flow/lazy/flow-report-studies.js, flow/lazy/flow-button-reports.js, flow/lazy/flow-evidence.js
+# covers: flow/lazy/flow-report-tables.js, flow/lazy/flow-report-studies.js, flow/lazy/flow-report-counts.js, flow/lazy/flow-button-reports.js, flow/lazy/flow-evidence.js
 import json
 import re
 from e2e_flow_button_reports import ROOT, serve_reports, sync_playwright, expect
@@ -140,6 +140,37 @@ def check_joined(area):
     assert area.page.evaluate("window.calls[0]") == ["xic", 300.1031, 4]
 
 
+def check_counts(area):
+    counts = table(area, "Occurrence by analyte")
+    # detection and quantification keep their own denominator, and a sample that does not count has its reason
+    expect(counts.nth(2)).to_contain_text("Analyte Blevel 153 of 43 of 44452ug/L4a transition is missing: 1")
+    expect(counts.nth(3)).to_contain_text("Analyte Clevel 150 of 00 of 0——ug/L5quantity missing or not valid: 5")
+    expect(table(area, "Occurrence by site").nth(2)).to_contain_text("Analyte Anorthwaterspringhrms22 of 22 of 290120ug/L2")
+    samples = table(area, "Samples behind the counts · 15 · 6 with a reason")
+    expect(samples.nth(8)).to_contain_text("Analyte Bv2v2.mzMLnorthwaterspringhrmsyes——ug/La transition is missing")
+    samples.nth(8).get_by_role("button", name="v2.mzML").click()
+    area.page.wait_for_function("window.calls.length === 2")
+    assert area.page.evaluate("window.calls") == [["xic", 300.1, 2], ["rt", 4]]
+    pairs = table(area, "Pairs of analytes")
+    expect(pairs.nth(1)).to_contain_text("Analyte AAnalyte B32—")
+    expect(pairs.nth(2)).to_contain_text("Analyte AAnalyte C05no shared sample that counts")
+    expect(table(area, "Pairs by site").nth(2)).to_contain_text("Analyte AAnalyte Bsouthwaterspringhrms221110")
+    left = box(area, "Injections left out")
+    expect(left).to_have_count(2)
+    left.first.locator("summary").click()
+    expect(left.first.get_by_role("row")).to_have_count(4)
+
+
+def check_no_targets(page):
+    """Without its analytes a report says what to give, and shows no empty table."""
+    page.evaluate("""() => { answer.nodes.forEach(n => { delete n.payload; delete n.summary; }); window.mount(); }""")
+    expect(page.get_by_text("Give the analytes to compare (targets)")).to_have_count(2)
+    # a report that did not run says why in words, and the others stay
+    page.evaluate("""() => { Object.assign(answer.nodes[0], {status: "failed", reason: "engine_error"}); Object.assign(answer.nodes[1], {status: "failed", reason: "error.memoryBudget"}); window.mount(); }""")
+    expect(page.get_by_text("The report could not use these inputs")).to_be_visible()
+    expect(page.get_by_text("no more memory")).to_be_visible()
+
+
 def run(browser, width, height, theme, contrast):
     page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
     errors, unexpected = [], []
@@ -157,6 +188,11 @@ def run(browser, width, height, theme, contrast):
     area = mount(page, "joined_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
     expect(area.get_by_role("heading", name="Method agreement · Partial evidence")).to_be_visible()
     check_joined(area)
+    area = mount(page, "counts_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
+    expect(area.get_by_role("heading", name="Mixtures · Partial evidence")).to_be_visible()
+    check_counts(area)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    check_no_targets(page)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
