@@ -10,6 +10,23 @@
     ],
     "seen": 1798017528
   },
+  "DIA-PSEUDO-PRECURSOR": {
+    "branch": "claude/dia-pseudo-precursor",
+    "created": 1798018595,
+    "expires": 1798032995,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_ms2_dia_tests.rs",
+      "crates/mzlab-feat/src/dia.rs",
+      "crates/mzlab-feat/src/flow_ms2.rs",
+      "crates/mzlab-feat/src/pfas/label_tests.rs",
+      "crates/mzlab-feat/tests/dia_pseudo.rs",
+      "crates/mzlab-feat/tests/dia_pseudo_lock.rs",
+      "docs/agenti/dia.md"
+    ],
+    "seen": 1798018595
+  },
   "REF-MANIFEST-DRIFT": {
     "branch": "claude/reference-manifest-7433",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
