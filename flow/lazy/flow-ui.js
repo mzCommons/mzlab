@@ -136,6 +136,7 @@
       "err.scan.outside": "The file has no scan the step can read. Open an MSn infusion (MS2 or deeper) in the Data tab, wait until it is read, then run again.",
       "err.flow.compare.few": "A comparison needs at least two variants.",
       "error.featFailed": "The Tabui engine could not start (its rules or its structure module are missing). Reload the page and run again.",
+      "flow.start.no.space": "The browser has no space left. Free space from the settings menu, then start a new run.",
       "error.featWorker": "A worker of the pipeline stopped working. Run again; if it happens again, close other tabs to free memory.",
       "error.featWasmHash": "The pipeline engine did not download correctly (its checksum is wrong). Reload the page.",
       "error.featNoHypotheses": "The hypotheses of the parent must be searched before the proofs are built.",

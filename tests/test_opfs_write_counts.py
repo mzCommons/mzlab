@@ -1,4 +1,5 @@
 """Inject short OPFS writes into the workers. No truncated file may be reported complete."""
+import json
 from pathlib import Path
 import subprocess
 
@@ -51,3 +52,57 @@ async function exercise(worker, mode) {
 
 def test_worker_write_counts():
     subprocess.run(["node", "-e", SCRIPT], check=True, cwd=WEB)
+
+
+POOL = r"""
+const assert = require("node:assert/strict");
+const sources = JSON.parse(process.argv[1]);
+let disk, mode, closed;
+const said = (data, at) => ({zero:0, large:4294967288, short:at ? 0 : 1, fraction:1.5})[mode] ?? data.length;
+const dir = {
+  removeEntry: async n => { assert(disk.delete(n), "nothing to remove: " + n); },
+  getFileHandle: async (n, o) => {
+    if (o && o.create) disk.set(n, disk.get(n) || 0);
+    assert(disk.has(n), "no file " + n);
+    return { getFile: async () => ({ size: disk.get(n) }),
+      ...(mode.endsWith("nomove") ? {} : { move: async (d, to) => { disk.set(to, disk.get(n)); disk.delete(n); } }),
+      createSyncAccessHandle: async () => ({ truncate: k => disk.set(n, k), flush() {}, close() { closed++; },
+        getSize: () => disk.get(n) - (mode === "size" ? 1 : 0),
+        write(data, { at }) {
+          if (mode === "quota" || (mode === "quota nomove" && n === "t.mzfeat")) throw Object.assign(new Error("full"), { name: "QuotaExceededError" });
+          const k = said(data, at); disk.set(n, at + Math.min(data.length, k)); return k;
+        } }) };
+  },
+};
+const { writeFile, exportTo, describe } = new Function("dirOf", sources + "\nreturn { writeFile, exportTo, describe };")(async () => dir);
+(async () => {
+  // the sinks of the .wasm give back an error of their callback without its key
+  const wasm = write => { try { write(0, Uint8Array.of(1, 2)); write(2, Uint8Array.of(3)); return "done"; } catch (e) { throw JSON.stringify({ error_key: "error.io", params: {} }); } };
+  for (const m of ["ok", "ok nomove", "zero", "large", "short", "fraction", "size", "quota", "quota nomove"]) for (const what of ["file", "export"]) {
+    if (what === "export" && m.endsWith("nomove")) continue;
+    disk = new Map(); mode = m; closed = 0;
+    let key = "", words = "", out;
+    try { out = await (what === "file" ? writeFile("mzlab/feat/t.mzfeat", Uint8Array.of(9, 8, 7)) : exportTo("t.mzfeat", wasm)); } catch (e) { const d = describe(e); key = d.key; words = d.params.message; }
+    const label = m + " " + what;
+    assert.equal(key, m.startsWith("ok") ? "" : "flow.start.no.space", label);
+    assert.equal(/no space left/.test(words), !m.startsWith("ok"), label);   // the words of the Pipeline panel
+    assert.deepEqual([...disk], m.startsWith("ok") ? [["t.mzfeat", 3]] : [], label);
+    assert(closed, label);
+    if (what === "export" && m === "ok") assert.deepEqual(out, { file: { size: 3 }, summary: "done" });
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });
+"""
+
+
+def test_pool_worker_write_counts():
+    """feat-write.js under feat-worker.js: the tables and exports of the pipeline are whole or absent, and a full disk has its own message."""
+    root = WEB.parents[1]
+    js = (root / "TP_Mine/files/feat-worker.js").read_text(encoding="utf-8")
+
+    def cut(start, end):
+        return js[js.index(start):js.index(end, js.index(start))]
+
+    sources = (root / "TP_Mine/files/feat-write.js").read_text(encoding="utf-8").replace("export async", "async") + cut("async function writeFile(", "const hex = buf") + cut("async function exportTo(", "function memSink(") + cut("function describe(e)", "// the Banco 2b")
+    subprocess.run(["node", "-e", POOL, json.dumps(sources)], check=True)
+    for page in ("flow/lazy/flow-ui.js", "mzlab/web/lang/en/flow-button.js"):
+        assert '"flow.start.no.space": "' in (root / page).read_text(encoding="utf-8"), page
