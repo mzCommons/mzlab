@@ -47,3 +47,9 @@ Five modules repeated the mzML reader and the writer of the indexed mzML. Now `a
 - Size: 2,671,080 -> 875,038 B, gzip 1,238,304 -> 399,788 B (910,609 B without `mzlab-core` at `s`).
 - Same answers on 45 files (33 of the open formats, private and synthetic, and 12 plain mzML), whole and cut at 60 %: 1,948 answers, 615 of them refusals. Open and conversion to mzML take the same time, within the spread of the runs.
 - The first file downloads 400 kB instead of 162 to 326 kB: at most 0.5 s more at 4 Mbps, 20 ms at 100 Mbps. A second format downloads nothing.
+
+## Bruker readers (WASM-JOIN-BRUKER)
+One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysis.baf`), the ion traps (`analysis.yep`) and the flex series.
+- Size: 1,648,266 -> 720,358 B, gzip 760,961 -> 313,475 B. `mzlab-core` at `s` gives 694,262 B but converts timsTOF runs about 5 % slower, so it stays as it was.
+- Same answers on 15 runs and 9 synthetic ones, whole and cut at 60 %: 1,344 answers, 555 of them refusals. Same time, within the spread of the runs.
+- A timsTOF run downloads 77 kB more (gzip) at its first open: about 0.15 s at 4 Mbps.

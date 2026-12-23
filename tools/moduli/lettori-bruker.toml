@@ -4,6 +4,11 @@ feature = "bruker"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 532480
-misura = 506559
-nota = "zlib-rs +30 KB; picchi at O3; rounded to 256 B"
+tetto = 757760
+misura = 720358
+nota = "every Bruker run: timsTOF (TDF, TSF), BAF, YEP and the flex series, joined on 23 Dec 2026 (WASM-JOIN-BRUKER, docs/agenti/wasm-join.md). Local build, binaryen as CI; measured plus 5 %, rounded up to 4 KiB."
+
+[exception]
+cap = 757760
+date = "2026-12-23"
+reason = "owner request 23 Dec 2026: fewer modules, it replaces lettori-bruker, lettori-brukerbaf, lettori-brukerflex and lettori-brukeryep"

@@ -81,3 +81,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - Modules joined: `rawxic`, `rawscan`, `rawms2`, `rawiso`, `rawchecks`, `rawcomp`, `rawprofile`, `specpeak`, `specions` and `manions` into `raw` (WASM-JOIN-RAW, 23 Dec 2026), at the owner's request (fewer modules).
   Eleven modules of 2,402,750 B -> 704,420 B, caps 2,543,066 -> 741,376 (x 1.05, 4 KiB; `[exception]` in its toml). `mzlab-core` at `s` and two codegen units: 814,865 B without the two. Local builds (`wasm-join.md`).
 - Modules joined: `lettori-mzxml`, `lettori-andi`, `lettori-hdf5` and `lettori-mzpeak` into `lettori-aperti` (WASM-JOIN-OPEN, 23 Dec 2026), at the owner's request. 2,671,080 -> 875,038 B, caps 2,658,304 -> 921,600 (same rule).
+- Modules joined: `lettori-brukerbaf`, `lettori-brukerflex` and `lettori-brukeryep` into `lettori-bruker` (WASM-JOIN-BRUKER, 23 Dec 2026), at the owner's request. 1,648,266 -> 720,358 B, caps 1,679,360 -> 757,760 (same rule).
