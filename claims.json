@@ -38,6 +38,7 @@
   },
   "READ-UIMF": {
     "branch": "claude/read-uimf",
+    "checkout": "eb078faa5e124c89a962ce5fee00d882",
     "created": 1798010747,
     "expires": 1798021547,
     "lease": 10800,
