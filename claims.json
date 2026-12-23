@@ -50,27 +50,6 @@
     ],
     "seen": 1797999241
   },
-  "MZML-SIM-TERM": {
-    "branch": "claude/mzml-sim-term",
-    "checkout": "54fd0a808e2f407480b1b51eb77d2094",
-    "created": 1797999305,
-    "expires": 1798013705,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/method_tests.rs",
-      "crates/mzlab-cli/src/trace_xic_channel_tests.rs",
-      "crates/mzlab-core/src/channels/groups.rs",
-      "crates/mzlab-core/src/readerxic.rs",
-      "crates/mzlab-core/src/scantable/direct.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/scantable/tests_variants.rs",
-      "crates/mzlab-core/tests/reader_xic.rs",
-      "crates/mzlab-core/tests/scan_sim_trace.rs",
-      "docs/agenti/xic-before-index.md"
-    ],
-    "seen": 1797999305
-  },
   "OPEN-READERS": {
     "branch": "claude/open-formats-measure-1797994854",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
