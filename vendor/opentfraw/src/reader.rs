@@ -21,6 +21,7 @@ mod guess;
 mod head;
 mod pda;
 mod run_check;
+mod tune;
 pub use head::ScanHead;
 pub use pda::PdaField;
 
@@ -385,6 +386,8 @@ pub struct RawFileReader {
     pub inst_log: std::sync::Arc<[GenericRecord]>,
     /// The status log as the file stores it (temperatures, voltages, vacuum...); `None` when no schema is found or the records do not fit.
     pub status_log: Option<crate::status_log::StatusLog>,
+    /// Where the schemas after the error log start (the trailer, then the tune data), for [`Self::tune_data`]; 0 when none was found.
+    schemas_addr: u64,
     /// The format version in the file header, one of `robust::VERIFIED_VERSIONS`.
     pub version: u32,
     /// What `open` left out (a cut file, a structure that could not be read); empty for a sound file.
@@ -563,6 +566,7 @@ impl RawFileReader {
             (scan_parameters_header, scan_parameters),
             (inst_log_header, inst_log),
             status_log,
+            schemas_addr,
         ) = if num_scans == 0 {
             (
                 Vec::new(),
@@ -575,6 +579,7 @@ impl RawFileReader {
                     std::sync::Arc::<[GenericRecord]>::from(Vec::new()),
                 ),
                 None,
+                0,
             )
         } else {
             let n_errors = run_header.sample_info.error_log_length;
@@ -604,6 +609,7 @@ impl RawFileReader {
                 }
             }
             let after_error_log = r.position();
+            let mut schemas_addr = 0;
             let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
                 if version >= 64 && !run_check::trailer_schema_fits(&run_header) {
                     return Err(Error::RunHeaderMisfit {
@@ -620,35 +626,32 @@ impl RawFileReader {
                 } else {
                     None
                 };
-                Ok(
-                    match GenericDataHeader::find_forward(
-                        &mut r,
-                        scan_distance,
-                        expected_record_size,
-                    )? {
-                        Some(hdr)
-                            if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) =>
-                        {
-                            (
-                                GenericDataHeader { fields: Vec::new() },
-                                GenericRecordStream::empty(),
-                            )
-                        }
-                        Some(hdr) => {
-                            let params = GenericRecordStream::new(
-                                &mut r,
-                                &hdr,
-                                run_header.scan_params_addr,
-                                num_scans as usize,
-                            )?;
-                            (hdr, params)
-                        }
-                        None => (
+                let found =
+                    GenericDataHeader::find_forward(&mut r, scan_distance, expected_record_size)?;
+                if found.is_some() {
+                    schemas_addr = r.position();
+                }
+                Ok(match found {
+                    Some(hdr) if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) => {
+                        (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
-                        ),
-                    },
-                )
+                        )
+                    }
+                    Some(hdr) => {
+                        let params = GenericRecordStream::new(
+                            &mut r,
+                            &hdr,
+                            run_header.scan_params_addr,
+                            num_scans as usize,
+                        )?;
+                        (hdr, params)
+                    }
+                    None => (
+                        GenericDataHeader { fields: Vec::new() },
+                        GenericRecordStream::empty(),
+                    ),
+                })
             })();
             let trailer_pair = trailer.unwrap_or_else(|e| {
                 skipped(
@@ -696,6 +699,7 @@ impl RawFileReader {
                 trailer_pair,
                 (inst_log_header, inst_log),
                 status_log,
+                schemas_addr,
             )
         };
 
@@ -853,6 +857,7 @@ impl RawFileReader {
             inst_log_header,
             inst_log,
             status_log,
+            schemas_addr,
             version,
             warnings,
             damaged,
