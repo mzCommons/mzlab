@@ -46,7 +46,7 @@ main p img{max-width:100%}
 .note{margin:16px 0;padding:10px 14px;background:var(--tint);border-left:4px solid var(--accent);border-radius:var(--r)}
 .note p{margin:0}
 hr{border:0;border-top:1px solid var(--line);margin:28px 0}
-.pn{display:flex;gap:12px;justify-content:space-between;margin-top:40px}
+.pn{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:40px}
 .pn a{flex:1;display:flex;flex-direction:column;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);text-decoration:none}
 .pn a:hover{border-color:var(--accent)}
 .pn .next{text-align:right}
