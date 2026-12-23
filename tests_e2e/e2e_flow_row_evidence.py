@@ -56,6 +56,7 @@ try:
                 pg.set_input_files("#pick", [str(f) for f in files])
                 pg.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(files))
             pg.locator("#flow-start").click()
+            if files: pg.get_by_label("All signals").check()   # the example files propose their molecule
             return pg
         def start(pg, lib_bytes=None):
             go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(timeout=120000)
@@ -77,7 +78,7 @@ try:
         ran, made = page(HR), {}
 
         def alone():
-            facts = ran.locator("#flow-review .flow-check small").first; expect(facts).to_contain_text("with MS2", timeout=120000)
+            facts = ran.locator("#flow-review .flow-files .flow-kind").first; expect(facts).to_contain_text("with MS2", timeout=120000)
             start(ran)
             for k in range(6):
                 cells, place = open_row(ran, k); apex, lo, hi = edges(place)

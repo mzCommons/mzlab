@@ -38,7 +38,7 @@ def test_a_gc_run_with_data_ms_on_top_and_only_contents_in_acqdata_is_a_run():
     # synthetic shape of a GC/MS .D copied without MSScan.bin: data.ms at the top, AcqData holds Contents.xml only
     code = """(()=>{const fs=[F('data.ms','x/s1.D/'),F('Contents.xml','x/s1.D/AcqData/'),F('acqmeth.txt','x/s1.D/'),F('checksum.xml','x/s1.D/'),F('GC.ini','x/s1.D/')];
       const g=a.group(fs);return g.runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
-    assert run(code) == [["s1.D", ["acqmeth", "contents", "datams"], []]]
+    assert run(code) == [["s1.D", ["acqmeth", "contents", "datams", "x:GC.ini", "x:checksum.xml"], []]]      # the reader keeps those two in the metadata
 
 
 def test_chemstation_scan_sim_and_lc_msd_folders_are_runs():

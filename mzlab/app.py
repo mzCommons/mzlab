@@ -472,11 +472,10 @@ class App:
         d = prof["dec"] + 1 if prof["hr"] else 3                    # high resolution, centroid or profile: one decimal more than the resolution needs
         hr = item.hr_on(level, hr)                                  # high-resolution centroids are never merged by nominal mass
         r3 = lambda a: [round(float(v), d) for v in a]
-        r1 = lambda a: [round(float(v), 1) for v in a]
         if item.spectrum_mode(level) == "profile":
             pm, py = profile_peaks(mz, y)
             lm, ly = pad_zeros(mz, y, item._step(level))
-            return {"mode": "profile", "mz": r3(pm), "y": r1(py), "pmz": r3(lm), "py": r1(ly)}
+            return {"mode": "profile", "mz": r3(pm), "y": [digits(v) for v in py], "pmz": r3(lm), "py": [digits(v) for v in ly]}
         if merge is not False and not hr:          # None = AUTO (omitted): unit-resolution centroids are merged
             mz, y = merge_unit(mz, y)
         return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": [digits(v) for v in y]}
@@ -601,7 +600,7 @@ class App:
         _, inv = np.unique(np.rint(mz / item._step(level)).astype(np.int64), return_inverse=True)
         sy, n = np.bincount(inv, weights=y), np.bincount(inv)
         mz = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), np.bincount(inv, weights=mz) / np.maximum(n, 1))
-        return App._spec_json(item, level, mz, sy / len(sids), None, hr)
+        return App._spec_json(item, level, mz, sy / len(sids), None, hr, *([mean_digits] if len(sids) > 1 else []))
 
     def msn_tree(self, k: int, formula: str | None = None, ppm: float = 5.0) -> dict:
         """Tree of the fragmentation paths of file k (MSn files; see chem/msntree.py)."""

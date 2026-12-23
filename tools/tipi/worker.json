@@ -18,6 +18,7 @@
     "../../mzlab/web/lettori-worker.js",
     "../../mzlab/web/zip-worker.js",
     "../../mzlab/web/lettura-sync.js",
+    "../../mzlab/web/steady-source.js",
     "../../mzlab/web/una-passata.js",
     "../../mzlab/web/una-passata-lettore.js",
     "../../mzlab/web/rust-lease-plan.js",

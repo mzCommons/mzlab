@@ -90,11 +90,13 @@ try:
         ctx.route(re.compile(r"http://mzlab\.localhost/.*"), native)
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
+        missed = []; pg.on("response", lambda r: missed.append(f"{r.status} {r.url}") if r.status >= 400 and f":{PAGE_PORT}/" in r.url else None)
         pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html")
         def boot():
             pg.wait_for_selector("#drop", timeout=120000)
             pg.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true", timeout=30000)
-        step("the page loads with the desktop shim and the native bridge", boot)
+            pg.wait_for_timeout(1200); assert not missed, "files the package does not carry (in the window that request takes index.html, #7518, #7557): " + ", ".join(sorted(set(missed)))
+        step("the page loads with the desktop shim and the native bridge, and asks for no file the package has not", boot)
         def load():
             pg.click("#drop")                                    # the shim opens the (fake) system dialog and hands the files to upload()
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)

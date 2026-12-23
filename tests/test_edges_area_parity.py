@@ -1,6 +1,6 @@
 """The `edges` baseline has one definition, in Rust (`manint::edges_measure`): `mzlab-cli peak area --baseline edges` and the engine .wasm (`peak_area`, mode 3, what the Data view
-asks) give the same bytes on a Gaussian of height 1000 on an offset of +50 and of -50 (window 1.1-1.5 min, 0.01 min steps), the negative one measured with the line held at 0
-(3311.93, height 950: the Data view's number; the unclamped formula gave 4511.93, height 1000), and so does the end mean the page places handles on (peak_area with a == b on one sample); picchi.js holds none of that arithmetic. Skipped without cargo,
+asks) give the same bytes on a Gaussian of height 1000 on an offset of +50 and of -50 (window 1.1-1.5 min, 0.01 min steps), the same area and height for both: the
+line follows a trace below zero), and so does the end mean the page places handles on (peak_area with a == b on one sample); picchi.js holds none of that arithmetic. Skipped without cargo,
 wasm-bindgen or node on a machine; in CI it fails."""
 import json
 import math
@@ -37,11 +37,8 @@ def test_site_app_and_cli_give_the_same_edges_bytes(pkg, tmp_path, offset):
     assert site["wasm"] == app
     got = json.loads(app)
     assert got["baseline"] == "edges" and "below" not in got
-    if offset < 0:
-        assert got["area"] == pytest.approx(3311.93, abs=0.5) and got["height"] == pytest.approx(950.0, abs=1e-6)
-        assert got["line"][1] == 0.0 and got["line"][3] == 0.0
-    else:
-        assert got["area"] == pytest.approx(4511.93, abs=0.5) and got["height"] == pytest.approx(1000.0, abs=1.0)
+    assert got["area"] == pytest.approx(4511.93, abs=0.5) and got["height"] == pytest.approx(1000.0, abs=1.0)
+    assert got["line"][1] == pytest.approx(offset, abs=0.1) and got["line"][3] == pytest.approx(offset, abs=0.1)
     # the end means the page puts handles and dots on are the engine's line
     assert site["ends"] == pytest.approx([got["line"][1], got["line"][3]], abs=1e-9)
 

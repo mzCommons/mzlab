@@ -371,7 +371,8 @@ fn bench(tag: &str, jitter: f64) -> Option<Bench> {
 /// The floors are today's numbers minus 10 % (ceilings plus 10 % for split rate, mean |dm| and the blank rows). Both paths drop the rows under 3 times the
 /// noise of their flanks (`lrnoise`), and the profile floor is the mode of the noise lump instead of the 3 sigma floor made for centroid areas
 /// (`recipe_lr::profile_floor`): precision 0.19 -> 0.35 (A) and 0.38 -> 0.38 (B), recall 0.91 -> 0.98 (B), blank rows 461 -> 140 (A) and 127 -> 91 (B), split
-/// of B 0.66 -> 0.55. The mean |dm| ceiling of B is higher because the weaker compounds it now finds are less accurate in mass. What is left on the blank is
+/// of B 0.66 -> 0.55. The evidence against the background beside the row (`evidence`) then takes A from 0.35 to 0.82 with the recall still at 1.00, and
+/// its blank rows from 140 to 16. The mean |dm| ceiling of B is higher because the weaker compounds it now finds are less accurate in mass. What is left on the blank is
 /// the constant background, which only the blank rule removes. The width gate (`min_width`) is off in the recipe: it lifts precision further on this data
 /// but drops a documented sharp product of the demo series. Raising a floor is the proof of a fix; lowering one needs a reason in the PR.
 #[test]
@@ -397,7 +398,7 @@ fn the_lr_profile_bench_at_the_nominal_jitter() {
     );
     assert!(a.recall >= 0.90 && b.recall >= 0.88, "recall {a:?} {b:?}");
     assert!(
-        a.precision >= 0.33 && b.precision >= 0.36,
+        a.precision >= 0.74 && b.precision >= 0.40,
         "precision {a:?} {b:?}"
     );
     assert!(a.pairs_both >= 6 && b.pairs_both >= 11, "pairs {a:?} {b:?}");
@@ -408,15 +409,15 @@ fn the_lr_profile_bench_at_the_nominal_jitter() {
     );
     // merged pairs: rows between the two members of a decoy pair that sit on no true ion
     assert!(a.merged <= 6 && b.merged <= 6, "merged {a:?} {b:?}");
-    assert!(blank.0 <= 154 && blank.1 <= 100, "blank rows {blank:?}");
+    assert!(blank.0 <= 18 && blank.1 <= 61, "blank rows {blank:?}");
     // C, the profile file with the defaults (`centroid` auto): it is centroided before detection, so it scores like A and not like B: no split rows
     assert!(c.recall >= 0.90 && c.recall >= b.recall, "recall C {c:?}");
-    assert!(c.precision >= 0.31, "precision C {c:?}");
+    assert!(c.precision >= 0.74, "precision C {c:?}");
     assert!(c.pairs_both >= 6, "pairs C {c:?}");
     assert!(c.split <= 0.076, "split C {c:?}");
     assert!(c.mean_dm <= 0.024, "mean |dm| C {c:?}");
     assert!(c.merged <= 6, "merged C {c:?}");
-    assert!(blank.2 <= 154, "blank rows C {blank:?}");
+    assert!(blank.2 <= 18, "blank rows C {blank:?}");
     // the blank rule of the table (sample against blank on the heights) keeps fewer rows and a larger share of them on true ions; compounds that sit under
     // the background of the blank at their m/z go with it
     assert!(
