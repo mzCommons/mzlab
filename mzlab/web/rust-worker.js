@@ -438,13 +438,13 @@ async function handle(ev) {
       case "open": blobs.set(m.slot, m.blob); info = engine.open(m.slot, m.blob.size, readerFor(m.blob)); break;
       case "mzml2cen": {                                                              // a profile mzML of the archive -> a copy with one point per peak on OPFS (centroids/convert.rs; read twice, never held)
         const f = await fileOf(m.name), rd = readerFor(f), sink = await rawSink(m.dest, BUDGET_MB);
-        let written = 0, last = 0, scans = 0, scansTotal = null, did = false;
+        let written = 0, last = 0, scans = 0, scansTotal = null, did = "";
         const tick = force => { const t = performance.now(); if (force || t - last > 150) { last = t; postMessage({ op: "progress", id, total: f.size, written, scans, scansTotal }); } };
         try { did = engine.mzml_to_centroids(m.name, f.size, rd, piece => { sink.write(piece); written += piece.length; tick(false); }, (d, t) => { scans = d; scansTotal = t; tick(d === 0 || d === t); }); }
         catch (e) { const q = await sink.error(); await sink.abort(); throw q || e; }
         if (!did) { await sink.abort(); postMessage({ id, op: m.op, none: true }); return; }     // no profile spectrum: nothing to reduce
         const r = await sink.finish();
-        postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null }, r.parts ? r.parts.map(a => a.buffer) : []);
+        postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null, note: did }, r.parts ? r.parts.map(a => a.buffer) : []);
         return;
       }
       case "natsamples": info = await nativo.samples(m.members, m.listing); break; case "natstats": info = JSON.stringify({ ...nativo.ahead, openIndex: aheadSlots.stats.opens, checked: nativo.counts.checked, ready: nativo.counts.ready }); break; case "natplan": info = await nativo.plan(m.members, m.text); break; case "natlabels": info = sample_labels(JSON.stringify({ members: m.members })); break; case "natdefault": info = sample_default(Uint32Array.from(m.ids), Float64Array.from(m.sizes), Uint32Array.from(m.empty || []), BUDGET_MB); break; case "natsame": info = await natSame(m); break; case "natprefetch": case "natunprefetch": info = (await nativo.pre(m, copies, cancelled, postMessage)).info; break;   // a ticked sample copied while the dialog is open (rust-prefetch.js) · the samples of a maker's dataset (a .wiff holds several), from its members; those already loaded from the same files, whose index is in OPFS · the chooser: first ticks and «1,3,5» are the engine's
