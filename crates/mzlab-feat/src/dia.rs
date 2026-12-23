@@ -130,6 +130,52 @@ fn apex(v: &[f64]) -> usize {
 /// The isolation window of MS2 scans (none: every ion) and the scans in it.
 type Window<'a> = (Option<(f64, f64)>, Vec<&'a DiaScan<'a>>);
 
+/// A frame with more windows than this on one m/z has sliding windows. Fixed windows overlap at most two by two.
+const FIXED: usize = 2;
+
+/// The sum of several scans, with the time of the middle one.
+struct Cycle {
+    rt_s: f64,
+    mz: Vec<f64>,
+    int: Vec<f64>,
+}
+
+impl Cycle {
+    fn sum(scans: &[&DiaScan]) -> Cycle {
+        let mut all: Vec<(f64, f64)> = Vec::new();
+        for s in scans {
+            all.extend(s.mz.iter().copied().zip(s.int.iter().copied()));
+        }
+        all.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        let mut c = Cycle {
+            rt_s: scans[scans.len() / 2].rt_s,
+            mz: Vec::new(),
+            int: Vec::new(),
+        };
+        for (mz, y) in all {
+            match c.int.last_mut() {
+                Some(last) if c.mz.last() == Some(&mz) => *last += y,
+                _ => {
+                    c.mz.push(mz);
+                    c.int.push(y);
+                }
+            }
+        }
+        c
+    }
+
+    fn view(&self) -> DiaScan<'_> {
+        DiaScan {
+            rt_s: self.rt_s,
+            level: 2,
+            pol: 0,
+            iso: None,
+            mz: &self.mz,
+            int: &self.int,
+        }
+    }
+}
+
 /// The scans of one polarity in time order, sorted once for all the precursors of the run.
 struct Lane<'a> {
     ms1: Vec<&'a DiaScan<'a>>,
@@ -143,14 +189,22 @@ impl<'a> Lane<'a> {
             ms1: Vec::new(),
             windows: Vec::new(),
         };
+        let mut at = 0;
         for s in scans.iter().filter(|s| s.pol == pol) {
             if s.level == 1 {
                 lane.ms1.push(s);
             } else if s.level == 2 {
-                match lane.windows.iter_mut().find(|w| w.0 == s.iso) {
-                    Some(w) => w.1.push(s),
-                    None => lane.windows.push((s.iso, vec![s])),
-                }
+                // the windows come in the same order in every cycle: look first at the one after the last (a run can have thousands)
+                at = if lane.windows.get(at + 1).is_some_and(|w| w.0 == s.iso) {
+                    at + 1
+                } else {
+                    let known = lane.windows.iter().position(|w| w.0 == s.iso);
+                    known.unwrap_or_else(|| {
+                        lane.windows.push((s.iso, Vec::new()));
+                        lane.windows.len() - 1
+                    })
+                };
+                lane.windows[at].1.push(s);
             }
         }
         lane.ms1.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
@@ -174,6 +228,26 @@ impl<'a> Lane<'a> {
             }
         }
         best.map(|b| self.windows[b.1].1.as_slice())
+    }
+
+    /// The cycles of `prec` in a run whose windows slide with the mobility (Synchro-PASEF): one frame has a window for each mobility scan, and many of them hold
+    /// the precursor. A cycle is the sum of those windows in all the frames between two MS1 scans: only the frame that isolates the precursor at its own
+    /// mobility has its fragments, and the file does not say which one. `None` when no frame has more than `FIXED` windows on it.
+    fn sliding(&self, prec: &Prec) -> Option<Vec<Cycle>> {
+        let holds = |w: &&Window| w.0.is_some_and(|(lo, hi)| lo <= prec.mz && prec.mz <= hi);
+        let mut parts: Vec<&DiaScan> = Vec::new();
+        for (_, scans) in self.windows.iter().filter(holds) {
+            let from = scans.partition_point(|s| s.rt_s < prec.rt_lo_s);
+            let to = scans.partition_point(|s| s.rt_s <= prec.rt_hi_s);
+            parts.extend(scans.get(from..to)?);
+        }
+        parts.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
+        if !parts.windows(FIXED + 1).any(|w| w[0].rt_s == w[FIXED].rt_s) {
+            return None;
+        }
+        let turn = |s: &DiaScan| self.ms1.partition_point(|m| m.rt_s <= s.rt_s);
+        let sum = |c: &[&DiaScan]| Cycle::sum(c);
+        Some(parts.chunk_by(|a, b| turn(a) == turn(b)).map(sum).collect())
     }
 
     /// The trace of the precursor in the MS1 scans, interpolated linearly to the times of the cycles (in time order). Only the scans around them are read.
@@ -232,7 +306,13 @@ fn own_peak(times: &[f64], xic: &[f64], (lo, hi): (f64, f64)) -> (usize, Range<u
 
 /// The pseudo spectrum of `prec` in the scans of one polarity, with the height of the precursor at its apex.
 fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
-    let all = lane.window_of(prec.mz)?;
+    let summed = lane.sliding(prec).unwrap_or_default();
+    let views: Vec<DiaScan> = summed.iter().map(Cycle::view).collect();
+    let refs: Vec<&DiaScan> = views.iter().collect();
+    let all = match refs.is_empty() {
+        true => lane.window_of(prec.mz)?,
+        false => refs.as_slice(),
+    };
     let from = all.partition_point(|s| s.rt_s < prec.rt_lo_s);
     let to = all.partition_point(|s| s.rt_s <= prec.rt_hi_s);
     let mut cycles = all.get(from..to)?;
