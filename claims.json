@@ -14,27 +14,6 @@
     ],
     "seen": 1798035572
   },
-  "AGILENT-DEVICE-TRACES": {
-    "branch": "claude/agilent-device-traces-1798038000",
-    "checkout": "1312356488bb41b49bbefd4c2242af17",
-    "created": 1798037901,
-    "expires": 1798048701,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/datams.rs",
-      "crates/mzlab-core/src/agilent/lcdoc.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent/module_traces.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/agilent/reader_lc.rs",
-      "crates/mzlab-core/src/agilent/run.rs",
-      "crates/mzlab-core/tests/agilent_module_traces.rs",
-      "docs/agenti/agilent-lcms.md",
-      "docs/agenti/raw-not-extracted.md"
-    ],
-    "seen": 1798037901
-  },
   "FLOW-WEB-RECORD-COST": {
     "branch": "claude/flow-web-record-cost-1798036290",
     "checkout": "8ea1736d78164b1aa1e2dec161ab4f16",
