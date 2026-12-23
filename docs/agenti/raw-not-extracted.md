@@ -48,5 +48,5 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - Identity (`User Name`, `Submitter`, `Laboratory Name`, computer paths): in `method/1.fields` marked `identity`, never in the mzML.
 
 ## Shimadzu `.qgd` / `.lcd` (module `shimadzu`)
-- Not read: oven and injector program (`GC-2010/GC17A Instrument Parameters`), `GCMS Configuration` (only the instrument name), the embedded `.qgm` method, `Status` and `Status Curve` (pressures, temperatures), `MS Status Data`, `Mass Parameters`, `GUMM_Information`; UV (`LSS Raw Data`, `PDA 3D Raw Data`); the polarity event of `Mass Raw Data`; collision energy and dwell time of MRM records; the Q-TOF/IT-TOF/9030 (`QTFL RawData`) entirely.
+- Not read: oven and injector program (`GC-2010/GC17A Instrument Parameters`), `GCMS Configuration` (only the instrument name), the embedded `.qgm` method, `Status` and `Status Curve` (pressures, temperatures), `MS Status Data`, `Mass Parameters`, `GUMM_Information`; the UV traces of single wavelengths (`LSS Raw Data`); the polarity event of `Mass Raw Data`; collision energy and dwell time of MRM records; the Q-TOF/IT-TOF/9030 (`QTFL RawData`) entirely.
 - Not carried into the mzML: operator, computer, paths and names of the data files, method, tune and batch (`identity`). Details and offsets in `docs/agenti/shimadzu.md`.
