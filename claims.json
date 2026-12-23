@@ -40,33 +40,6 @@
     ],
     "seen": 1798039663
   },
-  "PAGES-REVIEW-23": {
-    "branch": "claude/project-thread-hjze1y",
-    "checkout": "5043d7987b4d426aaa29a58d308b690d",
-    "created": 1798042232,
-    "expires": 1798071032,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-riquadri.js",
-      "mzlab/web/disegno-tavolozza.js",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/lang/en/tour.js",
-      "mzlab/web/open-now.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/reset.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_hr_xic.py",
-      "tests_e2e/e2e_pages_review.py",
-      "tests_e2e/e2e_tour.py",
-      "tests_e2e/e2e_tour_hr.py"
-    ],
-    "seen": 1798042232
-  },
   "SPEC-BG-LOST-IONS": {
     "branch": "claude/spec-bg-lost-ions",
     "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
