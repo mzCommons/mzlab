@@ -277,9 +277,10 @@ pub(super) fn numeric_prefix(s: &str) -> Option<&str> {
     }
     let mut i = usize::from(b.first().is_some_and(|c| matches!(c, b'+' | b'-')));
     while let Some(&c) = b.get(i) {
-        if c.is_ascii_digit() || c == b'.' {
-            i += 1;
-        } else if c == b',' && b.get(i + 1).is_some_and(u8::is_ascii_digit) {
+        if c.is_ascii_digit()
+            || c == b'.'
+            || (c == b',' && b.get(i + 1).is_some_and(u8::is_ascii_digit))
+        {
             i += 1;
         } else {
             break;

@@ -182,7 +182,8 @@ fn comma_evidence_from_later_records_resolves_ambiguous_tokens() {
 
 #[test]
 fn main_peak_and_header_forms_stay_intact_in_msp_and_mgf() {
-    let cases: &[(&str, &str, f64, &[(f64, f64)])] = &[
+    type PeakCase<'a> = (&'a str, &'a str, f64, &'a [(f64, f64)]);
+    let cases: &[PeakCase<'_>] = &[
         ("200.5", "100.5, 20\n", 200.5, &[(100.5, 20.0)]),
         ("200.5", "100.5, 50,\n", 200.5, &[(100.5, 50.0)]),
         ("200.5", "[100.5, 50]\n", 200.5, &[(100.5, 50.0)]),
