@@ -5,7 +5,7 @@ fn mac(exe: &str) -> Facts {
         macos: true,
         exe: exe.into(),
         writable: true,
-        applications: Some("/Users/ada/Applications".into()),
+        applications: Some("/Users/<name>/Applications".into()),
         ..Facts::default()
     }
 }
@@ -14,7 +14,7 @@ fn linux(kind: &'static str) -> Facts {
     Facts {
         kind,
         exe: "/usr/bin/mzlab".into(),
-        appimage: (kind == "appimage").then(|| "/home/ada/mzLab.AppImage".into()),
+        appimage: (kind == "appimage").then(|| "/home/<name>/mzLab.AppImage".into()),
         writable: true,
         ..Facts::default()
     }
@@ -62,12 +62,12 @@ fn a_mac_app_opened_from_its_disk_image_goes_to_applications() {
     let f = Facts {
         read_only: true,
         writable: false,
-        ..mac("/Volumes/mzLab/mzlab.app/Contents/MacOS/mzlab")
+        ..mac("/Volumes/<disk>/mzlab.app/Contents/MacOS/mzlab")
     };
     let p = place(&f).unwrap();
     assert_eq!(
         (p.unit.as_path(), p.way),
-        (Path::new("/Users/ada/Applications/mzlab.app"), Way::Move)
+        (Path::new("/Users/<name>/Applications/mzlab.app"), Way::Move)
     );
     assert_eq!(terms(&p), (false, false, "move"));
     assert_eq!(
@@ -105,7 +105,7 @@ fn the_appimage_updates_in_place_or_asks_or_cannot() {
     let p = place(&f).unwrap();
     assert_eq!(
         (p.unit.as_path(), p.way),
-        (Path::new("/home/ada/mzLab.AppImage"), Way::InPlace)
+        (Path::new("/home/<name>/mzLab.AppImage"), Way::InPlace)
     );
     assert_eq!(terms(&p), (true, true, ""));
     assert!(

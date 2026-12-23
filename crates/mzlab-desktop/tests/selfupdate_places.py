@@ -152,7 +152,7 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
             first.wait(60)
             break
         except subprocess.TimeoutExpired:
-            # known in 1.2.0 on a Mac: the app that closes can wait for itself for ever (APP-MAC-QUIT, fixed since); a user ends it and tries again
+            # known in an earlier release on a Mac: the app that closes can wait for itself for ever (APP-MAC-QUIT, fixed since); a user ends it and tries again
             print(f"release: the published version did not close (turn {turn + 1})", file=sys.stderr)
             if not MAC:
                 return ["release: the published version did not close"]
