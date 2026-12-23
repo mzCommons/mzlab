@@ -23,6 +23,37 @@
     ],
     "seen": 1798045082
   },
+  "FLOW-LEVELS-ONCE": {
+    "branch": "claude/flow-levels-once-1798044361",
+    "created": 1798045338,
+    "expires": 1798059738,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-known.js",
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-core/src/idxsample.rs",
+      "crates/mzlab-core/tests/scan_types.rs",
+      "crates/mzlab-feat-wasm/src/series_js.rs",
+      "crates/mzlab-feat/src/known.rs",
+      "crates/mzlab-feat/src/known_tests.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/mzscatter.rs",
+      "crates/mzlab-feat/src/mzscatter_tests.rs",
+      "crates/mzlab-feat/src/params_height.rs",
+      "crates/mzlab-feat/src/recipe_lr.rs",
+      "crates/mzlab-ops/src/run/feat/run.rs",
+      "crates/mzlab-ops/src/run/feat/run_estimate.rs",
+      "docs/agenti/flow-hr-levels.md",
+      "flow/lazy/flow-web-run.js",
+      "flow/lazy/worker-flow-web.js",
+      "tests/test_feat_known.py",
+      "tests_e2e/e2e_flow_index_lock.py",
+      "tests_e2e/feat_site.py",
+      "tools/tipi/worker.json"
+    ],
+    "seen": 1798045338
+  },
   "MOBILITY-NO-MZML": {
     "branch": "claude/mobility-no-mzml-7551",
     "checkout": "c33ceba8053f4b009262f098dea63724",
