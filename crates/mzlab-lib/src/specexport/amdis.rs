@@ -33,13 +33,16 @@ pub(crate) fn amdis(_p: &Value, spectra: &[Spec]) -> Written {
             "" => format!("{}_scan_{}", s.file, s.sid),
             n => n.to_string(),
         };
-        let rt = fixed(s.rt.unwrap_or(0.0), 4);
-        let mut l = vec![
-            format!("Name: {name}"),
-            format!("RT: {rt}"),
-            format!("Comments: RT={rt} min; EI; nominal mass; base peak 999"),
-            format!("Num Peaks: {}", peaks.len()),
-        ];
+        let mut l = vec![format!("Name: {name}")];
+        // an unknown time is left out: written as 0 it would be read as a real one
+        let mut at = String::new();
+        if let Some(rt) = s.rt {
+            let rt = fixed(rt, 4);
+            l.push(format!("RT: {rt}"));
+            at = format!("RT={rt} min; ");
+        }
+        l.push(format!("Comments: {at}EI; nominal mass; base peak 999"));
+        l.push(format!("Num Peaks: {}", peaks.len()));
         for row in peaks.chunks(5) {
             let cells: Vec<String> = row.iter().map(|(m, y)| format!("{m} {y};")).collect();
             l.push(cells.join(" "));

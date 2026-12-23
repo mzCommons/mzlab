@@ -1,12 +1,13 @@
 """What the Flow page says to a person who uses it for the first time (#7352), with the real engine: an empty page explains itself and opens the example files; a file left out has its reason in words
-and Start is off with a reason; a run without a library says so before and after, with the way to choose one; the table has its own button and the files of the single steps wait in a closed list.
+and Start is off with a reason; a file that declares no polarity runs as positive if it says electron ionization, else with the answer of the user, and gives the bytes of the CLI (#7355); a run without a library says so before and after, with the way to choose one; the table has its own button and the files of the single steps wait in a closed list.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_plain_words.py"""
 # covers: flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-button-result.js, mzlab/web/tpmine-loader.js
-import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from cli_cmd import cli_command
 
 steps = []
 def step(name, fn):
@@ -24,6 +25,9 @@ from lib import build_feat; build_feat(site / "static", dict(os.environ, RUNNER_
 
 RAW = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")]
 GC = ROOT / "mzlab" / "web" / "esempi" / "GC-EI.mzML"
+# the same run without its ionisation: nothing says the polarity
+MUTE = tmp / "mute.mzML"
+MUTE.write_text(re.sub(r'<cvParam[^>]*MS:1000389[^>]*/>', "", GC.read_text()).replace('value="EI scan"', 'value="scan"').replace("GC-EI", "mute"))
 # every reason of `flow auto` and `flow batch`, read in the source: a new one needs its words
 CODES = sorted({c for f in ("auto.rs", "batch_own.rs") for c in re.findall(r'(?:skip\(\s*&f\.name,\s*|reason: |Err\(\(\s*|^ +)"([a-z]+_[a-z_]+|duplicate)"', (ROOT / "crates/mzlab-core/src/flow" / f).read_text(), re.M)} - {"preset_unknown"})
 assert {"unknown_polarity", "duplicate", "duplicate_name", "not_in_plan", "preset_mismatch", "no_preset", "not_lc_ms"} <= set(CODES), CODES
@@ -58,14 +62,40 @@ try:
         step("an empty page says what Flow makes and opens the example files", empty)
 
         def left_out():
-            pg = page([GC]); review = pg.locator("#flow-review")
-            expect(review).to_contain_text("GC-EI.mzML is left out: the file does not say if it is in positive or negative mode."); expect(review).to_contain_text("so Start is off")
+            pg = page([MUTE]); review = pg.locator("#flow-review")
+            expect(review).to_contain_text("mute.mzML is left out: the file does not say if it is in positive or negative mode."); expect(review).to_contain_text("so Start is off")
             expect(review.get_by_role("button", name="Start", exact=True)).to_be_disabled(); expect(review).not_to_contain_text("unknown_polarity")
             review.get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
         step("a file left out has its reason in words", left_out)
 
+        def same_as_cli(pg, file, *option):
+            """Start on the page and `flow batch` on the same file: the table and the notes."""
+            review = pg.locator("#flow-review"); review.get_by_role("button", name="Start", exact=True).click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
+            review.get_by_role("tab", name=re.compile("^Export")).click(); got = {}
+            for name, label in (("csv.csv", "Save the table (csv.csv)"), ("batch.json", "Save batch report")):
+                with pg.expect_download() as d: review.get_by_role("button", name=label).click()
+                got[name] = Path(d.value.path()).read_bytes()
+            out = tmp / ("cli" + "".join(option)); done = subprocess.run([*cli_command(), "flow", "batch", str(file), "--out", str(out), *option], cwd=ROOT, capture_output=True, encoding="utf-8"); assert done.returncode == 0, done.stderr[-600:]
+            assert got["csv.csv"] == (out / "g1" / "run" / "csv.csv").read_bytes(), "another table than the CLI"
+            page_notes, cli_notes = (json.loads(b)["groups"][0]["notes"] for b in (got["batch.json"], (out / "batch.json").read_bytes())); assert page_notes == cli_notes, (page_notes, cli_notes)
+            return page_notes
+
+        def electron_ionization():
+            pg = page([GC]); review = pg.locator("#flow-review"); expect(review.get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
+            expect(review.get_by_label("Some files do not say their ion mode")).to_be_hidden(); assert any("deduced from electron ionization" in n for n in same_as_cli(pg, GC)); pg.context.close()
+        step("a file that says electron ionization runs as positive, and the record says it is deduced", electron_ionization)
+
+        def answered():
+            pg = page([MUTE]); review = pg.locator("#flow-review"); ask = review.get_by_label("Some files do not say their ion mode"); expect(ask).to_be_visible(); expect(review).to_contain_text("mute.mzML is left out")
+            ask.select_option(label="negative"); expect(review).not_to_contain_text("is left out"); expect(review.get_by_role("button", name="Start", exact=True)).to_be_enabled()
+            review.get_by_role("button", name="Reset").click(); expect(review).to_contain_text("mute.mzML is left out"); expect(ask).to_have_value(""); pg.context.close()
+            pg = page([MUTE]); pg.get_by_label("Some files do not say their ion mode").select_option(label="negative"); expect(pg.get_by_role("button", name="Start", exact=True)).to_be_enabled()
+            assert any("negative is the answer of the user" in n for n in same_as_cli(pg, MUTE, "--polarity", "neg"))
+            pg.get_by_role("button", name="New run").click(); expect(pg.get_by_label("Some files do not say their ion mode")).to_have_value("-1"); pg.context.close()
+        step("a file that says nothing asks for the polarity, and the answer is the one of --polarity", answered)
+
         def codes():
-            pg = page([GC]); expect(pg.locator("#flow-review")).to_contain_text("is left out")
+            pg = page([MUTE]); expect(pg.locator("#flow-review")).to_contain_text("is left out")
             said = pg.evaluate("codes => codes.map(reason => QTOOLS.guided.words.left({ file: 'a.mzML', reason, detail: 'uv' }))", CODES)
             for code, text in zip(CODES, said): assert code not in text and "flow." not in text and "{" not in text and text.startswith("a.mzML is left out: "), (code, text)
             assert pg.evaluate("QTOOLS.guided.words.left({ file: 'a.mzML', reason: 'new_code' })") == "a.mzML is left out: new_code"; pg.context.close()

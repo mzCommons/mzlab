@@ -35,10 +35,18 @@ fn a_document_that_fits_is_the_same_text() {
     assert_eq!(fit(&d, DOC_MAX, &esc_len), d);
 }
 
+/// The size of the document of a Tribrid: the longest text of a method a `.raw` keeps (512 KB, half of it more once escaped) and thousands of tune fields.
+#[test]
+fn the_longest_method_text_leaves_room_for_the_tune_data() {
+    let d = big(1_500, 512 << 10);
+    assert!(esc_len(&d) > 1 << 20);
+    assert_eq!(fit(&d, DOC_MAX, &esc_len), d);
+}
+
 #[test]
 fn a_long_document_is_cut_to_the_room_and_still_parses() {
     let d = big(17_000, 300_000);
-    assert!(esc_len(&d) > 3 * DOC_MAX);
+    assert!(2 * esc_len(&d) > 3 * DOC_MAX);
     let cut = fit(&d, DOC_MAX, &esc_len);
     assert!(esc_len(&cut) <= DOC_MAX, "{}", esc_len(&cut));
     let v = json::parse(cut.as_bytes()).unwrap();

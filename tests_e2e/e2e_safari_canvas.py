@@ -16,14 +16,16 @@ CAP = """(() => { const tb = HTMLCanvasElement.prototype.toBlob; window.__troppo
 HTMLCanvasElement.prototype.toBlob = function (cb, ...a) { if (this.width * this.height > %d) { window.__troppo = [this.width, this.height]; setTimeout(() => cb(null)); return; } return tb.call(this, cb, ...a); }; })()""" % MAX
 # two atoms 100 x 90 units apart: Ketcher draws them about 2500 x 2250 px, which the old 3x export made a 50 Mpx canvas
 MOL = "\\n  mzlab\\n\\n  2  0  0  0  0  0  0  0  0  0999 V2000\\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\\n  100.0000   90.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\\nM  END\\n"
-TOASTS = "[...document.querySelectorAll('.toast-msg')].map(e => e.textContent)"
+# every notice since the start: one stays 3 s, and encoding a PNG of 16 Mpx can take longer on a slow computer
+KEEP = "window.__toasts = []; new MutationObserver(L => { for (const m of L) for (const e of m.addedNodes) if (e.classList?.contains('toast-msg')) window.__toasts.push(e.textContent); }).observe(document.body, { childList: true, subtree: true })"
+TOASTS = "window.__toasts"
 def dims(path):
     b = open(path, "rb").read(24); assert b[:8] == b"\x89PNG\r\n\x1a\n", b[:8]
     return struct.unpack(">II", b[16:24])
 r = Run(port=8860, wd="/tmp/wd_safari_canvas")
 try:
     with sync_playwright() as p:
-        pg = r.page(p); ready(pg); pg.evaluate(CAP)          # a prototype stub, set after the load: a reload right after the first load had WebKit refuse the engine worker (COEP)
+        pg = r.page(p); ready(pg); pg.evaluate(KEEP); pg.evaluate(CAP)          # a prototype stub, set after the load: a reload right after the first load had WebKit refuse the engine worker (COEP)
         def drawing():
             pg.evaluate("setView('draw')"); wait_for_js(pg, "TPDraw.ready()", 60000)
             pg.evaluate(f"document.getElementById('kframe').contentWindow.ketcher.setMolecule('{MOL}')"); frames(pg, 30)

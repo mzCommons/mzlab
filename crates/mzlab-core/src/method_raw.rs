@@ -20,7 +20,7 @@ pub(crate) mod tsq;
 mod warnings;
 #[cfg(test)]
 use warnings::scan_warnings;
-use warnings::{block_warnings, file_warnings, skipped_warnings};
+use warnings::{block_warnings, device_log_warning, file_warnings, skipped_warnings};
 
 use crate::agilent;
 use crate::method::{self, lc_sections, num, obj, text, Source, V};
@@ -326,6 +326,19 @@ fn lc_with_script_values(mut v: V, pairs: &[script::Pair]) -> V {
     v
 }
 
+/// The names of the computer and the paths of the file, which mark a field as `identity`.
+fn ident_of(raw: &RawFileReader) -> Ident {
+    let s = &raw.seq_row;
+    Ident {
+        computer: raw.raw_file_info.computer_name.clone(),
+        paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
+            .iter()
+            .map(|p| (*p).clone())
+            .collect(),
+        ..Default::default()
+    }
+}
+
 pub fn from_raw<R: Read + Seek>(
     raw: &RawFileReader,
     source: &mut R,
@@ -335,15 +348,10 @@ pub fn from_raw<R: Read + Seek>(
     let s = &raw.seq_row;
     let path = crate::method_origin::join_path(&s.path, &s.file_name);
     let path = Some(path).filter(|p| !p.is_empty());
-    let (trailer, voci) = trailer_pass(raw, source);
-    let ident = Ident {
-        computer: raw.raw_file_info.computer_name.clone(),
-        paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
-            .iter()
-            .map(|p| (*p).clone())
-            .collect(),
-        ..Default::default()
-    };
+    let (trailer, mut voci) = trailer_pass(raw, source);
+    let devices = raw.device_logs(source);
+    voci.extend(series::device_index(&devices.status));
+    let ident = ident_of(raw);
     let (blocks, mut warn) = method_blocks(raw, source);
     let (traces, unread) = raw.analog_traces_counted(source);
     let by = |b: Block| blocks.iter().find(|t| script::classify(t) == b);
@@ -356,6 +364,7 @@ pub fn from_raw<R: Read + Seek>(
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
     warn.extend(file_warnings(raw, notes));
     warn.extend(skipped_warnings(&unread));
+    warn.extend(device_log_warning(devices.unread));
     let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
     warn.extend(block_warnings(
         &blocks,
@@ -392,10 +401,16 @@ pub fn from_raw<R: Read + Seek>(
         (
             "fields",
             Some(V::Arr(fields::fields(
-                raw, trailer, &tune, &traces, &pairs, &items, &ident,
+                raw,
+                trailer,
+                &tune,
+                (&traces, &devices.status),
+                &pairs,
+                &items,
+                &ident,
             ))),
         ),
-        ("log", Some(V::Arr(registry::entries(&raw.error_log)))),
+        ("log", registry::section(&raw.error_log, &devices.errors)),
         ("log_series", Some(V::Arr(series::sezione(&voci)))),
         ("raw", Some(V::Arr(raw_texts(&blocks)))),
         (

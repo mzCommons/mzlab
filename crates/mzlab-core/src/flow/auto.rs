@@ -29,6 +29,8 @@ pub struct Facts {
     pub resolution: String,
     /// The polarities the file holds (1, -1).
     pub polarity: Vec<i8>,
+    /// Where a polarity that no scan declares comes from: `ei` (electron ionisation makes positive ions), `user` (the answer of the user) or empty.
+    pub polarity_from: String,
     /// The LC method the file was acquired with (empty: not known, all such files count as one method).
     pub lc: String,
     /// The DIA isolation windows are known and do not overlap in a broken way.
@@ -39,6 +41,15 @@ pub struct Facts {
     pub sample: String,
     /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
     pub functions: String,
+}
+
+impl Facts {
+    /// The answer of the user (1, -1) for a file whose scans declare no polarity; a file that declares one keeps it.
+    pub fn answer_polarity(&mut self, p: i8) {
+        if self.polarity.is_empty() || self.polarity_from == "ei" {
+            (self.polarity, self.polarity_from) = (vec![p], "user".into());
+        }
+    }
 }
 
 /// A library file given to the compiler.
