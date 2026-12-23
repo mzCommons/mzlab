@@ -161,12 +161,14 @@ pub fn build_by_role(inp: &TpInputs, roles: &TpRoles) -> Result<Option<TpBlock>>
 }
 
 fn run_gates(inp: &TpInputs, roles: Option<&TpRoles>) -> Result<Option<TpBlock>> {
-    let Some(parent) = gates::parent_row(inp) else {
+    let Some(place) = gates::parent_place(inp) else {
         return Ok(None);
     };
+    let parent = place.row;
     let n = inp.aligned.len();
     let mut b = TpBlock {
         parent_row: parent as u32,
+        parent_mz: place.member_mz,
         params: inp.params.clone(),
         ..TpBlock::default()
     };

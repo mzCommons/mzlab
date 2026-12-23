@@ -39,7 +39,7 @@ GNPS_ATTRIBUTION = ("Spectra deposited in the GNPS libraries " + ", ".join(GNPS_
                     "(Wang M. et al., Nature Biotechnology 2016) and the contributor of each spectrum.")
 
 MSDIAL_ATTRIBUTION = ("GC-EI spectra from the MS-DIAL public GC-MS library VS3 (Zenodo doi:10.5281/zenodo.10951913), only the records that carry their own "
-                      "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged. "
+                      "CC BY-SA licence; the file names no contributors. Changed by mzLab: converted to .mzlib, repeats merged. "
                       "Please cite MS-DIAL (Tsugawa H. et al., Nature Methods 2015).")
 MONA_ATTRIBUTION = ("GC-EI spectra from MassBank of North America (https://mona.fiehnlab.ucdavis.edu), only the records that carry their own CC0, CC BY or "
                     "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged.")

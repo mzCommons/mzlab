@@ -234,6 +234,14 @@ def test_the_hand_written_catalog_passes_its_check_and_the_check_catches_mistake
     assert lp.check_sources([{k: v for k, v in first.items() if k != "kind"}]) != []
 
 
+def test_a_record_withdrawn_by_massbank_stays_out():
+    """`DEPRECATED:` marks a wrong measurement or structure: such a record is in the release, never in a package."""
+    for text in (record("1", "CC BY"), ei_record("2", "CC BY")):
+        gone = text.replace("RECORD_TITLE:", "DEPRECATED: 2020-01-01 wrong annotation\nRECORD_TITLE:")
+        assert lp.keep(text) and lp.keep(gone) is None
+        assert lp.reject_reason(gone) == "withdrawn by MassBank"
+
+
 def test_reject_reason_names_why_a_record_stays_out():
     """One record per reason (#5441); a kept record has no reason, and `keep` and `reject_reason` agree on every one."""
     base = ei_record("1", "CC BY")

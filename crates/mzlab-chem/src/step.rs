@@ -121,7 +121,7 @@ pub fn reactivity() -> Step {
         }],
         ..Step::core(
             "structure.reactivity",
-            "Reactivity of the parent",
+            "Parent reactivity",
             "Computes where the parent is most reactive toward an electrophilic radical (condensed Fukui function f(-) per atom and per class of C-H sites). The result is a prior shown beside the sites of tp.position and never decides one: the experiment does.",
         )
     }

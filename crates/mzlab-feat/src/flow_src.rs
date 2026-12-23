@@ -21,6 +21,9 @@ pub(crate) struct Extra {
     /// The isolation target and its offsets as the file states them, for `isolated_ion_of`.
     pub target: Option<f64>,
     pub offsets: (Option<f64>, Option<f64>),
+    /// Collision energy (eV) and declared scan window `(low, high)`.
+    pub ce: Option<f64>,
+    pub scan_window: Option<(f64, f64)>,
 }
 
 /// One file: its bytes, or a reader of `size` bytes (each pass over it reads its blocks again).
@@ -137,6 +140,8 @@ fn extra_of(b: &str) -> Extra {
         res: cv_value(b, "MS:1000800").filter(|r| *r > 0.0),
         target,
         offsets,
+        ce: cv_value(b, "MS:1000045"),
+        scan_window: cv_value(b, "MS:1000501").zip(cv_value(b, "MS:1000500")),
     }
 }
 
