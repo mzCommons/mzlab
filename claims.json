@@ -1,19 +1,4 @@
 {
-  "ALLION-ENERGY-CHANNELS": {
-    "branch": "claude/allion-energy-channels",
-    "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
-    "created": 1798032243,
-    "expires": 1798046643,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels.rs",
-      "crates/mzlab-core/src/channels/energy_tests.rs",
-      "crates/mzlab-core/src/channels/groups.rs",
-      "docs/agenti/data-channels.md"
-    ],
-    "seen": 1798032243
-  },
   "MASS-AREA-FROM-BASE": {
     "branch": "claude/mass-peak-base",
     "created": 1798032714,
