@@ -12,7 +12,7 @@ from xml.sax.saxutils import unescape
 import numpy as np
 
 from .bigfiles import hr_profile
-from .differenza import subtract_spectrum
+from .differenza import subtract_spectrum, whole_ions
 from .i18n import UserError
 from .peaks import join_lines, mean_digits, precursor_tol
 from .project import guess_sample
@@ -928,9 +928,9 @@ class Item:
         (another time window, or the blank file, see differenza.subtract_spectrum): the same nominal mass in low resolution, +-tol ppm in high;
         what is only in the reference stays negative unless clip. Both spectra are mean intensity per scan, so windows of different length are comparable.
         """
-        u, smz, sy, n = self._binned(rt0, rt1, level, precursor, prec_tol, bin_da, hr, raw1=bg is None, filt=filt)
+        u, smz, sy, n = whole_ions(self, level, hr, self._binned(rt0, rt1, level, precursor, prec_tol, bin_da, hr, raw1=bg is None, filt=filt), bg is not None)
         if bg is not None and len(u):
-            bu, bmz, by, bn = bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr)
+            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr))
             if bn and len(bu):
                 smz, sy = subtract_spectrum(smz, sy, bmz, by, float(bg.get("factor", 1.0)), unit=not self.hr_on(level, hr),
                                             tol=float(bg.get("tol", 5.0)), clip=bool(bg.get("clip", True)))

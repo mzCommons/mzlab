@@ -156,7 +156,7 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
     strings(&mut o, &md.software);
     let (rt_min, rt_max) = if !sc.is_empty() { (sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min), sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max)) } else if matches!(kind, "pda" | "analog") { empty_chrom_rt(m, &chroms)? } else { (0.0, 0.0) };
     o.raw(",\"polarity\":").str(&polarity).raw(",\"scans\":").int(sc.len() as i64);
-    o.raw(",\"rt_min\":").num(rt_min).raw(",\"rt_max\":").num(rt_max);
+    o.raw(",\"rt_min\":").num(idx.stated(rt_min)).raw(",\"rt_max\":").num(idx.stated(rt_max));
     o.raw(",\"pda\":").raw(if chroms.iter().any(|c| c.kind == "pda") { "true" } else { "false" }).raw(",\"cycle_s\":").opt(cycle).raw(",\"scan_window\":");
     match win {
         Some((a, b)) => o.raw("[").num(a).raw(",").num(b).raw("]"),

@@ -1,6 +1,6 @@
 uscita = "wasm-feat/figure"
 pacchetto = "mzlab-figure-wasm"
-chiavi = { figure = 74 }
+chiavi = { figure = 48 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 114688

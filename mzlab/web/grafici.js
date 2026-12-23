@@ -52,7 +52,7 @@ async function corrected(p, all) {
   }
   return out;
 }
-async function seriesOf(p) { return p._pre ? [].concat(p._pre()) : corrected(p, await rawSeries(p)); }      // _pre: the provisional TIC of a file still being indexed (tic-provvisorio.js)
+async function seriesOf(p) { return p._pre ? [].concat(p._pre()) : corrected(p, (await rawSeries(p)).filter(s => !E.files[s.k]?.no_times || s.x[s.x.length - 1] > 0)); }      // _pre: the provisional TIC of a file still being indexed (tic-provvisorio.js); no_times: the scans of a file that states no retention time have a 0 that is only a position, so only its traces with a clock of their own (UV, pressure, MRM) are drawn
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
@@ -192,7 +192,7 @@ async function draw(p) {
   }
   p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); window.UVSPEC?.follow(p); syncView(p); if (p.tl) syncT(p); uiSave(); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
 }
-const MSG = { xic: I18N.t("msg.xic"), chrom: I18N.t("msg.chrom"), mrm: I18N.t("msg.mrm") }, msgOf = (/** @type {Pannello} */ p) => tabFiles(p.tab || E.tab).some(f => f.vis) ? MSG[p.type] : I18N.t("msg.noFiles");
+const MSG = { xic: I18N.t("msg.xic"), chrom: I18N.t("msg.chrom"), mrm: I18N.t("msg.mrm") }, msgOf = (/** @type {Pannello} */ p) => { const v = tabFiles(p.tab || E.tab).filter(f => f.vis); return !v.length ? I18N.t("msg.noFiles") : v.every(f => f.no_times) ? I18N.t("msg.noTimes") : MSG[p.type]; };
 const isHid = (p, s) => !!(p.hid && (p.hid[s.key] || (s.mz != null && p.hid["t" + s.mz])));
 // the one "Correzione" menu of a chromatogram / XIC / MRM panel: none | a blank file | the background of a stretch (mean) | automatic baseline. One at a time.
 function setCorr(p, v) {
@@ -325,7 +325,7 @@ async function drawLines(p) {
   if (p.tl && !p._exp) [lo, hi] = unionTime(p, lo, hi);                    // linked chromatograms of a view share the time range: the union of their own
   p._u = [lo, hi];
   // the automatic range snaps outwards to 0.1 min: a file added or removed with a slightly different last scan must not move the axis or the traces already shown
-  const flo = Math.floor(lo * 10 + 1e-6) / 10, fhi = Math.ceil(hi * 10 - 1e-6) / 10, x0 = p.zoom ? p.zoom[0] : flo, x1 = p.zoom ? p.zoom[1] : fhi;
+  const flo = Math.floor(lo * 10 + 1e-6) / 10, fhi = Math.max(flo + 0.1, Math.ceil(hi * 10 - 1e-6) / 10), x0 = p.zoom ? p.zoom[0] : flo, x1 = p.zoom ? p.zoom[1] : fhi;
   const so = window.SUBREF ? SUBREF.eff(p) : null, clipDraw = !!p.clipDraw || !!(so && so.clip), stk = p.mode === "stk" || (!!p.ranges && p.ranges.length > 1), cas = p.mode === "cas" && sr.length > 1 && !p.log; const amp = !!window.AMPLI && !!p.amp && !stk && !cas; if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p));      // «Amplify region…» (amplifica.js): not in the stacked and waterfall views, whose rows have fixed heights
   sr.forEach(s => {
     s.ys = p.smooth ? SMOOTHPTS.apply(p, s.y) : s.y;
@@ -575,7 +575,7 @@ async function drawMap(p) {
   const isPda = p.mapKind === "pda" || p.kind === "pda";
   const sf = isPda ? tabFiles(p.tab) : scanFiles(tabFiles(p.tab)); if (!sf.length) return say(I18N.t("map.noScans"));
   let f = E.browse && E.files[E.cur] && E.files[E.cur].kind === p.tab ? E.files[E.cur] : E.files[p.k];
-  if (!f || (!isPda && f.kind === "mrm")) f = sf[0];
+  if (!f || (!isPda && f.kind === "mrm")) f = sf[0]; if (f.no_times && !isPda) return say(I18N.t("msg.noTimes"));
   const lv = isPda ? "pda" : f.lv, se = window.SUBREF ? SUBREF.eff(p) : null;
   let rf = isPda ? (se && se.k !== f.k ? E.files[se.k] : null) : se && E.files[se.k].kind !== "mrm" && E.files[se.k].lv === lv && se.k !== f.k ? E.files[se.k] : null;      // the reference: the one of the panel or the one of the session
   let sub = null, subErr = ""; if (isPda) { if (!window.MAPDAD) { window.MAPDAD = await import("./mappa-dad.js"); ctl(p); disableCascade(true); } if (rf) ({ sub, err: subErr, rf } = await window.MAPDAD.sub(p, f, rf)); }      // DAD minus DAD: the engine resamples the reference onto the grid of A (mappa-dad.js)

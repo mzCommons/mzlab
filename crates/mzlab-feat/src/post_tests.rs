@@ -36,6 +36,39 @@ fn overlapping_scans_merge_only_when_asked() {
     assert_eq!(kept(0.9), 2);
 }
 
+#[test]
+fn the_slope_of_a_strong_peak_is_no_row() {
+    let big = Row {
+        height: 5e7,
+        ..row(0, 100, 160, 120)
+    };
+    let kept = |ppm: f64, r: Row| {
+        let r = Row {
+            mz: 400.0 * (1.0 + ppm * 1e-6),
+            ..r
+        };
+        let mut keep = vec![true; 2];
+        drop_slopes(&[big, r], 1.0, &mut keep).unwrap();
+        assert!(keep[0], "the strong row stays");
+        keep[1]
+    };
+    // falling after the apex, inside the peak and just after it, and rising before it
+    assert!(!kept(-6.0, row(0, 135, 165, 135)));
+    assert!(!kept(6.0, row(0, 161, 180, 161)));
+    assert!(!kept(-6.0, row(0, 90, 105, 105)));
+    // a top of its own, a slope that faces the other way, another ion, a peak apart
+    assert!(kept(-6.0, row(0, 130, 165, 140)));
+    assert!(kept(-6.0, row(0, 135, 155, 155)));
+    assert!(kept(-14.0, row(0, 135, 165, 135)));
+    assert!(kept(-6.0, row(0, 170, 190, 170)));
+    // not far below the strong row: two isomers with a valley between them
+    let close = Row {
+        height: 8e6,
+        ..row(0, 135, 165, 135)
+    };
+    assert!(kept(-6.0, close));
+}
+
 /// An index of 60 MS1 scans with a filter naming `analyzer`: a tall ion at `tall` m/z and a weak co-eluter at `tall + d`, 1/200 of its height, both
 /// Gaussian over the scans with the same apex. Invented values.
 fn pair_index(analyzer: &str, tall: f64, d: f64) -> mzlab_core::idxread::Index<Vec<u8>> {

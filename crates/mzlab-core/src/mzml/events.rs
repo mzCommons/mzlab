@@ -29,6 +29,9 @@ struct Items<'a> {
     spec: usize,
     chrom: usize,
     read: usize,
+    /// Spectra delivered whose header lacks a retention time (and nothing else is wrong with it), and whether any header states one.
+    gaps: usize,
+    timed: bool,
     /// Inside an item (a chromatogram when true).
     inside: Option<bool>,
     /// The header of a broken item, until its end.
@@ -124,6 +127,9 @@ impl Items<'_> {
         }
         self.read += 1;
         let (id, level) = (h.id.clone(), h.level());
+        // a damaged header is counted once, by the marker of its spectrum
+        let gap = h.lacks_time() && !h.odd() && !broken;
+        let timed = h.states_time();
         let extra = self.whole.then(|| Box::new(scan_extra::of(&h)));
         if let Some(mut s) = build::spectrum(h, self.spec, &self.levels)? {
             if let Some(e) = extra {
@@ -132,6 +138,8 @@ impl Items<'_> {
             s.unreadable |= broken;
             self.out.spectrum(s, self.f)?;
             self.spec += 1;
+            self.gaps += usize::from(gap);
+            self.timed |= timed;
         }
         self.levels.push(id, level);
         Ok(())
@@ -196,6 +204,17 @@ impl Items<'_> {
             self.out
                 .item(Item::Damaged { chromatogram: true }, self.f)?;
         }
+        // a time that only some spectra lack is a gap: those are damaged, as in the scan table (`scantable::rows`). A file with no time at all is whole
+        if self.timed {
+            for _ in 0..self.gaps {
+                self.out.item(
+                    Item::Damaged {
+                        chromatogram: false,
+                    },
+                    self.f,
+                )?;
+            }
+        }
         let cause = if self.closed {
             FEWER
         } else {
@@ -227,6 +246,8 @@ pub(super) fn parse_loop<R: Read>(
         spec: 0,
         chrom: 0,
         read: 0,
+        gaps: 0,
+        timed: false,
         inside: None,
         broken: None,
         skipping: false,
