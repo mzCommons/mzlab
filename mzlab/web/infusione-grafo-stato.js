@@ -66,20 +66,17 @@ export function startAdduct(/** @type {1 | -1} */ pol, /** @type {Molecola | nul
   return (mol && mol.adducts && mol.adducts.find(a => list.includes(a))) || list[0];
 }
 
-/** The text of the ion the engine reads: what was typed when it has a charge or an adduct, else the formula and the chosen adduct. */
-export function ionText() {
-  const t = (G.mol ? G.mol.formula : G.text).trim();
-  if (!t) return "";
-  return G.mol || !/[+\-[]/.test(t) ? `${t} ${G.adduct}` : t;
-}
+/** The formula or the ion of the root, as written. The chosen adduct goes apart: the engine adds it to a neutral formula and leaves an ion alone (`msngraph::with_adduct`). */
+export const rootText = () => (G.mol ? G.mol.formula : G.text).trim();
 
 /** The parameters of a graph request (the options of msn-graph/1 and those of the precursor tree), as plain values. @returns {Record<string, any>} */
 export function params(/** @type {number} */ k) {
-  const { o } = G, ion = ionText();
+  const { o } = G, root = rootText();
   /** @type {Record<string, any>} */
   const p = { k, tol: INF.O.tol, ce: INF.O.ce ? 1 : 0, ppm_formula: o.ppm_formula, low_mz: o.low_mz, low_ppm: o.low_ppm, min_evidence: o.min_evidence };
-  if (ion) p.formula = ion;
-  if (ion && G.smiles) p.smiles = G.smiles;
+  if (root) p.formula = root;
+  if (root && G.adduct) p.adduct = G.adduct;
+  if (root && G.smiles) p.smiles = G.smiles;
   if (o.activation) p.activation = o.activation;
   if (o.isotopes) p.isotopes = 1;
   if (G.choices.length) p.choices = G.choices;
@@ -97,7 +94,7 @@ export function query(/** @type {number} */ k) {
 export const graphUrl = (/** @type {number} */ k) => "api/msn_grafo?" + query(k);
 
 /** The URL the tab draws from: the graph plus the interpretation of the losses and the fragmentation rules and, with a SMILES, the bond breaks of the structure (evidence for the arcs and the panel of a node; exports and the library do not carry them). */
-const viewUrl = (/** @type {number} */ k, /** @type {boolean} */ withCuts = true) => graphUrl(k) + "&interpret=1&rules=1" + (withCuts && G.smiles && ionText() ? "&breaks=1" : "") + (G.smiles && G.molfile ? "&molfile=" + encodeURIComponent(G.molfile) + (withCuts ? "&structures=all" : "") : "");
+const viewUrl = (/** @type {number} */ k, /** @type {boolean} */ withCuts = true) => graphUrl(k) + "&interpret=1&rules=1" + (withCuts && G.smiles && rootText() ? "&breaks=1" : "") + (G.smiles && G.molfile ? "&molfile=" + encodeURIComponent(G.molfile) + (withCuts ? "&structures=all" : "") : "");
 
 /** Asks for the graph of the file; keeps the answer in G.j or the error in G.error. @returns {Promise<boolean>} false when a newer request took over. */
 export async function fetchGraph(/** @type {number} */ k) {
@@ -130,7 +127,7 @@ const cuts = new Map();
  * Null when there is no SMILES, no ion, the node is a root, the engine answers without the key or the request fails.
  */
 export async function fetchStrutture(/** @type {any} */ n) {
-  if (G.ro || !G.smiles || !G.j || !ionText() || n.level < 2) return null;
+  if (G.ro || !G.smiles || !G.j || !rootText() || n.level < 2) return null;
   if (G.j.structures_all) return G.j.structures_all.find((/** @type {any} */ s) => s.node === n.id) || null;
   const url = graphUrl(G.k) + "&structures=" + n.id;
   if (!cuts.has(url)) cuts.set(url, J(url).then((/** @type {any} */ j) => j.structures || null).catch(() => null));

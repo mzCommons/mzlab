@@ -45,10 +45,13 @@
     return JSON.stringify(doc);
   }
 
+  /** the .mzidx of the files of the table, in its order: `a.paths()` where the caller knows them, else the plain path of each name */
+  const indexPaths = async (/** @type {any} */ a) => (a.paths ? a.paths() : a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx"));
+
   /** the traces of a row from the .mzidx of the series, read by the pool (OPFS in the page, the index folder in the app); `a.pool` gives it */
   async function tracesVia(/** @type {any} */ a, /** @type {Uint8Array} */ bytes, /** @type {string} */ samples, /** @type {number} */ id, /** @type {number} */ ppm) {
     const pool = await a.pool();
-    return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") });
+    return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: await indexPaths(a) });
   }
 
   /** the `row_traces/2` text the card draws its charts from; "" when the .mzidx cannot be read (the page then says that no trace was read) */
@@ -66,7 +69,7 @@
     /** @type {Map<number, any>} */ const rows = new Map();
     /** @type {Promise<{ pool: any, table: Uint8Array }> | null} */ let built = null;
     const registry = typeof o.registry === "string" ? o.registry : o.registry ? new TextDecoder().decode(o.registry) : "";
-    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") }) }))));
+    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: await indexPaths(a) }) }))));
     return {
       interp: async (/** @type {number} */ id) => {
         if (rows.has(id)) return rows.get(id);
@@ -281,5 +284,5 @@
     };
   }
 
-  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel };
+  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel, base64Of };
 })();
