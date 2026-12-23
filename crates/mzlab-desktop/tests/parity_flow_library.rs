@@ -18,7 +18,7 @@ fn the_route_gives_the_text_of_the_engine() {
     let job = MatchJob {
         step: "table.match",
         algorithm: None,
-        params: &[],
+        params: &[("top_n".to_string(), mzlab_core::json::Value::Num(5.0))],
     };
     let hits = match_text_set(
         &job,
@@ -29,7 +29,7 @@ fn the_route_gives_the_text_of_the_engine() {
     let entity = |ty: &str, text: &str| json!({"type":ty,"sha256":sha256_hex(text.as_bytes()),"bytes":text.len(),"label":"x"});
     let prov = json!({"schema":"prov/1","agent":{"name":"mzLab","version":env!("CARGO_PKG_VERSION")},
         "entity":{"file:lib.mgf":entity("library", &old),"tm.hits":entity("candidates", &hits)},
-        "activity":{"tm":{"step":"table.match@1","params":{},"used":["file:lib.mgf"],"generated":["tm.hits"]}}})
+        "activity":{"tm":{"step":"table.match@1","params":{"top_n":5},"used":["file:lib.mgf"],"generated":["tm.hits"]}}})
     .to_string();
     let attrib =
         json!({"schema":"attrib/1","rows":[{"id":1,"row_uid":"u","evidence":"e"}]}).to_string();

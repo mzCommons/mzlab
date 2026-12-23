@@ -18,7 +18,7 @@
 ## The answer
 - `library_before` and `library_after`: the SHA-256 of the library, or of the list of them when a search has several files.
 - `search`: the instance, the baseline, the version of the program and the SHA-256 of the record.
-- For each row: candidates `gained`, `lost`, `stable` or `rank_changed`; `newly_ambiguous`; score, evidence and level before and after. Equal scores share a rank, so the order of the records in the file changes nothing. A hit pushed out by `top_n` is not `lost`: the search is repeated with a longer list.
+- For each row: candidates `gained`, `lost`, `stable` or `rank_changed`; `newly_ambiguous`; score, evidence and level before and after. Equal scores share a rank, so the order of the records in the file changes nothing. A hit pushed out by `top_n` is not `lost`: the search is repeated with a longer list. The run's own `top_n` holds for new candidates, so with `top_n` 1 a new tie is not seen.
 - `review_after` is there only where nothing changed. The run keeps its own review.
 - `status` is `unavailable` with a `reason` when nothing can be compared: `no_library_search`, `more_than_one_library_search` (use `--search`), `missing_archived_hits`, `missing_source_spectrum`, `missing_level_inputs`, `not_the_library_of_the_run`, `baseline_not_verified`. The exit code is 0.
 

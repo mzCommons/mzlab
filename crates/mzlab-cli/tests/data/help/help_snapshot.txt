@@ -1463,8 +1463,6 @@ A review holds only where nothing changed (`review_after`); the run keeps its ow
 exit: 0 done (also with `status` unavailable and its `reason`); 2 usage; 3 the run changed or is damaged; 4 a file is missing; 6 --out cannot be written
 
 example: mzlab-cli flow report run --lib new.msp --out revision.json
-
-If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
 
 === mzlab-cli flow record --help
