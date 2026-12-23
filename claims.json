@@ -36,21 +36,6 @@
     ],
     "seen": 1797999428
   },
-  "FLOW-APP-SMOKE": {
-    "branch": "claude/flow-app-smoke-7277",
-    "created": 1797995894,
-    "expires": 1798017494,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/src/smoke_flow.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "docs/agenti/rust-desktop.md"
-    ],
-    "seen": 1797995894
-  },
   "MSN-GRAPH-WEB-PARAMS": {
     "branch": "claude/msn-graph-web-params-7265",
     "checkout": "38d359e3d65c453ca303f6666732e648",
