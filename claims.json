@@ -1,4 +1,38 @@
 {
+  "APP-WIN-CAPTION-NATIVE": {
+    "branch": "claude/win-caption-6938",
+    "created": 1798008056,
+    "expires": 1798036856,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/build.rs",
+      "crates/mzlab-desktop/prepare.py",
+      "crates/mzlab-desktop/shim/caption.js",
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/shim/desktop-titlebar.css",
+      "crates/mzlab-desktop/shim/header-drag.js",
+      "crates/mzlab-desktop/src/caption_cmd.rs",
+      "crates/mzlab-desktop/src/caption_win.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/recent_cmd.rs",
+      "crates/mzlab-desktop/src/recent_os.rs",
+      "crates/mzlab-desktop/src/smoke.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/tests/e2e_shim_titlebar.py",
+      "crates/mzlab-desktop/tests/e2e_smoke.py",
+      "crates/mzlab-desktop/windows/app.manifest",
+      "docs/agenti/desktop-windows-titlebar.md",
+      "docs/agenti/index/desktop-windows-titlebar.md",
+      "docs/agenti/rust-desktop-recent.md",
+      "tests/test_desktop_recent.py",
+      "tests/test_desktop_titlebar.py",
+      "tools/indice.py"
+    ],
+    "seen": 1798008056
+  },
   "FLOW-RPT-10": {
     "branch": "claude/follow-up-inclusion-list",
     "checkout": "c6b3ce440a954df9bfd30018864a1d0f",
