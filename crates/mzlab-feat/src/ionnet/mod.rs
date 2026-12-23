@@ -264,6 +264,17 @@ pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String 
         o.raw(if k > 0 { "," } else { "" });
         opt_num(&mut o, m, 6);
     }
+    // a later step can number the rows again: the m/z and the RT still say which row is meant
+    o.raw("],\"mz\":[");
+    for r in 0..n {
+        o.raw(if r > 0 { "," } else { "" });
+        opt_num(&mut o, t.mz[r], 5);
+    }
+    o.raw("],\"rt\":[");
+    for r in 0..n {
+        o.raw(if r > 0 { "," } else { "" });
+        opt_num(&mut o, t.rt[r], 3);
+    }
     o.raw("],\"edges\":[");
     for (k, e) in g.edges.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" })
