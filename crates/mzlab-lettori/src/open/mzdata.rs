@@ -259,6 +259,9 @@ impl Reader for MzdataReader {
         let byte = self.byte(k)?;
         let t = String::from_utf8_lossy(&byte);
         let d = sc::desc(&t)?;
+        if let Some(why) = d.broken {
+            return Err(Error::new("err.file.xml").with("detail", why));
+        }
         *self.last.borrow_mut() = Some((k, self.extra(&d)));
         let v = self
             .indice
@@ -418,13 +421,14 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry
                     d.polarity,
                     filter(&d),
                     d.precursors.iter().rev().find_map(|p| p.mz),
+                    d.broken.is_some(),
                 );
             }
             n = (n * 4).min(r.end - r.start);
         };
         index.push(ScanEntry {
             id: d.0,
-            rt: d.2.unwrap_or(0.0),
+            rt: d.2.unwrap_or(if d.6 { f64::NAN } else { 0.0 }),
             livello: d.1.unwrap_or(1).max(1),
             polarita: d.3,
             tic: 0.0,
