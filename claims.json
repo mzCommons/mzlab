@@ -14,30 +14,6 @@
     ],
     "seen": 1798046534
   },
-  "FLOW-ALIGN-SWITCHES": {
-    "branch": "claude/flow-align-switches-1798039608",
-    "checkout": "2669284a5de441ac8d73e82206caf2ee",
-    "created": 1798045082,
-    "expires": 1798066682,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_rows_tests.rs",
-      "crates/mzlab-cli/src/flow_batch_rows_tests.rs",
-      "crates/mzlab-cli/src/flow_batch_tests.rs",
-      "crates/mzlab-core/data/flow-presets-1.json",
-      "crates/mzlab-core/src/flow/auto.rs",
-      "crates/mzlab-core/src/flow/auto_plan.rs",
-      "crates/mzlab-core/src/flow/auto_rows.rs",
-      "crates/mzlab-core/src/flow/mod.rs",
-      "docs/agenti/cli-flow.md",
-      "flow/lazy/flow-web-prov.js",
-      "tests/test_flowplan_wasm.py",
-      "tests_e2e/e2e_flow_web_prov.py"
-    ],
-    "seen": 1798045082
-  },
   "NOVELTY-ONE": {
     "branch": "claude/version-guess-7590",
     "checkout": "aea969947a694224ad3153d66af2ca69",
