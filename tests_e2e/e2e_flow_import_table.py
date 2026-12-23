@@ -1,7 +1,7 @@
 """A feature table of mzMine, MS-DIAL or GNPS2 on the Flow page (flow/lazy/flow-button-import.js). "Open a result" takes all the files of the table together; the report says what is left out and what is kept apart before
 anything is made; then the rows are the ones of `mzlab-cli flow import`, each with the ID of the other program, and Save result gives a file that opens again. GNPS2 results without their table say what is missing. Invented tables.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_import_table.py"""
-# covers: flow/lazy/flow-button-import.js, flow/lazy/flow-button-package.js, flow/lazy/worker-flow-package.js, flow/lazy/flow-button.js, mzlab/web/tpmine-loader.js
+# covers: flow/lazy/flow-button-import.js, flow/lazy/flow-button-package.js, flow/lazy/worker-flow-package.js, flow/lazy/flow-button.js, mzlab/web/tpmine-loader.js, mzlab/web/lang/en/flow-import.js
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request, zipfile
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright

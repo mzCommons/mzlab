@@ -1,9 +1,6 @@
 {
   "flow.canvas.own": "Flow page, above the steps: this group runs the plan built on the canvas; {group} = what its files have in common and the first of them.",
   "flow.group": "Before the name of a group on the Flow page, only if the run has more than one; {n} = number of the group.",
-  "flow.import.found": "Flow page, before a table of another program is imported; {program} = mzMine or MS-DIAL, {n} = rows, {samples} = number of samples.",
-  "flow.import.id": "Flow page, open row of an imported table; {program} = mzMine or MS-DIAL, {id} = the ID that program gave to the row.",
-  "flow.import.no.raw": "Note above an imported table; {program} = mzMine or MS-DIAL.",
   "flow.left.copy": "Reason after flow.left.out; {other} = name of the file with the same content.",
   "flow.left.kind": "Reason after flow.left.out; {other} = kind of data the program read, such as uv.",
   "flow.left.out": "Settings of the Flow page, a file that cannot run; {file} = its name, {why} = one of the flow.left sentences.",
