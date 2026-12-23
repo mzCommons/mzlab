@@ -5,8 +5,28 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use mzlab_core::flow::Artifact;
+use mzlab_core::json::Value;
 
-use super::{FileRunner, Lineage};
+use super::FileRunner;
+
+/// Where a file made by the run comes from: what the next feature step needs and the plan does not carry. The recipe is kept as the way to make it
+/// again (the first index of the series and the parameters each feature step wrote on top), so that a step taken from the cache hands it on too.
+#[derive(Clone, Default, Debug, PartialEq)]
+pub(crate) struct Lineage {
+    /// Name of the file the index was made from (the sample name of the detection).
+    pub name: String,
+    /// SHA-256 of that file when a step made a copy of it before the index (`spectra.centroid`), else empty.
+    pub original: String,
+    /// The instance and item that made an index.
+    pub instance: String,
+    pub item: Option<usize>,
+    /// The index the profile of the recipe is read from.
+    pub first: Option<PathBuf>,
+    /// Step and parameters written by each feature step, in order.
+    pub layers: Vec<(String, Vec<(String, Value)>)>,
+    pub index: Vec<PathBuf>,
+    pub peaks: Vec<PathBuf>,
+}
 
 /// By SHA-256 and by (instance, item): same bytes, not same place.
 #[derive(Default)]

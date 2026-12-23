@@ -173,6 +173,36 @@ fn truncated_one_to_one_events_keep_exact_level_polarity_filter_and_precursor() 
     assert_reader_matches_prefix("external", &mut ext, &orig_idx, 5);
 }
 
+fn centroid_event(ms2: bool, mz: f64) -> Event {
+    Event {
+        positive: !ms2, // MS1 positive (+1), MS2 negative (-1)
+        profile: false,
+        level: if ms2 { 2 } else { 1 },
+        scan_type: 0,
+        dependent: ms2,
+        ionization: 3,
+        activation: if ms2 { 4 } else { 0 },
+        analyzer: 4,
+        precursors: ms2
+            .then_some(Precursor {
+                mz,
+                width: 0.0,
+                energy: 30.0,
+                flag: 0,
+            })
+            .into_iter()
+            .collect(),
+        low: 100.0,
+        high: 1500.0,
+        more_windows: Vec::new(),
+        coefficients: Vec::new(),
+        voltages: Vec::new(),
+        source_fragmentation: false,
+        turbo: false,
+        compensation: false,
+    }
+}
+
 /// A v64 Orbitrap `.raw` of 6 scans (MS1, MS2, MS2, MS1, MS2, MS2): the event of scan 4 is cut (its precursor count is `u32::MAX`) and the index entry
 /// of scan 5 points past the end of the file.
 fn v64_cut_events_raw() -> Vec<u8> {
@@ -213,32 +243,7 @@ fn v64_cut_events_raw() -> Vec<u8> {
     }
     let event = |k: usize| {
         let (ms2, mz, cut) = scans[k];
-        let e = Event {
-            positive: !ms2, // MS1 positive (+1), MS2 negative (-1)
-            profile: false,
-            level: if ms2 { 2 } else { 1 },
-            dependent: ms2,
-            ionization: 3,
-            activation: if ms2 { 4 } else { 0 },
-            analyzer: 4,
-            precursors: ms2
-                .then_some(Precursor {
-                    mz,
-                    width: 0.0,
-                    energy: 30.0,
-                    flag: 0,
-                })
-                .into_iter()
-                .collect(),
-            low: 100.0,
-            high: 1500.0,
-            coefficients: Vec::new(),
-            voltages: Vec::new(),
-            source_fragmentation: false,
-            turbo: false,
-            compensation: false,
-        };
-        let mut b = e.v64();
+        let mut b = centroid_event(ms2, mz).v64();
         if cut {
             b.truncate(PREAMBLE_V64);
             b.extend(u32::MAX.to_le_bytes());
