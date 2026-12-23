@@ -220,6 +220,7 @@
   },
   "PAGE-CONST-WINDOW": {
     "branch": "claude/page-const-globals",
+    "checkout": "71a1dcb078db4ea98b094412cc4c2b6f",
     "created": 1797992185,
     "expires": 1798013785,
     "lease": 21600,
