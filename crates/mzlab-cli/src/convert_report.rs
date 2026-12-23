@@ -1,6 +1,9 @@
 //! What `mzlab-cli file convert` says of each file it converted: spectra and `conversion/1` read back from the head of the mzML (so a file taken from the cache is
 //! described the same way) and the `--report` JSON, one object per input.
 
+#[path = "convert_counts.rs"]
+mod counts;
+
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -406,36 +409,9 @@ fn note_lines(items: &[Item]) -> String {
     lines.concat()
 }
 
-fn output_names(items: &[Item]) -> String {
-    items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Done { output, .. } => Some(format!("{output}\n")),
-            Item::Failed { .. } | Item::Left { .. } | Item::Planned { .. } => None,
-        })
-        .collect()
-}
-
-fn conversion_counts(items: &[Item]) -> (usize, usize, usize, bool) {
-    let (mut skipped, mut converted, mut failed) = (0, 0, 0);
-    let mut changed = false;
-    for item in items {
-        match item {
-            Item::Done { skipped: true, .. } => skipped += 1,
-            Item::Done { .. } | Item::Planned { .. } => converted += 1,
-            Item::Left { .. } => {}
-            Item::Failed { cause, .. } => {
-                failed += 1;
-                changed |= cause.split_whitespace().next() == Some("err.file.gone");
-            }
-        }
-    }
-    (skipped, converted, failed, changed)
-}
-
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
-    let (skipped, converted, failed, changed) = conversion_counts(items);
+    let (skipped, converted, failed, changed) = counts::conversion_counts(items);
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
     let notes = note_lines(items);
     let partial = partial_lines(items);
@@ -497,7 +473,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
         stdout: if json {
             report(items, out, false)
         } else {
-            output_names(items)
+            counts::output_names(items)
         }
         .into_bytes(),
         stderr,
