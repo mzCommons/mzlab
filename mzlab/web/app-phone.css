@@ -122,6 +122,10 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review label,#flow-review details{display:block;padding:.4rem 0}
 #flow-review .flow-problem{color:var(--bad)}
 #flow-review label.flow-check{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;column-gap:.35rem}
+#flow-review .flow-mass{display:flex;flex-wrap:wrap;align-items:end;gap:0 .75rem}
+#flow-review .flow-mass input{display:block;width:9rem}
+#flow-review .flow-mass button{margin:0 0 .75rem}
+#flow-review .flow-mass>span{padding-bottom:1.1rem}
 #flow-review small{margin-inline-start:.6rem;color:var(--muted)}
 #flow-review #flow-tp-reason{display:block;margin-inline-start:0}
 #flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}

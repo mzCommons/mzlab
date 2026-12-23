@@ -232,6 +232,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["dad", "ms-at", "/nonexistent/x.mzML", "--rt", "1"],
     &["trace", "mobility", "/nonexistent/x.mzML"],
     &["table", "mobility", "/no/t.mzfeat", "/no/x.mzML"],
+    &["table", "spectra", "/no/t.mzfeat", "--index", "/no"],
     &["dad", "delay", "/nonexistent/x.mzML"],
     &["dad", "peaks", "/nonexistent/x.mzML"],
     &["dad", "purity", "/nonexistent/x.mzML", "--rt", "1,2"],

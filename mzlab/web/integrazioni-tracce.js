@@ -32,7 +32,7 @@ function build() {
       if (!s || !f || f.gone || !s.x || s.x.length < 2) continue;
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
-      if (!e) { e = { i: files.size, name: f.file || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
+      if (!e) { e = { i: files.size, name: f.file || "", source: G.MZLAB_LR?.sourceOf?.(f.file || "") || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
       const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: p.kind === "pda" ? UV : "", s }); }
@@ -70,9 +70,9 @@ function fingerprint(values) {
   }
   return [values.length, a, b];
 }
-const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.time, e.conc, e.cunit,
+const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.source, e.time, e.conc, e.cunit,
   e.trs.map(x => [x.panel, x.label, x.unit, fingerprint(x.s.x), fingerprint(x.s.y)])])]);
-const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
+const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, ...(e.source ? { source: e.source } : {}), time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
 
 /** Measures the windows again when they, the samples or the traces changed; true when the table changed. */

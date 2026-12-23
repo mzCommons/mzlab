@@ -230,3 +230,27 @@ fn flags_are_the_same_in_the_app_the_cli_and_the_wasm() {
         json!(["lead", "in_source", "adduct", "blank"])
     );
 }
+
+/// Measured numbers have up to 17 digits: every route reads them to the last bit (`serde_json` needs `float_roundtrip` for it, and the `.wasm` was built without).
+#[test]
+fn numbers_of_seventeen_digits_are_read_the_same_everywhere() {
+    let dir = tempfile::tempdir().unwrap();
+    let libs = [dir.path().join("one.mzlib")];
+    library(&libs[0], "one", "AAAAAAAAAAAAAA-AAAAAAAAAA-N", 1.0);
+    let mz: Vec<f64> = MZ
+        .into_iter()
+        .chain((1..150).map(|i| 60.0 + f64::from(i) * 145.0 / 151.0))
+        .collect();
+    let it: Vec<f64> = mz.iter().map(|m| 700.0 / m.sqrt()).collect();
+    let request = json!({"prec": 211.2, "pol": 1, "mz": mz, "it": it, "tol": 10, "tol_unit": "ppm",
+        "frag_da": 0.01, "top": 15, "names": ["one"]})
+    .to_string();
+    let file = dir.path().join("request.json");
+    std::fs::write(&file, &request).unwrap();
+    let want = mzlab_lib::libmatch_req::match_files(&libs, &request).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&want).unwrap();
+    assert_eq!(v["compounds"].as_array().unwrap().len(), 1);
+    if let Some(w) = wasm(&file, &libs) {
+        assert_eq!(w["s"].as_str(), Some(want.as_str()), "{w}");
+    }
+}

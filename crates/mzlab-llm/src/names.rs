@@ -463,7 +463,9 @@ impl Names {
             ("flow_check" | "flow_propose_plan", "plan") => self.show_plan(x),
             ("flow_propose_plan", "note")
             | ("flow_add_step", "label")
-            | ("flow_set_param", "value") => self.show(x),
+            | ("flow_set_param", "value")
+            | ("table_rows", "where")
+            | ("ask_user", "questions") => self.show(x),
             _ => x.clone(),
         };
         Value::Obj(o.iter().map(|(k, x)| (k.clone(), one(k, x))).collect())

@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::isoscore::{isotope_score, IsoOpts};
 use crate::json::{round, Out};
-use crate::rawms2::{bad, Ask, Tol, TolUsed, HR_WORDS, LEVEL, TOL_DA};
+use crate::rawms2::{bad, high_resolution, Ask, Tol, TolUsed, LEVEL, TOL_DA};
 use crate::rawscan::ScanOut;
 use crate::routes::{Query, Routes};
 
@@ -55,11 +55,7 @@ impl Checks {
 
 /// The tolerance of the question, else 5 ppm at high resolution, else 0.5 Da. A tolerance asked in ppm says the data are high resolution.
 fn tolerance(ask: &Ask, analyzer: Option<String>) -> (TolUsed, bool) {
-    let hr = matches!(ask.tol, Some(Tol::Ppm(_)))
-        || analyzer.as_deref().is_some_and(|a| {
-            let a = a.to_ascii_lowercase();
-            HR_WORDS.iter().any(|w| a.contains(w))
-        });
+    let hr = matches!(ask.tol, Some(Tol::Ppm(_))) || high_resolution(analyzer.as_deref());
     let (tol, source) = match (ask.tol, hr) {
         (Some(t), _) => (t, "user"),
         (None, true) => (Tol::Ppm(PURITY_PPM), "analyzer"),

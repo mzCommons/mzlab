@@ -21,6 +21,7 @@ mod guess;
 mod head;
 mod pda;
 mod run_check;
+mod tune;
 pub use head::ScanHead;
 pub use pda::PdaField;
 
@@ -385,6 +386,8 @@ pub struct RawFileReader {
     pub inst_log: std::sync::Arc<[GenericRecord]>,
     /// The status log as the file stores it (temperatures, voltages, vacuum...); `None` when no schema is found or the records do not fit.
     pub status_log: Option<crate::status_log::StatusLog>,
+    /// Where the schemas after the error log start (the trailer, then the tune data), for [`Self::tune_data`]; 0 when none was found.
+    schemas_addr: u64,
     /// The format version in the file header, one of `robust::VERIFIED_VERSIONS`.
     pub version: u32,
     /// What `open` left out (a cut file, a structure that could not be read); empty for a sound file.
@@ -428,6 +431,11 @@ pub struct RawFileReader {
     /// collision energy is read from per-scan parameters instead, so this map is
     /// empty for v66/TSQ Altis files.
     pub srm_ce_by_event: HashMap<u16, f64>,
+    /// For the SRM events of a v66 run without scan events (TSQ Quantiva, Quantis, Altis): the polarity its transition table gives; an event it does
+    /// not settle is left out.
+    pub srm_polarity_by_event: HashMap<u16, crate::Polarity>,
+    /// The ion source of the same runs, from the method text, as the word of a scan filter (`ESI`, `NSI`).
+    pub srm_source: Option<&'static str>,
     /// The filter text of each SRM event with a Q1 and Q3 windows, formatted once at open (it only depends on the event, not on the scan).
     srm_filters: HashMap<u16, String>,
     /// The MS2 isolation width of the instrument method of a file older than version 66, whose MS2 scans carry no width of their own (msconvert's
@@ -558,6 +566,7 @@ impl RawFileReader {
             (scan_parameters_header, scan_parameters),
             (inst_log_header, inst_log),
             status_log,
+            schemas_addr,
         ) = if num_scans == 0 {
             (
                 Vec::new(),
@@ -570,6 +579,7 @@ impl RawFileReader {
                     std::sync::Arc::<[GenericRecord]>::from(Vec::new()),
                 ),
                 None,
+                0,
             )
         } else {
             let n_errors = run_header.sample_info.error_log_length;
@@ -599,6 +609,7 @@ impl RawFileReader {
                 }
             }
             let after_error_log = r.position();
+            let mut schemas_addr = 0;
             let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
                 if version >= 64 && !run_check::trailer_schema_fits(&run_header) {
                     return Err(Error::RunHeaderMisfit {
@@ -615,35 +626,32 @@ impl RawFileReader {
                 } else {
                     None
                 };
-                Ok(
-                    match GenericDataHeader::find_forward(
-                        &mut r,
-                        scan_distance,
-                        expected_record_size,
-                    )? {
-                        Some(hdr)
-                            if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) =>
-                        {
-                            (
-                                GenericDataHeader { fields: Vec::new() },
-                                GenericRecordStream::empty(),
-                            )
-                        }
-                        Some(hdr) => {
-                            let params = GenericRecordStream::new(
-                                &mut r,
-                                &hdr,
-                                run_header.scan_params_addr,
-                                num_scans as usize,
-                            )?;
-                            (hdr, params)
-                        }
-                        None => (
+                let found =
+                    GenericDataHeader::find_forward(&mut r, scan_distance, expected_record_size)?;
+                if found.is_some() {
+                    schemas_addr = r.position();
+                }
+                Ok(match found {
+                    Some(hdr) if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) => {
+                        (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
-                        ),
-                    },
-                )
+                        )
+                    }
+                    Some(hdr) => {
+                        let params = GenericRecordStream::new(
+                            &mut r,
+                            &hdr,
+                            run_header.scan_params_addr,
+                            num_scans as usize,
+                        )?;
+                        (hdr, params)
+                    }
+                    None => (
+                        GenericDataHeader { fields: Vec::new() },
+                        GenericRecordStream::empty(),
+                    ),
+                })
             })();
             let trailer_pair = trailer.unwrap_or_else(|e| {
                 skipped(
@@ -691,6 +699,7 @@ impl RawFileReader {
                 trailer_pair,
                 (inst_log_header, inst_log),
                 status_log,
+                schemas_addr,
             )
         };
 
@@ -750,6 +759,7 @@ impl RawFileReader {
         //   scan range (not per-transition values), so the high_mz anchor does not apply.
         //   Q3 centers come from the first scan's peak list; Q3 windows are computed as
         //   Q3_center ± Q3_width/2.
+        let mut srm_polarity_by_event = HashMap::new();
         let (srm_q1_by_event, srm_q3_windows, srm_ce_by_event) = {
             use crate::scan_format::ScanDataFormat;
             // a single quadrupole has no transitions: a match in its header would be chance
@@ -784,6 +794,8 @@ impl RawFileReader {
                     }
                     let q1_map =
                         crate::srm_table::v66_q1_by_event(&metadata_window, &event_q3_hi, &q3_map)?;
+                    srm_polarity_by_event =
+                        crate::srm_table::v66_polarity_by_event(&metadata_window, &q1_map, &q3_map);
                     (q1_map, q3_map, HashMap::new())
                 }
                 (true, ScanDataFormat::FlatV63) => {
@@ -830,13 +842,6 @@ impl RawFileReader {
             }
         };
 
-        let srm_filters = srm_event_filters(
-            scan_format,
-            &srm_q1_by_event,
-            &srm_q3_windows,
-            &srm_ce_by_event,
-        );
-
         let mut reader = Self {
             header,
             seq_row,
@@ -852,6 +857,7 @@ impl RawFileReader {
             inst_log_header,
             inst_log,
             status_log,
+            schemas_addr,
             version,
             warnings,
             damaged,
@@ -867,16 +873,30 @@ impl RawFileReader {
             srm_q1_by_event,
             srm_q3_windows,
             srm_ce_by_event,
-            srm_filters,
+            srm_polarity_by_event,
+            srm_source: None,
+            srm_filters: HashMap::new(),
             method_ms2_width: None,
             method_scan: None,
         };
-        if declared_events == 0 && flat_peaks && reader.srm_q1_by_event.is_empty() {
-            reader.method_scan = reader
-                .instrument_method_text(&mut source)
-                .as_deref()
-                .and_then(crate::method_scan::MethodScan::parse);
+        if declared_events == 0 && flat_peaks {
+            let text = reader.instrument_method_text(&mut source);
+            if reader.srm_q1_by_event.is_empty() {
+                reader.method_scan = text
+                    .as_deref()
+                    .and_then(crate::method_scan::MethodScan::parse);
+            } else {
+                reader.srm_source = text.as_deref().and_then(crate::srm_table::method_source);
+            }
         }
+        reader.srm_filters = srm_event_filters(
+            reader.scan_format,
+            &reader.srm_q1_by_event,
+            &reader.srm_q3_windows,
+            &reader.srm_ce_by_event,
+            &reader.srm_polarity_by_event,
+            reader.srm_source,
+        );
         if reader.version < 66 {
             reader.method_ms2_width = reader
                 .instrument_method_text(&mut source)
@@ -2774,16 +2794,41 @@ mod tests {
         );
     }
 
-    /// TH-02: the filter of a transition from the table of a run without scan events names no polarity and no ionization.
+    /// TH-02: the filter of a transition from the table of a run without scan events names a polarity and an ion source only when the run gives them.
     #[test]
     fn a_table_filter_names_no_polarity_it_was_not_given() {
         let q1 = HashMap::from([(0u16, 300.0)]);
         let q3 = HashMap::from([(0u16, vec![(100.0f32, 100.5f32)])]);
         let ce = HashMap::from([(0u16, 25.0)]);
-        let v63 = srm_event_filters(crate::scan_format::ScanDataFormat::FlatV63, &q1, &q3, &ce);
+        let none = HashMap::new();
+        let v63 = srm_event_filters(
+            crate::scan_format::ScanDataFormat::FlatV63,
+            &q1,
+            &q3,
+            &ce,
+            &none,
+            None,
+        );
         assert_eq!(v63[&0], "c SRM ms2 300.000@cid25.00 [100.000-100.500]");
-        let v66 = srm_event_filters(crate::scan_format::ScanDataFormat::FlatV66, &q1, &q3, &ce);
+        let v66 = srm_event_filters(
+            crate::scan_format::ScanDataFormat::FlatV66,
+            &q1,
+            &q3,
+            &ce,
+            &none,
+            None,
+        );
         assert_eq!(v66[&0], "c SRM ms2 300.000 [100.000-100.500]");
+        let negative = HashMap::from([(0u16, crate::Polarity::Negative)]);
+        let v66 = srm_event_filters(
+            crate::scan_format::ScanDataFormat::FlatV66,
+            &q1,
+            &q3,
+            &ce,
+            &negative,
+            Some("ESI"),
+        );
+        assert_eq!(v66[&0], "- c ESI SRM ms2 300.000 [100.000-100.500]");
     }
 
     #[test]
@@ -2994,13 +3039,15 @@ fn srm_filter_of_event(event: &ScanEvent) -> Option<String> {
 }
 
 /// `c SRM ms2 {Q1:.3}{@cidCE} [{lo:.3}-{hi:.3}, ...]` for each event with a Q1 and Q3 windows, from the transition table of a run without scan
-/// events. Polarity and ionization are not in that table, so the filter does not name them; v63 (TSQ Quantum/Vantage) carries the collision
+/// events, after the polarity and the ion source when the run gives them (`srm_polarity_by_event`, `srm_source`); v63 (TSQ Quantum/Vantage) carries the collision
 /// energy after Q1, v66 (TSQ Quantiva/Altis) does not.
 fn srm_event_filters(
     scan_format: crate::scan_format::ScanDataFormat,
     q1_by_event: &HashMap<u16, f64>,
     q3_windows: &HashMap<u16, Vec<(f32, f32)>>,
     ce_by_event: &HashMap<u16, f64>,
+    polarity: &HashMap<u16, crate::Polarity>,
+    ion_source: Option<&str>,
 ) -> HashMap<u16, String> {
     use crate::scan_format::ScanDataFormat;
     let v63 = scan_format == ScanDataFormat::FlatV63;
@@ -3017,7 +3064,17 @@ fn srm_event_filters(
         } else {
             String::new()
         };
-        let mut s = format!("c SRM ms2 {:.3}{}", q1, ce_part);
+        let mut s = String::new();
+        if let Some(p) = polarity.get(&event) {
+            s.push(p.symbol());
+            s.push(' ');
+        }
+        s.push_str("c ");
+        if let Some(i) = ion_source {
+            s.push_str(i);
+            s.push(' ');
+        }
+        s.push_str(&format!("SRM ms2 {q1:.3}{ce_part}"));
         if !windows.is_empty() {
             s.push_str(" [");
             for (i, (lo, hi)) in windows.iter().enumerate() {
