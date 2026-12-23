@@ -6,7 +6,7 @@
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::json::round;
-use crate::massdiff::{self, Rel};
+use crate::massdiff::{self, Ions, Rel};
 use crate::mzcal::{Offset, Spec};
 use crate::rawxic::{self, PROBE};
 use crate::routes::{Query, Routes};
@@ -172,18 +172,18 @@ impl Ask {
         })
     }
 
-    /// The relations in force for the polarity `neg`: isotopes and dimers, then the user list or the default adducts and losses.
-    pub fn relations(&self, neg: bool) -> Vec<(Rel, &'static str)> {
+    /// The relations in force for `ions`: isotopes and dimers, then the user list or the default adducts and losses.
+    pub fn relations(&self, ions: Ions) -> Vec<(Rel, &'static str)> {
         let shifts = self.rel.clone().map_or_else(
             || {
-                massdiff::shifts(neg)
+                massdiff::shifts(ions)
                     .into_iter()
                     .map(|r| (r, "default"))
                     .collect::<Vec<_>>()
             },
             |v| v.into_iter().map(|r| (r, "list")).collect(),
         );
-        massdiff::fixed(neg)
+        massdiff::fixed(ions)
             .into_iter()
             .map(|r| (r, "fixed"))
             .chain(shifts)
@@ -214,6 +214,19 @@ impl<R: ReadAt> Routes<R> {
         r
     }
 
+    /// The ions of the scans of `level`: electron ionization when a filter names it, else the polarity asked, else negative when no scan is positive.
+    fn ions_of(&self, level: u8) -> Ions {
+        let scans = || self.idx.scans.iter().filter(|s| s.level == level);
+        let has = |p: i8| scans().any(|s| s.polarity == p);
+        if scans().any(|s| crate::ei::in_filter(&s.filter)) {
+            Ions::Ei
+        } else if self.pol == Some(-1) || (self.pol.is_none() && has(-1) && !has(1)) {
+            Ions::Neg
+        } else {
+            Ions::Pos
+        }
+    }
+
     fn raw_companions_at(&mut self, ask: &Ask) -> Result<CompOut> {
         let off: Option<Offset> = ask
             .offset
@@ -240,11 +253,18 @@ impl<R: ReadAt> Routes<R> {
             )
         };
         self.forget_sweep();
-        let neg = self.pol == Some(-1);
-        let rels = ask.relations(neg);
+        let ions = self.ions_of(ask.level);
+        let rels = ask.relations(ions);
         let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, counting.by());
         Ok(CompOut {
-            members: crate::rawcomp_json::members_json(ask, n, &counting, off.as_ref(), neg, &rels),
+            members: crate::rawcomp_json::members_json(
+                ask,
+                n,
+                &counting,
+                off.as_ref(),
+                ions,
+                &rels,
+            ),
             result: crate::rawcomp_json::result_json(ask, &found),
             nets: found.nets,
         })

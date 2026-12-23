@@ -17,6 +17,11 @@ fn g(a: f64, c: f64, i: usize) -> f32 {
 /// 160 MS1 scans every 0.02 min from 1.0 min (200 cps per ion). M at 200.07 (height `m` ions, apex scan 80 = 2.6 min), its +22 and +17 companions
 /// (40 % and 16 % of M) on the same profile, an unrelated ion at +1 that flickers (0 and 3 ions on alternate scans) over the peak, one ion per scan at 300 everywhere.
 fn mzidx(m: f64) -> Vec<u8> {
+    mzidx_of(m, "", |_| 1)
+}
+
+/// `mzidx` with a scan filter and the polarity of each scan.
+fn mzidx_of(m: f64, filter: &str, polarity: fn(usize) -> i8) -> Vec<u8> {
     let mut w = MzmlWriter::new(
         Vec::new(),
         &Header {
@@ -32,7 +37,8 @@ fn mzidx(m: f64) -> Vec<u8> {
             id: format!("scan={}", i + 1),
             level: 1,
             rt: 1.0 + i as f64 * 0.02,
-            polarity: 1,
+            polarity: polarity(i),
+            filter: filter.into(),
             mz: vec![200.07, 201.07, 217.07, 222.07, 300.0],
             intensity: vec![
                 g(m, 80.0, i),
@@ -224,4 +230,46 @@ fn bad_asks_are_refused() {
             .str(),
         Some("no_data")
     );
+}
+
+/// The relations follow the ions of the file: no adducts and no dimers in electron ionization, the ESI- table when every scan is negative (#7567).
+#[test]
+fn the_relations_are_those_of_the_ions_of_the_file() {
+    let ask = |idx: Vec<u8>, q: &str| {
+        let v = answer(idx, q).unwrap();
+        let t = v.get("relations").unwrap();
+        let of = |k: &str| t.get(k).and_then(Value::str).unwrap_or("").to_string();
+        let table: Vec<String> = t
+            .get("table")
+            .unwrap()
+            .arr()
+            .iter()
+            .map(|r| r.get("name").unwrap().str().unwrap().to_string())
+            .collect();
+        let set: Vec<String> = rows(&v).into_iter().map(|r| r.2).collect();
+        (of("polarity"), of("ionization"), table.join(" "), set)
+    };
+    let (pol, ion, table, set) = ask(mzidx_of(50.0, "EI Scan", |_| 1), Q);
+    assert_eq!((pol.as_str(), ion.as_str()), ("+", "EI"));
+    assert_eq!(
+        table,
+        "isotope_m1 isotope_m2 loss_nh3 loss_h2o loss_co loss_c2h2o loss_co2 loss_hcooh"
+    );
+    assert_eq!(set, ["unknown", "unknown"]);
+    // a list of the user is kept, still without dimers
+    let (_, _, table, set) = ask(
+        mzidx_of(50.0, "EI Scan", |_| 0),
+        "mz=200.07&rt=2.4,2.8&rel=mine:22",
+    );
+    assert_eq!(table, "isotope_m1 isotope_m2 mine");
+    assert_eq!(set, ["unknown", "mine"]);
+
+    let (pol, ion, table, _) = ask(mzidx_of(50.0, "", |_| -1), Q);
+    assert_eq!((pol.as_str(), ion.as_str()), ("-", ""));
+    assert!(table.contains("adduct_formate") && !table.contains("adduct_na"));
+    // both polarities, or none stated: the ESI+ table, as before
+    for p in [|i: usize| if i % 2 == 0 { 1 } else { -1 }, |_| 0] {
+        let (pol, _, table, _) = ask(mzidx_of(50.0, "", p), Q);
+        assert!(pol == "+" && table.contains("adduct_na") && table.contains("dimer_2m_h"));
+    }
 }
