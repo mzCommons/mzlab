@@ -223,6 +223,21 @@
     ],
     "seen": 1797997226
   },
+  "MZML-VALIDATE-PWIZ": {
+    "branch": "claude/mzml-validate-pwiz-7311",
+    "created": 1797997413,
+    "expires": 1798008213,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml_validate.rs",
+      "crates/mzlab-core/src/mzml_validate/elements.rs",
+      "crates/mzlab-core/src/mzml_validate/index.rs",
+      "crates/mzlab-core/src/mzml_validate/structure.rs",
+      "crates/mzlab-core/src/mzml_validate/tests_other_writers.rs"
+    ],
+    "seen": 1797997413
+  },
   "OPEN-READERS": {
     "branch": "claude/open-formats-measure-1797994854",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
