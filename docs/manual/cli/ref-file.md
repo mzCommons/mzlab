@@ -45,7 +45,7 @@ mzlab-cli file info FILE... [--sample LIST] [--out PATH]
 
 Output: JSON, schema `file_info/1`.
 
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
 
@@ -227,7 +227,7 @@ mzlab-cli file channels FILE [--sample LIST] [--out PATH]
 
 Output: JSON, schema `channels/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `trace chrom`, `peak table`.
 
@@ -363,7 +363,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 
 Output: Text, schema `convert/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `sample list`, `sample select`, [`file validate`](#file-validate), `convert.mzml`, `dad delay`.
 

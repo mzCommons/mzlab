@@ -8,6 +8,9 @@
   { var hd = document.querySelector("header"); if (hd) { var h = Math.ceil(hd.getBoundingClientRect().height); hd.style.minHeight = h + "px"; document.documentElement.style.setProperty("--hh", h + "px"); } }
   var L = ["m:capacita.js","m:errori.js","stato.js","apertura-area.js","area-lavoro.js","drop-unico.js","tipo-file.js","avvio-progressivo.js","html-sicuro.js","file-sicuri.js","esperimenti.js","azioni-icone.js","azioni.js","azioni-tasti.js","azioni-barra.js","azioni-esc.js","dialog-comune.js","suggerimenti.js","tour-dopo.js","tour-hr.js","features.js","icons-modi.js","modi.js","ordine.js","campi.js","ruoli-carica.js","ruoli-celle.js","progresso.js","conversione.js","nativo.js","diagnosi.js","m:lettori-famiglie.js","m:lettori-modulo.js","m:valida-mzml.js","cartella-carica.js","cartella-puntata.js","agilent-d.js","waters-raw.js","metodo-m.js","metodo-incl.js","metodo-doc.js","chrom-primo.js","commands.js","cache-dati.js","nb-pendiente.js","place.js","file-index.js","explore.js","sfumature.js","lista-file.js","hidden-panels.js","lista-file-menu.js","open-now.js","upload-rows.js","layout.js","fondo.js","fondo-spettro.js","mappa-vicino.js","mappa-margini.js","mappa-cursore.js","pannelli.js","panel-header.js","panel-names.js","xic-bordi.js","panels-undo.js","arrange.js","legende.js","numeri.js","scala-valore.js","smooth-punti.js","panel-kind.js","esempi-tip.js","grafici.js","fondo-piatto.js","fondo-poly.js","fondo-chip.js","picchi.js","history.js","asse.js","eventi.js","tooltip.js","uv-azioni.js","hr.js","composizione-voci.js","elementare.js","visualizza.js","dda.js","calcola.js","calc-addotti-html.js","calc-addotti.js","perdite.js","liste.js","calc-qui.js","calc-qui-html.js","calc-qui-ui.js","scroll.js","spettro-righello.js","spettro.js","mirino.js","mappa-render.js","mappa-dati.js","mappa-caldo.js","mappa-tabella.js","mappa.js","m:sottrazione.js","provenienza.js","tabs.js","banco.js","tema-morbido.js","impostazioni-comp.js","settings.js","aggiorna.js","predefinito.js","livelli-1.js","livelli.js","libreria.js","touch.js","qaqc.js","stat.js","samples-doc.js","samples.js","samples-table.js","profilo.js","tabella.js","bianco.js","riferimento.js","kmd-calc.js","rapporto.js","m:workflow.js","m:gradiente.js","m:tdati.js","m:tdati-pannelli.js","m:registro-serie.js","m:fair-azioni.js","m:amdis-azione.js","m:qualita.js","m:etichette-picchi.js","m:area-copia.js","tables.js","calc-qui-pannello.js","barra.js","m:toolbar-groups.js","help.js","m:transizioni.js","m:titoli.js","m:barra-spettro.js","m:spettro-righe.js","m:xic-spettro.js","m:tabella-picchi.js","m:peak-info.js","xic-lente-disegno.js","m:xic-lente.js","m:canali.js","m:sim-ui.js","m:zoom-reset.js","m:menu-sotto.js","m:closable.js","molui.js","tpmine-loader.js","logo-piccone.js"];
   var done = {}, booted = false;
+  // resolves when every script of the list has run or failed: the first session is drawn after it (init in shell.js), as drawing calls the modules by name
+  var listed = function () {};
+  window.scriptsListed = new Promise(function (ok) { listed = function () { ok(undefined); }; });
   /** @type {(() => void)[] | null} */
   var late = null;
   if (window.NOMI) done["nomi.js"] = Promise.resolve("nomi.js");
@@ -109,7 +112,7 @@
     rest.slice(i, i += 48).forEach(function (n) { all.push(put(n).catch(log)); });
     release();
     if (i < rest.length) { setTimeout(go, 0); return; }
-    Promise.all(all).then(function () { booted = true; });
+    Promise.all(all).then(function () { booted = true; listed(); });
     var q = late; late = null;
     if (q) q.forEach(function (fn) { fn(); });
   }

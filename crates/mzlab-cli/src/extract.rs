@@ -21,6 +21,8 @@ pub(crate) struct Sample {
     pub listing: Vec<(u32, String, usize)>,
     /// A line for stderr when the file has several samples and none was asked for.
     pub note: String,
+    /// The precursor a window of product-ion scans is narrowed to (`--precursor`).
+    pub precursor: Option<f64>,
     pub routes: Routes<File>,
     pub mzml: Mzml<Box<dyn ReadAt>>,
     pub chroms: Vec<Chrom>,
@@ -220,6 +222,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         container,
         listing,
         note,
+        precursor: None,
         routes,
         mzml: m,
         chroms,

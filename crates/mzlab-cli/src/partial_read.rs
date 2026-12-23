@@ -11,6 +11,7 @@ pub(crate) const PARTIAL: &[&str] = &[
     "file info",
     "file items",
     "file index",
+    "file channels",
     "trace chrom",
     "trace xic",
     "spectrum get",
@@ -99,10 +100,15 @@ pub(crate) fn to_text(p: Option<&Partial>) -> String {
     match p {
         None => "complete\n".to_string(),
         // counts and cause only: the line is made again with the name of the file read now, never with the one that built the entry. A fourth line
-        // keeps the damaged chromatograms and headers that a read of whole spectra can still have.
+        // keeps the damaged chromatograms and headers, the lost detectors and the damaged archive members that a read of whole spectra can still have.
         Some(p) => {
-            let more = if p.losses.traces + p.losses.headers > 0 {
-                format!("{} {}\n", p.losses.traces, p.losses.headers)
+            let l = &p.losses;
+            let more = if l.members > 0 {
+                format!("{} {} {} {}\n", l.traces, l.headers, l.detectors, l.members)
+            } else if l.detectors > 0 {
+                format!("{} {} {}\n", l.traces, l.headers, l.detectors)
+            } else if l.traces + l.headers > 0 {
+                format!("{} {}\n", l.traces, l.headers)
             } else {
                 String::new()
             };
@@ -119,13 +125,14 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
     let mut l = t.lines();
     let (declared, read): (usize, usize) = (l.next()?.parse().ok()?, l.next()?.parse().ok()?);
     let cause = l.next()?.to_string();
-    let (traces, headers): (usize, usize) = match l.next() {
-        None => (0, 0),
-        Some(t) => {
-            let (a, b) = t.split_once(' ')?;
-            (a.parse().ok()?, b.parse().ok()?)
+    // the third and the fourth number are there only when a detector is lost or an archive member is damaged
+    let mut more = [0usize; 4];
+    if let Some(t) = l.next() {
+        for (k, x) in t.split(' ').enumerate() {
+            *more.get_mut(k)? = x.parse().ok()?;
         }
-    };
+    }
+    let [traces, headers, detectors, members] = more;
     Some(Known {
         partial: Some(Partial {
             declared,
@@ -137,7 +144,9 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
                 },
                 headers,
                 &cause,
-            ),
+            )
+            .with_detectors(detectors)
+            .with_members(members, static_cause(&cause)),
             cause,
             message: String::new(),
             printed: false,

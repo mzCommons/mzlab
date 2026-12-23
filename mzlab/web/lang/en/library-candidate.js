@@ -1,4 +1,6 @@
 I18N.add("en", {
+  "lib.find.col.charge": "Charge",
+  "warn.export.chargeMismatch": "The selected adduct {adduct} disagrees with the scan charge {charge}. The file keeps the selected adduct.",
   "lw.view.short": "Short reference · {n}/{total} peaks · {pct}% matched intensity",
   "lw.view.expand": "Expand",
   "lw.view.reduce": "Collapse",

@@ -31,7 +31,7 @@
 
   /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
-    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
+    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files).filter(f => !f?._pre) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
     const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
     for (const f of items) {
       const name = String(f && f.file || "").split("#")[0];
@@ -201,5 +201,8 @@
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
 
-  F.batch = { fromData, preflight, start, retry, cancel, running: () => !!now, DIR: OUT };
+  /** the bytes of an output of the last batch @param {string} path under its folder */
+  const read = async path => (await kit().getPool()).fs.read(OUT + path);
+
+  F.batch = { fromData, preflight, start, retry, cancel, read, running: () => !!now, DIR: OUT };
 })();
