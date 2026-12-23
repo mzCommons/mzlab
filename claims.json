@@ -198,5 +198,17 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798038575
+  },
+  "UTF16-BOM-TABLES": {
+    "branch": "ag/utf16-tables",
+    "created": 1798039860,
+    "expires": 1798054260,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "tests/test_read_text_bom.py"
+    ],
+    "seen": 1798039860
   }
 }
