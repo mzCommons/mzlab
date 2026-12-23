@@ -3,6 +3,7 @@
 //! m/z, polarity and retention time after a per-campaign shift; each track is keyed by its
 //! smallest `row_uid`, so the key does not depend on row or file order. A join is never
 //! silent: two rows that both fit stay together as alternatives and the match is `ambiguous`.
+use super::emerging_isotopes as isotopes;
 use super::emerging_spectra as spectra;
 use super::{array, bad, field, key, Result, Value};
 use mzlab_core::json::{parse, write_value};
@@ -267,6 +268,7 @@ fn track(
     };
     let uids: Vec<&str> = g.iter().map(|&i| rows[i].uid).collect();
     let verdict = spectra::check(s, &uids)?;
+    let iso = isotopes::check(s, &uids)?.verdict;
     let mut maps = Vec::new();
     for p in 0..order.len() {
         let hit: Vec<&Row> = g
@@ -290,6 +292,9 @@ fn track(
             if verdict.verdict != "differ" && spectra::peaks(s, r.uid).is_some() {
                 ev.push(text("spectrum"));
             }
+            if iso != "differ" && isotopes::pattern(s, r.uid).is_some() {
+                ev.push(text("isotope"));
+            }
             m.set("match", text(if sure { "unique" } else { "ambiguous" }));
             m.set("alternatives", alt(r.uid));
             m.set("evidence", Value::Arr(ev));
@@ -311,6 +316,7 @@ fn track(
         .put("max_rt_min", num(drt))
         .put("spectrum_check", text(verdict.verdict))
         .put("spectrum_similarity", opt(verdict.similarity))
+        .put("isotope_check", text(iso))
         .done();
     Ok((t, maps))
 }

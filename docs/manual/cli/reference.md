@@ -41,7 +41,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 5 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
-| [`spectrum`](ref-spectrum.md) | 9 | Single spectra, their comparison and export. |
+| [`spectrum`](ref-spectrum.md) | 10 | Single spectra, their comparison and export. |
 | [`lib`](ref-lib.md) | 3 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |

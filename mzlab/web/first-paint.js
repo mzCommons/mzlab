@@ -41,7 +41,7 @@ if (!fp.MZLAB_PHONE) {
 // Disegno: the Ketcher bundle (about 29 MB of script) is what makes the editor late. A direct address (#/draw) starts its frame now, while the
 // page scripts are still loading (draw.js adopts it and the "ketcher-ready" message seen here). Any other page has ONE policy: the bundle is
 // hinted with low-priority <link rel=prefetch> (never read into memory, so nothing is aborted or copied), once the page has been loaded for
-// 3 s and no file is being loaded (event mzlab-index quiet for 3 s), then at an idle moment; skipped with data saving on or when offline.
+// 3 s and no file is being loaded (UPBUSY of shell.js at 0, event mzlab-index quiet for 3 s), then at an idle moment; skipped with data saving on or when offline.
 // The pointer or focus on "Disegno" (shell.js) calls MZLAB_WARM_KETCHER at once. Not on a smartphone, which has no Disegno.
 // Opening Disegno then finds the bundle in the HTTP cache.
 if (!fp.MZLAB_PHONE) {
@@ -114,7 +114,8 @@ if (!fp.MZLAB_PHONE) {
       let loadedAt = 0, lastIndex = 0;
       addEventListener("mzlab-index", () => { lastIndex = Date.now(); });
       const idle = (/** @type {() => void} */ f) => (window.requestIdleCallback || setTimeout)(f);
-      const when = () => Math.max(loadedAt, lastIndex) + QUIET - Date.now();
+      // UPBUSY (shell.js): the loads under way. A load tells nothing while the reader downloads: on a slow line the bundle would take the line from it
+      const when = () => { if (typeof UPBUSY !== "undefined" && UPBUSY > 0) lastIndex = Date.now(); return Math.max(loadedAt, lastIndex) + QUIET - Date.now(); };
       const attempt = () => {
         const wait = when();
         if (wait > 0) setTimeout(attempt, wait);

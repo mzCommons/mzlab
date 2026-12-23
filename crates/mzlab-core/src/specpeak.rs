@@ -16,6 +16,8 @@ use crate::specsum::fill_of;
 mod cells;
 #[path = "specpeak_floor.rs"]
 mod floor;
+#[path = "specions.rs"]
+mod ions;
 #[path = "specpeak_out.rs"]
 mod out;
 use cells::Cells;
@@ -227,8 +229,13 @@ impl<R: ReadAt> Routes<R> {
         let (Some(rt0), Some(rt1)) = (q.num("rt0")?, q.num("rt1")?) else {
             return Ok(None);
         };
-        let (level, fill, precursor, p) = (q.level(), fill_of(q)?, q.num("precursor")?, set_of(q)?);
         let win = (rt0.min(rt1), rt0.max(rt1));
+        let keep = self.type_in(q.level(), win)?;
+        self.in_type(q.level(), keep, |r| r.spec_peak(q, win))
+    }
+
+    fn spec_peak(&mut self, q: &Query, win: (f64, f64)) -> Result<Option<String>> {
+        let (level, fill, precursor, p) = (q.level(), fill_of(q)?, q.num("precursor")?, set_of(q)?);
         let (rt, y) = self.level_trace(level, precursor)?;
         let in_range = scans_in(&rt, win);
         let cells = self.cells_of(level, &p)?;

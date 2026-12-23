@@ -315,3 +315,17 @@ fn a_changed_byte_in_any_tag_of_the_header_is_told_and_the_rest_is_read() {
         assert_eq!((h.level(), h.odd()), (2, true), "{to}");
     }
 }
+
+#[test]
+fn a_level_of_zero_states_no_level() {
+    // msconvert writes `ms level 0` on ordinary scans of some files, with `MSn spectrum` and no precursor
+    let plain = r#"<spectrum id="scan=1" index="0" defaultArrayLength="2"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="0"/>
+<cvParam cvRef="MS" accession="MS:1000580" name="MSn spectrum" value=""/>
+<scanList><scan><cvParam accession="MS:1000016" name="scan start time" value="0.5" unitAccession="UO:0000031" unitName="minute"/></scan></scanList>"#;
+    let h = parse(plain, &Groups::new()).unwrap();
+    assert_eq!((h.level(), h.odd()), (1, false));
+    let with_precursor = format!(
+        "{plain}<precursorList count=\"1\"><precursor><selectedIonList count=\"1\"><selectedIon><cvParam accession=\"MS:1000744\" name=\"selected ion m/z\" value=\"400.2\"/></selectedIon></selectedIonList></precursor></precursorList>"
+    );
+    assert_eq!(parse(&with_precursor, &Groups::new()).unwrap().level(), 2);
+}

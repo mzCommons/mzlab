@@ -101,6 +101,13 @@ impl Walk {
         }
     }
 
+    /// The scan has this term with this value.
+    fn in_scan(&self, g: &Tag) -> bool {
+        let (acc, value) = (g.get("accession"), g.get("value"));
+        let mut all = self.e.scan_params.iter();
+        all.any(|p| p.accession == acc && p.value == value)
+    }
+
     /// The term in `<spectrum>` or `<scan>`, else a free parameter.
     fn keep(&mut self, g: &Tag, scan: bool) {
         match Self::term(g) {
@@ -305,6 +312,8 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
                     Place::Spectrum => w.spectrum(&g, acc),
                     Place::Scan => w.scan(&g, acc),
                     Place::Product => w.product(&g, acc),
+                    // the ion mobility of the ion, which the scan says too
+                    Place::Ion if w.in_scan(&g) => {}
                     p => w.precursor(&g, acc, p),
                 }
                 continue;

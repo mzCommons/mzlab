@@ -25,8 +25,13 @@ fn mzml(scale: f64, plain: bool) -> Vec<u8> {
         let extra = SpectrumExtra {
             frame: (!plain).then(|| Frame {
                 mz: vec![241.3; 9],
-                intensity: steps.iter().map(|m| part(*m) as f32).collect(),
-                mobility: steps.iter().map(|m| *m as f32).collect(),
+                intensity: steps
+                    .iter()
+                    .map(|m| part(*m) as f32)
+                    .collect::<Vec<f32>>()
+                    .into(),
+                mobility: steps.iter().map(|m| *m as f32).collect::<Vec<f32>>().into(),
+                array: 0,
             }),
             ..SpectrumExtra::default()
         };
