@@ -3,13 +3,13 @@
 // reader can have other numbers: a channel that was merged with another one is now apart. Each integration is checked once against the file it opened with, and moves to its own
 // transition; one that has none stays in the saved work, not drawn, and a notice says so. A hidden trace follows its masses in the same way. Page only: no engine route, no CLI command. Loaded by explore.js when such integrations open.
 /** @typedef {Record<string, any>} Bag */
-const KEY = /^(m\|\d+\|)(\d+|none)$/, MASSES = /^\d+(\.\d+)?(>\d+(\.\d+)?)?$/, TOL = 0.005, NONE = "none";      // a record without masses is left as it is
+const KEY = /^(m\|\d+\|)(\d+|none)$/, MASSES = /^\d+(\.\d+)?(>\d+(\.\d+)?( #\d+)?)?$/, TOL = 0.005, NONE = "none";      // a record without masses is left as it is
 const done = /** @type {WeakMap<object, object>} */ (new WeakMap());      // integration -> the file it was checked on
 
-/** The same transition: equal text, or masses equal within TOL (a fragment written with fewer digits). @param {string} a @param {string} b */
+/** The same transition: equal text, or masses equal within TOL (a fragment written with fewer digits); the number of a second channel of those masses (`#2`, absent in older work) is no mass. @param {string} a @param {string} b */
 function sameIon(a, b) {
   if (a === b) return true;
-  const m = String(a).split(">").map(Number), n = String(b).split(">").map(Number);
+  const [m, n] = [a, b].map(x => String(x).replace(/ #\d+$/, "").split(">").map(Number));
   return m.length === n.length && m.every((x, i) => x > 0 && Math.abs(x - n[i]) <= TOL + 1e-9);
 }
 /** The number of the trace that owns `it`, or null: the one it names when masses and time agree, else the only one that agrees. With `sum`, it was
@@ -56,6 +56,7 @@ export async function run(load, ionOf) {
       if (it.k !== k || !p.ints.includes(it)) continue;
       const id = traceOf(it, list, lcd && !!it.old) ?? NONE, key = it.key.replace(KEY, `$1${id}`);
       done.set(it, file); if (!lcd) delete it.old;      // a copy converted by an older version still holds the sums: the mark stays for the day the file is read again
+      const own = list.find(t => t.id === id)?.ion; if (own && own !== it.ion && own.replace(/ #\d+$/, "") === it.ion) { it.ion = own; touched.add(p); }      // drawn on the second channel of its masses, when the two had one name
       if (id === NONE) lost.set(file.label, (lost.get(file.label) || 0) + 1);
       if (key === it.key) continue;
       if (p.intf === it.key) p.intf = id === NONE ? "" : key;
