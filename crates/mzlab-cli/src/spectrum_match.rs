@@ -7,17 +7,18 @@ use std::path::PathBuf;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
-use super::export_cmd::{scan_at, spectrum_of};
+use super::export_cmd::{precursor_of, scan_at, spectrum_of};
 use super::At;
 use crate::extract::{self, Parsed};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
-  --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
+  --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
+                --rt A,B [--precursor MZ]: the mean of the scans of one precursor from A to B
   --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`)
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
@@ -321,6 +322,7 @@ pub fn run(_: Vec<String>) -> Outcome {
 pub fn run(args: Vec<String>) -> Outcome {
     let valued = [
         "--rt",
+        "--precursor",
         "--scan",
         "--ms-level",
         "--sample",
@@ -357,6 +359,10 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Ok(a) => a,
                 Err(o) => return o,
             };
+            let precursor = match precursor_of(&p, &at) {
+                Ok(v) => v,
+                Err(o) => return o,
+            };
             let level = match p.get("--ms-level") {
                 None => 2,
                 Some(_) => match p.level() {
@@ -372,6 +378,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             from = Some((file.clone(), sample));
             extract::with_tmp("spectrum-match", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
+                s.precursor = precursor;
                 spectrum_of(&mut s, &at, level)
             })
         }
