@@ -255,29 +255,5 @@
       "tests_e2e/e2e_damaged_auto.py"
     ],
     "seen": 1797985245
-  },
-  "SESSION-RESTORE-WRONG-FILE": {
-    "branch": "claude/session-file-identity-7005",
-    "checkout": "d39d1abbfa77454f9ba51597a4981115",
-    "created": 1797984782,
-    "expires": 1798013582,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/csv_fields.rs",
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/tests/samples3/import.rs",
-      "docs/agenti/saved-work.md",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/lr-sessione.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/samples-table.js",
-      "mzlab/web/samples.js",
-      "mzlab/web/session-away.js",
-      "tests/test_sample_file_identity.py",
-      "tests_e2e/e2e_session_files.py"
-    ],
-    "seen": 1797984782
   }
 }
