@@ -1,1 +1,15 @@
-{}
+{
+  "WASM-CAPS-ROUND": {
+    "branch": "claude/wasm-caps-round-1798022900",
+    "created": 1798045287,
+    "expires": 1798052487,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/untargeted/isofinder/ladder.rs",
+      "docs/agenti/wasm-potential.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798045287
+  }
+}
