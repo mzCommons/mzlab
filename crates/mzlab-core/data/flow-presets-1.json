@@ -12,7 +12,7 @@
       "id": "q1",
       "title": "QqQ Q1 scan (also EPI)",
       "doc": "Full-scan or product-ion files at unit resolution: nominal-mass feature table, no formulas, no row dropped.",
-      "acquisition": ["full", "sim", "epi", "ms2-targeted"],
+      "acquisition": ["full", "dda", "sim", "epi", "ms2-targeted"],
       "resolution": ["lr"],
       "steps": [
         {"id": "cen", "step": "spectra.centroid@1", "in": {"source": "@files"}},
@@ -40,7 +40,7 @@
     {
       "id": "hrms",
       "title": "HRMS MS1 / DDA",
-      "doc": "High-resolution full-scan or data-dependent files: feature table with isotope and adduct groups; MS2 scans linked to their feature; with a library, names and their level. Noise floor, minimum height and m/z tolerances come from the files.",
+      "doc": "High-resolution full-scan, data-dependent or PRM files with survey scans: feature table with isotope and adduct groups; MS2 scans linked to their feature; with a library, names and their level. Noise floor, minimum height and m/z tolerances come from the files.",
       "acquisition": ["full", "dda", "ms2-targeted"],
       "resolution": ["hr"],
       "steps": [

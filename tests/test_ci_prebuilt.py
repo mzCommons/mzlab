@@ -192,6 +192,14 @@ def test_build_is_green_when_every_build_is(lanes):
     assert cp.build("g", lanes) == 0
 
 
+def test_build_makes_the_shared_target_directory_before_the_lanes(lanes, monkeypatch):
+    """Two lanes creating `target/fam` at the same moment end with «failed to create directory ...: File exists»: build makes it before they start."""
+    ready, real = [], cp.build_lane
+    monkeypatch.setattr(cp, "build_lane", lambda g, i, out: (ready.append(cp.lane_dir(g, i).parent.is_dir()), real(g, i, out))[1])
+    cp.build("g", lanes)
+    assert ready and all(ready)
+
+
 def test_workspace_crates_needs_no_third_party_manifest():
     """A lane fetched only the crates of its target: the path packages come from the workspace alone (--no-deps), vendor/ included."""
     names = cp.workspace_crates()

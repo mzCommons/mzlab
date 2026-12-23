@@ -139,6 +139,32 @@ fn an_empty_sample_is_left_out_alone_and_the_same_sample_twice_counts_once() {
     );
 }
 
+/// A PRM run with survey scans gets the high-resolution preset and its MS2 scans linked; without a survey there is no table to make, and it is left out.
+#[test]
+fn a_prm_run_is_planned_when_it_has_a_survey() {
+    let facts = |ms1: u32| {
+        let doc = format!(
+            r#"{{"files":[{{"samples":[{{"items":{{"items":[{{"info":{{"mode":"prm","ms1":{ms1},"scans":90,"polarity":"positive"}},"hr":true}}]}}}}]}}]}}"#
+        );
+        mzlab_core::flow::facts_of_info("targets.raw", "raw", None, doc.as_bytes()).unwrap()
+    };
+    let with = planned(&[facts(90)]);
+    let g = &with.groups[0];
+    assert_eq!(
+        (g.preset.as_str(), g.acquisition.as_str()),
+        ("hrms", "ms2-targeted")
+    );
+    assert!(g.plan.steps.iter().any(|s| s.step == "features.ms2_link"));
+
+    let without = planned(&[facts(0)]);
+    assert!(without.groups.is_empty());
+    let s = &without.skipped[0];
+    assert_eq!(
+        (s.reason, s.detail.as_str()),
+        ("unknown_acquisition", "prm")
+    );
+}
+
 /// A diaPASEF folder whose window moves at every mobility scan: the facts come from the joined windows and are the ones of the whole list. With a cache the
 /// index is the one of the file, because the other commands take it from there.
 #[test]

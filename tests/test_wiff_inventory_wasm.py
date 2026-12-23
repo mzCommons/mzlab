@@ -32,7 +32,7 @@ def node(pkg, *a, ok=(0,)):
     return run("node", "tests/wiff_inventory_node.js", str(pkg / "mzlab_lettori_wasm.js"), *a, ok=ok)
 
 
-@pytest.mark.parametrize("stem,codes", [("one", (0,)), ("two", (0,)), ("gaps", (0, 3)), ("periods", (3,)), ("er", (3,)), ("unindexed", (3,))])
+@pytest.mark.parametrize("stem,codes", [("one", (0,)), ("two", (0,)), ("gaps", (0, 3)), ("periods", (3,)), ("emc", (3,)), ("unindexed", (3,))])
 def test_list_same_bytes_as_the_command_line(built, stem, codes):
     pkg, files = built
     f = str(files / f"{stem}.wiff")

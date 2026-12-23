@@ -62,6 +62,12 @@ impl Staging {
             "no scratch folder on the volume of the app",
         ))
     }
+    /// A scratch folder inside `parent`.
+    fn in_folder(parent: &Path) -> io::Result<Staging> {
+        let dir = parent.join(format!(".mzlab-update-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        Ok(Staging(dir))
+    }
     pub fn path(&self) -> &Path {
         &self.0
     }
@@ -254,6 +260,30 @@ pub fn install(unit: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Res
         "contents swapped in place, folder id {:?}",
         dir_id(unit)
     ));
+    Ok(())
+}
+
+/// Puts the app of `Mac.app.tar.gz` where there is none yet (`dest`, in the Applications folder); over an app already there it is `install`.
+pub fn install_new(dest: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Result<()> {
+    if is_bundle(dest) {
+        return install(dest, bytes, note);
+    }
+    let parent = dest
+        .parent()
+        .ok_or_else(|| io::Error::other("no folder for the app"))?;
+    fs::create_dir_all(parent)?;
+    let stage = Staging::in_folder(parent)?;
+    let app = stage.path().join("app");
+    fs::create_dir(&app)?;
+    unpack(bytes, &app)?;
+    if bundle_identifier(&app).is_none() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "the archive holds no app",
+        ));
+    }
+    fs::rename(&app, dest)?;
+    note(&format!("new app in {}", parent.display()));
     Ok(())
 }
 

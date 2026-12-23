@@ -55,12 +55,12 @@ function markup(t, stand) {
     <div class="opts">${fields.slice(2).map(c => raw(h`<label><input type="checkbox" value="${c.key}">${c.title}</label>`))}</div></details></div>`;
 }
 
-function render(b, t, rt, stand, select) {
+function render(b, t, rt, stand, select, at = -1) {
   b.innerHTML = markup(t, stand);
   const L = b.querySelector(".hri-list"), grid = L.querySelector("table"), body = grid.tBodies[0], head = grid.tHead;
   const foot = L.nextElementSibling, details = foot.querySelector("details"), options = [...details.querySelectorAll("input")];
   const prefix = "scan-row-" + (++serial) + "-", order = t.sid.map((_, i) => i);
-  const selected = rt == null ? -1 : t.rt.findIndex(v => v != null && Math.abs(v - rt) < 1e-4);
+  const selected = at >= 0 || rt == null ? at : t.rt.findIndex(v => v != null && Math.abs(v - rt) < 1e-4);
   const state = { active: Math.max(0, selected), selected, height: matchMedia("(pointer:coarse)").matches ? 44 : 30 };
   L.style.setProperty("--scan-row", state.height + "px");
   body.style.height = t.n * state.height + "px";
@@ -107,7 +107,8 @@ function render(b, t, rt, stand, select) {
     };
   }
   L.onscroll = () => paint();
-  if (rt != null) L.scrollTop = Math.max(0, t.rt.findIndex(v => v >= rt - 1e-4) - 2) * state.height;
+  const from = at >= 0 || rt == null ? at : t.rt.findIndex(v => v != null && v >= rt - 1e-4);
+  if (from > 0) L.scrollTop = Math.max(0, from - 2) * state.height;
   paint();
   const stop = FRAME.ro(L, () => { if (!L.isConnected) return stop(); layout(); paint(); });
   return L;
@@ -170,5 +171,30 @@ function navigate(e, L, grid, order, state, choose, paint) {
   paint(true);
 }
 
+// ---- a file whose scans state no time: its scans are told apart by their row in the scan table (`p.sid`), since the window of time of a spectrum holds them all
+const spectraOf = p => (p.type === "spec" ? [p] : E.panels.filter(s => s.type === "spec" && s.link === p.id && !s.uv && s.dda == null));
+/** The row of the scan on screen in panel `p` (a spectrum, or the chromatogram it follows); null for an average. */
+function shown(p) {
+  const s = spectraOf(p)[0];
+  return s ? s._a?.data[0]?.d.sid ?? s.sid ?? null : null;
+}
+function open(p, sid, k) {
+  const chrom = p.type === "spec" && p.link != null ? E.panels.find(q => q.id === p.link) || p : p;
+  for (const s of spectraOf(chrom)) {
+    Object.assign(s, {k, kSet: false, sid, si: null, r0: -NEAR, r1: NEAR, averageWindow: undefined});
+    drawSoon(s);
+  }
+  uiSave();
+}
+/** The arrow keys: `d` scans on from the one shown, in the order of the file. */
+async function step(p, d) {
+  const s = spectraOf(p)[0], f = s && E.files[s.k]; if (!f) return;
+  const channel = s.filt ? "&filt=" + encodeURIComponent(s.filt) : "", url = `api/scanlist?k=${f.k}&level=${s.level || 1}${channel}`;
+  const t = await memo("scanlist|" + url, () => J(url)), ion = s.prec == null || s.prec === "" ? null : +s.prec;
+  const rows = t.sid.filter((_, i) => ion == null || Math.abs(t.prec[i] - ion) <= 0.6), at = rows.indexOf(s.sid ?? shown(s));
+  const to = Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + d));
+  if (rows.length && to !== at) open(s, rows[to], f.k);
+}
+
 export {};
-/** @type {any} */ (window).BENCH_SCANS = {render};
+/** @type {any} */ (window).BENCH_SCANS = {render, shown, open, step};
