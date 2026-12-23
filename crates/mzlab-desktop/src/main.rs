@@ -10,6 +10,9 @@
 
 mod awake_app;
 mod blocking;
+mod caption_cmd;
+#[cfg(windows)]
+mod caption_win;
 mod data_cmd;
 mod lib_auto_cmd;
 mod lib_zip_cmd;
@@ -436,7 +439,7 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, zoom_app::ui_zoom, startup::export_saved_app::export_reveal
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {

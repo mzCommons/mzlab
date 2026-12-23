@@ -1,6 +1,7 @@
 """The header is the title bar, in Chromium without Tauri and without the engine: a press on any part of the header that is not a control (the free space of the tab strip and of the
 toolbar included, the first second after the start included) asks the window to drag, a press on a control, a menu or a window button does not, a double click zooms, and in full screen
-neither happens. Windows and macOS user agents, wide and narrow window. Dragging itself needs a real pointer in the real window (macOS, Windows): this checks what the header asks of the window. Run from the repository root:
+neither happens. On Windows the header also tells the app where its maximise button is, in physical pixels, plays back hover, press and click, asks for the system menu and dims while
+the window is not active (caption.js; the window of the app itself is checked on CI by e2e_smoke.py). Windows and macOS user agents, wide and narrow window. Dragging itself needs a real pointer in the real window (macOS, Windows): this checks what the header asks of the window. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_titlebar.py"""
 import re, sys, threading
 from functools import partial
@@ -41,9 +42,69 @@ WHY = """([x, y]) => { const t = document.elementFromPoint(x, y), r = document.q
 HITS = "window.__HIT = []; for (const n of ['mousedown', 'dblclick']) document.addEventListener(n, e => window.__HIT.push([n, e.detail, e.target.id || e.target.tagName]), true);"
 UA = {"windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
       "mac": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
+# the calls of caption.js, with their arguments
+ASKED = """(() => { const f = window.__TAURI__.core.invoke; window.__CAP = [];
+  window.__TAURI__.core.invoke = async (cmd, a) => { if (/^caption_/.test(cmd)) { window.__CAP.push([cmd, a]); return null; } return f(cmd, a); }; })();"""
+START = "try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}"
+
+
+def caption(b, scale):
+    """caption.js in a Windows page at one display scale."""
+    ctx = b.new_context(user_agent=UA["windows"], viewport={"width": 1280, "height": 800}, device_scale_factor=scale, reduced_motion="reduce")
+    for js in (FAKE, RECORD, NO_FULL, ASKED, START): ctx.add_init_script(js)
+    ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
+    pg.goto(f"http://127.0.0.1:{PORT}/index.html")
+    pg.wait_for_function("!!(window.__LISTEN && window.__LISTEN.caption) && !!document.getElementById('avvio-errore')", timeout=60000)
+    tag = f"windows {int(scale * 100)} %: "
+    said = "window.__CAP.filter(c => c[0] === 'caption_place').map(c => c[1].spot)"
+    here = "(() => { const r = document.getElementById('win-max').getBoundingClientRect(), k = devicePixelRatio; return { x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) }; })()"
+    follows = f"JSON.stringify({said}.at(-1)) === JSON.stringify({here})"
+    def tell(word): pg.evaluate("w => window.__LISTEN.caption({ payload: w })", word)
+    def place():
+        lib.wait_for_js(pg, follows)
+        got = pg.evaluate(here)
+        assert (got["w"], got["h"]) == (round(46 * scale), round(32 * scale)), got
+        for w in (900, 620, 1400): pg.set_viewport_size({"width": w, "height": 800}); lib.wait_for_js(pg, follows)
+        pg.evaluate("document.body.insertAdjacentHTML('afterbegin', '<div id=pushes style=height:40px></div>')"); lib.wait_for_js(pg, follows)
+        pg.evaluate("document.getElementById('pushes').remove()"); lib.wait_for_js(pg, follows)
+    step(tag + "the app is told where the maximise button is, in physical pixels, and again when it moves", place)
+    def covered():
+        pg.evaluate("document.body.insertAdjacentHTML('beforeend', '<dialog id=over style=\"width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0\">x</dialog>'); document.getElementById('over').showModal()")
+        lib.wait_for_js(pg, said + ".at(-1) === null")
+        pg.evaluate("document.getElementById('over').close()"); lib.wait_for_js(pg, follows)
+        pg.evaluate("document.getElementById('over').remove(); document.documentElement.classList.add('desk-fs')"); lib.wait_for_js(pg, said + ".at(-1) === null")
+        pg.evaluate("document.documentElement.classList.remove('desk-fs')"); lib.wait_for_js(pg, follows)
+    step(tag + "under a dialog or in full screen the app takes its window off the button", covered)
+    def mouse():
+        bg = "getComputedStyle(document.getElementById('win-max')).backgroundColor"
+        rest = pg.evaluate(bg); tell("over"); hot = pg.evaluate(bg); tell("down"); press = pg.evaluate(bg)
+        assert len({rest, hot, press}) == 3, (rest, hot, press)
+        pg.evaluate("window.__WIN.length = 0"); tell("click"); tell("out")
+        assert pg.evaluate("window.__WIN") == ["zoom"] and pg.evaluate(bg) == rest, (pg.evaluate("window.__WIN"), pg.evaluate(bg))
+    step(tag + "hover, press and click of the app's window reach the button", mouse)
+    def menu():
+        pg.evaluate("document.getElementById('stbar').innerHTML = '<button>Files</button>'")
+        pts = pg.evaluate(SCAN, "#stbar"); free = next(q for q in reversed(pts) if not q[2]); ctl = next(q for q in pts if q[2])
+        menus = "window.__CAP.filter(c => c[0] === 'caption_menu').map(c => c[1].pointer)"
+        pg.mouse.click(ctl[0], ctl[1], button="right"); assert pg.evaluate(menus) == [], "a right click on a control is the control's"
+        pg.mouse.click(free[0], free[1], button="right"); assert pg.evaluate(menus) == [True], pg.evaluate(menus)
+        pg.keyboard.press("Alt+Space"); assert pg.evaluate(menus) == [True, False], pg.evaluate(menus)
+    step(tag + "right click on free space and Alt+Space ask for the system menu", menu)
+    def idle():
+        op = "[...document.querySelectorAll('#np-set, #win-cls')].map(e => +getComputedStyle(e).opacity)"
+        tell("idle"); assert pg.evaluate(op) == [0.6, 0.6], pg.evaluate(op)
+        pg.emulate_media(forced_colors="active"); lib.wait_for_js(pg, op + ".every(v => v === 1)")
+        tell("over"); a = pg.evaluate("[...document.querySelectorAll('#win-min, #win-max')].map(e => getComputedStyle(e).backgroundColor)"); assert a[0] != a[1], ("no hover in forced colours", a)
+        tell("out"); pg.emulate_media(forced_colors="none"); tell("active"); lib.wait_for_js(pg, op + ".every(v => v === 1)")
+    step(tag + "the bar dims while the window is not active, not in forced colours", idle)
+    ctx.close()
+
+
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
+        for scale in (1, 1.5, 2): caption(b, scale)
         for system, ua in UA.items():
             for width in (1440, 700):
                 # no cross-fade of the theme: the steps press that button too, and while it fades every press lands on <html>

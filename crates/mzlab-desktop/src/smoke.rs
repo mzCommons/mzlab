@@ -51,7 +51,27 @@ const PROBE: &str = r#"(final => {
     // why nothing opened: the page's hand-over of the files and what it saw (a failed check says where it stopped)
     page: { deskdef: typeof window.DESKDEF, tofile: typeof window.MZLAB_TOFILE, upload: typeof window.upload, resetting: !!window.QQ_RESETTING,
       readyState: document.readyState, files: ready ? document.querySelectorAll('#flst input[type=checkbox]').length : null, pending: ready ? E.pending.length : null, errors: window.__smokeErrs } };
-  window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
+  const send = () => window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
+  if (!opened || !/Windows/.test(navigator.userAgent)) { send(); return; }
+  // Windows: the title bar drawn by the page against the window below it (caption_win.rs); each entry is what the driver compares
+  (async () => {
+    const root = document.documentElement, mx = document.getElementById('win-max');
+    const ask = act => window.__TAURI__.core.invoke('smoke_caption', { act });
+    const until = async f => { for (let i = 0; i < 40; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; };
+    const page = () => { const r = mx.getBoundingClientRect(), k = devicePixelRatio; return [r.left, r.top, r.width, r.height].map(v => Math.round(v * k)); };
+    const c = state.caption = { scale: devicePixelRatio };
+    try {
+      c.page = page(); c.window = await ask('look');
+      const was = mx.title;
+      await ask('click'); c.clicked = await until(() => mx.title !== was);
+      await new Promise(r => setTimeout(r, 300)); c.page2 = page(); c.window2 = await ask('look');
+      await ask('click'); c.back = await until(() => mx.title === was);
+      await ask('idle'); c.idle = await until(() => root.classList.contains('desk-idle'));
+      await ask('active'); c.active = await until(() => !root.classList.contains('desk-idle'));
+      c.menu = (await ask('menu')).menu;
+    } catch (e) { c.error = String(e && e.message || e); }
+    send();
+  })();
 })"#;
 
 static DONE: AtomicBool = AtomicBool::new(false);
@@ -112,6 +132,17 @@ pub fn smoke_mark() {
             *m = Some((since_start_ms(), busy_ms()));
         }
     }
+}
+
+/// Windows, start check only: what the button window of the title bar says once `act` was done to the real window (`caption_win.rs`).
+#[tauri::command]
+pub async fn smoke_caption(app: AppHandle, act: String) -> serde_json::Value {
+    #[cfg(windows)]
+    if report_file().is_some() {
+        return super::caption_cmd::check(app, act).await;
+    }
+    let _ = (app, act);
+    serde_json::Value::Null
 }
 
 /// How many files the check opens (`MZLAB_SMOKE_FILES`, default 1): the probe waits for that many in the side list.

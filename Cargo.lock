@@ -2605,6 +2605,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "windows",
 ]
 
 [[package]]
