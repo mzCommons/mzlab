@@ -249,23 +249,23 @@
    * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason */
   function flowGuide(host, none, visible, show, buttons, said) {
     // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
-    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || typeof E !== "undefined" && (E.files || []).some((/** @type {any} */ f) => f?._pre);
+    const open = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || open().some(f => f?._pre);
     let waits = 0;
     /** No event tells that a loading ended without a file: the line is read again until then. */
     function reason() {
       clearTimeout(waits);
       if (none.hidden || !visible()) return;
-      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : typeof E !== "undefined" && E.files?.length ? "flow.page.unused" : "flow.page.none");
+      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : open().length ? "flow.page.unused" : "flow.page.none");
       if (said.textContent !== text) said.textContent = text;
       if (busy) waits = window.setTimeout(reason, 500);
     }
     const names = () => {
-      const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
       // Data opens only the first trace by default. A checked file still belongs to the batch.
       const selected = new Map(rows.map(r => [r.name, r.use]));
       const names = new Set();
-      for (const f of files) {
+      for (const f of open()) {
         if (!f || f.gone || f._pre || !f.file) continue;
         const name = String(f.file).split("#")[0];
         if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
@@ -274,6 +274,7 @@
     };
     // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
     let phase = "", asked = "";
+    const held = () => phase === "run" || phase === "results";
     /** a result to open as soon as the page is free @type {File | File[] | "last" | null} */ let next = null;
     /** @type {any} */ const guide = {
       host, visible, show, ensure: ensureLoaded, cancel: null,
@@ -282,8 +283,8 @@
     // a run in progress keeps the page; the last batch is offered while its results are not in view
     function look() {
       /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
-      if (phase === "run" || phase === "results") buttons.last.hidden = true;
-      else lastBatch().then(there => { buttons.last.hidden = !there || phase === "run" || phase === "results"; });
+      if (held()) buttons.last.hidden = true;
+      else lastBatch().then(there => { buttons.last.hidden = !there || held(); });
     }
     /** @param {File | File[] | "last"} source */
     function load(source) {
@@ -298,17 +299,15 @@
       if (!visible()) return;
       look();
       const selected = names(), key = selected.join("\n");
-      none.hidden = !!selected.length || phase === "run" || phase === "results";
+      none.hidden = !!selected.length || held();
       reason();
       if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
-      if (phase === "run" || phase === "results" || (phase === "failed" && key === asked)) return;
+      if (held() || (phase === "failed" && key === asked)) return;
       host.replaceChildren();
       asked = key; phase = "";
       if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
-      else if (selected.length) guided(selected);
+      else if (selected.length) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
     }
-    /** @param {string[]} selected */
-    const guided = selected => visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
     /** @param {string} state @param {string[]} more scripts @param {() => Promise<void>} run */
     async function visit(state, more, run) {
       phase = state; guide.cancel = null; look();
