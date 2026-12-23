@@ -107,9 +107,11 @@ def verdict(what: str, report: Path) -> tuple[dict, list[str]]:
 def start(what: str, app: Path, lr: Path, home: Path, report: Path, timeout: float) -> tuple[dict, list[str]]:
     report.unlink(missing_ok=True)
     try:
-        subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
+        p = subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
     except subprocess.TimeoutExpired:
         return {}, [f"{what}: the program did not quit"]
+    if not report.exists():
+        print(f"{what}: exit code {p.returncode}, {p.stderr.decode(errors='replace')[-1500:]}", file=sys.stderr)
     return verdict(what, report)
 
 
@@ -165,7 +167,12 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         app = install(old)
         if WIN:
             print(f"after the old installer .raw belongs to {raw_owner()!r}", file=sys.stderr)
-        fails += start("old version", app, lr, home, report, timeout)[1]
+        # a published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since): it gets more than one start, the new one never
+        for _ in range(5):
+            f = start("old version", app, lr, home, report, timeout)[1]
+            if report.exists():
+                break
+        fails += f
         # what a user leaves behind: an answer and a window size
         saved = json.loads((data_dir(home) / "window.json").read_text(encoding="utf-8"))
         saved["normal"].update(w=round(RESTORED[0] * saved["scale"]), h=round(RESTORED[1] * saved["scale"]))
