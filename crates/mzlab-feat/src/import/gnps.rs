@@ -142,6 +142,7 @@ fn match_ann(
 /// The library matches of a GNPS2 job; per feature the exact ones come first, then by score.
 pub fn read_gnps_library(t: &mut Table, text: &str) -> Result<(), ImportError> {
     let (mut rows, mut analogs, mut prop, mut lost) = (0.0, 0.0, 0.0, 0.0);
+    let mut unread = vec![];
     each_row(
         text,
         b'\t',
@@ -152,6 +153,7 @@ pub fn read_gnps_library(t: &mut Table, text: &str) -> Result<(), ImportError> {
             for (i, n) in NAMES.iter().enumerate() {
                 x[i] = c.pick(n);
             }
+            unread = c.unread(h, &[]);
             Ok(x)
         },
         |x, r, _| {
@@ -184,6 +186,7 @@ pub fn read_gnps_library(t: &mut Table, text: &str) -> Result<(), ImportError> {
     for f in t.features.iter_mut() {
         engine_sort(&mut f.ann, order);
     }
+    t.leave(unread);
     t.stat("gnpsRows", rows);
     t.stat("gnpsAnalogs", analogs);
     t.stat("gnpsPropagated", prop);
@@ -193,14 +196,16 @@ pub fn read_gnps_library(t: &mut Table, text: &str) -> Result<(), ImportError> {
 
 /// The component of each feature in the network (-1 = isolated node, kept as no component).
 pub fn read_gnps_network(t: &mut Table, text: &str) -> Result<usize, ImportError> {
-    let mut n = 0;
+    let (mut n, mut unread) = (0, vec![]);
     each_row(
         text,
         b'\t',
         None,
         |h| {
             let c = Cols::new(h);
-            Ok((c.pick(&["cluster index", "#scan#"]), c.pick(&["component"])))
+            let ix = (c.pick(&["cluster index", "#scan#"]), c.pick(&["component"]));
+            unread = c.unread(h, &[]);
+            Ok(ix)
         },
         |(id, comp), r, _| {
             let Some(fi) = t.feature(txt(cell(r, *id))) else {
@@ -214,6 +219,7 @@ pub fn read_gnps_network(t: &mut Table, text: &str) -> Result<usize, ImportError
             Ok(())
         },
     )?;
+    t.leave(unread);
     t.stat("networkRows", n as f64);
     Ok(n)
 }
