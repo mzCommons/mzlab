@@ -110,5 +110,5 @@
     show(o.hits);
     host.append(box);
   }
-  U.programs = { index, line, detail, mount };
+  U.programs = { index, line, detail, indexes, mount };
 })();
