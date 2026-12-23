@@ -1,18 +1,1 @@
-{
-  "FLOW-APP-HANDOFF": {
-    "branch": "claude/flow-app-handoff",
-    "checkout": "ffc3ec620b4d4e1a828d8be549818600",
-    "created": 1797991699,
-    "expires": 1798002499,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-batch.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button.js",
-      "mzlab/web/lang/en/errors-flow.js",
-      "tests_e2e/e2e_flow_button.py"
-    ],
-    "seen": 1797991699
-  }
-}
+{}
