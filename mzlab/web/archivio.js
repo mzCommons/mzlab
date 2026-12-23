@@ -108,6 +108,12 @@ export async function quotaError(/** @type {number} */ needed, written = 0) {
   if (free >= needed - written) return fail("error.quotaWrite", { serve_mb, scritti_mb: mb(written), libero_mb: mb(free) });
   return fail("error.quota", { serve_mb, libero_mb: mb(free + written) });
 }
+// a browser refusal for lack of room outside the writes above (a file could not even be created or emptied) as that same error; null for anything else. `source` = bytes of the file
+// being loaded: a large one is read in place when its copy does not fit, so what it needs at least is its index
+export async function quotaOf(/** @type {any} */ e, source = 0) {
+  if (!e || typeof e !== "object" || e.name !== "QuotaExceededError") return null;
+  return quotaError(Math.max(1048576, source * (source < BIG ? ROOM : ROOM - 1)));
+}
 // `total` = the size of the whole file when known (else the end of this piece)
 export async function writeAll(/** @type {FileSystemSyncAccessHandle} */ ah, /** @type {Uint8Array} */ data, /** @type {number} */ at, total = 0) {
   const n = writeFull(ah, data, at);
