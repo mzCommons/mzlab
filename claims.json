@@ -89,26 +89,5 @@
       "tests/test_flow_tooltip.py"
     ],
     "seen": 1798026729
-  },
-  "SHIMADZU-PROFILE-CAUSE": {
-    "branch": "claude/shimadzu-profile-cause-1798025000",
-    "checkout": "dac4c1c4c8944ae1aac3a9a17b180886",
-    "created": 1798026392,
-    "expires": 1798033592,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/outcome.rs",
-      "crates/mzlab-lettori/src/shimadzu/reader.rs",
-      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
-      "docs/agenti/shimadzu.md",
-      "mzlab/web/lang/contesto/conv.json",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/conv.js",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "mzlab/web/lr.js"
-    ],
-    "seen": 1798026392
   }
 }
