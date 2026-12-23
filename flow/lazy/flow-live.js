@@ -322,7 +322,7 @@
   const answerAsks = async (x, o) => {
     /** @type {Map<string, boolean>} */ const answers = new Map();   // one answer per phase for the jobs blocked together (the detections of several files)
     for (const [key, a] of [...x.memAsk]) {
-      const high = kit().highMb(), q = a.err.params || {}, budget = Number(q.budget_mb) || budgetMb(), job = jobOf(key), fase = a.fase || q.fase || "align";
+      const high = kit().highMb(), q = a.err.params || {}, budget = Number(q.budget_mb) || kit().safeMb(), job = jobOf(key), fase = a.fase || q.fase || "align";
       if (!answers.has(fase)) answers.set(fase, o.askMore ? !!await o.askMore({ fase, stima_mb: a.est.mb, budget_mb: budget, libero_mb: Number(q.libero_mb) || budget, high_mb: high }) : false);
       const ok = answers.get(fase);
       x.memAsk.delete(key);

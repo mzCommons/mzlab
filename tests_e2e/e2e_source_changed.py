@@ -59,9 +59,9 @@ CASES = [("mzXML", w) for w in WAYS] + [(f, w) for f in ("mzXML.gz", "mzML") for
 # the engine's worker with a slow disk: a piece of 8 MiB takes 0.4 s to read, so the file always changes in the middle of the copy, on a fast machine too
 SLOW = """{ const real = Blob.prototype.arrayBuffer; Blob.prototype.arrayBuffer = async function () { const b = await real.call(this); if (this.size >= 1 << 20) await new Promise(r => setTimeout(r, this.size / (8 << 20) * 400)); return b; }; }
 """
-# the first news of the copy of a.* calls the change at once
+# the first news of the copy of a.* with something already read calls the change: at 0 % a fast disk is rewritten before the first piece, and the copy is then a whole one of the new file
 WATCH = """() => { window.SEEN = []; let told = false; addEventListener("mzlab-index", e => { const d = e.detail; if (d.name !== "a.mzML") return; window.SEEN.push([d.phase, d.frac]);
-  if (!told && (d.phase === "read" || d.phase === "load")) { told = true; window.changeNow(); } }); }"""
+  if (!told && d.frac > 0 && (d.phase === "read" || d.phase === "load")) { told = true; window.changeNow(); } }); }"""
 # the row of the file, or the notice under the list
 SAID = "[...document.querySelectorAll('#fl-up, #unopen')].map(e => e.textContent).join(' ')"
 STORED = """async () => { const out = []; try { const d = await ((await navigator.storage.getDirectory()).getDirectoryHandle("mzlab"));
