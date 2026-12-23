@@ -28,29 +28,41 @@
     return out;
   };
   /** what can feed a port: the input files and the outputs of the other instances (not those that read from this one), each with how it fits
-   * @param {any} plan @param {any} reg @param {string} id the instance @param {FlowPort} port @returns {{ref: string, label: string, type: string, many: boolean, fit: string}[]} */
+   * @param {any} plan @param {any} reg @param {string} id the instance @param {FlowPort} port @returns {{ref: string, label: string, type: string, many: boolean, fit: string, sure: boolean}[]} `sure`: the page may choose it by itself (F.wireable) */
   F.candidates = (plan, reg, id, port) => {
     const out = [], after = downstream(plan, id);
-    for (const f of plan.inputs) if (f.type && F.TYPES[f.type] && (port.name === "imported" || !F.importedList(plan, f.name))) out.push({ ref: "file:" + f.name, label: f.name, type: f.type, many: false, fit: F.fit(reg, f.type, port) });
+    for (const f of plan.inputs) if (f.type && F.TYPES[f.type] && (port.name === "imported" || !F.importedList(plan, f.name))) out.push({ ref: "file:" + f.name, label: f.name, type: f.type, many: false, fit: F.fit(reg, f.type, port), sure: true });
     for (const s of plan.steps) {
       const step = reg.byId.get(s.step.split("@")[0]);
       if (!step || after.has(s.id)) continue;
-      for (const p of F.ports(step.out)) out.push({ ref: s.id + "." + p.name, label: `${s.id}.${p.name}`, type: p.type, many: p.many, fit: F.fit(reg, p.type, port) });
+      for (const p of F.ports(step.out)) out.push({ ref: s.id + "." + p.name, label: `${s.id}.${p.name}`, type: p.type, many: p.many, fit: F.fit(reg, p.type, port), sure: F.wireable(p, port) });
     }
     return out.filter(c => c.fit !== "no");
   };
   /** the step an instance means @param {any} reg @param {any} inst */
   const stepOfInstance = (reg, inst) => reg.byId.get(inst.step.split("@")[0]);
   F.stepOfInstance = stepOfInstance;
-  /** wires each required input to the latest output that fits (a direct fit before a conversion); optional ports stay empty @param {any} plan @param {any} reg @param {any} inst */
-  F.autoWire = (plan, reg, inst) => {
-    const step = stepOfInstance(reg, inst);
+  /** the output of a step that takes the MS2 spectra of the scan files of the plan, added before `inst`; "" when the plan has no scan files @param {any} plan @param {any} reg @param {any} inst */
+  const ms2Of = (plan, reg, inst) => {
+    const step = reg.byId.get("spectra.ms2"), source = step && F.ports(step.in).find((/** @type {FlowPort} */ p) => p.name === "source");
+    if (!source || inst.step.startsWith("spectra.ms2@") || !F.candidates(plan, reg, "", source).some((/** @type {any} */ c) => c.fit === "ok")) return "";
+    const made = F.addStep(plan, reg, "spectra.ms2");
+    plan.steps.splice(plan.steps.indexOf(made), 1);
+    plan.steps.splice(plan.steps.indexOf(inst), 0, made);
+    return made.id + ".spectra";
+  };
+  /** wires each required input to the latest output that fits (a direct fit before a conversion); optional ports stay empty. `reader`: an instance that will read this one, so nothing made from it can feed this one
+   * @param {any} plan @param {any} reg @param {any} inst @param {string} [reader] */
+  F.autoWire = (plan, reg, inst, reader) => {
+    const step = stepOfInstance(reg, inst), late = reader ? downstream(plan, reader) : new Set();
     inst.in = inst.in || {};
     for (const port of F.ports(step.in).filter((/** @type {FlowPort} */ p) => !p.optional)) {
-      const c = F.candidates(plan, reg, inst.id, port).filter((/** @type {any} */ x) => !(x.many && !port.many));
+      const c = F.candidates(plan, reg, inst.id, port).filter((/** @type {any} */ x) => x.sure && !(x.many && !port.many) && !late.has(x.ref.split(".")[0]));
       const best = c.filter((/** @type {any} */ x) => x.fit === "ok").pop() || c.pop();
+      // spectra come from the MS2 scans of the files of the plan; without files, from a file of spectra like the other inputs
+      const ms2 = !best && port.type === "spectra" ? ms2Of(plan, reg, inst) : "";
       // nothing in the plan can feed a file-like port: the plan gets the input it needs, so a first step is one click
-      const made = !best && F.INPUT_TYPES.includes(port.type) ? "file:" + F.addInput(plan, port.type).name : null;
+      const made = ms2 ? ms2 : !best && F.INPUT_TYPES.includes(port.type) ? "file:" + F.addInput(plan, port.type).name : null;
       if (best || made) { const ref = best ? best.ref : /** @type {string} */ (made); inst.in[port.name] = port.many ? [ref] : ref; }
     }
   };
@@ -61,11 +73,11 @@
     const from = F.candidates(plan, reg, level.id, port).filter((/** @type {any} */ c) => c.fit === "ok").pop();
     if (from) level.in.formulas = from.ref;
   };
-  /** adds a step at the end, wired; returns its instance @param {any} plan @param {any} reg @param {string} stepId */
-  F.addStep = (plan, reg, stepId) => {
+  /** adds a step at the end, wired; returns its instance @param {any} plan @param {any} reg @param {string} stepId @param {string} [reader] the instance it is added for (F.autoWire) */
+  F.addStep = (plan, reg, stepId, reader) => {
     const step = reg.byId.get(stepId), inst = { id: F.freshId(plan, stepId), step: `${stepId}@${step.version}`, in: {} };
     plan.steps.push(inst);
-    F.autoWire(plan, reg, inst);
+    F.autoWire(plan, reg, inst, reader);
     feedLevel(plan, reg);
     // a node made after the files are open starts with what they say (preset; the polarity and the unit resolution come through F.defaults); the form shows it and changes it
     if (F.inheritPreset) F.inheritPreset(inst, step);

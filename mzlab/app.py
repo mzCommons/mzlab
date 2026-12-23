@@ -296,21 +296,22 @@ class App:
         return {"mz": mz, "tol": tol, "traces": out}
 
     def qaqc_ion(self, ks: list[int], roles: list[str], mz: float, rt: float, win: float, tol: float, unit: str = "da",
-                 level: int = 1, thr: float = 3.0, ratio: bool = False) -> dict:
+                 level: int = 1, thr: float = 3.0, ratio: bool = False, lines: list | None = None) -> dict:
         """QA/QC measures of ONE ion (an internal standard, a known ion) in every file of `ks`: apex RT, RT shift, area, area
         relative to the median, observed m/z and error in ppm (the m/z of the apex window, intensity weighted), plus the summary
-        of the series (drift, CV, mass accuracy) and, with `ratio`, the sample / blank area ratio. tol in Da (unit "da") or ppm."""
+        of the series (drift, CV, mass accuracy) and, with `ratio`, the sample / blank area ratio. tol in Da (unit "da") or ppm.
+        `lines`: for each file the limits and the baseline the Rust engine found (None = the whole window)."""
         from . import qaqc
         if len(roles) != len(ks):
             raise UserError("err.qaqc.roles", text="one role per file is needed")
         tol_da = tol if unit == "da" else mz * tol * 1e-6
         rows = []
-        for k in ks:
+        for i, k in enumerate(ks):
             item = self._item(k)
             item.run.activate()
             t = item._tbl(level)
             y = t.xic(mz, tol_da)
-            pk = qaqc.peak_in_window(t.rt, y, rt, win)
+            pk = qaqc.peak_in_window(rounded(t.rt, 4), rounded(y, 1), rt, win, lines[i] if lines else None, unit != "da")
             if not pk:
                 rows.append(None)
                 continue
@@ -320,7 +321,8 @@ class App:
             mo = float(np.sum(t.mz[a:b][sel].astype(float) * w) / w.sum()) if w.sum() > 0 else None
             rows.append({"k": k, "rt": round(pk["apex"], 4), "area": pk["area"], "height": pk["height"],
                          "mz_obs": None if mo is None else round(mo, 5),
-                         "dppm": None if (mo is None or unit == "da") else round(qaqc.ppm_error(mo, mz), 3)})
+                         "dppm": None if (mo is None or unit == "da") else round(qaqc.ppm_error(mo, mz), 3),
+                         "limits": pk["limits"], "line": pk["line"]})
         out = qaqc.summarize(rows, roles, rt)
         if ratio:
             out["ratio"] = qaqc.sample_blank_ratios([r["area"] if r else 0.0 for r in rows], roles, thr)

@@ -11,8 +11,10 @@ use mzlab_core::routes::Routes;
 use super::gates;
 use super::ions::{self, RowIons};
 use super::offsets::{groups, offsets, reference, GroupOffset};
+use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
-use super::rtref::{hints, measure, rt_choices, rt_reference, Hint, RtShift};
+use super::ratio::{self, Pairs};
+use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
 
@@ -81,35 +83,6 @@ pub(crate) struct Choice {
     pub key: &'static str,
     pub value: String,
     pub reason: String,
-}
-
-/// What a run made: the long table (CSV), the log (`quant-targets-log/1`) and the warning keys; `json` writes the same rows as
-/// `quant-targets/1` from the rows themselves.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Outcome {
-    pub csv: String,
-    pub log: String,
-    pub warnings: Vec<String>,
-    pub hints: Vec<Hint>,
-    rows: Vec<Row>,
-    names: Vec<String>,
-    targets: Vec<Target>,
-    rt_on: bool,
-    ions_on: bool,
-}
-
-impl Outcome {
-    /// The rows and the log as `quant-targets/1`.
-    pub fn json(&self) -> String {
-        text::json(
-            &self.rows,
-            &self.names,
-            &self.targets,
-            &self.log,
-            self.rt_on,
-            self.ions_on,
-        )
-    }
 }
 
 /// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too). The one call
@@ -285,6 +258,9 @@ pub struct Job {
     choices: Vec<Choice>,
     warnings: Vec<String>,
     workers: usize,
+    /// The quantifier of each qualifier of the list and the files that are standards.
+    pairs: Pairs,
+    standard: Vec<bool>,
     /// The reference row of `rt_ref` and the RT it is expected at (`None`: off, or no reference row).
     rt_ref: Option<(usize, f64)>,
 }
@@ -314,6 +290,11 @@ pub fn prepare(names: &[String], targets: &[u8], params: &[(String, Value)]) -> 
     let blank: Vec<bool> = names.iter().map(|n| p.is_blank(n)).collect();
     if !p.blank_pattern.trim().is_empty() && !blank.contains(&true) {
         warn("warn.quant.targets.noBlank", &mut warnings);
+    }
+    let pairs = ratio::pairs(&targets)?;
+    let standard: Vec<bool> = names.iter().map(|n| p.is_standard(n)).collect();
+    if !p.standards.trim().is_empty() && !standard.contains(&true) {
+        warn("warn.quant.targets.noStandard", &mut warnings);
     }
     if p.offset == OffsetMode::Auto {
         for pol in groups(&targets) {
@@ -364,6 +345,8 @@ pub fn prepare(names: &[String], targets: &[u8], params: &[(String, Value)]) -> 
         choices,
         warnings,
         workers: 1,
+        pairs,
+        standard,
         rt_ref,
     })
 }
@@ -373,6 +356,17 @@ impl Job {
     pub fn with_workers(mut self, workers: usize) -> Self {
         self.workers = workers.max(1);
         self
+    }
+
+    /// The files that are standards, by position, in place of the ones `standards` names.
+    pub fn with_standards(mut self, standard: Vec<bool>) -> Self {
+        self.standard = standard;
+        self
+    }
+
+    /// Whether the list says which ions belong to one compound, so the run gives ion ratios.
+    pub fn has_ratios(&self) -> bool {
+        self.pairs.is_some()
     }
 
     /// How many files the run has.
@@ -453,6 +447,7 @@ impl Job {
                 r.flags.push("in_blank");
             }
         }
+        let ratios = (self.pairs.as_ref()).map(|p| ratio::judge(&rows, p, &self.standard));
         // pointers to a switch the data suggest: stderr of the CLI, the card of the Flow step on the site; never in the table or the log
         let hints = hints(&self.p, &self.targets, &rows, &self.blank);
         Outcome {
@@ -463,6 +458,7 @@ impl Job {
                 &self.targets,
                 self.p.rt_ref != RtRef::Off,
                 self.p.ions,
+                ratios.as_deref(),
             ),
             log: text::log(
                 &self.p,
@@ -479,6 +475,8 @@ impl Job {
             targets: self.targets.clone(),
             rt_on: self.p.rt_ref != RtRef::Off,
             ions_on: self.p.ions,
+            pairs: self.pairs.clone().unwrap_or_default(),
+            ratios,
         }
     }
 }
@@ -502,6 +500,7 @@ pub fn run<R: ReadAt>(
 pub fn plan(names: &[String], targets: &[u8], params: &[(String, Value)]) -> Result<String> {
     let p = Params::of(params)?;
     let targets = parse(targets)?;
+    ratio::pairs(&targets)?;
     if names.is_empty() {
         return Err(Error::new("err.quant.targets.noFiles"));
     }
