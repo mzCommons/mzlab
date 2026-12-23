@@ -24,7 +24,7 @@ const RAPPORTO_CORPO = (() => {
     cv_area: r.cv_area, cv_area_qc: r.cv_area_qc, mass_accuracy: r.mass_accuracy, rows: r.rows });
 
   // The JSON: from the workflow file (current session, or the one the caller passes) plus the measures
-  const qaFeat = () => !!(window.FEATURES && FEATURES.qaqc);      // QA/QC dormant: no measures, no section 4
+  const qaFeat = () => !!(window.FEATURES && FEATURES.qaqc);      // QA/QC hidden: no measures, no section 4
   async function build(wf) {
     wf = wf || WORKFLOW.buildWorkflow();
     if (window.QAQC && qaFeat()) { if (!wf.parameters.qaqc) wf.parameters.qaqc = QAQC.exportState(); }
@@ -79,7 +79,12 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
       Q.ions.forEach(i => {
         h += `<h3>${eh(i.label)} — m/z ${num(i.mz, 4)}, RT ${num(i.rt, 2)} (${eh(i.function)})</h3>`;
         h += tab([t("qaqc.col.file"), t("qaqc.col.type"), "RT", "ΔRT", t("qaqc.col.area"), t("qaqc.col.rel"), "Δppm"], i.files.map((f, k) => { const r = i.rows[k]; return [f, roleTxt(i.roles[k]), r ? r.rt : "–", r ? r.drt : "–", r ? r.area : "–", r ? r.rel : "–", r && r.dppm != null ? r.dppm : "–"]; }));
-        h += `<p class="m">${eh(t("qaqc.sum.cv", { v: num(i.cv_area, 1) }))}${i.cv_area_qc != null ? " · " + eh(t("qaqc.sum.cvqc", { v: num(i.cv_area_qc, 1) })) : ""} · ${eh(t("qaqc.sum.drift", { v: num(i.rt_drift_per_file, 4) }))}${i.mass_accuracy ? " · " + eh(t("qaqc.sum.ppm", { mean: num(i.mass_accuracy.mean, 2), max: num(i.mass_accuracy.max_abs, 2), n: i.mass_accuracy.n })) : ""}</p>`;
+        const sums = [
+          i.cv_area != null && t("qaqc.sum.cv", { v: num(i.cv_area, 1) }), i.cv_area_qc != null && t("qaqc.sum.cvqc", { v: num(i.cv_area_qc, 1) }),
+          i.rt_drift_per_file != null && t("qaqc.sum.drift", { v: num(i.rt_drift_per_file, 4) }),
+          i.mass_accuracy && t("qaqc.sum.ppm", { mean: num(i.mass_accuracy.mean, 2), max: num(i.mass_accuracy.max_abs, 2), n: i.mass_accuracy.n }),
+        ].filter(Boolean);
+        if (sums.length) h += `<p class="m">${sums.map(eh).join(" · ")}</p>`;
       });
       const R = Q.sample_blank_ratio;
       if (R) h += `<h3>${eh(t("qaqc.ratio"))}</h3><p class="m">${eh(t("qaqc.ratio.sum", { mz: num(R.mz, 4), thr: R.threshold, blank: num(R.mean_blank_area, 0) }))}</p>` + tab([t("qaqc.col.file"), t("qaqc.col.type"), t("qaqc.col.area"), t("qaqc.ratio.col"), t("qaqc.ratio.atleast", { thr: R.threshold })], R.files.map((f, k) => { const q = R.ratios[k]; return [f, roleTxt(R.roles[k]), R.areas[k], !q ? "–" : q.absent_in_blank ? t("qaqc.ratio.absent") : q.ratio, !q ? "–" : t(q.at_least ? "qaqc.yes" : "qaqc.no")]; }));

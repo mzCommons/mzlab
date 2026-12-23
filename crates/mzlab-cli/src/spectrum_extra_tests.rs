@@ -1,5 +1,8 @@
 //! `spectrum get --scan` carries the extra per-peak arrays of the scan (charge, signal-to-noise) as `evidence.extra_arrays`, and nothing for a scan without.
+//! The document of `spectrum get` is also searched by `spectrum match` as the scan itself.
 
+use super::compare_tests::mzml;
+use super::match_tests::{library, IT, MZ};
 use mzlab_core::json::parse;
 use mzlab_core::mzml::{Extra, Spectrum};
 use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
@@ -59,4 +62,52 @@ fn the_extra_arrays_of_a_scan_are_in_its_evidence() {
     );
     assert!(!get("2").contains("extra_arrays"));
     let _ = std::fs::remove_dir_all(d);
+}
+
+/// What `spectrum get` writes is searched like the scan itself, with its time and precursor; a JSON with no peak list is refused, not taken for an empty spectrum.
+#[test]
+fn the_document_of_spectrum_get_is_searched() {
+    let peaks: Vec<(f64, f32)> = MZ.iter().zip(IT).map(|(m, i)| (*m, i as f32)).collect();
+    let (d, file) = mzml("matchget", "q.mzML", &[(1.0, 200.0, 25.0, peaks)]);
+    library(&d, "alpha.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    let a = d.join("alpha.mzlib").to_string_lossy().into_owned();
+    let doc = d.join("got.json").to_string_lossy().into_owned();
+    let got = run(&["spectrum", "get", &file, "--scan", "1", "--out", &doc]);
+    assert_eq!(got.code, 0, "{}", got.stderr);
+    let search = |f: &str| {
+        run(&[
+            "spectrum",
+            "match",
+            "--spectrum",
+            f,
+            "--lib",
+            &a,
+            "--set",
+            "tol=0.5,tol_unit=da,frag_da=0.5",
+        ])
+    };
+    let x = search(&doc);
+    let y = run(&[
+        "spectrum",
+        "match",
+        &file,
+        "--rt",
+        "1",
+        "--lib",
+        &a,
+        "--set",
+        "tol=0.5,tol_unit=da,frag_da=0.5",
+    ]);
+    assert_eq!((x.code, y.code), (0, 0), "{} {}", x.stderr, y.stderr);
+    let part = |o: &crate::Outcome, k: &str| {
+        let v = parse(&o.stdout).unwrap();
+        format!("{:?}", v.get(k).unwrap())
+    };
+    assert_eq!(part(&x, "compounds"), part(&y, "compounds"));
+    assert!(x.stderr.contains("1 compounds"), "{}", x.stderr);
+    let table = d.join("table.json").to_string_lossy().into_owned();
+    std::fs::write(&table, "{\"features\":[]}").unwrap();
+    let bad = search(&table);
+    assert_eq!(bad.code, 2, "{}", bad.stderr);
+    assert!(bad.stderr.contains("not a mass spectrum"), "{}", bad.stderr);
 }

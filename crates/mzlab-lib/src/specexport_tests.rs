@@ -246,3 +246,44 @@ fn the_exported_file_of_an_ei_scan_is_read_back() {
         assert_eq!(s[0].mz, [77.0, 91.0, 120.0], "{format}");
     }
 }
+
+/// A library is searched by the names of its records: the compound given with the parameters is in the file and is read back; without it nothing changes (#7515).
+#[test]
+fn the_compound_given_to_an_export_names_its_library_record() {
+    let spectrum =
+        r#"{"mz":[43,57,91],"it":[500,999,500],"rt":8.25,"sid":"7","file":"gc.mzML","ei":true}"#;
+    let read = |t: &str| {
+        use crate::parse::{detect, parse_all};
+        parse_all(detect("a.msp", t.as_bytes()).unwrap(), t.as_bytes())
+    };
+    let write = |format: &str, params: &str| {
+        let doc = super::export_text(format, params, spectrum).expect("an export");
+        let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+        v.get("text").unwrap().str().unwrap().to_string()
+    };
+    let compound = r#"{"name":"Compound A","formula":"C10H22","inchikey":"DIOQZVSQGTUSAI-UHFFFAOYSA-N","smiles":"CCCCCCCCCC"}"#;
+    let (s, _) = read(&write("msp", compound));
+    let m = &s[0].meta;
+    assert_eq!(
+        (m.name.as_str(), m.formula.as_str()),
+        ("Compound A", "C10H22")
+    );
+    assert_eq!(
+        (m.inchikey.as_str(), m.smiles.as_str()),
+        ("DIOQZVSQGTUSAI-UHFFFAOYSA-N", "CCCCCCCCCC")
+    );
+    let amdis = write("amdis", compound);
+    assert!(
+        amdis.starts_with("Name: Compound A\nFormula: C10H22\nRT: 8.2500\n"),
+        "{amdis}"
+    );
+    assert_eq!(read(&amdis).0[0].meta.name, "Compound A");
+    for format in ["msp", "amdis"] {
+        let plain = write(format, "{}");
+        assert!(
+            plain.to_lowercase().starts_with("name: gc.mzml_scan_7\n"),
+            "{plain}"
+        );
+        assert!(!plain.to_lowercase().contains("formula"), "{plain}");
+    }
+}

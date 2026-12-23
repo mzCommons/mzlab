@@ -10,7 +10,7 @@ use crate::scores::{entropy_from_pairs, hybrid_pairs, match_peaks, Spec};
 pub struct SteinOpts {
     pub a: f64,
     pub b: f64,
-    /// Width of the Gaussian retention-index factor, in RI units.
+    /// Width of the retention-index weight (`ri_weight`), in RI units; 0 leaves the index out of the score.
     pub ri_sigma: f64,
 }
 
@@ -19,19 +19,36 @@ impl Default for SteinOpts {
         SteinOpts {
             a: 0.53,
             b: 1.3,
-            ri_sigma: 10.0,
+            ri_sigma: RI_SIGMA,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SteinScore {
-    /// Composite cosine times the retention-index factor (1 when either spectrum has no RI).
+    /// Composite cosine times the retention-index weight (`ri_weight`).
     pub score: f64,
     pub forward: f64,
     pub reverse: f64,
     pub ri_factor: f64,
     pub pairs: Vec<(usize, usize)>,
+}
+
+/// Two laboratories that both measured the index of one compound differ by 28 units in the middle case and by more than 69 in one case of ten (MassBank
+/// against the MS-DIAL kit), so a narrow factor removes the right compound (#7490). Chosen on half of 469 public spectra and checked on the other half.
+pub const RI_SIGMA: f64 = 100.0;
+/// The least an index leaves of the score of the spectrum, and what an entry with no index gets when the query has one: half way, neither near nor far.
+const RI_FLOOR: f64 = 0.5;
+const RI_UNKNOWN: f64 = 0.75;
+
+/// The weight of the retention index in the score: 1 with no index in the query, `RI_UNKNOWN` with none in the entry, else from 1 (equal) down to `RI_FLOOR`.
+pub fn ri_weight(q: Option<f64>, l: Option<f64>, sigma: f64) -> f64 {
+    match (q, l) {
+        _ if sigma <= 0.0 => 1.0,
+        (None, _) => 1.0,
+        (Some(_), None) => RI_UNKNOWN,
+        (Some(a), Some(b)) => RI_FLOOR + (1.0 - RI_FLOOR) * ri_factor(a - b, sigma),
+    }
 }
 
 /// `exp(-(dri / sigma)^2 / 2)`.
@@ -72,10 +89,7 @@ pub fn stein_cosine(
             0.0
         }
     };
-    let f = match (q_ri, l_ri) {
-        (Some(a), Some(b)) => ri_factor(a - b, o.ri_sigma),
-        _ => 1.0,
-    };
+    let f = ri_weight(q_ri, l_ri, o.ri_sigma);
     SteinScore {
         score: ratio(nq, nl) * f,
         forward: ratio(nq, nl_m),
