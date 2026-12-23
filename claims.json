@@ -1,6 +1,7 @@
 {
   "FLOW-TP-FAMILY-COELUTE": {
     "branch": "claude/flow-tp-family-coelute",
+    "checkout": "a77006ec9c1d4376a211451bb8892a66",
     "created": 1798028582,
     "expires": 1798032182,
     "lease": 3600,
