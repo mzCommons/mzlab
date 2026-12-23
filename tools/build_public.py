@@ -226,7 +226,7 @@ def download(assets: list[str] | None = None) -> str:
 <p>The installers are not signed yet, so the system asks for your confirmation the first time. Do this only for a file from the official release page.</p>
 <ul>
 <li><strong>Windows:</strong> if you see «Windows protected your PC», choose «More info», then «Run anyway».</li>
-<li><strong>Mac:</strong> open the <code>.dmg</code> and drag mzLab to Applications. Open it. When the Mac says that it could not verify the app, choose «Done», then System Settings, Privacy &amp; Security, «Open Anyway». If an old Mac says that version 1.2.0 or earlier is damaged, run <code>xattr -dr com.apple.quarantine /Applications/mzLab.app</code> in Terminal.</li>
+<li><strong>Mac:</strong> open the <code>.dmg</code> and drag mzLab to Applications. Control-click the icon, choose «Open», then «Open» again. If the Mac says the app is damaged, run <code>xattr -dr com.apple.quarantine /Applications/mzLab.app</code> in Terminal.</li>
 <li><strong>Linux:</strong> run <code>chmod +x</code> on the AppImage, then start it. Or install the <code>.deb</code> with your package manager.</li>
 </ul>
 <p>The app checks for updates when it starts. Your files never leave your computer. {link(SITE + "docs/start/open.html", "More about opening mzLab")}</p>
