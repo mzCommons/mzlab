@@ -454,4 +454,6 @@ mod tests;
 #[cfg(test)]
 mod tests_routes;
 #[cfg(test)]
+mod energy_tests;
+#[cfg(test)]
 mod window_tests;
