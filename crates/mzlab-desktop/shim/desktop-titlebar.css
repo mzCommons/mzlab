@@ -9,6 +9,13 @@ html.desk-custom header{min-height:38px;box-sizing:border-box;padding-right:0;-w
 #win-ctl{display:flex;align-self:stretch;margin-left:4px}
 #win-ctl button{width:46px;border:0;border-radius:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;min-height:0;cursor:default}
 #win-ctl button:hover{background:var(--soft)}#win-ctl #win-cls:hover{background:#c42b1c;color:#fff}
+/* Windows: the size, glyphs and close colours of the system's caption buttons (46 x 32, Segoe Fluent Icons on 11, Segoe MDL2 Assets on 10: same code points). The app's window above
+   the maximise button takes the mouse, so its hover and press are classes (caption.js). A window that is not active shows its bar dimmed; the button under the mouse stays full */
+html.desk-win #win-ctl{align-self:flex-start}
+html.desk-win #win-ctl button{height:32px}
+html.desk-win #win-ctl i{font:10px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";-webkit-font-smoothing:antialiased}
+#win-ctl #win-max.hot{background:var(--soft)}#win-ctl #win-max.press{background:var(--line)}
+@media (forced-colors:none){html.desk-idle:not([data-a11y-bg]) header :is(button:enabled,select:enabled,a):not(:hover,.hot,:focus-visible,[role=menu] *,[popover] *,dialog *){opacity:.6}}
 /* Narrow window (half a laptop screen, 500-760 px): the header wraps, so the window buttons leave the flow and stay at the top right (the header keeps its sticky position, which is also their anchor: a scrolled page must not carry them away); the first row keeps their room */
 html.desk-custom header .hq{margin-left:auto}
 @media (max-width:760px){html.desk-custom header{padding-right:146px}html.desk-custom #win-ctl{position:absolute;top:0;right:0;height:38px;margin:0}}
@@ -22,4 +29,4 @@ html.desk-custom.desk-fs #win-ctl{display:none}
 html.desk-custom.desk-fs header{padding-right:12px}
 /* Keyboard and system accessibility: a visible focus ring on the window buttons, and the system colours when the system forces them */
 #win-ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-@media (forced-colors:active){#win-ctl button{border:1px solid ButtonText;forced-color-adjust:auto}#win-ctl button:hover,#win-ctl button:focus-visible{background:Highlight;color:HighlightText;outline-color:HighlightText}#win-ctl #win-cls:hover{background:Highlight;color:HighlightText}}
+@media (forced-colors:active){#win-ctl button{border:1px solid ButtonText;forced-color-adjust:auto}#win-ctl button:hover,#win-ctl #win-max.hot,#win-ctl button:focus-visible{background:Highlight;color:HighlightText;outline-color:HighlightText}#win-ctl #win-cls:hover{background:Highlight;color:HighlightText}html.desk-idle #win-ctl button:not(:hover,.hot){color:GrayText;border-color:GrayText}}
