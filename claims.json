@@ -126,28 +126,6 @@
     ],
     "seen": 1797995776
   },
-  "QUANT-TARGETS-CUT-FILE": {
-    "branch": "claude/quant-targets-cut-7240",
-    "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
-    "created": 1797988378,
-    "expires": 1798017178,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_quant_targets.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-cli/tests/quant_targets_damaged_cli.rs",
-      "crates/mzlab-feat/src/quant_targets/run.rs",
-      "crates/mzlab-feat/src/quant_targets/text.rs",
-      "crates/mzlab-feat/tests/quant_targets.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/quant-targets.md",
-      "docs/agenti/value-states.md",
-      "docs/schemi/quant-targets-1.json"
-    ],
-    "seen": 1797988378
-  },
   "WIFF-PROBE-LIGHT": {
     "branch": "claude/wiff-probe-light-1797990000",
     "checkout": "e8fb78e8c81f4dc893dca28cb9702646",
