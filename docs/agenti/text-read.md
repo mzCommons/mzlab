@@ -2,7 +2,7 @@
 
 One reader for every typed text: `mzlab_core::textread` (`crates/mzlab-core/src/textread.rs`, parts in `textread/`). A text and a context give EVERY valid reading, ranked, never one silent choice.
 
-- **Route**: POST `api/read` -> op `lr_read` -> lazy `.wasm` `textread` (`crates/mzlab-textread-wasm`, `rust-textread.js`; a module of its own because in `motore` it went over the cap); the app answers in `rpc_lr.rs`; schema `docs/schemi/read-1.json` (`mzlab-cli schema read/1`).
+- **Route**: POST `api/read` -> op `lr_read` -> lazy `.wasm` `search` (`crates/mzlab-search-wasm`, `rust-textread.js`, shared with the other routes that read a short text); the app answers in `rpc_lr.rs`; schema `docs/schemi/read-1.json` (`mzlab-cli schema read/1`).
 - **Parity**: `crates/mzlab-desktop/tests/parity_read.rs` (app = core on every body of the list, and the fixture `tests/dati/text_read.json`, `MZLAB_BLESS_READ=1` rewrites it) and `tests/test_text_read_wasm.py` (the `.wasm` against that fixture); the table of kinds is `textread/tests.rs`.
 - **CLI**: `ion read TEXT [--set res=hr pol=+ want=K,.. ans=N]` (exit 0 a reading, 2 nothing valid or wrong usage, 6 file not written); with `--rows FILE|-` the same command filters a table (below).
 - **Used by**: the header calculator (`calcRead` of `calcola.js` asks `want` = `expr`, `number`, `formula`; `calc-qui.js` keeps the answer per text for `arg`).

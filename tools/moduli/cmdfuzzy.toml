@@ -1,8 +1,0 @@
-uscita = "wasm-feat/cmdfuzzy"
-pacchetto = "mzlab-cmdfuzzy-wasm"
-chiavi = { cmdfuzzy = 57 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 110592
-misura = 102699
-nota = "the command part of the search box (`cmdfuzzy::route`, cmd-fuzzy/1); lazy, loaded by rust-worker.js at the first api/cmd_fuzzy request; a module of its own because inside the engine it grew `mzlab-wasm` by 14,604 B to 2,639,768 B (over the tolerated 2,626,000) and inside `search` it grew that module 240,573 -> 256,350 B (over its 249,856 cap); NEW module: 102,699 B after wasm-opt (local build; the CI size step is authoritative), cap 110,592 = measurement x 1.05 rounded up to 4 KiB"
