@@ -329,6 +329,29 @@
     ],
     "seen": 1797987329
   },
+  "QUANT-TARGETS-CUT-FILE": {
+    "branch": "claude/quant-targets-cut-7240",
+    "created": 1797987611,
+    "expires": 1798016411,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_quant_targets.rs",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-cli/tests/quant_targets_damaged_cli.rs",
+      "crates/mzlab-feat/src/quant_targets/run.rs",
+      "crates/mzlab-feat/src/quant_targets/text.rs",
+      "crates/mzlab-feat/tests/quant_targets.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/quant-targets.md",
+      "docs/agenti/value-states.md",
+      "docs/schemi/quant-targets-1.json",
+      "docs/schemi/steps-cli-1.json"
+    ],
+    "seen": 1797987611
+  },
   "SESSION-PANELS-BY-CONTENT": {
     "branch": "claude/session-panels-content-7236",
     "checkout": "d39d1abbfa77454f9ba51597a4981115",
