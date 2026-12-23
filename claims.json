@@ -39,6 +39,7 @@
   },
   "PAGE-MANY-SPECTRA": {
     "branch": "claude/page-many-spectra-1798010561",
+    "checkout": "e60ed786caea4a27a5381003eb33e621",
     "created": 1798032565,
     "expires": 1798046965,
     "lease": 14400,
