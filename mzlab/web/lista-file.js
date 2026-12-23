@@ -373,7 +373,7 @@ function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} *
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
 const _nameW = { font: "", nmFont: "", key: "", loads: 0, w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
-document.fonts?.addEventListener?.("loadingdone", () => { _nameW.loads++; _nameW.w.clear(); });
+globalThis.document?.fonts?.addEventListener?.("loadingdone", () => { _nameW.loads++; _nameW.w.clear(); });
 /** What the font of the names depends on: the text size of Settings, the window (CSS of narrow screens), the fonts loaded. The same key: a width measured before still holds. */
 const fontKey = () => `${/** @type {any} */ (window).QTZ || 1}|${innerWidth}|${_nameW.loads}`;
 function namesWidth(/** @type {number} */ dflt) {
