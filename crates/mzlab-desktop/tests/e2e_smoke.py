@@ -76,7 +76,7 @@ def check_caption(c: dict | None) -> list[str]:
     for page, window, when in (("page", "window", "at the start"), ("page2", "window2", "after a press on it")):
         w = c.get(window) or {}
         if not w.get("at") or any(abs(a - b) > 1 for a, b in zip(w["at"], c[page])):
-            fails.append(f"the window over the maximise button is not on it {when}: window {w.get('at')}, page {c[page]}, helper off: {w.get('off')}")
+            fails.append(f"the window over the maximise button is not on it {when}: window {w.get('at')}, page {c[page]}, on the button: {c.get('under')}, helper off: {w.get('off')}")
         elif not w.get("max"):
             fails.append(f"the window over the maximise button does not answer as a maximise button {when}")
     said = {"clicked": "a press on the maximise button did not reach the page", "back": "a second press did not bring the window back",

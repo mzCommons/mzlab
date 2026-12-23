@@ -61,7 +61,11 @@ const PROBE: &str = r#"(final => {
     const page = () => { const r = mx.getBoundingClientRect(), k = devicePixelRatio; return [r.left, r.top, r.width, r.height].map(v => Math.round(v * k)); };
     const c = state.caption = { scale: devicePixelRatio };
     try {
-      c.page = page(); c.window = await ask('look');
+      // files given from outside bring the question «Open your data files with mzLab?»: under a dialog the bar has no window on its button, so it is closed first
+      c.closed = [...document.querySelectorAll('dialog[open]')].map(d => { d.close(); return d.id; });
+      for (let i = 0; i < 40 && !(c.window && c.window.at); i++) { if (i) await new Promise(r => setTimeout(r, 50)); c.window = await ask('look'); }
+      const r = mx.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      c.page = page(); c.under = t && (t.id || t.tagName);
       const was = mx.title;
       await ask('click'); c.clicked = await until(() => mx.title !== was);
       await new Promise(r => setTimeout(r, 300)); c.page2 = page(); c.window2 = await ask('look');

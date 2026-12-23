@@ -16,5 +16,5 @@ The window has no system bar (`decorations(false)`, `src/startup.rs`): the page'
 
 ## Checks
 - `tests/e2e_shim_titlebar.py` (Chromium, 100, 150 and 200 %): place, dialog, full screen, hover, click, menu request, dimming.
-- `tests/e2e_smoke.py` `check_caption` (real window, Windows job of `desktop.yml`): the button window is on the page's button before and after a click on it, answers `HTMAXBUTTON`, the bar dims, the system menu opens.
+- `tests/e2e_smoke.py` `check_caption` (real window, Windows job of `desktop.yml`): the button window is on the page's button before and after a click on it, answers `HTMAXBUTTON`, the bar dims, the system menu opens. The files of the check bring the question «Open your data files with mzLab?»; the check closes it first, because a dialog takes the window off the button.
 - By hand only (issue #6939): the Snap Layouts themselves, the look on Windows 10 and 11, two displays with different scales.
