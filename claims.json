@@ -1,4 +1,18 @@
 {
+  "BATCH-ONE-BAD-FILE": {
+    "branch": "ag/batch-one-bad-file",
+    "created": 1798042514,
+    "expires": 1798056914,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/file_index_cmd.rs",
+      "crates/mzlab-cli/src/file_index_cmd_tests.rs",
+      "crates/mzlab-cli/src/file_info_cmd.rs",
+      "crates/mzlab-cli/src/file_info_tests.rs"
+    ],
+    "seen": 1798042514
+  },
   "FLOW-CANVAS-IDENTIFY": {
     "branch": "claude/flow-canvas-wiring-1798035654",
     "checkout": "2edef757ae6a400081bbfe9918c50ebc",
