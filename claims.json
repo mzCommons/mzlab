@@ -49,5 +49,18 @@
       "tests_e2e/e2e_filelist_scale.py"
     ],
     "seen": 1798061550
+  },
+  "NIGHT-SCOUT-2312B": {
+    "branch": "claude/night-app-mock",
+    "created": 1798063043,
+    "expires": 1798070243,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_button_reports.py",
+      "tests_e2e/e2e_modulo_irraggiungibile.py",
+      "tests_e2e/e2e_rust.py"
+    ],
+    "seen": 1798063043
   }
 }
