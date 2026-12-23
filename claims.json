@@ -1,6 +1,7 @@
 {
   "ROW-RANGE-RT-FRAME": {
     "branch": "claude/row-range-rt-frame",
+    "checkout": "2faae1b1305140619891aa96d280e3f6",
     "created": 1798025055,
     "expires": 1798035855,
     "lease": 10800,
