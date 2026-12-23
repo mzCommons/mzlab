@@ -147,7 +147,15 @@ fn the_area_is_the_one_the_chromatogram_gives_for_the_same_peak() {
         (["--ppm", "10"], ["auto", "--set", "click=1"]),
         (["--da", "0.3"], ["auto-lr", "--set", "sn=5"]),
     ] {
-        let mut xic = vec!["trace", "xic", &files[1], "--mz", "301.2", "--ms-level", "1"];
+        let mut xic = vec![
+            "trace",
+            "xic",
+            &files[1],
+            "--mz",
+            "301.2",
+            "--ms-level",
+            "1",
+        ];
         xic.extend(window.iter().chain(&["--format", "csv", "--out", &csv]));
         assert_eq!(run(&xic).0, 0);
         let mut ask_peaks = vec!["peak", peaks[0], csv.as_str()];
