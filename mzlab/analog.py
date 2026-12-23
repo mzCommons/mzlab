@@ -201,7 +201,8 @@ def detector_delay(t_a, y_a, t_b, y_b, max_lag: float = 0.6, dt: float | None = 
     """How much later the trace B (mass spectrometer, in series after the PDA A) shows the same peaks: ``{"delay": min, "peaks": n, "corr": 0-1}``.
 
     Cross-correlation of the two traces on a common grid after removing the baseline, parabolic refinement of the maximum; ``peaks`` counts the strongest
-    peaks of A that have a peak of B within two grid steps once the delay is applied (the quality shown to the student). None when the traces share too little time.
+    peaks of A that have a peak of B within two grid steps once the delay is applied; it is 0 when the match proves nothing: fewer than two peaks, or fewer than
+    half of them, with a correlation under 0.6 (one pair of peaks always agrees at the highest correlation). None when the traces share too little time.
     """
     t_a, y_a, t_b, y_b = (np.asarray(v, dtype=float) for v in (t_a, y_a, t_b, y_b))
     if len(t_a) < 20 or len(t_b) < 20:
@@ -219,18 +220,28 @@ def detector_delay(t_a, y_a, t_b, y_b, max_lag: float = 0.6, dt: float | None = 
     A = a[seg]
     lags = np.arange(-n, n + 1)
     cc = np.array([float(np.dot(A, b[seg.start + L:seg.stop + L])) for L in lags]) / (np.linalg.norm(A) * np.linalg.norm(b[seg]) + 1e-12)
-    i = int(np.argmax(cc))
-    if 0 < i < len(cc) - 1:                       # parabola through the three points around the maximum
-        d = cc[i - 1] - 2 * cc[i] + cc[i + 1]
-        off = 0.5 * (cc[i - 1] - cc[i + 1]) / d if d != 0 else 0.0
-    else:
-        off = 0.0
-    delay = float((lags[i] + off) * dt)
-    # peaks of A found in B at the delay
     def tops(v, k):
         idx = [j for j in range(1, len(v) - 1) if v[j] > v[j - 1] and v[j] >= v[j + 1] and v[j] > 2.0]
         return sorted(idx, key=lambda j: -v[j])[:k]
     pa, pb = tops(A, 8), tops(b[seg], 40)
-    L = int(round(delay / dt))
-    matched = sum(1 for j in pa if any(abs((j + L) - q) <= 2 for q in pb))
+
+    def place(i):
+        """(delay in minutes, peaks of A found in B) at the lag `i`, refined by the parabola through the three points around it."""
+        off = 0.0
+        if 0 < i < len(cc) - 1:
+            d = cc[i - 1] - 2 * cc[i] + cc[i + 1]
+            off = 0.5 * (cc[i - 1] - cc[i + 1]) / d if d != 0 else 0.0
+        delay = float((lags[i] + off) * dt)
+        L = int(round(delay / dt))
+        return delay, sum(1 for j in pa if any(abs((j + L) - q) <= 2 for q in pb))
+    i = int(np.argmax(cc))
+    delay, matched = place(i)
+    # the highest correlation can be one strong peak on another compound: a lag where more peaks agree wins
+    for j in range(1, len(cc) - 1):
+        if cc[j] > cc[j - 1] and cc[j] >= cc[j + 1] and cc[j] >= 0.4 * cc[int(np.argmax(cc))]:
+            d2, m2 = place(j)
+            if m2 >= 2 and (m2 > matched or (m2 == matched and cc[j] > cc[i])):
+                i, delay, matched = j, d2, m2
+    if not (matched >= 2 and 2 * matched >= len(pa)) and cc[i] < 0.6:
+        matched = 0
     return {"delay": round(delay, 4), "peaks": matched, "corr": round(float(cc[i]), 3)}

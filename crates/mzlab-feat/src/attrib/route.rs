@@ -8,6 +8,7 @@ use super::decide::{Decision, Decisions};
 use super::{document, evidence_of, from_annot, keys, returned, Ident};
 use crate::aligned::Aligned;
 use crate::samples::Sample;
+use crate::view::Order;
 
 fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
     let bad = || Error::new("err.attrib.read");
@@ -40,7 +41,7 @@ fn identities(v: &Value) -> Result<Vec<(u32, Ident)>> {
 }
 
 /// The route of the three halves. `req`: `{"op": "build"|"decide"|"clear"|"return", "decisions": <attrib-decisions/1 text, "" for none>, "identities": [{id, level,
-/// name, alternatives, polarity}], "active": file index, and for `decide`/`clear`: "id", "actor", and for `decide`: "level", "reason", "date"}`. The answer is
+/// name, alternatives, polarity}], "active": file index, "order": "table" (default) or "evidence" (`view::Order`), and for `decide`/`clear`: "id", "actor", and for `decide`: "level", "reason", "date"}`. The answer is
 /// `attrib/1`, whose `decisions` is the text to keep in the run file. An `id` the table has not is `error.rowNotFound`. `return`: `{"op":"return","files":[TEXT...]}` reads result tables of SIRIUS and GNPS2 and answers `candidates/1` (`returned.rs`).
 pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
     let bad = || Error::new("err.attrib.read");
@@ -119,5 +120,6 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
     } else if op != "build" {
         return Err(bad());
     }
-    Ok(document(t, samples, &who, &mut dec, active))
+    let order = Order::from_value(v.get("order")).ok_or_else(bad)?;
+    Ok(document(t, samples, &who, &mut dec, active, order))
 }

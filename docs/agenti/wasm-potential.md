@@ -194,7 +194,11 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - `lettori-hdf5` passed its tolerance on `main` by 351 B after three merges of one day. Local builds of one commit, 3 -> `s`: 645,471 -> 609,005 B (cap 614,400). No cap is changed.
 - Same mzML from six synthetic files and two public examples (mzMLb and mz5). Conversion in Node, best of 5 rounds of 60: not slower on any of them.
 
-## 20. `mzlab-core` at `s` in four more modules (WASM-CAPS-ROUND, 23 Dec 2026)
+## 20. `mzlab-core` at `s` in the Agilent reader (READ-AGILENT-IMS, 23 Dec 2026)
+- With the ion-mobility runs the module passed its tolerance. Local builds of one commit, 3 -> `s`: 643,545 -> 590,655 B (cap 606,208). No cap is changed.
+- Same mzML from two ion-mobility test runs and a public DDA run. Conversion in Node, best of 5: 40 -> 42 ms, 50 -> 54 ms, 1,572 -> 1,571 ms.
+
+## 21. `mzlab-core` at `s` in four more modules (WASM-CAPS-ROUND, 23 Dec 2026)
 - All were over their cap and inside the tolerance, and #7454 leaves them apart. No cap is changed. Local builds of one commit, 3 -> `s`: `lettori-waters` 404,533 -> 384,664 B, `hr` 1,999,421 -> 1,951,292, `formula` 521,681 -> 508,574, `mobility` 294,604 -> 283,053. `lettori-waters` and `formula` are back under their caps; `hr` (+0.3 %) and `mobility` (+0.2 %) stay just over, inside the tolerance.
 - `formula` also builds three maps of the isotope ladder without `collect` (-7 kB); its two sizes above both have that.
 - Same answers in Node: `lettori-waters` on private real files (index, scans, method, traces, mzML), the others on the calls below.
