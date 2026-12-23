@@ -14,6 +14,13 @@ fn file(ions: usize, sigma: f64, height: f64) -> Index<Vec<u8>> {
 
 /// `file` with `(sigma, height)` of each ion.
 fn file_of(ions: usize, ion: impl Fn(usize) -> (f64, f64)) -> Index<Vec<u8>> {
+    let idx = index_of(ions, ion);
+    let len = idx.len() as u64;
+    Index::open(idx, len).unwrap()
+}
+
+/// The bytes of the index of `file_of`.
+pub(crate) fn index_of(ions: usize, ion: impl Fn(usize) -> (f64, f64)) -> Vec<u8> {
     let mut seed = 11u64;
     let mut unit = move || {
         seed = seed
@@ -50,11 +57,9 @@ fn file_of(ions: usize, ion: impl Fn(usize) -> (f64, f64)) -> Index<Vec<u8>> {
     let b = w.finish().unwrap();
     let mut src = b.clone();
     let p = mzlab_core::upload::prepare(&mut src, b.len() as u64, "s.mzML").unwrap();
-    let idx = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20)
+    mzlab_core::mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20)
         .unwrap()
-        .0;
-    let len = idx.len() as u64;
-    Index::open(idx, len).unwrap()
+        .0
 }
 
 fn sigma_of(ions: usize, sigma: f64) -> Option<(f64, usize)> {

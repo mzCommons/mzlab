@@ -2,7 +2,7 @@
 // Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
 // across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
-import { writeNew, writeWhole } from "./feat-write.js";
+import { writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js";
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
 export const poolSize = (small, cores) => { const n = Math.max(1, Math.min((cores || 2) - 1, 4)); return small ? Math.min(n, 2) : n; };
@@ -33,7 +33,7 @@ function idleRest(idleMs, st, slots, queue, kill) {
 // the supervisor: the workers alive, the queue of jobs, the replacement of a worker that dies
 function createCore(opts) {
   const { workerUrl, wasm, notify = () => {}, WorkerClass = Worker } = opts;
-  const limit = Math.max(1, opts.size || 1);
+  const limit = Math.max(1, opts.size || 1), known = opts.known || knownStore();
   const slots = new Set();                      // every worker alive: { w, busy, loaded:Set, dead }
   const st = /** @type {{ archive: any, cancelled: boolean }} */ ({ archive: null, cancelled: false });
   const queue = [];                             // jobs waiting for a worker: { run(slot), resolve, reject, tried }
@@ -51,9 +51,9 @@ function createCore(opts) {
   function call(slot, msg, transfer, step) {
     return new Promise((resolve, reject) => {
       const id = ++slot.seq;
-      slot.calls.set(id, Object.assign(r => (r.error ? reject(Object.assign(fail(r.error.key, r.error.params, r.error.text), { fatal: !!r.fatal })) : resolve(r)), { step }));
+      slot.calls.set(id, Object.assign(r => { known.add(r.known); if (r.error) reject(Object.assign(fail(r.error.key, r.error.params, r.error.text), { fatal: !!r.fatal })); else resolve(r); }, { step }));
       if (slot.dead) { slot.calls.delete(id); return reject(Object.assign(fail("error.featWorker"), { fatal: true })); }
-      try { slot.w.postMessage({ ...msg, id }, transfer || []); } catch (e) { slot.calls.delete(id); reject(Object.assign(fail("error.featWorker", {}, String(e)), { fatal: true })); }
+      try { slot.w.postMessage({ ...msg, id, known: known.next(slot) }, transfer || []); } catch (e) { slot.calls.delete(id); reject(Object.assign(fail("error.featWorker", {}, String(e)), { fatal: true })); }
     });
   }
   // the table of chemical classes, a file beside the `.wasm` `attributio_rev` (admin only), fetched once when the first review opens; "" without it
@@ -107,7 +107,7 @@ function createCore(opts) {
   const cancelJob = makeCancel({ queue, slots, kill, fail });
   const atOnce = () => Math.min(limit, [...slots].filter(s => s.busy).length + queue.length);
   const copy = list => list.map(own);      // inputs of a job that may run again are copied, never transferred
-  return { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget: () => shareOf(budgetOf(opts), atOnce()), hold: () => holdOf(budgetOf(opts), atOnce()) };   // budget: a step's share among the jobs running or waiting, all of it alone
+  return { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, known, budget: () => shareOf(budgetOf(opts), atOnce()), hold: () => holdOf(budgetOf(opts), atOnce()) };   // budget: a step's share among the jobs running or waiting, all of it alone
 }
 // the folder of a campaign as the worker reads it
 const folder = (root, files) => JSON.stringify({ root, files: files.map(f => ({ path: f.path, size: f.file.size })) });
@@ -220,11 +220,11 @@ function rowOps(submit, call) {
 }
 
 export function createFeatPool(opts) {
-  const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
+  const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold, known } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
   return {
     // for a page that stores the .mzfeatf and reads it again: `take` gives the weak candidates of the bytes of `detectAll` (or null), `give` puts them beside the bytes read back
     weak: { take: b => { const w = weak.get(b) || null; weak.delete(b); return w; }, give: (b, w) => { weak.set(b, w); } },
-    notify: (k, p) => (opts.notify || (() => {}))(k, p),
+    known, notify: (k, p) => (opts.notify || (() => {}))(k, p),
     // L1-L3 of every file, in parallel; `files`: [{ name, path, original }] (path: OPFS path of the .mzidx; `original`: the SHA-256 of the file the index holds a copy of, when it does), `mb` = the budget of this call (else the pool's). Resolves with the .mzfeatf bytes in the order of `files`.
     async detectAll(files, recipe, mb) {
       let done = 0;
@@ -337,7 +337,7 @@ export function createFeatPool(opts) {
 
 // ---------------------------------------------------------------- worker side
 const WASM_KEYS = ["error.featState"];                  // keys that only the .wasm returns (the page translates them)
-const mods = {}, mems = {};                              // { feat, proofs, untargeted, ... }: the wasm-bindgen modules
+const mods = {}, mems = {}, known = knownHere(() => Object.values(mods));                              // { feat, proofs, untargeted, ... }: the wasm-bindgen modules
 let hypo = null, scratch = new Uint8Array(1 << 16); const blobReader = blobs => { const rd = new FileReaderSync(); return (k, off, len) => new Uint8Array(rd.readAsArrayBuffer(blobs[k].slice(off, off + len))); };   // read(k, offset, length) over Blobs that stay where they are: whole-file Flow steps read their mzML by blocks after the estimate (no copy in JS or in the .wasm)   // Hypotheses of the last run_hypotheses (kept in the memory of this worker for evidence); buffer reused by the reads of the .mzidx
 async function dirOf(parts, create) {
   let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d;
@@ -513,7 +513,7 @@ Object.assign(OPS, {
 if (IN_WORKER) self.onmessage = async ev => {
   const m = ev.data;
   try {
-    const r = await OPS[m.op](m);
+    const r = await known.around(m.known, () => OPS[m.op](m));
     r.mem = Math.max(0, ...Object.values(mems).map(x => x.buffer.byteLength));   // linear memory of the .wasm (it only grows): the peak of this worker
     const transfer = [r.bytes, r.weak].filter(b => b && b.buffer instanceof ArrayBuffer).map(b => b.buffer);
     reply(m.id, r, transfer);
