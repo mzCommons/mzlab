@@ -1,6 +1,7 @@
 {
   "NIGHT-0618-REDS": {
     "branch": "claude/night-0618-reds-1798015920",
+    "checkout": "e3a6bc6f70a848719642c52e7953bd17",
     "created": 1798020840,
     "expires": 1798028040,
     "lease": 7200,
