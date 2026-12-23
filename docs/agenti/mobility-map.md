@@ -31,7 +31,7 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility
 ## Sources
 - An mzML with a mobility array, or with one mobility per scan, is read from the file by offset (`Scansioni::mobility_points`). The points are those before the sum of equal m/z.
 - An mzPeak, mzMLb, numpress or gz mzML gives its frames through its reader (`SpectrumExtra::frame`), in the site too. The array says the unit: `k0`, `ms` or none.
-- The site reads an mzPeak, an mzMLb and a timsTOF `.d` in place too: the readers module gives a scan with the mobility of its points as one list of numbers (`mobility_frames::pack`, export `frame`) and the module `mobility` reads it back (`Frames`). No mzML is written for it: that of a 240 MB folder takes 1 GB of the browser's storage.
+- The site reads an mzPeak, an mzMLb and a timsTOF `.d` in place too: the readers module gives a scan with the mobility of its points as one block of bytes (`mobility_frames::pack`, the form of the transport, export `frame`) and the module `mobility` reads it back (`Frames`). No mzML is written for it: that of a 240 MB folder takes 1 GB of the browser's storage.
 - A timsTOF `.d` folder gives its frame to the app and the CLI (`bruker.md`). A run where only the MS1 scans have it is told by the first scan with points (`source::point_mobility`).
 
 ## Interface

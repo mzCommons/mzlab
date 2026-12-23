@@ -105,7 +105,7 @@ impl Sessions {
         feature = "mzpeak",
         feature = "bruker"
     ))]
-    pub fn frame(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<f64>> {
+    pub fn frame(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         mzlab_core::mobility_frames::pack(&mut **self.reader(h)?, c, k)
     }
 

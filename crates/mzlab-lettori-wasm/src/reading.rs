@@ -354,7 +354,7 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
     feature = "bruker"
 ))]
 #[wasm_bindgen]
-pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<f64>, JsValue> {
+pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.frame(h, c as usize, k as usize))
 }
 #[wasm_bindgen]

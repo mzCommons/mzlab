@@ -2,7 +2,7 @@
 //! time window, or the mobilogram of one ion, from the `.mzidx` and the mzML of a file. A `.wasm` of its own (the engine has no room for it), fetched
 //! by the worker of the engine on the first request (`mzlab/web/rust-mobility.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
-use js_sys::{Float64Array, Function, Uint8Array};
+use js_sys::{Function, Uint8Array};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::mobility_frames::Frames;
 use mzlab_core::routes::{Query, Routes};
@@ -56,12 +56,12 @@ impl ReadAt for JsReader {
     }
 }
 
-/// Scan `k` of a sample of a maker's file as its readers module packs it (`mobility_frames::pack`): `frame(k) -> Float64Array`.
-fn packed(frame: &Function, k: usize) -> mzlab_core::Result<Vec<f64>> {
+/// Scan `k` of a sample of a maker's file as its readers module packs it (`mobility_frames::pack`): `frame(k) -> Uint8Array`.
+fn packed(frame: &Function, k: usize) -> mzlab_core::Result<Vec<u8>> {
     let v = frame
         .call1(&JsValue::NULL, &(k as f64).into())
         .map_err(|_| mzlab_core::Error::new("err.module.reply").with("detail", "frame"))?;
-    Ok(v.unchecked_into::<Float64Array>().to_vec())
+    Ok(v.unchecked_into::<Uint8Array>().to_vec())
 }
 
 /// `api/mobility` (`mobility_map::route`) over the `.mzidx` of a file (`size`, `read`) and its scans: `scans` reads the bytes of its mzML, or with

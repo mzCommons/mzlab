@@ -11,7 +11,7 @@ import * as ARCH from "./archivio.js";
  * The answer of `mobility_map::route` ("" = the file has no index yet); a failure is thrown as the JSON string `{error_key, params}` of the module.
  * @param {{slot: number, blob: Blob, query?: string}} m
  * @param {{nameOf: (slot: number) => string | undefined, polOf: (slot: number) => number, readerFor: (blob: Blob, held?: string[]) => any,
- *   framesOf: (name: string) => Promise<((k: number) => Float64Array) | null>}} env
+ *   framesOf: (name: string) => Promise<((k: number) => Uint8Array) | null>}} env
  */
 export async function mobility(m, { nameOf, polOf, readerFor, framesOf }) {
   const name = nameOf(m.slot);
