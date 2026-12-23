@@ -168,6 +168,10 @@ onmessage = async ev => {
       if (m.replay) agent.replay_load(m.replay, !!m.strict);
       postMessage({ id: m.id, ok: true });
     } else if (m.op === "agent.in") postMessage({ id: m.id, ok: true, ...agentIn(m) });
+    else if (m.op === "agent.names" || m.op === "agent.hide") {
+      if (!agent) throw { key: "err.llm.module", params: { reason: "agent" } };
+      if (m.op === "agent.names") { agent.set_names(m.names); postMessage({ id: m.id, ok: true }); } else postMessage({ id: m.id, ok: true, input: agent.hide(m.input) });
+    }
     else if (m.op === "assist.on") { await assistOn(m); postMessage({ id: m.id, ok: true }); }
     else if (m.op === "assist.request") postMessage({ id: m.id, ok: true, request: needAssist().request(m.role, m.input) });
     else if (m.op === "assist.check") postMessage({ id: m.id, ok: true, verdict: needAssist().check(m.role, m.input, m.body, m.attempt) });

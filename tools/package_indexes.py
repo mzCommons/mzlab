@@ -5,9 +5,10 @@
     python3 tools/package_indexes.py pack --dist dist                           # release.yml: a compressed copy of each CLI binary
     python3 tools/package_indexes.py manifests --version 1.3.0 --sums SHA256SUMS --out out
     python3 tools/package_indexes.py manifests --tag v1.3.0 --out out           # reads SHA256SUMS from the published release
+    python3 tools/package_indexes.py manifests --tag v1.3.0 --out out --only winget
 
 `manifests` writes out/server.json (registry.modelcontextprotocol.io), out/Formula/mzlab-cli.rb (Homebrew tap) and
-out/winget/<3 files> (microsoft/winget-pkgs). Every checksum comes from SHA256SUMS: nothing is typed by hand.
+out/winget/manifests/m/mzCommons/mzLab/<version>/<3 files> (microsoft/winget-pkgs). Every checksum comes from SHA256SUMS: nothing is typed by hand.
 Publishing is in .github/workflows/packaging.yml, off until the owner turns each index on (docs/agenti/packaging.md)."""
 from __future__ import annotations
 
@@ -188,24 +189,30 @@ def winget(version: str, sums: dict[str, str]) -> dict[str, str]:
                                             + "Installers:\n" + inst + f"ManifestType: installer\nManifestVersion: {WINGET_SCHEMA}\n")
     files[f"{WINGET_ID}.locale.en-US.yaml"] = (head.format(kind="defaultLocale") + base + "PackageLocale: en-US\nPublisher: mzCommons\n"
         + f"PublisherUrl: https://github.com/mzCommons\nPackageName: mzLab\nPackageUrl: https://mzcommons.github.io/mzlab/\nLicense: MIT\n"
-        + f"LicenseUrl: https://github.com/{REPO}/blob/main/LICENSE\nShortDescription: {SUMMARY}\n"
+        + f"LicenseUrl: https://github.com/{REPO}/blob/main/LICENSE\nShortDescription: {json.dumps(SUMMARY, ensure_ascii=False)}\n"
         + f"ReleaseNotesUrl: https://github.com/{REPO}/releases/tag/{tag}\n"
         + "Tags:\n- mass-spectrometry\n- lc-ms\n- gc-ms\n- mzml\n- chemistry\n"
         + f"ManifestType: defaultLocale\nManifestVersion: {WINGET_SCHEMA}\n")
     return files
 
 
-def write_manifests(version: str, sums: dict[str, str], out: Path) -> list[Path]:
-    (out / "Formula").mkdir(parents=True, exist_ok=True)
+def write_winget(version: str, sums: dict[str, str], out: Path) -> list[Path]:
+    """The winget files in the folder that microsoft/winget-pkgs wants; the same bytes on every system."""
     wdir = out / "winget" / "manifests" / "m" / "mzCommons" / "mzLab" / version
     wdir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, text in winget(version, sums).items():
+        (wdir / name).write_text(text, encoding="utf-8", newline="\n")
+        written.append(wdir / name)
+    return written
+
+
+def write_manifests(version: str, sums: dict[str, str], out: Path) -> list[Path]:
+    (out / "Formula").mkdir(parents=True, exist_ok=True)
     written = [out / "server.json", out / "Formula" / "mzlab-cli.rb"]
     written[0].write_text(json.dumps(server_json(version, sums), indent=2) + "\n", encoding="utf-8")
     written[1].write_text(formula(version, sums), encoding="utf-8")
-    for name, text in winget(version, sums).items():
-        (wdir / name).write_text(text, encoding="utf-8")
-        written.append(wdir / name)
-    return written
+    return written + write_winget(version, sums, out)
 
 
 def main(argv: list[str]) -> int:
@@ -222,6 +229,7 @@ def main(argv: list[str]) -> int:
     g.add_argument("--sums", type=Path, help="a local SHA256SUMS (needs --version)")
     m.add_argument("--version")
     m.add_argument("--out", type=Path, required=True)
+    m.add_argument("--only", choices=["winget"], help="write only these files (a release from before the MCP bundles has no others)")
     a = ap.parse_args(argv)
     if a.cmd == "mcpb":
         for p in build_bundles(a.version, a.dist):
@@ -239,7 +247,7 @@ def main(argv: list[str]) -> int:
         if not a.version:
             ap.error("--sums needs --version")
         version, sums = a.version, parse_sums(a.sums.read_text(encoding="utf-8"))
-    for p in write_manifests(version, sums, a.out):
+    for p in (write_winget if a.only else write_manifests)(version, sums, a.out):
         print(p)
     return 0
 

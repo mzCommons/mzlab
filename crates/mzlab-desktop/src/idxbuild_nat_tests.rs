@@ -138,5 +138,6 @@ fn the_warm_source_is_the_one_the_route_opens() {
     );
     let v: Value = serde_json::from_str(&cold).unwrap();
     assert!(v.is_object());
+    assert_eq!(v["source"], "w.raw"); // the file the user opened, for the integration table (`source` of manint.rs)
     assert_eq!(warm, cold);
 }
