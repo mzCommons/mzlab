@@ -53,8 +53,8 @@
     });
   };
 
-  /** the fields of a list of [name, schema] @param {any} inst @param {any} step @param {[string, any][]} entries @param {() => void} done @param {string} prefix */
-  const fields = (inst, step, entries, done, prefix) => {
+  /** the fields of a list of [name, schema] @param {any} inst @param {any} step @param {[string, any][]} entries @param {() => void} done @param {string} prefix @param {{ edited: (name: string) => boolean, reset: (name: string) => void }} [own] */
+  const fields = (inst, step, entries, done, prefix, own) => {
     const { el } = F, defaults = F.defaults(inst, step), rows = [];
     const named = inst.preset ? F.effective(inst, step).preset?.params || {} : {};   // the values of a preset the plan names are written; those of the default preset are not
     for (const [name, p] of entries) {
@@ -68,7 +68,7 @@
       };
       const shown = p["x-label"] || p.title, text = shown + (p["x-unit"] ? ` (${p["x-unit"]})` : "");
       const label = el("label", { for: p.type === "array" ? undefined : id, text });
-      const reset = explicit ? F.btn("reset", `Back to default: ${shown}`, () => set(null)) : el("span");
+      const reset = (own ? own.edited(name) : explicit) ? F.btn("reset", `Back to default: ${shown}`, () => (own ? own.reset(name) : set(null))) : el("span");
       const ctl = control(p, name, cur, set, id);
       const tipText = [p["x-tip"] || p.description, measured && "If you leave it empty, it is measured in your files when the plan runs."].filter(Boolean).join(" ");
       const tip = tipText ? F.tip(ctl, shown, tipText, `${id}-tip`) : null;
@@ -79,8 +79,9 @@
     return rows;
   };
 
-  /** the form of an instance: algorithm, preset, parameters (the advanced ones under «More») @param {any} inst @param {any} step @param {() => void} done called after each change */
-  F.form = (inst, step, done) => {
+  /** the form of an instance: algorithm, preset, parameters (the advanced ones under «More») @param {any} inst @param {any} step @param {() => void} done called after each change
+   * @param {{ edited: (name: string) => boolean, reset: (name: string) => void }} [own] for a plan the engine wrote, where a written value is not always an edit of the user */
+  F.form = (inst, step, done, own) => {
     const { el } = F, e = F.effective(inst, step), box = el("div", { class: "fl-form" });
     if (step.algorithms && step.algorithms.length) {
       const id = `fl-alg-${inst.id}`;
@@ -104,11 +105,11 @@
         el("option", { value: "", text: "none" }), ...presets.map((/** @type {any} */ p) => el("option", { value: p.id, selected: !!e.preset && p.id === e.preset.id, text: p.title }))));
     }
     const all = F.declared(step, e.algorithm), main = all.filter((/** @type {any} */ x) => !x[1]["x-advanced"]), more = all.filter((/** @type {any} */ x) => x[1]["x-advanced"]);
-    box.append(...fields(inst, step, main, done, "p"));
+    box.append(...fields(inst, step, main, done, "p", own));
     if (more.length) {
       const adv = el("div", { class: "fl-form" });
-      adv.append(...fields(inst, step, more, done, "m"));
-      const open = more.some((/** @type {any} */ x) => inst.params && x[0] in inst.params);
+      adv.append(...fields(inst, step, more, done, "m", own));
+      const open = more.some((/** @type {any} */ x) => (own ? own.edited(x[0]) : inst.params && x[0] in inst.params));
       box.append(el("details", { style: "grid-column:1/-1", open }, el("summary", { text: `More (${more.length})` }), adv));
     }
     return box;
