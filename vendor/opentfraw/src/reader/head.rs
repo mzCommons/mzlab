@@ -27,6 +27,9 @@ pub struct ScanHead {
     pub(super) end_pos: u64,
 }
 
+/// The detail of the warning for a second MS controller: its run header is sound.
+pub(super) const SECOND_MS: &str = "a second MS controller; only the first MS controller is read";
+
 /// A run header with samples and no scan events.
 fn has_samples(rh: &RunHeader) -> bool {
     let info = &rh.sample_info;
@@ -176,7 +179,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             warnings.push(Warning::Skipped {
                 stage: "RunHeader",
                 offset: addr,
-                detail: "a second MS controller; only the first MS controller is read".into(),
+                detail: SECOND_MS.into(),
             });
             r.seek_to(*pos)?;
         }

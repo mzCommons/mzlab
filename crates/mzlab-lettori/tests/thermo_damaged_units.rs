@@ -129,7 +129,11 @@ fn an_unreadable_controller_before_the_ms_one_does_not_refuse_the_file() {
     r.stray_first = true;
     let mut l = reader(r.bytes());
     assert_eq!(points(&mut *l), vec![3; SCANS as usize]);
-    assert_eq!(l.losses(0).unwrap(), Losses::complete(SCANS as usize));
+    // every scan is read and the lost controller is counted (#7074)
+    assert_eq!(
+        l.losses(0).unwrap(),
+        Losses::complete(SCANS as usize).with_detectors(1)
+    );
     let m = method(&mut *l);
     assert!(m.contains("RunHeader not read"), "{m}");
     // the same controller is not reported again as an analog trace
@@ -154,6 +158,7 @@ fn an_unreadable_analog_controller_leaves_the_other_channels() {
     let m = method(&mut *l);
     assert!(m.contains("AnalogTrace not read"), "{m}");
     assert!(m.contains("1 of 4 controllers"), "{m}");
+    assert_eq!(l.losses(0).unwrap().detectors, 1);
     assert_eq!(points(&mut *l), vec![3; SCANS as usize]);
 }
 
@@ -170,7 +175,8 @@ fn every_defect_at_once_still_loads_the_rest() {
     assert_eq!((p[4], p[7]), (0, 0));
     assert_eq!(
         l.losses(0).unwrap(),
-        Losses::of(SCANS as usize, SCANS as usize - 2, RAW_DAMAGED)
+        // the two unreadable controllers share one address: one block of the file is lost
+        Losses::of(SCANS as usize, SCANS as usize - 2, RAW_DAMAGED).with_detectors(1)
     );
     assert_eq!(l.chromatograms(0).unwrap().len(), 2);
 }

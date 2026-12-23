@@ -8,7 +8,7 @@ use std::io::Cursor;
 use mzlab_core::mzml::ChromKind;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::mzmlwrite::Options;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Losses, Member, Reader, DETECTOR_LOST};
 use mzlab_core::readers_mzml::Conversion;
 use mzlab_core::Result;
 use mzlab_lettori_wasm::session::Sessions;
@@ -96,6 +96,8 @@ impl Module for ViaSession {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
     fn method(&mut self, c: usize) -> Result<String> { self.s.method(self.h, c) }
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
+    fn missing(&mut self, c: usize) -> Result<u32> { self.s.missing(self.h, c).map(|n| n as u32) }
+    fn cause(&mut self, c: usize) -> Result<String> { self.s.cause(self.h, c) }
     fn dad_map(&mut self, c: usize) -> Result<Option<String>> { self.s.dad_map(self.h, c) }
     fn dad_spectrum(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_spectrum(self.h, c, a, b) }
     fn dad_wavelength(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_wavelength(self.h, c, a, b) }
@@ -243,8 +245,41 @@ fn a_damaged_field_is_said_and_the_rest_is_read() {
         let mut l = open(&b);
         assert!(l.dad_data(0).unwrap().is_none(), "{offset}");
         assert!(l.method(0).unwrap().contains("UV 3D field"), "{offset}");
+        let lost = l.losses(0).unwrap();
+        assert_eq!((lost.detectors, lost.cause), (1, DETECTOR_LOST), "{offset}");
         assert_eq!(l.index(0).unwrap().len(), 3);
         assert_eq!(l.chromatograms(0).unwrap().len(), 1);
+    }
+}
+
+/// Every cut that takes a detector says so, in the app and in the site alike, and the scans stay (#7074).
+#[test]
+fn a_detector_cut_off_with_the_end_of_the_file_is_never_silent() {
+    for (pda, uv) in [(true, false), (false, true), (true, true)] {
+        let good = raw(3, pda, uv);
+        let whole = open(&good).losses(0).unwrap();
+        assert_eq!(whole, Losses::complete(3), "whole {pda} {uv}");
+        let channels = open(&good).chromatograms(0).unwrap().len();
+        let (mut cuts, mut lost) = (0, 0);
+        for end in (good.len() / 3..good.len()).step_by(97) {
+            let b = &good[..end];
+            let Ok(mut a) = mzlab_lettori::open(set(b), &Limits::desktop()) else {
+                continue;
+            };
+            let l = a.losses(0).unwrap();
+            assert_eq!(l, a.losses(0).unwrap(), "asked twice: {end}");
+            cuts += 1;
+            if a.chromatograms(0).unwrap().len() < channels {
+                assert!(l.detectors > 0 && l.partial(), "silent cut at {end}: {l:?}");
+                lost += 1;
+            }
+            if l.cause == DETECTOR_LOST {
+                assert_eq!((l.read, l.declared), (3, 3), "{end}");
+                assert_eq!(a.index(0).unwrap().len(), 3);
+                assert_eq!(site(b).losses(0).unwrap(), l, "site at {end}");
+            }
+        }
+        assert!(cuts > 20 && lost > 20, "{cuts} cuts, {lost} with a loss");
     }
 }
 

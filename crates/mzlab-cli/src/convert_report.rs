@@ -63,7 +63,7 @@ pub(crate) enum Item {
         notes: Vec<(String, String)>,
         /// With `--peaks mzlab`: the centroids flagged (merged, saturated).
         flagged: Option<(usize, usize)>,
-        /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header).
+        /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header, lost detectors).
         lost: Option<Lost>,
         /// The spectrum-type decision (always, for a file written by this version); boxed so that `Done` stays within the size gap of `Failed`.
         spectrum_type: Option<Box<str>>,
@@ -114,11 +114,18 @@ pub(crate) fn lost_of(run: &mzlab_core::flow::Run, label: &str) -> Option<Lost> 
         .find(|(n, _)| n == label)?;
     let n = |k: &str| note.1.get(k).and_then(|v| v.f64()).map(|x| x as usize);
     let cause = note.1.get("cause").and_then(|v| v.str())?.to_string();
-    Some((n("declared")?, n("read")?, cause, n("headers").unwrap_or(0)))
+    let more = |k: &str| n(k).map_or(0, |x| x as u32);
+    Some((
+        n("declared")?,
+        n("read")?,
+        cause,
+        more("headers"),
+        more("detectors"),
+    ))
 }
 
-/// A partial read as the record of the run has it: scans declared, read, the cause key, scans with a damaged header.
-pub(crate) type Lost = (usize, usize, String, usize);
+/// A partial read as the record of the run has it: scans declared, read, the cause key, scans with a damaged header, detectors the file does not give.
+pub(crate) type Lost = (usize, usize, String, u32, u32);
 
 /// The read step through the head of an mzML.
 const CHUNK: u64 = 1 << 20;
@@ -196,9 +203,9 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                 .or_else(|| {
                     conv.as_deref()
                         .and_then(partial_of)
-                        .map(|(d, r, c)| (d, r, c, 0))
+                        .map(|(d, r, c)| (d, r, c, 0, 0))
                 })
-                .map(|(declared, read, cause, heads)| {
+                .map(|(declared, read, cause, heads, detectors)| {
                     // an MRM sample counts its cycles (`unit` of its `conversion/1`), every other its scans
                     let unit = match conv
                         .as_deref()
@@ -214,8 +221,13 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                     } else {
                         String::new()
                     };
+                    let detectors = if detectors > 0 {
+                        format!(", detectors not read: {detectors}")
+                    } else {
+                        String::new()
+                    };
                     format!(
-                        "warning: {input}: partial read, {read} of {declared} {unit}{heads} ({cause})\n"
+                        "warning: {input}: partial read, {read} of {declared} {unit}{heads}{detectors} ({cause})\n"
                     )
                 }),
             _ => None,
