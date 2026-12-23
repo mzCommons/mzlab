@@ -241,45 +241,5 @@
       "vendor/opentfraw/src/reader/pda.rs"
     ],
     "seen": 1798034759
-  },
-  "WIFF-PUBLIC-GAPS": {
-    "branch": "claude/sciex-public-files-1798030556",
-    "checkout": "ee13d82a6fd74d7488e018cf9fc192b7",
-    "created": 1798035420,
-    "expires": 1798046220,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert_tests.rs",
-      "crates/mzlab-core/src/idxcycle.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/method_wiff.rs",
-      "crates/mzlab-core/src/method_wiff/tests.rs",
-      "crates/mzlab-core/src/scantable/direct.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/scanturn.rs",
-      "crates/mzlab-core/src/wiff/chromatograms.rs",
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "crates/mzlab-core/src/wiff/idx.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/modes.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "crates/mzlab-core/src/wiff/scan.rs",
-      "crates/mzlab-core/src/wiff/unindexed.rs",
-      "crates/mzlab-core/tests/scan_types.rs",
-      "crates/mzlab-core/tests/wiff_inventory.rs",
-      "crates/mzlab-core/tests/wiff_modes.rs",
-      "crates/mzlab-core/tests/wiff_pairs.rs",
-      "crates/mzlab-core/tests/wiff_refused_listing.rs",
-      "crates/mzlab-desktop/src/natives_tests.rs",
-      "docs/agenti/wiff-variants.md",
-      "tests/test_parziali_parita.py",
-      "tests/test_wiff_inventory_wasm.py",
-      "tests_e2e/e2e_wiff.py",
-      "tools/wiff_modes.py",
-      "tools/wiff_pairs.py",
-      "tools/wiff_riferimento.py"
-    ],
-    "seen": 1798035420
   }
 }
