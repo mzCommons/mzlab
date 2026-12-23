@@ -26,6 +26,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",
+        "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
         _ => "a mass spectrometry file read by mzLab",

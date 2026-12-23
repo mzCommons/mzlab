@@ -42,13 +42,13 @@ const PLACEHOLDER = /custom unreleased software tool/i;
 /** The body of the tab. @param {any} j answer of /api/fileinfo @param {any} [origin] `origin` of method/1: adds the original location */
 export function fileHtml(j, origin = null) {
   const t = I18N.t, lv = Object.keys(j.levels || {}).sort((a, b) => +a - +b);
-  const range = (/** @type {number[]} */ r) => `${fix(r[0], 2)} – ${fix(r[1], 2)}`;
+  const range = (/** @type {number[]} */ r) => (r && r[0] != null ? `${fix(r[0], 2)} – ${fix(r[1], 2)}` : "");
   const mz = lv.filter(l => j.mz_range && j.mz_range[l]).map(l => `<span class="fi-nw">${msLv(l)}: ${range(j.mz_range[l])}</span>`).join(" · ");
   const scans = lv.length ? `${esc(j.scans)} (${lv.map(l => `<span class="fi-nw">${msLv(l)}: ${esc(j.levels[l])}</span>`).join(", ")})` : esc(j.scans);
   const sw = list(j.software, s => (PLACEHOLDER.test(s) ? `<span class="fi-ph" title="${esc(t("bn.f.placeholder"))}">${esc(s)}</span>` : esc(s)));
   const types = (j.filters || []).map((/** @type {any} */ g) => `<li><span class="fi-tn">${String(g.key).split(/\s+/).map(w => `<span class="fi-w">${esc(w)}</span>`).join(" ")}</span><span class="fi-c">${esc(g.n)}</span>`
-    + `<span class="fi-rt">${esc(t("bn.f.rtType", { a: fix(g.rt0, 2), b: fix(g.rt1, 2) }))}</span></li>`).join("");
-  return section(t("side.file"), [[t("lib.col.name"), esc(j.file)], [t("bn.f.date"), esc(j.start || t("bn.f.noDate"))], ...(origin ? METODO_ORIGIN.items(origin, "path") : []), [t("bn.f.rtRange"), range(j.rt)], [t("bn.f.mzRange"), mz], [t("lib.all.scans"), scans]])
+    + `<span class="fi-rt">${g.rt0 == null ? "" : esc(t("bn.f.rtType", { a: fix(g.rt0, 2), b: fix(g.rt1, 2) }))}</span></li>`).join("");
+  return section(t("side.file"), [[t("lib.col.name"), esc(j.file)], [t("bn.f.date"), esc(j.start || t("bn.f.noDate"))], ...(origin ? METODO_ORIGIN.items(origin, "path") : []), [t("bn.f.rtRange"), range(j.rt) || (j.scans ? esc(t("warn.file.noTimes")) : "")], [t("bn.f.mzRange"), mz], [t("lib.all.scans"), scans]])
     + section(t("bn.f.instrument"), [[t("bn.f.model"), esc(cap(j.instrument || ""))], [t("bn.f.serial"), esc(j.serial || "")], [t("bn.f.analyzers"), list(j.analyzers, s => esc(cap(s)))], [t("bn.f.components"), list(j.components, s => esc(cap(s)))]])
     + section(t("bn.f.software"), [["Software", sw], [t("bn.f.source"), list(j.source_files, esc)], [t("bn.f.conversion"), list(j.conversion, esc)]])
     + (types ? `<h2>${esc(t("bn.f.byType"))}</h2><ul class="fi-types">${types}</ul>` : "");

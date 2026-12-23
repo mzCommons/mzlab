@@ -65,7 +65,7 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
         return r.raw_companions_route(q);
     }
     if path == "/api/specsum" {
-        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `rawxic`
+        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `raw`
         if q.some("channel").is_none() {
             return r.spec_sum_route(q);
         }
@@ -150,7 +150,7 @@ impl<R: ReadAt> Routes<R> {
             Some(a.map_or((s.1, s.1), |(lo, hi)| (lo.min(s.1), hi.max(s.1))))
         });
         o.raw("],\"rt\":");
-        match rt {
+        match rt.filter(|_| !self.idx.no_times()) {
             Some((a, b)) => o.rounded(&[a, b], 4),
             None => o.raw("null"),
         };
@@ -235,8 +235,11 @@ impl<R: ReadAt> Routes<R> {
                 _ => "both",
             });
             o.raw(",\"n_scans\":").int(i64::from(ch.n));
-            o.raw(",\"rt_min\":").num(round(ch.rt.0, 4));
-            o.raw(",\"rt_max\":").num(round(ch.rt.1, 4)).raw("}");
+            o.raw(",\"rt_min\":")
+                .num(round(self.idx.stated(ch.rt.0), 4));
+            o.raw(",\"rt_max\":")
+                .num(round(self.idx.stated(ch.rt.1), 4))
+                .raw("}");
         }
         o.raw("]");
         o.0

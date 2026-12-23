@@ -1,5 +1,6 @@
 //! `mzlab-cli quant ion-ratio`: the qualifier / quantifier area ratio of every MRM transition in every file, checked against the median of the standards with the
-//! historic band of Commission Decision 2002/657/EC (`mzlab_feat::legacy::lr::mrm`, the function the site's `finder_lr` .wasm and the app call).
+//! historic band of Commission Decision 2002/657/EC (`mzlab_feat::legacy::lr::mrm`, the function the site's `finder_lr` .wasm and the app call). With a target
+//! list (`--targets`, `quant_ion_ratio_list.rs`) the ions are SIM ions or extracted ions, which share no precursor.
 
 use std::fs::File;
 use std::path::Path;
@@ -12,21 +13,28 @@ use mzlab_feat::legacy::lr::{mrm, plan::FileLr};
 
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli quant ion-ratio: the ion-ratio check of MRM files (qualifier area over quantifier area, against the standards).
+#[path = "quant_ion_ratio_list.rs"]
+mod list;
 
-usage: mzlab-cli quant ion-ratio FILE... --standards NAME[,NAME...] [--rt-tol MIN] [--json] [--out PATH]
+pub const HELP: &str = "mzlab-cli quant ion-ratio: the ion-ratio check of MRM files, or of the ions of a target list in SIM and full-scan files (qualifier area over quantifier area, against the standards).
+
+usage: mzlab-cli quant ion-ratio FILE... --standards NAME[,NAME...] [--rt-tol MIN | --targets LIST|-] [--json] [--out PATH]
 
   FILE...          MRM files: mzML, or the file or folder of a maker with one sample (convert a .wiff of several first). The quantifier of a compound
                    is the transition named quant..., else the first by Q1 and Q3; two compounds of one precursor, told by name or polarity, stay apart
   --standards      the files that are standards, by file name (comma-separated), or by path when two files share a name; the reference ratio is the median of their ratios
   --rt-tol MIN     half-window around the quantifier's time, minutes (default 0.25)
-  --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu, ratio_tol_40), with the citation
+  --targets LIST   SIM or full-scan files (GC-MS): the target list of quant targets (CSV or JSON: id,mz,rt_min,rt_max,role,compound; - reads the standard
+                   input), where role quantifier and qualifier mark the ions of one compound. The peaks are those of quant targets with its defaults; a
+                   ratio needs both peaks detected and their apexes within 0.25 min. transition is then the id of the qualifier
+  --json           ion-ratio/1 on stdout: the table of the engine (ratios, ratio_ref, ratio_tol_eu, ratio_tol_40), with the citation;
+                   with --targets also ions (id, compound, mz, quantifier, quantifier_mz)
   --out PATH       write the output there instead of the standard output
 
 For each qualifier, `fixed` is the verdict with +-30 % and `eu` the verdict with the historic band of Decision 2002/657/EC for its relative intensity (above 50 % +-20 %, 20-50 % +-25 %,
 10-20 % +-30 %, 10 % or less +-50 %). It is not the +-40 % of Regulation (EU) 2021/808 and does not show compliance. `eu40` is a separate verdict with that +-40 % relative deviation from the reference (Annex I, point 1.2.4.1); it alone does not show compliance and is not a general threshold for environmental water. `n/a` means a ratio could not be judged (no peak or no reference). No concentration is computed.
 Output: CSV file,type,transition,ratio,reference,tolerance_eu,fixed,eu,eu40 (one row per file and qualifier).
-Exit codes: 0 ok; 2 usage; 3 no MRM transition in the files; 4 a file missing; 5 a --standards name is none of the files; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage; 3 no MRM transition in the files; 4 a file missing or a --targets list that cannot be used; 5 a --standards name is none of the files; 6 --out cannot be written.";
 
 fn usage(msg: &str) -> Outcome {
     Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
@@ -78,7 +86,7 @@ fn csv(doc: &Value) -> String {
 }
 
 /// The name a file is shown and matched by: its file name, or its path when another input has the same file name (two folders), so the rows can be told apart.
-fn shown(all: &[String], path: &str) -> String {
+pub(crate) fn shown(all: &[String], path: &str) -> String {
     let b = base(path);
     if all.iter().filter(|x| base(x) == b).count() > 1 {
         path.to_string()
@@ -189,9 +197,30 @@ fn read_files(paths: &[String], is_std: &[bool]) -> Result<Vec<mrm::MrmFile>, Ou
     Ok(files)
 }
 
+fn from_transitions(paths: &[String], is_std: &[bool], tol: f64) -> Result<String, Outcome> {
+    let files = read_files(paths, is_std)?;
+    mrm::analyse(&files, tol).ok_or_else(|| {
+        let why = "no SRM transition in the files (SIM and full-scan files need --targets)";
+        let mut o = Outcome::fail_error(&Error::new("err.cli.usage").with("message", why));
+        o.code = 3;
+        o
+    })
+}
+
+fn from_list(list: &str, paths: &[String], is_std: &[bool]) -> Result<String, Outcome> {
+    let table = list::analyse(list, paths, is_std);
+    table.map_err(|e| Outcome::fail_error(&e))?.ok_or_else(|| {
+        usage("the --targets list has no ion pair: give its rows a compound and the role quantifier or qualifier")
+    })
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
-    let p = match crate::extract::parse(args, &["--standards", "--rt-tol", "--out"], &[]) {
+    let p = match crate::extract::parse(
+        args,
+        &["--standards", "--rt-tol", "--targets", "--out"],
+        &[],
+    ) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -213,16 +242,18 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(v) => v,
         Err(o) => return o,
     };
-    let files = match read_files(&p.pos, &is_std) {
-        Ok(v) => v,
-        Err(o) => return o,
+    let table = match p.get("--targets") {
+        Some(_) if p.get("--rt-tol").is_some() => {
+            return usage(
+                "--rt-tol is for MRM files: with --targets the list gives the window of each ion",
+            );
+        }
+        Some(list) => from_list(list, &p.pos, &is_std),
+        None => from_transitions(&p.pos, &is_std, tol),
     };
-    let Some(text) = mrm::analyse(&files, tol) else {
-        let mut o = Outcome::fail_error(
-            &Error::new("err.cli.usage").with("message", "no SRM transition in the files"),
-        );
-        o.code = 3;
-        return o;
+    let text = match table {
+        Ok(t) => t,
+        Err(o) => return o,
     };
     let body = if json {
         let mut o = Out::default();

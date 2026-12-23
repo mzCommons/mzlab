@@ -2849,15 +2849,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-manions-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-methodview-wasm"
 version = "1.2.0"
 dependencies = [
@@ -2999,71 +2990,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-rawchecks-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawcomp-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawiso-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawms2-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawprofile-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawscan-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-rawsynth"
 version = "1.2.0"
-
-[[package]]
-name = "mzlab-rawxic-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "mzlab-reflist-wasm"
@@ -3123,24 +3051,6 @@ dependencies = [
 name = "mzlab-specdeconv-wasm"
 version = "1.2.0"
 dependencies = [
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-specions-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-specpeak-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
  "mzlab-core",
  "wasm-bindgen",
 ]

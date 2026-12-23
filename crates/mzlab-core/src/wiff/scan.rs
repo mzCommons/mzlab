@@ -148,7 +148,7 @@ fn u32_at(b: &[u8], at: usize) -> usize {
 }
 
 /// Highest block version verified on real files.
-const VERIFIED_MAX: usize = 3;
+pub const VERIFIED_MAX: usize = 3;
 
 /// Ranges `[start, end, step, scale]` of a head of an unverified version: finite, a positive step and scale, a start not below 0 under its end, each start above the last.
 fn ranges_plausible(r: &[[f64; 4]]) -> bool {

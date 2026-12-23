@@ -5,12 +5,10 @@ use mzlab_core::json::{parse, Value};
 use crate::execute;
 
 /// The call of the contract test of missing inputs: a table that is not there, then files that are not there.
-pub(crate) const MISSING: &[&[&str]] = &[&[
-    "sample",
-    "import",
-    "/nonexistent/m.csv",
-    "/nonexistent/x.mzML",
-]];
+pub(crate) const MISSING: &[&[&str]] = &[
+    &["sample", "import", "/no/m.csv", "/no/x.mzML"],
+    &["flow", "import", "/no/quant.csv", "--dry-run"],
+];
 
 fn run(args: &[&str]) -> (u8, String, String) {
     let o = execute(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>());

@@ -85,7 +85,7 @@
       cancel.hidden = true;
       status.textContent = message;
     }
-    function start() {
+    async function start() {
       if (!selected.size) { abort(t("pick")); return; }
       if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
@@ -94,7 +94,10 @@
       cancel.hidden = false;
       try {
         clearTimeout(idle);
-        const w = worker ?? new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
+        // in the app the native engine answers over `flow/reports`, with the same message in and out, so the package carries no report module (#7518)
+        const w = worker ?? (G.MZLAB_DESKTOP
+          ? (await import(/* webpackIgnore: true */ new URL("mzfinder/lazy/flow-reports-desktop.js", G.QTOOLS.ctx.base).href)).createReportWorker()
+          : new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" }));
         worker = w;
         w.onerror = () => { if (worker === w) abort(t("failed")); };
         w.onmessage = e => {

@@ -78,7 +78,8 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
       if (!Q.ions.length) h += `<p class="m">${eh(t("rep.s4.none"))}</p>`;
       Q.ions.forEach(i => {
         h += `<h3>${eh(i.label)} — m/z ${num(i.mz, 4)}, RT ${num(i.rt, 2)} (${eh(i.function)})</h3>`;
-        h += tab([t("qaqc.col.file"), t("qaqc.col.type"), "RT", "ΔRT", t("qaqc.col.area"), t("qaqc.col.rel"), "Δppm"], i.files.map((f, k) => { const r = i.rows[k]; return [f, roleTxt(i.roles[k]), r ? r.rt : "–", r ? r.drt : "–", r ? r.area : "–", r ? r.rel : "–", r && r.dppm != null ? r.dppm : "–"]; }));
+        h += tab([t("qaqc.col.file"), t("qaqc.col.type"), "RT", "ΔRT", t("qaqc.col.area"), t("qaqc.col.rel"), "Δppm"], i.files.map((f, k) => { const r = i.rows[k]; return [f, roleTxt(i.roles[k]), r ? r.rt : "–", r ? r.drt : "–", r ? r.area + (r.limits === "window" ? " *" : "") : "–", r ? r.rel : "–", r && r.dppm != null ? r.dppm : "–"]; }));
+        if (i.rows.some(r => r && r.limits === "window")) h += `<p class="m">${eh(t("qaqc.window.note"))}</p>`;
         const sums = [
           i.cv_area != null && t("qaqc.sum.cv", { v: num(i.cv_area, 1) }), i.cv_area_qc != null && t("qaqc.sum.cvqc", { v: num(i.cv_area_qc, 1) }),
           i.rt_drift_per_file != null && t("qaqc.sum.drift", { v: num(i.rt_drift_per_file, 4) }),

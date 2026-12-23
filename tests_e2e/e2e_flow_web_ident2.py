@@ -99,13 +99,14 @@ for n_, t_ in EXTRA.items(): (run / n_).write_text(t_)
 PLAN = {"format": "mzflow/2", "inputs": inputs(LIBSHA), "steps": BASE + [
     {"id": "mat", "step": "spectra.match@1", "in": {"query": "ms2.spectra", "library": "file:lib.msp"}, "algorithm": "spectral_entropy", "params": MATCH},
     {"id": "f1", "step": "formula.ms1@1", "in": {"features": "csv.report", "index": FILES}, "params": {"tol_ppm": 5, "max_results": 5}},
+    {"id": "f3", "step": "formula.ms1@1", "in": {"features": "gap.table", "index": ["idx.index"]}, "params": {"tol_ppm": 5, "max_results": 5}},      # as the add-on wires it: the table and the indexes of the plan
     {"id": "f2", "step": "formula.ms2@1", "in": {"spectra": "ms2.spectra", "formulas": "f1.formulas"}},
     {"id": "lv", "step": "annot.level@1", "in": {"candidates": "mat.hits", "formulas": "f1.formulas"}},
     {"id": "lv2", "step": "annot.level@1", "in": {"candidates": ["mat.hits", "file:screen.json"], "formulas": "f1.formulas", "standards": "file:std.csv", "spectra": "ms2.spectra"}},
     {"id": "lv3", "step": "annot.level@1", "in": {"candidates": "mat.hits"}}]}      # what an automatic run with a library writes: no formula step
 PLAN["inputs"] += [{"name": "std.csv", "sha256": sha_(STD), "type": "library"}, {"name": "screen.json", "sha256": sha_(SCREEN), "type": "candidates"}]
 out = native(PLAN, "plan")
-OUTS = ["ms2.mgf", "f1.json", "f2.json", "lv.json", "lv2.json", "lv3.json"]
+OUTS = ["ms2.mgf", "f1.json", "f3.json", "f2.json", "lv.json", "lv2.json", "lv3.json"]
 NAT = {n: (out / n).read_bytes() for n in OUTS}
 WEB = json.loads(json.dumps(PLAN))
 # the page widens the one scan input of a plan to every file it holds
@@ -157,6 +158,14 @@ RUN = """async ([plan, files]) => {
   catch (e) { return { ev, err: { key: e.key, params: e.params, msg: String(e && e.message || e) } }; }
   finally { document.removeEventListener('flow:web-step', on); }
 }"""
+# the plan of the card with the files of the series, the sample list and the library in the place of its empty inputs
+CARD = """(names) => {
+  const S = document.querySelector('.flx-list').__flow, p = FLOW.exportPlan(FLOW.templatePlan(S.reg, FLOW.TEMPLATES.find(t => t.id === 'identify')));
+  const of = t => p.inputs.find(i => i.type === t).name, put = { ['file:' + of('mzml')]: names.map(n => 'file:' + n + '.mzML'), ['file:' + of('samples')]: ['file:samples.json'], ['file:' + of('library')]: ['file:lib.msp'] };
+  for (const s of p.steps) for (const [k, v] of Object.entries(s.in)) { const refs = [].concat(v).flatMap(r => put[r] || [r]); s.in[k] = Array.isArray(v) ? refs : refs[0]; }
+  p.inputs = names.map(n => ({ name: n + '.mzML', sha256: '', type: 'mzml' })).concat([{ name: 'samples.json', sha256: '', type: 'samples' }, { name: 'lib.msp', sha256: '', type: 'library' }]);
+  return p;
+}"""
 KEPT = """async () => {
   const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow'), msn = await d.getDirectoryHandle('msn'), out = {};
   for await (const [n, h] of msn.entries()) if (n !== 'index.json') { const j = JSON.parse(await (await h.getFile()).text()); out[j.name] = j.text; }
@@ -198,7 +207,7 @@ def same(name, web, nat):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = open_page(b, NAMES, NAMES)
-        IDS = ["ms2", "f1", "f2", "lv", "lv2", "lv3"]
+        IDS = ["ms2", "f1", "f3", "f2", "lv", "lv2", "lv3"]
         FILES_WEB = {"samples.json": SAMPLES, "lib.msp": LIB, **EXTRA}
         def first():
             r = pg.evaluate(RUN, [WEB, FILES_WEB]); check(r, IDS, "done")
@@ -211,6 +220,18 @@ try:
         def again():
             r = pg.evaluate(RUN, [WEB, FILES_WEB]); check(r, IDS, "reused")
         step("a second run takes them from OPFS", again)
+        def card():
+            """«Untargeted analysis» of the start screen: the plan the page builds gives the same formulas, names and levels here and in flow run."""
+            plan = pg.evaluate(CARD, NAMES)
+            out_card = native(plan, "card"); ids = {s["step"].split("@")[0]: s["id"] for s in plan["steps"]}
+            r = pg.evaluate(RUN, [plan, {"samples.json": SAMPLES, "lib.msp": LIB}]); mine = [ids[s] for s in ("features.group", "formula.ms1", "table.match", "annot.level")]
+            check(r, mine, "done")
+            kept = pg.evaluate(KEPT)
+            for i in mine: same(i, kept[i + ".json"].encode(), (out_card / (i + ".json")).read_bytes())
+            rows = json.loads(kept[ids["annot.level"] + ".json"])["rows"]
+            assert any(r.get("name") == "TruePair" for r in rows), rows[:3]
+            assert any(f["result"]["candidates"] for f in json.loads(kept[ids["formula.ms1"] + ".json"])["features"] if f.get("result")), "no formula"
+        step("the Untargeted analysis card gives formulas, names and levels as flow run does", card)
         def no_miss():
             miss = pg.evaluate("(window.MZLAB_LR_MISS || []).length"); assert miss == 0, pg.evaluate("window.MZLAB_LR_MISS")
         step("the engine had no route it could not serve", no_miss)
