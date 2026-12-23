@@ -53,32 +53,6 @@
     ],
     "seen": 1798005540
   },
-  "LIB-SOURCE-RECOVERY": {
-    "branch": "claude/library-round-trips-6251",
-    "checkout": "38d359e3d65c453ca303f6666732e648",
-    "created": 1798005715,
-    "expires": 1798034515,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/parity_libmatch.rs",
-      "crates/mzlab-lib/Cargo.toml",
-      "crates/mzlab-lib/examples/round_trip.rs",
-      "crates/mzlab-lib/src/libinfo.rs",
-      "crates/mzlab-lib/src/parse.rs",
-      "crates/mzlab-lib/src/parse/ident.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/src/spec.rs",
-      "crates/mzlab-lib/tests/round_trip.rs",
-      "docs/agenti/index/library-sources.md",
-      "docs/agenti/library-sources.md",
-      "tests/test_libmatch_wasm.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/librerie_extra.py",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1798005715
-  },
   "RAW-EVENT-LAYOUTS": {
     "branch": "claude/ptr-isolation",
     "checkout": "49efcadaf81149b6b5892f956422fbee",
