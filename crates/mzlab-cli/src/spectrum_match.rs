@@ -19,7 +19,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
                 --rt A,B [--precursor MZ]: the mean of the scans of one precursor from A to B
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`)
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`), or the one `spectrum get` writes
+                (e.g. after `--minus-rt`, to search a spectrum without its background)
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
@@ -352,8 +353,11 @@ pub fn run(args: Vec<String>) -> Outcome {
     };
     let mut from = None;
     let spectrum = match (p.get("--spectrum"), p.pos.as_slice()) {
-        (Some(f), []) => std::fs::read_to_string(f)
-            .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        (Some(f), []) => match std::fs::read_to_string(f).map(super::window::peak_doc) {
+            Ok(Ok(t)) => Ok(t),
+            Ok(Err(o)) => return o,
+            Err(e) => Err(Error::new("err.export.read").with("path", format!("{f}: {e}"))),
+        },
         (None, [file]) => {
             let at = match scan_at(&p) {
                 Ok(a) => a,

@@ -14,7 +14,7 @@ use super::offsets::{groups, offsets, reference, GroupOffset};
 use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
 use super::ratio::{self, Pairs};
-use super::rtref::{hints, measure, rt_choices, rt_reference, Hint, RtShift};
+use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
 
