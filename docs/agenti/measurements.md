@@ -10,6 +10,7 @@ Memory: WASM heap = sum of the worker's `WebAssembly.Memory`; IndexedDB = bytes 
   - Semantic validation (map `cv-mapping/mzTab-M-mapping.xml`): 17 Info-3010 on empty optional fields, 2 Warn-3005, 4 Error-3010 (mandatory in the map, empty).
   - Warn-3005: the unit `MS:1001844` "MS1 feature area" is not among those allowed by the map (children of "intensity unit", "concentration unit", "substance unit"); it stays because it describes the area, while "number of detector counts" does not.
   - Error-3010 on `id_confidence_measure`, `best_id_confidence_measure`, `ms_level` and `identification_method`: the map wants a child of `MS:1002888` ("small molecule confidence measure", only scores from other programs) and the SME rows. Measures the program does not compute are not declared.
+  - With the evidence section (23 Dec 2026, the file of `flow_mztab_evidence_tests.rs`, `MZLAB_KEEP_MZTAB=<file>`): structural validation `-level Info`, no message at all.
   - Summary: jmzTab-m 1.0.6 structural validation = 0 errors and 0 warnings; semantic = 6 findings, all due to (a) no SME row because there is no source spectrum and (b) no identity score from other programs (children of `MS:1002888`); mzLab does not invent them. The file opens with the `COM` line "This file carries quantification only; identification columns are not scored.".
 
 ### Clicks of the Tabui flow from the files to the TP table (historical: the page and its measuring test were deleted)

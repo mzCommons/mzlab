@@ -2645,8 +2645,10 @@ dependencies = [
 name = "mzlab-feat-import-wasm"
 version = "1.2.0"
 dependencies = [
+ "js-sys",
  "mzlab-core",
  "mzlab-feat",
+ "mzlab-ops",
  "wasm-bindgen",
 ]
 
