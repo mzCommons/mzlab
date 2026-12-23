@@ -26,8 +26,8 @@ fn with_ion_params(mut params: Vec<Param>) -> Vec<Param> {
             .tip("Scan type that sets the time of a point; auto reads it from the scans of each file.")
             .advanced(),
         Param::number("fill_ms", "Fill time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
-            .doc("Fill time of an ems or epi scan (ions on). It does not change the ions: these scans count over the time of a mass step")
-            .tip("Fill time of an ems or epi scan. It does not change the ions: these scans count over a mass step."),
+            .doc("Fill time of an ems or epi scan (ions on); it never changes the ions, they follow the step time")
+            .tip("Fill time of an ems or epi scan; it never changes the ions, they follow the step time."),
         Param::number("dwell_ms", "Dwell time (ions)").min(0.0).default_num(0.0).unit("ms").advanced()
             .doc("Dwell time of a sim scan (ions on); 0 = not given"),
         Param::number("scan_s", "Q1 scan time (ions)").min(0.0).default_num(0.0).unit("s").advanced()

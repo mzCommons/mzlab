@@ -2281,7 +2281,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Fill time of an ems or epi scan (ions on). It does not change the ions: these scans count over the time of a mass step"
+                    "description":"Fill time of an ems or epi scan (ions on); it never changes the ions, they follow the step time"
                   },
                   {
                     "type":"number",
