@@ -127,6 +127,25 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
     if let Some(z) = sc.charge {
         o.raw(",\"charge\":").int(z);
     }
+    if let (2, Some((lo, hi))) = (sc.level, sc.iso) {
+        let (survey, fragments): (Vec<_>, Vec<_>) = s
+            .routes
+            .idx
+            .scans
+            .iter()
+            .filter(|scan| scan.level > 0)
+            .partition(|scan| scan.level == 1);
+        if let (Some((kind @ ("DIA" | "DDA"), _)), _) =
+            mzlab_core::acquisition::of_file(&survey, &fragments)
+        {
+            o.raw(",\"acquisition\":")
+                .str(kind)
+                .raw(",\"window_lo\":")
+                .num(lo)
+                .raw(",\"window_hi\":")
+                .num(hi);
+        }
+    }
     o.raw(",\"ce\":").opt(sc.collision_energy);
     if s.routes.nce() {
         o.raw(",\"nce\":true"); // a normalized energy (%), not eV

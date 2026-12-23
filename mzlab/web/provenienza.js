@@ -6,7 +6,7 @@
 // Every CSV/TSV and .xlsx goes through dl()/dlx() and gets it by default; an export adds the fields it knows ({table, file, p = panel}); the files of mzFinder, made for other programs, pass false.
 const PROV = (() => {
   /** the fields of the line, in this order; anything else the page collects is left out */
-  const ORDER = ["file", "background", "snip", "smooth", "tolerance", "polarity", "precursor", "charge", "activation", "ce", "rt", "scan", "table", "date", "note"];
+  const ORDER = ["file", "background", "snip", "smooth", "tolerance", "polarity", "acquisition", "window_lo", "window_hi", "precursor_source", "search_mz", "precursor", "charge", "activation", "ce", "rt", "scan", "table", "date", "note"];
   /** what the page knows of the scan behind an MS2/MSn spectrum; unknown fields are left out (an average or several precursors give no single scan) @param {any} p @returns {Record<string, string>} */
   const ofScan = p => {
     /** @type {Record<string, string>} */

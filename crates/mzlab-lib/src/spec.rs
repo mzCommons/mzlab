@@ -6,6 +6,8 @@ pub const META_FIELDS: usize = 10;
 pub const MAX_FIELD_BYTES: usize = 2048;
 /// More peaks than this in one record are ignored (the rest is counted by the parser, not stored).
 pub const MAX_RAW_PEAKS: usize = 200_000;
+/// Opens the publication of a record inside its `authors` field, `A B [Copyright (C) …] [Publication: …]`.
+pub const PUBLICATION_NOTE: &str = "Publication: ";
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Meta {
@@ -19,6 +21,7 @@ pub struct Meta {
     pub inchikey: String,
     pub smiles: String,
     pub accession: String,
+    /// The authors, then the copyright notice and the publication of the record in square brackets, when it states them.
     pub authors: String,
     pub license: String,
 }
