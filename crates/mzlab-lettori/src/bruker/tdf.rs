@@ -91,7 +91,8 @@ impl BrukerReader {
             true => (2, None),
             false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
         };
-        header.compression_guess = guessed;
+        let newer = (!tsf).then(|| guess::schema(&data)).flatten();
+        header.guesses = newer.into_iter().chain(guessed).collect();
         let samples = vec![Sample {
             id: 0,
             name: cartella(&db_m.name).unwrap_or("").to_string(),

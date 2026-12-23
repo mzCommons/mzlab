@@ -16,6 +16,8 @@ use crate::Outcome;
 pub const HELP: &str = "mzlab-cli peak qc: one control ion (an internal standard, a known ion) along a series of files, as JSON (qaqc/1), the measures of the QA/QC panel:
 per file the RT, its shift from the expected one, area, area over the median, m/z found and error in ppm; for the series the CV of the areas (all and QC files),
 the drift per file, the mass accuracy and, with --ratio, the sample/blank ratio. A file without the ion has a null row. Numbers only, no verdict.
+The area is in counts x s, with the limits and the baseline of `peak auto` (--ppm) or `peak auto-lr` (--da): each row gives them in `line`, and `limits` is \"window\"
+where no limits were found and the whole window was measured.
 
 usage: mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R1,R2,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]
 

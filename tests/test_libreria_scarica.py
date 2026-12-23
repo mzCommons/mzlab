@@ -284,6 +284,17 @@ return hex(dir.files[final])===hex(full);""")
     assert r
 
 
+def test_the_open_files_count_every_ms2_scan_also_without_a_precursor():
+    module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
+    script = """
+const run = {file:"mse.mzML",k:0,polarity:"negative",kind:"full"}, survey = {file:"ms1.mzML",k:1,polarity:"positive",kind:"full"};
+globalThis.E = {files:[run, survey, {...run, gone:true}]};
+globalThis.window = {DDA:{ms2Item: f => f === run ? {k:0,kind:"ms2",ms2:40} : null, get: async () => ({sid:[]})}};
+console.log(JSON.stringify(await countsOf()));"""
+    data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", module + script]))
+    assert data == {"files": 2, "pos": 0, "neg": 40, "unknown": 0, "gc_ei": False}
+
+
 def test_explicit_coverage_excludes_pseudo_ei_repeats_and_installed_groups():
     module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
     script = """
