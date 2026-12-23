@@ -1,6 +1,7 @@
 {
   "FLOW-TP-FAMILY-HIDES": {
     "branch": "claude/flow-tp-family-hides",
+    "checkout": "f4814657689d46058d78f4426453a8e6",
     "created": 1798011697,
     "expires": 1798015297,
     "lease": 3600,
