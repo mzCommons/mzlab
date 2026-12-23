@@ -15,6 +15,7 @@ fn the_exits_of_every_peak_command_are_listed() {
         "peak auto-lr",
         "peak noise",
         "peak candidates",
+        "peak qc",
         "peak edges",
         "peak area",
         "peak window",
@@ -45,17 +46,19 @@ fn the_exits_of_every_peak_command_are_listed() {
             );
         }
         // nothing outside done / data / usage / input / still-being-written, and 6 (output) exactly when the command writes with --out
-        let out = crate::cmd::entries()
-            .find(|e| e.name == n)
-            .unwrap()
-            .help
-            .contains("--out");
-        assert_eq!(exits.contains(&6), out, "{n}: {exits:?}");
+        let help = crate::cmd::entries().find(|e| e.name == n).unwrap().help;
+        assert_eq!(exits.contains(&6), help.contains("--out"), "{n}: {exits:?}");
+        // 5 (unknown sample) exactly when the command chooses samples
+        assert_eq!(
+            exits.contains(&5),
+            help.contains("--sample"),
+            "{n}: {exits:?}"
+        );
         // 3 (a file read only in part) exactly for the command that says so (`partial_read::PARTIAL`)
         let partial = crate::partial_read::PARTIAL.contains(&n);
         assert_eq!(exits.contains(&3), partial, "{n}: {exits:?}");
         assert!(
-            exits.iter().all(|c| [0, 1, 2, 3, 4, 6, 8].contains(c)),
+            exits.iter().all(|c| [0, 1, 2, 3, 4, 5, 6, 8].contains(c)),
             "{n}: {exits:?}"
         );
     }
