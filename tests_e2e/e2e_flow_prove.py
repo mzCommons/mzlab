@@ -25,6 +25,8 @@ for _ in range(2000):
 errs = []
 OPEN = """async () => {
   window.__calls = []; window.__mode = "ok";
+  let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "idx"]) d = await d.getDirectoryHandle(n, { create: true });
+  for (const n of ["a.mzML.mzidx", "b.mzML.mzidx"]) await d.getFileHandle(n, { create: true });      // the names Data gives the indexes
   const rec = { schema: "famiglia/1", file: "a", families: [
     { family: 1, size: 2, members: [{ row: 4, mz: 301.1, rt: 5.0, role: "M", parent: null }, { row: 5, mz: 323.09, rt: 5.0, role: "adduct", parent: 4 }],
       arcs: [{ lo: 4, up: 5, delta_mz: 21.99, delta_rt: 0, r: 0.99, kind: "adduct", admitted_by: "factor", readings: [], proofs: [{ kind: "coelution", value: 0.99, threshold: 0.9, points: 1, sign: 1 }] }] },
@@ -55,7 +57,7 @@ try:
             pg.select_option(".fl-proofs select", "b"); pg.click(".fl-proofs button")
             wait_for_js(pg, "window.__panel.querySelectorAll('.fl-proofs tbody tr').length === 1")
             call = pg.evaluate("window.__calls[0]")
-            assert call[0] == {"name": "b", "path": "mzlab/idx/b.mzidx"} and '"polarity":-1' in call[1] and '"mode":"family"' in call[1], call
+            assert call[0] == {"name": "b", "path": "mzlab/idx/b.mzML.mzidx"} and '"polarity":-1' in call[1] and '"mode":"family"' in call[1], call
             t = pg.inner_text(".fl-proofs table")
             assert "301.1000" in t and "323.0900" in t and "coelution 0.99 (threshold 0.9)" in t and "factor" in t, t
             assert pg.locator(".fl-proofs table").count() == 1, "the family without an ion of the row is left out"
