@@ -2,6 +2,8 @@
 // «For this file» line of the Libraries window: counts the MS2 scans of the open files by polarity, asks the engine which packages fit
 // (lib-default/1, mzlab_lib::pick) and offers one button for them. Nothing downloads, turns on or changes a method until the user clicks.
 
+import { contentText } from "./libreria-tip.js";
+
 /** MS2 scans of the open files by polarity, as the `counts` text of lib-default/1. */
 export async function countsOf() {
   const c = { files: 0, pos: 0, neg: 0, unknown: 0, gc_ei: false };
@@ -124,12 +126,21 @@ export function coverage(box, o) {
   const checks = all.map(p => {
     const label = document.createElement("label"), input = document.createElement("input");
     input.type = "checkbox"; input.dataset.package = p.id; input.checked = !unchecked.has(p.id);
-    label.style.cssText = "display:flex;align-items:center;gap:8px;min-height:44px;overflow-wrap:anywhere";
-    const text = document.createElement("span"), source = document.createElement("small");
-    text.textContent = p.name;
-    source.className = "muted";
-    source.textContent = [p.source, p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−", I18N.t("lib.sum.tip", {spectra: (p.spectra || 0).toLocaleString(), mb: o.mb(p.full?.size || p.size)}), p.version].filter(Boolean).join(" · ");
-    text.append(document.createElement("br"), source);
+    label.style.cssText = "display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 0;box-sizing:border-box;overflow-wrap:anywhere";
+    const text = document.createElement("span"), name = document.createElement("span");
+    name.id = "lib-pk-" + p.id; name.textContent = p.name; text.append(name);
+    // the name is the label of the box, what the package holds its description; one line for each fact, no dot next to an ion mode
+    const facts = [p.source, [p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−", I18N.t("lib.sum.tip", {spectra: (p.spectra || 0).toLocaleString(), mb: o.mb(p.full?.size || p.size)})].join(", "), contentText(p)];
+    const ids = facts.map((fact, i) => {
+      if (!fact) return "";
+      const line = document.createElement("small");
+      line.id = `lib-pk-${p.id}-${i}`; line.className = "muted"; line.style.display = "block"; line.textContent = fact;
+      if (i === 2 && p.energies) line.title = I18N.t("lib.energy.tip");
+      text.append(line);
+      return line.id;
+    });
+    label.title = p.version || "";
+    input.setAttribute("aria-labelledby", name.id); input.setAttribute("aria-describedby", ids.filter(Boolean).join(" "));
     label.append(input, text); list.append(label);
     return input;
   });
