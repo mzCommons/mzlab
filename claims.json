@@ -29,21 +29,6 @@
     ],
     "seen": 1798057001
   },
-  "MAIN-RED-MANUAL-INDEX": {
-    "branch": "claude/main-red-manual-index",
-    "checkout": "8520c434719f40e787e49f9f1a68349f",
-    "created": 1798057669,
-    "expires": 1798064869,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/manual.md",
-      "docs/manual/search.js",
-      "tests/test_manual.py",
-      "tools/manual_search.py"
-    ],
-    "seen": 1798057669
-  },
   "NIGHT-SCOUT-2312": {
     "branch": "claude/night-groups-bg",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
