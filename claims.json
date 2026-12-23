@@ -1,6 +1,7 @@
 {
   "FLOW-BOTH-POLARITIES": {
     "branch": "claude/flow-both-polarities",
+    "checkout": "9a53af4286224cb3bb0c7f01bb6664bc",
     "created": 1798024752,
     "expires": 1798028352,
     "lease": 3600,
