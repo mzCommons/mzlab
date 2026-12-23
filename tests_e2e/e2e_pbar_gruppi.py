@@ -60,7 +60,7 @@ try:
         def spec():
             pick(pg, ".pnl.spec")
             g = pg.evaluate(GROUPS); assert g == ["v:View", "a:Analyze", "x:Extract"], g
-            assert pg.evaluate(IDS + "('a')") == ["par", "tabp"], pg.evaluate(IDS + "('a')")      # peak picking and the peak table
+            assert pg.evaluate(IDS + "('a')") == ["par", "tabp", "imob"], pg.evaluate(IDS + "('a')")      # peak picking, the peak table and the ion mobility
             assert pg.evaluate(IDS + "('x')")[:1] == ["xicb"], pg.evaluate(IDS + "('x')")
             assert pg.evaluate(IDS + "('v')") == ["fit", "rul", "rel", "lock"], pg.evaluate(IDS + "('v')")
             assert pg.evaluate("!document.querySelector('#pbar [data-a=iauto], #pbar [data-a=tlink], #pbar [data-a=smooth], #pbar [data-a=log]')"), "a spectrum has no integration, link, smoothing or log"

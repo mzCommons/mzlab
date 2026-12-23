@@ -158,3 +158,15 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 | Command | Before | After |
 |---|---|---|
 | `msn graph`, synthetic infusion of 27 MB (`synthetic_data_msn.msn_infusion`, 3000 rounds) | 3.44 s | 0.86 s |
+
+## Checksums of the index cache (INDEX-SUM-FAST)
+`file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
+
+| File | Index already there | First build |
+|---|---|---|
+| mzML, 0.9 GB (index 1.1 GB) | 19.5 → 11.0 s | 35.0 → 23.3 s |
+| Thermo `.raw`, 0.9 GB | 14.7 → 8.1 s | 30.6 → 21.9 s |
+| SCIEX TOF pair, 70 MB (index 0.4 GB) | 4.2 → 1.3 s | 10.0 → 6.9 s |
+| Waters `.raw`, 0.2 GB | 3.2 → 1.8 s | 6.7 → 5.2 s |
+
+What is left is the SHA-256 of the source, the name of the entry: one stream, it cannot be split.

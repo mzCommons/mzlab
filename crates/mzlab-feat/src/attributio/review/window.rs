@@ -19,7 +19,7 @@ pub fn ms1_window_metrics<R: ReadAt>(
     chim_rel: f64,
 ) -> Result<Vec<Option<Ms1Metrics>>> {
     let mut out = vec![None; scans.len()];
-    let Some(si) = ix.section_of(1, Some(polarity)) else {
+    let Some(si) = ix.survey_of(Some(polarity)) else {
         return Ok(out);
     };
     let rt = ix.arrays(si)?.rt.clone();

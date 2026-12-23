@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import moduli  # noqa: E402
 
-FAMIGLIE = ("aperti", "mzxml", "andi", "hdf5", "mzpeak", "thermo", "thermo-cold", "agilent", "sciex", "sciex-cold", "waters", "shimadzu", "bruker", "brukerbaf", "valida", "wiffwrite", "sciexmetodo", "zstd")
+FAMIGLIE = ("aperti", "mzxml", "andi", "hdf5", "mzpeak", "thermo", "thermo-cold", "agilent", "sciex", "sciex-cold", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "valida", "wiffwrite", "sciexmetodo", "zstd")
 
 
 def tabella():
