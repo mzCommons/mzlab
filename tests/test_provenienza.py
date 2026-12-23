@@ -1,8 +1,13 @@
 """Provenance of the exported tables (provenance/1): every export of the program that leaves a table passes its provenance
 (`table:` in the options of dlx()/dl()/PROV.tsv()), and the Rust engine is the only place that writes the line (mzlab-core::provenance,
 unit tests there; the files really downloaded are proved by tests_e2e/e2e_provenienza.py)."""
+import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 # the tabular exports of the program: file -> number of calls that must carry the provenance
@@ -74,3 +79,15 @@ def test_default_on_and_mzfinder_opts_out():
             c = call(src, m.end() - 1)
             if "text/csv" in c or m.group().startswith("G.dlx"):
                 assert c.rstrip(")").rstrip().endswith("false"), (name, c[-90:])
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_copied_table_has_no_formulas():
+    """The clipboard and the .tsv files go through PROV.tsv: a name is never run by the spreadsheet, a number stays a number."""
+    code = "const vm=require('vm'),fs=require('fs');const c={window:{},I18N:{t:k=>k},E:{files:[],panels:[]},URLSearchParams,fetch:async()=>({ok:true,text:async()=>'provenance/1\\n# mzLab 1.0.0 · table=x'})};vm.createContext(c);" \
+        "vm.runInContext(fs.readFileSync(%s,'utf8')+';this.P=PROV',c);c.P.tsv(%s).then(async t=>console.log(JSON.stringify([t, await c.P.tsv(t), await c.P.tsv(%s)])))"
+    text = "file\tshift\n=SUM(A1)\t-0.5\n-20C\t+1.2e-3\n@x\t-\n'q\t-5%\n"
+    out, again, csv = json.loads(subprocess.run(["node", "-e", code % (json.dumps(str(WEB / "provenienza.js")), json.dumps(text), json.dumps("a,b\n-x,1\n"))],
+                                           check=True, capture_output=True, encoding="utf-8").stdout)
+    assert out.split("\n")[1:] == ["file\tshift", "'=SUM(A1)\t-0.5", "'-20C\t+1.2e-3", "'@x\t-", "'q\t-5%", ""]
+    assert again == out and csv.endswith("\na,b\n-x,1\n")          # once only; the engine guards its own CSV
