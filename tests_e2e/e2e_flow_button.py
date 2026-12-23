@@ -55,7 +55,7 @@ const F = {
   tables:async()=>({pool:{},files:[]})      // no index: an open row says which file to open
  },
  planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
-   {id:"det",step:"features.detect@3",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
+   {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx
 };
