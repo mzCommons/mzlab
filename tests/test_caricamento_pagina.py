@@ -174,5 +174,5 @@ def test_the_family_of_the_engine_modules_follows_the_member_names(tmp_path):
       console.log(JSON.stringify([f([]), f(["a.mzml"]), f(["A.MZML"]), f(["a.mzML", "b.mzML"]), f(["a.raw"]), f(["B.RAW"]), f(["a.mzML", "b.raw"]), f(["a.wiff", "a.wiff.scan"]), f(["a.wiff"])]));
       process.exit(0);
     """)
-    # a SCIEX pair is of the `sciex` family; only a pair the page marks a variant (`prepara(..., "sciex")`) is opened on the module
-    assert r == ["", "aperti", "aperti", "", "thermo", "thermo", "thermo", "sciex", ""]
+    # a SCIEX pair is of the `sciex` family, and so is a lone .wiff (one that holds its own spectra); only a pair the page marks a variant (`prepara(..., "sciex")`) is opened on the module
+    assert r == ["", "aperti", "aperti", "", "thermo", "thermo", "thermo", "sciex", "sciex"]
