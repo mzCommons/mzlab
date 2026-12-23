@@ -46,5 +46,21 @@
       "docs/schemi/raw-xic-1.json"
     ],
     "seen": 1798020135
+  },
+  "WASM-ENGINE-ROOM": {
+    "branch": "claude/engine-size-room-1798021000",
+    "created": 1798021010,
+    "expires": 1798028210,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/composition/ratios.rs",
+      "crates/mzlab-core/src/mapgrid.rs",
+      "crates/mzlab-core/src/maptiles.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "crates/mzlab-core/src/specdiff.rs",
+      "docs/agenti/wasm-potential.md"
+    ],
+    "seen": 1798021010
   }
 }
