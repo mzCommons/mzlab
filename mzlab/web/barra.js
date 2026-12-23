@@ -998,7 +998,7 @@ const BARRA = (() => {
     document.addEventListener("scroll", e => { const t = /** @type {HTMLElement | null} */ (e.target); if (t && t.id === "sb-panels") lastTop = t.scrollTop; }, true);
     document.addEventListener("tpview", () => {
       const here = inDataOrOpening() || inFlow();
-      if (wasData && !here) { _away = { open: _open, top: lastTop }; _open = false; }        // leaving Dati hides the panel, remembering how it was (open or shut, scroll)
+      if (wasData && !here && !landing()) { _away = { open: _open, top: lastTop }; _open = false; }        // leaving Dati hides the panel, remembering how it was (open or shut, scroll)
       else if (!wasData && here && _away) {                                                          // back in Dati: the panel returns as it was left (width and tool are kept in _w / _tab)
         _open = _away.open; _forced = false; _restore = false; autoNarrow();
         const top = _away.top; _away = null;

@@ -204,7 +204,7 @@
     head.append(title, last, open, pick, advanced);
     const examples = mk("button", "", "load.demo.button", () => {
       const menu = document.getElementById("demobtn");
-      openView("data");
+      if (!menu?.checkVisibility?.()) openView("data");      // the panel beside the page has the same menu
       if (menu?.getAttribute("aria-expanded") === "false") menu.click();
       menu?.focus();
     });
