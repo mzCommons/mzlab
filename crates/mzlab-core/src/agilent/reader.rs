@@ -138,7 +138,7 @@ impl AgilentReader {
 
 const SCAN: &str = "AcqData/MSScan.bin";
 const XSD: &str = "AcqData/MSScan.xsd";
-const PEAK: &str = "AcqData/MSPeak.bin";
+pub const PEAK: &str = "AcqData/MSPeak.bin";
 const TS: &str = "AcqData/MSTS.xml";
 const DEVICES: &str = "AcqData/Devices.xml";
 const CONTENTS: &str = "AcqData/Contents.xml";
@@ -200,6 +200,8 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
     match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
+        // the points without their index: `open` names the missing file
+        None if find(fs, PEAK).or_else(|| find(fs, PROFILE)).is_some() => Fiducia::Forse,
         _ => Fiducia::No,
     }
 }
@@ -294,6 +296,9 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
+    if ![SCAN, DATA_MS, MSD].iter().any(|n| find(&fs, n).is_some()) {
+        return Err(Error::new("err.file.agilentNoScan").with("name", name));
+    }
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
     let mut unread = Vec::new();
@@ -322,6 +327,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
         _ => PEAK,
     };
+    let size = |n: &str| find(&fs, n).map_or(0, |i| fs.members[i].dim);
+    let (peak_size, profile_size) = (size(PEAK), size(PROFILE));
+    let both = find(&fs, PEAK).is_some() && find(&fs, PROFILE).is_some();
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let profile = Second::take(&mut fs, data_file);
     let others: Vec<(&str, &[u8])> = small
@@ -335,8 +343,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         data_name: if get(DATA_MS).is_none() { MSD } else { "" },
         data_sim: get(DATA_SIM),
         ms_scan_xsd: get(XSD),
-        ms_peak_len: peak_len,
-        ms_profile_len: profile.as_ref().map_or(0, |p| p.len),
+        ms_peak_len: peak_size,
+        ms_profile_len: profile_size,
+        ms_empty: both,
         ms_ts: get(TS),
         devices: get(DEVICES),
         contents: get(CONTENTS),

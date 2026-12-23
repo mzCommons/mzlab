@@ -63,6 +63,11 @@ impl AgilentD {
         r.format == 2 && r.points >= 2 && r.bytes as u64 == 8 + 4 * r.points as u64
     }
 
+    /// One point of 12 bytes: a profile or a centroid, the record does not say.
+    pub(crate) fn is_single(r: &ScanRec) -> bool {
+        r.format == 2 && (r.points, r.bytes) == (1, 12) && r.scan_type != SCAN_MRM
+    }
+
     /// The value of the field `name` of the layout that `ScanRec` keeps in `extra`.
     pub fn extra_of_record(&self, r: &ScanRec, name: &str) -> Option<f64> {
         let k = self.extra_names.iter().position(|n| n == name)?;

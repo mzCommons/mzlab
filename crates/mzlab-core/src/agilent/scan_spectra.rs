@@ -26,10 +26,15 @@ impl Layout {
     }
 
     /// A record that holds several spectra: the xsd lists `SpectrumParamValues` once, the file repeats it (`record_len` of the file: `file_record_len`). The
-    /// layout is widened to the size of the file and reads the spectrum whose points lie inside the data file of `peak_len` bytes (the peak list, not
+    /// layout is widened to the size of the file and reads the spectrum whose points lie inside its data file, of `data_len` bytes (the peak list, not
     /// the profile that lives in `MSProfile.bin`, or the first of equal ones); the others are named in `skipped`, never guessed. A layout that does not
     /// repeat, or a file whose size the repeat does not explain, is returned as it is (`parse` names the numbers).
-    pub fn with_spectra(self, bytes: &[u8], peak_len: u64, file_len: Option<usize>) -> Layout {
+    pub fn with_spectra(
+        self,
+        bytes: &[u8],
+        data_len: impl Fn(&ScanRec) -> u64,
+        file_len: Option<usize>,
+    ) -> Layout {
         let (Some(n), Some((a, b))) = (file_len, self.block) else {
             return self;
         };
@@ -72,7 +77,7 @@ impl Layout {
         let fits = |l: &Layout| {
             rows.iter()
                 .map(|r| record(l, 0, r))
-                .filter(|r| r.points > 0 && r.bytes > 0 && r.offset + r.bytes as u64 <= peak_len)
+                .filter(|r| r.points > 0 && r.bytes > 0 && r.offset + r.bytes as u64 <= data_len(r))
                 .count()
         };
         let mut best: Option<(usize, usize, Layout)> = None;

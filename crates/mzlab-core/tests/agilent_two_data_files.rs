@@ -4,7 +4,10 @@
 #[path = "agilent_synth/lc.rs"]
 mod lc;
 
-use mzlab_core::readers::{self, FileSet, Limits, Losses, Member, Reader, AGILENT_DAMAGED};
+use mzlab_core::readers::{
+    self, FileSet, Limits, Losses, Member, Reader, AGILENT_DAMAGED, AGILENT_NO_PEAKS,
+    AGILENT_NO_PROFILE,
+};
 
 fn put_i32(b: &mut Vec<u8>, v: i32) {
     b.extend_from_slice(&v.to_le_bytes());
@@ -42,22 +45,32 @@ fn run(n: i32) -> (Vec<Vec<u8>>, Vec<u8>, Vec<u8>) {
     (records, peak, profile)
 }
 
-fn open(records: &[Vec<u8>], peak: Vec<u8>, profile: Vec<u8>) -> Box<dyn Reader> {
-    let m = |n: &str, b: Vec<u8>| Member {
+type Opened = mzlab_core::error::Result<Box<dyn Reader>>;
+
+/// The folder with these files (name in `AcqData`, bytes).
+fn folder(files: Vec<(&str, Vec<u8>)>) -> Opened {
+    let members = files.into_iter().map(|(n, b)| Member {
         name: format!("run.d/AcqData/{n}"),
         dim: b.len() as u64,
         data: Box::new(b),
         sha1: None,
-    };
-    let fs = FileSet {
-        members: vec![
-            m("MSScan.bin", lc::index(records)),
-            m("MSScan.xsd", lc::xsd("DataDependentScanParamType")),
-            m("MSPeak.bin", peak),
-            m("MSProfile.bin", profile),
-        ],
-    };
-    readers::open(fs, &Limits::desktop()).unwrap_or_else(|e| panic!("{e:?}"))
+    });
+    let members = members.collect();
+    readers::open(FileSet { members }, &Limits::desktop())
+}
+
+/// The index and its layout, before the data files.
+fn index(records: &[Vec<u8>]) -> Vec<(&'static str, Vec<u8>)> {
+    vec![
+        ("MSScan.bin", lc::index(records)),
+        ("MSScan.xsd", lc::xsd("DataDependentScanParamType")),
+    ]
+}
+
+fn open(records: &[Vec<u8>], peak: Vec<u8>, profile: Vec<u8>) -> Box<dyn Reader> {
+    let mut files = index(records);
+    files.extend([("MSPeak.bin", peak), ("MSProfile.bin", profile)]);
+    folder(files).unwrap_or_else(|e| panic!("{e:?}"))
 }
 
 #[test]
@@ -115,4 +128,73 @@ fn an_mrm_visit_that_does_not_decode_is_a_loss() {
         l.losses(0).unwrap(),
         Losses::of(3, 2, AGILENT_DAMAGED).in_cycles()
     );
+}
+
+fn transitions(l: &mut dyn Reader) -> usize {
+    let all = l.chromatograms(0).unwrap();
+    all.iter().filter(|c| c.id.starts_with("SRM")).count()
+}
+
+#[test]
+fn without_the_peak_file_the_visits_are_lost_and_told_never_read_from_the_profiles() {
+    let (records, _, profile) = run(5);
+    // missing, and there but empty
+    for empty in [false, true] {
+        let mut files = index(&records);
+        files.push(("MSProfile.bin", profile.clone()));
+        files.extend(empty.then(|| ("MSPeak.bin", Vec::new())));
+        let mut l = folder(files).unwrap();
+        assert_eq!(transitions(&mut *l), 0);
+        let loss = l.losses(0).unwrap();
+        assert_eq!(loss, Losses::of(10, 5, AGILENT_NO_PEAKS));
+        let told = loss.report(std::path::Path::new("run.d")).unwrap();
+        assert!(told.contains("AcqData/MSPeak.bin is missing"), "{told}");
+        let method = l.method(0).unwrap();
+        assert!(method.contains("AcqData/MSPeak.bin is missing"), "{method}");
+        assert_eq!(l.index(0).unwrap().len(), 5);
+        assert_eq!(l.scan(0, 4).unwrap().intensity[2], 104.0);
+    }
+}
+
+#[test]
+fn without_the_profile_file_its_scans_are_lost_and_told() {
+    let (records, mut peak, _) = run(5);
+    // long enough to hold the bytes the profile records point to
+    peak.resize(9000, 0);
+    let mut files = index(&records);
+    files.push(("MSPeak.bin", peak));
+    let mut l = folder(files).unwrap();
+    assert_eq!(transitions(&mut *l), 2);
+    let loss = l.losses(0).unwrap();
+    assert_eq!((loss.declared, loss.cause), (10, AGILENT_NO_PROFILE));
+}
+
+#[test]
+fn a_run_of_profiles_alone_never_had_a_peak_file() {
+    let (records, _, profile) = run(5);
+    let mut rows: Vec<_> = records.into_iter().skip(1).step_by(2).collect();
+    // a scan with no points and one of a single point: nothing is missing
+    rows.push(lc::record(11, 1, 2, 68, 0, 0, 0));
+    rows.push(lc::record(12, 1, 2, profile.len() as i64, 12, 1, 12));
+    let mut one = profile;
+    one.extend(250.0f64.to_le_bytes());
+    one.extend(7.0f32.to_le_bytes());
+    let mut files = index(&rows);
+    files.push(("MSProfile.bin", one));
+    let mut l = folder(files).unwrap();
+    assert_eq!(l.losses(0).unwrap(), Losses::complete(7));
+}
+
+#[test]
+fn a_folder_with_no_index_or_no_points_names_the_missing_file() {
+    let (records, peak, profile) = run(5);
+    let key = |files| folder(files).err().unwrap().key;
+    let no_index = vec![("MSPeak.bin", peak), ("MSProfile.bin", profile)];
+    assert_eq!(key(no_index), "err.file.agilentNoScan");
+    let visits: Vec<_> = records.into_iter().step_by(2).collect();
+    assert_eq!(key(index(&visits)), "err.file.agilentNoPeaks");
+    // a profile file never answers for the visits
+    let mut files = index(&visits);
+    files.push(("MSProfile.bin", vec![0; 9000]));
+    assert_eq!(key(files), "err.file.agilentNoPeaks");
 }

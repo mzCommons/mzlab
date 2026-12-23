@@ -413,6 +413,23 @@ def test_one_damaged_agilent_index_record_is_left_out_on_both_faces(tools):
         assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+@pytest.mark.parametrize("lost,cause,transitions", [("MSPeak.bin", "warn.agilent.noPeaks", 0), ("MSProfile.bin", "warn.agilent.noProfile", 2)])
+def test_a_mixed_agilent_run_without_one_data_file_names_it_on_both_faces(tools, lost, cause, transitions):
+    """MRM visits in `MSPeak.bin`, profile scans in `MSProfile.bin`: without one of them its half is left out and told, never read from the other file."""
+    import agilent_sintetico
+    ds = agilent_sintetico.write_lcms(tools["tmp"] / f"in_mixed_{lost}", "misto.D", "mixed", 20)
+    (ds / "AcqData" / lost).unlink()
+    out = tools["tmp"] / f"cli_mixed_{lost}"
+    r = run([str(tools["cli"]), "file", "convert", str(ds), "--out", str(out), "--fresh", "--workers", "1"])
+    assert r.returncode == 3, r.stderr[-1500:]
+    assert "10 of 20 " in r.stderr and cause in r.stderr and f"AcqData/{lost} is missing" in r.stderr, r.stderr[-1500:]
+    cli = next(out.glob("*.mzML")).read_bytes()
+    assert cli.count(b"selected reaction monitoring chromatogram") >= transitions
+    assert cli.count(b"<chromatogram ") == 2 + transitions
+    wasm = da_wasm(tools, "agilent", ds)
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_a_dropped_agilent_qtof_record_keeps_the_calibration_of_the_later_scans_on_both_faces(tools):
     """A Q-TOF `.D` of 8 profile scans with a mass calibration row per scan, whose 3rd index record has no time: the CLI and the module give the same mzML, and every kept
     scan has the m/z it has in the whole run (its row of `MSMassCal.bin` is taken by its place in `MSScan.bin`, not by its place among the kept records)."""
