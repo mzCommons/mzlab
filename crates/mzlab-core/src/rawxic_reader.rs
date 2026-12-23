@@ -8,7 +8,7 @@ use crate::error::Result;
 use crate::json::round;
 use crate::mzcal::{Offset, Spec};
 use crate::mzidx_reader::cut;
-use crate::rawinfo::{quantum_of, Probe};
+use crate::rawinfo::{quantum_json, quantum_of, Probe};
 use crate::readers::{Reader, Skips};
 use crate::readerxic::{self, stored, Trace};
 use crate::readerxic_par::{Job, Warm};
@@ -124,7 +124,14 @@ pub fn direct(
         })
         .collect();
     Ok(Some(XicOut {
-        members: members_json(ask, t.len(), dt_s, (&probe, None), off.as_ref(), None),
+        members: members_json(
+            ask,
+            t.len(),
+            dt_s,
+            &quantum_json(Some(&probe)),
+            off.as_ref(),
+            None,
+        ),
         rows,
     }))
 }
