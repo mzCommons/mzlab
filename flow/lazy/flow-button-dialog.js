@@ -135,7 +135,7 @@
   function configure(dialog, body, F, lists, q) {
     return new Promise(resolve => {
       const { preset, pick, label, libs } = controls(q), sign = polarity(), list = U.files(q.files, () => update());
-      const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div");
+      const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div"), notice = node("div");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
@@ -168,7 +168,6 @@
       view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, formulas.box, suspects.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
-      const notice = node("div");
       view.box.prepend(molecule.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
@@ -182,8 +181,7 @@
         start.disabled = true;
         status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
         try {
-          const files = sign.given(q.files.filter(list.on));
-          const lists = await suspects.ask();
+          const files = sign.given(q.files.filter(list.on)), lists = await suspects.ask();
           const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
           const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length), ...lists];
           const tp = await molecule.ask();
