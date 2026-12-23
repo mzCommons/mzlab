@@ -69,14 +69,23 @@ function sendSamples(files) {
   fetch("api/meta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: rows }) }).catch(() => {});
 }
 
-/** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type and concentration, and the
- *  engine is told. Returns the entries that found their file. @param {any[]} open @param {any[]} saved @returns {Set<any>} */
+/** The row of the loading table says the saved values: OPENNOW writes the row on a file it has just opened. @param {any} row @param {any} x the fields of the saved entry */
+function savedRow(row, x) {
+  const unit = Object.values(CU).find(u => u[0] === x.cunit) || CU.mgl;
+  Object.assign(row, { role: x.role, type: x.type, time: x.time, conc: x.conc == null ? null : roundc(x.conc * unit[1] / CU[ST.unit][1]), ed: 1, gR: false, gT: false, gC: false });
+}
+
+/** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type, time and
+ *  concentration, and the engine is told. Returns the entries that found their file. @param {any[]} open @param {any[]} saved @returns {Set<any>} */
 function restoreSamples(open, saved) {
   const { pairs, refused } = matchSavedSamples(open, saved), moved = [];
   for (const [f, e] of pairs) {
-    const x = SAMPLES_DOC.fields(e);
+    const x = SAMPLES_DOC.fields(e), row = typeof ST === "undefined" ? null : ST.files.find((/** @type {any} */ r) => r.name === f.file.split("#")[0]);
+    if (row?.ed) continue;      // the person chose in the loading table before the file opened
+    const stale = f.type !== x.type || (f.conc ?? null) !== x.conc || (f.time ?? null) !== x.time;
+    if (row) savedRow(row, x);
     f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; if (x.rep) f.rep = x.rep;
-    if (f.type !== x.type || (f.conc ?? null) !== x.conc) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
+    if (stale) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
   }
   if (moved.length) sendSamples(moved);
   const fresh = refused.filter(e => !samplesTold.has(e)); fresh.forEach(e => samplesTold.add(e));
@@ -260,7 +269,7 @@ const SAMPLES = (() => {
   /** the fields of the entries of NB.session set on the files just built (first loading); returns the entries that found their file */
   const restore = list => restoreSamples(files(), Array.isArray(list) ? list : []);
   /** what a file keeps when the list is rebuilt (a file added later) */
-  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx } : {});
+  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
   return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();

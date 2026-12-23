@@ -75,5 +75,5 @@ const HIDDEN = (() => {
       return { id: first - i, rec: { names: [], ...NBP.restoreSpectrum({ ...sp, ints }) }, saved: sp, off: off.length ? off : undefined, drew: Array.isArray(sp.drew) ? sp.drew : undefined, places };
     });
   }
-  return { keep, back, prune, save, load, clear: () => { list = []; } };
+  return { keep, back, prune, save, load, all: () => list, clear: () => { list = []; } };
 })();

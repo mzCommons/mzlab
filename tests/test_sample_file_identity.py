@@ -18,6 +18,9 @@ global.I18N = {t: (key, p) => p?.list || key};
 global.window = {avvisoAuto: box => { alert.textContent = box.kids[0].textContent; }};
 global.CustomEvent = class {};
 global.E = {files: [], panels: []};
+global.S = {ref: {k: "auto"}};
+global.HIDDEN = {all: () => []};
+global.ST = {files: []};
 let writes = 0;
 global.fetch = async () => { writes++; };
 load(read("ordine"));
@@ -72,7 +75,7 @@ def test_saved_roles_follow_content(mode):
       if (mode === "restore") samples.restore(list);
       else {
         SAVEDNAMES.load(E.files); part();
-        if (mode === "back") { E.files = files; back(); }
+        if (mode === "back") { E.files = files; rename(); back(); }
       }
       return files.map(f => f.role);
     }
@@ -119,6 +122,11 @@ def test_saved_names_follow_content():
     SAVEDNAMES.load([...files,{file:"x_2.mzML",sha256:c}]); assert.equal(NB.ui.panels[0].k, "x_2.mzML"); assert.equal(NB.session[0].file, "x_2.mzML");
     // one hash missing: the name, as before
     global.NB = book(undefined, b); SAVEDNAMES.load(files); assert.equal(NB.ui.panels[0].k, X);
+    // a role typed in the loading table before the file opened wins over the saved one
+    global.ST = { files: [{name:X,ed:1},{name:Y}], unit:"mgl" }; global.CU = {mgl:["mg/L",1],ugl:["ug/L",1e-3]}; global.roundc = v => v;
+    E.files = files.map(f => ({...f,type:"sample"})); samples.restore([{file:X,sha256:a,kind:"blank"},{file:Y,sha256:b,kind:"std",concentration:3,concentration_unit:"ug/L"}]);
+    assert.deepEqual(E.files.map(f => [f.role,f.conc]), [[undefined,undefined],["std",3]]);
+    assert.deepEqual([ST.files[1].role,ST.files[1].conc,ST.files[1].ed], ["std",0.003,1]); global.ST = { files: [] };
     // the parts of a mixed file, and the file itself
     global.NB = { session:[{file:X+"#MS1",sha256:b,kind:"blank"}], ui:{files:[{file:X+"#MS1"}],hidden:[{k:X}]} };
     SAVEDNAMES.load([{file:"z.mzML#MS1",sha256:b},{file:X,sha256:a}]); assert.deepEqual([NB.ui.files[0].file,NB.ui.hidden[0].k], ["z.mzML#MS1","z.mzML"]);

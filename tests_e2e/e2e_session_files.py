@@ -2,7 +2,8 @@
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
 # covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
-import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 MRM = ["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-15min.mzML"]
@@ -185,6 +186,28 @@ def panels_by_content(pg):
         if change: files, ints, away, notice = again(change)
         else: reload(pg); files, ints, away, notice = pg.evaluate(state)
         assert files[2][1:] == [label[2], "", None] and ints == [x for x in want if x[0] != label[2]] and away == [label[2]] and MRM[2] in notice and "?" not in notice, (files, ints, away, notice)
+LOOK = "E.files.map(f => [f.file, f.label, f.colorSet ? f.color : '', f.ugrp || '', SAMPLES.kindOf(f), f.time ?? null])"
+def given_again(pg):
+    """Every file of the work goes away and the person gives them again, one of them with another content; before that, files are added to the open ones."""
+    files = [MRM[0], MRM[1], MRM[2], "MRM-Std-18ppm.mzML"]
+    show(pg, files[:2])
+    pg.evaluate("() => { E.files.forEach((f, i) => { f.label = 'mine ' + i; f.color = '#22222' + i; f.colorSet = true; f.ugrp = 'one'; }); SAMPLES.apply([{ file: E.files[0].file, role: 'blank' }, { file: E.files[1].file, role: 'sample', time: 7, tconf: false }]); renderFileList(); }")
+    two = pg.evaluate(LOOK); assert two == [[MRM[0], "mine 0", "#222220", "one", "blank", None], [MRM[1], "mine 1", "#222221", "one", "sample", 7]], two
+    stage(pg, [EX / f for f in files[2:]]); wait_for_js(pg, "E.files.length === 4 && OPENNOW.busy() === 0", 60000); assert pg.evaluate(LOOK)[:2] == two, pg.evaluate(LOOK)
+    pg.evaluate("() => { SAMPLES.apply([{ file: E.files[2].file, role: 'qc' }]); E.files.forEach(f => { f.vis = true; }); S.ref.k = 1; renderFileList(); ensureLayout(); redrawAll(); }"); wait_for_js(pg, "new Set((E.panels.find(p => p.type === 'mrm')?._a?.sr || []).map(s => s.k)).size === 4", 60000)
+    pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm'), done = new Set(); for (const s of p._a.sr) if (!done.has(s.k)) { done.add(s.k); p.ints.push(intRec(p, s, s.x[2], s.x[12])); } draw(p); uiSave(true); }")
+    wait_for_js(pg, "nbLast === JSON.stringify(NB)"); want = pg.evaluate(LOOK)
+    for f in files: drop_file(pg, f)
+    with tempfile.TemporaryDirectory() as d:
+        for f in files: shutil.copy(EX / (f if f != MRM[2] else "MRM-Sample-30min.mzML"), Path(d) / f)
+        stage(pg, [Path(d) / f for f in files]); wait_for_js(pg, "E.files.length === 4 && OPENNOW.busy() === 0 && E.panels.some(p => p.ints?.length === 3)", 60000)
+    # the QC was replaced: its role, colour and integration wait; the rest is as it was saved, also after a reload
+    state = f"[{LOOK}, E.files.map(f => f.tconf !== false), E.files[S.ref.k]?.file, E.panels.flatMap(p => p.ints || []).map(i => E.files[i.k].file).sort(), E.panels.flatMap(p => p.away || []).length, document.querySelector('#session-away')?.innerText || '']"
+    for again in (False, True):
+        if again: reload(pg)
+        got, sure, ref, ints, away, notice = pg.evaluate(state); by = {r[0]: r for r in got}
+        assert [by[f] for f in files if f != MRM[2]] == [r for r in want if r[0] != MRM[2]] and by[MRM[2]][4] == "sample", (got, want)
+        assert sure.count(False) == 1 and ref == MRM[1] and ints == sorted(f for f in files if f != MRM[2]) and away == 1 and MRM[2] in notice, (sure, ref, ints, away, notice)
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -211,6 +234,7 @@ step("no panel open: names and colours of the files come back", lambda: session(
 step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
 step("a saved role goes to the file with its content, never to another file with its name", lambda: session(8894, roles_by_content))
 step("integrations, labels and colours go to the file with their content; those of a replaced file wait", lambda: session(8895, panels_by_content))
+step("files added, then all of them missing and given again: colours, groups, roles, times and the reference stay", lambda: session(8896, given_again))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]

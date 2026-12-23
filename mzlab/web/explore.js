@@ -505,7 +505,7 @@ async function bootSession0() {
   paintFiles(); if (window.SIMUI) SIMUI.mark(E.files);
   if (window.HR) HR.notice(E.files);
   if (E.panels.length && oldNames.length) {                // later load: the panels stay
-    FILEIDX.follow(oldNames, E.files, true); AWAY?.back(); mrmCheck();
+    AWAY?.rename(); FILEIDX.follow(oldNames, E.files, true); AWAY?.back(); mrmCheck();
     STATO.file(Math.min(E.cur, E.files.length - 1), "reload");
     if (isFirstLoad && E.files[E.cur] && isBlankFile(E.files[E.cur]) && !isBlankFile(E.files[first])) activeFile(first);
     renderFileList();
