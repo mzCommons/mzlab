@@ -44,6 +44,11 @@ def test_cli_table_readers_accept_utf16_bom(tmp_path: Path):
     for k, p in tv.items():
         r = subprocess.run([str(CLI), "quant", "targets", "--targets", str(p), str(MRM), "--dry-run", "--json"], capture_output=True, text=True, check=True)
         assert r.stdout == ref_t.stdout, k
+    # Windows-1252 CSV byte 0xE9 (non-UTF-8) must still be accepted via lossy decoding, matching main.
+    w1252 = tmp_path / "targets_1252.csv"
+    w1252.write_bytes(b"id,mz,rt_min,rt_max,polarity,role\nCaf\xe9,364.1,13.5,15.5,+,target\n")
+    rw = subprocess.run([str(CLI), "quant", "targets", "--targets", str(w1252), str(MRM), "--dry-run", "--json"], capture_output=True, text=True, check=True)
+    assert "Caf" in rw.stdout and "364.1" in rw.stdout
 
     # 3. quant carryover
     samp = tmp_path / "samp.json"

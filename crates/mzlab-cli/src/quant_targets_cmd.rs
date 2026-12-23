@@ -336,13 +336,16 @@ fn read_targets(path: &Path) -> Result<Vec<u8>> {
     } else {
         read(path)?
     };
-    crate::samples_import::table_text::decode_text(&raw)
-        .map(String::into_bytes)
-        .map_err(|msg| {
-            Error::new("err.cli.file")
-                .with("path", path.display().to_string())
-                .with("detail", msg)
-        })
+    if raw.starts_with(&[0xFF, 0xFE]) || raw.starts_with(&[0xFE, 0xFF]) {
+        return crate::samples_import::table_text::decode_text(&raw)
+            .map(String::into_bytes)
+            .map_err(|msg| {
+                Error::new("err.cli.file")
+                    .with("path", path.display().to_string())
+                    .with("detail", msg)
+            });
+    }
+    Ok(raw)
 }
 
 fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
