@@ -1,6 +1,7 @@
 {
   "NIGHT-0851-WIN": {
     "branch": "claude/win-mzrun-path-1798021682",
+    "checkout": "b373ee5567ed427787dc86b569fc482c",
     "created": 1798021710,
     "expires": 1798028910,
     "lease": 7200,
