@@ -35,18 +35,5 @@
       "tests_e2e/e2e_flow_web.py"
     ],
     "seen": 1798063985
-  },
-  "MANINT-FOLLOW-LEVEL": {
-    "branch": "claude/follow-level",
-    "created": 1798064810,
-    "expires": 1798068410,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_follow.rs",
-      "docs/agenti/transitions.md"
-    ],
-    "seen": 1798064810
   }
 }
