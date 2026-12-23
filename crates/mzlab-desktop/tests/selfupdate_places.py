@@ -128,6 +128,8 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     it, the system closes the window, the new version is in place. No driver: the published program has none."""
     from e2e_smoke import launch, serve
     left = e2e.Left(app, answers.parent)
+    # Windows has one data folder for all the cases: the mark of the build before makes the published version put the new page aside, as after a downgrade
+    (left.data / "web.base").unlink(missing_ok=True)
     site, report = Path(__file__).resolve().parents[3] / "site", answers.parent / "report.json"
     subprocess.run(["cargo", "tauri", "signer", "sign", str(site / "static" / "manifest.json")], check=True, stdout=subprocess.DEVNULL)
     srv, base = serve(site)

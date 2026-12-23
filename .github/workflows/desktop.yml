@@ -423,6 +423,7 @@ jobs:
       - name: App self-update (every package of this system)
         if: ${{ env.UPDATER_MODE != 'off' && (runner.os == 'Linux' || (!inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) }}
         shell: bash
+        timeout-minutes: 45          # a step that hangs is stopped here with its log, not with the whole job
         run: |
           b=target/desktop/bundle; m=target/universal-apple-darwin/desktop/bundle
           case "$RUNNER_OS-$RUNNER_ARCH" in

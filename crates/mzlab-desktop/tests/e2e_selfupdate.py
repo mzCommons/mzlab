@@ -250,7 +250,8 @@ SectionEnd
 
     def close(self) -> None:
         for name in ("mzlab.exe", "mzlab-prev.exe", "mzlab-new-setup.exe"):
-            subprocess.run(["taskkill", "/F", "/T", "/IM", name], capture_output=True, check=False)
+            # no /T: it also ends every program whose dead parent had a number that Windows gave to the app again, the runner's own included
+            subprocess.run(["taskkill", "/F", "/IM", name], capture_output=True, check=False)
 
     def quit(self) -> None:
         subprocess.run(["taskkill", "/IM", "mzlab.exe"], check=True, capture_output=True)      # without /F: the window is asked to close
