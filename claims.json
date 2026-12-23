@@ -196,26 +196,6 @@
     ],
     "seen": 1798002006
   },
-  "RAW-TIC-MZML": {
-    "branch": "claude/raw-tic-mzml-1798002562",
-    "checkout": "26f4b0cbed91493eacd4514beaa35179",
-    "created": 1798002614,
-    "expires": 1798013414,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/features_note.rs",
-      "crates/mzlab-cli/src/features_note_tests.rs",
-      "crates/mzlab-cli/src/raw_cmd.rs",
-      "crates/mzlab-cli/src/raw_tic_cmd.rs",
-      "crates/mzlab-cli/tests/raw_tic_cli.rs",
-      "crates/mzlab-core/src/early_scan/mzml.rs",
-      "crates/mzlab-core/src/early_scan/mzml_tests.rs",
-      "docs/agenti/raw-access.md",
-      "docs/schemi/raw-tic-1.json"
-    ],
-    "seen": 1798002614
-  },
   "READ-BRUKER-YEP": {
     "branch": "claude/bruker-yep",
     "checkout": "3b8a0b2d1f0440cb82a0519bd2c79ba0",
