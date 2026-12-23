@@ -232,7 +232,7 @@ pub(crate) fn build_index_with(
         if losses.cause != SPECTRUM_DAMAGED
             && let Some(message) = losses.report(Path::new(&name))
         {
-            eprintln!("{message}");
+            crate::said::say(&message);
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
         let scratch_path = idx.with_extension("mzidx.scratch");
@@ -264,9 +264,9 @@ pub(crate) fn build_index_with(
         if losses.cause == SPECTRUM_DAMAGED
             && let Some(message) = losses.report(Path::new(&name))
         {
-            eprintln!("{message}");
+            crate::said::say(&message);
         } else if let Some(message) = losses.width_notice(Path::new(&name)) {
-            eprintln!("{message}");
+            crate::said::say(&message);
         }
         losses
     } else {
