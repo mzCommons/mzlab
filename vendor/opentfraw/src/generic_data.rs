@@ -94,12 +94,20 @@ impl GenericDataHeader {
     /// field count or invalid type codes). The reader position is restored
     /// on failure.
     pub(crate) fn try_read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<Option<Self>> {
+        Self::try_read_up_to(r, 500)
+    }
+
+    /// [`Self::try_read`] with another limit on the fields: the tune data of a Tribrid have thousands.
+    pub(crate) fn try_read_up_to<R: Read + Seek>(
+        r: &mut BinaryReader<R>,
+        max_fields: u32,
+    ) -> Result<Option<Self>> {
         let saved_pos = r.position();
         let n = r.read_u32()?;
         // A genuine schema has at least a couple of fields and fewer than ~500.
         // The error-log "gap" region that precedes the schema in v64+ can
         // otherwise mislead us by looking like a 0- or 1-field header.
-        if !(2..=500).contains(&n) {
+        if !(2..=max_fields).contains(&n) {
             r.seek_to(saved_pos)?;
             return Ok(None);
         }
@@ -186,7 +194,7 @@ impl GenericDataHeader {
     /// Scan forward from the current position for a plausible GenericDataHeader
     /// in a bounded window. The v64+ error-log region contains padding bytes
     /// before the scan-parameters schema whose size isn't easily computed, so
-    /// we locate the schema by scanning for a valid signature.
+    /// we locate the schema by scanning for a valid signature. The reader is left at the start of the schema found.
     pub(crate) fn find_forward<R: Read + Seek>(
         r: &mut BinaryReader<R>,
         max_scan: u64,
@@ -220,6 +228,7 @@ impl GenericDataHeader {
                             _ => true,
                         };
                         if size_ok {
+                            r.seek_to(start + offset as u64)?;
                             return Ok(Some(hdr));
                         }
                     }
