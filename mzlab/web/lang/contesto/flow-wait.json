@@ -1,4 +1,0 @@
-{
-  "flow.wait.files": "Beside the name of the step at work while Flow runs; {k} = files the step has finished, {n} = files of the run.",
-  "flow.wait.percent": "Large number while Flow runs; {n} = whole number from 0 to 99."
-}

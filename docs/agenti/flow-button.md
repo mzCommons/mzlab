@@ -59,10 +59,6 @@ spectrum. `worker-flow-mirror.js` holds the libraries of the run in memory and a
 In a narrow window the result table scrolls sideways in its own focusable region (`.flow-table`) and its numbers and headers stay whole. The open row stays in view (`.flow-detail`).
 "Back to default" is shown only beside a value that the user changed: `flow-form.js` gets this from `own` (`edited`, `reset`), because the plan of the engine writes every value.
 
-**While it runs** (`flow-button-wait.js`, `U.wait`): one bar `#flow-running` (percentage, the step at work with the line of `F.nameOf`, Cancel) and the five cards as a list. The bar stands above the cards and moves to the other pages while the
-user is there. `track` holds the numbers and has no DOM: the percentage is the share of the steps that ended and of the files already read, a long step (`LONG`) counts for four, each group by its files. It never goes back and stops at 99 until the
-results are drawn. The events of `F.batch.start` carry `frac`, the part of the files a running step has read (`flow-live.js`, `flow-batch-desktop.js`). A step without a count moves only the strip of its card. Export is done after the other cards, also when the table is written before the searches end.
-
 The synthetic test in tests_e2e/e2e_flow_button.py isolates the interface from the engine; e2e_flow_nascosto.py checks the page, the canvas and the opt-out on the site.
 In the other tests a click on the Flow tab goes on to the canvas (`tests_e2e/lib_flow_page.py`); a test of the page clicks `#flow-start`.
 For batch parity use tests_e2e/e2e_flow_web_batch.py. The synthetic test does not exercise native storage.

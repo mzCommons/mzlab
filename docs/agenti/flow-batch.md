@@ -29,6 +29,10 @@ Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core
 - `FLOW.batch.retry(o)`: the last request again. What is done comes from OPFS.
 - `FLOW.batch.cancel()`: no job starts, the workers of the running jobs are closed and their memory goes with them. `start` then resolves with the groups `stopped`.
 
+**The page while a batch runs** (`flow-button-wait.js`, `U.wait`): one bar `#flow-running` (percentage, the step at work with the line of `F.nameOf`, Cancel) and the five cards as a list. The bar stands above the cards and moves to the other pages while the
+user is there. `track` holds the numbers and has no DOM: the percentage is the share of the steps that ended and of the files already read, a long step (`LONG`) counts for four, each group by its files. It never goes back and stops at 99 until the
+results are drawn. The events of `F.batch.start` carry `frac`, the part of the files a running step has read (`flow-live.js`, `flow-batch-desktop.js`). A step without a count moves only the strip of its card. Export is done after the other cards, also when the table is written before the searches end.
+
 A caller without the Flow page loads the package first: `await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate;`.
 
 The browser does not do every step (`table.match` with some libraries, `spectra.ms2` of an mzML that is not open). A step it leaves to a computer ends the group `partial`, with `problem` `err.flow.unavailable` and the table as it is. While a batch runs the live session does not follow the plan of the Flow page. Tests: `batch_tests.rs`, `tests/test_flowplan_wasm.py` (bytes of the CLI), `tests_e2e/e2e_flow_web_batch.py` (a run, partial, retry, cancel).
