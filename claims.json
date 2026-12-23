@@ -233,6 +233,27 @@
     ],
     "seen": 1797980817
   },
+  "KMD-UNKNOWN-UNIT": {
+    "branch": "claude/kmd-pca-inputs",
+    "created": 1797987248,
+    "expires": 1798016048,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/kendrick.rs",
+      "crates/mzlab-core/src/statroute.rs",
+      "crates/mzlab-core/tests/kmd_input.rs",
+      "crates/mzlab-core/tests/stat_filters.rs",
+      "crates/mzlab-feat/src/steps/stats.rs",
+      "docs/schemi/steps-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "tests/data/assist/reg/fuori_tema.jsonl"
+    ],
+    "seen": 1797987248
+  },
   "LIB-CHARGE-ROUNDTRIP": {
     "branch": "claude/lib-charge-roundtrip",
     "checkout": "b8bc74d123a048018dd78aa76b283bb4",
