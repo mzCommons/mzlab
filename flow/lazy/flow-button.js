@@ -88,6 +88,7 @@
       F.goLate();
       await F.whenLate;
       if (!d.open) return;
+      await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
       const choice = await Promise.race([T.guided.configure(d, body, { focus() {} }, F, lists, q), closed.then(() => null)]);

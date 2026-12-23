@@ -20,6 +20,7 @@
           "preset": {"enum": ["q1", "mrm", "hrms", "dia"]},
           "reason": {"type": "string"},
           "tp": {"type": "object", "description": "Only with --tp: what the TP option does in this group", "required": ["status", "adduct", "expected_mz", "kinetics", "steps"], "properties": {"status": {"enum": ["planned", "weak", "not_acquired", "no_parent", "polarity"]}, "adduct": {"type": "string"}, "expected_mz": {"type": ["number", "null"]}, "kinetics": {"enum": ["off", "needs_confirmation", "no_times", "ready"]}, "steps": {"type": "array", "items": {"type": "string"}}}},
+          "own_plan": {"const": true, "description": "Only with --plan for this group: it runs the plan of the user, not the automatic one"},
           "state": {"enum": ["planned", "complete", "partial", "failed", "stopped", "invalid"]},
           "files": {
             "type": "array",

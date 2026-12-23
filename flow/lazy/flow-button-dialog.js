@@ -98,10 +98,10 @@
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, checks, settings, sets, libs, installed, molecule, dialog }) {
+  function keep(q, { preset, checks, settings, sets, libs, installed, molecule, dialog, link }) {
     last = {
       files: same(q), preset: preset.value, checks: checks.map((/** @type {any} */ c) => c.checked), settings: settings.value, sets: [...sets],
-      libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)],
+      libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
     };
   }
   /** @param {any} q @param {any} form */
@@ -117,6 +117,14 @@
     installed.restore(last.installed);
     molecule.restore(last.molecule);
     choices.set(dialog, new Set(last.reports));
+  }
+  /** The bar of the main buttons, above the settings. @param {HTMLElement} body @param {HTMLElement[]} buttons */
+  function bar(body, ...buttons) {
+    const box = node("div");
+    box.className = "flow-actions";
+    box.append(...buttons);
+    body.before(box);
+    return box;
   }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
    * @param {any} F @param {any} lists @param {any} q */
@@ -137,6 +145,7 @@
       start.className = "primary";
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
+        link.clear();
         sets.clear();
         settings.value = libs.value = "";
         installed.reset();
@@ -155,14 +164,15 @@
       const plansBox = node("div");
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
-      const form = { preset, checks, settings, sets, libs, installed, molecule, dialog };
+      const notice = node("div");
+      view.box.prepend(notice);
+      const known = F.registry(lists).steps, steps = JSON.stringify(known);
+      const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
+      dialog.addEventListener("close", link.end, { once: true });
+      const form = { preset, checks, settings, sets, libs, installed, molecule, dialog, link };
       recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
-      const actions = node("div");
-      actions.className = "flow-actions";
-      actions.append(reset, start);
-      body.before(actions);
-      const known = F.registry(lists).steps, steps = JSON.stringify(known);
+      const actions = bar(body, reset, start);
       async function update() {
         const turn = ++revision;
         start.disabled = true;
@@ -172,19 +182,22 @@
           const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
           const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length)];
           const tp = await molecule.ask();
-          const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}) };
+          const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}), plans: link.plans() };
           if (turn !== revision || !dialog.open) return;
           const preview = await F.batch.preflight(request);
           if (turn !== revision || !dialog.open) return;
           const batch = await F.planWasm.batch(files, { ...request, steps });
           const plans = [];
           try {
+            if (request.plans) F.batch.own(batch, request);
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
           describe(status, plansBox, preview, plans, libraries);
-          U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc));
-          U.steps.forms(F, known, view, plans, sets, update);
+          link.update(plans, preview.doc, libraries);
+          const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
+          U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
+          U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = () => { keep(q, form); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
