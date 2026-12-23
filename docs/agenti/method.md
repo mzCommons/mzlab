@@ -71,7 +71,7 @@ The method of ONE sample (instrument, source, experiments, LC, detectors, log) a
 - Shimadzu (`.qgd`, `.lcd`: `crates/mzlab-lettori/src/shimadzu/meta.rs`, `documento`): `instrument` from the name in the file, `sample` from `File Property`/properties XML, `ms` from the events seen (SIM/scan with m/z range) and from the MRM transitions; operator, user and paths are `identity`: they stay in the reader document and not in the `userParam` of the mzML. The rest, undecoded, is in `warnings` (`meta.notDecoded`); details in `docs/agenti/shimadzu.md`.
 
 ## Ion-scale values
-`ionfacts.rs` (`Facts::from_method`, `read_json`) reads from the document what `raw xic --ions` needs (`raw-access.md`): `ms.periods[].experiments[].transitions[].dwell_ms`, equal in every experiment (different values give none, with their places). SCIEX fill times are not used here (#7037). No label of the scan time, step and range of a Q1 scan is known, so none is read.
+`ionfacts.rs` (`Facts::from_method`, `read_json`) reads from the document what `raw xic --ions` needs (`raw-access.md`): `ms.periods[].experiments[].transitions[].dwell_ms`, equal in every experiment (different values give none, with their places). SCIEX fill times are not used: they do not enter the count. No label of the scan time, step and range of a Q1 scan is known, so none is read.
 
 ## Method against the sample
 `methodcheck::check_against` (Rust; `check_against` of `mzlab/reader/methodinfo.py` is its parity twin) gives the rows of the check table of the Method window: type, mass range, transitions, CE, run time, DAD. After "Load method" the differing rows become a notice (`methodMismatch` in `eventi.js`, shown by `methodWarn`), never a refusal. 
