@@ -75,6 +75,32 @@
     ],
     "seen": 1798019288
   },
+  "SCAN-SIM-REST": {
+    "branch": "claude/scan-sim-rest",
+    "created": 1798019497,
+    "expires": 1798033897,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-core/src/idxsample.rs",
+      "crates/mzlab-core/src/qaqc.rs",
+      "crates/mzlab-core/src/rawcomp.rs",
+      "crates/mzlab-core/src/rawiso.rs",
+      "crates/mzlab-core/src/rawscan.rs",
+      "crates/mzlab-core/src/rawxic.rs",
+      "crates/mzlab-core/src/rawxic_reader.rs",
+      "crates/mzlab-core/src/readerxic.rs",
+      "crates/mzlab-core/src/routes.rs",
+      "crates/mzlab-core/src/scanturn.rs",
+      "crates/mzlab-core/src/scanturn_view.rs",
+      "crates/mzlab-core/src/spectrum.rs",
+      "crates/mzlab-core/tests/scan_sim_means.rs",
+      "docs/agenti/xic-before-index.md",
+      "docs/schemi/raw-xic-1.json"
+    ],
+    "seen": 1798019497
+  },
   "WASM-TABLE-ROOM": {
     "branch": "claude/table-wasm-room-1798017432",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
