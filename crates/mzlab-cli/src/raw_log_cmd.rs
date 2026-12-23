@@ -76,7 +76,9 @@ pub fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail("raw log takes one file: mzlab-cli raw log --help");
     };
     let Some(id) = p.get("--series") else {
-        return Outcome::fail("raw log needs --series ID (status:..., device:..., trailer:... or TIC)");
+        return Outcome::fail(
+            "raw log needs --series ID (status:..., device:..., trailer:... or TIC)",
+        );
     };
     let f = PathBuf::from(file);
     if let Some(e) = crate::raw_cmd::missing(std::slice::from_ref(&f)) {
