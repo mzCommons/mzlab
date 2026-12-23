@@ -4,24 +4,24 @@
 use super::{End, LrAuto, Split};
 use crate::shape_gates::{checks_json, Check, ShapeGates};
 
-/// What the clamp of a baseline end changed. The line runs only between the two ends of a peak, and an end is never below zero (the zero line of the
-/// trace shown, the subtracted background of a subtracted one): a background under zero is raised to it, and an end above the raw trace is lowered onto it.
+/// What the clamp of a baseline end changed. The line runs only between the two ends of a peak, and an end is never below the floor of the trace
+/// (`baseline::floor`: zero, or the lowest point of a trace that goes under it): a background under it is raised to it, and an end above the raw trace is lowered onto it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Clamp {
     /// The end is the engine's level as found.
     None,
     /// The level was above the raw trace and was lowered onto it.
     Trace,
-    /// The level was below zero and was raised to zero.
+    /// The level was below the floor and was raised to it.
     Zero,
 }
 
-/// A baseline level `v` at a point of raw value `y`: never below zero; never above `y` unless `y` itself is below zero (then the end stays at zero).
-pub(super) fn clamp(v: f64, y: f64) -> (f64, Clamp) {
-    if v < 0.0 {
-        (0.0, Clamp::Zero)
+/// A baseline level `v` at a point of raw value `y`: never below the `floor` of the trace, never above `y`.
+pub(super) fn clamp(v: f64, y: f64, floor: f64) -> (f64, Clamp) {
+    if v < floor {
+        (floor, Clamp::Zero)
     } else if v > y {
-        (y.max(0.0), Clamp::Trace)
+        (y.max(floor), Clamp::Trace)
     } else {
         (v, Clamp::None)
     }

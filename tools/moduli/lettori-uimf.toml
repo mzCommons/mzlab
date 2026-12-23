@@ -1,0 +1,9 @@
+uscita = "wasm-lettori/uimf"
+pacchetto = "mzlab-lettori-wasm"
+feature = "uimf"
+senza_default = true
+wasm_opt = "@estesi"
+parte = "lettori"
+tetto = 393216
+misura = 372710
+nota = "new module: ion-mobility runs of the PNNL instruments (.uimf), loaded at the first one"

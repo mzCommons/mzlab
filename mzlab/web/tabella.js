@@ -146,7 +146,7 @@ const TABELLA = (() => {
     const msg = (/** @type {string} */ s) => { const m = box.querySelector("#feat-msg"); if (m) m.textContent = s || ""; };
     const done = () => { /** @type {HTMLElement} */ (box.querySelector("#feat-sum")).innerHTML = summary(); msg(""); };
     box.onchange = (/** @type {Bag} */ e) => {
-      if (e.target.id === "feat-file" && e.target.files[0]) e.target.files[0].text().then((/** @type {string} */ tx) => { try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } });
+      if (e.target.id === "feat-file" && e.target.files[0]) e.target.files[0].arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const b = new Uint8Array(buf); const tx = b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b); try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
     };
     box.onclick = async (/** @type {Bag} */ e) => {
       if (e.target.id === "feat-go") {
