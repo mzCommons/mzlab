@@ -256,8 +256,7 @@
     function reason() {
       clearTimeout(waits);
       if (none.hidden || !visible()) return;
-      const busy = opening(), unused = typeof E !== "undefined" && E.files?.length ? "flow.page.unused" : "flow.page.none";
-      const text = I18N.t(busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : unused, { name: reg.guidedPlan?.name });
+      const busy = opening(), key = busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : typeof E !== "undefined" && E.files?.length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name });
       if (said.textContent !== text) said.textContent = text;
       if (busy) waits = window.setTimeout(reason, 500);
     }
@@ -291,7 +290,7 @@
     function load(source) {
       show();
       if (phase === "run") return;
-      if (source !== "last" && !/\.flowpkg$/i.test(source.name)) {      // a plan: the settings take it (flow-button-canvas.js), now or when files are open
+      if (source !== "last" && !Array.isArray(source) && !/\.flowpkg$/i.test(source.name)) {      // a plan: the settings take it (flow-button-canvas.js), now or when files are open
         reg.guidedPlan = source;
         document.dispatchEvent(new CustomEvent("flowplan"));
         if (phase === "settings") return;
