@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 from lib import ROOT
 from lib import frames
 from lib_copie import copy_site_file
-from lib_faults import FaultyServer
+from lib_faults import FaultyServer, hold_libraries
 
 sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp
@@ -45,6 +45,7 @@ QPEAKS = [list(p) for p in PEAKS]
 OUT = ROOT / "site" / "static" / "librerie"
 lp.PIECE = 2048
 
+alone = hold_libraries()
 srv = FaultyServer(ROOT / "site"); URL, hits, plan = srv.url, srv.hits, srv.plan
 JS = """
 window.T = {

@@ -45,8 +45,8 @@ try:
             assert json.loads(pg.evaluate("document.querySelector('#idn-mir').dataset.lines")) and pg.locator("#idn-loss").count() == 0 and pg.locator("#idn-lvl").count() == 0
         step("search: the entry of the same compound is first by the Stein score, no LC entry is listed", search)
         def index():
-            pg.fill("#idn-ri", "1230"); pg.press("#idn-ri", "Tab"); pg.wait_for_function("+document.querySelector('#idn-res tbody tr td.num').innerText < 0.5", timeout=15000)
-            line = pg.inner_text("#idn-res tbody tr:first-child .sub"); assert "RI 1200, Δ +30, score without RI" in line, line
+            pg.fill("#idn-ri", "1400"); pg.press("#idn-ri", "Tab"); pg.wait_for_function("+document.querySelector('#idn-res tbody tr td.num').innerText < 0.6", timeout=15000)
+            line = pg.inner_text("#idn-res tbody tr:first-child .sub"); assert "RI 1200, Δ +200, score without RI" in line, line
             pg.fill("#idn-riw", "10"); pg.press("#idn-riw", "Tab"); pg.wait_for_function("!document.querySelector('#idn-res tbody tr')", timeout=15000)
             assert "No EI spectrum" in pg.inner_text("#idn-res") and pg.locator("#idn-steps").count() == 0
             pg.fill("#idn-ri", "x"); pg.press("#idn-ri", "Tab"); pg.wait_for_selector("#idn-res tbody tr", timeout=15000); assert pg.get_attribute("#idn-ri", "aria-invalid") == "true"

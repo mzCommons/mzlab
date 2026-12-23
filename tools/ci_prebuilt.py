@@ -72,7 +72,7 @@ LANES = {
               "mzlab-zip-wasm"),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "mzxml", "zstd", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "mzxml", "zstd", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "thermo", "mzpeak"))],
 }
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {

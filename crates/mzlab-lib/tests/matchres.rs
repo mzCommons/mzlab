@@ -8,7 +8,7 @@ use mzlab_lib::libinfo::{Declared, Kind};
 use mzlab_lib::libset::LibSet;
 use mzlab_lib::matchres::{match_query, Badge, MatchParams, PairKind};
 use mzlab_lib::read::{Library, CACHE_BYTES};
-use mzlab_lib::scores::{hybrid_entropy, ri_factor, stein_cosine, Spec, SteinOpts};
+use mzlab_lib::scores::{hybrid_entropy, ri_weight, stein_cosine, Spec, SteinOpts};
 use mzlab_lib::search::{flash_scores, Query, Tol};
 use mzlab_lib::spec::{Meta, Spectrum};
 use serde_json::Value;
@@ -165,9 +165,21 @@ fn stein_cosine_finds_an_ei_spectrum_without_precursor() {
     c.it.push(800.0);
     let s = stein_cosine(&a, &c, 0.01, &o, None, None);
     assert!(s.forward > s.reverse && s.forward > 0.99);
-    // the retention-index factor: one sigma away is exp(-1/2)
-    let r = stein_cosine(&a, &a, 0.01, &o, Some(1000.0), Some(1010.0));
-    assert!((r.score - (-0.5f64).exp()).abs() < 1e-12 && r.ri_factor == ri_factor(-10.0, 10.0));
+    // the retention index takes away half of the score at most; one sigma (100) away leaves (1 + exp(-1/2)) / 2
+    let r = stein_cosine(&a, &a, 0.01, &o, Some(1000.0), Some(1100.0));
+    assert!((r.score - (1.0 + (-0.5f64).exp()) / 2.0).abs() < 1e-12);
+    let w = |q, l| ri_weight(q, l, 100.0);
+    assert_eq!(
+        (w(None, Some(900.0)), w(Some(900.0), Some(900.0))),
+        (1.0, 1.0)
+    );
+    assert_eq!(
+        (w(Some(900.0), None), w(Some(900.0), Some(9000.0))),
+        (0.75, 0.5)
+    );
+    // isomers with one spectrum: the nearer index still wins
+    assert!(w(Some(900.0), Some(905.0)) > w(Some(900.0), Some(912.0)));
+    assert_eq!(ri_weight(Some(900.0), Some(9000.0), 0.0), 1.0);
 }
 
 #[test]

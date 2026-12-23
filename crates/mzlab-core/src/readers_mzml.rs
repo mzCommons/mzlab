@@ -240,7 +240,7 @@ impl Conversion<'_> {
     }
 
     /// The detector delay of sample `c` (`dad_delay::decide`): `None` when `opz.dad_delay` is off, so the file keeps its bytes. In the site only the
-    /// modules with `dad-delay` (`sciex`, `thermo-cold`) carry it: the others refuse a delay at their entry (`to_mzml_with`), and here
+    /// modules with `dad-delay` (`sciex`, `thermo`) carry it: the others refuse a delay at their entry (`to_mzml_with`), and here
     /// answer none, so none of its code is in them.
     #[cfg(any(not(target_family = "wasm"), feature = "dad-delay"))]
     pub fn delay_choice(&self, l: &mut dyn Reader, c: usize) -> Result<Option<Applied>> {
