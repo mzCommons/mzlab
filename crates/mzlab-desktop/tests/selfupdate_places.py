@@ -161,7 +161,9 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
                 break
     finally:
         srv.shutdown()
-    if code != 0:
+    # with the page in place, an earlier release that hangs while it closes on a Mac was ended by `launch` (code None): see below
+    took = json.loads(e2e._read(report) or "{}").get("ok") is True and (code == 0 or (MAC and code is None))
+    if not took:
         return [f"release: the published version did not take the page of this build: {e2e._read(report)[:600]} {tail[-600:]}"]
     for _ in range(5):
         first = start(app, env)
