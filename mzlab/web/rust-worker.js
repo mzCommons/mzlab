@@ -494,7 +494,9 @@ async function handle(ev) {
       default: throw new Error("unknown operation " + m.op);
     }
     postMessage({ id, op: m.op, n, info, buf: out ? out.buffer : null, len: out ? out.length : 0, mem: memNow(), rd: opDone(m) }, out ? [out.buffer] : []);
-  } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
+  } catch (e_) {
+    // no room in the browser is not a fault of the engine: as plain text it would stop this worker, and twice in a minute switches the engine off for the page
+    const e = /** @type {Lanciato|string} */ (await ARCH.quotaOf(e_, m.nat ? m.nat.members?.reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.blob.size, 0) : m.blob?.size).catch(() => null) || e_);
     const text = typeof e === "string" ? e : String(e && e.message || e);
     // a JSON string {"error_key", "params"} is an error of the engine itself (the file is not readable, memory budget); anything else
     const fatal = !(typeof e === "string" && e.startsWith("{"));
