@@ -37,6 +37,7 @@
   },
   "FLOW-WEB-RECORD-COST": {
     "branch": "claude/flow-web-record-cost-1798036290",
+    "checkout": "8ea1736d78164b1aa1e2dec161ab4f16",
     "created": 1798038067,
     "expires": 1798052467,
     "lease": 14400,
