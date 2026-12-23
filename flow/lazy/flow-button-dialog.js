@@ -172,9 +172,9 @@
       view.box.prepend(molecule.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
-      dialog.addEventListener("close", () => { keep(q, form); link.end(); }, { once: true });
+      dialog.addEventListener("close", link.end, { once: true });
       const form = { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign };
-      recall(q, form);
+      recall(q, form); U.leave = () => keep(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
       async function update() {
@@ -204,7 +204,7 @@
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
+          start.onclick = () => { U.leave(); U.leave = null; U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
           if (turn === revision) status.textContent = U.reason(error);
         }

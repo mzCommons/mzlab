@@ -71,6 +71,8 @@
     guide.cancel = () => {
       const at = /** @type {HTMLElement | null} */ (document.activeElement);
       if (d.querySelector(".flow-goal")?.contains(at)) { at?.blur(); T.guided.first = "molecule"; }      // the next settings start where the user was typing
+      T.guided.leave?.();      // now: the next settings can start before a listener of "close" runs
+      T.guided.leave = null;
       d.close();
     };
     d.open = true; // Not show(): the page must not take the focus from the menu.
