@@ -47,6 +47,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_draw_sidebar": {"wasm"},  # the active molecule panel loads molkit
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine grafo
     "e2e_drop_libreria": {"sito"},
+    "e2e_early_files": {"sito"},
     "e2e_feat_na": {"wasm"},
     "e2e_feat_run": {"wasm"},
     "e2e_feat_worker": {"wasm"},
@@ -150,6 +151,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_rust": {"sito"},
     "e2e_sequence": {"sito"},  # the lazy module `sequence` is one of the ROUTES that tools/prepara_sito.py builds
     "e2e_shimadzu": {"sito"},
+    "e2e_slow_no_word": {"sito"},
     "e2e_source_changed": {"sito"},
     "e2e_specchio": {"sito"},
     "e2e_startup_packs": {"sito"},
