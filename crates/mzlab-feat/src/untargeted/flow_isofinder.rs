@@ -97,7 +97,7 @@ pub fn group<R: ReadAt>(
     for flag in &mut f.flags {
         *flag &= !FLAG_ISOTOPE;
     }
-    if let Some(si) = index.section_of(1, polarity).filter(|_| n > 0) {
+    if let Some(si) = index.survey_of(polarity).filter(|_| n > 0) {
         let cfg = config(s);
         let tol = cfg.tol;
         let engine = Engine::new(cfg).map_err(|_| Error::new("error.badRecipe"))?;

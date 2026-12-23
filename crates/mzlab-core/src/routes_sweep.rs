@@ -183,8 +183,12 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         smooth: Option<usize>,
     ) -> Result<Vec<String>> {
-        let m = self.sweep_matrix(centres, tols, level, smooth)?;
-        Ok(m.y.iter().map(|y| trace(&m.rt, y)).collect())
+        let m = self.sweep_by_type(centres, tols, level, smooth)?;
+        let one = |i: usize| {
+            let (rt, y) = m.column(i);
+            trace(&rt, &y)
+        };
+        Ok((0..centres.len()).map(one).collect())
     }
 
     /// `/api/xic?sweep=LO:HI:STEP[&tol][&level][&smooth]`: `trace-set/1` of the engine, one `{"id","mz","tolerance_da","rt","y"}` per centre (`tol` defaults to STEP/2).

@@ -3,7 +3,6 @@
 #![allow(dead_code)]
 
 pub mod datams;
-#[cfg(feature = "estesi")]
 pub mod lc;
 
 pub fn put_i32(b: &mut Vec<u8>, v: i32) {

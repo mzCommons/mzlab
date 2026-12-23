@@ -13,12 +13,17 @@ pub struct Ms2 {
     pub it: Vec<f64>,
     /// Files in which the row has an MS2.
     pub files: u32,
+    /// The charge its scans declare, without sign; 0: none, or not the same one.
+    pub charge: u64,
 }
 
-/// The charge of a row without its sign: the one its isotopes gave, else 1.
-fn charge(c: &Ctx, r: usize) -> u64 {
+/// The charge of a row without its sign: the one its isotopes gave, else the one its MS2 scans declare, else 1.
+fn charge(c: &Ctx, r: usize, s: &Ms2) -> u64 {
     let known = (!c.table.meta.is_empty()).then(|| c.table.meta.get(r).charge.unsigned_abs());
-    known.map_or(1, |z| u64::from(z).max(1))
+    match known {
+        Some(z) if z > 0 => u64::from(z),
+        _ => s.charge.max(1),
+    }
 }
 
 fn peaks(out: &mut Lines, s: &Ms2) {
@@ -104,7 +109,7 @@ fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn
         ]);
         out.many([
             format!("RTINSECONDS={:.2}", c.table.rt[r] * 60.0),
-            format!("CHARGE={}{sign}", charge(c, r)),
+            format!("CHARGE={}{sign}", charge(c, r, s)),
             "MSLEVEL=2".to_string(),
             format!("IONMODE={ionmode}"),
         ]);
@@ -141,7 +146,7 @@ pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
             &SiriusFeature {
                 name: &format!("feature_{}", c.table.id(r)),
                 mass: c.table.mz[r],
-                ion: &proton_ion(c.polarity < 0, charge(c, r)),
+                ion: &proton_ion(c.polarity < 0, charge(c, r, s)),
                 rt_min: Some(c.table.rt[r]),
                 ms1: &[],
                 ms2: &peaks,

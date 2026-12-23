@@ -17,6 +17,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 | System | File |
 |---|---|
 | Windows | `mzLab-<version>-Windows.exe` |
+| Windows on ARM | `mzLab-<version>-Windows-ARM64.exe` |
 | Mac (Apple silicon and Intel) | `mzLab-<version>-Mac.dmg` |
 | Linux | `mzLab-<version>-Linux.AppImage` or `.deb` |
 

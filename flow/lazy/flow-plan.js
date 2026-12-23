@@ -54,11 +54,19 @@
       if (best || made) { const ref = best ? best.ref : /** @type {string} */ (made); inst.in[port.name] = port.many ? [ref] : ref; }
     }
   };
+  /** the formulas of the plan feed its level step, whichever of the two is added first: the port is optional (a library match needs none), but only they give Level 4 @param {any} plan @param {any} reg */
+  const feedLevel = (plan, reg) => {
+    const level = plan.steps.find((/** @type {any} */ s) => s.step.split("@")[0] === "annot.level"), port = level && F.ports(stepOfInstance(reg, level).in).find((/** @type {FlowPort} */ p) => p.name === "formulas");
+    if (!port || level.in.formulas) return;
+    const from = F.candidates(plan, reg, level.id, port).filter((/** @type {any} */ c) => c.fit === "ok").pop();
+    if (from) level.in.formulas = from.ref;
+  };
   /** adds a step at the end, wired; returns its instance @param {any} plan @param {any} reg @param {string} stepId */
   F.addStep = (plan, reg, stepId) => {
     const step = reg.byId.get(stepId), inst = { id: F.freshId(plan, stepId), step: `${stepId}@${step.version}`, in: {} };
     plan.steps.push(inst);
     F.autoWire(plan, reg, inst);
+    feedLevel(plan, reg);
     // a node made after the files are open starts with what they say (preset; the polarity and the unit resolution come through F.defaults); the form shows it and changes it
     if (F.inheritPreset) F.inheritPreset(inst, step);
     return inst;

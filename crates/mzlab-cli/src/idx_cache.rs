@@ -11,6 +11,9 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::Head;
 
+#[path = "idx_sum.rs"]
+mod sum;
+
 /// The cache of the running command and the stderr lines it has to report (the outcome carries them: `index reused` is evidence, not a log).
 #[derive(Clone)]
 pub(crate) struct Ctx {
@@ -205,7 +208,7 @@ fn sweep(dir: &Path) {
     }
 }
 
-/// The checksum file of an entry: the SHA-256 of the entry's bytes, so a body damaged without changing its length is found before use.
+/// The checksum file of an entry: a hash of the entry's bytes (`idx_sum.rs`), so a body damaged without changing its length is found before use.
 pub(crate) fn sum_of(entry: &Path) -> PathBuf {
     entry.with_extension("mzidx.sum")
 }
@@ -215,7 +218,7 @@ pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> 
     sweep(dir);
     let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
     let made = std::fs::copy(idx, &tmp)
-        .and_then(|_| mzlab_core::budget::sha256_hex_read(File::open(&tmp)?))
+        .and_then(|_| sum::sum(File::open(&tmp)?))
         .and_then(|sum| std::fs::write(&tmp_sum, sum))
         .and_then(|_| std::fs::rename(&tmp_sum, sum_of(entry)))
         .and_then(|_| std::fs::rename(&tmp, entry));
@@ -242,9 +245,8 @@ fn sound_as(entry: &Path, file: &Path) -> bool {
     let Ok(size) = f.metadata().map(|m| m.len()) else {
         return false;
     };
-    let whole = (f.try_clone())
-        .and_then(|g| mzlab_core::budget::sha256_hex_read(crate::idx_wait::checked(g, file)));
-    whole.is_ok_and(|got| got == want.trim()) && Head::read(&mut f, size).is_ok()
+    let whole = (f.try_clone()).and_then(|g| sum::holds(crate::idx_wait::checked(g, file), &want));
+    whole.unwrap_or(false) && Head::read(&mut f, size).is_ok()
 }
 
 /// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version.

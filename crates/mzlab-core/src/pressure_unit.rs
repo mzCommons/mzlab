@@ -9,8 +9,12 @@ pub(crate) fn is_pressure(name: &str, unit: &str) -> bool {
         || pascal_per(unit).is_some()
 }
 
-/// Pascal in one unit of a pressure channel, by the name the file gives (compared in lower case); `None` for any other unit.
+/// Pascal in one unit of a pressure channel, by the name the file gives (compared in lower case); `None` for any other unit. `pA` is a current
+/// in picoampere (a charged aerosol detector), not a pascal.
 pub(crate) fn pascal_per(unit: &str) -> Option<f64> {
+    if unit.trim() == "pA" {
+        return None;
+    }
     match unit.trim().to_ascii_lowercase().as_str() {
         "psi" => Some(6_894.757_293_168),
         "bar" => Some(1e5),

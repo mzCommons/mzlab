@@ -36,6 +36,8 @@ struct Job {
     da: f64,
     level: u8,
     pol: Option<i8>,
+    /// `--id`: the channel whose scans are read (`file channels`).
+    id: Option<String>,
     smooth: Option<usize>,
     dry: bool,
     /// `--sweep` as `(lo, hi, step)` and whether the half-window is the default STEP/2.
@@ -167,6 +169,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         &[
             "--mz",
             "--sweep",
+            "--id",
             "--ppm",
             "--da",
             "--tol",
@@ -212,6 +215,11 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         }
     };
     let pol = polarity(&p)?;
+    let id = p.get("--id").map(str::to_string);
+    let clash = ["--sweep", "--ms-level", "--polarity", "--rt-ref"];
+    if id.is_some() && (p.flag("--ions") || clash.iter().any(|f| p.get(f).is_some())) {
+        return Err("--id names the scans of a channel: not with --sweep, --ms-level, --polarity, --rt-ref or --ions".into());
+    }
     let ions = ions::parse_flags(&p)?;
     let bg = crate::plain::background_flag::flag(&p, ions.is_some())?;
     Ok(Ok(Job {
@@ -228,6 +236,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         da,
         level: p.level()?,
         pol,
+        id,
         smooth: smooth(&p)?,
         dry: p.flag("--dry-run"),
         sweep,
@@ -285,11 +294,15 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
             j.mz.len() * 8
         )
     });
+    let channel = (j.id.as_deref()).map_or(String::new(), |id| {
+        format!(",\"channel\":{}", extract::jstr(id))
+    });
     let ions = j.ions.as_ref().map_or(String::new(), |i| {
         let mut o = mzlab_core::json::Out::default();
         crate::raw_xic_ions::member(&mut o, i);
         o.0
-    }) + &rtref::plan_member(j.rt_ref);
+    }) + &rtref::plan_member(j.rt_ref)
+        + &channel;
     format!(
         "{{\"schema\":\"xicplan/1\",\"dry_run\":true,\"file\":{},\"sample\":{},\"ms_level\":{},\"polarity\":{},\"smooth\":{},\"rt_window_min\":{win},\"format\":\"{}\",\"output\":{},\"n_traces\":{}{}{sweep}{}{}{ions},\"traces\":[{list}]}}",
         extract::jstr(&name),
@@ -325,9 +338,10 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
     } else {
         let mut v = Vec::with_capacity(j.mz.len());
         for (&mz, &tol) in j.mz.iter().zip(&tols) {
-            v.push(trace_cmd::xic_answer(
-                &mut s, mz, tol, j.level, j.pol, j.smooth,
-            )?);
+            v.push(match &j.id {
+                Some(id) => trace_cmd::xic_of_channel(&mut s, id, mz, tol, j.smooth)?,
+                None => trace_cmd::xic_answer(&mut s, mz, tol, j.level, j.pol, j.smooth)?,
+            });
         }
         v
     }
@@ -429,6 +443,10 @@ mod sweep_tests;
 #[cfg(test)]
 #[path = "trace_xic_rtref_tests.rs"]
 mod rtref_tests;
+
+#[cfg(test)]
+#[path = "trace_xic_channel_tests.rs"]
+mod channel_tests;
 
 #[cfg(test)]
 #[path = "trace_xic_thin_tests.rs"]

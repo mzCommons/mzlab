@@ -86,6 +86,10 @@ impl<R: ReadAt> Routes<R> {
                 ar.bp_inten.clone()
             }
         };
+        if let (None, Some(t)) = (filt, self.turns(level)?) {
+            let rt = &self.idx.arrays(si)?.rt;
+            return Ok(Some(crate::scanturn::one_type_mz(&t, rt, &y, &mz)));
+        }
         if filt.is_none() && !(prec.is_some() && level > 1) {
             return Ok(Some((self.idx.arrays(si)?.rt.clone(), y, mz)));
         }

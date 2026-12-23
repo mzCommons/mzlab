@@ -1,6 +1,8 @@
 //! The inputs of `quant.kinetics@1`: the parameters, the areas CSV (`quant.targets`, `chrom.transitions` or one written by hand) and the UV peaks CSV
 //! (`chrom.uv_peaks`). A cell that is not a number is an error with its line; nothing is guessed.
 
+use std::collections::BTreeSet;
+
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
@@ -143,12 +145,13 @@ pub(super) fn parse_areas(bytes: &[u8]) -> Result<Vec<Area>> {
     let area = csv.col("area").ok_or_else(|| bad("no column area"))?;
     let state = csv.col("state");
     let mut out: Vec<Area> = Vec::new();
+    let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
     for (n, f) in &csv.rows {
         let (s, i) = (stem(cell(f, Some(file))), cell(f, Some(id)).to_string());
         if s.is_empty() || i.is_empty() {
             return Err(row_err("areas", *n, "no file or id"));
         }
-        if out.iter().any(|r| r.stem == s && r.id == i) {
+        if !seen.insert((s.clone(), i.clone())) {
             return Err(row_err("areas", *n, &format!("{i} twice in {s}")));
         }
         let st = cell(f, state).to_string();

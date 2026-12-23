@@ -73,12 +73,15 @@ pub fn to_mzml(
     sink: Function,
     progress: Function,
 ) -> Result<f64, JsValue> {
-    to_mzml_with(names, sizes, read, c, true, "standard", "", sink, progress)
+    to_mzml_with(
+        names, sizes, read, c, true, "standard", "", sink, progress, None,
+    )
 }
 
 /// `to_mzml` with the optical matrix only when `dad` and the compression of «Download .mzML» (`mzmlwrite::compression_options`): with `dad` false the file of
 /// `mzlab-cli file convert` with the same `conv.numpress`, byte for byte (the download of a `.wiff` sample, also one the engine reads: the engine leaves out what `estesi` writes).
 /// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`. Only the `sciex` module carries it, the others refuse it unparsed (`err.route.unavailable`) so they do not grow.
+/// `centroid` (only `sciex-cold`, the others refuse it so they do not grow): the profile scans as one point per peak, the file of the step `spectra.centroid` of `mzlab-cli flow run`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn to_mzml_with(
@@ -91,6 +94,7 @@ pub fn to_mzml_with(
     dad_delay: &str,
     sink: Function,
     progress: Function,
+    centroid: Option<bool>,
 ) -> Result<f64, JsValue> {
     let opz = mzlab_core::mzmlwrite::compression_options(compression)
         .ok_or_else(|| coded("err.file.mzmlWrite"))?;
@@ -103,6 +107,14 @@ pub fn to_mzml_with(
     };
     let m = Members::new(names, sizes, read)?;
     let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
+    if centroid == Some(true) {
+        #[cfg(feature = "sciex-cold")]
+        {
+            l = mzlab_core::readers_centroids::centroidato(l);
+        }
+        #[cfg(not(feature = "sciex-cold"))]
+        return Err(error_json(&mzlab_core::Error::new("err.route.unavailable")));
+    }
     let mut out = BlockWriter {
         sink,
         buf: Vec::new(),
@@ -128,7 +140,7 @@ pub fn to_mzml_with(
     out.flush().map_err(|_| coded("err.file.mzmlWrite"))?;
     // asked once the scans are read: the ones whose data did not decode are counted then
     let losses = l.losses(c as usize).map_err(|e| error_json(&e))?;
-    let lacking = losses.missing();
+    let lacking = losses.shown();
     // the account of this read for the page, asked with `last_report` right after (the same document as `read_report` of a session)
     let mut o = mzlab_core::json::Out::default();
     mzlab_core::json::write_value(

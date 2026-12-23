@@ -1,7 +1,8 @@
 """Flow «This browser» prov/1 and run-report/2 (flow-web-prov.js, `record_prov` and `record_run_report` of the engine, `flow_job_meta`): over the five demo full-scan files the browser writes the record of the run of the base chain (index, detection, alignment, gap filling)
-that `mzlab-cli flow run` writes of the same plan, apart from the declared fields (times, memory peak, who ran it, reused or not); the files are kept in OPFS and the Report view opens the run-report/2. Builds the site and the .wasm of mzFinder (needs cargo,
+that `mzlab-cli flow run` writes of the same plan, apart from the declared fields (times, memory peak, who ran it, reused or not); the files are kept in OPFS and the Report view opens the run-report/2. Then the presets: a high-resolution
+pair with a library, a DIA pair, a pair in profile and an MRM series, run as a batch in the page: plan.json is the one of `flow batch` byte for byte, prov.json and report.json too apart from the declared fields, the run folder in OPFS holds the outputs of the steps and `flow save` takes it; the same with a molecule, found or absent. Builds the site and the .wasm of mzFinder (needs cargo,
 wasm-bindgen and python3: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_prov.py"""
-import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import base64, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -47,6 +48,27 @@ if subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_grande.py"), str(c
     CUT = next(x for x in json.loads(o.stdout)["steps"] if x["instance"] == "idx")
     shutil.copy2(cut / "out" / "idx-c-1.mzidx", data / "cut.mzidx")
 
+# the presets: what `flow batch` writes of the demo files, to compare with the record of the same batch in the page. The library has invented spectra
+DEMO = ROOT / "mzlab" / "web" / "esempi"
+LIB = "NAME: Invented A\nPRECURSORMZ: 315.1483\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: 3\n120.05 100\n200.10 60\n315.1483 20\n\n"
+(run / "lib.msp").write_text(LIB)
+GROUPS = {"hr": (["HRMS-0min.mzML", "HRMS-10min.mzML"], LIB), "mrm": (["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-10min.mzML"], "")}
+def cli(*args): return subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
+# two DIA files of centroids with an orbitrap: the step that reads their MS2 spectra comes after the centroid step, which leaves the files as they are (the generator declares no analyser)
+import numpy as np
+from synthetic_data_series import dia
+ORBITRAP = '<componentList count="1"><analyzer order="1"><cvParam cvRef="MS" accession="MS:1000484" name="orbitrap" value=""/></analyzer></componentList></instrumentConfiguration>'
+DIA = ["DIA-0min.mzML", "DIA-10min.mzML"]
+for n, seed in zip(DIA, (67, 68)):
+    dia(run / n, np.random.default_rng(seed)); (run / n).write_text((run / n).read_text().replace("</instrumentConfiguration>", ORBITRAP, 1))
+GROUPS["dia"] = ([run / n for n in DIA], "")
+# a low-resolution series in profile: the page makes the centroids in the browser and keeps only their index
+subprocess.run([sys.executable, str(ROOT / "tools" / "lr_synthetic.py"), str(run / "lr")], check=True, capture_output=True)
+GROUPS["profile"] = ([run / "lr" / n for n in ("LR_bench-s1.mzML", "LR_bench-blank-s1.mzML")], "")
+for g, (files, library) in GROUPS.items():
+    o = cli("flow", "batch", *[DEMO / f for f in files], "--out", run / g, "--budget-mb", "192", "--json", *(["--lib", run / "lib.msp"] if library else []))
+    assert (run / g / "g1" / "run" / "prov.json").is_file(), (g, o.returncode, o.stderr[-900:])
+
 PUT = """async (names) => {
   let d = await navigator.storage.getDirectory();
   for (const p of ["mzlab", "idx"]) d = await d.getDirectoryHandle(p, { create: true });
@@ -86,6 +108,28 @@ FAILED = """async () => {
   const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow');
   return r && { prov: r.prov, kept: await (await (await d.getFileHandle('prov.json')).getFile()).text() };
 }"""
+# a batch of files open in Data, then the folder it left in OPFS (base64): the run folder of its group, with the samples and the molecule beside it
+BATCH = """async ({ files, library, tp }) => {
+  window.MZLAB_RUST.budgetMb = 192;
+  const b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+  const libraries = library ? [{ name: "lib.msp", text: library, bytes: library.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(library)))].map(v => v.toString(16).padStart(2, "0")).join("") }] : [];
+  const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries, ...(tp ? { tp: { query: tp, candidates: [] } } : {}) }, {});
+  let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "flow", "batch", "g1"]) d = await d.getDirectoryHandle(n);
+  const read = async at => { const out = {}; for await (const [n, h] of at.entries()) if (h.kind === "file") out[n] = b64(new Uint8Array(await (await h.getFile()).arrayBuffer())); return out; };
+  return { json: r.json, record: r.groups[0].record, group: await read(d), run: await read(await d.getDirectoryHandle("run")) };
+}"""
+# the key files of the centroids the page keeps (rust-flow-centroid.js): without a key they are made again at every run
+KEYS = """async () => {
+  const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("idx"), out = [];
+  for await (const [n, h] of d.entries()) if (n.endsWith(".cen.key")) out.push(await (await h.getFile()).text());
+  return out;
+}"""
+# a formula that fits a row of the table, looked for in the page, so no identity of an example file is written in the repository
+FORMULA = """async csv => {
+  const a = await import(new URL('molecules-archive.js', QTOOLS.ctx.base).href), [head, ...rows] = csv.trim().split('\\n').map(l => l.split(',')), at = head.findIndex(h => /^"?mz"?$/.test(h.trim()));
+  for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
+  return null;
+}"""
 # the fields of a record that differ by nature between the two runs: times, the memory peak, who ran it and whether the step was reused
 def diff(a, b, path=""):
     if isinstance(a, dict) and isinstance(b, dict):
@@ -101,6 +145,13 @@ def blank(v):
     if isinstance(v, dict): return {k: ("ok" if k == "status" and x == "cached" else blank({a: b for a, b in x.items() if a not in AGENT_BLANK} if k in ("agent", "engine") and isinstance(x, dict) else x)) for k, x in v.items() if k not in BLANK}
     if isinstance(v, list): return [blank(x) for x in v]
     return v
+def index_facts(v, profile=False):
+    """A record without the hash and the size of each index and what is computed from them: the index names the mzML it was read from (`cen-NAME.mzML` in the folder of the CLI, `NAME.mzML` in the page), and the
+    links hold the hashes of the indexes. `digest` is the hash of the report itself. Of a `profile` file the CLI keeps the centroid mzML and the page its index only: another name, size and hash."""
+    if isinstance(v, list): return [index_facts(x, profile) for x in v]
+    if not isinstance(v, dict): return v
+    own = lambda k: ("sha256", "bytes") if k.startswith("idx.index[") or k == "lnk.links" else ("sha256", "bytes", "label") if profile and k.startswith("cen.mzml[") else ()
+    return {k: ({a: b for a, b in x.items() if a not in own(k)} if own(k) else index_facts(x, profile)) for k, x in v.items() if k != "digest"}
 def native(path):
     """The native record with the one member only the CLI writes (flow_run.rs `prov_text`: the page's record has no `citation`): checked, then taken out."""
     rec = json.loads(Path(path).read_text())
@@ -159,6 +210,54 @@ try:
             # the page hands `lost` to record_prov, which reads it as its cause among the warnings and itself as the note (run_web_tests.rs)
             assert got.get("lost") == CUT["files"]["c.wiff@1"] and [got["lost"]["cause"]] == CUT["warnings"], (got, CUT)
         step("the facts the browser reads of the index of a cut vendor file give the warning and the counts of the step of flow run", cut_file)
+        def opened(files):
+            """A page with a storage of its own and `files` open in Data and indexed; no Flow page is opened, so no live run writes a record of its own."""
+            q = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page(); q.set_default_timeout(120000)
+            q.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');sessionStorage.setItem('mzlab.coiReload','1');}catch(_){}")
+            q.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
+            q.goto(URL); q.wait_for_selector("#drop", timeout=120000)
+            q.set_input_files("#pick", [str(DEMO / f) for f in files])
+            q.wait_for_function("(n) => typeof E !== 'undefined' && E.files && E.files.length >= n", arg=len(files), timeout=120000)
+            q.wait_for_function("window.QTOOLS", timeout=120000)
+            q.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
+            lib.wait_for_js(q, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(files), timeout=60000)
+            return q
+        def presets(g, q=None, tp=""):
+            files, library = GROUPS[g.split("-")[0]]; nat = run / g / "g1" / "run"
+            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp})
+            assert r.get("record"), "the batch gave no record"
+            page = tmp / ("page_" + g) / "run"; page.mkdir(parents=True)
+            for at, d in ((page.parent, r["group"]), (page, r["run"])):
+                for n, b in d.items(): (at / n).write_bytes(base64.b64decode(b))
+            for n, t in (("plan.json", "plan"), ("prov.json", "prov"), ("report.json", "run_report")): assert (page / n).read_text(encoding="utf-8") == r["record"][t], n + " of the folder is not the record of the batch"
+            for n in ("samples.json", *(["parent.json"] if tp else [])): assert (page.parent / n).read_bytes() == (nat.parent / n).read_bytes(), n + " is not the file of flow batch"
+            assert (page / "plan.json").read_bytes() == (nat / "plan.json").read_bytes(), "the plan of the page is not the one of flow batch"
+            assert hashlib.sha256((page / "plan.json").read_bytes()).hexdigest() == json.loads(r["record"]["prov"])["plan_sha256"], "the plan is not the one the record names"
+            for n in ("prov.json", "report.json"):
+                a, b = (index_facts(blank(v), g == "profile") for v in (native(nat / n), json.loads((page / n).read_text())))
+                assert a == b, (n, diff(a, b))
+            # the outputs of the steps: all the files of `flow batch` but the centroid copies, the indexes and the detections, which the browser keeps in its own folders
+            made = {n for n in r["run"] if n not in ("plan.json", "prov.json", "report.json")}; want = {f.name for f in nat.iterdir() if f.is_file() and not f.name.startswith(".") and f.suffix not in (".mzidx", ".mzML", ".mzfeatf", ".weak")} - {"plan.json", "prov.json", "report.json"}
+            assert made == want, ("the outputs of the folder", sorted(made ^ want))
+            for n in made: assert n == "lnk.json" or (page / n).read_bytes() == (nat / n).read_bytes(), n + " is not the file of flow batch"
+            o = cli("flow", "save", page, "--out", tmp / (g + ".flowpkg"), "--json"); assert o.returncode == 0, o.stderr[-900:]
+        step("high resolution with a library: the page writes the run folder of flow batch, with the record and the outputs, and flow save takes it", lambda: presets("hr"))
+        step("DIA: the page reads the MS2 spectra too, and writes the run folder of flow batch", lambda: presets("dia"))
+        def profile():
+            q = opened(GROUPS["profile"][0]); presets("profile", q)
+            prov = json.loads((tmp / "page_profile" / "run" / "prov.json").read_text()); cen = prov["activity"]["cen"]
+            assert cen["warnings"] == ["warn.centroid.merged"] and all(f["via"] == "centroided" for f in cen["files"].values()), cen
+            keys = q.evaluate(KEYS); assert len(keys) == 2 and all(len(k.split("\n")[0]) == 64 for k in keys), ("the key of the kept centroids", keys)
+        step("profile files: the record tells how the centroids were made, and names the index the page keeps of them", profile)
+        step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
+        def molecule(g, tp):
+            q = opened(GROUPS["hr"][0]); tp = tp or q.evaluate(FORMULA, (run / "hr" / "g1" / "run" / "csv.csv").read_text())
+            assert tp, "a row of the table that a formula fits"
+            cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / g, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--tp", tp)
+            presets(g, q, tp)
+        step("with a molecule: the record tells the TP steps as flow batch does", lambda: molecule("hr-tp", ""))
+        step("with a molecule absent from the files: the record keeps the error of the step, as flow batch writes it", lambda: molecule("hr-absent", "C10H12N2O2"))
+
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

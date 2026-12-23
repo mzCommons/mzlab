@@ -356,3 +356,36 @@ fn the_device_traces_of_a_wiff_are_the_analog_channels_of_its_mzml() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A `.raw` cut after its scans loses the diode array: the list says so with exit 3 and the count on stderr, the whole file with neither (#7074).
+#[test]
+fn a_raw_cut_before_its_detector_says_the_detector_is_lost() {
+    let whole = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/data/thermo_uv/uv_field.raw"
+    ))
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("mzlab_ch_cut_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("uv.raw");
+    let read = |percent: usize| {
+        std::fs::write(&f, &whole[..whole.len() * percent / 100]).unwrap();
+        fch("channels", &[&f.to_string_lossy()])
+    };
+    let good = read(100);
+    assert_eq!((good.code, good.stderr.as_str()), (0, ""));
+    assert!(ids(&parse(&good.stdout).unwrap()).contains(&"uv:twc".to_string()));
+    for percent in [75, 90, 92, 95, 99] {
+        let o = read(percent);
+        assert_eq!(o.code, 3, "{percent}: {}", o.stderr);
+        assert!(
+            o.stderr.contains("warn.raw.detectorLost")
+                && o.stderr
+                    .contains("20 of 20 spectra read, detectors not read: 1"),
+            "{percent}: {}",
+            o.stderr
+        );
+        assert!(!ids(&parse(&o.stdout).unwrap()).contains(&"uv:twc".to_string()));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

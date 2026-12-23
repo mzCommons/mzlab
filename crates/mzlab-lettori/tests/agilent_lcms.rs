@@ -294,7 +294,7 @@ fn qtof_points_agree_with_their_records() {
     assert!(checked > 100, "{checked} scans checked");
 }
 
-/// The probe says `variant` for every LC/MS run (QqQ MRM, Q-TOF centroid and profile): the engine's reader cannot read their points.
+/// The probe says `variant` for every LC/MS run (QqQ MRM, Q-TOF centroid and profile): they do not have the plain GC/MS layout.
 #[test]
 fn probe_says_variant_for_every_lc_run() {
     let Some(root) = root() else {

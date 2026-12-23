@@ -1,5 +1,5 @@
 """Guided reports on a synthetic run. Exercise the real report worker against a local module stub."""
-# covers: flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
+# covers: flow/lazy/flow-evidence.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
 import hashlib
 import json
 from e2e_flow_button import BATCH, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
@@ -11,6 +11,7 @@ export class ReportSession {
  run(bytes) {
   const request = JSON.parse(new TextDecoder().decode(bytes));
   if (request.provenance.schema !== "prov/1" || request.samples.schema !== "samples/1") throw Error();
+  if (request.samples.samples?.map(s => s.file).join() !== "a") throw Error("Wrong report samples");
   const files = [{file:"a",file_uid:"file-0",method:"A",sample_exclusion:""}];
   const rows = request.attrib.rows.map(r => ({row_uid:r.row_uid,name:r.name,cells:[
     {file_uid:"file-0",signal:"detected",area:0,detection_exclusion:""}]}));
@@ -36,7 +37,7 @@ export function flow_report_payloads(readiness) {
 """
 
 
-def check_evidence(dialog, page):
+def check_evidence(dialog, page, partial):
     expect(dialog).to_contain_text("101 / 101")
     dialog.get_by_text("Next page", exact=True).click()
     expect(dialog.get_by_text("Signal 25 · uid25", exact=True)).to_be_visible()
@@ -47,10 +48,37 @@ def check_evidence(dialog, page):
     dialog.get_by_text("Alpha · uid17", exact=True).click()
     dialog.get_by_text("Reverse order", exact=True).click()
     expect(dialog.get_by_text("Alpha · uid17", exact=True)).to_have_attribute("aria-expanded", "true")
+    check_open(dialog, page)
     with page.expect_download() as download:
         dialog.get_by_text("Export filtered evidence", exact=True).click()
+    assert download.value.suggested_filename == ("partial-" if partial else "") + "flow-evidence.json"
     exported = json.loads(download.value.path().read_text())
     assert exported["scope"]["included"] == 1 and exported["rows"][0]["cells"][0]["area"] == 0
+
+
+def check_open(dialog, page):
+    """The evidence of an injection opens from the result: the XIC at the m/z of the row, the spectrum at the apex, the QC trace of the file."""
+    for name in ("XIC", "Spectrum", "QC trace"):
+        expect(dialog.get_by_role("button", name=name, exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="XIC", exact=True).click()
+    page.wait_for_function("window.calls.some(c => c[0] === 'rt')")
+    assert page.evaluate("window.calls") == [["xic", 117.12345, True, 3], ["rt", 1.2345]]
+    page.evaluate("window.calls.length = 0; document.getElementById('v-flow').hidden = false")  # the Data view took the page
+    dialog.get_by_role("button", name="Spectrum", exact=True).click()
+    page.wait_for_function("window.calls.some(c => c[0] === 'rt')")
+    assert [c[0] for c in page.evaluate("window.calls")] == ["xic", "apex", "rt"]
+    page.evaluate("window.calls.length = 0; document.getElementById('v-flow').hidden = false")
+    dialog.get_by_role("button", name="QC trace", exact=True).click()
+    assert page.evaluate("window.calls") == [["qc", "a"]]
+    page.evaluate("document.getElementById('v-flow').hidden = false")
+    # a file that is not open, or open twice, is never guessed; without an m/z only the QC trace is offered
+    kinds = page.evaluate("""() => {
+      const k = at => QTOOLS.guided.evidence.kinds(at), one = k({file: "a", mz: 5}), none = k({file: "zz", mz: 5}), qc = k({file: "a"});
+      E.files.push({file: "a", k: 4});
+      const twice = k({file: "a", mz: 5});
+      E.files.pop();
+      return [one, none, qc, twice]; }""")
+    assert kinds == [["xic", "spectrum", "qc"], [], ["qc"], []]
 
 
 def serve_reports(page, requests, unexpected, evidence):
@@ -60,6 +88,10 @@ def serve_reports(page, requests, unexpected, evidence):
     window.goToFileTab=f=>window.selectedFile=f.file;
     window.I18N={{add:(_,d)=>window.labels=d,{TEXT}}};</script>
     <script src="/labels.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
+    # The initial plan has no usable samples. Both consumers must take the final pass.
+    batch = BATCH.replace('record:{prov:', 'samples:JSON.stringify({schema:"samples/1",samples:[{file:"a"}]}),record:{prov:')
+    table = TABLE.replace('const rows=', 'if (JSON.parse(samples).samples?.map(s=>s.file).join() !== "a") throw Error(); const rows=')
+
     def serve(route):
         url = route.request.url
         if not url.startswith("https://example.test/"):
@@ -83,12 +115,12 @@ def serve_reports(page, requests, unexpected, evidence):
             return route.fulfill(body=b"payload", content_type="application/wasm")
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
-        scripts = {"engine.js": BATCH, "table.js": TABLE, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
+        scripts = {"engine.js": batch, "table.js": table, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
         if name == "report.js" and requests.count("report.js") > 1:
             scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
-        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "worker-flow")) else WEB / name
+        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "worker-flow")) else WEB / name
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     page.context.route("**/*", serve)
@@ -101,7 +133,13 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, requests, unexpected, evidence)
     page.goto("https://example.test/?flow=1")
-    page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
+    page.evaluate("""() => { E.files=[{file:"a",k:3}]; E.panels=[]; window.calls=[];
+      window.soloFile = f => window.calls.push(["qc", f.file]);
+      window.openXic = async (_, o) => { window.calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a:true}); };
+      window.apexSpectrum = async () => window.calls.push(["apex"]);
+      window.newSpec = () => ({});
+      window.ricGoRt = rt => window.calls.push(["rt", rt]);
+      document.dispatchEvent(new Event("filelist")); }""")
     page.evaluate("""() => { window.setView = v => {
       window.selectedView = v;
       document.getElementById("v-flow").hidden = v !== "flow";
@@ -123,6 +161,10 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     assert "fixture.wasm" not in requests and "payload.wasm" not in requests
     dialog.get_by_role("button", name="Start", exact=True).click()
     page.wait_for_function("typeof window.finish === 'function'")
+    partial = evidence == "partial"
+    if partial:
+        page.evaluate("""window.outcome = {state:"partial", files:[{file:"a",state:"done"},
+          {file:"b",state:"error",step:"det",error_key:"flow.start.no.space"}]}""")
     page.evaluate("window.finish()")
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=12000)
     expect(dialog).to_contain_text("Batch quality · Report unavailable")
@@ -136,7 +178,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     dialog.get_by_text("Results and methods").click()
     expect(dialog).to_contain_text("eligible · 2")
     expect(dialog).to_contain_text("method · median")
-    check_evidence(dialog, page)
+    check_evidence(dialog, page, partial)
     summary.click()
     summary.click()
     assert requests.count("fixture.wasm") == requests.count("payload.wasm") == 1
@@ -149,6 +191,16 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     page.locator("#flow-start").click()
     expect(dialog).to_contain_text("Report run cancelled")
     assert page.evaluate("window.selectedFile") == "a"
+    if partial:
+        expect(dialog.get_by_role("heading", name="Partial results")).to_be_visible()
+        expect(dialog).to_contain_text("File omitted · b · det · The browser has no space left.")
+        page.evaluate("window.outcome = null; window.finish = null")
+        dialog.get_by_role("button", name="Retry with the same settings").click()
+        page.wait_for_function("typeof window.finish === 'function'")
+        page.evaluate("window.finish()")
+        expect(dialog.get_by_text("Signal 0", exact=True).first).to_be_visible()
+        expect(dialog).not_to_contain_text("Partial results")
+        expect(dialog).not_to_contain_text("File omitted")
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
 

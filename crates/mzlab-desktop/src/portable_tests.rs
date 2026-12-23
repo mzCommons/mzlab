@@ -89,3 +89,22 @@ fn both_groups_of_app_packages_may_read_the_runtime() {
     ];
     assert_eq!(a, want);
 }
+
+#[test]
+fn disconnected_drive_does_not_redirect_settings_to_the_host() {
+    let t = tempfile::tempdir().unwrap();
+    let data = t.path().join("data");
+    let host = Some(t.path().join("host"));
+    let choice = std::sync::OnceLock::new();
+    assert_eq!(
+        settings(&choice, Some(data.clone()), host.clone()),
+        Some(data.clone())
+    );
+    std::fs::remove_dir(&data).unwrap();
+    assert_eq!(settings(&choice, None, host.clone()), None);
+    std::fs::write(&data, b"cannot create directory here").unwrap();
+    assert_eq!(
+        settings(&std::sync::OnceLock::new(), Some(data), host.clone()),
+        host
+    );
+}

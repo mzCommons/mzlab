@@ -1,5 +1,6 @@
 I18N.add("en", {
-  "lib.cover.title": "All experimental MS2",
+  "lib.cover.title": "Choose experimental MS² packages",
+  "lib.cover.all": "All",
   "lib.cover.limit": "Selection exceeds 16 active libraries. Choose individual packages below.",
   "lib.err.archive": "invalid archive",
   "lib.err.notFound": "library not found",

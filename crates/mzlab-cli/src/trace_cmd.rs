@@ -347,6 +347,7 @@ pub(crate) fn xic_answer(
     smooth: Option<usize>,
 ) -> Result<Answer> {
     s.routes.pol = pol;
+    let kind = s.routes.xic_type(mz, tol, level)?;
     let text = match smooth {
         None => s.routes.xic(mz, tol, level)?,
         // the same route the site asks (`/api/xic` with `smooth`), so the bytes are the site's
@@ -362,7 +363,35 @@ pub(crate) fn xic_answer(
                 .ok_or_else(|| Error::new("error.badIndex"))?
         }
     };
-    Ok(xic_wrap(s, text, mz, tol, level, pol, smooth))
+    let mut a = xic_wrap(s, text, mz, tol, level, pol, smooth);
+    a.evidence += &kind.map_or(String::new(), |k| format!(",\"scan_type\":\"{k}\""));
+    Ok(a)
+}
+
+/// The XIC inside the scans of channel `id` (`/api/xic?channel=`, the call of the page when a channel is chosen).
+pub(crate) fn xic_of_channel(
+    s: &mut Sample,
+    id: &str,
+    mz: f64,
+    tol: f64,
+    smooth: Option<usize>,
+) -> Result<Answer> {
+    let channels = s.routes.canali();
+    let c = channels.v[channels.find(id).ok_or_else(|| channels.unknown(id))?].clone();
+    let mut q = vec![
+        ("channel".into(), id.into()),
+        ("mz".into(), mz.to_string()),
+        ("tol".into(), tol.to_string()),
+    ];
+    q.extend(smooth.map(|k| ("smooth".into(), k.to_string())));
+    let text = (s.routes.handle("/api/xic", &Query(q))?).ok_or_else(|| channels.unknown(id))?;
+    let mut a = xic_wrap(s, text, mz, tol, c.livello, None, smooth);
+    a.evidence += &format!(
+        ",\"channel\":{},\"scans_in_channel\":{}",
+        extract::jstr(id),
+        c.n
+    );
+    Ok(a)
 }
 
 /// The answers of several ions at once (one pass over the peaks, `Routes::sweep_traces`): each is the text `xic_answer` gives for that ion alone.
@@ -376,11 +405,16 @@ pub(crate) fn xic_answers(
 ) -> Result<Vec<Answer>> {
     s.routes.pol = pol;
     let texts = s.routes.sweep_traces(mzs, tols, level, smooth)?;
-    Ok(texts
+    texts
         .into_iter()
         .zip(mzs.iter().zip(tols))
-        .map(|(t, (&m, &tol))| xic_wrap(s, t, m, tol, level, pol, smooth))
-        .collect())
+        .map(|(t, (&m, &tol))| {
+            let mut a = xic_wrap(s, t, m, tol, level, pol, smooth);
+            let kind = s.routes.xic_type(m, tol, level)?;
+            a.evidence += &kind.map_or(String::new(), |k| format!(",\"scan_type\":\"{k}\""));
+            Ok(a)
+        })
+        .collect()
 }
 
 fn xic_wrap(

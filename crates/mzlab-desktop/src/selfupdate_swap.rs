@@ -69,7 +69,10 @@ impl Staging {
 
 impl Drop for Staging {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        // An unsuccessful rollback may have left the only usable copy here.
+        if matches!(self.0.join(OLD).try_exists(), Ok(false)) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
     }
 }
 
@@ -178,19 +181,38 @@ fn exchange(a: &Path, b: &Path) -> io::Result<()> {
 /// Puts `staged/Contents` in place of `unit/Contents`; the old contents end up in `staged` (`Contents`, or `Contents.old` after the fallback).
 /// Atomic where the volume can exchange; else two renames, the first undone if the second fails. The `.app` folder itself is never touched.
 fn swap_contents(unit: &Path, staged: &Path) -> io::Result<()> {
-    swap_with(unit, staged, exchange)
+    swap_with(unit, staged, exchange)?;
+    let _ = fs::remove_dir_all(staged.join(OLD));
+    Ok(())
 }
 
 fn swap_with(unit: &Path, staged: &Path, ex: fn(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+    swap_using(unit, staged, ex, |a, b| fs::rename(a, b))
+}
+
+fn swap_using(
+    unit: &Path,
+    staged: &Path,
+    ex: fn(&Path, &Path) -> io::Result<()>,
+    rename: impl Fn(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
     let (cur, new) = (unit.join(CONTENTS), staged.join(CONTENTS));
     match ex(&cur, &new) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(e),
         Err(_) => {
             let old = staged.join(OLD);
-            fs::rename(&cur, &old)?;
-            if let Err(e) = fs::rename(&new, &cur) {
-                let _ = fs::rename(&old, &cur);
+            rename(&cur, &old)?;
+            if let Err(e) = rename(&new, &cur) {
+                if let Err(undo) = rename(&old, &cur) {
+                    return Err(io::Error::new(
+                        e.kind(),
+                        format!(
+                            "Install failed ({e}), rollback failed ({undo}). Recover from {}",
+                            old.display()
+                        ),
+                    ));
+                }
                 return Err(e);
             }
         }
@@ -203,7 +225,7 @@ fn swap_with(unit: &Path, staged: &Path, ex: fn(&Path, &Path) -> io::Result<()>)
 }
 
 /// Installs the `Mac.app.tar.gz` of an update into the `.app` at `unit`, keeping that folder. `note` receives one line per fact (for the
-/// update log). Any `Err` happens before the old contents are touched, or after an undone move: the caller falls back to the plugin's install.
+/// update log). A failed rollback reports the retained backup path.
 pub fn install(unit: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Result<()> {
     let stage = Staging::new(unit)?;
     unpack(bytes, stage.path())?;
@@ -256,7 +278,7 @@ pub fn try_install(dir: &Path, unit: &Path, bytes: &[u8]) -> Result<bool, String
     }
 }
 
-/// Puts the copy `backup` (a whole `.app`) back inside `unit` by exchanging `Contents/` as `install` does; `Err` leaves `unit` untouched.
+/// Puts the copy `backup` (a whole `.app`) back inside `unit` by exchanging `Contents/` as `install` does; failed rollback retains the previous contents.
 pub fn restore(unit: &Path, backup: &Path) -> io::Result<()> {
     let stage = Staging::new(unit)?;
     crate::selfupdate::copy_all(&backup.join(CONTENTS), &stage.path().join(CONTENTS))?;

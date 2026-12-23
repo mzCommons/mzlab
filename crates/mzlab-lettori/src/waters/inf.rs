@@ -157,6 +157,9 @@ fn pair(r: &str) -> (String, String) {
     )
 }
 
+/// The highest energy (eV) a ramp can end at: MassLynx writes uninitialised memory in the ramp fields of a function that has none.
+const ENERGY_MAX: f64 = 1000.0;
+
 type Ramps = BTreeMap<u32, (Option<f64>, Option<f64>)>;
 
 /// One "Collision Energy" line of function `n`: an end of a ramp or a fixed value.
@@ -167,9 +170,10 @@ fn energy(e: &mut Extern, ramps: &mut Ramps, n: u32, b: &str, v: &str) {
         ramps.entry(n).or_default().1 = number(v);
     } else if let Some((a, z)) = v.split_once("(Ramping to") {
         ramps.insert(n, (number(a), number(z.trim_end_matches(')'))));
-    } else if !b.contains("Use ") && !b.contains("Manual") {
+    } else if !b.contains("Use ") && !b.contains("Manual") && !b.contains("Ramp ") {
+        // the other lines of a ramp are its masses (Da) and its ends at those masses; a zero is a field the method left empty
         let f = e.funzioni.entry(n).or_default();
-        f.ce = f.ce.or(number(v));
+        f.ce = f.ce.or(number(v).filter(|&x| x > 0.0));
     }
 }
 
@@ -238,6 +242,7 @@ pub(super) fn extern_inf(t: &str) -> Extern {
     for (n, (a, z)) in ramps {
         if let (Some(f), Some(a), Some(z)) = (e.funzioni.get_mut(&n), a, z)
             && z > a
+            && z <= ENERGY_MAX
         {
             f.rampa = Some((a, z));
         }

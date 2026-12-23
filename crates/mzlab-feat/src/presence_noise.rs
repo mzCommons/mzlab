@@ -83,7 +83,7 @@ fn stem(name: &str) -> String {
 /// The noise area of the window of every row (NaN where the file has no scan to measure): `rows` are (m/z, RT in minutes).
 fn file_noise<R: ReadAt>(index: &mut Index<R>, rows: &[(f64, f64)]) -> Result<Vec<f64>> {
     let mut out = vec![f64::NAN; rows.len()];
-    let Some(si) = index.section_of(1, None) else {
+    let Some(si) = index.survey_of(None) else {
         return Ok(out);
     };
     let rt = index.arrays(si)?.rt.clone();

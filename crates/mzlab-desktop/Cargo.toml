@@ -19,6 +19,7 @@ required-features = ["app"]
 app = ["dep:tauri", "dep:tauri-plugin-dialog", "dep:tauri-plugin-single-instance", "dep:tauri-plugin-updater", "dep:tauri-build", "dep:webkit2gtk"]
 
 [dependencies]
+tempfile = "3"
 mzlab-core = { path = "../mzlab-core", features = ["isotopi-tutti", "ms2annot"] }
 mzlab-lettori = { path = "../mzlab-lettori", features = ["tutte"] }
 # mzFinder natively: the same steps and adapter that the .wasm of mzFinder runs (`run`, `legacy`) and the table views of the Pipeline panel
@@ -67,6 +68,5 @@ tauri-build = { version = "2", optional = true , features = [] }
 [dev-dependencies]
 # the synthetic Thermo `.raw` files of the tests (tests/common/thermo.rs of mzlab-lettori)
 mzlab-rawsynth = { path = "../mzlab-rawsynth" }
-tempfile = "3"
 libm = "0.2"
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }

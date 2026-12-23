@@ -1,10 +1,11 @@
 """The page used with the keyboard alone, on the example files.
 - the letters of a spectrum (X) and its menu (Shift+F10) act on the peak chosen with the arrows, not on the tallest one; the peak is read with its numbers apart;
 - a menu opened with Enter has the focus inside and gives it back with Esc; a click of the mouse leaves the focus where it is;
+- the question window, the ion rows, the range fields and the close buttons have a name; a wrong ion row is marked;
 - the arrows inside the two toolbars walk their buttons and never move the cursor of the chart; on the chart they still do;
 - Apply and Cancel of an edited integration leave the focus on the chart; Tab stays in the open Settings;
 - the peak that I integrates and the sight moved on the map are said; the view in use is marked and the fields of the sample table name their file."""
-# covers: mzlab/web/azioni.js, mzlab/web/eventi.js, mzlab/web/scroll.js, mzlab/web/peak-info.js, mzlab/web/integra-confronto.js, mzlab/web/integra-clic.js, mzlab/web/settings.js, mzlab/web/shell.js, mzlab/web/mappa-cursore.js
+# covers: mzlab/web/azioni.js, mzlab/web/eventi.js, mzlab/web/scroll.js, mzlab/web/peak-info.js, mzlab/web/integra-confronto.js, mzlab/web/integra-clic.js, mzlab/web/settings.js, mzlab/web/shell.js, mzlab/web/mappa-cursore.js, mzlab/web/azioni-barra.js, mzlab/web/pannelli.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -45,6 +46,23 @@ try:
             pg.locator(dl).first.click(); wait_for_js(pg, "!document.querySelector('#ctx').hidden"); assert not pg.evaluate(IN_MENU), "a click of the mouse moved the focus"
             key("Escape"); pg.evaluate("document.querySelector('#ctx').hidden = true")
         step("a menu opened with Enter has the focus and gives it back", menus)
+
+        def names():
+            """the question window, the ion rows, the range fields and the close buttons have a name that says what they are"""
+            name = lambda sel: pg.locator(sel).first.evaluate("e => (e.getAttribute('aria-labelledby') ? document.getElementById(e.getAttribute('aria-labelledby')).textContent : e.getAttribute('aria-label') || '').trim()")
+            pg.evaluate("(window.__q = ask('New name of the file'), 1)"); assert name("#askin") == name("#askdlg") == "New name of the file"; key("Escape"); pg.evaluate("window.__q")
+            pg.evaluate("openXic(null, { mz: 200.1 })"); rows = pg.locator("#xic-rows .mzf"); assert [rows.nth(i).get_attribute("aria-label") for i in (0, 1)] == ["Ion 1", "Ion 2"]
+            rows.nth(1).fill("250.8-"); pg.click("#xic-go"); wait_for_js(pg, "document.querySelectorAll('#xic-rows .mzf')[1].getAttribute('aria-invalid') === 'true'")
+            assert rows.nth(0).get_attribute("aria-invalid") is None and pg.evaluate("document.activeElement === document.querySelectorAll('#xic-rows .mzf')[1]"), "only the wrong row is marked"
+            rows.nth(1).fill(""); wait_for_js(pg, "!document.querySelector('#xic-rows [aria-invalid]')"); pg.click("#xic-no")
+            got = pg.evaluate("['mz0', 'mz1', 'rt0', 'rt1'].map(k => document.querySelector(`[data-o=${k}]`)?.getAttribute('aria-label'))"); assert got == ["m/z from", "m/z to", "RT from", "RT to"], got
+            assert name("#dpanels .pnl .hd .x") == "Close panel" and name("#bigx") == name("#refx") == name("#calcx") == "Close"
+            assert pg.locator("#dpanels .pnl [data-a=dl]").first.get_attribute("aria-haspopup") == "menu"
+            old = pg.evaluate("E.panels.map(p => p.id)"); pg.evaluate("openXic(null, { mz: 200.1 })"); rows.nth(1).fill("250.1"); pg.click("#xic-go"); NEW = f"E.panels.find(p => !{old}.includes(p.id))"
+            wait_for_js(pg, f"{NEW}?.leg?.querySelectorAll('button[data-r]').length === 2"); ready(pg)
+            gone = pg.evaluate(f"[...{NEW}.leg.querySelectorAll('button[data-r]')].map(b => b.getAttribute('aria-label'))"); assert gone == ["Remove ion: m/z 199.8–200.8", "Remove ion: m/z 249.8–250.8"], gone
+            pg.evaluate(f"{NEW}.el.querySelector('.hd .x').click()")
+        step("fields and close buttons have their own names", names)
 
         def arrows():
             pg.evaluate(f"(() => {{ const p = {CHROM}, a = p._a; p.cur = (a.x0 + a.x1) / 2; draw(p); p.cv.focus(); p.cv.dataset.ptr = ''; }})()"); cur = lambda: pg.evaluate(CHROM + ".cur")

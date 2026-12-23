@@ -1,11 +1,12 @@
 // Desktop app: on the start page, one button above the Recent list reopens the files of the last session («Reopen last session (N files)»). The app still starts empty:
 // nothing reopens by itself. The engine keeps the files and the work of the run at every cold start (`session_last.rs`, `session_work.rs`) and gives only a count and the names
-// of files that are gone. One click puts both back and loads the page again, so the session opens as after a reload: integrations, notes, panels. A last session of an older
+// of files that are gone, which the box tells also when none is left. One click puts both back and loads the page again, so the session opens as after a reload: integrations, notes, panels. A last session of an older
 // version has only the paths: its files are registered like a dialog. The button leaves with the start page once any file is open.
 // The drawing of a run that held no file (the app closed or stopped before it was saved to a file) has a button of its own, «Reopen last drawing».
 // Page only, loaded by desktop-shim.js inside the app (copied by prepare.py); the site restores its session from the browser's storage.
 
 const CHOICES = "mzlab.last.choices";                 // what reset.js put aside at the cold start: the choices kept in localStorage
+const NAMES = 3;                                      // names of missing files written out, the others as a number
 const read = () => { try { return JSON.parse(localStorage.getItem(CHOICES) || "{}") || {}; } catch (_) { return {}; } };
 
 /** The files and the work of the last session in the engine's store again, then the page once more. @param {any} g window @returns {Promise<boolean>} false = only paths were kept */
@@ -50,7 +51,8 @@ export function mount(tau, toFile, give) {
     try { v = await tau.core.invoke("session_last"); } catch (_) { /* no session: no button */ }
     box.replaceChildren();
     const open = document.querySelectorAll("#flst > :not(#fl-up)").length > 0;          // files already open: nothing to reopen
-    box.hidden = !(v.n || v.drawing) || open;
+    const gone = v.missing || [];
+    box.hidden = !(v.n || v.drawing || gone.length) || open;
     if (box.hidden) return;
     if (v.drawing) {
       const d = document.createElement("button"); d.type = "button"; d.className = "bt"; d.id = "last-drawing"; d.style.cssText = "margin:2px 4px 2px 0;min-height:24px"; d.textContent = t("session.drawing");
@@ -60,6 +62,12 @@ export function mount(tau, toFile, give) {
         d.disabled = false;
       };
       box.append(d);
+    }
+    if (gone.length) {                                                                  // said before the click: the page loads again after it
+      const p = document.createElement("p"), more = gone.length - NAMES; p.className = "mu"; p.id = "last-missing";
+      const key = more > 0 ? (v.n ? "session.missing.more" : "session.gone.more") : (v.n ? "session.missing" : "session.gone");
+      p.textContent = t(key, { names: gone.slice(0, NAMES).join(", "), n: more });
+      box.append(p);
     }
     if (!v.n) return;
     const b = document.createElement("button");

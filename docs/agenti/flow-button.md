@@ -23,6 +23,8 @@ The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request.
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
 After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
 
+A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
+
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
 
 The engine supplies file facts, roles, exclusions, steps, values and keys.

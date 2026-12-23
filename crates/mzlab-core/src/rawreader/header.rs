@@ -165,7 +165,7 @@ fn file_header(l: &mut RawReader) -> Header {
             ("MS:1000563".into(), "Thermo RAW format".into()),
             ("MS:1000768".into(), "Thermo nativeID format".into()),
         ],
-        instrument: Some(t.instrument),
+        instrument: Some(instrument(&l.raw, t.instrument)),
         components: components(source_of(l), &t.analyzers),
         configs: configs(source_of(l), &t.analyzers),
         serial: inst_id(l, 2),
@@ -176,6 +176,15 @@ fn file_header(l: &mut RawReader) -> Header {
         content,
         software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
         ..Header::default()
+    }
+}
+
+/// The instrument of the header. A model the vocabulary has no term for (an LCQ Deca XP) keeps its name beside the generic Thermo term: the writer
+/// gives it as a `userParam`.
+fn instrument(raw: &opentfraw::RawFileReader, term: (String, String)) -> (String, String) {
+    match raw.instrument_model {
+        Some(model) if term.0 == "MS:1000483" => (term.0, model.to_string()),
+        _ => term,
     }
 }
 
@@ -190,7 +199,7 @@ fn table_header(l: &mut RawReader) -> Header {
             ("MS:1000563".into(), "Thermo RAW format".into()),
             ("MS:1000768".into(), "Thermo nativeID format".into()),
         ],
-        instrument: Some(t.instrument),
+        instrument: Some(instrument(&l.raw, t.instrument)),
         components: components(source_of(l), &t.analyzers),
         extra_software: acquisition_software(l),
         no_ms1,

@@ -2,7 +2,7 @@
 // The table module supplies identities, levels, peak states and values in engine order.
 (() => {
   "use strict";
-  const U = /** @type {any} */ (window).QTOOLS.guided;
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
   const { node, button, save } = U;
   const DIR = "mzlab/flow/batch/";
   /** the presets of unit-resolution files: their m/z has one decimal */
@@ -11,7 +11,7 @@
   const ROLES = { tp: "flow.tp.role.product", parent: "flow.tp.role.parent", control: "flow.tp.role.control", unexplained: "flow.tp.role.unexplained", "in-source fragment": "flow.tp.role.fragment" };
   /** The table of a group: the rows of tp.link when the run searched for the products of a molecule, the same rows with their role. @param {any} F @param {any} g @param {any} plan */
   async function tableOf(F, g, plan) {
-    const link = plan.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
+    const link = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
     const path = link && g.run + "/" + link.id + ".mzfeat", pool = await F.runners.web.kit.getPool();
     return path && await pool.fs.exists(DIR + path) ? path : g.table.file;
   }
@@ -84,7 +84,7 @@
       if (row.state || row.rivals?.length) byId.set(row.id, { state: row.state, rivals: row.rivals || byId.get(row.id)?.rivals });
     }
     const filters = node("div"), view = node("div"), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
-    const checks = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
+    const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
     host.append(filters, view);
     /** @param {any[]} rows */
@@ -108,9 +108,10 @@
           tr.dataset.uid = r.row_uid;
           const info = byId.get(String(r.id));
           const status = statusText(info?.state);
-          const level = info?.state === "clue" || r.level === "0" ? null : r.level;
+          const decision = decisions.get(r.id);
+          const level = decision?.decided || (info?.state === "clue" || r.level === "0" ? null : r.level);
           const top = largest(doc.files, measures.get(r.id));
-          const show = button(r.name || status || I18N.t("flow.start.signal") + " " + r.id, () => {
+          const show = button((U.steps.named(r) && r.name) || status || I18N.t("flow.start.signal") + " " + r.id, () => {
             expanded?.remove();
             active?.setAttribute("aria-expanded", "false");
             if (active === show) { active = expanded = null; return; }
@@ -120,6 +121,7 @@
             const cell = expanded.insertCell();
             cell.colSpan = head.cells.length;
             cell.append(node("p", ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(" · ")));
+            if (decision) cell.append(node("p", [I18N.t("flow.start.decision") + decision.decided, decision.reason, decision.date].filter(Boolean).join(" · ")));
             detail(cell, r, status, info?.rivals || []);
             cell.append(node("p", I18N.t("flow.start.blank.ratio") + (short(r.blank_ratio) ?? "—")));
             for (const [i, c] of (measures.get(r.id) || []).entries()) {
@@ -154,8 +156,7 @@
     }
     tab(I18N.t("flow.start.all"), () => true);
     tab(I18N.t("flow.start.named"), U.steps.named);
-    tab(I18N.t("flow.start.highlighted"), r => !!r.highlighted);
-    tab(I18N.t("flow.start.to.check"), r => !!r.to_check || !!checks.get(r.id)?.reason);
+    if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (searched) tab(I18N.t("flow.start.tp"), r => r.tp === "tp");
     draw(doc.rows);
   }
@@ -164,13 +165,37 @@
     const { instance, error_key: key, params } = g.problem, inst = plan?.plan.steps.find((/** @type {any} */ s) => s.id === instance);
     return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, U.reason(key, params)].filter(Boolean).join(" · ");
   }
-  /** @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
+  /** The button that saves a group as one file, with everything needed to open it again. A group without a record says why it has none.
+   * @param {any} F @param {any} g @param {any} group @param {string} prefix */
+  function saver(F, g, group, prefix) {
+    if (!group?.record) return node("p", I18N.t("flow.package.no.record"));
+    const box = node("p"), said = node("span");
+    said.setAttribute("role", "status");
+    const b = button(I18N.t("flow.package.save"), async () => {
+      b.disabled = true;
+      said.textContent = I18N.t("flow.package.saving");
+      try {
+        if (!group.bytes) await G.TPLAZY.load("flow-button-package.js");
+        save(prefix + "flow-" + g.group + ".flowpkg", group.bytes || await U.package.save(F, g, group));
+        said.textContent = "";
+      } catch (error) { said.textContent = U.reason(error); }
+      b.disabled = false;
+    });
+    b.className = "primary";
+    b.title = I18N.t("flow.package.save.tip");
+    box.append(b, document.createTextNode(" "), said);
+    return box;
+  }
+  /** `group.attrib` is the table of a saved result: it is shown as it is.
+   * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
   async function results(host, result, F, plans) {
     const view = U.steps.row(), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
-    out.append(button(I18N.t("flow.start.save.batch.report"), () => save("batch.json", result.json)));
+    const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
+    if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
+    if (result.json) out.append(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)));
     U.steps.used(F, view, plans);
-    let outputs = 1;
+    let outputs = result.json ? 1 : 0;
     for (const g of result.doc.groups) {
       files.append(node("p", [g.group, g.preset, g.state].filter(Boolean).join(" · ")));
       if (result.doc.groups.length > 1) host.append(node("h3", g.group + " · " + g.state));
@@ -179,18 +204,28 @@
         why.className = "flow-problem";
         host.append(why);
       }
-      for (const f of g.files) files.append(node("p", [f.file, f.role, f.state, f.error_key].filter(Boolean).join(" · ")));
+      for (const f of g.files) {
+        files.append(node("p", [f.file, f.role, f.state].filter(Boolean).join(" · ")));
+        if (f.state !== "error") continue;
+        const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(" · "));
+        why.className = "flow-problem flow-omitted";
+        host.append(why);
+      }
+      const prefix = g.state === "partial" ? "partial-" : "";
       const group = result.groups.find((/** @type {any} */ x) => x.group === g.group);
-      outputs += (group?.files || []).length;
-      for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(f.name, f.text)));
+      outputs += (group?.files || []).length + (group?.record ? 1 : 0);
+      out.append(saver(F, g, group, prefix));
+      for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text)));
       if (!g.table) continue;
       try {
         const annot = annotation(group?.files || []), plan = plans.find(p => p.id === g.group);
-        const doc = await attribution(F, await tableOf(F, g, plan), plan.samples, annot);
+        // The plan predates any per-file failure. Use the final engine pass for both consumers.
+        const samples = group?.samples ?? plan?.samples;
+        const doc = group?.attrib || await attribution(F, await tableOf(F, g, plan), samples, annot);
         if (!host.isConnected) return;
         tables.push(doc);
-        table(host, doc, annot, UNIT.includes(g.preset) ? 1 : 4);
-        U.reportPicker(host, { doc, group, samples: plans.find(p => p.id === g.group)?.samples, batch: result.json });
+        table(host, doc, annot, group?.unit || UNIT.includes(g.preset) ? 1 : 4);
+        U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
     U.steps.found(view, result.doc, tables, outputs);

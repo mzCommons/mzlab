@@ -312,6 +312,6 @@ fn the_losses_keep_the_cause_the_module_gives() {
     // MRM traces with no masses are read whole: no scan is missing, the traces are counted
     let unnamed = l(Says(3, WIFF_NO_MASSES));
     assert_eq!(unnamed, Losses::complete(2).with_unnamed(3));
-    assert_eq!(unnamed.missing(), 3);
+    assert_eq!(unnamed.shown(), 3);
     assert_eq!(l(Says(0, "")), Losses::complete(2));
 }

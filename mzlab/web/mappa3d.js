@@ -185,7 +185,7 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
 <div class="rw"><button data-m="reset">${T("m3d.reset")} (R)</button><button data-m="png">${T("m3d.png")}</button></div></details>
 <details data-m="more"${P.more ? " open" : ""}><summary>${T("m3d.g.more")}</summary>
 <div class="rw"><label>RT <input class="mzf" data-m="rt0" inputmode="decimal" aria-label="RT ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="rt1" inputmode="decimal" aria-label="RT ${T("ctl.range.to")}"> min</label></div>
-<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="m/z ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="m/z ${T("ctl.range.to")}"></label></div>
+<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="${V.pda ? "nm" : "m/z"} ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="${V.pda ? "nm" : "m/z"} ${T("ctl.range.to")}"></label></div>
 <div class="rw"><button data-m="apply">${T("m3d.apply")}</button><button data-m="sync" title="${T("m3d.sync.title")}">${T("m3d.sync")}</button></div>
 <div class="rw"><label>${T("m3d.ex")} <input type="range" data-m="ex" min="0.2" max="4" step="0.1" value="${P.ex}" aria-label="${T("m3d.ex")}"></label></div>
 <div class="rw"><label>${T("m3d.asp")} <input type="range" data-m="asp" min="0.5" max="3" step="0.1" value="${P.asp}" aria-label="${T("m3d.asp")}"></label></div>
@@ -614,7 +614,7 @@ export function open(p, opener) {
   /** @param {{ i: number, j: number } | null} hit */
   function ad3(hit) {
     return {
-      view: "map3d", kind: "3d", p, k: V.k, pt: () => cellOf(V.lock ? V.cur : hit || V.cur), locked: () => V.lock, toggleLock,
+      view: "map3d", kind: "3d", p, k: V.k, uv: !!V.pda, pt: () => cellOf(V.lock ? V.cur : hit || V.cur), locked: () => V.lock, toggleLock,
       resetAll: () => { resetCam(35, 32); },
       camera: (/** @type {number} */ n) => setView(n), zoomBy: (/** @type {number} */ f) => { V.cam.d = clamp(V.cam.d * f, 0.2, 12); V.dirty = true; },
       // the menu must live inside the modal dialog to be seen and used

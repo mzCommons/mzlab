@@ -44,7 +44,7 @@ function rowPc(native, frac) {
 }
 
 const PROGRESSO = (() => {
-  /** @type {Map<string, { w: number, f: number, phase: string, end: boolean }>} */
+  /** @type {Map<string, { w: number, f: number, lo: number, from: number, stage: number, phase: string, end: boolean }>} */
   const items = new Map(), views = new Set();
   let shown = 0;
   const all = () => [...items.values()];
@@ -55,13 +55,17 @@ const PROGRESSO = (() => {
     /** a file enters the batch; when the previous batch is over, a new one starts at 0 */
     begin(name, weight) {
       if (finished()) { items.clear(); shown = 0; }
-      if (!items.has(name)) items.set(name, { w: Math.max(1, Number(weight) || 1), f: 0, phase: "", end: false });
+      if (!items.has(name)) items.set(name, { w: Math.max(1, Number(weight) || 1), f: 0, lo: 0, from: 0, stage: 0, phase: "", end: false });
       tell();
     },
-    /** how far `name` has got (0..1 of the whole file): never back, never complete before `end` */
+    /** how far `name` has got (0..1 of the whole file): never back, never complete before `end`. A file that starts again (its index did not fit beside its copy:
+     * read in place) fills what is left of the bar, which would otherwise stand still until the new pass gets where the first one was */
     set(name, frac, phase) {
       const i = items.get(name); if (!i || i.end) return;
-      const f = Math.max(0, Math.min(0.99, Number(frac) || 0));
+      const told = Math.max(0, Math.min(0.99, Number(frac) || 0));
+      const stage = MZML_STAGES.indexOf(phase);
+      if (stage >= 0) { if (stage < i.stage) { i.lo = i.f; i.from = told; } i.stage = stage; }
+      const f = i.lo + (0.99 - i.lo) * Math.max(0, told - i.from) / Math.max(0.01, 0.99 - i.from);
       if (f >= i.f) { i.f = f; if (phase) i.phase = phase; }
       tell();
     },

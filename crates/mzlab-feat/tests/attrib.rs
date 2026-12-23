@@ -282,3 +282,219 @@ fn request_with(annot: &str, hits: &str, identity: &str) -> String {
         q(hits)
     )
 }
+
+/// Invented result tables of SIRIUS 6 and GNPS2, with the dirt of real exports: a BOM, Windows line ends, `-Infinity`, an empty score, a row id the table has not.
+fn structures() -> String {
+    "\u{feff}mappingFeatureId\tname\tmolecularFormula\tsmiles\tInChIkey2D\tConfidenceScoreExact\tConfidenceScoreApproximate\r\n\
+     2\tBeta acid\tC9H8O4\tCC(=O)Oc1ccccc1C(=O)O\tAAAAAAAAAAAAAA\t-Infinity\t0.61\r\n\
+     1\tAlpha ine\tC8H10N4O2\tCn1cnc2c1c(=O)n(C)c(=O)n2C\tBBBBBBBBBBBBBB\t0.4\t\r\n\
+     99\tNobody\tC1\tC\tCCCCCCCCCCCCCC\t0.1\t0.2\r\n"
+        .to_string()
+}
+
+fn spectral() -> &'static str {
+    "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\tInChIkey2D\n\
+     1\tAlpha ine ref\t0.70\t6\tBBBBBBBBBBBBBB\n\
+     1\tAlpha ine ref better\t0.91\t9\tBBBBBBBBBBBBBB\n"
+}
+
+fn gnps2() -> &'static str {
+    "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\tInChIKey-Planar\tSmiles\n\
+     2\tMassbank:Beta acid_CE20\t0.88\t7\t0.0002\t300.2\tAAAAAAAAAAAAAA\tCC\n\
+     2\tAnalogue of beta\t0.95\t8\t14.0157\t300.2\tDDDDDDDDDDDDDD\tCCC\n"
+}
+
+fn hits_of(v: &Value) -> Vec<(String, String, String)> {
+    v.get("hits")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|h| {
+            let s = |k: &str| h.get(k).unwrap().str().unwrap().to_string();
+            (s("query"), s("name"), s("source"))
+        })
+        .collect()
+}
+
+#[test]
+fn result_tables_of_other_programs_come_back_on_the_right_rows() {
+    let t = two_rows();
+    let files = [structures(), spectral().to_string(), gnps2().to_string()];
+    let q = |f: &[String]| {
+        let j: Vec<String> = f
+            .iter()
+            .map(|x| {
+                format!(
+                    "\"{}\"",
+                    x.replace('\\', "\\\\")
+                        .replace('\r', "\\r")
+                        .replace('\n', "\\n")
+                        .replace('\t', "\\t")
+                        .replace('"', "\\\"")
+                )
+            })
+            .collect();
+        format!("{{\"op\":\"return\",\"files\":[{}]}}", j.join(","))
+    };
+    let out = attrib::route(&t, &samples(&FILES), &q(&files)).unwrap();
+    let v = parse(out.as_bytes()).unwrap();
+    assert_eq!(v.get("format").unwrap().str(), Some("candidates/1"));
+    let hits = hits_of(&v);
+    // one structure per row of the table, the unknown id 99 is not a hit
+    assert!(hits.contains(&("2".into(), "Beta acid".into(), "insilico".into())));
+    assert!(hits.contains(&("1".into(), "Alpha ine".into(), "insilico".into())));
+    assert!(!hits.iter().any(|h| h.0 == "99"));
+    // SIRIUS keeps the best similarity per feature
+    let sp: Vec<_> = hits.iter().filter(|h| h.2 == "sirius_library").collect();
+    assert_eq!(sp.len(), 1);
+    assert_eq!(sp[0].1, "Alpha ine ref better");
+    // GNPS2: the compound itself (prefix and energy tag taken off) before the analogue with a higher score
+    let g: Vec<_> = hits.iter().filter(|h| h.2 == "gnps2").collect();
+    assert_eq!(g.len(), 1);
+    assert_eq!(g[0].1, "Beta acid");
+    // what is not a row is counted and named, never dropped in silence
+    let rep = v.get("report").unwrap().arr();
+    assert_eq!(rep[0].get("unknown").unwrap().f64(), Some(1.0));
+    assert_eq!(
+        rep[0].get("unknown_ids").unwrap().arr()[0].f64(),
+        Some(99.0)
+    );
+    // -Infinity and an empty score are no score
+    let b = v
+        .get("hits")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|h| {
+            h.get("query").unwrap().str() == Some("2")
+                && h.get("source").unwrap().str() == Some("insilico")
+        })
+        .unwrap();
+    assert_eq!(b.get("score_exact").unwrap().f64(), None);
+    // the answer is the `hits` of the table: the names reach their rows, a structure of another program is an alternative with its source kept
+    let build = format!(
+        "{{\"op\":\"build\",\"hits\":\"{}\"}}",
+        out.replace('\\', "\\\\").replace('"', "\\\"")
+    );
+    let d = doc(&t, &FILES, &build);
+    let r = d.get("rows").unwrap().arr();
+    let alt = |i: usize| -> Vec<String> {
+        r[i].get("alternatives")
+            .unwrap()
+            .arr()
+            .iter()
+            .map(|a| a.str().unwrap().to_string())
+            .collect()
+    };
+    assert!(alt(0).contains(&"Alpha ine".to_string()));
+    assert!(alt(1).contains(&"Beta acid".to_string()));
+    assert!(!alt(0).contains(&"Beta acid".to_string()));
+}
+
+#[test]
+fn a_file_that_is_not_a_result_table_is_refused_and_the_row_order_does_not_matter() {
+    let t = two_rows();
+    let bad = attrib::route(
+        &t,
+        &samples(&FILES),
+        r#"{"op":"return","files":["a,b\n1,2\n"]}"#,
+    );
+    assert_eq!(bad.unwrap_err().key, "err.attrib.return");
+    let empty = attrib::route(&t, &samples(&FILES), r#"{"op":"return","files":[""]}"#);
+    assert_eq!(empty.unwrap_err().key, "err.attrib.return");
+    // the same table sorted the other way gives the same hits for each feature
+    let (a, b) = (
+        "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n1\tOne\t0.5\t3\n2\tTwo\t0.6\t4\n",
+        "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n2\tTwo\t0.6\t4\n1\tOne\t0.5\t3\n",
+    );
+    let run = |x: &str| {
+        let req = format!(
+            "{{\"op\":\"return\",\"files\":[\"{}\"]}}",
+            x.replace('\t', "\\t").replace('\n', "\\n")
+        );
+        let v = parse(
+            attrib::route(&t, &samples(&FILES), &req)
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap();
+        let mut h = hits_of(&v);
+        h.sort();
+        h
+    };
+    assert_eq!(run(a), run(b));
+}
+
+fn history_of(old: &Aligned, new: &Aligned) -> Value {
+    let kept = decide(old, "", 1, "L2");
+    let req = format!("{{\"op\":\"build\",\"decisions\":{}}}", Value_str(&kept));
+    let out = attrib::route(new, &samples(&FILES), &req).unwrap();
+    parse(out.as_bytes()).unwrap()
+}
+
+fn one(mz: f64, a: (u8, f32), b: (u8, f32)) -> Row {
+    (mz, 7.0, vec![(a.0, 1e6, a.1), (b.0, 1e6, b.1)])
+}
+
+#[test]
+fn a_new_alignment_says_where_the_peaks_of_a_decided_row_went_and_moves_nothing() {
+    let (det, abs) = (CELL_DETECTED, CELL_ABSENT);
+    let old = table(&[one(400.0, (det, 7.0), (det, 7.01))]);
+    let kind = |v: &Value| {
+        let h = v.get("history").unwrap().arr();
+        assert_eq!(h.len(), 1, "one decision, one entry");
+        h[0].get("kind").and_then(Value::str).unwrap().to_string()
+    };
+    // the same row: nothing to say
+    let same = history_of(&old, &old);
+    assert!(same.get("history").unwrap().arr().is_empty());
+    // the same peaks under another m/z: the link is the peaks, not the closeness
+    let moved = history_of(&old, &table(&[one(400.5, (det, 7.0), (det, 7.01))]));
+    assert_eq!(kind(&moved), "same_peaks");
+    // the peaks went to two rows: a split, asked for review, and the decision is not moved
+    let split = history_of(
+        &old,
+        &table(&[
+            one(400.0, (det, 7.0), (abs, f32::NAN)),
+            one(400.0, (abs, f32::NAN), (det, 7.01)),
+        ]),
+    );
+    assert_eq!(kind(&split), "split");
+    let h = &split.get("history").unwrap().arr()[0];
+    assert_eq!(h.get("rows").unwrap().arr().len(), 2);
+    let n = split.get("notices").unwrap().arr();
+    assert!(n
+        .iter()
+        .any(|x| x.get("code").and_then(Value::str) == Some("decision.review")));
+    assert!(split.get("review").unwrap().arr().is_empty());
+    // the peaks joined other peaks: a merge; a part of them: partial; none: lost
+    let one_peak = table(&[one(400.0, (det, 7.0), (abs, f32::NAN))]);
+    let merged = history_of(&one_peak, &table(&[one(400.0, (det, 7.0), (det, 7.5))]));
+    assert_eq!(kind(&merged), "merged");
+    let partial = history_of(&old, &table(&[one(400.0, (det, 7.0), (abs, f32::NAN))]));
+    assert_eq!(kind(&partial), "partial");
+    let lost = history_of(&old, &table(&[one(400.0, (det, 9.0), (det, 9.1))]));
+    assert_eq!(kind(&lost), "lost");
+}
+
+#[test]
+fn a_table_of_the_other_polarity_is_not_put_on_the_rows() {
+    let t = two_rows();
+    // the same ids, but the precursor is 2.0 Da away from the row's: the other polarity of the same run
+    let other = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n\
+                 1\tWrong one\t0.9\t6\t0.0001\t198.1\n\
+                 2\tRight one\t0.9\t6\t0.0001\t300.2\n";
+    let req = format!(
+        "{{\"op\":\"return\",\"files\":[\"{}\"]}}",
+        other.replace('\n', "\\n").replace('\t', "\\t")
+    );
+    let out = attrib::route(&t, &samples(&FILES), &req).unwrap();
+    let v = parse(out.as_bytes()).unwrap();
+    let hits = hits_of(&v);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].1, "Right one");
+    let rep = &v.get("report").unwrap().arr()[0];
+    assert_eq!(rep.get("matched").unwrap().f64(), Some(1.0));
+    assert_eq!(rep.get("mismatch").unwrap().f64(), Some(1.0));
+    assert_eq!(rep.get("mismatch_ids").unwrap().arr()[0].f64(), Some(1.0));
+}

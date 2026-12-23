@@ -70,3 +70,37 @@ fn the_early_tic_is_the_one_of_the_index() {
         assert_eq!(early, whole, "{name}");
     }
 }
+
+/// A model the vocabulary has no term for is written as the generic term with its name in a `userParam`, and read back as that name.
+#[test]
+fn a_model_without_a_term_keeps_its_name_in_the_mzml() {
+    let written = |name: &str| {
+        let mut r = readers::open(set(&run(name)), &Limits::sito()).expect("opens");
+        let mut mz = Vec::new();
+        mzlab_core::readers_mzml::write(&mut *r, 0, &mut mz, &mut |_, _| {}).expect("mzML");
+        String::from_utf8(mz).expect("text")
+    };
+    const GENERIC: &str = "accession=\"MS:1000483\"";
+    for name in ["LCQ Deca XP", "LCQ DUO", "TSQ Quantum Discovery"] {
+        let text = written(name);
+        assert!(text.contains(GENERIC), "{name}");
+        assert!(
+            text.contains(&format!(
+                "<userParam name=\"instrument model\" value=\"{name}\"/>"
+            )),
+            "{name}"
+        );
+        let size = text.len() as u64;
+        let meta = mzlab_core::mzmlhead::Mzml::new(text.into_bytes(), size)
+            .metadata()
+            .expect("metadata");
+        assert_eq!(meta.instrument, name);
+    }
+    // a model with its own term needs no text, a file that names none has none
+    for name in ["ISQ", "Another instrument"] {
+        assert!(
+            !written(name).contains("name=\"instrument model\""),
+            "{name}"
+        );
+    }
+}

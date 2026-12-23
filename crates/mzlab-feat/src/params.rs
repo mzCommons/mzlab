@@ -280,7 +280,7 @@ pub fn estimate<R: ReadAt>(index: &mut Index<R>, p: &Params, f: &FileFeatures) -
         defect: None,
         unit: p.axis.is_da(),
     };
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(empty);
     };
     let intensities = intensity_hist(index, si)?;
@@ -345,7 +345,7 @@ pub fn example<R: ReadAt>(
     f: &FileFeatures,
     i: usize,
 ) -> Result<Option<Example>> {
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(None);
     };
     let mz = f.mz[i];

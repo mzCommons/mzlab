@@ -1,6 +1,6 @@
 # Peak integration
 
-You integrate on an XIC or an MRM trace. The TIC, the BPC and PDA traces cannot be integrated, because they sum many compounds.
+You integrate on an XIC, an MRM trace or a UV trace at one wavelength ([XWC](uv.md)). The TIC, the BPC and the total UV trace cannot be integrated, because they sum many compounds.
 
 ## Automatic
 

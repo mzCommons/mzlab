@@ -188,6 +188,23 @@ const STANDARDS_PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"q.mgf","
     {"id":"m","step":"spectra.match@1","in":{"query":"file:q.mgf","library":"file:lib.msp"},"algorithm":"spectral_entropy"},
     {"id":"l","step":"annot.level@1","in":{"candidates":["m.hits","file:screen.json"],"formulas":"file:f.json","standards":"file:std.csv","spectra":"file:q.mgf"}__PARAMS__}]}"#;
 
+#[test]
+fn a_library_match_reaches_its_level_without_a_formula_step() {
+    let dir = fixture("level-no-formulas");
+    std::fs::write(dir.join("caf.mzML"), numpress_caffeine()).unwrap();
+    std::fs::write(dir.join("lib.msp"), LIBRARY).unwrap();
+    std::fs::write(dir.join("caf.mgf"), caffeine_mgf()).unwrap();
+    let plan = CHAIN.replace(r#","formulas":"f2.formulas""#, "");
+    assert_ne!(plan, CHAIN);
+    let (run, prov) =
+        crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    assert_eq!(rows(&dir), [("q0".into(), "2a".into(), "2a".into())]);
+}
+
 fn suspect_screen() -> String {
     let cand = |name: &str, n: usize| {
         let mz: Vec<String> = (0..n).map(|k| format!("{}.0", 100 + k)).collect();

@@ -421,7 +421,7 @@ fn again_on_centroids<R: ReadAt>(r: &mut Recipe, c: &mut Index<R>, fill: f64) ->
     if r.floor_basis.is_none() && r.min_height_basis.is_none() {
         return Ok(());
     }
-    let Some(si) = c.section_of(1, r.detect.polarity) else {
+    let Some(si) = c.survey_of(r.detect.polarity) else {
         return Ok(());
     };
     let Some(l) = crate::params_height::high_levels(c, si)? else {

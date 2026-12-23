@@ -54,7 +54,7 @@
         : e.blocked_by === "permission.memory" ? mk("lock", "Allow more memory: Run now", "warn", "Large files: allow more memory with Run now")
         : e.blocked_by === "input.insilico" ? mk("lock", "Needs the candidate structures", "warn", "Download the in-silico candidate package or choose a list of candidate structures, then run again")
         : e.blocked_by === "input.run" ? mk("lock", "Needs a run first", "warn", "Run the plan once in this browser first: the methods are written from the record of its run")
-        : e.blocked_by === "platform.computer" ? mk("lock", "Needs the desktop app", "warn", "This step needs the desktop app (high-resolution profile mzML, or centroid parameters set by hand). Use the app.") : mk("lock", "Fix the plan first", "warn", "Fix the plan first (see Issues)");
+        : e.blocked_by === "platform.computer" ? mk("lock", "Needs the desktop app", "warn", "This step needs the desktop app (centroid parameters set by hand, or an input that the browser does not hold). Use the app.") : mk("lock", "Fix the plan first", "warn", "Fix the plan first (see Issues)");
       case "skipped": return mk("skip", "skipped", "idle");
       case "paused": return mk("pause", "paused", "idle");
       case "cancelled": return mk("skip", "cancelled", "idle");

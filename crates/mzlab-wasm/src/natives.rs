@@ -352,7 +352,7 @@ pub fn build_mzidx_native(
     let lost = l.losses(c).map_err(|e| error_json(&e))?;
     Ok(format!(
         "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\"}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.missing(), lost.cause
+        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.cause
     ))
 }
 
@@ -389,7 +389,7 @@ fn index_both(
     let lost = lc.losses(c).map_err(|e| error_json(&e))?;
     Ok(format!(
         "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\",\"cen\":{{\"peaks\":{},\"bytes\":{}}}}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.missing(), lost.cause, sc.peaks, sc.bytes
+        st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.cause, sc.peaks, sc.bytes
     ))
 }
 

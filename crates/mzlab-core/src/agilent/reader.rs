@@ -18,6 +18,124 @@ use crate::readers::{
 };
 use crate::window::Windowed;
 
+#[path = "reader_lc.rs"]
+mod lc;
+pub use lc::variant;
+pub(crate) use lc::PROFILE;
+#[path = "reader_index.rs"]
+mod scans;
+use scans::{build_index, header_fields, Second};
+
+/// The points of the scan `r`, from the file that holds them: as they are stored when `stored`, else checked and in order of m/z.
+fn points(
+    d: &AgilentD,
+    peak: &mut Option<Box<dyn ReadAt>>,
+    profile: &mut Option<Second>,
+    r: &ScanRec,
+    stored: bool,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let mut none = Vec::<u8>::new();
+    let mut data: &mut dyn ReadAt = match (profile.as_mut(), peak.as_mut()) {
+        (Some(p), _) if AgilentD::is_profile(r) => &mut p.data,
+        (_, Some(p)) => p,
+        _ => &mut none,
+    };
+    match (stored, &d.inline) {
+        (true, None) => d.stored_points(&mut data, r),
+        _ => d.points_of(&mut data, r),
+    }
+}
+
+impl AgilentReader {
+    fn new(
+        mut d: AgilentD,
+        mut peak: Option<Box<dyn ReadAt>>,
+        peak_member: u16,
+        peak_len: u64,
+        mut profile: Option<Second>,
+    ) -> Self {
+        d.learn(|d, r| points(d, &mut peak, &mut profile, r, true));
+        let scans: Vec<usize> = (0..d.records.len())
+            .filter(|&i| d.listed(&d.records[i]))
+            .collect();
+        let index = build_index(&d, &scans, peak_member, profile.as_ref().map(|p| p.member));
+        let name = d
+            .sample_name()
+            .map_or_else(|| d.name.clone(), str::to_string);
+        let samples = vec![Sample {
+            id: 1,
+            name,
+            scansioni: scans.len(),
+            size: None,
+        }];
+        AgilentReader {
+            d,
+            peak,
+            peak_len,
+            profile,
+            scans,
+            campioni: samples,
+            indice: index,
+            srm: None,
+            sic: None,
+        }
+    }
+
+    /// The SRM chromatograms of the run, numbered after the TIC, the BPC and the SIC ones.
+    fn srm(&mut self) -> Result<&[Chromatogram]> {
+        if self.srm.is_none() {
+            let first = 2 + self.sim_ions().len();
+            let mut none = Vec::<u8>::new();
+            // one type for both, so the decoder is in the program once
+            let mut data: &mut dyn ReadAt = match self.peak.as_mut() {
+                Some(p) => p,
+                None => &mut none,
+            };
+            let (found, left_out) = self.d.srm_chromatograms(&mut data, first)?;
+            if left_out > 0 {
+                self.d.visits_lost = left_out;
+                let n = self.d.data_file;
+                self.d.notes.push(format!("{n}: {left_out} MRM visits whose points do not decode, left out of the SRM chromatograms"));
+            }
+            self.srm = Some(found);
+        }
+        Ok(self.srm.as_deref().unwrap_or(&[]))
+    }
+
+    fn one(&self, c: usize) -> Result<()> {
+        (c == 0)
+            .then_some(())
+            .ok_or_else(|| Error::new("error.badIndex").with("c", c))
+    }
+
+    fn record(&self, k: usize) -> Result<(usize, &ScanRec)> {
+        let i = *self
+            .scans
+            .get(k)
+            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
+        Ok((i, &self.d.records[i]))
+    }
+
+    fn points(&mut self, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
+        points(&self.d, &mut self.peak, &mut self.profile, r, false)
+    }
+
+    /// The ions of the SIM groups of the method, one per 0.01 m/z, ascending.
+    fn sim_ions(&self) -> Vec<i64> {
+        let mut keys: Vec<i64> = self
+            .d
+            .method
+            .iter()
+            .filter(|m| m.mode == "SIM")
+            .flat_map(|m| m.groups.iter().flat_map(|g| g.ions.iter()))
+            .map(|(mz, _)| (mz * 100.0).round() as i64)
+            .collect();
+        crate::sortc::slice_ord(&mut keys);
+        keys.dedup();
+        keys
+    }
+}
+
 const SCAN: &str = "AcqData/MSScan.bin";
 const XSD: &str = "AcqData/MSScan.xsd";
 const PEAK: &str = "AcqData/MSPeak.bin";
@@ -27,9 +145,13 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
-/// ChemStation files the engine leaves to the `agilent` module (`agilent_ext`): the SIM half of a Scan/SIM run, and the file of an LC/MSD run.
+/// ChemStation files: the SIM half of a Scan/SIM run, and the file of an LC/MSD run («MSD Spectral File»), read as `data.ms` when that is missing.
 const DATA_SIM: &str = "dataSim.ms";
 const MSD: &str = "MSD1.MS";
+/// The members read whole as the run, before `OTHERS`.
+const RUN: [&str; 10] = [
+    SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS, DATA_SIM, MSD,
+];
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
 const OTHERS: [&str; 8] = [
     "AcqData/sample_info.xml",
@@ -82,16 +204,6 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
 }
 
-/// The bytes of member `i`, counted against what is left of `Limiti::byte`.
-fn read_all(fs: &mut FileSet, i: usize, left: &mut u64, limits: &Limits) -> Result<Vec<u8>> {
-    let m = &mut fs.members[i];
-    limits.fits_in(m.dim, *left)?;
-    *left -= m.dim;
-    let mut b = vec![0u8; m.dim as usize];
-    m.data.read_at(0, &mut b)?;
-    Ok(b)
-}
-
 fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>) -> Field {
     Field {
         name: name.into(),
@@ -99,72 +211,6 @@ fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>)
         unita: unit.map(str::to_string),
         cv: cv.map(str::to_string),
     }
-}
-
-/// Every field of the record of a scan, the extra ones of the xsd included.
-fn header_fields(d: &AgilentD, r: &ScanRec) -> Vec<Field> {
-    let mut v = vec![
-        field("ScanID", r.id, None, None),
-        field("ScanMethodID", r.method_id, None, None),
-        field("TimeSegmentID", r.segment, None, None),
-        field("MSLevel", r.level, None, Some("MS:1000511")),
-        field("ScanType", r.scan_type, None, None),
-        field("TIC", r.tic, None, Some("MS:1000285")),
-        field("BasePeakMZ", r.base_mz, None, Some("MS:1000504")),
-        field("BasePeakValue", r.base_value, None, Some("MS:1000505")),
-        field("CycleNumber", r.cycle, None, None),
-        field("IonMode", r.ion_mode, None, None),
-        field("IonPolarity", r.polarity, None, None),
-        field("Fragmentor", r.fragmentor, None, None),
-        field(
-            "CollisionEnergy",
-            r.collision_energy.unwrap_or(0.0),
-            Some("electron volt"),
-            Some("MS:1000045"),
-        ),
-        field("MzOfInterest", r.mz_of_interest, Some("m/z"), None),
-        field("SpectrumFormatID", r.format, None, None),
-        field("SpectrumOffset", r.offset, None, None),
-        field("ByteCount", r.bytes, None, None),
-        field("PointCount", r.points, None, None),
-        field("MaxY", r.max_y, None, None),
-    ];
-    if r.collision_energy.is_none() {
-        // a layout without the field: no energy was decoded, none is shown
-        v.retain(|f| f.name != "CollisionEnergy");
-    }
-    if let Some(u) = r.uncompressed {
-        v.push(field("UncompressedByteCount", u, None, None));
-    }
-    let extra = d.extra_names.iter().zip(&r.extra);
-    v.extend(extra.map(|(n, x)| field(n, x, None, None)));
-    v
-}
-
-/// The index of the scans: what is known of each before its peaks are read.
-fn build_index(d: &AgilentD, scans: &[usize], peak_member: u16) -> Vec<ScanEntry> {
-    scans
-        .iter()
-        .map(|&i| {
-            let r = &d.records[i];
-            ScanEntry {
-                id: format!("scan={}", r.id),
-                rt: r.time_min,
-                livello: r.level.clamp(1, 255) as u8,
-                polarita: d.polarity_of(r),
-                tic: r.tic,
-                base_peak: Some(r.base_mz).filter(|m| *m > 0.0),
-                // a SIM scan says its ions only in its spectrum
-                filtro: d.filter_of(r.scan_type, &[]).trim_end().to_string(),
-                precursore: (r.level >= 2 && r.mz_of_interest > 0.0).then_some(r.mz_of_interest),
-                position: d.inline.is_none().then_some(Position {
-                    membro: peak_member,
-                    offset: r.offset,
-                    length: r.bytes,
-                }),
-            }
-        })
-        .collect()
 }
 
 /// The `method/1` document; `MSPeak.bin` is listed without a SHA-1 (hashing it would read the whole file).
@@ -179,11 +225,17 @@ fn document(l: &AgilentReader) -> String {
             })
             .collect();
     if l.d.inline.is_none() {
+        let member = l.d.data_file;
         files.push(SrcFile {
-            name: PEAK.into(),
+            name: member.into(),
             sha1: None,
             bytes: l.peak_len,
         });
+        files.extend(l.profile.as_ref().map(|p| SrcFile {
+            name: PROFILE.into(),
+            sha1: None,
+            bytes: p.len,
+        }));
     }
     l.d.method(&Source {
         format: "agilent-d",
@@ -197,6 +249,14 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
     let bad = || Error::new("err.channel.unknown").with("id", id);
     if let Some(h) = l.d.survey_chromatograms().into_iter().find(|h| h.id == id) {
         return Ok(h);
+    }
+    if id.starts_with("SRM SIC ") {
+        return l
+            .srm()?
+            .iter()
+            .find(|c| c.id == id)
+            .cloned()
+            .ok_or_else(bad);
     }
     let mz: f64 = id
         .strip_prefix("SIC ")
@@ -212,9 +272,11 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
         let mut sic = SicTraces::new();
         for i in l.scans.clone() {
             let r = l.d.records[i].clone();
-            if r.scan_type == SCAN_SIM {
-                let (m, y) = l.points(&r)?;
-                super::run::add_sic(&mut sic, r.time_min, &m, &y);
+            // a SIM scan whose points do not decode adds nothing: its spectrum is counted where it is read (`readers::Skips`)
+            match (r.scan_type == SCAN_SIM).then(|| l.points(&r)) {
+                Some(Ok((m, y))) => super::run::add_sic(&mut sic, r.time_min, &m, &y),
+                Some(Err(e)) if !crate::readers::damages_one(&e) => return Err(e),
+                _ => {}
             }
         }
         l.sic = Some(sic);
@@ -231,29 +293,16 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
-    // a ChemStation Scan/SIM or LC/MSD run is refused with the key the site hands to the `agilent` module, which reads it
-    if find(&fs, SCAN).is_none() && (find(&fs, DATA_SIM).is_some() || find(&fs, DATA_MS).is_none())
-    {
-        return Err(
-            Error::new("err.file.agilent").with("detail", "ChemStation Scan/SIM or LC/MSD run")
-        );
-    }
     limits.ok_entries(fs.members.len() as u64)?;
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
     let mut unread = Vec::new();
-    for n in [SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS]
-        .into_iter()
-        .chain(OTHERS)
-    {
-        let Some(i) = find(&fs, n) else { continue };
+    for n in RUN.into_iter().chain(OTHERS) {
         // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        match read_all(&mut fs, i, &mut left, limits) {
-            Ok(b) => small.push((n, b)),
-            Err(_) if ![SCAN, XSD, DATA_MS].contains(&n) => {
-                unread.push(format!("{n}: could not be read"))
-            }
-            Err(e) => return Err(e),
+        if let (Some(i), true) = (find(&fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
+            small.push((n, lc::read_all(&mut fs, i, &mut left, limits)?));
+        } else if let Some(b) = lc::side(&mut fs, n, &mut left, &mut unread, limits) {
+            small.push((n, b));
         }
     }
     let get = |n: &str| {
@@ -263,7 +312,18 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             .map(|(_, b)| b.as_slice())
     };
     let peak_at = find(&fs, PEAK);
+    let peak_at = peak_at
+        .filter(|&i| fs.members[i].dim > 0)
+        .or_else(|| find(&fs, PROFILE))
+        .or(peak_at);
+    let mut lc = lc::read_lc(&mut fs, &mut left, limits);
+    lc.unread.splice(0..0, unread);
+    let data_file = match peak_at {
+        Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
+        _ => PEAK,
+    };
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
+    let profile = Second::take(&mut fs, data_file);
     let others: Vec<(&str, &[u8])> = small
         .iter()
         .filter(|(k, _)| OTHERS.contains(k))
@@ -271,11 +331,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .collect();
     let files = Files {
         ms_scan: get(SCAN).unwrap_or(&[]),
-        data_ms: get(DATA_MS),
-        data_name: "",
-        data_sim: None,
+        data_ms: get(DATA_MS).or(get(MSD)),
+        data_name: if get(DATA_MS).is_none() { MSD } else { "" },
+        data_sim: get(DATA_SIM),
         ms_scan_xsd: get(XSD),
         ms_peak_len: peak_len,
+        ms_profile_len: profile.as_ref().map_or(0, |p| p.len),
         ms_ts: get(TS),
         devices: get(DEVICES),
         contents: get(CONTENTS),
@@ -284,8 +345,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         others: &others,
     };
     limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
-    let mut d = AgilentD::open(&name, &files)?;
-    d.notes = unread;
+    let d = AgilentD::open(&name, &files)?;
+    let d = lc.apply(d, get(DEVICES), data_file);
     limits.ok_entries(d.records.len() as u64)?;
     let peak =
         peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
@@ -294,6 +355,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         peak,
         peak_at.unwrap_or(0) as u16,
         peak_len,
+        profile,
     )))
 }
 
@@ -312,77 +374,20 @@ pub struct AgilentReader {
     d: AgilentD,
     peak: Option<Box<dyn ReadAt>>,
     peak_len: u64,
-    /// Indexes into `d.records` of the scans the index lists (all, a scan without points is empty).
+    /// The file of the profile scans when `peak` holds only the others.
+    profile: Option<Second>,
+    /// Indexes into `d.records` of the scans that have points (the ones the index lists).
     scans: Vec<usize>,
-    samples: Vec<Sample>,
-    index: Vec<ScanEntry>,
+    campioni: Vec<Sample>,
+    indice: Vec<ScanEntry>,
+    /// The SRM chromatograms of an MRM run, read on first use.
+    srm: Option<Vec<Chromatogram>>,
     /// The SIC of every ion found in the SIM scans, built on the first request so the data are read once.
     sic: Option<SicTraces>,
 }
 
-impl AgilentReader {
-    fn new(d: AgilentD, peak: Option<Box<dyn ReadAt>>, peak_member: u16, peak_len: u64) -> Self {
-        let scans: Vec<usize> = (0..d.records.len()).collect();
-        let index = build_index(&d, &scans, peak_member);
-        let name = d
-            .sample_name()
-            .map_or_else(|| d.name.clone(), str::to_string);
-        let samples = vec![Sample {
-            id: 1,
-            name,
-            scansioni: scans.len(),
-            size: None,
-        }];
-        AgilentReader {
-            d,
-            peak,
-            peak_len,
-            scans,
-            samples,
-            index,
-            sic: None,
-        }
-    }
-
-    fn one(&self, c: usize) -> Result<()> {
-        (c == 0)
-            .then_some(())
-            .ok_or_else(|| Error::new("error.badIndex").with("c", c))
-    }
-
-    fn record(&self, k: usize) -> Result<(usize, &ScanRec)> {
-        let i = *self
-            .scans
-            .get(k)
-            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        Ok((i, &self.d.records[i]))
-    }
-
-    fn points(&mut self, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
-        match self.peak.as_mut() {
-            Some(p) => self.d.points_of(p, r),
-            None => self.d.points_of(&mut Vec::<u8>::new(), r),
-        }
-    }
-
-    /// The ions of the SIM groups of the method, one per 0.01 m/z, ascending.
-    fn sim_ions(&self) -> Vec<i64> {
-        let mut keys: Vec<i64> = self
-            .d
-            .method
-            .iter()
-            .filter(|m| m.mode == "SIM")
-            .flat_map(|m| m.groups.iter().flat_map(|g| g.ions.iter()))
-            .map(|(mz, _)| (mz * 100.0).round() as i64)
-            .collect();
-        crate::sortc::slice_ord(&mut keys);
-        keys.dedup();
-        keys
-    }
-}
-
 /// The chromatograms of the run without their points: the TIC, the BPC and one SIC per ion of the SIM groups.
-fn listed(l: &AgilentReader) -> Vec<ChromatogramEntry> {
+fn listed(l: &mut AgilentReader) -> Result<Vec<ChromatogramEntry>> {
     let survey = l.d.survey_chromatograms().into_iter();
     let mut v: Vec<ChromatogramEntry> = survey
         .map(|h| ChromatogramEntry {
@@ -396,7 +401,12 @@ fn listed(l: &AgilentReader) -> Vec<ChromatogramEntry> {
         tipo: ChromKind::Sic,
         unita: "number of detector counts".into(),
     }));
-    v
+    v.extend(l.srm()?.iter().map(|h| ChromatogramEntry {
+        id: h.id.clone(),
+        tipo: h.kind,
+        unita: h.unit.clone(),
+    }));
+    Ok(v)
 }
 
 impl Reader for AgilentReader {
@@ -405,17 +415,16 @@ impl Reader for AgilentReader {
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        // the same two gaps as the readers module (`agilent_ext`): one text for one file in every build (#5528)
         crate::conv::AGILENT_EXT
     }
 
     fn samples(&self) -> &[Sample] {
-        &self.samples
+        &self.campioni
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
-        Ok(&self.index)
+        Ok(&self.indice)
     }
 
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
@@ -433,10 +442,14 @@ impl Reader for AgilentReader {
     fn missing(&mut self, c: usize) -> usize {
         self.d.losses(c, 0).lost()
     }
-    #[rustfmt::skip]    fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { let n = self.index(c)?.len(); Ok(self.d.losses(c, n)) }
+    fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> {
+        let n = self.index(c)?.len();
+        self.srm()?; // the MRM visits whose points do not decode are counted there
+        Ok(self.d.losses(c, n))
+    }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
-        Ok(listed(self))
+        listed(self)
     }
 
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
@@ -446,16 +459,22 @@ impl Reader for AgilentReader {
 
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;
+        self.srm()?; // the MRM visits left out of the SRM chromatograms are counted in the document
         Ok(document(self))
     }
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.one(c)?;
+        self.srm()?;
         let sha = match (&mut self.peak, self.d.inline.is_some()) {
             (Some(p), false) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
             _ => String::new(),
         };
-        Ok(Some(self.d.header(&sha)))
+        let profile = match &mut self.profile {
+            Some(p) => sha1_of(&mut Windowed::new(&mut p.data, p.len), p.len)?,
+            None => String::new(),
+        };
+        Ok(Some(self.d.header(&sha, &profile)))
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {

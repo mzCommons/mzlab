@@ -13,6 +13,19 @@ const inPlace = (/** @type {any} */ f) => /\.mzml$/i.test(f.name) && !f.mzlabGz 
 async function room() {
   try { const e = await navigator.storage.estimate(); return e.quota ? Math.max(0, e.quota - (e.usage || 0)) : Infinity; } catch (_) { return Infinity; }
 }
+// Firefox gives a site at most 10 GB (or a tenth of the disk) until the user lets it keep more, then half of the disk: asked only for a batch that may not fit. MOST = the copy with the index
+// and the scratch file of an uncompressed profile file, per byte of file. The browser asks in its own window: the loading waits for the answer, not for ever. Others answer alone, at once
+const MOST = 3.5, ANSWER_MS = 20000;
+/** whether the browser was asked to let this site keep more */
+async function askMore() {
+  const s = navigator.storage;
+  try {
+    if (!s || !s.persist || await s.persisted()) return false;
+    const answer = s.persist().catch(() => false), late = (/** @type {number} */ ms) => new Promise(r => setTimeout(() => r(null), ms));
+    if (await Promise.race([answer, late(400)]) === null) { W.MZLAB_NOTE?.("load.quota.browserAsks"); await Promise.race([answer, late(ANSWER_MS)]); }
+    return true;
+  } catch (_) { return false; }
+}
 /** the dialog of the question, made once */
 function dialog() {
   let d = /** @type {HTMLDialogElement | null} */ (document.getElementById("quotadlg"));
@@ -24,7 +37,8 @@ function dialog() {
 }
 /** before copying: the files of this batch that go ahead (all, the first ones that fit, or none); the data files left out go to rep.quota.left */
 async function prima(/** @type {any[]} */ files, /** @type {CaricaRep} */ rep, /** @type {string | undefined} */ into) {
-  const data = files.filter(isData), free = await room();
+  const data = files.filter(isData); let free = await room();
+  if (data.reduce((s, f) => s + NATIVO.size(f) * MOST, 0) > free && await askMore()) free = await room();
   const need = data.reduce((s, f) => s + NATIVO.size(f) * ROOM, 0);
   if (need <= free) return files;
   const share = (/** @type {any} */ f) => NATIVO.size(f) * (inPlace(f) ? ROOM - 1 : ROOM);

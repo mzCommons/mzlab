@@ -39,9 +39,10 @@ pub fn level_text_json(
     let params = crate::flow_ms2::json_params(params_json)?;
     let mut files = vec![hits];
     files.extend(given(screen));
+    let formulas: Vec<&[u8]> = given(formulas).into_iter().collect();
     let inputs = Inputs {
         hits: &files,
-        formulas: &[formulas],
+        formulas: &formulas,
         standards: given(standards),
         spectra: given(spectra),
     };

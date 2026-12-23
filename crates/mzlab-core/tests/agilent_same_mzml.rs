@@ -1,5 +1,5 @@
-//! The mzML of a synthetic Agilent `.D` has the same SHA-256 in the engine's reader (this crate, no `estesi`) and in the one of the `agilent` readers
-//! module (`mzlab-lettori`, `estesi`, which includes this file): the first step to take the reader out of the engine .wasm (#5528). No laboratory data.
+//! The mzML of a synthetic Agilent `.D` has the same SHA-256 with the features of this crate alone and with those of the readers modules (`mzlab-lettori`,
+//! which includes this file): the reader is one, the mzML writer has parts behind features (#5528). No laboratory data.
 
 #![allow(clippy::disallowed_methods)]
 

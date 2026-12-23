@@ -56,3 +56,58 @@ def test_parse_table_mzmine3_headers_and_errors():
     assert r["features"][0]["areas"] == {"run_A.mzML": 42} and r["features"][0]["id"] == "7"
     assert js("console.log(JSON.stringify(T.parseTable('a,b\\n1,2', ['x'])))")["error"] == "columns"
     assert js("console.log(JSON.stringify(T.toMatrix([{areas:{a:1,b:2}},{areas:{b:5}}],['b','a'])))") == [[2, 1], [5, 0]]
+
+
+@needs_node
+@pytest.mark.parametrize("files", [
+    ["A.raw", "A.mzML"], ["A.raw", "a.raw"], ["A.raw#1", "A.raw#2"],
+    [" A.raw", "A.raw"], ["left/A.raw", "right/A.raw"],
+])
+def test_exact_columns_survive_both_imports(files):
+    rows = js(ENV + f"""
+const names = {json.dumps(files)};
+ctx.open = names.slice().reverse();
+const csv = 'mz,rt,' + names.join(',') + '\\n100,2,11,22';
+T.fromText(csv);
+const first = T.matrix();
+ctx.UNTUI.state.table = {{samples:names, features:[{{key:1,areas:{{[names[0]]:11,[names[1]]:22}}}}]}};
+T.fromMzFinder();
+console.log(JSON.stringify([first,T.matrix()]));
+""")
+    assert rows == [[[22, 11]], [[22, 11]]]
+
+
+ENV = """
+ctx.window=ctx;
+ctx.SAMPLES={files:()=>ctx.open.map(file=>({file}))};
+ctx.document={dispatchEvent(){}};
+ctx.CustomEvent=class {};
+ctx.UNTUI={state:{}};
+ctx.I18N={t:(key,p)=>key+' '+(p?.list||'')};
+"""
+
+
+@needs_node
+@pytest.mark.parametrize("files, columns", [
+    (["A.raw", "A.mzML"], ["A"]), (["A.raw"], ["A", "A.mzML"]),
+    (["A.raw", "A.raw"], ["A.raw"]), (["A.raw"], ["A.raw", "A.raw"]),
+    (["A.raw#1", "A.raw#2"], ["A.raw"]),
+])
+def test_collision_leaves_previous_table_in_place(files, columns):
+    result = js(ENV + f"""
+ctx.open = ['safe.raw'];
+T.fromText('mz,rt,safe\\n100,2,19');
+ctx.open = {json.dumps(files)};
+const names = {json.dumps(columns)};
+ctx.UNTUI.state.table = {{samples:names,features:[]}};
+const errors = [];
+for (const load of [()=>T.fromText('mz,rt,'+names.join(',')+'\\n100,2,11,22'), T.fromMzFinder]) {{
+  try {{ load(); }} catch (e) {{ errors.push(e.message); }}
+}}
+console.log(JSON.stringify([errors,T.matrix()]));
+""")
+    assert result[1] == [[19]]
+    assert len(result[0]) == 2
+    for message in result[0]:
+        assert message.startswith("err.file.ambiguousTable")
+        assert all(name in message for name in files + columns)

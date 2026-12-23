@@ -124,3 +124,42 @@ fn ei_ranges_give_exactly_the_entries_with_no_precursor() {
         .sum();
     assert_eq!(n_lc, 1);
 }
+
+/// MassBank writes `KOVATS_RTI` or `RETENTION_INDEX` (`KOVATS_RI` is in none of its records). An index of a polar column is on another scale.
+#[test]
+fn massbank_states_its_retention_index_in_two_tags() {
+    let ri = |lines: &str| {
+        let text = MASSBANK_EI.replace("AC$CHROMATOGRAPHY: KOVATS_RI 760\n", lines);
+        let (set, _) = parse_all(Format::MassBank, text.as_bytes());
+        assert_eq!((set.len(), set[0].ei), (1, true), "{lines}");
+        set[0].ri
+    };
+    assert_eq!(ri("AC$CHROMATOGRAPHY: KOVATS_RTI 762.5\n"), Some(762.5));
+    assert_eq!(ri("AC$CHROMATOGRAPHY: RETENTION_INDEX 764\n"), Some(764.0));
+    assert_eq!(ri("AC$CHROMATOGRAPHY: RETENTION_INDEX NA\n"), None);
+    assert_eq!(ri(""), None);
+    let on = |column: &str| {
+        ri(&format!(
+            "AC$CHROMATOGRAPHY: RETENTION_INDEX 764\nAC$CHROMATOGRAPHY: COLUMN_NAME {column}\n"
+        ))
+    };
+    for column in [
+        "DB-5MS",
+        "CP-SIL 8 CB LOW BLEED/MS",
+        "Rtx-1",
+        "InertCap 5MS/NP 0.25 mmI.D. x 50 m, df=0.25 um",
+        "in-house",
+    ] {
+        assert_eq!(on(column), Some(764.0), "{column}");
+    }
+    for column in [
+        "DB-17MS",
+        "Rtx-1701",
+        "HP-INNOWax",
+        "ZB-WAXplus 30 m",
+        "DB-FFAP",
+        "HP-88",
+    ] {
+        assert_eq!(on(column), None, "{column}");
+    }
+}

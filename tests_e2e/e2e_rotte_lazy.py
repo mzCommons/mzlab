@@ -25,6 +25,7 @@ try:
         pg.wait_for_selector("#drop", timeout=120000)
         module = lambda: [u for u in asked if "/wasm-feat/rotte/" in u]
         routes = lambda: [u for u in module() if u.endswith("_bg.wasm")]
+        figures = lambda: [u for u in asked if "/wasm-feat/figure/" in u]
         post = """async ([path, body]) => { const x = await fetch(path, { method: 'POST', body }); return [x.status, await x.text()]; }"""
         call = lambda path, body: pg.evaluate(post, [path, body])
         assert not module(), module()
@@ -51,7 +52,7 @@ try:
                     && image.naturalWidth === 381 && image.naturalHeight === 123;
             } finally { URL.revokeObjectURL(image.src); }
         }""")
-        assert not module(), module()
+        assert not module() and not figures(), (module(), figures())
         print("OK  PNG preview and save do not fetch the TIFF/vector module")
 
         # a failed fetch is an error, and the next request fetches it again

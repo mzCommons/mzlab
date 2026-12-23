@@ -20,6 +20,7 @@ mod quit_guard;
 mod recent_cmd;
 mod selfupdate_app;
 mod selfupdate_quit;
+mod selfupdate_try;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
@@ -95,7 +96,7 @@ const NATIVE: &str = env!("CARGO_PKG_VERSION");
 fn data_dir(app: &AppHandle) -> Result<PathBuf, UpdateError> {
     let d = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| UpdateError {
         key: "update.error.io",
-        detail: "no data folder".to_string(),
+        detail: "Data folder unavailable. Reconnect the drive and retry.".to_string(),
     })?;
     std::fs::create_dir_all(&d).map_err(|e| UpdateError {
         key: "update.error.io",
@@ -431,7 +432,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, menu::menu_keys, menu::help_keys,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
@@ -446,7 +447,10 @@ fn main() {
         .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
-        open::run_event(handle, &event); quit_guard::run_event(handle, &event); window_keep::run_event(handle, &event);
+        open::run_event(handle, &event); window_keep::run_event(handle, &event);
+        if !quit_guard::run_event(handle, &event) {
+            selfupdate_quit::run_event(handle, &event);
+        }
         if let RunEvent::Exit = event {
             state.cleanup();
         }

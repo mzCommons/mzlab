@@ -53,7 +53,6 @@ fn a_side_member_that_cannot_be_read_is_named_and_the_run_read() {
     );
 }
 
-#[cfg(feature = "estesi")]
 #[test]
 fn an_mrm_visit_that_does_not_decode_leaves_the_srm_chromatograms_and_is_counted() {
     // scans 2-4 are MRM visits (3 has no points); the first intensity of visit 2 is not a number

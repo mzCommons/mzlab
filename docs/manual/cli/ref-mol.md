@@ -412,7 +412,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol find`
 
-Compound by name, formula, mass.
+Find a compound.
 
 ```
 mzlab-cli mol find QUERY [--db FILE]

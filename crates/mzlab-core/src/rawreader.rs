@@ -67,6 +67,8 @@ pub struct RawReader {
     analogiche: Option<Vec<(String, ChromKind, opentfraw::AnalogTrace)>>,
     /// The axes and the total of the diode-array field, read the first time they are asked for (`pda::field`).
     pda: Option<Option<opentfraw::PdaField>>,
+    /// Detectors found unreadable when `analogiche` and `pda` were read (`chroms::lost_detectors`).
+    lost_detectors: usize,
     /// What the metadata of the scans leave to a notice, counted while the index is built.
     notes: crate::raw::ScanNotes,
     /// Rows whose packet cannot be read: the ones the open found pointing past the end of the file, then any whose decoding fails. Each gives its row with
@@ -145,6 +147,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         sha1,
         analogiche: None,
         pda: None,
+        lost_detectors: 0,
         notes,
         damaged,
         headers,
@@ -313,6 +316,7 @@ impl Reader for RawReader {
         self.one(c)?;
         let (n, cut) = (self.indice.len(), crate::raw::cut_scans(&self.raw));
         let bad = self.damaged.len();
+        let detectors = chroms::lost_detectors(self);
         Ok(if cut > 0 {
             Losses::of(n + cut + bad, n, TRUNCATED)
         } else if bad > 0 {
@@ -323,7 +327,8 @@ impl Reader for RawReader {
             Losses::complete(n)
         }
         .with_headers(self.headers.len())
-        .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw)))
+        .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw))
+        .with_detectors(detectors))
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;

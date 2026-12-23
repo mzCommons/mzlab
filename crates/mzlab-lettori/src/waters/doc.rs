@@ -99,9 +99,12 @@ fn param(id: &str, label: &str, value: f64, units: &str) -> Option<V> {
 }
 
 fn experiment(f: &Fun) -> Option<V> {
+    // the channel records of a scanning function hold its range, not transitions
+    let mirato = f.f.mirato();
     let transitions: Vec<V> =
         f.f.channels()
             .iter()
+            .filter(|_| mirato)
             .enumerate()
             .filter_map(|(j, &(q1, q3, dw))| {
                 obj(vec![
@@ -114,10 +117,9 @@ fn experiment(f: &Fun) -> Option<V> {
                 ])
             })
             .collect();
-    let mirato = f.f.mirato();
     let mz =
         f.f.interval()
-            .filter(|_| !mirato)
+            .filter(|_| !mirato && !f.f.optical())
             .map(|(a, b)| V::Arr(vec![V::Num(a), V::Num(b)]));
     let ce = match (f.ext.rampa, f.ext.ce) {
         (Some((a, b)), _) => Some(V::Arr(vec![V::Num(a), V::Num(b)])),
@@ -127,6 +129,11 @@ fn experiment(f: &Fun) -> Option<V> {
     obj(vec![
         ("index", Some(V::Num(f64::from(f.f.indice)))),
         ("type", Some(V::s(kind(f)))),
+        ("scan_type", (!mirato).then(|| V::s(kind(f)))),
+        (
+            "ms_level",
+            (!mirato && !f.f.optical()).then(|| V::Num(f64::from(f.livello))),
+        ),
         ("mz", mz),
         ("ce_eV", ce.filter(|_| !mirato)),
         (

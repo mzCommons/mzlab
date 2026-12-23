@@ -1,8 +1,9 @@
-//! `flow/package` of the app is `mzlab_ops::flowpkg::route` (the body of the `flowpkg` `.wasm` export `flow_package`): package, members and long CSV.
+//! `flow/package` of the app is `mzlab_ops::flowpkg::native`: `route` (the body of the `flowpkg` `.wasm` export `flow_package`: package, members and long CSV)
+//! and `save` (the run folder, with the attribution table of the engine).
 use mzlab_core::zip::pack;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
-use mzlab_ops::flowpkg::route;
+use mzlab_ops::flowpkg::{native, route};
 use serde_json::{json, Value};
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[],"steps":[]}"#;
@@ -42,6 +43,16 @@ fn the_app_gives_the_bytes_of_the_engine() {
         ask(&state, &long, ATTRIB.as_bytes()),
         route("long", &long.to_string(), ATTRIB.as_bytes()).unwrap()
     );
+    // the run folder: a table that is not one stops at the attribution, with the error of the engine
+    let folder = |files: &[(&str, &[u8])]| (json!({"op": "save"}), pack(files));
+    let (op, run) = folder(&[
+        ("plan.json", PLAN.as_bytes()),
+        ("prov.json", prov.as_bytes()),
+        ("report.json", br#"{"schema":"run-report/2"}"#),
+    ]);
+    let refused = |r: Option<mzlab_core::error::Error>| r.unwrap().key;
+    let ours = refused(state.rpc("flow/package", &op, &run).err());
+    assert_eq!(ours, refused(native("save", "{}", &run).err()));
     let e = state
         .rpc("flow/package", &json!({"op": "read"}), b"x")
         .err()

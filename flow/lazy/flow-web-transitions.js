@@ -39,7 +39,7 @@
 
   /** chrom.transitions @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), key = await J().sha(spec.key), hit = await J().recall(p, key);
+    const j = J().job(spec), p = await kit().getPool(), key = await J().sha(spec.key), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     const src = sources(inst);
     if (!src) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
@@ -64,7 +64,7 @@
   const mrm = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), path = J().DIR + spec.key + ".mzfeat", said = await J().sha(spec.key);
     // the warnings are written last: a table without them is one whose page closed in between, and it is made again
-    const hit = await J().has(p, path) ? await J().recall(p, said) : null;
+    const hit = await J().has(p, path) ? await J().recall(p, said, inst.id) : null;
     if (hit) { note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
     const src = sources(inst);
     if (!src) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }

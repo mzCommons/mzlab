@@ -105,7 +105,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw(",\"traces\":[");
         // without a factor there is nothing to scale: the ions stay null and the question still has one entry per ion
         let m = match &factor {
-            Some(_) if self.xic_len(level) > 0 => Some(self.sweep_matrix(mz, tol, level, smooth)?),
+            Some(_) if self.xic_len(level) > 0 => Some(self.sweep_by_type(mz, tol, level, smooth)?),
             _ => None,
         };
         for (i, &x) in mz.iter().enumerate() {
@@ -114,7 +114,7 @@ impl<R: ReadAt> Routes<R> {
                 .raw(",\"ions\":");
             match (&factor, &m) {
                 (Some(f), Some(m)) => {
-                    let v: Vec<f64> = m.y[i]
+                    let v: Vec<f64> = (m.column(i).1)
                         .iter()
                         .map(|&y| round(round(y, 1) * f.seconds, 3))
                         .collect();
