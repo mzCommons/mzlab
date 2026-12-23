@@ -1,6 +1,8 @@
 //! The cps-to-ions factor of a scan type (`raw xic` with `ions=1`, `docs/agenti/raw-access.md`): ions = cps x t, t the seconds one point of the
-//! trace accumulates ions. t comes from the method (fill time of a trap scan, dwell of SIM, scan time per step of a Q1 scan); without it the
-//! data estimate 1 / q (`ionstat::quantum`) is used. Both are logged next to the factor, never one silently in place of the other.
+//! trace accumulates ions. t comes from the method (dwell of SIM, scan time per step of a Q1, EMS or EPI scan); without it the data estimate
+//! 1 / q (`ionstat::quantum`) is used. Both are logged next to the factor, never one silently in place of the other. The intensities of a SCIEX
+//! trap scan are counts over the time of a mass step, never over the fill time; when the fill time changes from scan to scan the instrument scales
+//! each scan by it, so the factor holds for one fill time (`Factor::fill_ref_ms`, `ionfill.rs`).
 
 use crate::json::{round, Out};
 
@@ -10,9 +12,9 @@ pub const AGREE_TOL: f64 = 0.05;
 /// The scan type behind a trace, as far as the time of a point goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScanKind {
-    /// Enhanced MS: one fill time per scan.
+    /// Enhanced MS (linear ion trap): the scan time shared by its steps.
     Ems,
-    /// Enhanced product ion: one fill time per scan.
+    /// Enhanced product ion (linear ion trap): the scan time shared by its steps.
     Epi,
     /// Q1 scan: the scan time shared by its steps.
     Q1,
@@ -47,11 +49,15 @@ impl ScanKind {
     /// The method fields the time of a point of this kind needs.
     pub fn needs(self) -> &'static str {
         match self {
-            ScanKind::Ems | ScanKind::Epi => "fill_ms",
             ScanKind::Sim => "dwell_ms",
-            ScanKind::Q1 => "scan_s, step_da, mass_lo, mass_hi",
+            ScanKind::Ems | ScanKind::Epi | ScanKind::Q1 => "scan_s, step_da, mass_lo, mass_hi",
             ScanKind::Other => "a scan type (scan_type=ems|epi|q1|sim)",
         }
+    }
+
+    /// A scan of the linear ion trap of a SCIEX QTRAP.
+    pub fn trap(self) -> bool {
+        matches!(self, ScanKind::Ems | ScanKind::Epi)
     }
 
     /// The kind of the scans of a level: the commonest SCIEX experiment name (`Scan::scan_type`: `EMS`, `EPI`, `Q1`), `SIM` when the filter of
@@ -108,15 +114,30 @@ pub struct Factor {
     /// Seconds one point accumulates ions: ions = cps x `seconds`.
     pub seconds: f64,
     pub source: Source,
-    /// The method fields the time was worked out from (`fill_ms`; `scan_s,step_da,mass_lo,mass_hi`) or `ion_quantum`.
+    /// The method fields the time was worked out from (`dwell_ms`; `scan_s,step_da,mass_lo,mass_hi`) or `ion_quantum`.
     pub field: &'static str,
     /// The seconds the data estimate gives (1 / q), when the quantum was accepted.
     pub data_seconds: Option<f64>,
     /// Why the method was not used, when the kind needs a field it lacks.
     pub missing: Option<&'static str>,
+    /// The fill time (ms) of the scans this factor holds for, when it changes from scan to scan: another scan has `seconds` x its fill time / this.
+    pub fill_ref_ms: Option<f64>,
 }
 
 impl Factor {
+    /// The factor of trap scans filled for different times: `q` cps per ion in a scan filled for `fill_ref_ms`.
+    pub fn per_scan(kind: ScanKind, q: f64, fill_ref_ms: f64) -> Factor {
+        Factor {
+            kind,
+            seconds: 1.0 / q,
+            source: Source::Data,
+            field: "ion_quantum",
+            data_seconds: Some(1.0 / q),
+            missing: None,
+            fill_ref_ms: Some(fill_ref_ms),
+        }
+    }
+
     /// Method time / data time, when both exist.
     pub fn ratio(&self) -> Option<f64> {
         match (self.source, self.data_seconds) {
@@ -158,6 +179,9 @@ impl Factor {
             Some(m) => o.str(m),
             None => o.raw("null"),
         };
+        if let Some(t) = self.fill_ref_ms {
+            o.raw(",\"fill_ref_ms\":").num(round(t, 4));
+        }
         o.raw("}");
         o.0
     }
@@ -173,13 +197,10 @@ fn from_method(
     f: &Facts,
 ) -> std::result::Result<(f64, &'static str), &'static str> {
     match kind {
-        ScanKind::Ems | ScanKind::Epi => pos(f.fill_ms)
-            .map(|ms| (ms / 1000.0, "fill_ms"))
-            .ok_or("fill_ms"),
         ScanKind::Sim => pos(f.dwell_ms)
             .map(|ms| (ms / 1000.0, "dwell_ms"))
             .ok_or("dwell_ms"),
-        ScanKind::Q1 => {
+        ScanKind::Ems | ScanKind::Epi | ScanKind::Q1 => {
             let (s, step) = (
                 pos(f.scan_s).ok_or("scan_s")?,
                 pos(f.step_da).ok_or("step_da")?,
@@ -210,6 +231,7 @@ pub fn factor(kind: ScanKind, facts: &Facts, q: Option<f64>) -> Option<Factor> {
             field,
             data_seconds: data,
             missing: None,
+            fill_ref_ms: None,
         }),
         Err(missing) => data.map(|d| Factor {
             kind,
@@ -218,8 +240,26 @@ pub fn factor(kind: ScanKind, facts: &Facts, q: Option<f64>) -> Option<Factor> {
             field: "ion_quantum",
             data_seconds: Some(d),
             missing: Some(missing),
+            fill_ref_ms: None,
         }),
     }
+}
+
+/// Said of every trap scan: what a fill time (`fill_ms`) does to its count.
+pub const TRAP: &str = "; the intensities of these scans are counts over the time of a mass step, so a fill_ms given does not change the ions";
+
+/// Why an answer that has one factor for all its scans gives no ions for a level of trap scans filled for different times.
+pub const VARIES: &str = "one factor cannot count them: their fill time changes from scan to scan (raw xic and trace xic count each scan with its own)";
+
+/// `choice_json` of such an answer.
+pub fn varies_json(kind: ScanKind, from: &str, absent: &str) -> String {
+    let mut o = Out::default();
+    o.raw("{\"scan_type\":").str(kind.name());
+    o.raw(",\"scan_type_from\":").str(from);
+    o.raw(",\"evidence\":")
+        .str(&format!("none: {VARIES}, {absent}"))
+        .raw("}");
+    o.0
 }
 
 /// The log of the automatic choice behind an `ion_scale` (`ion_scale_choice`): how the scan type was found (`from`) and which evidence gave the
@@ -229,22 +269,36 @@ pub fn choice_json(f: Option<&Factor>, kind: ScanKind, from: &str, absent: &str)
     o.raw("{\"scan_type\":").str(kind.name());
     o.raw(",\"scan_type_from\":").str(from);
     o.raw(",\"evidence\":");
-    match f {
-        None => o.str(&format!(
+    let mut why = match f {
+        None if kind.trap() => format!(
+            "none: no ion quantum was accepted (a scan whose mass ranges were filled for different times has none) and the {} scans have no {} from the method, {absent}",
+            kind.name(),
+            kind.needs()
+        ),
+        None => format!(
             "none: the {} scans need {} from the method and no ion quantum was accepted, {absent}",
             kind.name(),
             kind.needs()
-        )),
+        ),
+        Some(Factor {
+            fill_ref_ms: Some(t),
+            ..
+        }) => format!(
+            "data estimate 1 / ion quantum: the fill time changes from scan to scan, so ions_per_cps holds for a scan filled for {} ms and any other scan has it times its fill time over that",
+            round(*t, 4)
+        ),
         Some(f) => match (f.source, f.missing) {
             (Source::Method, _) => {
-                o.str("method field(s) of the call; the data estimate is next to it")
+                "method field(s) of the call; the data estimate is next to it".into()
             }
-            (_, Some(m)) => o.str(&format!(
-                "data estimate 1 / ion quantum: the method gave no {m}"
-            )),
-            _ => o.str("data estimate 1 / ion quantum"),
+            (_, Some(m)) => format!("data estimate 1 / ion quantum: the method gave no {m}"),
+            _ => "data estimate 1 / ion quantum".into(),
         },
     };
+    if kind.trap() {
+        why += TRAP;
+    }
+    o.str(&why);
     o.raw("}");
     o.0
 }
