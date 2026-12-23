@@ -15,6 +15,7 @@
   },
   "STALE-TAB-WASM": {
     "branch": "ag/stale-tab-wasm",
+    "checkout": "b1b0ba2f066d48eaa05b3c896fd96dc7",
     "created": 1798028896,
     "expires": 1798043296,
     "lease": 14400,
