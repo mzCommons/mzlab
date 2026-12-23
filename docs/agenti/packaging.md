@@ -15,6 +15,12 @@
 
 Without a switch the job only writes the files. A refusal of an index is a warning, never a failed release.
 
+## winget check
+The job `winget manifests` runs `winget validate` on Windows. A warning also counts as a refusal. It then checks that a broken copy is refused.
+- On a release it reads the artifact `packaging-<tag>`, the files that the owner would submit. A refusal does not turn the release red: read the job before you submit.
+- On a pull request that changes `tools/package_indexes.py` or the workflow, it writes the files of the latest release with `--only winget`. A refusal is red.
+- It does not install the program and it sends nothing to Microsoft.
+
 ## Traps
 - The registry checks only that the `.mcpb` address contains "mcp"; clients check `fileSha256`. Rename a bundle and the entry breaks.
 - `manifests --tag` reads `SHA256SUMS` from the published release; a draft has no public download address.
