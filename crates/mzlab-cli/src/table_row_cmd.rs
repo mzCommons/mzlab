@@ -12,7 +12,10 @@ use crate::Outcome;
 pub const HELP: &str = "mzlab-cli table row: everything one row of a feature table knows, for the page of one feature (row/2).
 
 usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P] [--dry-run] [--iso]] [--json] [--out PATH]
+       mzlab-cli table row TABLE.mzfeat --mz VALUE [--ppm N] [--rt MIN] [--json] [--out PATH]
 
+  --mz VALUE    search main and member ions (row-mass/1). Default 5 ppm. Optional --rt selects ions within 0.1 min.
+                Each matching family appears once. Signed ppm is relative to VALUE. CSV exports lack the member data.
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
@@ -28,7 +31,7 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
 
 stdout is row/2, then with --traces row_traces/2 on the next line (one document per line, each with its own bytes, the same as the site). A summary that was not computed is null.
 A set (--id LIST or all, needs --traces) prints row_traces_set/1 instead and no row/2: a header `{schema, table_sha256, ppm, rows, ids}`, then one row_traces/2 per row in the order of the list. Name it `TABLE.mztraces` with --out and the phone view of the tables finds it beside the table; it holds every point of every chart, so choose ids for a large table.
-Exit codes: 0 ok; 2 usage (no --id, --traces without --index, a list without --traces, a repeated id, --links with a list); 3 --links is not the ms2links/1 of this table; 4 table, samples, links or an index missing or unreadable (--dry-run: the plan rides as `report` of the error/1); 5 the id is not in the table; 6 --out cannot be written.";
+Exit codes: 0 ok; 2 usage (no --id or --mz, --traces without --index, a list without --traces, a repeated id, --links with a list); 3 --links is not the ms2links/1 of this table; 4 table, samples, links or an index missing or unreadable (--dry-run: the plan rides as `report` of the error/1); 5 the id is not in the table; 6 --out cannot be written.";
 
 /// The rows asked: one (`row/2`), or a set for the phone file (empty = every row).
 enum Rows {
@@ -332,7 +335,40 @@ fn answer(j: &Job) -> Result<(String, bool)> {
     Ok((text + "\n", proposed))
 }
 
+fn mass(args: Vec<String>) -> std::result::Result<Outcome, String> {
+    use mzlab_ops::run::table::find_mass::{search, Query, DEFAULT_PPM};
+    let keys = ["--mz", "--ppm", "--rt", "--out"];
+    let Some(p) = extract::parse(args, &keys, &[])? else {
+        return Ok(Outcome::ok(format!("{HELP}\n").into_bytes()));
+    };
+    let [table] = p.pos.as_slice() else {
+        return Err("table row --mz needs one table".into());
+    };
+    if keys.iter().any(|k| p.all(k).len() > 1) {
+        return Err("give each option only once".into());
+    }
+    let q = Query {
+        mz: p.num("--mz")?.ok_or("--mz needs a mass")?,
+        ppm: p.num("--ppm")?.unwrap_or(DEFAULT_PPM),
+        rt: p.num("--rt")?,
+    };
+    if !q.valid() {
+        return Err("use positive --mz and --ppm and non-negative --rt".into());
+    }
+    Ok(
+        match read(std::path::Path::new(table))
+            .and_then(|bytes| search(&mut mzlab_feat::store::Slice(&bytes), bytes.len() as u64, q))
+        {
+            Ok(t) => crate::emit(t, &p.out()),
+            Err(e) => Outcome::fail_error(&e),
+        },
+    )
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
+    if args.iter().any(|a| a == "--mz") {
+        return mass(args).unwrap_or_else(|e| Outcome::fail(&e));
+    }
     let j = match job(args) {
         Ok(Ok(j)) => j,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
@@ -373,3 +409,7 @@ mod axis_tests;
 #[cfg(test)]
 #[path = "table_row_dry_tests.rs"]
 mod dry_tests;
+
+#[cfg(test)]
+#[path = "table_row_mass_tests.rs"]
+mod mass_tests;

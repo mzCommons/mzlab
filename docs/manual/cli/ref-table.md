@@ -63,10 +63,10 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, XICs, MS1, MS2.
+Row, ions by mass, XICs, MS1, MS2.
 
 ```
-mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -76,6 +76,8 @@ mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
+| `--mz` | string | m/z |
+| `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
 | `--traces` | bool | JSON |
