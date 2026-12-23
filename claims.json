@@ -82,19 +82,6 @@
     ],
     "seen": 1798055441
   },
-  "QUANT-TARGETS-BAD-FILE": {
-    "branch": "ag/quant-targets-bad-file",
-    "created": 1798055296,
-    "expires": 1798069696,
-    "lease": 14400,
-    "owner": "antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/quant_targets_batch.rs",
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-cli/tests/quant_targets_bad_file.rs"
-    ],
-    "seen": 1798055296
-  },
   "WASM-JOIN-BRUKER": {
     "branch": "claude/wasm-join-bruker-1798035000",
     "checkout": "3ef99f428ea84e7fb83e573265e37ab1",
