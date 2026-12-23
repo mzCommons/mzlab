@@ -80,12 +80,12 @@ See also: [`quant targets`](#quant-targets), `features`.
 Ion-ratio 2002/657.
 
 ```
-mzlab-cli quant ion-ratio FILE.mzML... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
+mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `FILE.mzML...` | path | yes |
+| `FILE...` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|

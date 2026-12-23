@@ -2,7 +2,7 @@
 //! The plan is never rebuilt: it only loses the files that are not in the batch or that failed, and takes the sample list of the group unless the user has one.
 
 use super::auto::{Group, Skipped};
-use super::batch::{after, Batch};
+use super::batch::{after, extra, Batch, Pass, Problem};
 use super::{check, Instance, Plan, Platform, Ref};
 use crate::budget::sha256_hex;
 use crate::error::Result;
@@ -109,24 +109,31 @@ impl Batch {
         self.walks.get(k).is_some_and(|w| w.own.is_some())
     }
 
-    /// Whether the table of group `k` stands when `instance` fails: a step of the TP option or, in the plan of the user, any step that reads the finished table.
-    pub fn extra(&self, k: usize, instance: &str) -> bool {
+    /// Takes a failure of the run of group `k` that is not about a file: of a step the table does not need, or of the table.
+    pub fn failed(&self, k: usize, pass: &mut Pass, p: Problem) {
+        let tp = self.walks.get(k).and_then(|w| w.now.tp.as_ref());
+        if tp.is_some_and(|t| t.steps.contains(&p.instance)) {
+            pass.search.get_or_insert(p);
+        } else if self.extra(k, &p.instance) {
+            pass.search
+                .get_or_insert(Problem::of((p.instance, p.error_key)));
+        } else {
+            // its values can be of this computer (a path, its memory), so the document does not have them
+            pass.whole.get_or_insert((p.instance, p.error_key));
+        }
+    }
+
+    /// Whether the table of group `k` stands without `instance`; in the plan of the user, also without any step that reads the finished table.
+    fn extra(&self, k: usize, instance: &str) -> bool {
         let Some(w) = self.walks.get(k) else {
             return false;
         };
-        let tp = w.now.tp.as_ref();
-        if tp.is_some_and(|t| t.steps.iter().any(|s| s == instance)) {
-            return true;
-        }
         let plan = &w.now.plan;
         let is_table = |s: &&Instance| super::batch_json::TABLE.contains(&s.step.as_str());
-        w.own.is_some()
-            && plan
-                .steps
-                .iter()
-                .rev()
-                .find(is_table)
-                .is_some_and(|t| after(plan, &t.id).iter().any(|s| s == instance))
+        let table = || plan.steps.iter().rev().find(is_table);
+        extra(plan, instance)
+            || w.own.is_some()
+                && table().is_some_and(|t| after(plan, &t.id).iter().any(|s| s == instance))
     }
 }
 

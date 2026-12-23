@@ -65,8 +65,7 @@ fn ended(whole: Vec<Problem>) -> (Batch, Value) {
     assert!(b.begin(0));
     let mut pass = Pass::default();
     for p in whole {
-        let extra = b.extra(0, &p.instance);
-        pass.failed(extra, p);
+        b.failed(0, &mut pass, p);
     }
     assert!(!b.report(0, pass));
     let g = group(&b);

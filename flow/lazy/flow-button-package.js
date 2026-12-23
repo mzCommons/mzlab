@@ -1,9 +1,8 @@
 // @ts-check
-// A result of the Flow page as one file (`flowpkg/1`), and the last results from the storage of the browser. The rules of the package are the engine's (worker-flow-package.js).
+// A result of the Flow page as one file (`flowpkg/1`), and the last results from the folder of the batch. The rules of the package are the engine's (worker-flow-package.js).
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
-  const DIR = "mzlab/flow/batch/";
   const enc = new TextEncoder(), dec = new TextDecoder();
 
   /** Files in one buffer, as `zip::unpack` reads them: u16 name length, u32 size, name, bytes. @param {[string, Uint8Array][]} files */
@@ -49,15 +48,19 @@
   const written = prov => [...new Set(Object.entries(JSON.parse(prov).entity || {}).filter(([key]) => !key.startsWith("file:")).map(([, e]) => String(e.label)))]
     .filter(name => name && !name.includes("/"));
 
-  /** The package of a group of the batch that is in the storage of the browser. @param {any} F @param {any} g the group in the batch @param {any} group its record and samples */
+  /** an output of the batch, null when it is not there @param {any} F @param {string} path @returns {Promise<Uint8Array | null>} */
+  const output = (F, path) => F.batch.read(path).catch(() => null);
+
+  /** The package of a group of the last batch. @param {any} F @param {any} g the group in the batch @param {any} group its record and samples */
   async function save(F, g, group) {
-    const { fs } = await F.runners.web.kit.getPool(), dir = DIR + g.run + "/", { plan, prov, run_report: report } = group.record;
+    const { plan, prov, run_report: report } = group.record;
     /** @type {[string, Uint8Array][]} */
     const files = [["plan.json", enc.encode(plan)], ["prov.json", enc.encode(prov)]];
     if (report) files.push(["report.json", enc.encode(report)]);
     if (group.samples) files.push(["../samples.json", enc.encode(group.samples)]);
     for (const name of written(prov)) for (const path of [name, ...(name.endsWith(".mzfeat") ? [name.replace(/\.mzfeat$/, ".hits.json")] : [])]) {
-      if (await fs.exists(dir + path)) files.push([path, await fs.read(dir + path)]);
+      const body = await output(F, g.run + "/" + path);
+      if (body) files.push([path, body]);
     }
     return (await ask({ op: "save", body: pack(files) })).bytes;
   }
@@ -71,13 +74,12 @@
 
   /** the results of the last batch, from the files it left @param {any} F */
   async function last(F) {
-    const { fs } = await F.runners.web.kit.getPool();
-    const text = async (/** @type {string} */ path) => await fs.exists(path) ? dec.decode(await fs.read(path)) : null;
-    const json = await text(DIR + "batch.json");
+    const text = async (/** @type {string} */ path) => { const b = await output(F, path); return b ? dec.decode(b) : null; };
+    const json = await text("batch.json");
     if (!json) throw Error(I18N.t("flow.package.no.last"));
     const doc = JSON.parse(json), groups = [], plans = [];
     for (const g of doc.groups) {
-      const dir = DIR + g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
+      const dir = g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
       const files = [];
       for (const name of prov ? written(prov) : []) {
         if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;

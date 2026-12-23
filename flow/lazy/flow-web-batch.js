@@ -218,5 +218,12 @@
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
 
-  F.batch = { fromData, preflight, own, start, retry, cancel, running: () => !!now, DIR: OUT };
+  /** the bytes of an output of the last batch @param {string} path under its folder */
+  const read = async path => (await kit().getPool()).fs.read(OUT + path);
+  /** what the page keeps beside a table of the last batch, null takes it away @param {string} path @param {string | null} text */
+  const keep = async (path, text) => { const { fs } = await kit().getPool(); await (text ? fs.write(OUT + path, enc(text)) : fs.remove(OUT + path)); };
+  /** what reads a table together with the scans: the pool, and the indexes of the open files `[{ name, path }]` */
+  const tables = async () => ({ pool: await kit().getPool(), files: await kit().listIdx() });
+
+  F.batch = { fromData, preflight, own, ownOf, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();

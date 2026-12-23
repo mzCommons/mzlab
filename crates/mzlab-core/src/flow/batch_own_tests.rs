@@ -135,7 +135,7 @@ fn a_step_after_the_table_that_fails_keeps_the_table_only_in_the_plan_of_the_use
         error_key: "err.cli.out".into(),
         params: Vec::new(),
     };
-    pass.failed(b.extra(0, "mine"), problem);
+    b.failed(0, &mut pass, problem);
     assert!(!b.report(0, pass));
     let d = doc(&b);
     assert!(d.contains("\"state\":\"partial\"") && !d.contains("\"table\":null"));

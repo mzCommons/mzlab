@@ -31,7 +31,7 @@
     const raw = String(error?.message || error);
     if (raw.startsWith('{"error_key"')) try { const e = JSON.parse(raw); return reason({ key: e.error_key, params: e.params }); } catch { /* not the text of a module */ }
     const key = error?.key || raw;
-    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space");
+    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
     return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
   }
   T.guided = { node, button, save, reason };

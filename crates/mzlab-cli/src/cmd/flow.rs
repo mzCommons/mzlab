@@ -16,7 +16,7 @@ mod archive_cmd {
 #[path = "../flow_auto.rs"]
 mod flow_auto;
 #[path = "../flow_batch.rs"]
-mod flow_batch;
+pub(crate) mod flow_batch;
 #[path = "../flow_facts.rs"]
 mod flow_facts;
 #[path = "../flow_package_cmd.rs"]
