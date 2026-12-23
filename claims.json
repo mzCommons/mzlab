@@ -1,6 +1,7 @@
 {
   "DOCS-UNHIDE": {
     "branch": "claude/docs-visible",
+    "checkout": "852c29e8dcf84344a7fc3e5af678b0ec",
     "created": 1798049518,
     "expires": 1798053118,
     "lease": 3600,
