@@ -172,5 +172,24 @@
       "tools/manual_shots_draw.py"
     ],
     "seen": 1798045386
+  },
+  "PRM-SCHEDULED": {
+    "branch": "claude/scheduled-prm",
+    "created": 1798045798,
+    "expires": 1798060198,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs",
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/groups.rs",
+      "crates/mzlab-core/src/channels/target_tests.rs",
+      "crates/mzlab-core/src/infusion.rs",
+      "crates/mzlab-core/src/infusion/tests.rs",
+      "docs/agenti/data-channels.md",
+      "docs/agenti/raw-ms2.md"
+    ],
+    "seen": 1798045798
   }
 }
