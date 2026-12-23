@@ -57,8 +57,8 @@ fn the_points_keep_their_scan_and_overlapping_ranges_count_once() {
     let ramp = law().ramp(3).unwrap();
     let f = points(&p, &[(1, 3), (0, 2)], &ramp, f64::from);
     assert_eq!(f.mz, [5.0, 7.0, 7.0, 7.0]);
-    assert_eq!(f.intensity, [2.0, 1.0, 3.0, 4.0]);
-    assert_eq!(f.mobility, [ramp[1], ramp[0], ramp[1], ramp[2]]);
+    assert_eq!(f.intensity, vec![2.0, 1.0, 3.0, 4.0].into());
+    assert_eq!(f.mobility, vec![ramp[1], ramp[0], ramp[1], ramp[2]].into());
     assert_eq!(points(&p, &[(2, 9)], &ramp, f64::from).mz, [7.0]);
 }
 

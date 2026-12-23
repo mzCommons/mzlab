@@ -25,8 +25,9 @@ fn write(name: &str, plain: bool) -> String {
         };
         let frame = Frame {
             mz: vec![150.5, 150.5, 300.25],
-            intensity: vec![10.0, 20.0, 5.0],
-            mobility: vec![0.75, 1.125, 1.0],
+            intensity: vec![10.0, 20.0, 5.0].into(),
+            mobility: vec![0.75, 1.125, 1.0].into(),
+            array: 0,
         };
         let extra = SpectrumExtra {
             frame: (!plain).then_some(frame),

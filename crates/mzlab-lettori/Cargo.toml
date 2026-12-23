@@ -15,9 +15,11 @@ mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 zstd = ["dep:ruzstd", "mzlab-parquet?/zstd"]
 andi = []
 # the minimal HDF5 reader and the formats on it (mzMLb, mz5); it reuses the mzML reader of `open`
-hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out"]
+hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; it reuses the mzML reader of `open`
-mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:mzlab-parquet"]
+mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility", "dep:mzlab-parquet"]
+# the points of an ion mobility frame with the mobility of each one (`SpectrumExtra::frame`)
+mobility = ["mzlab-core/mobility"]
 # with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
 agilent = ["mzlab-core/agilent-d"]
@@ -25,7 +27,7 @@ sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori", "mzlab-core/mobility", "brukerbaf", "brukerflex", "brukeryep"]
+bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep"]
 # the older runs of the same maker, in the same module of the page: `analysis.baf` (Q-TOF and FT-ICR)
 brukerbaf = ["mzlab-core/precursori", "dep:libm"]
 # `fid` + `acqus`, the MALDI-TOFs of the flex series

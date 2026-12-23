@@ -292,12 +292,17 @@ impl Trace {
         (p.rt.clone(), y)
     }
 
+    /// The turns of the scans of the trace (`scanturn`); `None` when full and SIM scans do not take turns.
+    pub fn turns(&self) -> Option<Vec<crate::scanturn::Turn>> {
+        (self.level == 1)
+            .then(|| crate::scanturn::turns(&self.points().sim))
+            .flatten()
+    }
+
     /// The trace of window `w` in one type of scan, not rounded: `Routes::xic_raw` of the scans covered.
     pub fn one(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
         let (rt, y) = self.raw(w);
-        let turns = (self.level == 1)
-            .then(|| crate::scanturn::turns(&self.points().sim))
-            .flatten();
+        let turns = self.turns();
         crate::scanturn::one_type(turns.as_deref(), rt, y)
     }
 
