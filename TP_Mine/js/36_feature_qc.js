@@ -287,5 +287,13 @@
     };
   }
 
-  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel, base64Of };
+  /** the line and the band of the XIC chart from a `row/2`: the traces keep the times of their files and the row is in the common time of the series, so both move to the file with
+   * the largest peak, the one of the MS1 spectrum @param {any} row @returns {{ apexRt: number | null, lo: number | null, hi: number | null }} */
+  function peakOf(row) {
+    const top = row.cells.reduce((/** @type {any} */ b, /** @type {any} */ c) => (c.apex_rt != null && (c.area || 0) >= (b ? b.area || 0 : 0) ? c : b), null);
+    const d = top && row.rt != null ? top.apex_rt - row.rt : 0, at = (/** @type {number | null} */ v) => (v == null ? null : v + d);
+    return { apexRt: at(row.rt), lo: at(row.rt_lo), hi: at(row.rt_hi) };
+  }
+
+  G.PIPEQC = { open, render, peakOf, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel, base64Of };
 })();

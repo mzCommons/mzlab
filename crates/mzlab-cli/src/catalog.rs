@@ -214,6 +214,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--find", "task words"),
     ("--targets", "CSV or JSON"),
     ("--min-sn", "min S/N"),
+    ("--min-rel", "lowest %"),
     ("--offset", "m/z offset"),
     ("--blank-pattern", "blank globs"),
     ("--rt-ref", "RT reference"),

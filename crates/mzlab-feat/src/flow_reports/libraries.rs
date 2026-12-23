@@ -3,7 +3,7 @@
 //! settings.before and settings.after repeats its fingerprint, a profile with
 //! preprocessing, identity and parameters keys, and rows keyed by row_uid.
 //! A row supplies the source spectrum key, evidence, level, optional review,
-//! and candidates with a stable key, reference spectrum key, score and rank.
+//! and candidates with a stable key, a name to show, reference spectrum key, score and rank.
 //! A review is bound to the row_uid and evidence of the original decision.
 //! Ranks come from the locked search method. Equal top scores also count as a
 //! tie when a search broke that tie by accession. Empty candidates means the
@@ -110,11 +110,14 @@ fn changes(before: &Index, after: &Index) -> (Value, bool) {
             _ if different("rank") => "rank_changed",
             _ => "stable",
         };
+        let name = [b, a].into_iter().flatten();
+        let name = name.filter_map(|h| optional(h, "name")).next().unwrap_or(id);
         let score = different("score");
         let evidence = different("spectrum") || different("evidence");
         changed |= class != "stable" || score || evidence;
         entries.push(obj([
             ("key", text(id)),
+            ("name", text(name)),
             ("membership", text(class)),
             ("score_changed", Value::Bool(score)),
             ("evidence_changed", Value::Bool(evidence)),

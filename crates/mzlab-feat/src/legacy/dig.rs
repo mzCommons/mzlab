@@ -195,7 +195,7 @@ fn limits(t: &Aligned, r: usize) -> Vec<(f64, f64)> {
             } else if a.is_finite() && w.is_finite() {
                 (a - w / 2.0, a + w / 2.0)
             } else if t.meta.len() == t.len() {
-                (f64::from(t.meta.rt_lo[r]), f64::from(t.meta.rt_hi[r]))
+                t.range_in(r, k)
             } else {
                 (f64::NAN, f64::NAN)
             }

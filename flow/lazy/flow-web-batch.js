@@ -230,5 +230,20 @@
   /** what reads a table together with the scans: the pool, and the indexes of the open files `[{ name, path }]` */
   const tables = async () => ({ pool: await kit().getPool(), files: await kit().listIdx() });
 
-  F.batch = { fromData, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  /** The spectra a search of a saved run read, made again from the indexes of the open files (`flow report --lib` does the same with those of the run folder); "" when a table, the samples or
+   * an index with the bytes of the record is not there. `search` is one of `flow_library_needs`. @param {any} search @param {Map<string, Uint8Array>} files the members of its package */
+  const libraryRows = async (search, files) => {
+    const { rows } = search, table = files.get(rows.table), samples = files.get(rows.samples), p = await kit().getPool(), list = await kit().listIdx(), paths = [];
+    if (!table || !samples) return "";
+    for (const { name, sha256 } of rows.indexes) {
+      const idx = indexOf(list, name);
+      let found = "";
+      for (const f of idx ? [idx, idx.cen] : []) if (!found && f && (await kit().ask({ op: "sha", paths: [f.path] })).sha256 === sha256) found = f.path;
+      if (!found) return "";
+      paths.push(found);
+    }
+    return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
+  };
+
+  F.batch = { libraryRows, fromData, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();
