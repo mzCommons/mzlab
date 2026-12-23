@@ -144,7 +144,7 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
     "c72be960c254b917d51aff2d30bb855f3f1b3d8b9389141e135f68c25d630eff",
     "94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2",
   ]);
-  // the whole catalog (flow_run, code_export, ui_show...) is not the demo's
+  // the whole catalog (flow_run, ui_show...) is not the demo's
   // one tool of it at a time beside the demo's: all together they would only meet the size cap first
   const own = new Set(tools.map((x) => x.name));
   const extra = toolsOf("tools-1.json").filter((x) => !own.has(x.name));

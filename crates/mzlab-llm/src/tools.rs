@@ -74,8 +74,8 @@ pub const UI_TOOLS: &[UiTool] = &[
         action: "table.showRow",
         description: "Scroll a result table to a row and highlight it.",
         args: &[
-            ("table", "{\"type\":\"string\"}"),
-            ("row", "{\"type\":\"integer\",\"minimum\":0}"),
+            ("table", "{\"type\":\"string\",\"description\":\"The step instance that made the table.\"}"),
+            ("row", "{\"type\":\"integer\",\"minimum\":0,\"description\":\"The id that table_rows gives.\"}"),
         ],
     },
     UiTool {
@@ -343,7 +343,6 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         &["step"],
     );
     let chart = object(&[("spec", ANY_OBJECT.to_string())], &["spec"]);
-    let code = crate::tools_assist::code_schema();
     let mut all = vec![
         tool("flow_list_steps", Read, "List the steps of the Flow registry: id, title, ports, where each runs and whether it runs natively.", list_steps),
         tool("flow_describe_step", Read, "Describe one step: parameters, algorithms, presets and references.", object(&[("step", step_enum)], &["step"])),
@@ -353,12 +352,11 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         tool("flow_add_step", Edit, "Add a step to the plan; its inputs are wired automatically.", add),
         tool("flow_set_param", Edit, "Set a parameter of a step instance; the value follows the schema of the parameter.", set_param_schema(steps)),
         tool("flow_remove_step", Edit, "Remove a step from the plan (undoable; no data is touched).", object(&[("instance", INSTANCE.to_string())], &["instance"])),
-        tool("flow_run", Run, "Run the plan with the available executor.", run),
+        tool("flow_run", Run, "Run the current plan and return the state of each step. Refused while the plan has problems: read them with flow_get_plan first.", run),
         tool("flow_status", Read, "State of the current run.", none.clone()),
         tool("flow_read_result", Read, "Summary of one output of a run, at most 50 rows.", read),
         tool("data_summary", Read, "Summary of the files open in the Data view.", none),
         tool("chart_make", Propose, "Propose a chart from data of the session.", chart),
-        tool("code_export", Propose, "Write a script for the user; it is never run.", code),
         tool("ui_show", Ui, "Show something in the interface; view-only actions.", ui_schema(ui)),
     ];
     // after data_summary, so the order of the older tools holds

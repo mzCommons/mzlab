@@ -20,8 +20,8 @@ use crate::router::Route;
 use crate::text::quoted;
 use crate::tools::{value, Class, Tool};
 
-/// The system text, English, versioned by its SHA-256 in the log.
-pub const SYSTEM: &str = include_str!("../data/sistema-1.md");
+/// The system text, English, versioned by its SHA-256 in the log: the file `assist-roles-1.json` names as `orchestrator.prompt`.
+pub const SYSTEM: &str = include_str!("../data/assist/01_sistema.md");
 /// A proposed plan that still has problems after this many tries ends the turn.
 pub use crate::compact::{compact, estimate};
 pub const MAX_PLAN_TRIES: u32 = 3;

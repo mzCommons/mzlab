@@ -232,6 +232,9 @@
     return { draw, box };
   };
 
-  F.llmFacts = { collect, facts, mount, readerInput, chartSources };
+  /** [name, alias] of the open files, the aliases of the inspection (`f1`, `f2`, … in the order of `collect`) @returns {Promise<[string, string][]>} */
+  const aliases = async () => (await openFiles()).map(([n], i) => /** @type {[string, string]} */ ([n, "f" + (i + 1)]));
+
+  F.llmFacts = { collect, facts, mount, readerInput, chartSources, aliases };
   F.chartSources = chartSources;
 })();

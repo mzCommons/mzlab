@@ -4380,7 +4380,7 @@
     {
       "name":"flow_run",
       "class":"run",
-      "description":"Run the plan with the available executor.",
+      "description":"Run the current plan and return the state of each step. Refused while the plan has problems: read them with flow_get_plan first.",
       "input_schema":{
         "type":"object",
         "additionalProperties":false,
@@ -4620,20 +4620,6 @@
       }
     },
     {
-      "name":"code_export",
-      "class":"propose",
-      "description":"Write a script for the user; it is never run.",
-      "input_schema":{
-        "type":"object",
-        "additionalProperties":false,
-        "properties":{
-          "language":{"enum":["python","r","shell"]},
-          "goal":{"type":"string","description":"What the script is for."}
-        },
-        "required":["language","goal"]
-      }
-    },
-    {
       "name":"ui_show",
       "class":"ui",
       "description":"Show something in the interface; view-only actions.",
@@ -4679,7 +4665,10 @@
               "args":{
                 "type":"object",
                 "additionalProperties":false,
-                "properties":{"table":{"type":"string"},"row":{"type":"integer","minimum":0}},
+                "properties":{
+                  "table":{"type":"string","description":"The step instance that made the table."},
+                  "row":{"type":"integer","minimum":0,"description":"The id that table_rows gives."}
+                },
                 "required":["table","row"]
               }
             },
