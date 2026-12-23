@@ -1,1 +1,21 @@
-{}
+{
+  "VALIDATE-LATE-ERRORS": {
+    "branch": "claude/validate-late-errors-1798065000",
+    "created": 1798066474,
+    "expires": 1798070074,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/validate.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/mzml_validate.rs",
+      "crates/mzlab-core/src/mzml_validate/structure.rs",
+      "crates/mzlab-core/src/mzml_validate/structure/base.rs",
+      "crates/mzlab-core/src/mzml_validate/tests_broken.rs",
+      "docs/agenti/cli.md",
+      "docs/schemi/mzml-validation-1.json",
+      "mzlab/web/valida-mzml.js"
+    ],
+    "seen": 1798066474
+  }
+}
