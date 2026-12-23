@@ -1,5 +1,7 @@
 {
-  "newfile.what": "Dialog for a file of a version mzLab has never met: what was found and why we ask. {maker} = maker, {format} = file extension, {version} = version in the file, {nearest} = newest known version.",
-  "newfile.opened": "Same dialog: the file was read with the layout of the version {nearest}.",
+  "newfile.title": "Dialog for a file of a version mzLab has never met. Read in three seconds, also on a phone.",
+  "newfile.closed": "Same dialog, when the file could not be read.",
+  "newfile.public": "Same dialog, bold word before newfile.*.what: who will see what is shared.",
+  "newfile.header.what": "Same dialog, after the bold «Public:». The same for newfile.details.what and newfile.file.what.",
   "newfile.file.preview": "Same dialog, preview of what is shared: the file itself, attached by the user in the form. {size} = file size with its unit."
 }

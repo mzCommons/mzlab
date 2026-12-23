@@ -1,6 +1,6 @@
 // @ts-strict
-// The notice for a file of a version mzLab has never met (`novelty/1` of the engine): says so, and asks for one of three things: the details, the details with the header, the whole file.
-// Everything that would leave the page is shown first; nothing is sent before «Send», and one version is asked about once (ASKED). Loaded only when such a file arrives.
+// The notice for a file of a version mzLab has never met (`novelty/1` of the engine): one sentence and three choices: the details, the header, the whole file.
+// What would leave the page can be read first; nothing leaves before «Share», and one version is asked about once (ASKED). Loaded only when such a file arrives.
 
 /** @type {any} */
 const W = window;
@@ -10,16 +10,16 @@ const ID = "newfile", ASKED = "mzlab.newfile.asked";
 const LEVELS = ["details", "header", "file"];
 /** The private way of docs/users/send-files.md: a message without the file; the answer says how to send it, and the file stays in the private collection. */
 const PRIVATE = "https://github.com/mzCommons/mzlab/discussions/new?category=offer-files";
-const CSS = `#${ID}{width:min(520px,calc(100vw - 24px));box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:20px;overscroll-behavior:contain}
-#${ID} h2{margin:0 0 6px;font-size:1.125rem}#${ID} p{margin:0 0 10px;font-size:.875rem;line-height:1.45}#${ID} fieldset{border:0;padding:0;margin:14px 0 8px}#${ID} legend{padding:0;margin:0 0 4px;font-size:.875rem;font-weight:600}
-#${ID} label{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:baseline;padding:8px 10px;margin:0 -10px;border-radius:6px;cursor:pointer;font-size:.875rem}#${ID} label:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-#${ID} label:has(:checked){background:color-mix(in srgb,var(--accent) 10%,transparent)}#${ID} label input{margin:0;accent-color:var(--accent)}#${ID} label b{font-weight:600}
-#${ID} label small{grid-column:2/4;font-size:.8125rem;color:var(--muted)}#${ID} label i{font-style:normal;font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
-#${ID} .nf-priv{margin:0 0 8px;font-size:.8125rem;color:var(--muted)}#${ID}[data-level=details] .nf-priv{visibility:hidden}#${ID} .nf-priv a{color:var(--accent)}
-#${ID} summary{cursor:pointer;font-size:.8125rem;padding:4px 0;width:fit-content}#${ID} pre{margin:4px 0 0;padding:8px 10px;max-height:168px;overflow:auto;background:var(--bg);border-radius:6px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
-#${ID} .nf-act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}#${ID} .nf-act button{min-height:32px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
-#${ID} .nf-act .nf-go{background:var(--accent);border-color:var(--accent);color:var(--bg)}#${ID} :is(button,input,summary,a,pre):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (pointer:coarse){#${ID} .nf-act button{min-height:44px}#${ID} label{padding-block:12px}}`;
+const CSS = `#${ID}{width:min(384px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:20px;overscroll-behavior:contain}
+#${ID} h2{margin:0 40px 8px 0;font-size:1.25rem;line-height:1.25;text-wrap:balance;outline:0}#${ID} p{margin:0 0 20px;font-size:1rem;line-height:1.45}
+#${ID} fieldset{border:0;padding:3px;margin:0 0 10px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:6px}
+#${ID} label{position:relative;display:grid;place-items:center;min-height:36px;border-radius:4px;cursor:pointer;font-size:.9375rem;font-weight:600;color:var(--muted);touch-action:manipulation}#${ID} label:hover{color:var(--ink)}
+#${ID} label:has(:checked){background:var(--panel);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}#${ID} label input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}#${ID} label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#${ID} summary{cursor:pointer;font-size:.875rem;line-height:1.4;padding:4px 0;color:var(--muted);touch-action:manipulation}#${ID} summary b{color:var(--ink)}#${ID} details a{display:inline-block;padding:6px 0;font-size:.875rem;color:var(--accent)}
+#${ID} pre{margin:4px 0;padding:8px 10px;max-height:150px;overflow:auto;background:var(--bg);border-radius:6px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#${ID} .nf-go{display:block;width:100%;min-height:40px;margin-top:16px;border:0;border-radius:6px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:1rem;font-weight:600;cursor:pointer;touch-action:manipulation}
+#${ID} :is(button,summary,a,pre):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){#${ID} label,#${ID} .nf-go{min-height:44px}#${ID} summary,#${ID} details a{padding-block:12px}}`;
 
 /** The text of level `k`, exactly as it leaves the page. @param {Novelty} n @param {string} k */
 export function preview(n, k) {
@@ -38,25 +38,20 @@ export function open(n, give) {
   const d = document.createElement("dialog"); d.id = ID; d.setAttribute("aria-labelledby", ID + "-h");
   /** @param {string} tag @param {string} [text] @param {string} [cls] */
   const el = (tag, text = "", cls = "") => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-  const h = el("h2", t("newfile.title")); h.id = ID + "-h";
-  const p = { maker: n.maker, format: n.format, version: n.version, nearest: n.nearest };
-  const set = el("fieldset"), box = el("details"), pre = el("pre"), act = el("div", "", "nf-act"), no = el("button", t("newfile.no")), go = el("button", "", "nf-go");
-  set.append(el("legend", t("newfile.ask")));
-  pre.tabIndex = 0;
-  const pick = (/** @type {string} */ k) => { d.dataset.level = k; pre.textContent = preview(n, k); go.textContent = t(`newfile.${k}.go`); };
+  const h = el("h2", t("newfile.title")); h.id = ID + "-h"; h.tabIndex = -1; h.autofocus = true;       // read first; Enter on opening shares nothing
+  const set = el("fieldset"), box = el("details"), sum = el("summary"), pre = el("pre"), go = el("button", t("newfile.go"), "nf-go");
+  set.setAttribute("aria-label", t("newfile.ask")); pre.tabIndex = 0; go.setAttribute("type", "button");
+  let level = LEVELS[0];
+  // one line says who will see it and what it holds; opened, it shows the very text that leaves
+  const pick = (/** @type {string} */ k) => { level = k; sum.replaceChildren(el("b", t("newfile.public")), " " + t(`newfile.${k}.what`)); pre.textContent = preview(n, k); };
   for (const k of LEVELS) {
-    const l = el("label"), i = document.createElement("input"); i.type = "radio"; i.name = ID; i.value = k; i.checked = k === "details"; i.onchange = () => pick(k);
-    l.append(i, el("b", t(`newfile.${k}`)), el("i", k === "file" ? n.size : k === "header" ? n.headerSize : ""), el("small", t(`newfile.${k}.tip`)));
-    set.append(l);
+    const l = el("label"), i = document.createElement("input"); i.type = "radio"; i.name = ID; i.value = k; i.checked = k === level; i.onchange = () => pick(k);
+    l.title = t(`newfile.${k}.tip`); l.append(i, el("span", t(`newfile.${k}`))); set.append(l);
   }
-  const priv = el("p", t("newfile.private") + " ", "nf-priv"), ask = document.createElement("a");
-  ask.href = PRIVATE; ask.target = "_blank"; ask.rel = "noopener"; ask.textContent = t("newfile.private.go"); ask.title = t("newfile.private.tip"); priv.append(ask);
-  box.append(el("summary", t("newfile.see")), pre);
-  no.setAttribute("type", "button"); go.setAttribute("type", "button");
-  no.onclick = () => d.close();
-  go.onclick = () => { const k = d.dataset.level || "details"; d.close(); give(k); };
+  const ask = document.createElement("a"); ask.href = PRIVATE; ask.target = "_blank"; ask.rel = "noopener"; ask.textContent = t("newfile.private"); ask.title = t("newfile.private.tip");
+  box.append(sum, pre, ask);
+  go.onclick = () => { d.close(); give(level); };
   d.addEventListener("close", () => { remember(n); d.remove(); });
-  act.append(no, go);
-  d.append(h, el("p", t("newfile.what", p)), el("p", t(n.opened ? "newfile.opened" : "newfile.closed", p)), set, priv, box, act);
-  pick("details"); document.body.append(d); d.showModal();
+  d.append(h, el("p", t(n.opened ? "newfile.opened" : "newfile.closed")), set, box, go);       // the X is the one of every dialog (closable.js)
+  pick(level); document.body.append(d); d.showModal();
 }
