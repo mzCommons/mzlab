@@ -113,8 +113,8 @@ fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts()
         .skip(1)
         .map(|l| l.split(',').collect())
         .collect();
-    // apex, start, end, origin, shift_min, rt_shift_min (after the two shape columns): only what the reference did not explain is left, so max_shift 0.1 refuses nothing
-    let pick = |r: &Vec<&str>| [r[4], r[6], r[7], r[13], r[16], r[19]].map(str::to_string);
+    // apex, start, end, origin, shift_min, rt_shift_min (after the cut and shape columns): only what the reference did not explain is left, so max_shift 0.1 refuses nothing
+    let pick = |r: &Vec<&str>| [r[4], r[6], r[7], r[13], r[16], r[20]].map(str::to_string);
     assert_eq!(
         pick(&rows[1]),
         ["3.300", "3.1", "3.5", "applied", "0.000", "0.3"].map(str::to_string)

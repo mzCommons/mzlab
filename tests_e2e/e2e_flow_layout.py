@@ -1,6 +1,6 @@
 """Flow opens without a jump and with the same side gutter as the rest of the page (docs/agenti/flow-ux.md, «Margini e primo disegno»): at 1000x570, 1440x900 and a phone
-the title, the status line, the canvas box and the cards keep the gutter of the header, and from the click on the tab to the settled page nothing moves: no layout shift of
-the page, and the first card is where it stays (no slide-in, no animated fit at the first draw). Run from the repo root: python3 tests_e2e/e2e_flow_layout.py"""  # covers: flow/
+the bar, the status line, the canvas box and the cards keep the gutter of the header, and from the click on the tab to the settled page nothing moves: no layout shift of
+the page, and the first card is where it stays (no slide-in at the first draw). Run from the repo root: python3 tests_e2e/e2e_flow_layout.py"""  # covers: flow/
 import subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -20,7 +20,7 @@ def step(name, fn):
 OBSERVE = """() => { window.__ls = []; const t0 = performance.now(); new PerformanceObserver(l => { const sec = document.querySelector('#v-flow'); for (const e of l.getEntries()) window.__ls.push({v: e.value, t: Math.round(e.startTime - t0), ri: e.hadRecentInput, flow: e.sources.some(s => s.node && sec && sec.contains(s.node)), n: e.sources.map(s => s.node && (s.node.id || s.node.className || s.node.nodeName)).join(',')}); }).observe({type: 'layout-shift', buffered: false});
   window.__fr = []; const tick = () => { const c = document.querySelector('#v-flow .fln'); if (c && getComputedStyle(c).visibility !== 'hidden') { const r = c.getBoundingClientRect(); window.__fr.push([Math.round(performance.now() - t0), r.x, r.y]); } if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 LEFT = """() => { const x = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().left * 10) / 10 : null; };
-  const h = getComputedStyle(document.querySelector('header')); return {gut: parseFloat(h.paddingLeft), title: x('#flx-root .flx-bar h2'), toast: x('#flx-root .flx-toast'), canvas: x('#flx-root .fl-view'), card: x('#flx-root .fln'), bar: x('#flx-root .flx-bar')}; }"""
+  const h = getComputedStyle(document.querySelector('header')); return {gut: parseFloat(h.paddingLeft), toast: x('#flx-root .flx-toast'), canvas: x('#flx-root .fl-view'), card: x('#flx-root .fln'), bar: x('#flx-root .flx-bar')}; }"""
 
 tmp = Path(tempfile.mkdtemp())
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
@@ -41,14 +41,14 @@ try:
             wait_for_js(pg, "typeof FLOW !== 'undefined' && typeof FLOW.shell === 'function'", 60000)
             pg.evaluate(OBSERVE); pg.click(TAB); pg.wait_for_selector("#flx-root .fln", timeout=30000)
             wait_for_js(pg, "performance.now() > 0 && window.__fr.length > 0 && window.__fr[window.__fr.length - 1][0] > 1400", 20000)
-            # the late modules (FLOW.whenLate) put the column «Feature tables» above the settings and redraw: the page is settled only after that, two frames later
+            # the late modules (FLOW.whenLate) put the column «Feature tables» under the settings and redraw: the page is settled only after that, two frames later
             wait_for_js(pg, "!!document.querySelector('#flx-root .flx-right .flx-tabs')", 60000); frames(pg, 2)
             def gutter(w=w):
                 g = pg.evaluate(LEFT)
-                for k in ("title", "canvas", "card"):
+                for k in ("bar", "canvas", "card"):
                     assert g[k] is not None and g[k] >= g["gut"] - 0.5, (w, k, g)
                 if g["toast"] is not None: assert g["toast"] >= g["gut"] - 0.5, (w, "toast", g)
-            step(f"{w}px: title, status line, canvas and cards keep the gutter of the header", gutter)
+            step(f"{w}px: bar, status line, canvas and cards keep the gutter of the header", gutter)
             def shifts(w=w):
                 ls = [e for e in pg.evaluate("window.__ls") if not e["ri"]]; tot = sum(e["v"] for e in ls)
                 assert tot <= SHIFT_BUDGET, (w, round(tot, 4), ls)

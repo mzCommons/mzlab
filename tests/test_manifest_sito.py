@@ -29,6 +29,7 @@ def test_manifest_lists_every_file_with_sha256_and_size(tmp_path):
     e = m["files"]["static/a.js"]
     assert e == {"sha256": hashlib.sha256(b"var a;").hexdigest(), "size": 6}
     assert re.fullmatch(r"\d+\.\d+\.\d+", m["desktop_min"])
+    assert m["built"] == bs.git_commit_time() > 1_700_000_000      # the commit, not the clock: a rebuild of one commit has the same order
 
 
 def test_manifest_leaves_the_startup_packs_out(tmp_path):

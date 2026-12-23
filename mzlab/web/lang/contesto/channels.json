@@ -19,6 +19,7 @@
   "int.split.mark": "aria-label of a split marker in the valleys; {rt} = time of the vertical line in minutes, 3 decimals.",
   "int.split.hand.mark": "aria-label of a marker of the split by hand; {rt} = time of the vertical line in minutes, 3 decimals.",
   "canali.manint.batchJson": "Download button in the Integrations card, only for persisted SIM/MRM batch targets.",
+  "canali.manint.h.areaMix": "Header of the area column when the rows have a unit other than counts or mAU, or more than one. {u} is the unit or the units, e.g. pA, or counts or mAU.",
   "canali.manint.batchTip": "Tooltip and accessible name of the Batch JSON button. The current bounds can differ from the original batch.",
   "canali.manint.batchUnavailable": "Message when a batch target is missing, ambiguous or invalid. No partial JSON file is saved.",
   "canali.manint.cp.aria": "Accessible name of a copyable cell (apex, area, height) of the \"Integrations\" table; {c} = column header, {v} = value shown.",

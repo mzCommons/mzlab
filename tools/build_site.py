@@ -218,11 +218,13 @@ def file_hashes(out: Path) -> dict:
 
 def write_manifest(out: Path, version: str) -> None:
     """static/manifest.json: SHA-256 and size of every file of the site (the desktop app downloads only the ones that changed),
-    the commit as `version` and `desktop_min`, the oldest native desktop binary this web part works with (crates/mzlab-desktop/DESKTOP_MIN).
+    the commit as `version`, its date as `built` (the app never goes back to an older one) and `desktop_min`, the oldest native desktop binary
+    this web part works with (crates/mzlab-desktop/DESKTOP_MIN).
     sw.js is left out (the desktop app has no service worker) and so is the manifest itself, and so are the start-up packs (the app's loader never reads them)."""
     desktop_min = (ROOT / "crates" / "mzlab-desktop" / "DESKTOP_MIN").read_text(encoding="utf-8").strip()
     files = {p: h for p, h in file_hashes(out).items() if not p.startswith("static/" + startup_packs.PREFIX)}
-    doc = {"version": version, "desktop_min": desktop_min, "files": files}
+    built = git_commit_time()
+    doc = {"version": version, "desktop_min": desktop_min, "files": files} | ({"built": built} if built else {})
     (out / "static" / "manifest.json").write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
 
 
@@ -263,6 +265,16 @@ def git_commit_date() -> str:
     except Exception:
         d = ""
     return d if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) else ""
+
+
+def git_commit_time() -> int | None:
+    """The commit time of HEAD in seconds since 1970 (not the clock: the same commit gives the same site), None outside a checkout."""
+    try:
+        import subprocess
+        t = subprocess.run(["git", "show", "-s", "--format=%ct", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    except Exception:
+        t = ""
+    return int(t) if t.isdigit() else None
 
 
 def git_commit() -> str:

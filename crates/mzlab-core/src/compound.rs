@@ -30,7 +30,7 @@ fn stem(name: &str) -> String {
 }
 
 /// Whether a name says no compound: empty, only numbers (`253>180`), `quant...`, `qual...`, or a count (`T1`, `MRM 3`).
-fn unsaid(name: &str) -> bool {
+pub(super) fn unsaid(name: &str) -> bool {
     let n = name.trim().to_lowercase();
     let word = n.trim_end_matches(|c: char| !c.is_alphabetic());
     !n.contains(char::is_alphabetic)

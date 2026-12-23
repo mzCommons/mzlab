@@ -22,7 +22,7 @@ try:
         stage(pg, [EX]); open_first(pg); ready(pg)
 
         def cold():
-            assert [n for n in ("profilo-corpo.js", "rapporto-corpo.js", "qaqc-corpo.js", "metodo-finestra.js", "metodo-m.js", "metodo-incl.js", "metodo-doc.js", "tour-hr.js", "aggiorna.js") if tags(n)] == []
+            assert [n for n in ("profilo-corpo.js", "rapporto-corpo.js", "qaqc-corpo.js", "metodo-finestra.js", "metodo-m.js", "metodo-incl.js", "metodo-doc.js", "tour-hr.js", "aggiorna.js", "logo-piccone.js", "samples-panel.js") if tags(n)] == []
             wf = pg.evaluate("(() => { RAPPORTO.setCandidates([{ spectrum: 's', precursor: 1, level: '3' }]); const w = WORKFLOW.buildWorkflow(); return [w.candidates.length, w.parameters.qaqc.threshold]; })()")
             assert wf == [1, 3], wf
             assert not tags("rapporto-corpo.js") and not tags("qaqc-corpo.js"), "the workflow file needs neither"
@@ -57,6 +57,13 @@ try:
             assert tags("metodo-finestra.js") == 1 and tags("metodo-doc.js") == 1
             pg.evaluate("document.querySelector('#bigdlg').close()")
         step("the Method window: its scripts are read when the pointer reaches the button, the click opens it", method)
+
+        def about():
+            b = pg.locator("button.hq[data-help=header]"); b.dispatch_event("pointerenter"); pg.wait_for_function("document.querySelectorAll('script[src*=\"logo-piccone.js\"]').length === 1", timeout=15000)
+            assert not pg.is_visible("#helppop"), "the pointer only reads the scripts"
+            b.dispatch_event("click"); pg.wait_for_selector("#helppop.newinfo #uip-tour", timeout=15000)
+            b.dispatch_event("click"); assert not pg.is_visible("#helppop"), "a second click closes it"
+        step("the Info box: read when the pointer reaches its button, the click opens it", about)
 
         def clean():
             bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]

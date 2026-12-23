@@ -117,6 +117,7 @@ I18N.add("en", {
   "int.target.all": "all traces",
   "int.guard": "<b>Integrate an XIC, not the TIC.</b><br>The total chromatogram (TIC/Base Peak) adds up all the ions, so its area belongs to no compound. Extract the ion first (XIC).<br><br>Extract an XIC now?",
   "int.guard.uv": "<b>TWC: sum of all wavelengths.</b> Extract an XWC?",
+  "int.guard.device": "This is a reading of the instrument, not a signal of a detector: it has no peak area.",
   "int.clash": "There is already an integrated peak here: remove it first (right-click → Delete)",
   "int.refused": "Not integrated: {why}. Alt+click or «Integrate anyway» in the menu keeps it",
   "int.forced": "Integrated anyway: {why}",

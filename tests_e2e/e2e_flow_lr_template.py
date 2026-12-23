@@ -28,6 +28,7 @@ tmp = Path(tempfile.mkdtemp(prefix="flow_lr_tpl_"))
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
 from lib_sito import add_wasm; add_wasm(site)
+from lib_flow import more
 from lib import build_feat; build_feat(site / "static", env)
 run = tmp / "run"; run.mkdir()
 for n, t in zip(NAMES, (0, 30, None)): ds.full_scan(run / n, 1000 if t is None else t, np.random.default_rng(5 + (t or 0)))      # the blank: the standard decayed to nothing
@@ -74,7 +75,7 @@ try:
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
 
         def card():
-            (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'))
+            more(pg, "Start from template")
             c = pg.locator('.flx-tc[data-tpl="lrtable"]'); assert c.count() == 1
             assert "Unit resolution: m/z values are nominal" in c.inner_text() and c.inner_text().count("Good for:") == 1, c.inner_text()
             c.click()

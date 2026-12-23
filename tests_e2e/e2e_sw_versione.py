@@ -136,6 +136,7 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(); ctx.add_init_script(SKIP)
         pg = ctx.new_page()
+        said = []; pg.on("pageerror", lambda e: said.append(str(e)[:300])); pg.on("console", lambda m: m.type == "error" and said.append(m.text[:300]))
         ver = lambda: pg.evaluate("window.MZLAB_VERSION")
         def first():
             pg.goto(URL); pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=30000)
@@ -161,7 +162,10 @@ try:
         def cache_first():
             # the page fetches OpenChemLib ahead in an idle moment (shell.js prefetchIdle, 3 s after the engine is ready plus at most 8 s of idle wait: on a loaded runner the engine alone takes tens of seconds, so the wait is as long as wait_big's): a reload before that moment
             # would meet the first request of the file, which is no miss of the cache
-            wait_for_js(pg, "!!document.querySelector('link[rel=modulepreload][href*=openchemlib]')", timeout=90000)
+            try: wait_for_js(pg, "!!document.querySelector('link[rel=modulepreload][href*=openchemlib]')", timeout=90000)
+            except Exception:       # which step of the start stopped: the engine, the light mode or the idle moment
+                raise AssertionError("OpenChemLib was not fetched ahead in 90 s: " + json.dumps(pg.evaluate("""() => ({ready: window.qqReady, light: window.LEGGERA && window.LEGGERA.state(),
+                    view: document.visibilityState, boot: (document.querySelector('#boot-timer, #ldboot, [role=alert]') || {}).textContent, text: document.body.innerText.slice(0, 300)})""")) + " errors: " + json.dumps(said[-5:]))
             wait_big(pg); state["hits"].clear(); pg.reload(); pg.wait_for_load_state("load")
             assert ver() == "N1"
             h = static_hits()
