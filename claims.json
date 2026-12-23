@@ -103,6 +103,26 @@
     ],
     "seen": 1798061028
   },
+  "KETCHER-OFFLINE-CHUNK": {
+    "branch": "claude/ketcher-offline-7651",
+    "created": 1798061060,
+    "expires": 1798075460,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib-wasm/src/lib.rs",
+      "mzlab/web/draw.js",
+      "mzlab/web/first-paint.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/libreria-pulizia.js",
+      "mzlab/web/libreria-worker.js",
+      "tests_e2e/e2e_ketcher_offline.py",
+      "tests_e2e/e2e_libreria_wasm.py",
+      "tools/build_site.py"
+    ],
+    "seen": 1798061060
+  },
   "NIGHT-SCOUT-2312": {
     "branch": "claude/night-groups-bg",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
