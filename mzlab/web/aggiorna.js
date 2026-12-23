@@ -88,13 +88,15 @@ window.DESKUPD = (() => {
 
   // row of the settings popup (only in the desktop app): one line, the turning arrow checks and downloads what it finds
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
-    + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
+    + (window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
     const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
-      if (s.checked) build(true); else document.getElementById("buildbox")?.remove();
+      if (typeof DESKUPDAUTO !== "undefined") DESKUPDAUTO.cancel();
+      ["buildbox", "relbox", "updchip"].forEach(i => document.getElementById(i)?.remove());      // what they offer may not hold any more: asked again
+      release(true);
     };
   };
 
@@ -139,13 +141,15 @@ window.DESKUPD = (() => {
   // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`daily`).
   // Not behind SITO_PUBBLICO.scaricaApp (what the public site shows its visitors): there it was off in the app too, and no installed copy ever offered a new version.
   const release = force => live()
-    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, getLink, seenOf, mb, T, REL_LATEST, bgOn, daily: due("rel", force) }, force), () => {}) : Promise.resolve();
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, getLink, seenOf, mb, T, REL_LATEST, BUILD_PAGE, bgOn, builds: buildOn(), daily: due("rel", force) }, force))
+      .then(s => s && s.builds ? undefined : build(force), () => {}) : Promise.resolve();
 
-  // Opt-in (Settings switch, qqq.build.on, off by default): a newer build of main on the pre-release app-prebuilt. The native side
-  // (command build_check) compares the commit the binary was built from with the tiny asset of that pre-release; closed = qqq.build.seen.
+  // Opt-in (Settings switch, qqq.build.on, off by default): the builds of main of the pre-release app-prebuilt. The app installs them as it does a release
+  // (selfupdate_check with `builds`); this link is for a copy that cannot: the native side (command build_check) compares the commit the binary was
+  // built from with the tiny asset of that pre-release; closed = qqq.build.seen.
   const buildOn = () => { try { return localStorage.getItem(NOMI.KEY("build.on")) === "1"; } catch (_) { return false; } };
   async function build(force) {
-    if (!live() || !SITO_PUBBLICO.scaricaApp || !buildOn()) return;
+    if (!live() || !buildOn()) return;
     const r = await ask("build", "build_check", force);
     if (!r || r.status !== "newer" || !/^[0-9a-f]{12}$/.test(r.commit || "") || r.commit === seenOf("build")) return;
     corner("buildbox", I18N.t("build.new", { commit: r.commit, date: r.date }), BUILD_PAGE, "build.seen", r.commit);
@@ -157,7 +161,6 @@ window.DESKUPD = (() => {
     // every start (the check runs on a worker thread and never blocks; offline = silent); tests set the flag to drive the check themselves
     if (typeof MZLAB_NO_AUTO_UPD === "undefined" || !MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
     setTimeout(() => release(false), 6000);
-    setTimeout(() => build(false), 7000);
   }
   if (document.readyState === "complete") auto(); else addEventListener("load", auto, { once: true });      // the load event can come before this script (carica.js, slices)
   return { row, bind, check, release, build, state, auto };

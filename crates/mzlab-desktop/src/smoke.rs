@@ -267,7 +267,7 @@ pub async fn smoke_report(app: AppHandle, ok: bool, mut state: serde_json::Value
         if mzlab_desktop::msstore::store_install() {
             state["updates"] = serde_json::json!([
                 super::update_check(app.clone()).await,
-                super::selfupdate_app::selfupdate_check(app.clone(), false).await
+                super::selfupdate_app::selfupdate_check(app.clone(), false, None).await
             ]);
         }
         finish(&app, ok, state);

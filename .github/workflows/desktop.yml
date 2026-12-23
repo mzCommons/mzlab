@@ -12,9 +12,16 @@ name: desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      main_build:                     # by hand: the same numbering as app-main.yml, with every check of the night
+        type: boolean
+        default: false
   workflow_call:                      # release.yml builds the installers of a tag by calling this workflow
     inputs:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
+        type: boolean
+        default: false
+      main_build:                     # app-main.yml: the installers are numbered as a build of main (tools/note_app_main.py), so the app can install one over the other
         type: boolean
         default: false
       store:                          # release.yml: keeps the Windows mzlab.exe as artifact mzlab-store-exe-X.Y.Z for store.yml (Microsoft Store package)
@@ -316,6 +323,11 @@ jobs:
       - name: Remove stale bundles
         shell: bash
         run: rm -rf target/desktop/bundle target/universal-apple-darwin/desktop/bundle
+      # before the build: the signatures carry this number too. Only the package takes it; the engine and its results keep the version of the code
+      - name: Number of a build of main
+        if: ${{ inputs.main_build }}
+        shell: bash
+        run: python tools/note_app_main.py --stamp
       # The updater key (docs/agenti/rust-desktop-selfupdate.md): the owner's (secrets TAURI_SIGNING_PRIVATE_KEY and _PASSWORD, variable
       # TAURI_UPDATER_PUBKEY) signs the update artifacts and its public key is compiled in. Without it, installers that users get (release,
       # app-prebuilt) carry no key and keep the «new version» notice; every other build makes a throwaway key, so the self-update is still tested.

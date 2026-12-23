@@ -17,30 +17,39 @@ const updChip = (onOpen) => {
   document.body.appendChild(b);
 };
 const DESKUPDAPP = (() => {
+  // a build of main has its time in the number (tools/note_app_main.py): that is what the user reads
+  const shown = (/** @type {string} */ v) => { const m = /-main\.(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(v); return m ? I18N.t("build.name", { date: `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}` }) : v; };
+  let turn = 0;      // the last check wins: neither an earlier answer that comes late nor the timer of its box draws anything
   /** @param {Bag} c @param {boolean} force */
   async function release(c, force) {
-    const s = await c.call("selfupdate_check", { silent: !force });
+    const mine = ++turn; c.shown = shown;
+    const s = await c.call("selfupdate_check", { silent: !force, builds: c.builds });
+    if (mine === turn) await offer(c, force, s, () => mine === turn);
+    return s;
+  }
+  /** @param {Bag} c @param {boolean} force @param {Bag | null} s what the native side found @param {() => boolean} last still the last check */
+  async function offer(c, force, s, last) {
     const pend = (/** @type {string} */ v) => { try { if (v) localStorage.setItem(NOMI.KEY("rel.pending"), v); else localStorage.removeItem(NOMI.KEY("rel.pending")); } catch (_) { /* optional */ } };
     if (s && (s.status === "none" || s.status === "skipped")) { pend(""); document.getElementById("updchip")?.remove(); }
-    if (s && s.rolled) c.corner("rolledbox", I18N.t("selfupdate.rolled", { version: s.rolled.version, back: s.rolled.back_to }), "", "rolled.seen", s.rolled.version);
+    if (s && s.rolled) c.corner("rolledbox", I18N.t("selfupdate.rolled", { version: shown(s.rolled.version), back: shown(s.rolled.back_to) }), "", "rolled.seen", s.rolled.version);
     if (s && s.status === "newer" && s.version) {
       pend(s.version);
       // Closing the box only collapses it to the chip: the version stays visible until it is installed
-      const chip = () => { if (!document.getElementById("updchip") && !document.getElementById("relbox")) updChip(() => open(false)); };
+      const chip = () => { if (last() && !document.getElementById("updchip") && !document.getElementById("relbox")) updChip(() => open(false)); };
       // one download per notice, whether the box is open or only the chip; a failed one is asked again when the box opens
       let /** @type {Promise<Bag> | null} */ kept = null;
       const fetched = () => kept ||= c.call("selfupdate_prefetch").then((/** @type {Bag} */ r) => {
         if (!r || r.status !== "ready") kept = null;
-        else if (r.alone) loadScript("aggiorna-auto.js").then(() => DESKUPDAUTO.watch(c, s.version, chip, (msg, go) => install(c, msg, go)), () => {});
+        else if (r.alone) loadScript("aggiorna-auto.js").then(() => DESKUPDAUTO.watch(c, s.version, chip, (msg, go) => install(c, msg, go, s.version)), () => {});
         return r;
       });
       const open = (/** @type {boolean} */ quiet) => {
       document.getElementById("updchip")?.remove();
       if (quiet) { chip(); if (c.bgOn()) fetched(); return; }
-      const d = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("release.new", { version: s.version }), "", "", "", chip));
+      const d = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("release.new", { version: shown(s.version) }), "", "", "", chip));
       const msg = /** @type {HTMLElement} */ (d.firstChild), bar = /** @type {HTMLElement} */ (d.lastChild);
       const go = document.createElement("button"); go.type = "button"; go.textContent = I18N.t("selfupdate.install");
-      go.onclick = () => install(c, msg, go);
+      go.onclick = () => install(c, msg, go, s.version);
       bar.prepend(go);
       const hint = s.hint === "password" ? I18N.t("selfupdate.hint.password") : s.hint === "move" ? I18N.t("selfupdate.hint.move") : "";
       if (hint) { const h = document.createElement("div"); h.style.cssText = "color:var(--muted);margin-top:4px"; h.textContent = hint; bar.before(h); }
@@ -76,12 +85,12 @@ const DESKUPDAPP = (() => {
     const r = await fetched();
     if (un) un();
     p.remove();
-    if (r && r.status === "ready" && msg.isConnected) { msg.textContent = I18N.t(r.at_close ? "selfupdate.ready.close" : "selfupdate.ready", { version: r.version }); go.disabled = false; }
+    if (r && r.status === "ready" && msg.isConnected) { msg.textContent = I18N.t(r.at_close ? "selfupdate.ready.close" : "selfupdate.ready", { version: shown(r.version) }); go.disabled = false; }
     else if (msg.isConnected) { msg.textContent = orig; go.disabled = false; }
   }
   // Download (progress), check of the signature, copy of this version, install; the app closes and the new version starts.
-  /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go */
-  async function install(c, msg, go) {
+  /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go @param {string} version */
+  async function install(c, msg, go, version) {
     const orig = msg.textContent; go.disabled = true; msg.textContent = I18N.t("update.checking");
     const ev = c.T().event;
     const un = ev ? await ev.listen("selfupdate-progress", (/** @type {Bag} */ e) => { msg.textContent = I18N.t("selfupdate.progress", { size: c.mb((e.payload || {}).bytes || 0) }); }) : null;
@@ -91,7 +100,7 @@ const DESKUPDAPP = (() => {
     if (un) un();
     if (r && r.status === "cancelled") return;
     if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
-    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(c.REL_LATEST));
+    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(version.includes("-main.") ? c.BUILD_PAGE : c.REL_LATEST));
   }
   return { release };
 })();
