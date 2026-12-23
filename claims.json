@@ -1,6 +1,7 @@
 {
   "EXPORT-MSP-NAME": {
     "branch": "claude/export-msp-name",
+    "checkout": "fb00f4060df844c781bafe0cb07bb265",
     "created": 1798031082,
     "expires": 1798045482,
     "lease": 14400,
