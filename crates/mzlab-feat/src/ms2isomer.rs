@@ -4,7 +4,7 @@
 use crate::ms2own::{Found, ONE_ION};
 use crate::norm::measured;
 use crate::sortc::SortC;
-use crate::table::{Aligned, CELL_DETECTED};
+use crate::table::Aligned;
 use mzlab_core::idxread::{Index, ReadAt};
 
 /// The rows of a table in m/z order, to find those of one ion.
@@ -31,13 +31,9 @@ impl<'a> Isomers<'a> {
         Isomers { t, by_mz }
     }
 
-    /// The apex of row `r` in file `k`: its own when the peak was detected there, else that of the row.
+    /// The apex of row `r` in the times of file `k`: that of its peak there, else the RT of the row.
     fn apex(&self, r: usize, k: usize) -> f64 {
-        let c = self.t.cell(r, k);
-        match self.t.state[c] == CELL_DETECTED && self.t.apex_rt[c].is_finite() {
-            true => f64::from(self.t.apex_rt[c]),
-            false => self.t.rt[r],
-        }
+        self.t.rt[r] + self.t.moved(r, k)
     }
 
     /// The scans of `found` (row `r`, file `k`) that no isomer with a peak there takes. When none is left the row has no scan of its own (`own` false).
@@ -61,7 +57,7 @@ impl<'a> Isomers<'a> {
             let rt = index.scans[*g as usize].rt;
             let far = (rt - apex).abs();
             !rivals.iter().any(|&(q, at)| {
-                let (lo, hi) = (f64::from(t.meta.rt_lo[q]), f64::from(t.meta.rt_hi[q]));
+                let (lo, hi) = t.range_in(q, k);
                 let d = (rt - at).abs();
                 (lo..=hi).contains(&rt) && (d < far || (d == far && q < r))
             })

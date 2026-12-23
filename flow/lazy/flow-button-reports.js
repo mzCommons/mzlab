@@ -40,7 +40,7 @@
       const doc = await file.text().then(JSON.parse).catch(() => null);
       if (!savedReport(doc)) { status.textContent = t("notReport"); return; }
       const { places, ...result } = doc;
-      show(output, result, null, null, "", { rows: Array.isArray(places) ? places : [] });
+      show(output, result, null, null, { doc: { rows: Array.isArray(places) ? places : [] } });
       status.textContent = t("reopened") + file.name;
     };
     return { label, pick, status };
@@ -97,7 +97,7 @@
           if (!result?.nodes || !result.inputs) { finish(because(e.data.failed)); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
-          show(output, result, provenance, file, data.prefix, data.doc);
+          show(output, result, provenance, file, data);
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
@@ -137,8 +137,9 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {string} prefix @param {any} [doc] the attrib/1 of the run: m/z and RT of each row */
-  function show(out, result, provenance, file, prefix = "", doc = null) {
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {any} data `doc`: the attrib/1 of the run, m/z and RT of each row; `saved` gives its package */
+  function show(out, result, provenance, file, data) {
+    const { prefix = "", doc = null } = data;
     // the engine's result with the m/z and the RT of its rows, so that the evidence opens also from the saved file
     const places = (doc?.rows || []).map((/** @type {any} */ { row_uid, mz, q3, rt, adduct }) => ({ row_uid, mz, q3, rt, adduct }));
     out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places }))));
@@ -147,8 +148,10 @@
       const block = node("section");
       const summary = report.summary, level = summary?.evidence;
       const known = ["complete", "partial", "missing"].includes(level);
-      block.append(node("h4", t(report.id) + " · " + t(known ? "evidence." + level : report.status)));
-      if (known && Array.isArray(summary.guidance)) {
+      // a new library is a file of the user, not a report input
+      const revision = report.id === "libraries" && data.saved;
+      block.append(node("h4", revision ? t(report.id) : t(report.id) + " · " + t(known ? "evidence." + level : report.status)));
+      if (known && !revision && Array.isArray(summary.guidance)) {
         for (const note of summary.guidance) {
           if (!note || typeof note.action !== "string") continue;
           const { action, ...context } = note;
@@ -158,7 +161,12 @@
           block.append(details);
         }
       }
-      for (const need of report.missing || []) {
+      if (revision) {
+        const place = node("div");
+        block.append(place);
+        G.TPLAZY.load("flow-evidence.js", TABLES, "flow-button-library.js").then(() => U.library(place, result.inputs, data)).catch(() => { place.textContent = t("failed"); });
+      }
+      for (const need of revision ? [] : report.missing || []) {
         const help = node("details");
         help.append(node("summary", t("missing") + need), node("p", t("supply." + need)));
         if (file) help.append(button(t("supply"), () => file.click()));
@@ -174,7 +182,7 @@
       }
       // without its analytes the engine has nothing to compare and gives no payload
       if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
-      if (payload != null) {
+      if (payload != null && !revision) {
         const evidence = node("details"), text = node("div");
         evidence.append(node("summary", t("method")), text);
         evidence.ontoggle = () => { if (evidence.open && !text.childNodes.length) fields(text, payload); };
