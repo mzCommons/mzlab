@@ -1,4 +1,23 @@
 {
+  "DIA-PSEUDO-LOCK": {
+    "branch": "claude/dia-pseudo-lock",
+    "created": 1797997823,
+    "expires": 1798012223,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/lockmass.rs",
+      "crates/mzlab-core/src/scantable/undeclared.rs",
+      "crates/mzlab-feat/src/dia.rs",
+      "crates/mzlab-feat/src/flow_ms2.rs",
+      "crates/mzlab-feat/src/flow_src.rs",
+      "crates/mzlab-feat/tests/dia_pseudo.rs",
+      "crates/mzlab-feat/tests/dia_pseudo_lock.rs",
+      "docs/agenti/dia.md"
+    ],
+    "seen": 1797997823
+  },
   "FAIMS-FEATURE-CYCLE": {
     "branch": "claude/faims-feature-cycle",
     "checkout": "f65bfe38c589461ebc32685e8be88500",
