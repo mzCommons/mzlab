@@ -4,7 +4,7 @@ use super::SpectrumExtra;
 use crate::mzml::Spectrum;
 
 /// The arrays of ion mobility of the vocabulary: accession, name. The first is what a frame holds when its reader does not say (`Frame::array`).
-pub const ARRAYS: [(&str, &str); 10] = [
+pub const ARRAYS: [(&str, &str); 11] = [
     ("MS:1003008", "raw inverse reduced ion mobility array"),
     ("MS:1003006", "mean inverse reduced ion mobility array"),
     (
@@ -18,7 +18,11 @@ pub const ARRAYS: [(&str, &str); 10] = [
     ("MS:1002816", "mean ion mobility array"),
     ("MS:1003154", "deconvoluted ion mobility array"),
     ("MS:1002893", "ion mobility array"),
+    ("MS:1003007", "raw ion mobility array"),
 ];
+
+/// The generic array with its values in ms, as msconvert writes the drift times of a drift tube.
+pub const DRIFT: u8 = 10;
 
 /// The values of the points of a frame, at the width the file has them.
 #[derive(Debug, Clone, PartialEq)]
@@ -101,6 +105,9 @@ impl Frame {
 
     /// `k0`, `ms` or empty (`mzml::mobility_of`).
     pub fn unit(&self) -> &'static str {
+        if self.array == DRIFT {
+            return "ms";
+        }
         crate::mzml::mobility_of(self.term().0).unwrap_or("")
     }
 
