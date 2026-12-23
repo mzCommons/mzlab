@@ -76,7 +76,8 @@ fn compare(l: &mut Finto, hr: bool) {
             let n = r.xic_len(level);
             for (w, &(mz, tol)) in ask.windows.iter().enumerate() {
                 let (rt, y) = r.xic_raw(mz, tol, level).unwrap();
-                let got = t.raw(w);
+                // some scans of the made-up reader are SIM scans: the trace holds one type (`scanturn`)
+                let got = t.one(w);
                 assert_eq!(bits(&got.0), bits(&rt), "rt, level {level} {pol:?}");
                 assert_eq!(
                     bits(&got.1),
@@ -84,8 +85,9 @@ fn compare(l: &mut Finto, hr: bool) {
                     "y at {mz} +- {tol}, level {level} {pol:?}"
                 );
                 let mut bin = vec![0.0; 2 * n];
-                assert_eq!(r.xic_into(mz, tol, level, &mut bin).unwrap(), n);
-                assert_eq!(bits(&t.rounded(w)), bits(&bin));
+                let kept = r.xic_into(mz, tol, level, &mut bin).unwrap();
+                assert_eq!(kept, rt.len());
+                assert_eq!(bits(&t.rounded(w)), bits(&bin[..2 * kept]));
                 compared += n;
             }
         }
@@ -148,8 +150,8 @@ fn compare_small(l: &mut Finto) {
     let t = whole(l, &ask, 64);
     for (w, &(mz, tol)) in ask.windows.iter().enumerate() {
         let (rt, y) = r.xic_raw(mz, tol, 1).unwrap();
-        assert_eq!(bits(&t.raw(w).0), bits(&rt));
-        assert_eq!(bits(&t.raw(w).1), bits(&y), "{mz} {tol}");
+        assert_eq!(bits(&t.one(w).0), bits(&rt));
+        assert_eq!(bits(&t.one(w).1), bits(&y), "{mz} {tol}");
     }
 }
 

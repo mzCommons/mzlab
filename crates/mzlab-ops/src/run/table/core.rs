@@ -162,19 +162,25 @@ pub fn tp_table_json<R: ReadAt>(
     rows_json: &str,
 ) -> Result<String> {
     let (t, s) = load(r, size, samples_json)?;
-    let rows: Option<Vec<usize>> = if rows_json.trim().is_empty() {
-        None
-    } else {
-        let v = mzlab_core::json::parse(rows_json.as_bytes())?;
-        Some(
-            v.arr()
-                .iter()
-                .filter_map(|x| x.f64())
-                .map(|x| x as usize)
-                .collect(),
-        )
-    };
-    mzlab_feat::tp::table_json(&t, &s, rows.as_deref())
+    let rows = rows_of(rows_json)?;
+    let changes = changes_of(r, size, &t)?;
+    mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), None, &changes)
+}
+
+/// The rows of the JSON list `rows_json`; `None` for an empty text.
+fn rows_of(rows_json: &str) -> Result<Option<Vec<usize>>> {
+    if rows_json.trim().is_empty() {
+        return Ok(None);
+    }
+    let v = mzlab_core::json::parse(rows_json.as_bytes())?;
+    let rows = v.arr().iter().filter_map(|x| x.f64());
+    Ok(Some(rows.map(|x| x as usize).collect()))
+}
+
+/// The modification of every row of the block `interp/1` of the table (none without the block).
+fn changes_of<R: ReadAt>(r: &mut R, size: u64, t: &Aligned) -> Result<Vec<(u32, String)>> {
+    let ids: Vec<u32> = (0..t.len()).map(|k| t.id(k)).collect();
+    mzlab_feat::interp_read::changes(r, size, &ids)
 }
 
 /// `tp_table_json` with the conditions: `series_json` is the `samples/1` of the files and `infos_json` the list `[{"row","neutral_formula","ion_formula","ppm"}]` of
@@ -188,23 +194,13 @@ pub fn tp_table_cond_json<R: ReadAt>(
     infos_json: &str,
 ) -> Result<String> {
     let (t, s) = load(r, size, samples_json)?;
-    let rows: Option<Vec<usize>> = if rows_json.trim().is_empty() {
-        None
-    } else {
-        let v = mzlab_core::json::parse(rows_json.as_bytes())?;
-        Some(
-            v.arr()
-                .iter()
-                .filter_map(|x| x.f64())
-                .map(|x| x as usize)
-                .collect(),
-        )
-    };
+    let rows = rows_of(rows_json)?;
     let names = mzlab_feat::store::table_names(r, size)?;
     let series_json = mzlab_core::samples::order_like(series_json, &names)?;
     let cs = mzlab_core::samples::from_json(series_json.as_bytes())?;
     let infos = mzlab_feat::tp::infos_from_json(infos_json)?;
-    mzlab_feat::tp::table_json_cond(&t, &s, rows.as_deref(), Some((&cs, &infos)))
+    let changes = changes_of(r, size, &t)?;
+    mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), Some((&cs, &infos)), &changes)
 }
 
 /// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate and group are read from the names).

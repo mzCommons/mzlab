@@ -356,3 +356,58 @@ fn a_hostile_difat_gives_a_clean_error_without_spinning_or_growing() {
         let _ = wiff_key(&f[..cut]);
     }
 }
+
+fn parsed(f: Vec<u8>) -> Ole {
+    Ole::open(f, "a.wiff", &Limits::sito()).unwrap()
+}
+
+/// Where the entry of `name` starts in the file.
+fn position(f: &[u8], name: &str) -> usize {
+    let name: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    f.windows(name.len()).position(|w| w == name).unwrap()
+}
+
+/// The same name wherever the length field of the entry points: a damaged length would hide the storage and all under it.
+#[test]
+fn a_damaged_name_length_does_not_hide_an_entry() {
+    let whole = file(
+        9,
+        &[
+            entry("Root Entry", 5, NONE, NONE, 1),
+            entry("DeviceMethod0", 1, NONE, NONE, 2),
+            entry("MassSpec", 2, NONE, NONE, NONE),
+        ],
+    );
+    let at = position(&whole, "DeviceMethod0");
+    for length in [0u8, 1, 4, 255] {
+        let mut f = whole.clone();
+        f[at + 0x40] = length;
+        let ole = parsed(f);
+        assert!(ole.paths_list().any(|p| p == "DeviceMethod0/MassSpec"));
+        assert_eq!(ole.damaged_entries(), 0);
+    }
+}
+
+#[test]
+fn entries_that_damage_puts_out_of_reach_are_counted() {
+    let whole = file(
+        9,
+        &[
+            entry("Root Entry", 5, NONE, NONE, 1),
+            entry("Method", 1, NONE, 3, 2),
+            entry("MassSpec", 2, NONE, NONE, NONE),
+            entry("Sample", 2, NONE, NONE, NONE),
+        ],
+    );
+    let damaged = |name: &str, byte: usize, value: u8| {
+        let mut f = whole.clone();
+        let at = position(&f, name);
+        f[at + byte] = value;
+        parsed(f).damaged_entries()
+    };
+    assert_eq!(parsed(whole.clone()).damaged_entries(), 0);
+    // the child of the storage points nowhere, a letter of the name is no longer one, the type is one that does not exist
+    assert_eq!(damaged("Method", 0x4F, 0xFF), 1);
+    assert_eq!(damaged("Method", 1, 0x21), 1);
+    assert_eq!(damaged("Sample", 0x42, 9), 1);
+}

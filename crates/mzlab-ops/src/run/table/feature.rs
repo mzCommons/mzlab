@@ -60,8 +60,10 @@ pub fn card_docs<R: ReadAt>(
 ) -> Result<String> {
     let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
     let slots = mzlab_feat::slots::slots_with(&t, &s, id, output, &recipe, links, "")?;
+    let change = mzlab_feat::interp_read::changes(r, size, &[id])?;
     Ok(mzlab_feat::card::docs(
         &slots,
+        change.first().map_or("", |c| c.1.as_str()),
         &row::row_with(&t, &s, id, links)?,
         &mzlab_feat::kin_series::kin_series(&t, &s, id, output)?,
         &recipe,
