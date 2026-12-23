@@ -8,10 +8,12 @@ pub fn flow_report_payloads(readiness: &str) -> std::result::Result<String, JsVa
 }
 
 /// Optional worker-local cache. The legacy one-shot export stays available.
+#[cfg(not(feature = "flow_emerging"))]
 #[wasm_bindgen]
 #[derive(Default)]
 pub struct PayloadSession(mzlab_feat::flow_reports::PayloadCache);
 
+#[cfg(not(feature = "flow_emerging"))]
 #[wasm_bindgen]
 impl PayloadSession {
     #[wasm_bindgen(constructor)]

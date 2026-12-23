@@ -156,11 +156,10 @@ fn collect(v: &Value, notes: &mut Notes) {
 // The engine already identifies fit samples. Inspect only excluded rows,
 // retaining the first affected batch for each distinct measurement problem.
 fn fingerprint(notes: &mut Notes, v: &Value, inputs: &Value) {
-    let excluded: std::collections::BTreeSet<_> = rows(v, "excluded")
-        .iter()
-        .filter(|r| label(r, "reason") == "incomplete_or_nonpositive")
-        .map(|r| label(r, "row_uid"))
-        .collect();
+    let left_out = rows(v, "excluded").iter();
+    let left_out = left_out.filter(|r| label(r, "reason") == "incomplete_or_nonpositive");
+    let mut excluded = std::collections::BTreeSet::new();
+    excluded.extend(left_out.map(|r| label(r, "row_uid")));
     for row in rows(inputs, "rows") {
         if !excluded.contains(label(row, "row_uid")) {
             continue;
