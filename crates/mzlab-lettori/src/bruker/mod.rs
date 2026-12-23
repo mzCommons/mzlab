@@ -5,7 +5,7 @@ pub mod block;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod calib;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
-mod guess;
+pub mod guess;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod header;
 #[cfg(any(feature = "bruker", feature = "tutte"))]

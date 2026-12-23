@@ -333,6 +333,36 @@ fn read_sim(f: &Files, notes: &mut Vec<String>) -> (Option<DataMs>, usize) {
     }
 }
 
+/// The m/z and the intensities of one scan.
+type MzAndY = (Vec<f64>, Vec<f64>);
+
+/// The scans of the two files in time order: their records and their peaks. A scan is SIM when its record or the method says so.
+fn in_time_order(
+    main: Option<&DataMs>,
+    sim: Option<&DataMs>,
+    sim_method: bool,
+    polarity: i32,
+) -> (Vec<ScanRec>, Vec<MzAndY>) {
+    let mut all: Vec<&DmScan> = main
+        .iter()
+        .flat_map(|m| &m.scans)
+        .chain(sim.iter().flat_map(|s| &s.scans))
+        .collect();
+    crate::sortc::slice_by(&mut all, |a, b| a.time_min.total_cmp(&b.time_min));
+    let mut inline = Vec::with_capacity(all.len());
+    let mut records = Vec::with_capacity(all.len());
+    for (k, s) in all.into_iter().enumerate() {
+        let scan_type = if s.kind == KIND_SIM || sim_method {
+            SCAN_SIM
+        } else {
+            SCAN_FULL
+        };
+        records.push(record(k, s, scan_type, polarity));
+        inline.push((s.mz.clone(), s.y.clone()));
+    }
+    (records, inline)
+}
+
 impl AgilentD {
     /// A run that has only ChemStation files (and the side files): the scans of `data.ms` (`MSD1.MS` of an LC/MSD) and of `dataSim.ms`, the SIM half of a
     /// Scan/SIM run, in time order, with the m/z in twentieths as the files hold them. A scan is SIM when its record says so or the method is SIM.
@@ -362,23 +392,7 @@ impl AgilentD {
         } else {
             0
         };
-        let mut all: Vec<&DmScan> = d
-            .iter()
-            .flat_map(|m| &m.scans)
-            .chain(sim.iter().flat_map(|s| &s.scans))
-            .collect();
-        crate::sortc::slice_by(&mut all, |a, b| a.time_min.total_cmp(&b.time_min));
-        let mut inline = Vec::with_capacity(all.len());
-        let mut records = Vec::with_capacity(all.len());
-        for (k, s) in all.into_iter().enumerate() {
-            let scan_type = if s.kind == KIND_SIM || sim_method {
-                SCAN_SIM
-            } else {
-                SCAN_FULL
-            };
-            records.push(record(k, s, scan_type, polarity));
-            inline.push((s.mz.clone(), s.y.clone()));
-        }
+        let (records, inline) = in_time_order(d.as_ref(), sim.as_ref(), sim_method, polarity);
         let mut metadata = metadata(f);
         if let Some(d) = &d {
             metadata.extend(items_of(main_file(f), d, bytes));
@@ -414,6 +428,7 @@ impl AgilentD {
             visits_lost: 0,
             no_file: None,
             two_files: false,
+            all_ions: None,
             notes,
             traces: Vec::new(),
             rules: Vec::new(),

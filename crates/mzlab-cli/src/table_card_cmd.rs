@@ -36,7 +36,7 @@ Exit codes: 0 ok; 2 usage (no --id, --ppm without --index); 3 --links is not the
 /// The catalog entry (in `features::TABLE`, after `table slots`).
 pub(super) const ENTRY: Entry = Entry::new(
     "table card",
-    "mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card",
+    "mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card",
     run,
 )
 .schema("feature-card/1")

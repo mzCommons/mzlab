@@ -306,7 +306,12 @@ try:
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]
-            pg.focus("#cat-b")      # the redraw replaced the focused button
+            pg.focus("#cat-b"); redraw = "IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"
+            pg.evaluate(redraw); assert pg.evaluate("document.activeElement.id") == "cat-b", "a redraw took the focus from the button"      # else Escape goes to the page and the list stays open
+            pg.fill("#idn-chrom", "typed, not confirmed"); pg.evaluate(redraw)
+            assert pg.evaluate("[document.activeElement.id, document.activeElement.value]") == ["idn-chrom", "typed, not confirmed"], "a redraw lost the text the user was typing"
+            pg.focus("#cat-b"); pg.wait_for_function("document.querySelector('#idn-chrom').defaultValue === 'typed, not confirmed'", timeout=15000)      # leaving the field confirms it
+            pg.wait_for_function("document.activeElement.id === 'cat-b'", timeout=15000)
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#cat-box').hidden") is True
         step("«Libraries ▾» → «Download…»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
         step("nothing left the site (the catalog menu opens no connection)", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
