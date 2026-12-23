@@ -302,6 +302,29 @@
     ],
     "seen": 1797987064
   },
+  "OPFS-WRITE-COUNT": {
+    "branch": "claude/opfs-write-count-1797986678",
+    "created": 1797987329,
+    "expires": 1798001729,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "TP_Mine/files/feat-write.js",
+      "docs/agenti/file-pack.md",
+      "flow/lazy/flow-ui.js",
+      "mzlab/web/rust-pack.js",
+      "mzlab/web/rust-worker.js",
+      "tests/pack_opfs_node.mjs",
+      "tests/test_flow_run_lock_parity.py",
+      "tests/test_opfs_tiles.py",
+      "tests/test_opfs_write_counts.py",
+      "tests/test_parita_pack.py",
+      "tests_e2e/feat_site.py",
+      "tools/tipi/worker.json"
+    ],
+    "seen": 1797987329
+  },
   "SESSION-PANELS-BY-CONTENT": {
     "branch": "claude/session-panels-content-7236",
     "checkout": "d39d1abbfa77454f9ba51597a4981115",
