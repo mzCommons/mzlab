@@ -12,6 +12,9 @@ use crate::params::median;
 pub const SIGMAS: f64 = 4.0;
 /// Largest half window proposed, ppm.
 pub const TOL_MAX: f64 = 40.0;
+/// Largest half window of a Fourier-transform file, ppm. No such analyzer scatters more: a wider answer comes from other ions in the windows read, and the
+/// constant stays.
+pub const FOURIER_MAX: f64 = 10.0;
 /// Pieces of the section, and the peaks read of each at most.
 const PIECES: u64 = 200;
 const READ: u64 = 1 << 14;
