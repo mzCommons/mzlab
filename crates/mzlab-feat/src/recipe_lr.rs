@@ -6,6 +6,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
 use crate::axis::{da, estimate_defect, MassAxis, LR_TOL, LR_TRACE};
+use crate::known;
 use crate::recipe::Recipe;
 use crate::trace::Params;
 
@@ -107,7 +108,10 @@ impl Recipe {
         if index.hr1() {
             return Ok(base);
         }
-        let defect = estimate_defect(index, si, LR_FLOOR)?.unwrap_or(0.0);
+        let defect = known::or_measure(index, si, (known::DEFECT, LR_FLOOR), |index| {
+            Ok(estimate_defect(index, si, LR_FLOOR)?.map(|d| [d, 0.0, 0.0]))
+        })?
+        .map_or(0.0, |d| d[0]);
         let floor = profile_floor(index, si)?.unwrap_or(LR_FLOOR);
         let mut r = Recipe::lr(defect, floor, LR_MIN_HEIGHT);
         r.detect.polarity = polarity;
@@ -254,8 +258,7 @@ fn profile_floor<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f6
     if n == 0 || 2 * profile < n {
         return Ok(None);
     }
-    let hist = crate::params::intensity_hist(index, si)?;
-    Ok(crate::params::noise_from_hist(&hist)
+    Ok(crate::params_height::lump(index, si)?
         .map(|n| n.mode)
         .filter(|&m| m < LR_FLOOR))
 }

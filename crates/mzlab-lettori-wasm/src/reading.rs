@@ -349,8 +349,6 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
 /// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
 #[cfg(any(
     feature = "aperti",
-    feature = "hdf5",
-    feature = "mzpeak",
     feature = "bruker",
     feature = "agilent",
     feature = "uimf"
