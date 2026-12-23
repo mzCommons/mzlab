@@ -1,4 +1,24 @@
 {
+  "AGILENT-DEVICE-TRACES": {
+    "branch": "claude/agilent-device-traces-1798038000",
+    "created": 1798043926,
+    "expires": 1798054726,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/datams.rs",
+      "crates/mzlab-core/src/agilent/lcdoc.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent/module_traces.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/src/agilent/run.rs",
+      "crates/mzlab-core/tests/agilent_module_traces.rs",
+      "docs/agenti/agilent-lcms.md",
+      "docs/agenti/raw-not-extracted.md"
+    ],
+    "seen": 1798043926
+  },
   "FLOW-CANVAS-IDENTIFY": {
     "branch": "claude/flow-canvas-wiring-1798035654",
     "checkout": "2edef757ae6a400081bbfe9918c50ebc",
