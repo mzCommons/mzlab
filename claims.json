@@ -1,18 +1,4 @@
 {
-  "DIA-FRAGMENT-TWICE": {
-    "branch": "claude/dia-fragment-twice",
-    "checkout": "c3fbd4dd2b6b4fee8a2a344d3f4a25a2",
-    "created": 1798033597,
-    "expires": 1798047997,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/dia.rs",
-      "crates/mzlab-feat/tests/dia_pseudo.rs",
-      "docs/agenti/dia.md"
-    ],
-    "seen": 1798033597
-  },
   "FLOW-FILE-ROLES": {
     "branch": "claude/flow-file-roles-1798033123",
     "created": 1798033859,
