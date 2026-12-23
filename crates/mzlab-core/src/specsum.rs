@@ -9,6 +9,7 @@
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::idxread::Scan;
+use crate::ionfill::Counting;
 use crate::json::{round, Out};
 use crate::routes::{Query, Routes};
 
@@ -54,11 +55,13 @@ impl Sum {
         }
     }
 
-    /// The ions when every scan states its fill time (`user` states one for all), else none: a part of the scans would understate them.
+    /// The ions when every scan states its fill time (`user` states one for all), else none: a part of the scans would understate them. None for
+    /// trap scans, whose counts follow no fill time.
     fn ions(&self, user: Option<f64>) -> Option<f64> {
         match user {
+            _ if self.stepped => None,
             Some(t) => Some(self.cps * t / 1000.0),
-            None => (self.n > 0 && self.timed == self.n && !self.stepped).then_some(self.ions),
+            None => (self.n > 0 && self.timed == self.n).then_some(self.ions),
         }
     }
 }
@@ -72,6 +75,8 @@ pub(crate) struct Tally {
     all: Sum,
     types: Types,
     fills: (f64, f64, f64),
+    /// The counts of all the scans, each times its weight (`Counting`).
+    weighed: f64,
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -108,11 +113,11 @@ impl<R: ReadAt> Routes<R> {
         // the precursor window of the nominal-mass spectrum (`/api/spectrum` widens it in ppm only for a high-resolution centroid file, which `--sum` never sends)
         let prec = (precursor, 0.6);
         let probe = self.probe(level, crate::rawxic::PROBE)?;
-        let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        let t = self.tally(level, (lo, hi), prec, mask)?;
+        let counting = self.counting(&probe, crate::rawxic::PROBE)?;
+        let t = self.tally(level, (lo, hi), prec, (mask, &counting))?;
         // an index of version 3 has no fill-time column: the note asks for it to be built again
         let old = self.idx.version < 4;
-        Ok(answer(level, (fill, old), &t, (&probe, quant), background))
+        Ok(answer(level, (fill, old), &t, &counting, background))
     }
 
     /// The scans of a window of one level (inside it, in `mask` when given and, for a product-ion level, near the precursor): how many, their counts, and the
@@ -122,7 +127,7 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         (lo, hi): (f64, f64),
         (precursor, tol): (Option<f64>, f64),
-        mask: Option<&[bool]>,
+        (mask, counting): (Option<&[bool]>, &Counting),
     ) -> Result<Tally> {
         let mut t = Tally {
             fills: (f64::INFINITY, 0.0, 0.0),
@@ -144,8 +149,9 @@ impl<R: ReadAt> Routes<R> {
                 continue;
             }
             let (key, c, f) = (scan_type(s), ar.sumint[j], s.fill_ms());
-            let stepped = f.is_some() && matches!(s.scan_type(), Some("EMS" | "EPI"));
+            let stepped = matches!(s.scan_type(), Some("EMS" | "EPI"));
             t.all.add(c, f);
+            t.weighed += c * counting.weight(j);
             t.all.stepped |= stepped;
             if let Some(f) = f {
                 t.fills = (t.fills.0.min(f), t.fills.1.max(f), t.fills.2 + f);
@@ -230,7 +236,7 @@ fn answer(
     level: u8,
     (fill, old): (Option<f64>, bool),
     t: &Tally,
-    (probe, quant): (&crate::rawinfo::Probe, Option<crate::ionstat::Quantum>),
+    counting: &Counting,
     background: &str,
 ) -> String {
     let opt = |o: &mut Out, v: Option<f64>| match v {
@@ -249,7 +255,13 @@ fn answer(
     o.raw(",\"fill_time\":{\"ms\":");
     let ions = t.all.ions(fill);
     match fill {
-        Some(f) => o.num(f).raw(",\"source\":\"user\",\"note\":null"),
+        Some(f) => {
+            o.num(f).raw(",\"source\":\"user\",\"note\":");
+            match t.all.stepped {
+                true => o.str(STEP_COUNTS),
+                false => o.raw("null"),
+            }
+        }
         // the file's times: the mean, the range and how many scans state one; the note says why when some or all lack it
         None if t.all.timed > 0 => {
             let (lo, hi, sum) = t.fills;
@@ -267,10 +279,13 @@ fn answer(
                 None => o.str(NO_FILL),
             }
         }
-        None => {
-            o.raw("null,\"source\":\"none\",\"note\":")
-                .str(if old { NO_FILL_OLD } else { NO_FILL })
-        }
+        None => o
+            .raw("null,\"source\":\"none\",\"note\":")
+            .str(match (t.all.stepped, old) {
+                (true, _) => STEP_COUNTS,
+                (_, true) => NO_FILL_OLD,
+                _ => NO_FILL,
+            }),
     };
     o.raw("},\"ions\":");
     opt(&mut o, ions);
@@ -284,12 +299,11 @@ fn answer(
         opt(&mut o, m.ions(fill));
         o.raw("}");
     }
-    o.raw("],\"ion_quantum\":")
-        .raw(&crate::rawinfo::quantum_json(Some(probe)));
+    o.raw("],\"ion_quantum\":").raw(&counting.json);
     o.raw(",\"ions_by_quantum\":");
-    opt(&mut o, quant.map(|q| t.all.cps / q.q));
+    opt(&mut o, counting.q.map(|q| t.weighed / q));
     o.raw(",\"ions_by_quantum_note\":");
-    match quant {
+    match counting.q {
         Some(_) => o.raw("null"),
         None => o.str(NO_QUANTUM),
     };

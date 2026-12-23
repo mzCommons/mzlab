@@ -222,9 +222,7 @@ impl<R: ReadAt> Routes<R> {
             self.mz_off = o.da;
         }
         let probe = self.probe(ask.level, PROBE)?;
-        let q = crate::rawinfo::quantum_of(Some(&probe))
-            .filter(|q| q.accepted)
-            .map(|q| q.q);
+        let counting = self.counting(&probe, PROBE)?;
         let centres: Vec<f64> = (ask.lo..=ask.hi).map(|b| b as f64).collect();
         let n = self.xic_len(ask.level);
         self.forget_sweep();
@@ -242,17 +240,9 @@ impl<R: ReadAt> Routes<R> {
         self.forget_sweep();
         let neg = self.pol == Some(-1);
         let rels = ask.relations(neg);
-        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, q);
+        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, counting.by());
         Ok(CompOut {
-            members: crate::rawcomp_json::members_json(
-                ask,
-                n,
-                &probe,
-                off.as_ref(),
-                q.is_some(),
-                neg,
-                &rels,
-            ),
+            members: crate::rawcomp_json::members_json(ask, n, &counting, off.as_ref(), neg, &rels),
             result: crate::rawcomp_json::result_json(ask, &found),
             nets: found.nets,
         })

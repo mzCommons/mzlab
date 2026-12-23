@@ -8,7 +8,8 @@ use crate::ionscale::Factor;
 use crate::ionstat::{
     quantum, Quantum, QUANTUM_MAX_IONS, QUANTUM_MIN_N, QUANTUM_SUPPORT, QUANTUM_TOL,
 };
-use crate::rawxic::PROBE;
+use crate::json::Out;
+use crate::rawinfo::{quantum_json, quantum_of, quantum_text, Probe};
 use crate::routes::Routes;
 
 /// Relative gap below which two fill times are one (the file states them to 4 decimals of a ms).
@@ -25,14 +26,27 @@ pub(crate) enum Fills {
     Partial,
 }
 
-/// How the intensities of a level turn into counts: `None` when its scans state no fill times that change (the quantum of the probe holds for all).
+/// How the intensities of a level turn into counts.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Filled {
-    /// The quantum at `reference`; `None`: the ions cannot be counted.
-    pub quantum: Option<Quantum>,
-    /// The fill time (ms) of the scans the quantum holds for.
-    pub reference: Option<f64>,
-    pub weights: Option<Vec<f64>>,
+pub struct Counting {
+    /// The accepted cps per ion; `None`: the ions cannot be counted.
+    pub q: Option<f64>,
+    /// With trap scans filled for different times, what the intensity of each scan is multiplied by before `q`.
+    pub(crate) weights: Option<Vec<f64>>,
+    /// The `ion_quantum` member; `fill_ref_ms` is in it only with trap scans filled for different times.
+    pub json: String,
+}
+
+impl Counting {
+    /// The quantum with the weights of the scans, as `judge_filled` takes them.
+    pub(crate) fn by(&self) -> (Option<f64>, Option<&[f64]>) {
+        (self.q, self.weights.as_deref())
+    }
+
+    /// The weight of scan `i` of the level.
+    pub(crate) fn weight(&self, i: usize) -> f64 {
+        self.weights.as_ref().map_or(1.0, |w| w[i])
+    }
 }
 
 /// The trace `y` with each scan times its weight (`weights_of`); as it is without weights.
@@ -75,29 +89,44 @@ impl<R: ReadAt> Routes<R> {
             .collect())
     }
 
-    /// The counting of the trap scans of `level` filled for different times.
-    pub(crate) fn filled(&mut self, level: u8) -> Result<Option<Filled>> {
-        if !self.scan_kind(level).trap() {
-            return Ok(None);
-        }
-        let reference = match self.fills(level)? {
-            Fills::One => return Ok(None),
+    /// The counting of the level of `probe`: the quantum of the probed intensities, or for trap scans filled for different times that of one time, looked
+    /// for in at most `n` scans.
+    pub fn counting(&mut self, probe: &Probe, n: usize) -> Result<Counting> {
+        let level = probe.level;
+        let fills = match self.scan_kind(level).trap() {
+            true => self.fills(level)?,
+            false => Fills::One,
+        };
+        let reference = match fills {
+            Fills::One => {
+                let q = quantum_of(Some(probe)).filter(|q| q.accepted);
+                return Ok(Counting {
+                    q: q.map(|q| q.q),
+                    weights: None,
+                    json: quantum_json(Some(probe)),
+                });
+            }
             Fills::PerScan(t) => Some(t),
             Fills::Partial => None,
         };
         let quantum = match reference {
-            Some(t) => self.quantum_at(level, t, PROBE)?,
+            Some(t) => self.quantum_at(level, t, n)?,
             None => None,
         };
         let weights = match (reference, &quantum) {
             (Some(t), Some(_)) => Some(self.fill_weights(level, t)?),
             _ => None,
         };
-        Ok(Some(Filled {
-            quantum,
-            reference,
+        let mut o = Out::default();
+        o.raw(quantum_text(quantum).trim_end_matches('}'))
+            .raw(",\"fill_ref_ms\":")
+            .opt(reference)
+            .raw("}");
+        Ok(Counting {
+            q: quantum.map(|q| q.q),
             weights,
-        }))
+            json: o.0,
+        })
     }
 
     /// The weights of the scans of `level` for `factor`, `None` when it holds for every scan as it is.

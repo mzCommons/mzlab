@@ -183,7 +183,10 @@ impl<R: ReadAt> Routes<R> {
         };
         o.raw(",\"probe\":").raw(&probe_json(p.as_ref(), probe));
         o.raw(",\"grid\":").raw(&grid_json(p.as_ref()));
-        o.raw(",\"ion_quantum\":").raw(&quantum_json(p.as_ref()));
+        o.raw(",\"ion_quantum\":").raw(&match &p {
+            Some(p) => self.counting(p, probe)?.json,
+            None => quantum_json(None),
+        });
         o.raw(",\"mass_offset\":");
         match offset {
             None => o.raw("{\"status\":\"not_measured\",\"how\":\"--offset-ion MZ[@RT]\"}"),

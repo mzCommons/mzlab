@@ -253,3 +253,6 @@ fn no_ions_are_given_where_the_count_is_not_known() {
     let s = r.file_ion_scale(&ask, 1).unwrap();
     assert!(!s.varies && (s.factor.unwrap().seconds * S - 1.0).abs() < 1e-6);
 }
+
+#[path = "ionfill_routes_tests.rs"]
+mod routes_tests;

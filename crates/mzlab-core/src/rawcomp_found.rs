@@ -5,8 +5,8 @@
 use crate::massdiff::Rel;
 use crate::rawcomp::Ask;
 use crate::rawiso_found::{pearson, scans_of};
-use crate::rawxic::{judge, tallest, SMOOTH_HALF, VALLEY_PCT};
-use crate::rawxic_judge::count_stats;
+use crate::rawxic::{tallest, SMOOTH_HALF, VALLEY_PCT};
+use crate::rawxic_judge::{count_stats, judge_filled};
 
 /// One kept bin.
 pub(crate) struct Row {
@@ -56,6 +56,9 @@ pub(crate) struct Found {
     pub nets: Nets,
 }
 
+/// The ion quantum and the weights of the scans (`Counting::by`).
+type By<'a> = (Option<f64>, Option<&'a [f64]>);
+
 /// The scan of the highest value of `y` among `at` (the first one on a tie).
 fn apex(y: &[f64], at: &[usize]) -> Option<usize> {
     at.iter().copied().fold(None, |b, i| match b {
@@ -64,17 +67,17 @@ fn apex(y: &[f64], at: &[usize]) -> Option<usize> {
     })
 }
 
-/// The net counts of `y` over `inside` against `sides` (ions with the quantum `q`, else intensity units) with sigma, L_D and z when they are counts.
+/// The net counts of `y` over `inside` against `sides` (ions with a quantum, else intensity units) with sigma, L_D and z when they are counts.
 fn net_of(
     y: &[f64],
     inside: &[usize],
     sides: &[usize],
-    q: Option<f64>,
+    by: By,
     ask: &Ask,
 ) -> (f64, Option<(f64, f64, f64)>) {
-    match q {
+    match by.0 {
         Some(q) => {
-            let c = count_stats(y, inside, sides, (q, None), None, &ask.p.x);
+            let c = count_stats(y, inside, sides, (q, by.1), None, &ask.p.x);
             (c.net, Some((c.sigma, c.l_d, c.z)))
         }
         None => {
@@ -121,9 +124,9 @@ fn row_of(
     at: &Scans,
     (m_bin, bin, m_net): (i64, i64, f64),
     rels: &[(Rel, &'static str)],
-    q: Option<f64>,
+    by: By,
 ) -> (f64, Option<Row>) {
-    let (net, cs) = net_of(col, at.inside, at.sides, q, ask);
+    let (net, cs) = net_of(col, at.inside, at.sides, by, ask);
     let r = pearson(col, my, at.inside);
     let shift = apex(col, at.inside)
         .zip(at.m_apex)
@@ -160,7 +163,7 @@ pub(crate) fn found_of(
     rt: &[f64],
     y: &[Vec<f64>],
     rels: &[(Rel, &'static str)],
-    q: Option<f64>,
+    by: By,
 ) -> Found {
     let m_bin = ask.mz.round() as i64;
     let mi = (m_bin - ask.lo) as usize;
@@ -182,7 +185,7 @@ pub(crate) fn found_of(
         f.m_rule = "the bin of --mz is outside --mz-range".into();
         return f;
     };
-    let j = judge(rt, my, ask.rt, q, &ask.p.x);
+    let j = judge_filled(rt, my, ask.rt, by, &ask.p.x);
     f.m_verdict = j.verdict;
     f.m_rule = j.rule.clone();
     f.flags = j.flags.clone();
@@ -206,7 +209,7 @@ pub(crate) fn found_of(
         n: inside.len(),
         n_side: sides.len(),
     });
-    let (m_net, _) = net_of(my, &inside, &sides, q, ask);
+    let (m_net, _) = net_of(my, &inside, &sides, by, ask);
     f.m_net = Some(m_net);
     f.nets.m_peak = j.verdict == "peak";
     f.nets.m_net = m_net;
@@ -221,7 +224,7 @@ pub(crate) fn found_of(
         if bin == m_bin {
             continue;
         }
-        let (net, row) = row_of(ask, col, my, &at, (m_bin, bin, m_net), rels, q);
+        let (net, row) = row_of(ask, col, my, &at, (m_bin, bin, m_net), rels, by);
         f.nets.bins.push((bin, net));
         f.n_tested += 1;
         match row {

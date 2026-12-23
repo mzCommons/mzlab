@@ -264,8 +264,7 @@ impl<R: ReadAt> Routes<R> {
             self.mz_off = o.da;
         }
         let probe = self.probe(ask.level, PROBE)?;
-        let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        let q = quant.map(|q| q.q);
+        let counting = self.counting(&probe, PROBE)?;
         // the bins of `raw scan --bin nominal`: M is the whole mass nearest to --mz, M+1 and M+2 the next two
         let base = ask.mz.round();
         let centres = [base, base + 1.0, base + 2.0];
@@ -283,13 +282,13 @@ impl<R: ReadAt> Routes<R> {
             )
         };
         self.forget_sweep();
-        let found = crate::rawiso_found::found_of(ask, &rt, &y, centres, q)?;
+        let found = crate::rawiso_found::found_of(ask, &rt, &y, centres, counting.by())?;
         let svg = ask
             .figure
             .then(|| crate::rawiso_fig::svg(ask, &found, &rt, &y, centres));
         Ok(IsoOut {
             svg,
-            members: crate::rawiso_json::members_json(ask, n, &probe, off.as_ref(), q.is_some()),
+            members: crate::rawiso_json::members_json(ask, n, &counting, off.as_ref()),
             result: crate::rawiso_json::result_json(ask, &found),
         })
     }
