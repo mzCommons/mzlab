@@ -46,7 +46,7 @@ pub(crate) fn weigh(mut y: Vec<f64>, weights: Option<&[f64]>) -> Vec<f64> {
 impl<R: ReadAt> Routes<R> {
     /// The fill time (ms) of each scan of `level`, in the order of its traces.
     fn fill_times(&mut self, level: u8) -> Result<Vec<Option<f64>>> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok(Vec::new());
         };
         let ids = self.idx.arrays(si)?.scan_ids.clone();
@@ -119,7 +119,7 @@ impl<R: ReadAt> Routes<R> {
         reference: f64,
         n: usize,
     ) -> Result<Option<Quantum>> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok(None);
         };
         let w = self.fill_weights(level, reference)?;

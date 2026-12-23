@@ -184,7 +184,7 @@ impl Table {
 /// The scan type of a spectrum, from the CV term of its header (`MS:1000341` precursor ion, `MS:1000326` constant neutral loss, `MS:1000325`
 /// constant neutral gain, `MS:1000789` enhanced multiply charged `EMC`, `MS:1000790` time-delayed fragmentation `TDF`, `MS:1000791` enhanced resolution `ER`) or, when the
 /// header says nothing, from a Thermo filter token (`pr`, `cnl`, `cng`). Never from a name.
-pub(crate) fn kind_of(has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
+fn kind_of(has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
     const TERMS: [(&str, &str); 6] = [
         ("MS:1000341", "PREC"),
         ("MS:1000326", "NL"),

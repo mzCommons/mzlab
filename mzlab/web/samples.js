@@ -7,6 +7,92 @@
 // the server copy (/api/meta), the notebook (uiSave: NB.session in the format samples/1, samples-doc.js) and the .mzflow file (operation
 // `samples`). Export and import of the table as TSV (mzmine column names, the columns of samples/1 at the end).
 // The pure functions at the top (TSV, replicate groups, time scale) are also run by node in tests/test_samples.py.
+/** A notice for 20 s with its X (explore.js avvisoAuto): #err is emptied when the start of the page ends, where the saved roles are read. @param {string} key @param {string[]} names */
+function sampleFileWarning(key, names) {
+  let host = document.getElementById("toast-container");
+  if (!host) { host = document.createElement("div"); host.id = "toast-container"; host.className = "toast-container"; document.body.appendChild(host); }
+  const box = document.createElement("div"), text = document.createElement("span"), more = names.length - 5;
+  box.className = "toast-msg show"; box.setAttribute("role", "alert"); box.style.pointerEvents = "auto";
+  text.textContent = I18N.t(key, { list: names.slice(0, 5).join(", ") + (more > 0 ? ` (+${more})` : "") });
+  box.append(text); host.appendChild(box); window.avvisoAuto(box);
+}
+
+/** Resolve every edit before writing any. The name of a container gives its first part, as in the load table; only files with the same full name cannot be told apart.
+ * @param {any[]} open @param {any[]} entries */
+function sampleEditTargets(open, entries) {
+  const exact = new Map(), containers = new Map();
+  for (const f of open) {
+    const same = exact.get(f.file), base = f.file.split("#")[0];
+    if (same) same.push(f); else exact.set(f.file, [f]);
+    if (!containers.has(base)) containers.set(base, [f]);
+  }
+  const targets = entries.map(e => exact.get(e.file) || containers.get(e.file) || []);
+  const conflicts = targets.filter(group => group.length > 1).flat();
+  if (!conflicts.length) return targets;
+  sampleFileWarning("err.file.ambiguousTable", conflicts.map(f => f.file));
+  return null;
+}
+
+// saved entries already named in a notice: a file that comes back later does not repeat it
+const samplesTold = new WeakSet();
+/** The saved entry of each open file, by the rule of the engine (samples/relink.rs): the content first (the same name preferred among copies), then the name, only when it is
+ *  unique and one side has no SHA-256. Two known hashes that differ are a replaced file. The parts of a file ("x.mzML#MS1") have its hash: the part counts too.
+ * @param {any[]} open @param {any[]} saved @returns {{ pairs: Map<any, any>, refused: any[] }} */
+function matchSavedSamples(open, saved) {
+  const hash = (/** @type {any} */ f) => String(f.sha256 || "").toLowerCase();
+  const same = (/** @type {any} */ f) => hash(f) && hash(f) + "#" + (f.file.split("#")[1] || ""), named = (/** @type {any} */ f) => f.file;
+  const pairs = new Map(), left = new Set(saved.filter(e => e && e.file && e.kind));
+  const group = (/** @type {(x: any) => string} */ key) => {
+    const m = new Map();
+    for (const e of left) { const k = key(e); if (k) m.set(k, [...(m.get(k) || []), e]); }
+    return m;
+  };
+  const free = () => open.filter(f => !pairs.has(f)), take = (/** @type {any} */ f, /** @type {any} */ e) => { if (e) { pairs.set(f, e); left.delete(e); } };
+  let by = group(same);
+  for (const f of free()) take(f, by.get(same(f))?.find((/** @type {any} */ e) => left.has(e) && e.file === f.file));
+  by = group(same);
+  for (const f of free()) take(f, by.get(same(f))?.find((/** @type {any} */ e) => left.has(e)));
+  by = group(named);
+  const twins = new Map(); for (const f of free()) twins.set(f.file, (twins.get(f.file) || 0) + 1);
+  for (const f of free()) {
+    const rows = by.get(f.file);
+    if (rows?.length === 1 && twins.get(f.file) === 1 && !(hash(f) && hash(rows[0]))) take(f, rows[0]);
+  }
+  // left without its file although the name is open: the name belongs to another content, or to two files
+  const names = new Set(open.map(named));
+  return { pairs, refused: [...left].filter(e => names.has(e.file)) };
+}
+
+/** The copy of the engine session (api/meta). @param {any[]} files */
+function sendSamples(files) {
+  const rows = files.map(f => ({ file: f.file, type: f.type, role: SAMPLES_DOC.kindOf(f), tconf: f.tconf !== false, time: f.time ?? null, conc: f.conc ?? null, cunit: f.cunit ?? null, rep: f.rep || null }));
+  fetch("api/meta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: rows }) }).catch(() => {});
+}
+
+/** The row of the loading table says the saved values: OPENNOW writes the row on a file it has just opened. @param {any} row @param {any} x the fields of the saved entry */
+function savedRow(row, x) {
+  const unit = Object.values(CU).find(u => u[0] === x.cunit) || CU.mgl;
+  Object.assign(row, { role: x.role, type: x.type, time: x.time, conc: x.conc == null ? null : roundc(x.conc * unit[1] / CU[ST.unit][1]), ed: 1, gR: false, gT: false, gC: false });
+}
+
+/** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type, time and
+ *  concentration, and the engine is told. Returns the entries that found their file. @param {any[]} open @param {any[]} saved @returns {Set<any>} */
+function restoreSamples(open, saved) {
+  const { pairs, refused } = matchSavedSamples(open, saved), moved = [];
+  for (const [f, e] of pairs) {
+    const x = SAMPLES_DOC.fields(e), row = typeof ST === "undefined" ? null : ST.files.find((/** @type {any} */ r) => r.name === f.file.split("#")[0]);
+    if (row?.ed) continue;      // the person chose in the loading table before the file opened
+    const stale = f.type !== x.type || (f.conc ?? null) !== x.conc || (f.time ?? null) !== x.time;
+    if (row) savedRow(row, x);
+    f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; if (x.rep) f.rep = x.rep;
+    if (stale) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
+  }
+  if (moved.length) sendSamples(moved);
+  const fresh = refused.filter(e => !samplesTold.has(e)); fresh.forEach(e => samplesTold.add(e));
+  if (fresh.length) sampleFileWarning("session.unmatchedRoles", [...new Set(fresh.map(e => e.file))]);
+  return new Set(pairs.values());
+}
+
 const SAMPLES = (() => {
   // sample_type of the table (an old export may say «t0»: a sample at 0 minutes)
   const TYPES = ["sample", "blank", "qc", "standard", "dark", "infusion"];
@@ -39,7 +125,7 @@ const SAMPLES = (() => {
     const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
     const rows = [];
     lines.slice(1).forEach((ln, i) => {
-      const c = ln.split(sep).map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
+      const raw = ln.split(sep), c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
       if (!g("filename")) return;
       const ty = g("sample_type").toLowerCase();
       let type = null;
@@ -51,7 +137,7 @@ const SAMPLES = (() => {
       if (time != null) { if (TIME_UNITS[tu]) time = timeStored(time, tu); else { warn.push(`${g("filename")}: ${tu}`); time = null; } }
       const cu = C_UNITS.find(u => u.toLowerCase() === g("concentration_unit").toLowerCase()) || (g("concentration_unit") ? null : undefined);
       const tc = g("time_confirmed").toLowerCase();
-      rows.push({ filename: g("filename"), type, time, conc: num(g("concentration")), cunit: cu === undefined ? null : cu, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
+      rows.push({ filename: raw[col("filename")], type, time, conc: num(g("concentration")), cunit: cu === undefined ? null : cu, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
     });
     return { rows, cols: head, warnings: warn };
   }
@@ -102,9 +188,10 @@ const SAMPLES = (() => {
   // apply the edits {file, role? (or type: the sample_type of the table), time? (minutes), tconf?, conc?, cunit?, rep?} to the open files and tell everyone
   // (`quiet`: the views are not redrawn, for the loading of files). The only writer of roles, subtypes, times and their confirmation.
   function apply(entries, quiet = false) {
-    const srv = [];
-    entries.forEach(e => {
-      const f = files().find(x => x.file === e.file || x.file.split("#")[0] === e.file); if (!f) return;
+    const srv = [], targets = sampleEditTargets(files(), entries);
+    if (!targets) return 0;
+    entries.forEach((e, i) => {
+      const f = targets[i][0]; if (!f) return;
       const rt = e.role || e.type, k = Object.hasOwn(KIND, rt) ? KIND[rt] : rt;
       if (k && SAMPLES_DOC.known(k)) setKind(f, k);
       if ("time" in e) { f.time = e.time; f.tconf = e.tconf !== false; } else if ("tconf" in e) f.tconf = !!e.tconf;
@@ -113,10 +200,10 @@ const SAMPLES = (() => {
       if ("conc" in e) { f.conc = e.conc; if (e.conc == null) f.cunit = null; }
       if ("cunit" in e) f.cunit = e.cunit;
       if ("rep" in e) f.rep = e.rep || undefined;
-      srv.push({ file: f.file, type: f.type, role: kindOf(f), tconf: f.tconf !== false, time: f.time ?? null, conc: f.conc ?? null, cunit: f.cunit ?? null, rep: f.rep || null });
+      srv.push(f);
     });
     if (!srv.length) return 0;
-    fetch("api/meta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: srv }) }).catch(() => {});
+    sendSamples(srv);
     if (!quiet) {
       if (typeof paintFiles === "function") paintFiles();
       if (typeof renderFileList === "function") renderFileList();
@@ -133,10 +220,12 @@ const SAMPLES = (() => {
   // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings}. An empty cell empties its field, a column the table does not have leaves it alone
   function importTsv(text) {
     const p = parseTsv(text);
-    const byBase = new Map(files().map(f => [baseName(f.file), f]));
+    const open = files();
+    const { matches, ambiguous } = matchTableFiles(open.map(f => f.file), p.rows.map(r => r.filename));
+    if (ambiguous.length) return { changed: 0, unknown: [], warnings: p.warnings, ambiguous };
     const entries = [], unknown = [];
-    p.rows.forEach(r => {
-      const f = byBase.get(baseName(r.filename));
+    p.rows.forEach((r, i) => {
+      const f = open[matches[i]];
       if (!f) { unknown.push(r.filename); return; }
       const e = { file: f.file };
       if (p.cols.includes("time") || r.time != null) e.time = r.time;      // «t0» has a time without the column
@@ -177,16 +266,10 @@ const SAMPLES = (() => {
     const list = d && Array.isArray(d.samples) ? d.samples : [];
     return apply(list.filter(e => e && e.file && SAMPLES_DOC.known(e.kind)).map(e => { const x = SAMPLES_DOC.fields(e); const o = { file: e.file, role: x.role, time: x.time, tconf: x.tconf, conc: x.conc, rep: x.rep || "" }; if (x.conc != null) o.cunit = x.cunit; return o; }), true);
   }
-  /** the fields of the entries of NB.session set on the files just built (first loading): role, subtype, confirmation, the fields the table does not edit */
-  function restore(list) {
-    if (!Array.isArray(list)) return;
-    for (const f of files()) {
-      const e = list.find(x => x && x.file === f.file && x.kind); if (!e) continue;
-      const x = SAMPLES_DOC.fields(e); f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; if (x.rep) f.rep = x.rep;
-    }
-  }
+  /** the fields of the entries of NB.session set on the files just built (first loading); returns the entries that found their file */
+  const restore = list => restoreSamples(files(), Array.isArray(list) ? list : []);
   /** what a file keeps when the list is rebuilt (a file added later) */
-  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx } : {});
+  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
   return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();
