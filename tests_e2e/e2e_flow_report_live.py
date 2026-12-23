@@ -1,6 +1,6 @@
 """The Flow reports in the real page, with the real worker and engine and with the files of the examples open (the other report tests draw them in a page of their own, where a name
 that the real page does not have still works). The numbers of the table are invented. Run from the repo root: python3 tests_e2e/e2e_flow_report_live.py"""
-# covers: flow/lazy/flow-evidence.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/worker-flow-wasm.js, mzlab/web/pannelli.js
+# covers: flow/lazy/flow-evidence.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/worker-flow-wasm.js, flow/lazy/flow-report-tables.js, mzlab/web/pannelli.js
 import hashlib
 import json
 import re
@@ -38,7 +38,7 @@ def table(files, rows):
 
 
 def site(R, p, files):
-    pg = R.page(p)
+    pg = R.page(p, service_workers="block")      # the offline copy would answer past the lost network of check_offline
     wait_for_js(pg, "window.AVVIO && AVVIO.stato !== 'pending' && window.qqReady")
     stage(pg, [DEMO / f for f in files])
     wait_for_js(pg, f"new Set(E.files.map(f => f.file.split('#')[0])).size === {len(files)} && OPENNOW.busy() === 0", 60000)
@@ -77,6 +77,84 @@ def check_evidence(pg, area):
     pg.wait_for_function(f"{PANELS}.some(p => p.type === 'chrom' && Math.abs(p.cur - 5.5) < 0.01 && p.drawn.join() === '{HR[1]}#MS1')")
 
 
+def check_sorting(pg, area):
+    """A new order and a filter keep the open row in view and the focus where it was."""
+    row(area, "Signal 2 ·")
+    sort = area.get_by_role("button", name="Reverse order")
+    sort.focus()
+    pg.keyboard.press("Enter")
+    expect(sort).to_be_focused()
+    expect(area.locator("button[data-row='ion-2']")).to_have_attribute("aria-expanded", "true")
+    assert area.locator("button[data-row]").first.get_attribute("data-row") != "ion-60"
+    area.get_by_role("searchbox").last.fill("signal")
+    expect(area.locator("button[data-row='ion-2']")).to_have_attribute("aria-expanded", "true")
+    sort.click()
+    expect(area.locator("button[data-row]").first).to_have_attribute("data-row", "ion-1")
+
+
+def check_cancel(pg, area):
+    """A stopped run ends its worker and leaves the last report as it was, and the next run ends well."""
+    before = area.locator("section").count()
+    # in one go: a small table can end before a second click arrives
+    area.evaluate("""a => { const b = n => [...a.querySelectorAll('button')].find(x => x.textContent === n); b('Run selected reports').click(); b('Cancel').click(); }""")
+    expect(area).to_contain_text("Report run cancelled")
+    expect(area.get_by_role("button", name="Run selected reports")).to_be_focused()
+    for _ in range(200):
+        if not [w for w in pg.workers if "worker-flow-reports" in w.url]:
+            break
+        pg.evaluate("new Promise(requestAnimationFrame)")
+    else:
+        raise AssertionError("the worker of the stopped run is still there")
+    assert area.locator("section").count() == before
+    area.get_by_role("button", name="Run selected reports").click()
+    ran(area)
+
+
+def check_reason(pg, area, data):
+    """A table that the engine refuses says why, in words."""
+    bad = json.loads(json.dumps(data))
+    samples = json.loads(bad["samples"])
+    samples["samples"].append(samples["samples"][0])
+    pg.evaluate(MOUNT, [{**bad, "samples": json.dumps(samples)}, ["blank"]])
+    expect(area).to_contain_text(f"Report unavailable: Duplicate file name “{HR[0]}”")
+
+
+def check_saved(pg, area, data):
+    """The saved file shows the same reports without a worker, also with no run on the page, and still opens the evidence."""
+    with pg.expect_download() as got:
+        area.get_by_role("button", name="Full report JSON").click()
+    file = Path(R.wd) / "again.json"
+    got.value.save_as(file)
+    text = area.locator("section").all_inner_texts()
+    workers = []
+    pg.on("worker", lambda w: workers.append(w.url))
+    pg.evaluate(MOUNT, [None, []])
+    pick = area.get_by_label("Open a saved report (JSON)")
+    pick.set_input_files({"name": "other.json", "mimeType": "application/json", "buffer": b'{"schema":"attrib/1"}'})
+    expect(area).to_contain_text("Not a saved report")
+    pick.set_input_files(file)
+    expect(area).to_contain_text("Saved report: again.json")
+    expect(area.locator("summary", has_text="Sample and blank areas")).to_be_visible()
+    assert area.locator("section").all_inner_texts() == text
+    assert area.get_by_role("button", name="Run manifest").count() == 0 and not [u for u in workers if "flow-reports" in u]
+    expect(row(area, "Signal 1 ·").get_by_role("button", name="XIC")).to_have_count(2)
+
+
+def check_offline(pg, area, data):
+    """The first use with no network says so, and Try again works when the network is back."""
+    pg.context.route("**/lazy/flow-evidence.js*", lambda r: r.abort())
+    pg.evaluate(MOUNT, [data, ["blank"]])
+    ran(area)
+    expect(area.get_by_role("alert")).to_contain_text("Check the network")
+    area.locator("button[data-row]").first.click()
+    expect(area.get_by_role("alert")).to_have_count(2)
+    pg.context.unroute("**/lazy/flow-evidence.js*")
+    for left in (1, 0):
+        area.get_by_role("button", name="Try again").first.click()
+        expect(area.get_by_role("alert")).to_have_count(left)
+    expect(area.locator("summary", has_text="Sample and blank areas")).to_be_visible()
+
+
 def check_transition(pg, area):
     """A row with two masses opens its own channel of the file, and has no spectrum."""
     second = row(area, "Signal 2 ·").get_by_role("row", name=MRM[1])
@@ -106,8 +184,12 @@ with sync_playwright() as p:
     data = table(HR, [{"mz": 300.1 + 7 * i, "rt": 5.5} for i in range(60)])
     pg = site(R, p, HR)
     area = pg.locator("#report-host")
-    pg.evaluate(MOUNT, [data, ["blank"]])
-    step("evidence of a row in the real panels", lambda: (ran(area), check_evidence(pg, area)))
+    step("no network at the first use", lambda: check_offline(pg, area, data))
+    step("evidence of a row in the real panels", lambda: check_evidence(pg, area))
+    step("the open row after a new order", lambda: check_sorting(pg, area))
+    step("cancel with the real worker", lambda: check_cancel(pg, area))
+    step("a saved report without its run", lambda: check_saved(pg, area, data))
+    step("the reason of a refused table", lambda: check_reason(pg, area, data))
     pg.close()
     unit = table(MRM, [{"mz": 364.1, "q3": 194.1, "rt": 2}, {"mz": 364.1, "q3": 152.1, "rt": 2}, {"mz": 364.1, "q3": 99.9, "rt": 2}])
     pg = site(R, p, MRM)
