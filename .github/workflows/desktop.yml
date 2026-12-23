@@ -2,12 +2,12 @@
 # The installers are never committed and never published in the site. They are not code-signed.
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
-# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate or this workflow changed
+# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate, this workflow or a page script its tests read changed
 # (tools/ci_inputs.py shim; owner's choice, 9 Dec 2026: 5 red runs alone in 500, 82 runner-hours in three weeks, stat-ci): an engine or page change that breaks it is seen on main
 # (app-main.yml three times a day, the night, and the `app-gate` of pages.yml before every deploy); the
 # Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
 # and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
-# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). No required check of its own: `browser` of test.yml waits for the end of this run and is red with it (tools/ci_other_run.py).
 name: desktop
 
 on:
