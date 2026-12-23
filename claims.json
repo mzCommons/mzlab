@@ -74,6 +74,7 @@
   },
   "INFUSION-MEAN": {
     "branch": "claude/project-thread-tf4qi3",
+    "checkout": "1c48fd0ef5fa43b1b6c8034c1a02ddc2",
     "created": 1797995060,
     "expires": 1798002260,
     "lease": 7200,
