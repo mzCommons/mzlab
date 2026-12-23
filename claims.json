@@ -142,6 +142,7 @@
   },
   "IMS-CCS-FEATURE": {
     "branch": "claude/ims-ccs-feature",
+    "checkout": "e2ddd7c0b476487e8b1c194383fad12c",
     "created": 1797987436,
     "expires": 1798016236,
     "lease": 28800,
