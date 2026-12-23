@@ -30,6 +30,7 @@ def check(browser):
     dialog.get_by_role("button", name="Start", exact=True).click()
     page.wait_for_function("typeof window.finish === 'function'")
     page.evaluate("window.finish()")
+    dialog.get_by_text("All (101)", exact=True).click()
     mz = dialog.get_by_label("Ion m/z")
     mz.fill("201")
     mz.press("Enter")
@@ -46,6 +47,7 @@ def check(browser):
     dialog.get_by_label("Tolerance (ppm)").fill("3")
     dialog.get_by_label("RT (min, ±0.1, optional)").fill("2")
     dialog.get_by_role("button", name="Search all ions").click()
+    expect(dialog).to_contain_text("Matching rows: 1")
     expect(rows).to_have_count(1)
     assert page.evaluate("window.query") == [201, 3, 2]
     expect(rows.first).to_have_attribute("data-uid", "uid17")

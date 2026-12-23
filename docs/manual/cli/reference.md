@@ -45,7 +45,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`lib`](ref-lib.md) | 3 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
-| [`peak`](ref-peak.md) | 9 | Peak detection, limits, areas and signal-to-noise. |
+| [`peak`](ref-peak.md) | 10 | Peak detection, limits, areas and signal-to-noise. |
 | [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 8 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |

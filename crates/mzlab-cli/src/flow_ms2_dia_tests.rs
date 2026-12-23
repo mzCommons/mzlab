@@ -296,6 +296,7 @@ fn the_dia_preset_names_the_rows_from_the_library() {
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        role: String::new(),
         polarity_from: String::new(),
     };
     let opts = Options {

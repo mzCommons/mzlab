@@ -1,5 +1,5 @@
-"""QA/QC dormant: with the switch off (default) nothing of it is in the DOM, the bar, «Altro», the palette, the tour or the notebook and the
-console is quiet; with it on (?qaqc=1 / mzlab.dev.qaqc) the button, the panel and the palette command are there."""
+"""The switch of QA/QC: by default the button, the panel and the palette command are there, for HR and LR files, with no address or setting; with it
+off (?qaqc=0 / mzlab.dev.qaqc = 0) nothing of it is in the DOM, the bar, «Altro», the palette, the tour or the notebook and the console is quiet."""
 # covers: mzlab/web/qaqc.js, mzlab/web/qaqc-corpo.js, mzlab/web/features.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +25,7 @@ def palette(pg, q):
 r = Run(port=8958, wd="/tmp/wd_qaqc_dorm")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, qaqc=False)
         pg.set_viewport_size({"width": 1500, "height": 1000})
         stage(pg, [EX]); pg.click("text=Load data"); ready(pg)
 
@@ -33,7 +33,7 @@ try:
             assert not pg.evaluate("window.FEATURES.qaqc") and not pg.evaluate(HAS), "no QA/QC element in the DOM"
             assert "QA/QC" not in pg.inner_text("#stbar"), pg.inner_text("#stbar")
             assert "QA/QC" not in open_search(pg); pg.keyboard.press("Escape")
-        step("off (default): not in the DOM, the bar or Search's «Not in the bar»", spento)
+        step("off (mzlab.dev.qaqc = 0): not in the DOM, the bar or Search's «Not in the bar»", spento)
 
         def palette_off():
             for q in ("qaqc", "QA/QC", "quality control", "report"):
@@ -56,7 +56,7 @@ try:
         step("off: no errors in the console", pulita)
         r.close()
 
-        r = Run(port=8959, wd="/tmp/wd_qaqc_dorm2"); pg = r.page(p, qaqc=True)
+        r = Run(port=8959, wd="/tmp/wd_qaqc_dorm2"); pg = r.page(p)
         pg.set_viewport_size({"width": 1500, "height": 1000})
         stage(pg, [EX]); pg.click("text=Load data"); ready(pg)
 
@@ -64,7 +64,19 @@ try:
             assert pg.evaluate("window.FEATURES.qaqc") and pg.locator("#stbar [data-cmd=qaqc]").count() == 1
             assert "QA/QC" in palette(pg, "qaqc")
             drawer(pg, "qaqc"); pg.wait_for_selector("#sb-panel-qaqc select[data-role]")
-        step("on (mzlab.dev.qaqc): button, palette command and panel as before", acceso)
+        step("on (default): button, palette command and panel", acceso)
+
+        def one_file():
+            pg.fill("#qq-in", "250.1"); pg.fill("#qq-rt", "5"); pg.click("#qq-addb")
+            pg.wait_for_selector("#sb-panel-qaqc .qq-ion table")
+            t = pg.inner_text("#sb-panel-qaqc .qq-ion")
+            assert "per file" not in t, "one file has no RT drift: " + t[:300]
+        step("one file: no line of the RT drift", one_file)
+
+        def address():
+            pg.goto(f"http://127.0.0.1:{r.port}/?qaqc=0"); pg.wait_for_function("window.FEATURES")
+            assert not pg.evaluate("window.FEATURES.qaqc") and not pg.evaluate("!!document.querySelector('#sb-panel-qaqc')")
+        step("?qaqc=0 hides it", address)
         r.close()
 except Exception as e:
     steps.append(("setup", "FAIL " + str(e)[:400]))

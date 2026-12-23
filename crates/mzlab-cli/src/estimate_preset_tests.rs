@@ -30,7 +30,7 @@ fn the_preset_values_of_the_estimate_are_those_of_the_registry() {
 
 #[test]
 fn current_is_the_plan_value_else_the_preset_value_with_its_source() {
-    let plan = r#"{"steps":[{"id":"d1","step":"features.detect","preset":"lr","params":{}},{"id":"d2","step":"features.detect","preset":"hr","params":{"floor":5000}},{"id":"d3","step":"features.detect","params":{}}]}"#;
+    let plan = r#"{"steps":[{"id":"d1","step":"features.detect","preset":"nominal","params":{}},{"id":"d2","step":"features.detect","preset":"hr","params":{"floor":5000}},{"id":"d3","step":"features.detect","params":{}},{"id":"d4","step":"features.detect","preset":"lr","params":{}}]}"#;
     let v = json::parse(
         mzlab_core::estimates::route(&super::synthetic_body("Da", plan))
             .unwrap()
@@ -56,7 +56,9 @@ fn current_is_the_plan_value_else_the_preset_value_with_its_source() {
                 .map(str::to_string),
         )
     };
-    assert_eq!(cur("d1"), (Some(3000.0), Some("preset".to_string())));
+    assert_eq!(cur("d1"), (Some(1000.0), Some("preset".to_string())));
     assert_eq!(cur("d2"), (Some(5000.0), Some("plan".to_string())));
     assert_eq!(cur("d3"), (None, None));
+    // `lr` leaves the levels to the files
+    assert_eq!(cur("d4"), (None, None));
 }

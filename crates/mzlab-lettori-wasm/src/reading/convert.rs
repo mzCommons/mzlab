@@ -1,4 +1,4 @@
-//! The whole-file conversion to mzML of the readers modules (`to_mzml`, `to_mzml_with`, `last_report`). The module `thermo` does not carry it (WASM-THERMO-COLD-PARTS): `thermo-cold` does.
+//! The whole-file conversion to mzML of the readers modules (`to_mzml`, `to_mzml_with`, `last_report`).
 
 use super::*;
 use mzlab_core::readers_mzml;
@@ -80,8 +80,8 @@ pub fn to_mzml(
 
 /// `to_mzml` with the optical matrix only when `dad` and the compression of «Download .mzML» (`mzmlwrite::compression_options`): with `dad` false the file of
 /// `mzlab-cli file convert` with the same `conv.numpress`, byte for byte (the download of a `.wiff` sample, also one the engine reads: the engine leaves out what `estesi` writes).
-/// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`. Only `sciex` and `thermo-cold` carry it, the others refuse it unparsed (`err.route.unavailable`) so they do not grow.
-/// `centroid` (only `sciex-cold`, the others refuse it so they do not grow): the profile scans as one point per peak, the file of the step `spectra.centroid` of `mzlab-cli flow run`.
+/// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`. Only `sciex` and `thermo` carry it, the others refuse it unparsed (`err.route.unavailable`) so they do not grow.
+/// `centroid` (only `sciex`, the others refuse it so they do not grow): the profile scans as one point per peak, the file of the step `spectra.centroid` of `mzlab-cli flow run`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn to_mzml_with(
@@ -100,19 +100,19 @@ pub fn to_mzml_with(
         .ok_or_else(|| coded("err.file.mzmlWrite"))?;
     let dad_delay = match dad_delay {
         "" => mzlab_core::dad_delay::DadDelay::Off,
-        #[cfg(any(feature = "sciex", feature = "thermo-cold"))]
+        #[cfg(any(feature = "sciex", feature = "thermo"))]
         v => mzlab_core::dad_delay::parse_param(v).map_err(|e| error_json(&e))?,
-        #[cfg(not(any(feature = "sciex", feature = "thermo-cold")))]
+        #[cfg(not(any(feature = "sciex", feature = "thermo")))]
         _ => return Err(coded("err.route.unavailable")),
     };
     let m = Members::new(names, sizes, read)?;
     let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
     if centroid == Some(true) {
-        #[cfg(feature = "sciex-cold")]
+        #[cfg(feature = "sciex")]
         {
             l = mzlab_core::readers_centroids::centroidato(l);
         }
-        #[cfg(not(feature = "sciex-cold"))]
+        #[cfg(not(feature = "sciex"))]
         return Err(error_json(&mzlab_core::Error::new("err.route.unavailable")));
     }
     let mut out = BlockWriter {

@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/sciex-cold"
-pacchetto = "mzlab-lettori-wasm"
-feature = "sciex-cold"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 573440
-misura = 545590
-nota = "SCIEX reader with the text of the method document, for the whole-file conversion to mzML (the mzML of a .wiff carries `mzLab method/1`): loaded at the first «Download .mzML» of a .wiff (SCIEX-WASM-WEIGHT = #6200). Measured 545,590 B local (binaryen as CI), plus 5 %, rounded up to 4 KiB."
