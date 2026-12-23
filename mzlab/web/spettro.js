@@ -240,13 +240,15 @@ function drawWindow(p, g, X, d0, f, H) {
   }
 }
 
+// The list can change while a spectrum is on its way (the session replaces the provisional trace, a file is removed): its number then means another file, or none.
+const stillOpen = (/** @type {Bag} */ f) => E.files[f.k]?.file === f.file;
 // The spectrum of one of the files drawn. The window of the panel is the one of the file clicked, for a single high-resolution scan thinner than the time between two scans: the other files of an overlay
 // have no scan in it, so each gives its nearest one, if its run covers that time. An average chosen by the user keeps its interval.
 async function specOfFile(p, q, several, bg) {
   const { r0, r1, level, averageWindow: w } = p, pr = prk(q.prec, p.filt), t = (r0 + r1) / 2, f = q.f;
   const flt = (q.prec != null && q.prec !== "" ? `&precursor=${q.prec}` : "") + (p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "");
   const d = await getSpec(f.k, r0, r1, level, pr, bg);
-  if (!several || d.scans !== 0 || w?.[0] === r0 && w?.[1] === r1 || t < f.rt_min - NEAR || t > f.rt_max + NEAR) return d;
+  if (!several || d.scans !== 0 || w?.[0] === r0 && w?.[1] === r1 || t < f.rt_min - NEAR || t > f.rt_max + NEAR || !stillOpen(f)) return d;
   const n = await J(`api/nearest_scan?k=${f.k}&rt=${t}&level=${level || 1}${flt}`).catch(() => null);
   return n?.rt == null ? d : getSpec(f.k, n.rt - NEAR, n.rt + NEAR, level, pr, bg);
 }
