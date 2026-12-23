@@ -21,3 +21,11 @@ def copy_site_file(src, dst):
     b = src.read_bytes()
     if dst.exists() and dst.read_bytes() == b: return
     t = dst.with_name(f".{dst.name}.{os.getpid()}.tmp"); t.write_bytes(b); os.replace(t, dst)
+
+
+def list_scripts(site, js):
+    """The scripts of mzFinder in the index the page starts from. A built site keeps its own list, for the same reason as above."""
+    ix = Path(site) / "static" / "mzfinder" / "indice.json"
+    if _in_built_site(ix): return
+    b = json.dumps({**json.loads(ix.read_text(encoding="utf-8")), "js": sorted(js)}).encode()
+    t = ix.with_name(f".{ix.name}.{os.getpid()}.tmp"); t.write_bytes(b); os.replace(t, ix)

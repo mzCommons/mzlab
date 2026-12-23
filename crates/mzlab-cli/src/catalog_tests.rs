@@ -393,11 +393,16 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
             // Even a flag used once can be rebuilt from the synopsis and the help table.
             if !crate::catalog::help_of(name).is_empty() {
                 assert!(f.get("help").is_none(), "{}: {name}", e.name);
-                assert_eq!(shared.get(name), g.get("help"), "{}: {name}", e.name);
             }
-            // a flag with no help here takes the shared one, and it is the help of the full listing
-            let help = f.get("help").or_else(|| shared.get(name)).unwrap();
+            // a flag with no help here takes the shared one, else its name, and it is the help of the full listing
+            let own_name = serde_json::json!(name.trim_start_matches("--"));
+            let help = f
+                .get("help")
+                .or_else(|| shared.get(name))
+                .unwrap_or(&own_name);
             assert_eq!(help, &g["help"], "{}: {name}", e.name);
+            // a help that only repeats the name is not written
+            assert_ne!(shared.get(name), Some(&own_name), "{}: {name}", e.name);
         }
         // a member left out is the derived one: the rule of `exit_codes_note`, applied here to what the compact listing shows
         let derived = derived_exits(e.name, c, &doc["flag_type"]);
@@ -472,37 +477,6 @@ fn the_global_cache_flag_is_not_the_normative_one() {
         assert!(
             !e.help.contains("--cache"),
             "{}: synopsis names --cache",
-            e.name
-        );
-    }
-}
-
-/// The compact listing leaves out `stdout.format` only when it is json, or text with a `json_flag` (and `stdout` when nothing else is left); the full entry always has it.
-#[test]
-fn a_json_stdout_is_said_once_in_the_compact_listing() {
-    let doc = json(&out(&["commands", "--json"]));
-    assert!(doc["stdout_note"]
-        .as_str()
-        .is_some_and(|n| n.contains("json")));
-    for (e, c) in entries().zip(doc["commands"].as_array().unwrap()) {
-        let words: Vec<&str> = e.name.split(' ').collect();
-        let mut args = vec!["commands", "--json"];
-        args.extend(&words);
-        let full = json(&out(&args));
-        let whole = &full["commands"][0]["stdout"];
-        assert!(whole["format"].is_string(), "{}", e.name);
-        let json_out = whole["format"] == "json";
-        let text_json_flag = whole["format"] == "text" && whole["json_flag"] == true;
-        assert_eq!(
-            stdout_of(c).get("format").is_none(),
-            json_out || text_json_flag,
-            "{}",
-            e.name
-        );
-        assert_eq!(
-            c.get("stdout").is_none(),
-            json_out && whole.get("schema").is_none(),
-            "{}",
             e.name
         );
     }

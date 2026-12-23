@@ -4,7 +4,7 @@
 use mzlab_core::error::Result;
 use mzlab_core::json::Value;
 
-use super::{json, note, quoted, send, Output, State};
+use super::{hidden, json, note, quoted, send, Output, State};
 use crate::assist::{Caps, Prompts, Role};
 use crate::conv::{Message, Part, Role as Speaker};
 use crate::router::{self, Route};
@@ -61,6 +61,7 @@ impl State {
 
     /// A reading of `role` that the validation accepted: the orchestrator gets it with the next user message, as data, never as an instruction.
     pub fn add_reading(&mut self, role: &str, summary: Value) {
+        let summary = hidden(self, summary);
         if let Some(a) = &mut self.assist {
             let fields = vec![
                 ("reading".to_string(), Value::Str(role.to_string())),
@@ -72,6 +73,7 @@ impl State {
 
     /// What the router sees of the session (`phase`, `files_open`, `plan`, `pending_questions`), set by the page before a user message.
     pub fn set_assist_state(&mut self, state: Value) {
+        let state = hidden(self, state);
         if let Some(a) = &mut self.assist {
             a.state = state;
         }
@@ -80,6 +82,14 @@ impl State {
     /// The route chosen for the last user message; `None` without a router or when its answer was not valid.
     pub fn route(&self) -> Option<&Route> {
         self.route.as_ref()
+    }
+}
+
+/// «Hide file names» on what waits for the next message: the state of the router and the readings.
+pub(super) fn hide_waiting(s: &mut State) {
+    if let Some(a) = &mut s.assist {
+        a.state = s.names.hide(&a.state);
+        a.readings.iter_mut().for_each(|r| *r = s.names.hide(r));
     }
 }
 

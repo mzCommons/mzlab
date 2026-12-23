@@ -20,6 +20,7 @@ pub(super) fn index_reader(
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let snapshot = flow_set::Snapshot::open(path)?;
+    let join = crate::idx_cache::joins(); // `open` also runs on the threads of the decoders
     let open = || {
         if up(stop) {
             return Err(cancelled());
@@ -38,10 +39,14 @@ pub(super) fn index_reader(
             mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1);
         // Format probes may translate a cancelled read into a format mismatch.
         if up(stop) {
-            Err(cancelled())
-        } else {
-            reader
+            return Err(cancelled());
         }
+        let mut reader = reader?;
+        if join {
+            let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
+            reader.join_moving_windows(flow_set::sample_index(label, &ids)?)?;
+        }
+        Ok(reader)
     };
     let l = open()?;
     // the scans decoded on the threads of this machine where the format allows it (`mzidx_par`): the same bytes
