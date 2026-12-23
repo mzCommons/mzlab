@@ -311,3 +311,82 @@ fn the_losses_keep_the_cause_the_module_gives() {
     assert_eq!(l(Says(3, "warn.unknown")), Losses::of(5, 2, TRUNCATED));
     assert_eq!(l(Says(0, "")), Losses::complete(2));
 }
+
+/// A readers module whose scans are a precursor-ion and a neutral-loss scan, as the SCIEX one gives them.
+struct SpecialScans;
+impl Module for SpecialScans {
+    fn samples(&mut self) -> Result<String> {
+        Fake.samples()
+    }
+    fn protocol(&mut self) -> Result<u32> {
+        Fake.protocol()
+    }
+    fn index(&mut self, _: usize) -> Result<Vec<u8>> {
+        let row = |id: &str, rt: f64, fixed: f64| ScanEntry {
+            id: id.into(),
+            rt,
+            livello: 2,
+            polarita: 1,
+            tic: 3.0,
+            base_peak: None,
+            filtro: String::new(),
+            precursore: Some(fixed),
+            position: None,
+        };
+        Ok(mzlab_core::transport::encode_index(&[
+            row("scan=1", 0.1, 150.0),
+            row("scan=2", 0.2, 98.0),
+        ]))
+    }
+    fn scan(&mut self, _: usize, k: usize) -> Result<Vec<u8>> {
+        Ok(mzlab_core::transport::encode_scan(&Spectrum {
+            level: 2,
+            rt: 0.1 * (k + 1) as f64,
+            polarity: 1,
+            mz: vec![400.0, 500.5],
+            intensity: vec![1.0, 2.0],
+            ..Spectrum::default()
+        }))
+    }
+    fn scan_extra(&mut self, _: usize, k: usize) -> Result<Vec<u8>> {
+        let (term, name) = [
+            ("cv:MS:1000341", "precursor ion spectrum"),
+            ("cv:MS:1000326", "constant neutral loss spectrum"),
+        ][k];
+        Ok(mzlab_core::transport::encode_extra(&SpectrumExtra {
+            params: vec![(term.into(), name.into())],
+            ..SpectrumExtra::default()
+        }))
+    }
+    fn row_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+        self.scan_extra(c, k)
+    }
+    fn scan_header(&mut self, _: usize, _: usize) -> Result<String> {
+        Ok("[]".into())
+    }
+    fn chromatograms(&mut self, _: usize) -> Result<String> {
+        Ok("[]".into())
+    }
+    fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> {
+        Fake.chromatogram(c, id)
+    }
+    fn method(&mut self, c: usize) -> Result<String> {
+        Fake.method(c)
+    }
+    fn file_header(&mut self, c: usize) -> Result<String> {
+        Fake.file_header(c)
+    }
+}
+
+/// The type of a scan reaches the index of the page: without the feature `cv-extra` of the engine both scans were plain product-ion scans, in one group.
+#[test]
+fn the_type_of_a_precursor_ion_or_neutral_loss_scan_reaches_the_index() {
+    let mut reader = ExternalReader::new(SpecialScans).unwrap();
+    let entries = reader.index(0).unwrap().to_vec();
+    let mut rows = mzlab_core::mzidx_reader::righe(&mut reader, 0).unwrap();
+    let text = mzlab_core::mzidx_reader::rows_json(&mut rows, &entries);
+    assert!(
+        text.contains("\"PREC\"") && text.contains("\"NL\""),
+        "{text}"
+    );
+}

@@ -23,6 +23,7 @@ I18N.add("en", {
   "ctx.ms2.wait": "Calculating formulas…",
   "ctx.ms2.failed": "Check precursor and filter settings, then retry.",
   "ctx.ms2.limit": "Maximum 5,000 peaks per spectrum.",
+  "ctx.ms2.notProduct": "Precursor-ion and neutral-loss scans show precursors, not fragments.",
   "ctx.ms2.single": "Select one measured MS² spectrum.",
   "ctx.ms2.ref": "From m/z {mz}",
   "ctx.ms2.hypothesis": "Precursor {formula} {adduct}, calculated m/z {mz}",

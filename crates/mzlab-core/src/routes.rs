@@ -199,6 +199,9 @@ impl<R: ReadAt> Routes<R> {
         let mut g: Vec<G> = Vec::new();
         let mut by: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for s in self.idx.scans.iter() {
+            if !crate::iteminfo::matches(s, self.idx.part.as_deref()) {
+                continue;
+            }
             let k = s.key();
             match by.get(&k) {
                 Some(&i) => {

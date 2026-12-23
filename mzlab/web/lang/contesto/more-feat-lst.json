@@ -44,6 +44,7 @@
   "int.clash": "\"Delete\" is the menu entry int.menu.del.",
   "leg.traces": "Label of the collapsed legend; {n} = number of traces.",
   "leg.note.mz": "Note below the legend of a filtered TIC; {lo} and {hi} = m/z ends (or \"min\"/\"max\").",
+  "leg.note.prod": "Note below the legend of precursor-ion scans; {prec} = m/z of the fixed product.",
   "leg.note.prec": "Note below the legend; {prec} = precursor m/z.",
   "leg.note.corr": "Note below the legend; {corr} = corrections applied (e.g. \"- internal blank\").",
   "leg.note.rowScale": "Note below the legend of the stacked charts; {h} = height of a row in cps.",
