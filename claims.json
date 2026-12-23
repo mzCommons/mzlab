@@ -54,6 +54,7 @@
   },
   "FLOW-PICK-STEPS": {
     "branch": "claude/flow-pick-steps",
+    "checkout": "a93e1efa2709478b898b09aa5b10048d",
     "created": 1798069684,
     "expires": 1798098484,
     "lease": 28800,
