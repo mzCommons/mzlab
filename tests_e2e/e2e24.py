@@ -94,8 +94,8 @@ try:
             by = {r[0].replace(" ", ""): r[1] for r in two}
             assert by.get("C2H4O2") == pair[0][1] and sorted(by.values())[-1] == "–", (by, pair)
             assert "permanent charge: cannot be neutralised" in pg.inner_text("#prop-body")
-            pg.uncheck("#prop-neut"); pg.wait_for_timeout(1500); r2 = pg.evaluate(PROPS); assert [r[1] for r in r2] == ["–", "–"], r2
-            pg.check("#prop-neut"); pg.wait_for_timeout(1500)
+            pg.uncheck("#prop-neut"); wait_for_js(pg, f"{PROPS}.map(r => r[1]).join('') === '––'")
+            pg.check("#prop-neut"); wait_for_js(pg, f"{PROPS}.map(r => r[1]).join('') !== '––'")
             na = rows_of("CC(=O)[O-].[Na+]"); assert len(na) == 1 and na[0][1] == pair[0][1], ("counter-ion kept?", na)
             rows_of("CC(=O)Nc1ccc(O)cc1.Nc1ccc(O)cc1"); assert not pg.is_visible("#prop-neut"), "checkbox shown without charge"
             assert "neutral form" not in pg.inner_text("#prop-body")

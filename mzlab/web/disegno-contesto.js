@@ -1,17 +1,7 @@
 // @ts-check
-// The two analysis tabs belong to mountSections. Move the canvas tools into
-// the molecule panel before mountCards takes its snapshot of tabs and panels.
-export function mountToolGroups() {
-  const panel = document.getElementById("an-grp");
-  const molecule = document.getElementById("draw-structure");
-  const cuts = document.getElementById("cut-grp");
-  const scheme = document.getElementById("mech-grp");
-  const tabs = document.getElementById("draw-sections");
-  if (!panel || !molecule || !cuts || !scheme || !tabs || !document.getElementById("draw-reactivity")) return;
-  // In portrait, keep the full toolbar width and show the open panel below the canvas. From 720 to 960 px the panel
-  // stands beside the canvas (app-panels.css) in a 284 px column, so these rules leave that range alone.
-  const layout = document.createElement("style");
-  layout.textContent = `
+// In portrait, keep the full toolbar width and show the open panel below the canvas. From 720 to 960 px the panel
+// stands beside the canvas (app-panels.css) in a 284 px column, so these rules leave that range alone.
+const LAYOUT = `
   #ds-properties .ds-row {min-height:23px}
   #ds-properties>.ds-identity, #ds-properties>strong {color:var(--accent);font-weight:600}
   #ds-properties>strong {display:block;border-top:1px solid var(--line);margin-top:7px;padding-top:7px}
@@ -43,6 +33,17 @@ export function mountToolGroups() {
     #an-grp #anal-card {grid-column:2}
     #v-draw #draw-footer {position:static;margin-top:8px}
   }`;
+// The two analysis tabs belong to mountSections. Move the canvas tools into
+// the molecule panel before mountCards takes its snapshot of tabs and panels.
+export function mountToolGroups() {
+  const panel = document.getElementById("an-grp");
+  const molecule = document.getElementById("draw-structure");
+  const cuts = document.getElementById("cut-grp");
+  const scheme = document.getElementById("mech-grp");
+  const tabs = document.getElementById("draw-sections");
+  if (!panel || !molecule || !cuts || !scheme || !tabs || !document.getElementById("draw-reactivity")) return;
+  const layout = document.createElement("style");
+  layout.textContent = LAYOUT;
   document.head.append(layout);
   const groups = [cuts, scheme];
   const hide = (/** @type {HTMLElement} */ group) => {

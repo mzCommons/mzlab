@@ -150,7 +150,7 @@ try:
                st.bonds.forEach(b=>{const a=st.atoms.get(b.begin),c=st.atoms.get(b.end);if(b.type===2&&(a.label==='O'||c.label==='O')){acyl.add(b.begin);acyl.add(b.end)}});
                const co=[...acyl].find(i=>st.atoms.get(i).label==='C');st.bonds.forEach(b=>{if(b.begin===co&&st.atoms.get(b.end).label==='C')acyl.add(b.end);if(b.end===co&&st.atoms.get(b.begin).label==='C')acyl.add(b.begin)});
                st.atoms.forEach((a,i)=>{if(!acyl.has(i))keep.push(i)});k.editor.selection({atoms:keep})})()""" % KQ)
-            pg.wait_for_timeout(1500); wait_for_js(pg, f"!isNaN({LOGP})"); assert pg.evaluate(LOGP) == lp and pg.is_hidden("#prop-card"), pg.evaluate(PANEL)
+            ready(pg, settle=1500); wait_for_js(pg, f"!isNaN({LOGP})"); assert pg.evaluate(LOGP) == lp and pg.is_hidden("#prop-card"), pg.evaluate(PANEL)
             # two molecules and no selection: only the hint, no table
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc(N)cc1')"); wait_for_js(pg, f"{LBL}.length === 4")
             pg.wait_for_selector("#prop-card", state="visible"); wait_for_js(pg, "document.querySelector('#prop-body').textContent.includes('Select a molecule')")
