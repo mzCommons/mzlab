@@ -42,7 +42,10 @@ pub(crate) fn source_type<R: Read + Seek>(
     raw: &RawFileReader,
     source: &mut R,
 ) -> Option<&'static str> {
-    let f = raw.scan_filter(source, raw.run_header.sample_info.first_scan_number)?;
+    // a run without scan events names its source in the method: the one full scan of a GC instrument, the transitions of a recent TSQ
+    let f = raw
+        .scan_filter(source, raw.run_header.sample_info.first_scan_number)
+        .or_else(|| raw.method_scan.as_ref()?.ionization.clone())?;
     ["ESI", "NSI", "APCI", "APPI", "MALDI", "EI", "CI"]
         .into_iter()
         .find(|t| f.split_whitespace().any(|w| w == *t))

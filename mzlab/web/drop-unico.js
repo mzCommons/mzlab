@@ -16,6 +16,14 @@ function withoutResults(/** @type {File[]} */ files) {
   return saved ? files.filter(f => !/\.flowpkg$/i.test(f.name)) : files;
 }
 
+/** a structure file dropped while the Draw page is shown is drawn there, wherever it falls and also while the editor loads; the other files are returned */
+function withoutStructures(/** @type {File[]} */ files) {
+  const draw = /** @type {any} */ (window).TPDraw, own = (/** @type {File} */ f) => /\.(mol|sdf|sd|rxn|cdxml|cdx|ket|smi)$/i.test(f.name);
+  if (!draw || !document.documentElement.classList.contains("in-draw") || !files.some(own)) return files;
+  draw.files(files.filter(own)).catch(() => {});      // a start that failed has its own notice
+  return files.filter(f => !own(f));
+}
+
 const DROP = (() => {
   const has = (/** @type {DragEvent} */ e) => {
     const dt = e.dataTransfer;
@@ -45,7 +53,7 @@ const DROP = (() => {
     if (!dt || e.defaultPrevented || !has(e)) return;
     e.preventDefault(); e.stopPropagation();
     keep(dt);
-    const files = withoutResults(withoutSequences([...dt.files]));
+    const files = withoutStructures(withoutResults(withoutSequences([...dt.files])));
     if (!files.length && [...dt.files].length) { reset(); return; }
     // CartCarica.fromDrop reads entries, not just Files: a directory's File is only a placeholder.
     const items = [...dt.items || []].filter(i => i.kind === "file").map(i => {
@@ -98,5 +106,13 @@ const DROP = (() => {
   addEventListener("dragleave", e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) reset(); });
   addEventListener("dragend", reset);
   addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
-  return { has, target, handles, keep, hint, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
+  return { has, target, handles, keep, hint, take, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
 })();
+function openEarly(/** @type {any} what first-paint.js kept before the scripts were in */ early) {
+  const el = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+  early.on = false;
+  early.drops.splice(0).forEach((/** @type {any} */ dataTransfer) => DROP.take(/** @type {any} */ ({ dataTransfer, preventDefault() {}, stopPropagation() {} }), true));
+  ["pick", "pickdir"].forEach(id => { if (el(id).files?.length) el(id).dispatchEvent(new Event("change")); });
+  if (early.demo) el("demobtn").click();
+}
+if (/** @type {any} */ (window).MZLAB_EARLY) /** @type {any} */ (window).scriptsListed.then(() => openEarly(/** @type {any} */ (window).MZLAB_EARLY));

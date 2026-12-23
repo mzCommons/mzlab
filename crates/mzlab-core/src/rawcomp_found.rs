@@ -74,7 +74,7 @@ fn net_of(
 ) -> (f64, Option<(f64, f64, f64)>) {
     match q {
         Some(q) => {
-            let c = count_stats(y, inside, sides, q, None, &ask.p.x);
+            let c = count_stats(y, inside, sides, (q, None), None, &ask.p.x);
             (c.net, Some((c.sigma, c.l_d, c.z)))
         }
         None => {

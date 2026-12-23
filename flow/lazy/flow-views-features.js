@@ -6,6 +6,23 @@
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const ready = () => !!(G.PIPEV && G.PIPEQC && G.PIPET && G.ATTRIBUTIO_CORE);
 
+  /** the engine of the page with every module a row needs (`table` for its traces, `untargeted` for the formulas): the native routes in the app, the pool of the runner in a browser, null without either.
+   * The pool of ATTRIBUTIO_CORE has only the `attributio` modules on the site: an open row had no trace with it */
+  const enginePool = async () => (G.MZLAB_DESKTOP ? G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? F.runners.web.kit.getPool() : null);
+
+  /** the index of each file of a table: in a browser the one Data keeps in OPFS under the whole file name (`a.mzML.mzidx`), while `names` hold the stems; the app finds its own from the plain path
+   * @param {string[]} names */
+  F.indexPaths = async names => {
+    const web = F.runners.web, plain = (/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx";
+    if (G.MZLAB_DESKTOP || !web || !web.available()) return names.map(plain);
+    const all = (await web.kit.listIdx()).map((/** @type {any} */ f) => ({ path: f.path, file: f.name.replace(/\.mzidx$/, "") }));
+    return names.map(n => {
+      const f = all.find((/** @type {any} */ i) => i.file === n) || all.find((/** @type {any} */ i) => i.file.toLowerCase() === n.toLowerCase() + ".mzml") || all.find((/** @type {any} */ i) => i.file.replace(/\.[^.]+$/, "") === n);
+      if (!f) throw Object.assign(new Error("error.noIndex"), { key: "error.noIndex" });
+      return f.path;
+    });
+  };
+
   /** the names of the files of a table (stems of its inputs) and the polarity written in its meta (1 when none) @param {any} meta */
   F.featMeta = meta => {
     const inputs = Array.isArray(meta && meta.inputs) ? meta.inputs : [];
@@ -117,7 +134,7 @@
     let job = "", tick = 0;
     const end = (/** @type {string} */ text) => { clearInterval(tick); job = ""; go.disabled = false; stop.hidden = true; say.textContent = text; };
     const run = async () => {
-      const app = !!G.MZLAB_DESKTOP, pool = app ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? await F.runners.web.kit.getPool() : null;
+      const app = !!G.MZLAB_DESKTOP, pool = await enginePool();
       if (!pool) { say.textContent = T("phone.traces.noEngine"); return; }
       const me = job = "traces:" + Date.now(), t0 = performance.now();
       go.disabled = true; stop.hidden = false;
@@ -125,7 +142,7 @@
       const tell = () => { say.textContent = T("phone.traces.working", { s: Math.round((performance.now() - t0) / 1000) }); };
       tell(); tick = window.setInterval(tell, 1000);
       try {
-        const text = await pool.rowTracesSet({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], ppm: 0, paths: names.map(n => "mzlab/idx/" + n + ".mzidx"), job: me });
+        const text = await pool.rowTracesSet({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], ppm: 0, paths: await F.indexPaths(names), job: me });
         if (job !== me) return;
         const bytes = new TextEncoder().encode(text);
         if (!app) await pool.fs.write("mzlab/flow/live/" + name, bytes.slice());
@@ -159,11 +176,11 @@
     csv.hidden = xlsx.hidden = true;
     const run = async () => {
       if (!f.value.trim()) { say.textContent = T("flow.isob.noFormula"); f.focus(); return; }
-      const app = !!G.MZLAB_DESKTOP, pool = app ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? await F.runners.web.kit.getPool() : null;
+      const pool = await enginePool();
       if (!pool) { say.textContent = T("phone.traces.noEngine"); return; }
       go.disabled = true; say.textContent = T("flow.isob.working");
       try {
-        if (!spectra) spectra = await pool.rowIsoSpectra({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], paths: names.map(n => "mzlab/idx/" + n + ".mzidx") });
+        if (!spectra) spectra = await pool.rowIsoSpectra({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], paths: await F.indexPaths(names) });
         const b = JSON.parse(await (await engine()).text(request("json")));
         const th = [T("flow.isob.col.spectrum"), T("flow.isob.col.formula"), T("flow.isob.col.score"), T("flow.isob.col.found"), T("flow.isob.col.shift")].map(text => el("th", { text }));
         out.replaceChildren(el("table", { class: "tp", "data-isob": "table" }, el("tr", {}, ...th), ...b.rows.map((/** @type {any} */ r) => el("tr", {}, ...[r.spectrum, r.formula, r.score.toFixed(2), `${r.found}/${r.sticks}`, r.d_mz_ppm == null ? "" : r.d_mz_ppm.toFixed(1)].map(v => el("td", { text: String(v) }))))));
@@ -185,7 +202,7 @@
       const bytes = new Uint8Array(await item.file.arrayBuffer()), data = G.PIPEV.readFeat(bytes), { inputs, names, pol } = F.featMeta(data.meta);
       // the roles of the files come from the sample list of the plan; without it the table opens as before and the line says why
       const { cs, note } = F.samplesFor(F.current, names);
-      const session = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: G.ATTRIBUTIO_CORE.pool });
+      const session = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: enginePool, paths: () => F.indexPaths(names) });
       const first = data.id ? data.id[0] : 1, links = data.rows ? await useLinks(session, item, first) : "", pil = data.rows ? await usePillars(session, item, first) : "", semi = data.rows ? await useSemi(session, item, first) : "";
       say.textContent = `${data.rows.toLocaleString("en")} rows in ${data.files} files.${note ? " " + note : ""}${links ? " " + links : ""}${pil ? " " + pil : ""}${semi ? " " + semi : ""}`;
       /** @type {any} */ let table = null;

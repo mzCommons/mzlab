@@ -14,8 +14,11 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Value};
 
+use crate::ms2own::{time_of_flight, TOF_PICK};
+
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
+const TOL_PPM: f64 = 6.0;
 /// Mass of a proton, for the neutral nominal mass of the (de)protonated ion.
 const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 
@@ -23,7 +26,8 @@ const PROTON: f64 = mzlab_core::elements::PROTON_6DP;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Params {
     pub tol_ppm: f64,
-    /// Da on every file when set; else ppm on a high-resolution index and `UNIT_TOL` on a unit-resolution one.
+    /// Da on every file when set; else ppm on a high-resolution index (`TOF_PICK` on a time-of-flight one, unless `tol_ppm` is changed) and `UNIT_TOL` on a
+    /// unit-resolution one.
     pub tol_da: Option<f64>,
     /// Minutes on each side of the row RT within which an MS2 scan outside the edges of the peak may belong to it.
     pub rt_window: f64,
@@ -32,7 +36,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            tol_ppm: 6.0,
+            tol_ppm: TOL_PPM,
             tol_da: None,
             rt_window: 0.2,
         }
@@ -159,6 +163,8 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
     let dda = ix.scans.iter().any(|s| s.level == 1);
     let tol = match p.tol_da {
         Some(d) => (d, "Da"),
+        // a tolerance the plan writes wins
+        None if ix.hr1() && p.tol_ppm == TOL_PPM && time_of_flight(&ix) => (TOF_PICK, "Da"),
         None if ix.hr1() => (p.tol_ppm, "ppm"),
         None => (UNIT_TOL, "Da unit"),
     };

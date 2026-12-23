@@ -67,6 +67,11 @@ export async function parts(source) {
 }
 /** Saves the source as a download named `name`; true when it went through OPFS, false when it was small (or OPFS is missing) and was saved from memory. @param {string} name @param {Parameters<typeof pieces>[0]} source @param {string} type */
 export async function save(name, source, type) {
+  const jobs = /** @type {any} */ (window).LAVORI, off = jobs ? jobs.hold("convert") : () => {};      // leaving the page now loses the export: the browser asks first
+  try { return await saveAll(name, source, type); } finally { off(); }
+}
+/** @param {string} name @param {Parameters<typeof pieces>[0]} source @param {string} type @returns {Promise<boolean>} */
+async function saveAll(name, source, type) {
   const save1 = /** @type {any} */ (window).saveBlob, it = pieces(source), got = /** @type {Piece[]} */ ([]);
   let size = 0, done = false;
   while (size < MIN_STREAM) {                          // a short export never needs OPFS

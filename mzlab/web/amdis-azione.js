@@ -32,7 +32,7 @@ if (typeof AZIONI !== "undefined") {
         ei.set(n, yes);
         if (yes) W.BARRA?.syncMode();      // the Libraries tab opens for an EI file (barra.js)
       } else if (me.missed) {
-        const f = E.files.find((/** @type {Bag} */ q) => q && !q.gone && q.file === n);
+        const f = E.files.find((/** @type {Bag} */ q) => q && !q.gone && !q._pre && q.file === n);
         if (f) probe(f.k);
       }
     });
@@ -44,7 +44,7 @@ if (typeof AZIONI !== "undefined") {
     // a file loaded again under a name already seen can be another file
     const old = [...new Set([...tried, ...ei.keys()])].filter(n => fileBase(n) === d.name);
     if (old.length && !E.files.some((/** @type {Bag} */ f) => !f.gone && old.includes(f.file))) old.forEach(n => { ei.delete(n); tried.delete(n); asking.delete(n); });
-    E.files.forEach((/** @type {Bag} */ f) => { if (!f || f.gone || !tried.has(f.file)) return;
+    E.files.forEach((/** @type {Bag} */ f) => { if (!f || f.gone || f._pre || !tried.has(f.file)) return;
       const on = asking.get(f.file);
       if (on) on.missed = true; else probe(f.k);
     });
@@ -52,7 +52,7 @@ if (typeof AZIONI !== "undefined") {
   // the bar asks this at every repaint: a file not seen yet is probed once from here, then again only by mzlab-index
   W.EI_FILES = { ask, any: () => {
     if (typeof E === "undefined") return false;
-    const shown = E.files.filter((/** @type {Bag} */ f) => f && !f.gone && f.vis !== false);
+    const shown = E.files.filter((/** @type {Bag} */ f) => f && !f.gone && !f._pre && f.vis !== false);      // _pre: still read, a request about it is never answered (tic-provvisorio.js)
     shown.forEach((/** @type {Bag} */ f) => { if (!tried.has(f.file)) { tried.add(f.file); probe(f.k); } });
     return shown.some((/** @type {Bag} */ f) => !!ei.get(f.file));
   } };

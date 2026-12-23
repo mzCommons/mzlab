@@ -45,10 +45,13 @@
     return JSON.stringify(doc);
   }
 
+  /** the .mzidx of the files of the table, in its order: `a.paths()` where the caller knows them, else the plain path of each name */
+  const indexPaths = async (/** @type {any} */ a) => (a.paths ? a.paths() : a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx"));
+
   /** the traces of a row from the .mzidx of the series, read by the pool (OPFS in the page, the index folder in the app); `a.pool` gives it */
   async function tracesVia(/** @type {any} */ a, /** @type {Uint8Array} */ bytes, /** @type {string} */ samples, /** @type {number} */ id, /** @type {number} */ ppm) {
     const pool = await a.pool();
-    return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") });
+    return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: await indexPaths(a) });
   }
 
   /** the `row_traces/2` text the card draws its charts from; "" when the .mzidx cannot be read (the page then says that no trace was read) */
@@ -66,7 +69,7 @@
     /** @type {Map<number, any>} */ const rows = new Map();
     /** @type {Promise<{ pool: any, table: Uint8Array }> | null} */ let built = null;
     const registry = typeof o.registry === "string" ? o.registry : o.registry ? new TextDecoder().decode(o.registry) : "";
-    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") }) }))));
+    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: await indexPaths(a) }) }))));
     return {
       interp: async (/** @type {number} */ id) => {
         if (rows.has(id)) return rows.get(id);
@@ -134,6 +137,8 @@
       structure: async (/** @type {"structure_task" | "structure_proposals"} */ kind, /** @type {string} */ req) => { const mk = await engine(a.base, "molkit"); return run(() => mk[kind](req)); },
       tpTable: () => JSON.parse(run(() => m.tp_table(read, size, samples, ""))),
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
+      // the fifteen checks (`tabcheck/1`) the assistant of the Flow reads
+      check: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_check(read, size, samples, spec, a.pol, ""))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
@@ -194,6 +199,7 @@
       structure: (/** @type {string} */ kind, /** @type {string} */ request) => grafo(kind, request),
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
+      check: async (/** @type {string} */ spec) => JSON.parse(await V("check", spec, { options: "" })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: F,
