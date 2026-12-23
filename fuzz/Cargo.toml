@@ -127,6 +127,40 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "lettori_brukerbaf"
+path = "fuzz_targets/lettori_brukerbaf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_brukerflex"
+path = "fuzz_targets/lettori_brukerflex.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_brukeryep"
+path = "fuzz_targets/lettori_brukeryep.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_uimf"
+path = "fuzz_targets/lettori_uimf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_hdf5"
+path = "fuzz_targets/lettori_hdf5.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "lettori_mzpeak"

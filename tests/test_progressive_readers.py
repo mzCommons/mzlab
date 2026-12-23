@@ -65,7 +65,7 @@ class ProgressiveReaders(unittest.TestCase):
                 path = fixture.strip("`")
                 root = CORE if path.startswith("core/") else READERS.parent / "tests"
                 self.assertTrue((root / path.removeprefix("core/")).is_file(), path)
-                if family in {"sciex", "waters", "agilent", "bruker", "shimadzu", "andi"}:
+                if family in {"sciex", "waters", "agilent", "bruker", "shimadzu"} or name.startswith("andi"):
                     self.assertEqual((web, desktop), ("N", "R"))
                 if name == "mzml-gz":
                     self.assertEqual((web, desktop), ("T", "R"))

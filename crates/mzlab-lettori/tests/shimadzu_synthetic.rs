@@ -106,6 +106,40 @@ fn the_method_keeps_the_operator_apart() {
 }
 
 #[test]
+fn the_configuration_names_the_model_and_the_firmware_only_its_family() {
+    let (triple, single) = (
+        "Shimadzu GC-MS, triple quadrupole",
+        "Shimadzu GC-MS, single quadrupole",
+    );
+    for (configuration, firmware, name) in [
+        (None, "TQ8030 9.99", triple),
+        (None, "GCMS-QP20109.99", single),
+        (None, "XX9999 9.99", "Shimadzu"),
+        (
+            Some(("DetectorMS", "GCMS-TQ8050NX")),
+            "TQ8030 9.99",
+            "GCMS-TQ8050NX",
+        ),
+        (Some(("System", "TQ-8050")), "TQ8030 9.99", "GCMS-TQ8050"),
+        (Some(("System", "TQ-80501")), "TQ8030 9.99", triple),
+        (
+            Some(("System", "GCMS-QP2020NX")),
+            "GCMS-QP20109.99",
+            "GCMS-QP2020NX",
+        ),
+    ] {
+        let mut l = open("a.qgd", qgd_named(configuration, firmware)).unwrap();
+        let x = String::from_utf8(common::written_mzml(&mut l)).unwrap();
+        assert!(
+            x.contains(&format!("value=\"{name}\"")),
+            "{configuration:?} {firmware}: {name}"
+        );
+        let told = l.method(0).unwrap().contains(firmware);
+        assert_eq!(told, !firmware.starts_with("XX"), "{firmware}");
+    }
+}
+
+#[test]
 fn pda_only_is_refused_with_a_key() {
     let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
     assert_eq!(e.key, "err.file.shimadzu");

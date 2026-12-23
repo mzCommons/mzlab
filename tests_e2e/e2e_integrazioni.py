@@ -53,6 +53,13 @@ try:
             assert n() == 2 and pg.evaluate(f"{XP}.ints.every(i=>i.id!=={bid})")
             pg.keyboard.press("Control+z"); wait_for_js(pg, f"{XP}.ints.length===3"); assert n() == 3
         step("click selects a peak, Delete removes it, Ctrl+Z brings it back", sel_del)
+        def on_cursor():
+            pg.evaluate(f"(()=>{{const p={XP};p.isel=null;p.cur=14.3;draw(p)}})()"); frames(pg, 2)
+            c = xy(14.3); pg.mouse.click(c["x"], c["yb"] - 6); frames(pg, 2)
+            assert pg.evaluate(f"{XP}.isel===({XP}.ints.find(i=>i.a<14.3&&14.3<i.b)||{{}}).id"), "a click on the vertical line chooses the peak under it"
+            f = xy(13.0); c = xy(14.3); pg.evaluate(f"{XP}.isel=null"); pg.mouse.move(c["x"], c["yb"] - 6); pg.mouse.down(); pg.mouse.move(f["x"], c["yb"] - 6, steps=5); pg.mouse.up(); frames(pg, 2)
+            assert pg.evaluate(f"{XP}.isel==null&&Math.abs({XP}.cur-13)<0.05"), "a drag of the line only moves it"
+        step("a click on the vertical line chooses the peak under it, a drag moves the line", on_cursor)
         def order():
             pg.evaluate(f"(()=>{{const p={XP};pushZh(p);p.zoom=[13,17];draw(p);p.isel=p.ints[0].id}})()"); pg.keyboard.press("Backspace"); wait_for_js(pg, f"{XP}.ints.length===2")
             assert n() == 2 and pg.evaluate(f"{XP}.zoom") == [13, 17], "Backspace with a selected peak removes it, not the zoom"

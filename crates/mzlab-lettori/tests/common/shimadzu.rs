@@ -117,6 +117,25 @@ fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
     ole(&streams)
 }
 
+/// A `.qgd` with a firmware in `Status` and, where given, an instrument name in a stream of `GCMS Configuration`.
+pub fn qgd_named(configuration: Option<(&str, &str)>, firmware: &str) -> Vec<u8> {
+    let scan: &[(u16, u64)] = &[(1010, 40), (1230, 700)];
+    let (raw, off) = scans(&[(2u16, false, scan)]);
+    let text = |t: &str| [&[1u8, 0, 2, 0][..], t.as_bytes(), &[0; 8]].concat();
+    let stream = configuration.map(|(s, _)| format!("GCMS Configuration/{s}"));
+    let mut streams = vec![
+        ("GCMS Raw Data/MS Raw Data", raw),
+        ("GCMS Raw Data/Status", text(firmware)),
+        ("GCMS Raw Data/Spectrum Index", u32s(&off)),
+        ("GCMS Raw Data/Retention Time", u32s(&[1000])),
+        ("GCMS Raw Data/TIC Data", u64s(&[740])),
+    ];
+    if let (Some(name), Some((_, model))) = (&stream, configuration) {
+        streams.push((name, text(model)));
+    }
+    ole(&streams)
+}
+
 /// A `.qgd` of a Scan/SIM method: `n` times a full scan and a SIM record at the same time, the scans of few ions with one m/z list. The SIM record has an unused
 /// channel (m/z 0).
 pub fn qgd_scan_sim(n: usize) -> Vec<u8> {

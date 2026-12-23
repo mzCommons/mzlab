@@ -137,7 +137,7 @@ impl<R: ReadAt> Routes<R> {
         let ids = self.idx.arrays(si)?.scan_ids.clone();
         let scans = &self.idx.scans;
         let sim: Vec<bool> = (ids.iter())
-            .map(|&i| (scans.get(i as usize)).is_some_and(|s| crate::ionscale::has_sim(&s.filter)))
+            .map(|&i| (scans.get(i as usize)).is_some_and(crate::idxread::Scan::is_narrow))
             .collect();
         let t = turns(&sim).map(Arc::new);
         self.turned.push((si, t.clone()));

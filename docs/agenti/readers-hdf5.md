@@ -1,11 +1,11 @@
-# "hdf5" module: mzMLb (and mz5) on a minimal HDF5 reader
+# mzMLb (and mz5) on a minimal HDF5 reader
 
-Family `hdf5` (`crates/mzlab-lettori/src/hdf5/`, feature `hdf5`, cap in `tools/moduli/lettori-hdf5.toml`, `.wasm` in `wasm-lettori/hdf5/`). A module of its own because the site loads it only for an `.mzMLb` file, and because the readers of `aperti` are at their cap. App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`.
+Feature `hdf5` of `crates/mzlab-lettori` (`src/hdf5/`); the site has it in the module `aperti`, with every open format (`wasm-join.md`). App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`.
 
 ## The HDF5 reader (`hdf5/`)
 - Written from the HDF5 file format specification; no C library and no crate (the `hdf5-reader` crate brings `memmap2`, `ndarray` and `libc`, too heavy for the page). Read-only, by `ReadAt`, one range per structure; every size and address is checked against the file and `Limits` first (`error.memoryBudget` / `error.fixedLimit` for a request that does not fit, never an allocation from a number of the file).
 - Carried: superblock 0 to 3 (also after a user block), object headers 1 and 2 with continuation blocks, groups by symbol table (B-tree v1 + local heap) or by link messages, datatypes of class integer and float (either byte order; `read_le` returns little-endian bytes), datasets with the layouts compact, contiguous and chunked (layout message 3, one dimension, chunk index = B-tree v1). Filters: deflate, shuffle, Fletcher-32 (verified: a chunk that fails it is `err.file.zlib`) and zstd (id 32015, through `zstd_hook`). A chunk the writer never wrote reads as zeros.
-- zstd on the site: the `hdf5` module calls the module `zstd` through `globalThis.mzlabZstd`; the worker loads it on `error.zstdModule`, as for `aperti` and `mzpeak`.
+- zstd on the site: the `aperti` module calls the module `zstd` through `globalThis.mzlabZstd`; the worker loads it on `error.zstdModule`.
 - Not carried, each one an `err.file.notThisFormat` with a `detail` ("data layout version 4", "group with dense link storage", "filter 32001", ...): layout versions 1, 2 and 4 (the new chunk indexes: fixed and extensible array, B-tree v2), dense groups (fractal heap), chunked datasets of more than one dimension, other filters. They appear only in files written with the newest library format; the PSI samples and the h5py/libhdf5 default files do not use them.
 - Files: `mod.rs` (superblock, `File`), `object.rs` (headers and messages), `tree.rs` (groups, chunk index), `data.rs` (`Dataset`, `read_raw`, `read_le`), `filter.rs`, `value.rs` (compound rows with variable-length strings and lists, via the global heap).
 
@@ -14,7 +14,7 @@ Family `hdf5` (`crates/mzlab-lettori/src/hdf5/`, feature `hdf5`, cap in `tools/m
 - The hook puts the arrays of ONE spectrum or chromatogram back inline (plain base64) when the mzML reader asks for it: a big file is never expanded as a whole. The compression terms of the XML are dropped (HDF5 already undid them; the official sample says "zlib" on plain doubles) and the precision terms come from the dataset's own type (float32/64, int32/64); byte datasets keep their terms (numpress). Unknown dataset, bad offset or length: `err.file.notThisFormat` with `detail`.
 - The index of the file (`mzML_spectrumIndex`) is not used: the mzML reader makes its own pass over the XML, as for an mzML without an index. SHA-1 in the header is that of the XML.
 - Tests: `crates/mzlab-lettori/tests/hdf5_mzmlb.rs` on the h5py files of `tests/data/hdf5` (`python3 tests/hdf5_fixtures.py` writes them again: chunked with deflate + shuffle + Fletcher-32, contiguous, big-endian, 375 chunks = a B-tree of two levels, a plain HDF5 that is not mzMLb), damaged and cut files, tight budget; with `MZLAB_DATI` the official PSI `tiny.pwiz.1.1.mzMLb` against its `tiny.pwiz.1.1.mzML` (scans and chromatograms equal).
-- Fuzz: `damaged_files_never_panic` (cuts and 400 mutated copies; `MZLAB_HDF5_FUZZ_ROUNDS=30000` runs more locally). No cargo-fuzz target yet: `fuzz/Cargo.toml` and `fuzz/ingressi_lettori.rs` are core files that make CI run every e2e. Parity: `tests/test_lettori_parita.py` (module in Node = CLI, byte for byte).
+- Fuzz: `damaged_files_never_panic` (cuts and 400 mutated copies; `MZLAB_HDF5_FUZZ_ROUNDS=30000` runs more locally). cargo-fuzz target: `lettori_hdf5`. Parity: `tests/test_lettori_parita.py` (module in Node = CLI, byte for byte).
 - Known limit: the error key is the generic `err.file.notThisFormat` until the catalog gets its own `err.file.hdf5*` texts (the file `errors-file.js` was reserved by another task).
 
 ## mz5 (`hdf5/mz5.rs` and `mz5_run.rs`, `ENTRY` id `mz5`, extension `.mz5`)

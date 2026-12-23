@@ -13,15 +13,14 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: the engine has no .wiff reader (core feature `wiff-reader` off), every pair goes to the module
   // a Bruker `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
-  if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "brukerbaf";   // Q-TOF before the timsTOF, and FT-ICR
-  if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "brukeryep";   // ion traps
-  if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "brukerflex";   // a MALDI sample of the flex series
+  if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
+  if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
+  if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
-  const open = names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata|mzmlb|mz5)$/i.exec(names[0])?.[1].toLowerCase();
-  if (open) return open === "mzpeak" ? open : open === "mzmlb" || open === "mz5" ? "hdf5" : open.startsWith("mz") ? "mzxml" : "andi";
+  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata|mzmlb|mz5)$/i.test(names[0])) return "aperti";
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -65,6 +64,8 @@ export function createEsterno(native_external) {
       scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
       // the same, less what no row of the index reads (the trailer userParams): the index is built from it (a module of an older build has only `scan_extra`)
       ...(w.row_extra ? { row_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.row_extra(h, c, k) } : {}),
+      // the points of a scan with their ion mobility, for the `mobility` module (rust-mobility.js); the families with an ion mobility have it
+      ...(w.frame ? { frame: (/** @type {number} */ c, /** @type {number} */ k) => w.frame(h, c, k) } : {}),
       scan_header: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_header(h, c, k),
       chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),
@@ -97,7 +98,8 @@ export function createEsterno(native_external) {
       if (!registered) { native_external(open); registered = true; }
       // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
       // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
-      if (fam === "aperti" || fam === "mzpeak" || fam === "hdf5") await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
+      // (an mzXML, an mzData or a netCDF never holds zstd)
+      if (fam === "aperti" && /\.(mzml|mzpeak|mzmlb|mz5)$/i.test(names[0])) await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
       // asked every time: `loadModulo` answers with the module it has, or loads a fresh one when a conversion of this worker (rust-nativo.js) trapped it
       try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },

@@ -7,10 +7,10 @@ const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 // those of the Rust engine (LrParams, AutoParams), where the other detector numbers stay fixed (mzlab-cli peak edges / peak auto --set only).
 // hr* = the one-click integration of every peak of a high-resolution trace (autoAll).
 /** @type {Record<string, number>} */
-// bmode = the baseline of new integrations: 0 zero (the default, as mzlab_core::baseline::DEFAULT), 1 edges, 2 line. The older key `base` (0 edges, 1 zero,
-// 2 line) was saved with every setting, so its 0 cannot tell a choice from the old default: only its line is carried over.
-const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
-const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
+// bmode = the baseline of new integrations: 0 zero, 1 edges (the default, as mzlab_core::baseline::DEFAULT), 2 line. bver 1 marks the settings saved since edges is the
+// default: before it zero was, and it was saved with every setting, so a 0 without the mark cannot tell a choice from the old default. The older key `base` keeps its line.
+const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 1, bver: 1, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
+const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; if (!o.bver && !o.bmode) delete o.bmode; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
 const BMODES = ["zero", "edges", "line"];
 // the line of the tooltip for the peak that holds the dot of the ion chosen for the XIC (xic-spettro.js); nothing for any other peak
 function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
@@ -124,9 +124,9 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
   return true;
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
-  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null, uv = /^c\|\d+\|pda/.test(s.key); if (an || uv) zero = false;      // uv: a DAD trace starts from the base of the peak, the solvent moves the whole absorbance
+  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p, s) : null; if (an || PK.bmode) zero = false;      // a manual window ends at zero only for who chose «From zero»
   const rec = { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
-    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 || uv && !PK.bmode ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : { bm: BMODES[PK.bmode === 2 ? 1 : PK.bmode] || "edges" }) };      // every new record names its baseline
   lineFromEdges(p, s, rec); return rec;
 }
 // a new integration of the "line from the edges" mode starts as `edges`, whose line is the engine's (an HR record's own base); it becomes that line when the engine answers
@@ -137,12 +137,12 @@ function lineFromEdges(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {Ba
 // SIM/MRM: an integration is two anchors, each end on the trace (curve), at zero or where the user put it (man, `my` = counts); two curve = edges, two zero = zero, else the line through them
 function snapBase(/** @type {Bag} */ s, /** @type {Bag} */ it) {
   const q = it.snap, l = it.a <= it.b ? "a" : "b", h = l === "a" ? "b" : "a", y = (/** @type {string} */ e) => (q[e] === "zero" ? 0 : q[e] === "man" ? Math.max(0, +((it.my || {})[e] || 0)) : typeof INTBASE !== "undefined" ? INTBASE.endAt(s, it[e]) : null);   // a curve end: the engine's mean, null until it answers
-  if (q.a === q.b && q.a !== "man") { it.bm = q.a === "zero" ? "zero" : "edges"; delete it.bl; }
-  else { const y0 = y(l), y1 = y(h); if (y0 != null && y1 != null) { it.bm = "line"; it.bl = [it[l], y0, it[h], y1]; } else if (!(it.bm === "line" && it.bl)) { delete it.bm; delete it.bl; } }
+  if (q.a === q.b && q.a !== "man") { it.bm = q.a === "zero" ? "zero" : "edges"; delete it.bl; } else { const y0 = y(l), y1 = y(h); if (y0 != null && y1 != null) { it.bm = "line"; it.bl = [it[l], y0, it[h], y1]; } else if (!(it.bm === "line" && it.bl)) { delete it.bm; delete it.bl; } }
   delete it.zero; delete it.lvl; delete it.base; return it;
 }
-// the anchors of a new integration: those of the last one the user made or changed on the panel (a manual point keeps its counts), else both on the curve
-const snapNew = (/** @type {Bag} */ p) => { const o = p.ints.filter((/** @type {Bag} */ i) => i.snap).sort((/** @type {Bag} */ x, /** @type {Bag} */ y) => (y.st || y.id) - (x.st || x.id))[0]; return o ? { snap: { ...o.snap }, ...(o.my ? { my: { ...o.my } } : {}) } : { snap: { a: "curve", b: "curve" } }; };
+// the anchors of a new integration on the trace s: those of the last one the user made or changed on the panel, else both on the curve. A level in counts serves only its own trace, and the engine's levels (autoEnd: `found`, integra-tutti.js) only their peak
+const autoEnd = (/** @type {Bag} */ it, /** @type {string} */ e) => { const bl = it.found && it.snap?.[e] === "man" ? JSON.parse(it.found)[3] : null; return !!bl && it.my?.[e] === bl[it[e] === iLo(it) ? 1 : 3]; };
+const snapNew = (/** @type {Bag} */ p, /** @type {Bag} */ s) => { const o = p.ints.filter((/** @type {Bag} */ i) => i.snap && !(autoEnd(i, "a") && autoEnd(i, "b"))).sort((/** @type {Bag} */ x, /** @type {Bag} */ y) => (y.st || y.id) - (x.st || x.id))[0], q = (/** @type {string} */ e) => (!o || (o.snap[e] === "man" && (o.key !== s.key || autoEnd(o, e))) ? "curve" : o.snap[e]); return { snap: { a: q("a"), b: q("b") }, ...(o?.my ? { my: { ...o.my } } : {}) }; };
 // [t0, y0, t1, y1] of the line between the edges: a custom line starts there
 const edgeLine = (/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, /** @type {number[] | null | undefined} */ base) => INTBASE.edgeLine(s, { a, b, base });
 // a trace of a high-resolution file: the automatic tool integrates all its peaks at once (low resolution keeps one peak per click)

@@ -30,8 +30,8 @@ LANES = {
         "untargeted pack zip",
     ),
     "lettori": (
-        "lettori-andi lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
-        "lettori-aperti lettori-mzxml lettori-bruker lettori-brukerbaf lettori-hdf5 lettori-mzpeak lettori-valida",
+        "lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
+        "lettori-aperti lettori-bruker lettori-valida",
         "lettori-thermo lettori-agilent",
         "lettori-sciex",
     ),
