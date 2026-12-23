@@ -26,15 +26,19 @@ fn read(v: &Value, key: &str) -> Result<Vec<Option<String>>> {
         .collect()
 }
 
-/// The parts of a folder; one inside a dataset that is a folder itself (`run.D/AcqData`, a Waters `run.raw`) is the folder that holds the dataset.
+/// The parts of a folder; one inside a dataset that is a folder itself (`run.D/AcqData`, a Waters `run.raw`, a Bruker flex sample) is the folder that holds the dataset.
 fn parts(folder: &str) -> Vec<&str> {
     let dataset = |p: &&str| {
         let low = p.to_ascii_lowercase();
         low.len() > 2 && (low.ends_with(".d") || low.ends_with(".raw"))
     };
-    folder
+    let all: Vec<&str> = folder
         .split(['/', '\\'])
         .filter(|p| !p.is_empty())
+        .collect();
+    let flex = crate::flexname::sample_len(&all).map_or(all.len(), |n| n - 1);
+    all.into_iter()
+        .take(flex)
         .take_while(|p| !dataset(p))
         .collect()
 }

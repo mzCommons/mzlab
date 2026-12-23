@@ -84,7 +84,7 @@ fn run_with(shell: &str, args: Vec<String>) -> Outcome {
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "completions bash",
-        "mzlab-cli completions bash   bash completion script",
+        "mzlab-cli completions bash   bash script",
         |a| run_with("bash", a),
     ),
     Entry::new(
@@ -94,7 +94,7 @@ pub(crate) static TABLE: &[Entry] = &[
     ),
     Entry::new(
         "completions fish",
-        "mzlab-cli completions fish   fish completion script",
+        "mzlab-cli completions fish   fish script",
         |a| run_with("fish", a),
     ),
 ];

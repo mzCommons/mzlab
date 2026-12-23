@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Feature vs reference, blank.
+Feature vs reference.
 
 ```
 mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
@@ -78,7 +78,7 @@ mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links 
 | `--id` | string | step or channel id |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
-| `--traces` | bool | traces JSON |
+| `--traces` | bool | JSON |
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |

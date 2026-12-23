@@ -20,6 +20,8 @@ pub struct Decision {
     pub reason: String,
     pub date: String,
     pub actor: Actor,
+    /// The founding peaks of the row when it was decided (`keys::founding_peaks`); empty for a decision made before they were kept.
+    pub peaks: Vec<String>,
 }
 
 /// The decisions of a run, in the order they were made (one per row; a new one replaces the old).
@@ -54,6 +56,12 @@ impl Decisions {
                 reason: s("reason")?,
                 date: s("date")?,
                 actor: actor::of(d)?.ok_or_else(bad)?,
+                peaks: d
+                    .get("peaks")
+                    .map_or(&[][..], Value::arr)
+                    .iter()
+                    .filter_map(|p| p.str().map(String::from))
+                    .collect(),
             });
         }
         Ok(Decisions(out))
@@ -117,6 +125,17 @@ impl Decisions {
                 ("date", &d.date),
                 ("evidence", &d.evidence),
                 ("level", &d.level),
+            ] {
+                j.raw(",").str(k).raw(":").str(v);
+            }
+            if !d.peaks.is_empty() {
+                j.raw(",\"peaks\":[");
+                for (i, p) in d.peaks.iter().enumerate() {
+                    j.raw(if i > 0 { "," } else { "" }).str(p);
+                }
+                j.raw("]");
+            }
+            for (k, v) in [
                 ("proposed", &d.proposed),
                 ("reason", &d.reason),
                 ("row_uid", &d.row_uid),

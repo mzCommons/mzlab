@@ -1,0 +1,18 @@
+//! Bruker flex MALDI-TOF samples (docs/agenti/bruker-flex.md): autoflex, microflex, ultraflex, with one folder for each spectrum that holds `fid` (the counts) and `acqus` (the parameters).
+//! `params`: the JCAMP-like parameter file; `calib`: flight time to m/z (TOF, its high-precision correction, LIFT); `listing`: the spectra of the sample folder; `reader`: the `Reader`;
+//! `header`: method and mzML header. The rules come from public files compared with the mzML and mzXML the maker's library wrote of them; no code of another reader is used.
+mod calib;
+#[cfg(test)]
+#[path = "../../tests/common_flex/mod.rs"]
+mod common_flex;
+mod header;
+mod listing;
+mod params;
+pub mod reader;
+
+use mzlab_core::error::Error;
+
+/// A part of a spectrum folder that is damaged or in a layout this program does not know; `detail` is for the CLI.
+fn broken(detail: impl std::fmt::Display) -> Error {
+    Error::new("err.file.brukerDamaged").with("detail", detail)
+}

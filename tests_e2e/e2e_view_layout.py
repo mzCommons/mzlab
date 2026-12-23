@@ -37,6 +37,11 @@ try:
             assert not any("rt" in k and isinstance(v, (int, float)) for q in j["panels"] for k, v in q.items()), "ranges are text"
             assert pg.evaluate("JSON.parse(localStorage.getItem(NOMI.KEY('layout.recent')))[0].name") == "two xic"
         step("Save layout writes a layout/1 file with the panels as text and remembers it", save_it)
+        def uv_map():
+            got = pg.evaluate("""() => { const k = E.files.findIndex(f => f.vis), a = addPanel('map', { k }), b = addPanel('map', { k, zoomY: [210, 400] }); b.mapKind = 'pda'; b.zoomY = [210, 400];
+              const maps = VIEWLAYOUT.capture('x').panels.filter(p => p.type === 'map'); closePanel(a); closePanel(b); return maps; }""")
+            assert len(got) == 1 and "mz_range" not in got[0], got
+        step("a UV map is left out (its nanometers are not an m/z range), an MS map stays", uv_map)
         def apply_all():
             pg.evaluate("E.panels.filter(p=>p.tab===E.tab).forEach(p=>closePanel(p))")
             res = go(pg, "all", saved["text"])
