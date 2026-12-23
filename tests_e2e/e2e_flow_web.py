@@ -103,6 +103,17 @@ try:
             assert of(r, "align", "reused") and not of(r, "align", "running"), r["ev"]
         step("a second run reuses what is kept (nothing is computed again)", second_run)
 
+        def automatic_level():
+            # the level the page chose by itself (`choice.mb`, no `budgetMb`): the alignment is checked against it, the question names it and a yes runs it
+            pg.evaluate(DROP_TABLES)
+            pg.evaluate("""() => { window.__rust = window.MZLAB_RUST; window.__ask = window.mzlabAskMore; window.__asked = [];
+                window.MZLAB_RUST = { budgetMb: 0, choice: { mb: 0.001, high_mb: 3072 } }; window.mzlabAskMore = async i => { window.__asked.push(i); return true; }; }""")
+            r = pg.evaluate(RUN)
+            asked = pg.evaluate("() => { window.MZLAB_RUST = window.__rust; window.mzlabAskMore = window.__ask; return window.__asked; }")
+            assert [(i["fase"], i["budget_mb"], i["high_mb"]) for i in asked] == [("align", 0.001, 3072)], (asked, r["err"])
+            assert r["err"] is None and of(r, "align", "done"), (r["err"], r["ev"][-3:])
+        step("the alignment asks for more memory against the level the page chose, and says it", automatic_level)
+
         def refused():
             # the detections stay (a budget this small cannot detect: `detect_refused`), the tables go, so the alignment runs again under it
             pg.evaluate(DROP_TABLES)
