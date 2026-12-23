@@ -8,7 +8,7 @@ from e2e_flow_button_reports import ROOT, serve_reports, sync_playwright, expect
 DATA = ROOT / "tests/data/flow_reports"
 WORKER = """
 window.Worker = class {
-  postMessage() { setTimeout(() => this.onmessage({ data: { result: window.answer, places: window.places } })); }
+  postMessage() { setTimeout(() => this.onmessage({ data: window.broken ? { failed: window.broken } : { result: window.answer, places: window.places } })); }
   terminate() {}
 };
 null;  // tests_e2e/lib.py calls a script that ends with a class
@@ -169,6 +169,9 @@ def check_no_targets(page):
     page.evaluate("""() => { Object.assign(answer.nodes[0], {status: "failed", reason: "engine_error"}); Object.assign(answer.nodes[1], {status: "failed", reason: "error.memoryBudget"}); window.mount(); }""")
     expect(page.get_by_text("The report could not use these inputs")).to_be_visible()
     expect(page.get_by_text("no more memory")).to_be_visible()
+    # a request that the browser cannot even write says the same
+    page.evaluate("""() => { window.broken = "RangeError: Invalid string length"; window.mount(); }""")
+    expect(page.get_by_role("status").filter(has_text="Report unavailable: The browser gave the calculation engine no more memory")).to_be_visible()
 
 
 def run(browser, width, height, theme, contrast):
