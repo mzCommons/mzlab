@@ -239,6 +239,7 @@ mod specpeak_tests;
 mod specsum_tests;
 mod rawxic_json;
 pub mod rawscan;
+mod rawscan_json;
 pub mod rawms2;
 pub mod rawms2_find;
 mod rawms2_spec;
