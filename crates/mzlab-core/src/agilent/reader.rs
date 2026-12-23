@@ -164,13 +164,14 @@ const OTHERS: [&str; 8] = [
     "IndexedDataConverter.log",
 ];
 
-/// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front).
+/// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
+/// root: `AcqData/X.M/acqmeth.txt` is the saved method, `acqmeth.txt` beside it the one of the run (#7519).
 fn find(fs: &FileSet, name: &str) -> Option<usize> {
-    let low = name.to_lowercase();
-    fs.members.iter().position(|m| {
-        let n = m.name.to_lowercase().replace('\\', "/");
-        n == low || n.ends_with(&format!("/{low}"))
-    })
+    let tail = format!("/{}", name.to_lowercase());
+    let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
+    let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
+    let named = all.filter(|(_, n)| n.ends_with(&tail));
+    Some(named.min_by_key(|(_, n)| n.matches('/').count())?.0)
 }
 
 /// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
