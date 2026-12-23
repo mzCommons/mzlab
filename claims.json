@@ -1,6 +1,7 @@
 {
   "BLANK-ALONE": {
     "branch": "claude/blank-alone-1797992552",
+    "checkout": "92534e4f9ce84c7fa4cf47b4151ed491",
     "created": 1797995970,
     "expires": 1798010370,
     "lease": 14400,
