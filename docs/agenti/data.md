@@ -91,11 +91,5 @@ The central module `mzlab/web/nomi.js` (`NOMI`, classic script in `index.html` b
   `kv.migration_status`: `files`, `ok`, `cleaned` (old database removed after two more connections) or `kept` (the new database already held something: only what it lacked was added and `qqq_lab` stays).
 - **Cache Storage** (`sw.js`): prefix `NOMI.CACHE_PREFIX` = `"mzlab-"`, app cache `NOMI.CACHE_APP` = `"mzlab-app-"` (with version suffix), vendor cache `NOMI.CACHE_BIG` = `"mzlab-big-"`. In the `activate` event it deletes the old caches with prefix `qqq-`.
 - **LocalStorage and SessionStorage**: helper function `NOMI.KEY(k)`. It maps the exceptions (`"theme"` → `"mzlab-theme"`, `"labels"` → `"mzlab-labels"`), preserves strings with prefix `"mzlab"`, and for the others prepends `"mzlab."` (e.g. `NOMI.KEY("prefs")` → `"mzlab.prefs"`). At synchronous start-up `NOMI.migrateStorage()` copies the legacy `qqq.*` keys to `mzlab.*` with a read fallback (`NOMI.get(k)`). At the 3rd successful start (`mzlab.launches >= 3`) it removes the old keys.
-  - *localStorage*: preferences and theme (`mzlab.prefs`, `mzlab-theme`, `mzlab-labels`, `mzlab.a11y`),
-    admin and dev flags (`mzlab.admin`, `mzlab.dev.qaqc`, `mzlab.dev.riferimento`), Data views (`mzlab.peaks`, `mzlab.qaqc`,
-    `mzlab.reference`, `mzlab.kmd`, `mzlab.map`, `mzlab.ordine`, `mzlab.pca`, `mzlab.pfas`,
-    `mzlab.profile`, `mzlab.fair`, `mzlab.flgrp`, `mzlab.tunit`, `mzlab.lib.thresholds`), tour and updates (`mzlab.tour.lr`,
-    `mzlab.upd.last`, `mzlab.upd.seen`, `mzlab.logo.gold`, `mzlab.reset.note`), TP_Mine (`mzlab.attributio.reviewer`,
-    `mzlab.tabui.decisioni`, `mzlab.pipeline.draft`).
-  - *sessionStorage*: phone flags (`mzlab.phone`, `mzlab.phone.scelto`), warning deduplication (`mzlab.unopen`), tour (`mzlab.tour.step`).
+  - The list of the keys, with reason and duration: [`stored-data.md`](../users/stored-data.md).
 - **Reset** (`reset.js`, `browser.js`): `wipe()` (and `qqHardReset()`, which calls it with `run("all")`) delete both the current `mzlab` data and the legacy `qqq` leftovers (databases `mzlab_lab` and `qqq_lab`, storage keys `mzlab.*` and `qqq.*`, caches `mzlab-*` and `qqq-*`).

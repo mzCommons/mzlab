@@ -8,6 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PIN = json.loads((ROOT / "tests" / "settings_kept.json").read_text(encoding="utf-8"))["keys"]
 NAMED = re.compile(r"""NOMI\.(?:KEY|get|set|remove)\(\s*["'`]([^"'`]+)["'`]""")
 LITERAL = re.compile(r"""(?:get|set|remove)Item\(\s*["'`](?:mzlab|qqq)\.([^"'`]+)["'`]""")
+# A key kept in a constant or built from a prefix ("mzlab.pal.pins", "mzlab.combo.") is named only as a plain string.
+PLAIN = re.compile(r"""["'`](?:mzlab|qqq)\.([A-Za-z0-9_.]+)["'`$]""")
+NOT_KEYS = {"lang"}       # the language of old versions: the migration names it only to leave it alone
 KINDS = {"setting", "seen", "work", "run", "admin", "dev"}
 
 
@@ -19,7 +22,10 @@ def code_keys():
                 continue
             t = p.read_text(encoding="utf-8", errors="ignore")
             found |= {m.group(1) for m in NAMED.finditer(t)} | {m.group(1) for m in LITERAL.finditer(t)}
-    return found
+            if "lang" not in p.parts:
+                code = "\n".join(x for x in t.splitlines() if not x.lstrip().startswith(("//", "*", "/*")))
+                found |= {m.group(1) for m in PLAIN.finditer(code)}
+    return found - NOT_KEYS
 
 
 def test_every_key_has_a_kind():

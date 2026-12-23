@@ -69,6 +69,26 @@
   "tour.lr": "seen",
   "tunit": "setting",
   "unopen": "run",
-  "upd.bad": "seen"
+  "upd.bad": "seen",
+  "browserNotice": "seen",
+  "combo.": "setting",
+  "engineRecover": "run",
+  "home.season.": "run",
+  "infg.frag": "work",
+  "last.choices": "run",
+  "library.review.v1.": "work",
+  "libwhat.dock": "setting",
+  "libwhat.size": "setting",
+  "llm.consensus": "setting",
+  "memBudget": "run",
+  "memBudget.log": "run",
+  "memLevel": "run",
+  "memProbe": "run",
+  "mylab.spectra": "work",
+  "normative.sel": "setting",
+  "pal.pins": "setting",
+  "pal.recent": "setting",
+  "tags.": "work",
+  "target.review.v1.": "work"
  }
 }

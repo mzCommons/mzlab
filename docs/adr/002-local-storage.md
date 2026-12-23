@@ -4,7 +4,7 @@
 
 **Reason.** A user can inspect instrument data without submitting it to a service. Downloading every reader up front would increase the initial transfer.
 
-**Implementation.** The [service worker](../../mzlab/web/sw.js) manages cached resources. The [module loader](../../mzlab/web/lettori-modulo.js) can put converted mzML in the browser's origin-private file system. A reader that has never been fetched may require connectivity. Clearing site data can remove stored files and cached modules. The browser store is not a backup.
+**Implementation.** The [service worker](../../mzlab/web/sw.js) manages cached resources. The [module loader](../../mzlab/web/lettori-modulo.js) can put converted mzML in the browser's origin-private file system. A reader that has never been fetched may require connectivity. Clearing site data can remove stored files and cached modules. The browser store is not a backup. Every stored item, with its reason and duration, is listed in [stored-data.md](../users/stored-data.md).
 
 **Exceptions.** The site host sees page requests. Confirming a report sends the reviewed text for publication. Where available, the optional assistant requires consent. The desktop updater and external links have separate network behavior. Consult the [privacy notice](../users/privacy.md) and [security policy](../../.github/SECURITY.md) before changing any destination.
 
