@@ -21,7 +21,7 @@ use crate::flow::steps;
 use crate::Outcome;
 
 /// The largest method document read from a header (the page's `DOC_MAX`).
-const DOC_MAX: u64 = 1 << 20;
+const DOC_MAX: u64 = mzlab_core::method_fit::DOC_MAX as u64;
 /// The default budget of the inspection, in tokens (the page's).
 pub(crate) const BUDGET: u64 = 30000;
 

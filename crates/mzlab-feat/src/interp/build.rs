@@ -5,6 +5,7 @@ use mzlab_core::elements::{mass, parse_formula, Formula};
 use mzlab_core::idxread::{Index, ReadAt};
 
 use super::apex::apex_ms1_many;
+use super::change::{Change, Changes};
 use super::comparison::{self, VsParent};
 use super::drawing::{self, Drawing};
 use super::edit::{self, Candidate, IsoCheck};
@@ -37,6 +38,12 @@ pub struct RowInterp {
     pub row: usize,
     pub id: u32,
     pub change: Vec<Candidate>,
+    /// The ion of the row (m/z, role) the change was read on, when the reference ion of the row fits no hypothesis and another ion of its family does.
+    pub on: Option<(f64, u8)>,
+    /// The row (id) and the rule the network explains this one with, when no hypothesis fits it.
+    pub from: Option<(u32, String)>,
+    /// Why a product has no change: `network` (its source has no formula either), `ms2` or `hypothesis` (one with no formula, or outside `match_ppm`).
+    pub why: Option<&'static str>,
     pub iso: Option<IsoCheck>,
     /// Observed m/z of the monoisotopic peak at the apex and the file where it was read.
     pub mz_obs: Option<(f64, usize)>,
@@ -249,12 +256,13 @@ pub fn build<R: ReadAt>(
         })
         .collect();
     let hyps: Vec<&Hyp> = inp.hyps.iter().collect();
+    let changes = Changes::of(inp, &hyps);
     let rows = work
         .into_iter()
         .map(|w| {
             interpret(
                 inp,
-                &hyps,
+                (&hyps, &changes),
                 &dda,
                 &nodes,
                 &entries,
@@ -284,7 +292,7 @@ pub fn build<R: ReadAt>(
 #[allow(clippy::too_many_arguments)]
 fn interpret(
     inp: &Inputs,
-    hyps: &[&Hyp],
+    (hyps, changes): (&[&Hyp], &Changes),
     dda: &Consensus,
     nodes: &[LibNode],
     entries: &[LibNode],
@@ -296,14 +304,17 @@ fn interpret(
 ) -> RowInterp {
     let t = inp.table;
     let mz = t.mz[w.row];
-    let change = time("candidates", || {
-        edit::candidates_with(mz, &inp.parent.neutral, hyps, inp.link.match_ppm)
-    });
-    let iso = change
-        .first()
-        .and_then(|c| w.iso.and_then(|i| edit::iso_check(&c.ion_formula, i.0)));
+    let Change {
+        list: change,
+        on,
+        from,
+        why,
+    } = time("candidates", || changes.row(inp, hyps, w.row));
+    // the isotopes, the mass error, the MS2 and the site speak of the reference ion: a change read on another ion says nothing on them
+    let own = change.first().filter(|_| on.is_none());
+    let iso = own.and_then(|c| w.iso.and_then(|i| edit::iso_check(&c.ion_formula, i.0)));
     let mz_obs = w.iso.filter(|i| i.1.is_finite()).map(|i| (i.1, w.best));
-    let hidden = match (change.first(), mz_obs) {
+    let hidden = match (own, mz_obs) {
         (Some(c), Some((obs, k))) => {
             let theo = hyps
                 .iter()
@@ -328,25 +339,20 @@ fn interpret(
         .map(|s| s.file)
         .collect::<std::collections::BTreeSet<_>>()
         .len();
-    let delta = delta_mass(&inp.parent.neutral, change.first(), mz, inp.parent.mz);
+    let delta = delta_mass(&inp.parent.neutral, own, mz, inp.parent.mz);
     let (vs_parent, tree) = time("compare", || {
         compare(inp, dda, nodes, entries, &w.scans, &pooled, mz, delta)
     });
     let (site, drawing) = time("position", || {
-        position(
-            inp,
-            ctx,
-            !dda.mz.is_empty(),
-            &w.scans,
-            &pooled,
-            change.first(),
-            mz,
-        )
+        position(inp, ctx, !dda.mz.is_empty(), &w.scans, &pooled, own, mz)
     });
     RowInterp {
         row: w.row,
         id: t.id(w.row),
         change,
+        on,
+        from,
+        why,
         iso,
         mz_obs,
         scans: w.scans,

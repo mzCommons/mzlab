@@ -10,8 +10,8 @@ use crate::align::{align_grouped, AlignParams};
 use crate::rtmap::{build, RtMap, RtParams};
 use crate::sortc;
 use crate::table::{
-    Aligned, FileFeatures, CELL_DETECTED, ROLE_ADDUCT, ROLE_DIMER, ROLE_ISF, ROLE_M, ROLE_NONE,
-    ROLE_UNDETERMINED,
+    Aligned, FileFeatures, CELL_DETECTED, ROLE_ADDUCT, ROLE_DIMER, ROLE_ISF, ROLE_ISOTOPE, ROLE_M,
+    ROLE_NONE, ROLE_UNDETERMINED,
 };
 use crate::trace_base::filled;
 use mzlab_core::error::Result;
@@ -291,12 +291,17 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     best
 }
 
-/// Role code most often seen for the ion (ties: the smaller code).
+/// Role code most often seen for the ion (ties: the smaller code). On a tie "isotope" loses: an ion that stands on its own in as many files is a compound
+/// that another one covers with its isotopologue in the rest (a product 2 Da above a chlorinated one).
 fn main_role(v: &[u16; 7]) -> u8 {
-    (0..7).fold(
-        0u8,
-        |b, r| if v[r as usize] > v[b as usize] { r } else { b },
-    )
+    (0..7).fold(0u8, |b, r| {
+        let (new, old) = (v[r as usize], v[b as usize]);
+        if new > old || (b == ROLE_ISOTOPE && new == old && new > 0) {
+            r
+        } else {
+            b
+        }
+    })
 }
 
 /// The sets of groups with their reference ion, ordered by reference.

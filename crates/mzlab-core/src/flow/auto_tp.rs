@@ -206,7 +206,28 @@ pub fn chain_of(
         .iter()
         .filter_map(|s| s.time_min.map(f64::to_bits))
         .collect();
-    chain(req, parent, f, pol, &sha, times.len() > 1)
+    let mut c = chain(req, parent, f, pol, &sha, times.len() > 1);
+    if c.info.status == "planned" {
+        c.notes.extend(roles_note(list));
+    }
+    c
+}
+
+/// What the roles of the group mean for `tp.link`, said before the run: the one that is missing, or treated files without a time.
+fn roles_note(list: &[crate::samples::Sample]) -> Option<String> {
+    let r = crate::samples::per_tp(list);
+    let missing = if r.treated.is_empty() && r.untimed.is_empty() {
+        "a treated file (role sample)"
+    } else if r.t0.is_empty() && r.blank.is_empty() && r.dark.is_empty() {
+        "a file to compare with (role t0, blank or dark)"
+    } else {
+        return r.treated.is_empty().then(|| {
+            "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
+        });
+    };
+    Some(format!(
+        "tp.link needs {missing} and the group has none: set it in the sample list"
+    ))
 }
 
 /// The parameters of `tp.generate`; the adduct only when it is not the one of the polarity.

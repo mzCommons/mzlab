@@ -9,13 +9,23 @@
   const STATUS = ["Product", "Control", "In-source fragment", "Formed, not explained", "Parent"], KIN = ["None", "Doubtful", "Possible", "Probable", "Certain"];
   /** the bits of the «via» byte: rule 1, cleavage 2, imported 4, MS2 8, network 16 */
   const VIA = /** @type {[number, string][]} */ ([[1, "rule"], [2, "cleavage"], [4, "imported"], [8, "MS2"], [16, "network"]]);
+  /** the role of an ion in its row, in words */
+  const ION = /** @type {Record<string, string>} */ ({ M: "main ion", adduct: "adduct", isf: "in-source fragment", dimer: "dimer", undetermined: "adduct or fragment" });
   const word = (/** @type {string[]} */ list, /** @type {any} */ n) => n === null || n === undefined ? "" : list[n] || String(n);
 
-  /** tptab/1 → products table @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
+  const read = (/** @type {any} */ j) => (j.rows || []).some((/** @type {any} */ r) => r.change !== undefined);
+  /** the modification of a product with its formula, or why it has none (`change` and `why` of its interp/1) @param {any} r */
+  const change = r => {
+    const c = r.change, w = r.why || {}, net = (/** @type {any} */ x) => x.from ? `through the network from row ${x.from} by the rule ${x.rule}` : "";
+    if (c) return [c.delta, c.neutral_formula, c.on ? `found at m/z ${fx(c.on.mz, 4)}${ION[c.on.role] ? ` (${ION[c.on.role]})` : ""}` : "", net(c)].filter(Boolean).join(", ");
+    return w.by ? `No formula: ${w.by === "ms2" ? "linked by its MS2 only" : net(w) || "its hypothesis has no formula within the tolerance"}` : "";
+  };
+
+  /** tptab/1 → products table; the modification only for a table whose rows were interpreted @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
   F.readTptab = j => ({
-    head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", "Files detected", "Largest area", "Time of maximum", "In time 0", "In blank"],
+    head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", ...(read(j) ? ["Modification"] : []), "Files detected", "Largest area", "Time of maximum", "In time 0", "In blank"],
     rows: (j.rows || []).map((/** @type {any} */ r) => [txt(r.row), txt(r.id), fx(r.mz, 4), fx(r.rt, 2), word(STATUS, r.status), word(KIN, r.kinship),
-      r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1),
+      r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", ...(read(j) ? [change(r)] : []), txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1),
       r.in_t0 ? `yes (×${fx(r.t0_ratio, 2)})` : "no", r.in_blank ? `yes (×${fx(r.blank_ratio, 2)})` : "no"]),
     ids: (j.rows || []).map((/** @type {any} */ r) => r.row),
   });
@@ -37,7 +47,9 @@
     const kv = /** @type {string[][]} */ ([]), add = (/** @type {string} */ k, /** @type {any} */ v) => { if (v !== "" && v !== null && v !== undefined) kv.push([k, String(v)]); };
     const ch = j.change || {}, ms2 = j.ms2 || {}, scans = ms2.scans || [], vp = j.vs_parent || {}, site = j.site || {}, p = j.parent || {};
     add("Row", j.id); add("Parent", [p.ion_formula, p.mz !== undefined ? `m/z ${fx(p.mz, 4)}` : ""].filter(Boolean).join(", "));
-    add("Change", ch.delta); add("Product ion formula", ch.ion_formula); add("Mass error (ppm)", fx(ch.ppm, 2));
+    add("Change", ch.delta); add("Product ion formula", ch.ion_formula); add("Found on another ion", ch.on ? `m/z ${fx(ch.on.mz, 4)}${ION[ch.on.role] ? ` (${ION[ch.on.role]})` : ""}` : ""); add("Mass error (ppm)", fx(ch.ppm, 2));
+    add("Read through the network", ch.from ? `from row ${ch.from} by the rule ${ch.rule}` : "");
+    add("No formula", !j.change && j.why ? { network: `linked by the network to row ${j.why.from} by the rule ${j.why.rule}, which has no formula`, ms2: "linked by its MS2 only", hypothesis: "its hypothesis has no formula within the tolerance" }[/** @type {"network" | "ms2" | "hypothesis"} */ (j.why.by)] : "");
     add("Other changes considered", (ch.alternatives || []).map((/** @type {any} */ a) => a.delta).join(", "));
     add("MS2 scans", scans.length); add("Files with MS2", ms2.files_with_ms2); add("Mixed spectra left out", scans.filter((/** @type {any} */ s) => s.chimeric).length || "");
     add("Modified cosine to the parent", fx(vp.cos_mod, 3)); add("Spectral entropy similarity", fx(vp.entropy, 3));

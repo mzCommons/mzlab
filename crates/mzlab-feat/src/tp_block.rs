@@ -104,6 +104,17 @@ pub struct TpBlock {
     pub roles: Option<RoleCounts>,
     /// Formula candidates of the rows formed and not explained, sorted by row (`candidati`); a lead, never a verdict.
     pub fit_candidates: Vec<(u32, Vec<FitCandidate>)>,
+    /// The arc that explains each row of `VIA_NETWORK`, a source always before the rows it explains.
+    pub network: Vec<NetworkLink>,
+}
+
+/// Row `row` comes from row `from` (both from 0) by the rule `rule`, which changes the formula by `delta`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NetworkLink {
+    pub row: u32,
+    pub from: u32,
+    pub rule: String,
+    pub delta: String,
 }
 
 impl TpBlock {

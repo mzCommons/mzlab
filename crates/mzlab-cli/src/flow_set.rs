@@ -59,6 +59,9 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
     let mut out = originals(path)?;
+    if path.is_dir() {
+        out.retain(|(n, _)| !mzlab_core::readers::is_mac_companion(n));
+    }
     if folder::is_flex(path) {
         folder::allow_open_files();
         out.retain(|(n, _)| folder::flex_takes(n));

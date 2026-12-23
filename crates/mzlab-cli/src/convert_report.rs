@@ -219,7 +219,9 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                         Some(u) if u == "streams" => "streams of the container",
                         _ => "scans",
                     };
-                    let heads = if heads > 0 {
+                    let heads = if heads > 0 && cause.starts_with("warn.wiff.") {
+                        format!(", {heads} transitions without masses")
+                    } else if heads > 0 {
                         format!(", {heads} with a damaged header")
                     } else {
                         String::new()

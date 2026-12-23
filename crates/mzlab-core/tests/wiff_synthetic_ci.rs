@@ -239,3 +239,94 @@ fn a_wiff_with_its_scan_never_blames_the_wiff2() {
         assert_ne!(e.key, "err.file.wiffNeeds2");
     }
 }
+
+/// The method of a `.wiff` damaged in one byte of the directory: found again when only the length of its name is wrong, else the transitions with no masses are
+/// counted and the read is partial. Before, it was a complete read with the channels `0>0`.
+#[test]
+fn a_damaged_method_is_found_again_or_its_transitions_are_told_unnamed() {
+    use mzlab_core::readers::{
+        self, FileSet, Limits, Losses, Member, WIFF_DIRECTORY, WIFF_NO_MASSES,
+    };
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_ci_md_{}", std::process::id()));
+    std::fs::create_dir_all(&out).unwrap();
+    write_synthetic_ci_wiff(&out);
+    let wiff = std::fs::read(out.join("ci.wiff")).unwrap();
+    let scan = std::fs::read(out.join("ci.wiff.scan")).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    let name: Vec<u8> = "DeviceMethod0\0"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let at = wiff.windows(name.len()).position(|w| w == name).unwrap();
+    let read = |byte: usize, value: u8| -> (usize, usize, Losses) {
+        let mut wiff = wiff.clone();
+        wiff[at + byte] = value;
+        let member = |name: &str, b: Vec<u8>| Member {
+            name: name.into(),
+            dim: b.len() as u64,
+            data: Box::new(b),
+            sha1: None,
+        };
+        let fs = FileSet {
+            members: vec![
+                member("ci.wiff", wiff),
+                member("ci.wiff.scan", scan.clone()),
+            ],
+        };
+        let mut l = readers::open(fs, &Limits::sito()).unwrap();
+        let traces = l.chromatograms(0).unwrap();
+        let srm = || {
+            let kind = mzlab_core::mzml::ChromKind::Srm;
+            traces.iter().filter(move |t| t.tipo == kind)
+        };
+        (
+            srm().count(),
+            srm().filter(|t| !t.id.contains("Q1=")).count(),
+            l.losses(0).unwrap(),
+        )
+    };
+    let (all, unnamed, whole) = read(0, b'D');
+    assert!(all > 0 && unnamed == 0 && !whole.partial());
+    // the length of the name
+    let (n, unnamed, lost) = read(0x40, 3);
+    assert_eq!((n, unnamed, lost.partial()), (all, 0, false));
+    // a letter that is another letter, then one that is no letter
+    for (byte, value, cause) in [(0, b'E', WIFF_NO_MASSES), (1, 0x21, WIFF_DIRECTORY)] {
+        let (n, unnamed, lost) = read(byte, value);
+        assert_eq!((n, unnamed), (all, all));
+        assert!(lost.partial());
+        assert_eq!((lost.cause, lost.headers), (cause, all));
+    }
+}
+
+/// A method whose first experiment has no mass table (`fsmrm`): the experiment stays, said damaged and with no value, and the transitions of the one after it
+/// are read. With no table after the gap (`solofs`) the method has no experiment, as before.
+#[test]
+fn an_experiment_without_its_mass_table_does_not_hide_the_ones_after_it() {
+    use mzlab_core::methodinfo::{method_of_sample, Kind, DAMAGED_RANGE};
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_ci_gap_{}", std::process::id()));
+    let made = std::process::Command::new("python3")
+        .arg(root().join("tools/wiff_cromatogrammi.py"))
+        .arg(&out)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let method = |name: &str| {
+        let ole = container(std::fs::read(out.join(name)).unwrap(), name).unwrap();
+        method_of_sample(&ole, 1).map_or(Vec::new(), |m| m.experiments)
+    };
+    let (gap, alone) = (method("fsmrm.wiff"), method("solofs.wiff"));
+    let _ = std::fs::remove_dir_all(&out);
+    assert_eq!(gap.len(), 2);
+    assert_eq!(gap[0].damaged, [DAMAGED_RANGE]);
+    assert!(matches!(&gap[0].kind, Kind::Scan { range: None, ce, .. } if ce.is_empty()));
+    assert!(gap[1].damaged.is_empty());
+    let Kind::Mrm(rows) = &gap[1].kind else {
+        panic!("the second experiment is an MRM");
+    };
+    assert_eq!(
+        rows.iter().map(|t| (t.q1, t.q3)).collect::<Vec<_>>(),
+        [(364.5, 176.0), (364.5, 159.0), (250.25, 100.5)]
+    );
+    assert!(alone.is_empty());
+}

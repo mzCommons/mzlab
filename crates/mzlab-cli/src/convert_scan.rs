@@ -19,7 +19,7 @@ fn wanted(p: &Path, known: &[&str]) -> bool {
     !n.ends_with(".wiff.scan") && known.iter().any(|e| n.ends_with(e))
 }
 
-/// The datasets in the folder `dir` in name order, and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
+/// The datasets in the folder `dir` in name order (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
 pub(crate) fn scan(
     dir: &Path,
     skip: &Path,
@@ -30,7 +30,7 @@ pub(crate) fn scan(
     let mut entries: Vec<PathBuf> = list.flatten().map(|e| e.path()).collect();
     entries.sort();
     for p in entries {
-        if p.canonicalize().is_ok_and(|c| c == skip) {
+        if crate::folder_cmd::hidden(&lower(&p)) || p.canonicalize().is_ok_and(|c| c == skip) {
             continue;
         }
         // only when the reader list leaves mzML out (`file convert`; `quant targets` takes mzML as input)
