@@ -108,6 +108,17 @@ try:
                 name = pg.evaluate("(b => b.getAttribute('aria-label') || b.innerText.trim())(document.getElementById('sb-toggle'))"); assert name, f"{w} px: header button without a name"
             ctx.close()
         step("7 no pill over the canvas: the header button shows the panels and the top bar keeps no room for it", pill)
+        def narrow_again():
+            """375 px: Undo, Redo and the zoom are whole and inside the frame, also when the window became narrow while another page was shown."""
+            ctx = r.b.new_context(viewport={"width": 375, "height": 812}); pg = open_draw(ctx)
+            out = """(() => { const f = document.getElementById('kframe'), d = f.contentDocument, w = d.defaultView, bar = d.querySelector('[class*=App-module_top]').getBoundingClientRect();
+                const b = [...d.querySelectorAll('[data-testid=undo],[data-testid=redo],[data-testid=zoom-selector]')].map(e => [e.dataset.testid, e.getBoundingClientRect()]).filter(x => x[1].width > 0);
+                return {n: b.length, bad: b.filter(([, r]) => r.right > w.innerWidth || r.top < bar.top || r.bottom > bar.bottom + 1).map(x => x[0])}; })()"""
+            first = pg.evaluate(out); assert first["n"] == 3 and not first["bad"], first
+            pg.click("#nav [data-v=data]"); pg.set_viewport_size({"width": 1280, "height": 800}); hold(pg, 400); pg.set_viewport_size({"width": 375, "height": 812})
+            pg.click("#nav [data-v=draw]"); hold(pg, 1000); again = pg.evaluate(out); assert again == first, again
+            ctx.close()
+        step("8 375 px: the top bar wraps, also after a resize on another page", narrow_again)
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]

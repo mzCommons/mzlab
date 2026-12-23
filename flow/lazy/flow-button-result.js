@@ -76,6 +76,23 @@
   }
   /** @param {string} tag @param {string} text */
   const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
+  /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
+  function sideways() {
+    const box = node("div");
+    box.className = "flow-table";
+    box.tabIndex = 0;
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", I18N.t("flow.start.flow.results"));
+    return box;
+  }
+  /** The open row: one cell as wide as the table, with a box that stays in view. @param {HTMLTableRowElement} row @param {number} columns */
+  function wideCell(row, columns) {
+    const cell = row.insertCell(), box = node("div");
+    cell.colSpan = columns;
+    box.className = "flow-detail";
+    cell.append(box);
+    return box;
+  }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z */
   function table(host, doc, annot, digits) {
     const byId = new Map();
@@ -83,7 +100,7 @@
     if (annot) for (const row of JSON.parse(annot).rows || []) {
       if (row.state || row.rivals?.length) byId.set(row.id, { state: row.state, rivals: row.rivals || byId.get(row.id)?.rivals });
     }
-    const filters = node("div"), view = node("div"), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
+    const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
     host.append(filters, view);
@@ -118,8 +135,7 @@
             active = show;
             show.setAttribute("aria-expanded", "true");
             expanded = body.insertRow(tr.sectionRowIndex + 1);
-            const cell = expanded.insertCell();
-            cell.colSpan = head.cells.length;
+            const cell = wideCell(expanded, head.cells.length);
             cell.append(node("p", ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(" · ")));
             if (decision) cell.append(node("p", [I18N.t("flow.start.decision") + decision.decided, decision.reason, decision.date].filter(Boolean).join(" · ")));
             detail(cell, r, status, info?.rivals || []);
