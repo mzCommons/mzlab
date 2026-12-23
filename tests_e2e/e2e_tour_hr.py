@@ -49,7 +49,7 @@ try:
             pg.wait_for_function("document.querySelector('#tour-dialog h3')?.innerText !== %r" % ttl, timeout=10000)
             seen.append(pg.inner_text("#tour-dialog h3"))
         assert seen[-1] == "Tour and help" and "Fragmentation spectra (MS²)" in seen and len(seen) == total, (seen, total)
-        assert "The XIC you extracted" in seen and "Pick a moment" in seen, seen
+        assert "The XIC panel" in seen and "Pick a moment" in seen, seen
         pg.wait_for_function("""() => {
             const spot = document.querySelector('#tour-spotlight').getBoundingClientRect();
             const info = document.querySelector('button.hq[data-help=header]').getBoundingClientRect();

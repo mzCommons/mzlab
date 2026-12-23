@@ -1,6 +1,6 @@
 uscita = "wasm-feat/functions"
 pacchetto = "mzlab-functions-wasm"
-chiavi = { functions = 71 }
+chiavi = { functions = 38 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 110592

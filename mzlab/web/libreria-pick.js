@@ -11,8 +11,7 @@ export async function countsOf() {
     c.files++;
     // a GC-MS file (`EI_FILES.ask`, amdis-azione.js) has no LC library to download: the rule answers with the GC reason
     try { if (await G.EI_FILES?.ask(f.k)) c.gc_ei = true; } catch (_) { /* no scan filters: not told */ }
-    let n = 0;
-    try { if (G.DDA && G.DDA.ms2Item && G.DDA.ms2Item(f)) n = ((await G.DDA.get(f.k)).sid || []).length; } catch (_) { n = 0; }
+    const n = G.DDA?.ms2Item?.(f)?.ms2 || 0;      // every MS2 scan, also of a run that isolates no ion (MSe, All Ions)
     if (f.polarity === "positive") c.pos += n; else if (f.polarity === "negative") c.neg += n; else c.unknown += n;
   }
   return c;
