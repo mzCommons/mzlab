@@ -65,6 +65,6 @@ pub fn run(args: &[String]) -> Result<String, NormError> {
     let b = import_official(&a.reader, &csv, &side, &label.0)
         .map_err(|e| NormError::parse(&e.list, &e.msg))?;
     let n = u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
-    std::fs::write(&a.out, &b[4 + n..]).map_err(|e| NormError::io(&a.out, &e))?;
+    crate::emit::write_whole(&a.out, &b[4 + n..]).map_err(|e| NormError::io(&a.out, &e))?;
     Ok(String::from_utf8_lossy(&b[4..4 + n]).into_owned() + "\n")
 }
