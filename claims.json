@@ -39,6 +39,7 @@
   },
   "PEAK-TABLE-UNREAD": {
     "branch": "claude/peak-table-unread-7217",
+    "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
     "created": 1798006820,
     "expires": 1798017620,
     "lease": 10800,
