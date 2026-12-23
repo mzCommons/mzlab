@@ -227,14 +227,15 @@ try:
         def open_formats_as_they_are():
             data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
             # read through the module with no mzML in between; the mzPeak with UV spectra alone is converted, so its spectrum of the detector stays
-            for path, native in ((tmp / "xml" / "x.mzXML", True), (tmp / "cdf" / "c.cdf", True), (data / "synth_zstd.mzpeak", True), (data / "synth_uv.mzpeak", False)):
+            for path, native in ((tmp / "xml" / "x.mzXML", True), (tmp / "cdf" / "c.cdf", True), (data / "synth_zstd.mzpeak", True), (data / "synth_uv.mzpeak", False),
+                         *((ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "hdf5" / n, True) for n in ("synth.mzMLb", "synth_zstd.mzMLb", "synth.mz5"))):
                 pg = page(b, ""); pg.set_input_files("#pick", str(path))
                 pg.wait_for_function("ST.files.length === 1 && E.files.length >= 1 && E.pending.length === 0", timeout=120000)
                 r = pg.evaluate("""async () => { const rb = await window.MZLAB_RUST_READY, n = ST.files[0].name, uv = await fetch("api/uvspec?k=0&rt0=0&rt1=1");
                   return { native: !!rb.isNative(n), converted: CONV.files.has(n), y: (await (await fetch("api/chrom?k=0&level=1")).json()).y.length, uv: uv.ok }; }""")
                 assert r["native"] is native and r["converted"] is not native and r["y"] >= 2 and r["uv"] is not native, (path.name, r)
                 pg.context.close()
-        step("mzXML, ANDI and mzPeak are read as they are, an mzPeak with UV keeps its UV spectrum", open_formats_as_they_are)
+        step("mzXML, ANDI, mzMLb, mz5 and mzPeak are read as they are, an mzPeak with UV keeps its UV spectrum", open_formats_as_they_are)
         def andi_module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "andi" in fams, asked
