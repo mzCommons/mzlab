@@ -99,13 +99,15 @@ fn rows_match_the_whole_parse() {
         " [ [ ] ] ",
         "[[1,2,3]]",
     ] {
-        let mut whole = parse(t.as_bytes()).unwrap().arr().to_vec();
+        let Ok(Value::Arr(mut whole)) = parse(t.as_bytes()) else {
+            panic!("not an array: {t}");
+        };
         assert_eq!(count_rows(t.as_bytes()), whole.len(), "{t}");
         for row in &mut whole {
-            if let Value::Arr(cells) = row {
-                if let Some(c) = cells.get_mut(2) {
-                    *c = Value::Null;
-                }
+            if let Value::Arr(cells) = row
+                && let Some(c) = cells.get_mut(2)
+            {
+                *c = Value::Null;
             }
         }
         let mut each = Vec::new();
