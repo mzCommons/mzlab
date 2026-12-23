@@ -106,6 +106,7 @@
   },
   "FLOW-FIND-MASS": {
     "branch": "claude/flow-find-mass",
+    "checkout": "94e49048ad6f486c8f830e7cd99a3136",
     "created": 1797992626,
     "expires": 1798003426,
     "lease": 10800,
