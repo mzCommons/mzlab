@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT
-from lib_faults import FaultyServer
+from lib_faults import FaultyServer, hold_libraries
 
 sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp  # noqa: E402
@@ -154,6 +154,7 @@ def main(b, srv):
     step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
 
 
+alone = hold_libraries()
 site = FaultyServer(ROOT / "site")
 try:
     with sync_playwright() as p:
