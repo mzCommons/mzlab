@@ -172,25 +172,6 @@
     ],
     "seen": 1798047517
   },
-  "SCAN-NO-TIME-PICK": {
-    "branch": "claude/scan-no-time-pick",
-    "checkout": "a77043a888d746ff85b0759d2b9cf94a",
-    "created": 1798047372,
-    "expires": 1798054572,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "mzlab/web/banco-file.js",
-      "mzlab/web/banco-scans.js",
-      "mzlab/web/banco.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_no_scan_times.py"
-    ],
-    "seen": 1798047372
-  },
   "SOURCE-CHANGED-TEST": {
     "branch": "claude/source-changed-test-1798046771",
     "checkout": "39f27cd591b04ca4984519de2912e890",
