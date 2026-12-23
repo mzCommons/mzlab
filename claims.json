@@ -90,22 +90,5 @@
       "tools/manual_search.py"
     ],
     "seen": 1798021243
-  },
-  "WASM-ENGINE-ROOM": {
-    "branch": "claude/engine-size-room-1798021000",
-    "checkout": "8a99ad22be864fd68a2d6d3f0d478858",
-    "created": 1798021010,
-    "expires": 1798028210,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/composition/ratios.rs",
-      "crates/mzlab-core/src/mapgrid.rs",
-      "crates/mzlab-core/src/maptiles.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs",
-      "crates/mzlab-core/src/specdiff.rs",
-      "docs/agenti/wasm-potential.md"
-    ],
-    "seen": 1798021010
   }
 }
