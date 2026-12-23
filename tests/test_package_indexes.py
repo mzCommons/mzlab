@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -86,6 +87,9 @@ def test_winget_files_can_be_written_alone_for_a_release_without_bundles(tmp_pat
     files = [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
     assert {p.name for p in files} == {f"mzCommons.mzLab{end}.yaml" for end in ("", ".installer", ".locale.en-US")}
     assert all(p.parent.name == V and b"\r" not in p.read_bytes() for p in files)
+    docs = {p.name: yaml.safe_load(p.read_text(encoding="utf-8")) for p in files}      # a colon in a text needs quotes, or winget refuses the file
+    assert docs["mzCommons.mzLab.locale.en-US.yaml"]["ShortDescription"] == pk.SUMMARY and len(pk.SUMMARY) <= 256
+    assert {d["PackageVersion"] for d in docs.values()} == {V}
 
 
 def test_the_winget_check_never_submits():

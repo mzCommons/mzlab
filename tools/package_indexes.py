@@ -189,7 +189,7 @@ def winget(version: str, sums: dict[str, str]) -> dict[str, str]:
                                             + "Installers:\n" + inst + f"ManifestType: installer\nManifestVersion: {WINGET_SCHEMA}\n")
     files[f"{WINGET_ID}.locale.en-US.yaml"] = (head.format(kind="defaultLocale") + base + "PackageLocale: en-US\nPublisher: mzCommons\n"
         + f"PublisherUrl: https://github.com/mzCommons\nPackageName: mzLab\nPackageUrl: https://mzcommons.github.io/mzlab/\nLicense: MIT\n"
-        + f"LicenseUrl: https://github.com/{REPO}/blob/main/LICENSE\nShortDescription: {SUMMARY}\n"
+        + f"LicenseUrl: https://github.com/{REPO}/blob/main/LICENSE\nShortDescription: {json.dumps(SUMMARY, ensure_ascii=False)}\n"
         + f"ReleaseNotesUrl: https://github.com/{REPO}/releases/tag/{tag}\n"
         + "Tags:\n- mass-spectrometry\n- lc-ms\n- gc-ms\n- mzml\n- chemistry\n"
         + f"ManifestType: defaultLocale\nManifestVersion: {WINGET_SCHEMA}\n")
