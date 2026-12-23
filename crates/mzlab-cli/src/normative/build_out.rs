@@ -1,7 +1,7 @@
 //! `normative build`, the files it writes: `lists/<ID>.csv`, `provenance.json` (`normative-prov/1`) and `unresolved.tsv`. Used by `build.rs`.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::Path;
 
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::{self, Out, Value};
@@ -76,8 +76,8 @@ fn stale_json(o: &mut Out, prev: Option<&Value>, id: &str, why: &str) {
     json::write_value(o, &v);
 }
 
-fn write_file(p: &PathBuf, t: &str) -> Result<(), NormError> {
-    std::fs::write(p, t).map_err(|e| NormError::io(p, &e))
+fn write_file(p: &Path, t: &str) -> Result<(), NormError> {
+    crate::emit::write_whole(p, t.as_bytes()).map_err(|e| NormError::io(p, &e))
 }
 
 /// `provenance.json`: this run's lists, the stale ones from their previous object, the untouched ones as they were.
