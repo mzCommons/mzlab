@@ -22,9 +22,12 @@ fn token(s: &[char]) -> Option<(usize, usize, u32)> {
         })
 }
 
+/// One file of a set: its place in the list, where its token starts and ends, and its number.
+type Found = (usize, usize, usize, u32);
+
 /// The time of each stem (None: a name to leave alone) that is part of such a set, in minutes, with the rest of its name: what names the series.
 pub(super) fn letter_times(stems: &[Option<Vec<char>>]) -> Vec<Option<(Time, String)>> {
-    let mut sets: Vec<(String, Vec<(usize, usize, usize, u32)>)> = Vec::new();
+    let mut sets: Vec<(String, Vec<Found>)> = Vec::new();
     for (i, s) in stems.iter().enumerate() {
         let Some((s, (start, end, v))) = s.as_ref().and_then(|s| Some((s, token(s)?))) else {
             continue;
