@@ -79,6 +79,7 @@
   },
   "NIGHT-STABLE-NAVS": {
     "branch": "claude/night-navs-6341",
+    "checkout": "0b52e51d1d93428eb90ed47673a899f1",
     "created": 1797998539,
     "expires": 1798027339,
     "lease": 28800,
