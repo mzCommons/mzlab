@@ -12,8 +12,8 @@ export function gzRoom(gz) {
   return Math.min(gz.size, GZ_STEP);
 }
 
-/** what the inflate of a .gz left when its tab closed: `files/*.gz.part` nobody writes, and the mzXML of a .mzXML.gz in conv/ whose page is gone (gz-flusso.js names it
- * gz~<page>~…, and the page holds the lock mzlab-gzses:<page> while it lives)
+/** what the inflate of a .gz left when its tab closed: `files/*.gz.part` nobody writes, and the mzXML that a page of an earlier version inflated into conv/
+ * (gz~<page>~…; that page holds the lock mzlab-gzses:<page> while it lives)
  * @param {any} ARCH */
 export async function gzClean(ARCH) {
   for (const e of await ARCH.list("files")) if (/\.gz\.part$/.test(e.name)) await ARCH.removeIfFree("files", e.name);
@@ -51,7 +51,7 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
     } catch (e) { ARCH.release(m.name); throw e; }      // the room promised to this file is not kept for a copy that failed or was cancelled
   }
   // the gzip File `m.blob` inflated piece by piece through the engine's `Gunzip` (mzlab_core::gunzip, the inflate of the app) into kind/name of OPFS; removed on cancel or error
-  async function inflate(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ kind, /** @type {string} */ name) {
+  async function inflate(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ kind, /** @type {string} */ name, /** @type {((frac: number) => void) | undefined} */ tell = undefined) {
     if (!gunzip) throw JSON.stringify({ error_key: "err.file.gzStream", params: {} });
     const gz = m.blob, g = gunzip(gzCap(gz.size));
     // Check before writing, at the large-file threshold and once per 32 MiB.
@@ -77,7 +77,7 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
         const n = Math.min(GZ_STEP, gz.size - o);
         piece = new Uint8Array(await gz.slice(o, o + n).arrayBuffer()); at = 0; o += n;
         const t = now();      // the bar follows the bytes of the .gz read
-        if (t - tp > 100) { tp = t; post({ op: "progress", id: m.id, frac: Math.min(1, o / gz.size), phase: "load", done: o, total: gz.size }); }
+        if (t - tp > 100) { tp = t; const frac = Math.min(1, o / gz.size); if (tell) tell(frac); else post({ op: "progress", id: m.id, frac, phase: "load", done: o, total: gz.size }); }
         return new Uint8Array(0);
       });
     } catch (e) { await ARCH.remove(kind, name); throw e; }
@@ -90,9 +90,12 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
     try { await inflate(m, "files", m.name + ".gz.part"); return await ARCH.promote("files", m.name + ".gz.part", m.name); }
     catch (e) { ARCH.release(m.name); throw e; }
   }
-  // a .mzXML.gz: the inflated mzXML is a temporary file of conv/ (`dest`) that the readers module turns into an mzML; the page removes it then (gz-flusso.js), lr_boot the ones a closed tab left
-  async function gunzipTo(/** @type {{ blob: Blob, name: string, id: any, dest: string }} */ m) {
-    try { return await inflate(m, "conv", m.dest); } finally { ARCH.release(m.name); }
+  // a .mzXML.gz, a member of the sample `m.name` (rust-nativo.js `put`): inflated into its store `dest` of files/ in place of the copy. The room of its index is held once its size is known
+  async function gunzipTo(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ dest, /** @type {(frac: number) => void} */ tell) {
+    await ARCH.ensureRoom(gzRoom(m.blob), m.name);
+    const f = await inflate(m, "files", dest, tell);
+    await ARCH.ensureRoom(f.size * (ARCH.ROOM - 1) / ARCH.ROOM, m.name);
+    return /** @type {File} */ (f);
   }
   return { copyPrints, putPlain, putGz, gunzipTo };
 }

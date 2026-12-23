@@ -62,12 +62,7 @@ fn a_cycle_is_one_survey_with_the_signal_of_all_its_scans() {
 
 #[test]
 fn one_voltage_none_or_another_kind_of_survey_joins_nothing() {
-    for f in [
-        [A, A, A, A],
-        [NONE, NONE, NONE, NONE],
-        [A, SIM, A, SIM],
-        [A, NONE, A, NONE],
-    ] {
+    for f in [[A, A, A, A], [NONE, NONE, NONE, NONE], [A, NONE, A, NONE]] {
         let mut ix = index(&f);
         assert_eq!(ix.survey_of(Some(1)), ix.own_of(1, Some(1)), "{f:?}");
         assert_eq!(ix.survey_places(Some(1)), None);
@@ -119,4 +114,49 @@ fn a_decoded_run_joins_as_its_index_does() {
     assert_eq!(left[0].mz, [200.0, 300.0, 400.0]);
     assert_eq!(left[0].intensity, [10.0, 5.0, 5.0]);
     assert_eq!((left[1].index, left[1].rt), (2, 2.0));
+}
+
+#[test]
+fn sim_scans_that_take_turns_with_full_scans_are_not_surveys() {
+    let turn = [NONE, SIM, NONE, SIM, NONE, SIM];
+    let mut ix = index(&turn);
+    let own = ix.own_of(1, Some(1)).unwrap();
+    let si = ix.survey_of(Some(1)).unwrap();
+    assert_eq!(ix.arrays(si).unwrap().scan_ids, [0, 2, 4]);
+    assert_eq!(ix.arrays(own).unwrap().scan_ids.len(), 6);
+    // a SIM scan stands at the survey before it
+    assert_eq!(ix.survey_places(Some(1)), Some(vec![0, 0, 1, 1, 2, 2]));
+    let mut run = Run::default();
+    for (i, f) in turn.iter().enumerate() {
+        run.spectra.push(Spectrum {
+            index: i,
+            level: 1,
+            polarity: 1,
+            filter: (*f).into(),
+            mz: vec![200.0],
+            intensity: vec![1.0],
+            ..Default::default()
+        });
+    }
+    join_run(&mut run);
+    let left: Vec<usize> = (run.spectra.iter())
+        .filter(|s| s.level == 1)
+        .map(|s| s.index)
+        .collect();
+    assert_eq!(left, [0, 2, 4]);
+    // a full scan and a SIM scan of two voltages are no cycle: each full scan stays a survey, at its own time
+    let mut ix = index(&[A, SIM, A, SIM]);
+    let si = ix.survey_of(Some(1)).unwrap();
+    assert!(!ix.sections[si].joins());
+    let a = ix.arrays(si).unwrap();
+    assert_eq!(
+        (a.scan_ids.as_slice(), a.rt.as_slice()),
+        (&[0, 2][..], &[0.0, 2.0][..])
+    );
+    // the cycles of voltages are still joined, and SIM scans in a stretch of their own stay
+    let mut ix = index(&[A, B, SIM, A, B, SIM]);
+    let si = ix.survey_of(Some(1)).unwrap();
+    assert_eq!(ix.arrays(si).unwrap().scan_ids, [0, 3]);
+    let mut ix = index(&[NONE, NONE, NONE, SIM, SIM, SIM]);
+    assert_eq!(ix.survey_of(Some(1)), ix.own_of(1, Some(1)));
 }

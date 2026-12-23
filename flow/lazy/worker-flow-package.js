@@ -3,10 +3,16 @@
 //   { op: "save", body }        the packed files of a run folder: answers { bytes }
 //   { op: "write", body }       the packed members of a package: answers { bytes }
 //   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
+//   { op: "needs" | "revise", body }  a packed run (and a new library): answers { text }, what the page must bring or `library-revision/1` (docs/agenti/flow-library-revision.md)
 import { load } from "./worker-flow-wasm.js";
 
 self.onmessage = async ({ data }) => {
   try {
+    if (data.op === "needs" || data.op === "revise") {
+      const mod = await load("attributio");
+      self.postMessage({ text: data.op === "needs" ? mod.flow_library_needs(data.body) : mod.flow_library_revision(data.body) });
+      return;
+    }
     const pack = await load("flowpkg");
     if (data.op === "save") {
       const table = await load("table");

@@ -390,7 +390,8 @@ fn signal(sc: &[&Scan]) -> &'static str {
 
 /// The maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM.
 fn write_names(o: &mut Out, kind: &str, sc: &[&Scan]) {
-    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let surveys_only = sc.iter().all(|s| s.level == 1);
+    let (lo, hi) = match kind { "full" => (1, 1), "infusion" if surveys_only => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
     let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
     for (i, n) in named.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
@@ -420,6 +421,8 @@ pub(crate) fn item_of<R: ReadAt>(
     let sc: Vec<&Scan> = idx.scans.iter().filter(|s| matches(s, part)).collect();
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
     let (rt_min, rt_max, polarity) = span(&sc, facts);
+    let of_sign = |sign: i8| sc.iter().filter(|s| s.polarity == sign).count() as i64;
+    let sides = (of_sign(1), of_sign(-1));
     let precs = crate::acquisition::distinct(
         ms2.iter().filter_map(|s| s.precursor.filter(|p| *p != 0.0)).map(|p| round(p, 1)),
     );
@@ -451,9 +454,12 @@ pub(crate) fn item_of<R: ReadAt>(
         .opt(r2.map(|r| r.0))
         .raw(",\"mz2_max\":")
         .opt(r2.map(|r| r.1));
-    o.raw(",\"polarity\":")
-        .str(&polarity)
-        .raw(",\"precursors\":")
+    o.raw(",\"polarity\":").str(&polarity);
+    if sides.0 > 0 && sides.1 > 0 {
+        o.raw(",\"polarity_scans\":{\"positive\":").int(sides.0);
+        o.raw(",\"negative\":").int(sides.1).raw("}");
+    }
+    o.raw(",\"precursors\":")
         .floats(&precs)
         .raw(",\"spectrum_mode\":")
         .str(signal(&sc))
@@ -551,6 +557,13 @@ pub(crate) fn facts_with<M: ReadAt>(
     }
     f.lc = crate::infusion::raw_lc(m)?;
     f.ims = crate::mzmlhead::mobility_kind(m)?;
+    // an open format read as it is has no mzML text for its arrays: its first scan says it
+    #[cfg(feature = "mobility")]
+    if let Some((l, c)) = m.r.reader()
+        && matches!(l.format().id(), "mzpeak" | "mzml-numpress" | "mzmlb")
+    {
+        f.ims = crate::source::point_mobility(l, c).unwrap_or(None);
+    }
     if need_mrm {
         add_mrm(m, chroms, scans_end, &mut f)?;
     }

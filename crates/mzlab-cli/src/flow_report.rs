@@ -65,12 +65,13 @@ fn reports(bytes: &[u8], request: bool) -> Result<String> {
 
 /// `flow report RUNDIR|FILE [--inclusion ID] [--out FILE]`: the report of a run folder or of a request file, or the inclusion list of one MS2 action.
 pub fn run(args: Vec<String>) -> Outcome {
-    let mut inputs = false;
+    let (mut inputs, mut map) = (false, false);
     let mut it = args.into_iter();
     let (mut dir, mut out, mut action) = (None, None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--inputs" if !inputs => inputs = true,
+            "--map" if !map => map = true,
             "--inclusion" => match it.next() {
                 Some(id) => action = Some(id),
                 None => {
@@ -89,17 +90,27 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(dir) = dir else {
         return Outcome::fail("usage: mzlab-cli flow report RUNDIR|REQUEST.json [--out FILE] | REQUEST.json|REPORT.json --inclusion ID [--out FILE]");
     };
+    if map && !inputs {
+        return Outcome::fail("--map needs --inputs");
+    }
+    if map && action.is_some() {
+        return Outcome::fail("--map and --inclusion cannot be used together");
+    }
     if inputs || action.is_some() || Path::new(&dir).is_file() {
         // MCP removes trailing whitespace. Emit exactly the same payload
         // across all transports, leaving the old folder mode untouched.
         let path = Path::new(&dir);
         let answer = std::fs::read(path)
             .map_err(io(path))
-            .and_then(|bytes| reports(&bytes, inputs || action.is_none()))
-            .and_then(|doc| match &action {
+            .and_then(|bytes| match map {
+                // the tracks of the emerging-signals report (`emerging-map/1`), not the readiness of the reports
+                true => mzlab_feat::flow_reports::emerging_map(&bytes),
+                false => reports(&bytes, inputs || action.is_none()),
+            })
+            .and_then(|doc| match (&action, map) {
                 // the reviewed action of the follow-up report, as an inclusion list
-                Some(id) => mzlab_feat::flow_reports::inclusion(&doc, id),
-                None => Ok(doc),
+                (Some(id), false) => mzlab_feat::flow_reports::inclusion(&doc, id),
+                _ => Ok(doc),
             });
         return match answer {
             Ok(text) => crate::emit(text, &out),

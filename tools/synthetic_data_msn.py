@@ -66,3 +66,19 @@ def ms2_ms3(path: Path, rng) -> None:
         it = np.array(rel) * sig * rng.normal(1, 0.05, 3)
         specs.append(_spec(i, rt, np.array(mz) + rng.normal(0, 0.03, 3), it, level=lv, prec=prec, ce=35.0))
     _write(path, specs, [])
+
+
+TYPES = {"PREC": ("MS:1000341", "precursor ion spectrum"), "NL": ("MS:1000326", "constant neutral loss spectrum")}
+
+
+def special_scans(path: Path, rng) -> None:
+    """A triple-quad run of five experiments in turn, no MS1 scan: precursors of the products 150 and 170, neutral losses of 44, 98 and 120. Each has its own ion
+    at its own time, so a trace or a spectrum of another experiment shows at once. The fixed mass is written as the selected ion, as msconvert writes it."""
+    specs, exps = [], [("PREC", 150.0, 400.2, 2.0), ("PREC", 170.0, 420.2, 3.0), ("NL", 44.0, 440.2, 4.0), ("NL", 98.0, 460.2, 5.0), ("NL", 120.0, 480.2, 6.0)]
+    for i, rt in enumerate(np.linspace(0.02, 10.0, 500)):
+        kind, fixed, ion, at = exps[i % 5]
+        it = np.array([0.1, 1.0]) * (4e5 * _g(rt, at, 0.1) + 200) * rng.normal(1, 0.02, 2)
+        acc, name = TYPES[kind]
+        specs.append(_spec(i, rt, np.array([ion - 30.0, ion]), it, level=2, prec=fixed, ce=35.0, iso=(fixed - 0.5, fixed + 0.5))
+                     .replace('accession="MS:1000580" name="MSn spectrum"', f'accession="{acc}" name="{name}"'))
+    _write(path, specs, [])

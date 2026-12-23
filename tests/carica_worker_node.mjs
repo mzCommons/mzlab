@@ -43,6 +43,23 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   ARCHIVE.release("s3.mzML");
 }
 
+// ---- a .mzXML.gz: its member is inflated into its store once, the stub remembers the .gz, and the same .gz given again is recognised
+{
+  const ARCH = mkARCH(); store.clear(); quota = 1000 * MB; usage = 0;
+  const gz = Object.assign(fakeFile(3 * MB), { name: "r.mzXML.gz", lastModified: 9 }), nat = { key: "k", c: 0, id: 1, members: [{ name: "r.mzXML", blob: gz, gz: true }] };
+  const n = createNativo({ ARCH, readerFor: null, fileOf: async f => store.get(f) || null, jerr: k => { throw k; }, native_samples: null, native_to_mzml: null, native_srm: null, native_external: null, impronte: undefined });
+  const asked = [];
+  await n.put({ name: "r.mzML", id: 1, nat }, () => {}, async (m, dest) => { asked.push([m.name, dest]); const f = Object.assign(fakeFile(20 * MB), { lastModified: 11 }); store.set(dest, f); return f; });
+  assert.deepStrictEqual(asked, [["r.mzML", PREFIX + "k~r.mzXML"]]);
+  const m = (await n.stubOf("r.mzML")).members[0];
+  assert.deepStrictEqual([m.name, m.size, m.gz], ["r.mzXML", 20 * MB, { name: "r.mzXML.gz", size: 3 * MB, mtime: 9 }]);
+  assert.deepStrictEqual(await n.same([{ name: "r.mzXML.gz", size: 3 * MB, mtime: 9 }], ["r.mzML"]), ["r.mzML"]);
+  assert.deepStrictEqual(await n.same([{ name: "r.mzXML.gz", size: 3 * MB, mtime: 10 }], ["r.mzML"]), []);
+  let err = null;
+  try { await n.put({ name: "t.mzML", id: 2, nat }, () => {}); } catch (e) { err = JSON.parse(e); }
+  assert.strictEqual(err.error_key, "err.file.gzStream");
+}
+
 // ---- V6a: a member already in OPFS gets its fingerprints from the stub of another sample
 {
   const ARCH = mkARCH(); store.clear();
@@ -131,13 +148,13 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
     },
     promote: async (k, from, to) => { calls.push("promote:" + from + ">" + to); const f = new File([disk.get(k + "/" + from)], to); disk.delete(k + "/" + from); disk.set(k + "/" + to, f); return f; },
   };
-  let freed = 0, cancelAt = -1, checks = 0;
+  let freed = 0, cancelAt = -1, checks = 0, clock = 0;
   const fake = ({ whole = true, out = true } = {}) => cap => {
     assert.strictEqual(cap, gzCap(blob.size));
     let n = 0;
     return { push: b => { n += b.length; return out ? b.slice() : new Uint8Array(0); }, finish: () => new Uint8Array(0), whole: () => whole, written: () => out ? n : 0, free: () => { freed++; } };
   };
-  const mk = g => createPlainPut({ ARCH, impronte: { start: () => null }, prints: new Map(), cancelled: () => "CANCELLED", isCancelled: () => ++checks === cancelAt, post: () => {}, free: async () => {}, gunzip: g });
+  const mk = g => createPlainPut({ ARCH, impronte: { start: () => null }, prints: new Map(), cancelled: () => "CANCELLED", isCancelled: () => ++checks === cancelAt, post: () => {}, free: async () => {}, now: () => (clock += 200), gunzip: g });      // a clock of its own: the progress is told at most every 100 ms
   const data = new Uint8Array(3 * MB + 12345).map((_, i) => (i * 31) & 255), blob = new Blob([data]);
   // success: the inflated bytes are the stream, written as <name>.gz.part and renamed to the mzML; the room stays (lr_index releases it)
   const f = await mk(fake()).putGz({ name: "s.mzML", blob, id: 1 });
@@ -167,12 +184,15 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   err = null;
   try { await mk(undefined).putGz({ name: "u.mzML", blob, id: 5 }); } catch (e) { err = JSON.parse(e); }
   assert.strictEqual(err.error_key, "err.file.gzStream");
-  // a .mzXML.gz into conv/: the room is released when done
+  // a .mzXML.gz into the store of its member: room for the first piece, then for the index of the inflated size, kept until lr_index ends
   calls.length = 0;
-  const x = await mk(fake()).gunzipTo({ name: "x.mzXML.gz", blob, id: 6, dest: "gz~sid~ab.mzXML" });
+  const rooms = []; ARCH.ROOM = 1.8; ARCH.BIG = 1 << 30; ARCH.ensureRoom = async (n, who) => { rooms.push([Math.round(n), who]); };
+  const seen = [], x = await mk(fake()).gunzipTo({ name: "x.mzML", blob, id: 6 }, "nat~k~x.mzXML", f => seen.push(f));
   assert.strictEqual(x.size, data.length);
-  assert.ok(disk.has("conv/gz~sid~ab.mzXML"));
-  assert.deepStrictEqual(calls, ["release:x.mzXML.gz"]);
+  assert.ok(disk.has("files/nat~k~x.mzXML"));
+  assert.deepStrictEqual(rooms, [[1 << 20, "x.mzML"], [Math.round(data.length * 0.8 / 1.8), "x.mzML"]]);
+  assert.ok(seen.length && seen.every(f => f > 0 && f <= 1));
+  assert.deepStrictEqual(calls, []);
   // The CRC becomes a false size when the download stops before ISIZE.
   const { gzipSync } = await import("node:zlib");
   const gz = gzipSync("<spectrum id='1'/>".repeat(1000));

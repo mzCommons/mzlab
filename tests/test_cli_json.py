@@ -26,16 +26,17 @@ def test_the_schema_is_valid_json_schema(name):
 @pytest.fixture(scope="module")
 def samples(tmp_path_factory):
     folder = tmp_path_factory.mktemp("json_samples")
+    # stdout last: it names the red test, and the warnings of the compiler on stderr fill the 2000 characters
     r = subprocess.run(
         ["cargo", "test", "-p", "mzlab-cli", "--lib", "flow_json"],
         cwd=ROOT, capture_output=True, text=True, env={**os.environ, "MZLAB_JSON_SAMPLES": str(folder)},
     )
-    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+    assert r.returncode == 0, (r.stderr + r.stdout)[-2000:]
     r = subprocess.run(
         ["cargo", "test", "-p", "mzlab-cli", "--lib", "flow_mzrun"],
         cwd=ROOT, capture_output=True, text=True, env={**os.environ, "MZLAB_JSON_SAMPLES": str(folder)},
     )
-    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+    assert r.returncode == 0, (r.stderr + r.stdout)[-2000:]
     return folder
 
 

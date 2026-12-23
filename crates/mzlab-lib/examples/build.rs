@@ -3,7 +3,8 @@
 //! `--dedup` leaves out repeated spectra (`BuildOpts::dedup`), as the public packages of `tools/librerie_pacchetti.py` do; `--near` also the near-repeats of
 //! one compound and precursor (`near_dup`); `--slim` writes no Flash index (`slim`, `complete` adds it). `--also` adds files in the order given (the first
 //! one stays when they repeat each other); `@N` after a file keeps only its N highest peaks per spectrum (the packages cut GNPS to 30). `--report FILE`
-//! writes a JSON of what each input gave (`kept`, after the repeats left out) and the licence texts of the spectra of the result.
+//! writes a JSON of what each input gave (`kept`, after the repeats left out) the licence texts of the
+//! spectra of the result and at how many collision energies they were taken (`energies`).
 use mzlab_lib::build::{BuildOpts, Builder};
 use mzlab_lib::io::FileIo;
 use mzlab_lib::parse::{detect, Format, Parser};
@@ -81,12 +82,15 @@ fn write_report(path: &str, built: &str, inputs: &[(String, u64)], merged: u64) 
     use mzlab_lib::read::{Library, CACHE_BYTES};
     let lib = Library::open(FileIo::new(File::open(built).unwrap()), CACHE_BYTES).unwrap();
     let mut lic: std::collections::BTreeMap<String, u64> = Default::default();
+    let mut energies = mzlab_lib::energy::EnergyCounts::default();
     for i in 0..lib.n_spectra() {
-        *lic.entry(lib.meta(i).unwrap().license).or_default() += 1;
+        let meta = lib.meta(i).unwrap();
+        energies.add(&meta.ce);
+        *lic.entry(meta.license).or_default() += 1;
     }
     let v = serde_json::json!({
         "inputs": inputs.iter().map(|(f, k)| serde_json::json!({"file": f, "kept": k})).collect::<Vec<_>>(),
-        "merged": merged, "spectra": lib.n_spectra(), "licenses": lic,
+        "merged": merged, "spectra": lib.n_spectra(), "licenses": lic, "energies": energies.to_value(),
     });
     std::fs::write(path, v.to_string()).unwrap();
 }

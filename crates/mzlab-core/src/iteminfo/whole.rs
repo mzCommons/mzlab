@@ -143,7 +143,7 @@ impl Whole {
 
     /// The file is one item of kind `infusion`, also when it has more than one part.
     pub fn infusion(&self) -> bool {
-        self.more > 0 && self.msn.as_ref().is_some_and(|m| m.reason != "constant_rt")
+        self.msn.as_ref().is_some_and(|m| m.reason != "constant_rt")
     }
 
     /// The `kind` of the file as one item.

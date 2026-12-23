@@ -90,6 +90,33 @@
           },
           "size_bytes": {
             "type": "integer"
+          },
+          "energies": {
+            "description": "Spectra taken at one collision energy, at several (merged, stepped or ramped) and with none stated; absent when the catalogue does not say.",
+            "type": "object",
+            "required": [
+              "one",
+              "several",
+              "unstated"
+            ],
+            "properties": {
+              "one": {
+                "type": "integer"
+              },
+              "several": {
+                "type": "integer"
+              },
+              "unstated": {
+                "type": "integer"
+              }
+            }
+          },
+          "replicates": {
+            "description": "merged: repeated spectra of a compound were left out; kept: they are all there.",
+            "enum": [
+              "merged",
+              "kept"
+            ]
           }
         }
       }

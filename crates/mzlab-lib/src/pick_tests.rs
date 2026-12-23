@@ -8,6 +8,8 @@ fn pkg(id: &str, polarity: i64, size: u64) -> Pkg {
         polarity,
         size,
         optional: false,
+        energies: None,
+        replicates: None,
     }
 }
 
@@ -180,4 +182,20 @@ fn an_optional_package_is_never_in_a_default_pick_and_is_read_from_the_catalogue
     for c in [counts(0, 0, 0), counts(1, 5, 0), counts(1, 5, 5)] {
         assert!(!ids(&pick(&c, &pkgs)).contains(&"mzlab-ei"));
     }
+}
+
+#[test]
+fn energies_and_replicates_of_the_catalogue_are_told() {
+    let cat = r#"{"format":"libraries/2","libraries":[
+        {"id":"a","polarity":1,"size":5,"energies":{"one":3,"several":2,"unstated":1},"replicates":"merged"},
+        {"id":"b","polarity":1,"size":5,"energies":{"one":3}}]}"#;
+    let doc = pick_json(cat, r#"{"files":1,"pos":4}"#).unwrap();
+    let v: Value = serde_json::from_str(&doc).unwrap();
+    let p = &v["packages"];
+    assert_eq!(
+        p[0]["energies"],
+        json!({"one": 3, "several": 2, "unstated": 1})
+    );
+    assert_eq!(p[0]["replicates"], "merged");
+    assert!(p[1].get("energies").is_none() && p[1].get("replicates").is_none());
 }

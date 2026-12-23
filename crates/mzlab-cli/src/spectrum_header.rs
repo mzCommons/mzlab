@@ -22,8 +22,10 @@ usage: mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--i
 exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 5 scan, sample or channel not found, 6 --out not writable";
 
 #[cfg(test)]
-pub(crate) const MISSING: &[&[&str]] =
-    &[&["spectrum", "header", "/nonexistent/x.mzML", "--scan", "1"]];
+pub(crate) const MISSING: &[&[&str]] = &[
+    &["spectrum", "header", "/nonexistent/x.mzML", "--scan", "1"],
+    &["spectrum", "ions", "/nonexistent/x.mzML"],
+];
 
 const VALUES: &[&str] = &["--scan", "--rt", "--ms-level", "--id", "--sample", "--out"];
 

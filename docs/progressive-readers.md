@@ -34,7 +34,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |
 | mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. | `open_gz.rs` |
-| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML on web. The gzip reader entry itself is native. | `open_gz.rs` |
+| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML in browser storage, then read as a plain mzXML. The gzip reader entry itself is native. | `open_gz.rs` |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. | `open_wrapped.rs` |
 | mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
 | mzdata | mzxml | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
@@ -46,7 +46,7 @@ Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2,
 
 ## Reading a row
 
-- Random access before completion is possible on H, R and T. N cannot seek to another scan through the preview packet. Keep the requested scan for the finished index. H and T can return a verified linked product before completion. A missing product stays missing.
+- Random access before completion is possible on H, R and T. On N the preview packet holds one scan. Another MS¹ asked before completion opens a second reader beside the builder (`tic-nativo.js`, op `scans`). Its linked products wait for the finished index. H and T can return a verified linked product before completion. A missing product stays missing.
 - In the mzXML fixture, compare survey times and totals with the generated spectra, then request scans out of order including a repeated time and a different polarity. A second index lookup reads no bytes. Each click reads only its scan. Run `cargo test -p mzlab-lettori --no-default-features --features aperti --test open_mzxml_reads -- --nocapture` for byte counts with and without declared totals.
 - These checks measure reader calls within one open session. They do not measure a warm application restart. Paused browser and desktop delivery for each fixture, cancellation latency, peak worker memory and end-to-end cold and warm timings remain unverified by this matrix.
 
