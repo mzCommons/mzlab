@@ -1,6 +1,7 @@
 {
   "CSV-CELL-BREAK": {
     "branch": "claude/tables-out-and-back",
+    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
     "created": 1798062724,
     "expires": 1798077124,
     "lease": 14400,
