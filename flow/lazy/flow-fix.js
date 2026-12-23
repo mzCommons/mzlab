@@ -82,7 +82,7 @@
     for (const cand of S.reg.steps) {
       if (cand.id === "meta.compare") continue;
       for (const port of F.ports(cand.in)) {
-        const o = outs.find((/** @type {FlowPort} */ p) => F.fit(S.reg, p.type, port) === "ok");
+        const o = outs.find((/** @type {FlowPort} */ p) => F.fit(S.reg, p.type, port) === "ok" && F.wireable(p, port));
         if (o && !port.optional) { res.push({ step: cand, port, out: o }); break; }
       }
     }
@@ -101,14 +101,16 @@
     if (p.key === "err.flow.port.missing" && step) {
       const port = F.ports(step.in).find((/** @type {FlowPort} */ x) => x.name === p.port);
       if (port) {
-        const what = F.INPUT_NAMES[port.type] ? F.INPUT_NAMES[port.type].toLowerCase() : port.title.toLowerCase(), prod = F.INPUT_TYPES.includes(port.type) ? null : producerOf(S, port);
-        return { text: prod ? `Needs ${what}: it comes from “${F.nameOf(prod.id)[0]}”, which this plan does not have yet.` : `Needs ${what}.`, fix: fixFor(S, inst, port) };
+        const what = F.INPUT_NAMES[port.type] ? F.INPUT_NAMES[port.type].toLowerCase() : port.title.toLowerCase(), fix = fixFor(S, inst, port), prod = F.INPUT_TYPES.includes(port.type) || (fix && fix.label.startsWith("Connect")) ? null : producerOf(S, port);
+        return { text: prod ? `Needs ${what}: it comes from “${F.nameOf(prod.id)[0]}”, which this plan does not have yet.` : `Needs ${what}.`, fix };
       }
     }
     return { text: F.message(p), fix: null };
   };
+  /** the output of `step` the page may wire to the port by itself @param {any} S @param {any} step @param {FlowPort} port */
+  const outputFor = (S, step, port) => F.ports(step.out).find((/** @type {FlowPort} */ o) => F.fit(S.reg, o.type, port) === "ok" && F.wireable(o, port));
   /** the first step the plan lacks that makes what the port reads @param {any} S @param {FlowPort} port */
-  const producerOf = (S, port) => S.reg.steps.find((/** @type {any} */ s) => s.id !== "meta.compare" && !F.findStep(S.plan, s.id) && F.ports(s.out).some((/** @type {FlowPort} */ o) => F.fit(S.reg, o.type, port) === "ok"));
+  const producerOf = (S, port) => S.reg.steps.find((/** @type {any} */ s) => s.id !== "meta.compare" && !F.findStep(S.plan, s.id) && !!outputFor(S, s, port));
   /** @param {any} S @param {any} inst @param {FlowPort} port */
   const fixFor = (S, inst, port) => {
     if (F.INPUT_TYPES.includes(port.type)) {
@@ -119,10 +121,14 @@
         if (data) void F.samplesSet(S, input, data).then(() => { if (S.redraw) S.redraw(); });
       } };
     }
+    // the plan may have it already (a step added after this one)
+    const have = F.candidates(S.plan, S.reg, inst.id, port).filter((/** @type {any} */ c) => c.fit === "ok" && c.sure && !(c.many && !port.many)).pop();
+    if (have) return { label: `Connect “${F.nameOf((F.instanceOf(S.plan, have.ref.split(".")[0]) || { step: "" }).step.split("@")[0])[0]}”`, run() { F.setPort(inst, port, [have.ref]); } };
     const prod = producerOf(S, port);
     if (!prod) return null;
     return { label: `Add “${F.nameOf(prod.id)[0]}”`, run() {
-      const made = F.addStep(S.plan, S.reg, prod.id), o = F.ports(prod.out).find((/** @type {FlowPort} */ x) => F.fit(S.reg, x.type, port) === "ok");
+      // what reads from this step (a network made from the link) cannot feed the step added for it: that would be a circle
+      const made = F.addStep(S.plan, S.reg, prod.id, inst.id), o = /** @type {FlowPort} */ (outputFor(S, prod, port));
       F.setPort(inst, port, [`${made.id}.${o.name}`]);
     } };
   };
