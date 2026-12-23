@@ -53,8 +53,8 @@ try:
             assert lines.count() == lines.locator("small").count() == lines.locator("button").count(), "a file without what it is for"
         step("each file has what it is for; without a library, a list or formulas there are no identifications", plain)
         def listed():
-            review.get_by_role("button", name=re.compile("^New run")).first.click(); tab("Identify").click(); csv = tmp / "list.csv"; csv.write_text("name,formula,mass\nAlpha,CH4O,1999.9\n", encoding="utf-8")
-            review.get_by_label("Lists to search by mass").set_input_files(str(csv)); expect(start).to_be_enabled(); run(); said = lines.locator("button").all_inner_texts()
+            review.get_by_role("button", name=re.compile("^New run")).first.click(); tab("Identify").click(); csv = tmp / "list.csv"; csv.write_text("name,inchikey,formula,mass\nAlpha,AAAAAAAAAAAAAA-AAAAAAAAAA-N,CH4O,1999.9\n", encoding="utf-8")
+            review.get_by_label("Lists to search by mass").set_input_files(str(csv)); expect(tab("Identify")).to_contain_text("suspects"); expect(start).to_be_enabled(); run(); said = lines.locator("button").all_inner_texts()
             assert said[:4] == ["Save result", "Save the table (CSV)", names, "Save the methods text"], said
             assert saved(names)[1].decode() == read("ann.csv")
         step("with a list the identifications follow the table", listed)
