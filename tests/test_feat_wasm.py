@@ -139,58 +139,31 @@ def test_the_isotope_finder_gives_the_same_bytes_native_and_in_node(built):
     assert feats and any((nat_dir / f).read_bytes() != (def_dir / f).read_bytes() for f in feats), "finder and averagine give the same files: the test proves nothing"
 
 
-WINDOW = '{"fill": true, "layers": [{"step": "features.detect", "params": {"area_base": "zero", "area_from": "window"}}]}'
-XIC = '{"fill": true, "layers": [{"step": "features.detect", "params": {"area_base": "zero", "area_from": "xic"}}]}'
-CHANNEL = '{"fill": true, "layers": [{"step": "features.detect", "params": {"area_base": "zero", "area_from": "channel"}}]}'
-FOOT = '{"fill": true, "layers": [{"step": "features.detect", "params": {"area_base": "foot"}}]}'
+def area(base, **more):
+    return json.dumps({"fill": True, "layers": [{"step": "features.detect", "params": {"area_base": base, **more}}]})
 
 
-def test_the_area_from_the_foot_gives_the_same_bytes_native_and_in_node(built):
-    """`area_base` = `foot` of `features.detect` (the area above the background beside each peak, detected or filled) is the default and writes the
-    same files in the .wasm as natively, and not the files of `zero`. `series_evid.mzfeat` is left out as above."""
+@pytest.mark.parametrize("tag, recipe, other", [
+    ("foot", area("foot"), area("zero")),
+    ("channel", area("zero", area_from="channel"), area("zero", area_from="xic")),
+    ("xic", area("zero", area_from="xic"), area("zero", area_from="window")),
+])
+def test_every_area_gives_the_same_bytes_native_and_in_node(built, tag, recipe, other):
+    """`area_base` and `area_from` of `features.detect` write the same `.mzfeatf` of every file and the same `series.mzfeat` in the .wasm as natively,
+    and not the files of another choice. With nothing said the area counts from the foot of the peak. `series_evid.mzfeat` is left out as above."""
     root, idx, pkg = built
-    _, nat_dir = native(root, idx, "nat_foot", "--recipe", FOOT)
-    _, wasm_dir = wasm(root, idx, pkg, "wasm_foot", "--recipe", FOOT)
-    _, def_dir = native(root, idx, "nat_foot_default", "--recipe", '{"fill": true, "layers": []}')
-    _, zero_dir = native(root, idx, "nat_foot_zero", "--recipe", XIC)
-    names = sorted(p.name for p in nat_dir.iterdir() if p.name != "series_evid.mzfeat")
-    assert "series.mzfeat" in names and len(names) > 1
-    for f in names:
-        assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes() == (def_dir / f).read_bytes(), f
-        assert (nat_dir / f).read_bytes() != (zero_dir / f).read_bytes(), f"foot and zero give the same {f}: the test proves nothing"
-
-
-def test_the_channel_area_gives_the_same_bytes_native_and_in_node(built):
-    """`area_from` = `channel` of `features.detect` (the area of the points of the trace that found the row) writes the same `.mzfeatf` of every
-    file and the same `series.mzfeat` in the .wasm as natively, and not the files of `xic` (the trapezoid of the quality trace on the real retention times).
-    `series_evid.mzfeat` is left out as above."""
-    root, idx, pkg = built
-    _, nat_dir = native(root, idx, "nat_channel", "--recipe", CHANNEL)
-    _, wasm_dir = wasm(root, idx, pkg, "wasm_channel", "--recipe", CHANNEL)
-    _, xic_dir = native(root, idx, "nat_xic_explicit", "--recipe", XIC)
+    _, nat_dir = native(root, idx, f"nat_{tag}", "--recipe", recipe)
+    _, wasm_dir = wasm(root, idx, pkg, f"wasm_{tag}", "--recipe", recipe)
+    _, other_dir = native(root, idx, f"nat_{tag}_other", "--recipe", other)
     names = sorted(p.name for p in nat_dir.iterdir() if p.name != "series_evid.mzfeat")
     assert "series.mzfeat" in names and len(names) > 1
     for f in names:
         assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
     feats = [f for f in names if f.endswith(".mzfeatf")]
-    assert feats and any((nat_dir / f).read_bytes() != (xic_dir / f).read_bytes() for f in feats), "channel and xic give the same files: the test proves nothing"
-
-
-
-
-def test_the_xic_area_gives_the_same_bytes_native_and_in_node(built):
-    """`area_from` = `xic` (the trapezoid of the quality trace on the real retention times) writes the same files in the .wasm as natively, and
-    not the files of `window`. `series_evid.mzfeat` is left out as above."""
-    root, idx, pkg = built
-    _, nat_dir = native(root, idx, "nat_xic", "--recipe", XIC)
-    _, wasm_dir = wasm(root, idx, pkg, "wasm_xic", "--recipe", XIC)
-    _, win_dir = native(root, idx, "nat_xic_window", "--recipe", WINDOW)
-    names = sorted(p.name for p in nat_dir.iterdir() if p.name != "series_evid.mzfeat")
-    assert "series.mzfeat" in names and len(names) > 1
-    for f in names:
-        assert (nat_dir / f).read_bytes() == (wasm_dir / f).read_bytes(), f
-    feats = [f for f in names if f.endswith(".mzfeatf")]
-    assert feats and any((nat_dir / f).read_bytes() != (win_dir / f).read_bytes() for f in feats), "xic and window give the same files: the test proves nothing"
+    assert feats and any((nat_dir / f).read_bytes() != (other_dir / f).read_bytes() for f in feats), "the two areas give the same files: the test proves nothing"
+    if tag == "foot":
+        _, def_dir = native(root, idx, "nat_default", "--recipe", '{"fill": true, "layers": []}')
+        assert all((nat_dir / f).read_bytes() == (def_dir / f).read_bytes() for f in names), "foot is the default"
 
 
 WIDE = '{"fill": true, "layers": [{"step": "features.detect", "params": {"stitch": "wide"}}]}'
