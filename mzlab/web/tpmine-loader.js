@@ -210,7 +210,7 @@
     });
     const said = mk("p", "", "flow.page.none");
     said.setAttribute("role", "status");
-    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.data", () => openView("data")), " ", examples);
+    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvas);
@@ -254,7 +254,7 @@
     function reason() {
       clearTimeout(waits);
       if (none.hidden || !visible()) return;
-      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : "flow.page.none");
+      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : typeof E !== "undefined" && E.files?.length ? "flow.page.unused" : "flow.page.none");
       if (said.textContent !== text) said.textContent = text;
       if (busy) waits = window.setTimeout(reason, 500);
     }

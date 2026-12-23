@@ -813,6 +813,29 @@ const MODEL_TERMS: &[(&str, &str, &str)] = &[
     ("Q Exactive GC", "MS:1003395", "Q Exactive GC Orbitrap"),
     ("Q Exactive Focus", "MS:1002993", "Q Exactive Focus"),
     ("Q Exactive", "MS:1001911", "Q Exactive"),
+    ("Exactive Plus", "MS:1002526", "Exactive Plus"),
+    ("Exactive", "MS:1000649", "Exactive"),
+    ("LXQ", "MS:1000450", "LXQ"),
+    ("Velos Plus", "MS:1001909", "Velos Plus"),
+    ("Velos Pro", "MS:1003495", "Velos Pro"),
+    ("TSQ Quantum XLS", "MS:1003502", "TSQ Quantum XLS"),
+    ("TSQ Certis", "MS:1003800", "TSQ Certis"),
+    (
+        "Orbitrap Excedion Pro",
+        "MS:1002994",
+        "Orbitrap Excedion Pro",
+    ),
+    ("Orbitrap Excedion", "MS:1003990", "Orbitrap Excedion"),
+    (
+        "Orbitrap Tribrid Apex",
+        "MS:1003987",
+        "Orbitrap Tribrid Apex",
+    ),
+    (
+        "Orbitrap Exploris GC-MS",
+        "MS:1002992",
+        "Orbitrap Exploris GC-MS",
+    ),
     ("LTQ Orbitrap Velos Pro", "MS:1003096", "Orbitrap Velos Pro"),
     (
         "LTQ Orbitrap Velos ETD",
@@ -1577,7 +1600,7 @@ mod tests {
     #[test]
     fn every_registry_model_has_its_own_term_or_is_a_listed_family_name() {
         // Models the vocabulary has no term for: they keep the generic Thermo term.
-        const NO_TERM: [&str; 7] = [
+        const NO_TERM: [&str; 11] = [
             "Stellar",
             "Orbitrap Exploris MX",
             "Orbitrap Exploris",
@@ -1585,6 +1608,10 @@ mod tests {
             "LCQ DUO",
             "LCQ",
             "TSQ Quantum Discovery",
+            "Exactive Plus EMR",
+            "TSQ Fortis",
+            "TSQ Fortis Plus",
+            "TSQ 9610",
         ];
         for model in crate::device::registry_models() {
             assert_eq!(
