@@ -306,6 +306,7 @@ I18N.add("en", {
   "err.pair.table": "Row {row} of the table {table} cannot be used: {detail}. Each row needs mz and rt.",
   "err.pair.param": "The value «{value}» of {name} cannot be used: see the range and the adduct forms in the help of table pair.",
   "warn.quant.targets.noBlank": "No file name matches the blank pattern: no row is flagged in_blank.",
+  "warn.quant.targets.noStandard": "No file name matches the standard pattern: the ion ratios have no reference and are not judged.",
   "warn.quant.targets.noIonScale": "Ion scale on: in some files the method values give no time of a point and no ion quantum was accepted, so their ion columns are empty (the log names the missing field of each file).",
   "warn.quant.targets.noReference": "Offset auto: the targets have no standard or parent row, so the offset is 0 (written in the log).",
   "warn.quant.targets.forced": "Some peaks are under a threshold or miss a shape check: their numbers are kept and their state is forced, never hidden. Raise min_sn, or set min_half, max_fwhm or max_asym, to decide what counts as detected; the log lists the evidence of each (decisions).",

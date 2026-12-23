@@ -110,6 +110,23 @@ def test_rt_ref_gives_the_same_bytes_in_the_wasm_and_the_cli(work):
     assert '"rt_ref":{"reference":"c' in got["log"] and '"key":"rt_reference"' in got["log"], got["log"][:2000]
 
 
+def test_ion_ratios_give_the_same_bytes_in_the_wasm_and_the_cli(work):
+    head, first = (work / "targets.csv").read_text(encoding="utf-8").splitlines()[:2]
+    _, mz, lo, hi = first.split(",")
+    # the qualifier is the edge of the same nominal mass, so it peaks where the quantifier does
+    rows = [f"{head},role,compound", f"q,{mz},{lo},{hi},quantifier,x", f"r,{float(mz) + 0.25},{lo},{hi},qualifier,x"]
+    ions = work / "targets_ions.csv"
+    ions.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    got = wasm(work, ions, {**PARAMS, "standards": "LR_bench-s1*"})
+    assert not isinstance(got, str), got
+    log = work / "cli_ions.log.json"
+    table = cli("quant", "targets", "--targets", str(ions), *[str(work / n) for n in NAMES], "--blank-pattern", BLANK, "--standards", "LR_bench-s1*", "--log", str(log)).stdout
+    assert got["csv"] == table
+    assert got["log"] == log.read_text(encoding="utf-8")
+    last = got["csv"].splitlines()[-1].split(",")
+    assert last[1] == "r" and last[-5] == last[-4] != "" and last[-2:] == ["pass", "pass"], last
+
+
 # --- retention times that drifted between batches: synthetic MS1 centroid files (an ion = m/z, apex RT in min, height, sigma in min) ---
 DRIFT_TARGETS = "id,mz,rt_min,rt_max,polarity,role\nclean,200.0,4.8,5.2,+,\nstd,400.0,1.5,2.5,+,standard\n"
 ION_CLEAN, ION_STD = (200.0, 5.0, 20000.0, 0.1), (400.3, 2.0, 50000.0, 0.1)
