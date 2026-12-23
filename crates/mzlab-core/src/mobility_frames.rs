@@ -126,8 +126,9 @@ mod tests {
         assert_eq!((one.mz, one.y), (vec![100.5, 200.5], vec![7.0, 8.0]));
         assert_eq!((one.mob, one.unit), (vec![0.75], "k0"));
         // a block cut short is an error
-        let cut = encode_frame(OWN, &frame());
-        let mut short = Frames(|_| Some(cut[..20].to_vec()));
+        let mut cut = encode_frame(OWN, &frame());
+        cut.truncate(20);
+        let mut short = Frames(|_| Some(cut.clone()));
         assert!(short.mobility_points(&row).is_err());
         // a row without a scan of the file
         let mut none = Frames(|_| None);
