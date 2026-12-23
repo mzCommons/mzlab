@@ -122,10 +122,11 @@ The injections table of the evidence list shows these buttons for each injection
 
 The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).
 
-## The tables of the blank and quality reports
+## The tables and charts of the reports
 
-`flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality`; the other reports still show the fields of the engine.
-It loads when one of the two is in a result. It computes nothing: every number and every reason code is the engine's, and
+`flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality` and holds the table; `flow/lazy/flow-report-studies.js` draws
+`coverage`, `paired`, `fingerprint`, `campaigns` and `agreement`. The other reports still show the fields of the engine.
+Each file loads with the first report that needs it. It computes nothing: every number and every reason code is the engine's, and
 `flow.report.why.<code>` gives the words of a code (a code without words is shown as it is).
 
 A report gets a view of its own in two steps: one line in `VIEWS` of `flow-button-reports.js` (report id, lazy file), and in that file
@@ -137,8 +138,17 @@ A report gets a view of its own in two steps: one line in `VIEWS` of `flow-butto
   A control without a value breaks the line and leaves a cross. The band covers the samples of an interval with a reason.
 - An injection opens its XIC, or its QC trace when the row has no m/z, with `flow-evidence.js`. A file that is not open is plain text.
 
+- Coverage: one line per signal and injection, with detection, quantification and decision apart.
+- Paired: the effect by signal, then each pair. A signal that the TP chain linked shows its candidate, read from the attribution table.
+- Fingerprints: the overlap of groups and batches comes first, then scores, distances, the signals that make each distance, loadings.
+- Campaigns: rates at the own, common and higher limit, then every sample behind them. Without `targets` the page asks for them.
+- Agreement: difference against mean, agreement by analyte, then each pair of aliquots. Both injections of a pair open.
+
+A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
+(explicit aliquot and method) it counts as the sample it is.
+
 The JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
-A new reason code in `blank.rs` or `quality.rs` needs its words in `mzlab/web/lang/en/flow-button.js`.
-Tests: `tests_e2e/e2e_flow_report_tables.py` draws `tests/data/flow_reports/result.json`, which
+A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js`.
+Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
-`mzlab-cli flow report --inputs tests/data/flow_reports/request.json`.
+`mzlab-cli flow report --inputs`, from `request.json` and `studies_request.json` in that folder.

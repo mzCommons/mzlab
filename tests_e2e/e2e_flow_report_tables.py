@@ -1,13 +1,11 @@
-"""The tables of the blank and quality reports and the run chart. The payload is the engine's own answer to an invented request
+"""The tables and charts of the Flow reports: blanks, quality, and the five that compare samples. Each payload is the engine's own answer to an invented request
 (tests/data/flow_reports, kept fresh by crates/mzlab-feat/tests/flow_report_tables.rs)."""
-# covers: flow/lazy/flow-report-tables.js, flow/lazy/flow-button-reports.js, flow/lazy/flow-evidence.js
+# covers: flow/lazy/flow-report-tables.js, flow/lazy/flow-report-studies.js, flow/lazy/flow-button-reports.js, flow/lazy/flow-evidence.js
 import json
 import re
 from e2e_flow_button_reports import ROOT, serve_reports, sync_playwright, expect
 
 DATA = ROOT / "tests/data/flow_reports"
-REQUEST = json.loads((DATA / "request.json").read_text())
-RESULT = json.loads((DATA / "result.json").read_text())
 WORKER = """
 window.Worker = class {
   postMessage() { setTimeout(() => this.onmessage({ data: { result: window.answer } })); }
@@ -21,18 +19,19 @@ def box(area, name):
     return area.locator("details").filter(has=area.page.locator("summary", has_text=re.compile("^" + name)))
 
 
-def mount(page):
+def mount(page, prefix, files):
+    request, result = (json.loads((DATA / f"{prefix}{name}.json").read_text()) for name in ("request", "result"))
     page.goto("https://example.test/?flow=1")
     page.add_script_tag(content=WORKER)
-    page.evaluate("""([answer, doc]) => { window.answer = answer; window.calls = []; QTOOLS.ctx ??= {base: location.href};
-      E.files = [{file: "s1.mzML", k: 1}, {file: "w1.mzML", k: 2}, {file: "qc2.mzML", k: 3}]; E.panels = [];
+    page.evaluate("""([answer, doc, files]) => { window.answer = answer; window.calls = []; QTOOLS.ctx ??= {base: location.href};
+      E.files = files.map((file, i) => ({file, k: i + 1})); E.panels = [];
       window.setView = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.file]); E.panels.push({_a: true}); };
       window.ricGoRt = rt => calls.push(["rt", rt]);
       const host = document.createElement("div"), area = document.createElement("div");
       host.id = "flow-review"; host.append(area); document.body.replaceChildren(host);
-      window.mount = () => QTOOLS.guided.mountReports(area, new Set(["blank", "quality"]),
-        {group: {record: {prov: {schema: "prov/1"}}}, samples: "{}", doc, prefix: ""}); }""", [RESULT, REQUEST["attrib"]])
+      window.mount = () => QTOOLS.guided.mountReports(area, new Set(answer.nodes.map(n => n.id)),
+        {group: {record: {prov: {schema: "prov/1"}}}, samples: "{}", doc, prefix: ""}); }""", [result, request["attrib"], files])
     page.evaluate("""async () => { await TPLAZY.load("flow-button.js"); await TPLAZY.load("flow-button-reports.js"); window.mount(); }""")
     return page.locator("#flow-review")
 
@@ -86,15 +85,63 @@ def check_quality(area):
     expect(series.get_by_role("row").nth(2)).to_contain_text("—no control after")
 
 
+def table(area, name):
+    found = box(area, name)
+    found.locator("summary").click()
+    return found.get_by_role("row")
+
+
+def check_samples(area):
+    # the vial at time zero is the before of its pair; the row of a product says so
+    effect = table(area, "Effect by signal")
+    expect(effect.nth(1)).to_contain_text("Signal Aparent: Signal A3003")
+    expect(effect.nth(2)).to_contain_text("Signal Bcandidate product: Signal B2120")
+    expect(effect.nth(3)).to_contain_text("Signal C—3021")
+    pairs = table(area, "Pairs by signal · 12 · 1 with a reason")
+    expect(pairs.nth(1)).to_contain_text("pair 1v1.mzML100v2.mzML60-400.6")
+    expect(pairs.nth(6)).to_contain_text("no usable measurement")
+    grid = table(area, "Decisions by signal and injection")
+    expect(grid.nth(4)).to_contain_text("48 ug/L2026-1yesyes1.25560—abovecomparableinterval above the threshold")
+    grid.nth(4).get_by_role("button", name="v2.mzML").click()
+    area.page.wait_for_function("window.calls.length === 2")
+    assert area.page.evaluate("window.calls") == [["xic", 150.05, 2], ["rt", 3]]
+
+
+def check_studies(area):
+    expect(area).to_contain_text("Groups and batches: every batch holds every group")
+    expect(area.get_by_role("img", name=re.compile("^Scores of the samples"))).to_be_visible()
+    drivers = table(area, "Signals that make the distances")
+    expect(drivers.nth(1)).to_contain_text("Signal Dv6.mzMLnearest sample of the groupv4.mzML")
+    expect(table(area, "Signals not used").nth(1)).to_contain_text("Signal Bnot detected in every independent sample")
+    rates = table(area, "Rates by campaign")
+    expect(rates.nth(2)).to_contain_text("Analyte Awaterhrmsautumncommon limit20ug/L2201")
+    expect(table(area, "Samples behind the rates").nth(9)).to_contain_text("yesnono")
+    plot = area.get_by_role("img", name=re.compile("^Difference against mean · Analyte A"))
+    assert plot.locator("circle").count() == 3 and plot.locator("path[stroke-dasharray]").count() == 3
+    members = table(area, "Pairs of aliquots")
+    # a discordant pair opens both of its traces
+    expect(members.nth(5)).to_contain_text("aliquot 2v3.mzML12v4.mzML44——yes")
+    expect(members.nth(5).get_by_role("button")).to_have_count(2)
+    strata = box(area, "Agreement by analyte")
+    strata.locator("summary").click()
+    strata.get_by_role("button", name="Analyte B").press("Enter")
+    expect(area.get_by_role("heading", name=re.compile("^Difference against mean · Analyte B"))).to_be_focused()
+
+
 def run(browser, width, height, theme, contrast):
     page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
     errors, unexpected = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, [], unexpected, "")
-    area = mount(page)
+    area = mount(page, "", ["s1.mzML", "w1.mzML", "qc2.mzML"])
     expect(area.get_by_role("heading", name="Batch quality · Partial evidence")).to_be_visible()
     check_quality(area)
     check_blank(area)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    area = mount(page, "studies_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
+    expect(area.get_by_role("heading", name="Method agreement · Partial evidence")).to_be_visible()
+    check_samples(area)
+    check_studies(area)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors and not unexpected, (errors, unexpected)
     page.close()

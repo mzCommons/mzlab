@@ -5,7 +5,7 @@
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided, { node, button } = U, SIZE = 25, NS = "http://www.w3.org/2000/svg";
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
-  /** @typedef {{ uid: string }} Injection a cell that names one injection, or several */
+  /** @typedef {{ uid: string, row?: string }} Injection a cell that names one injection, or several; `row` when it is not the row of the line */
   /** @typedef {string | number | null | undefined | Injection | Injection[]} Cell */
   /** @typedef {{ cells: Cell[], row: string, flagged?: boolean, series?: any }} Line */
   /** @typedef {{ files: Map<string, any>, names: Map<string, string>, place: Map<string, any> }} Ctx */
@@ -33,12 +33,12 @@
     if (v === null || typeof v !== "object") { td.textContent = shown(v); return; }
     const all = Array.isArray(v) ? v : [v];
     if (!all.length) td.textContent = "—";
-    for (const i of all) td.append(injection(c, i.uid, row, status));
+    for (const i of all) td.append(injection(c, i.uid, i.row ?? row, status));
   }
 
   /** A table with a filter and pages. The first column is the signal. `pick` makes it a button.
-   * @param {HTMLElement} host @param {{ id: string, head: string[], lines: Line[], c: Ctx, pick?: (line: Line) => void }} o */
-  function table(host, { id, head, lines, c, pick }) {
+   * @param {HTMLElement} host @param {{ id: string, head: string[], lines: Line[], c: Ctx, pick?: (line: Line) => void, all?: boolean }} o `all`: open with every line, flagged or not */
+  function table(host, { id, head, lines, c, pick, all = false }) {
     const box = node("details"), search = document.createElement("input"), count = node("p"), status = node("p"), frame = node("div");
     const only = document.createElement("input"), flags = lines.filter(l => l.flagged).length;
     let offset = 0, now = lines;
@@ -49,7 +49,7 @@
     search.placeholder = t("filter");
     search.setAttribute("aria-label", `${t("filter")} · ${t(id)}`);
     only.type = "checkbox";
-    only.checked = flags > 0;
+    only.checked = flags > 0 && !all;
     const label = node("label");
     label.className = "flow-check";
     label.append(only, node("span", t("onlyFlagged")));
@@ -210,7 +210,7 @@
 
   // a view of another file adds itself here and builds on the same table
   U.reportViews = /** @type {Record<string, (host: HTMLElement, payload: any, c: Ctx) => void>} */ ({ blank, quality });
-  U.reportKit = { table, signal, why, whys };
+  U.reportKit = { table, signal, why, whys, svg, shown, nameOf };
   /** The view of a report, in `host`. @param {HTMLElement} host @param {string} id @param {any} payload @param {any} inputs the `inputs` of flow-reports/1 @param {any} doc the attrib/1 of the run */
   U.reportTables = (host, id, payload, inputs, doc) => U.reportViews[id](host, payload, { files: new Map(inputs.files.map((/** @type {any} */ f) => [f.file_uid, f])),
     names: new Map(inputs.rows.map((/** @type {any} */ r) => [r.row_uid, r.name])), place: new Map((doc?.rows || []).map((/** @type {any} */ r) => [r.row_uid, r])) });

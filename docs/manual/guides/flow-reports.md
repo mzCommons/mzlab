@@ -25,4 +25,14 @@ Batch quality opens a run chart and three tables. The chart shows one signal aga
 
 Select an injection to open its trace. The file must be open in Data.
 
+## Read the reports that compare samples
+
+These reports need more inputs, such as limits, pairs or aliquots. Add them with a report inputs file (JSON).
+
+- Coverage says if the method can detect and quantify at your threshold, then gives the decision. A value whose uncertainty crosses the threshold stays inconclusive.
+- Paired samples lists the effect for each signal and each pair. A sample at time zero can be the "before".
+- Fingerprint shows first if groups and batches overlap. If each batch holds one group, a difference between groups can be a difference between batches.
+- Campaigns gives the rate at each campaign's own limit and at a common limit. The second table lists every sample.
+- Method agreement plots the difference against the mean. The dashed lines are the mean difference and the limits of agreement.
+
 Keep the plan, settings, file and row IDs. Review exclusions for partial results. See [Export and report](export.md) and [Quantify with MRM](quantify-mrm.md).

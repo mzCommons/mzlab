@@ -39,10 +39,12 @@ fn side<'a>(
     );
     // The common projection selects one injection across all methods.
     // Here select one per method and aliquot before looking at its outcome.
+    // A time zero is a control elsewhere, but its aliquot is shared like any other.
     let mut f = file.clone();
     if let Value::Obj(fields) = &mut f {
         for (k, v) in fields {
-            if k == "sample_exclusion" && v.str() == Some("technical") {
+            let time_zero = v.str() == Some("control") && label(file, "role") == "t0";
+            if k == "sample_exclusion" && (time_zero || v.str() == Some("technical")) {
                 *v = text("")
             }
         }
@@ -170,7 +172,7 @@ fn target(inputs: &Value, settings: &Value, methods: [&str; 2], t: &Value) -> Re
         let qs = field(inputs, "quantities")?.get(uid);
         for (f, c) in files.iter().zip(cells) {
             let id = key(f, "file_uid")?;
-            if label(assignments, id) != method || label(f, "role") != "sample" {
+            if label(assignments, id) != method || !matches!(label(f, "role"), "sample" | "t0") {
                 continue;
             }
             let (matrix, aliquot) = (label(f, "matrix"), label(f, "aliquot"));
@@ -303,4 +305,40 @@ fn methods_share_aliquot_but_not_injection() {
         .unwrap()
         .e
         .is_err());
+}
+
+#[test]
+fn an_aliquot_at_time_zero_is_a_shared_aliquot() {
+    let q = |method: &str, value: u32| {
+        format!(
+            r#"{{"method_version":"{method}","validity":"valid","kind":"calibrated","approved":true,"limit_source":"lab","dilution":1,"lod":1,"loq":2,"cal_min":2,"cal_max":20,"value":{value},"unit":"ng/L","censor":"none"}}"#
+        )
+    };
+    let file = |id: &str, role: &str| {
+        format!(
+            r#"{{"file_uid":"{id}","sample":"{id}","matrix":"w","aliquot":"i","role":"{role}","sample_exclusion":"control"}}"#
+        )
+    };
+    let bias = |role: &str| {
+        let src = format!(
+            r#"{{"files":[{},{}],"rows":[{{"row_uid":"r","level":"L1","cells":[
+            {{"file_uid":"a","signal":"detected","acquisition":"acquired"}},
+            {{"file_uid":"b","signal":"detected","acquisition":"acquired"}}]}}],"quantities":{{"r":{{"a":{},"b":{}}}}}}}"#,
+            file("a", role),
+            file("b", role),
+            q("a", 9),
+            q("b", 5)
+        );
+        let settings = super::parse(br#"{"file_methods":{"a":"a","b":"b"}}"#).unwrap();
+        let t = super::parse(br#"{"unit":"ng/L","rows":{"a":"r","b":"r"}}"#).unwrap();
+        let input = super::parse(src.as_bytes()).unwrap();
+        let out = target(&input, &settings, ["a", "b"], &t).unwrap();
+        array(&out, "strata")
+            .unwrap()
+            .first()
+            .and_then(|s| s.get("bias").cloned())
+    };
+    assert_eq!(bias("t0"), Some(Value::Num(4.)));
+    // a QC with an aliquot stays a control
+    assert_eq!(bias("qc"), None);
 }
