@@ -293,12 +293,18 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
     Ok(super::run::sic_chromatogram(index, key, time, intensity))
 }
 
+/// The folder has the list of its scans (`MSScan.bin`, or a ChemStation file): without it the points cannot be found.
+fn has_index(fs: &FileSet, name: &str) -> Result<()> {
+    match [SCAN, DATA_MS, MSD].iter().any(|n| find(fs, n).is_some()) {
+        true => Ok(()),
+        false => Err(Error::new("err.file.agilentNoScan").with("name", name)),
+    }
+}
+
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
-    if ![SCAN, DATA_MS, MSD].iter().any(|n| find(&fs, n).is_some()) {
-        return Err(Error::new("err.file.agilentNoScan").with("name", name));
-    }
+    has_index(&fs, &name)?;
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
     let mut unread = Vec::new();
@@ -327,9 +333,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
         _ => PEAK,
     };
-    let size = |n: &str| find(&fs, n).map_or(0, |i| fs.members[i].dim);
-    let (peak_size, profile_size) = (size(PEAK), size(PROFILE));
-    let both = find(&fs, PEAK).is_some() && find(&fs, PROFILE).is_some();
+    let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let profile = Second::take(&mut fs, data_file);
     let others: Vec<(&str, &[u8])> = small
@@ -343,9 +347,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         data_name: if get(DATA_MS).is_none() { MSD } else { "" },
         data_sim: get(DATA_SIM),
         ms_scan_xsd: get(XSD),
-        ms_peak_len: peak_size,
-        ms_profile_len: profile_size,
-        ms_empty: both,
+        ms_peak_len: on_peak.unwrap_or(0),
+        ms_profile_len: on_profile.unwrap_or(0),
+        ms_empty: on_peak.is_some() && on_profile.is_some(),
         ms_ts: get(TS),
         devices: get(DEVICES),
         contents: get(CONTENTS),
