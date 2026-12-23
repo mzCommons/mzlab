@@ -146,7 +146,7 @@ function tableToView(opened = false) {
   t.scrollIntoView({ behavior: fresh ? "auto" : FRAME.behavior(), block: "start" });
   h.focus({ preventScroll: true });
 }
-workQ("#samptab").onclick = () => tableToView();
+workQ("#samptab").onclick = () => { if (S.view === "flow") setView("data"); tableToView(); };
 // «+» opens the same page the same way: one path, so both land at the same height, in the same turn as the click; the list of the methods comes after
 workQ("#addf").onclick = async () => {
   if (S.view === "flow") setView("data");      // the page that adds files is in Data

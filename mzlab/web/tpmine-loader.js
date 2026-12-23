@@ -321,7 +321,6 @@
         host.textContent = String(error);
         phase = "failed";
       }
-      document.getElementById("flow-files")?.remove();   // the side panel shows the list of Data again
       refresh();
     }
     return { refresh, load };

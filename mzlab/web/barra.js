@@ -63,8 +63,7 @@ const BARRA = (() => {
   const defaultW = () => (isHrMode() || _tab === "idn" ? 340 : MIN_W);      // the candidates and the mirror need the wide panel for a low-resolution GC-MS file too
   const inData = () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !S.adding;
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
-  // Flow keeps the panel too, with the file list alone (flow-button-files.js): the other tools read a chart, and Flow has none
-  const inFlow = () => typeof S !== "undefined" && S.view === "flow", dock = () => inDataOrOpening() || landing() || inFlow();
+  const inFlow = () => typeof S !== "undefined" && S.view === "flow", /* Flow keeps the list of the files: the other tools read a chart, and Flow has none */ dock = () => inDataOrOpening() || landing() || inFlow();
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
   const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
   const early = () => typeof E !== "undefined" && !!E.files[0]?._pre, /* the first file of a loading is on screen before the session (tic-provvisorio.js) */ inDataOrOpening = () => inData() || early() && S.view === "data" || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
@@ -992,8 +991,7 @@ const BARRA = (() => {
     window.addEventListener("resize", () => {
       const o = _open; autoNarrow();
       if (_open !== o) { if (_open && validTab(_tab) && _painted !== _tab) renderPane(_tab); updateButtons(); }
-      applyLayout();
-      schedFit();
+      applyLayout(); schedFit();
     });
     let wasData = false, lastTop = 0, dataTab = "";
     // the view is hidden before "tpview" fires and a hidden element reads scrollTop 0: the scroll is followed as it happens
@@ -1011,10 +1009,7 @@ const BARRA = (() => {
       else if (dataTab) { if (_tab === "file") _tab = dataTab; dataTab = ""; }
       syncMode();
       if (_open && inData() && validTab(_tab) && _painted !== _tab) renderPane(_tab);
-      applyLayout();
-      syncVisibility();
-      updateButtons();
-      fit();
+      applyLayout(); syncVisibility(); updateButtons(); fit();
     });
   }
 

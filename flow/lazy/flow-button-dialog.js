@@ -4,6 +4,8 @@
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
+  /** The notes of the engine that the box of the molecule already tells, in the words of the page. */
+  const SAID = /^(TP search|unit resolution: tp|no kinetics)/;
   /** @param {File} file */
   async function library(file) {
     const bytes = await file.arrayBuffer();
@@ -66,7 +68,7 @@
     if (selected.size) panel.open = true;
     return () => { selected.clear(); for (const c of area.querySelectorAll("input")) c.checked = false; };
   };
-  /** The groups and the files left out, with a button for the plan of each group. The files and their roles are in the side panel.
+  /** The groups and the files left out, with a button for the plan of each group. The files and their roles are in the list of the step.
    * @param {HTMLElement} status @param {HTMLElement} plansBox @param {any} preview @param {any[]} plans @param {any[]} libraries @param {any} sign the question of the polarity
    * @param {() => void} choose opens the libraries */
   function describe(status, plansBox, preview, plans, libraries, sign, choose) {
@@ -79,7 +81,7 @@
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
       const why = U.words.reason(g);
       status.append(node("h3", U.words.group(g, preview.doc.groups)), ...(why ? [node("p", why)] : []));
-      for (const n of g.notes || []) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
+      for (const n of g.notes || []) if (!SAID.test(n)) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
       if (estimate) status.append(node("p", I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb })));
       const most = estimate?.detect;
       // the app answers `detect: null`: only a browser has a limit to name. Start stays on, the other files may still give a result
@@ -127,13 +129,13 @@
     body.before(box);
     return box;
   }
-  /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
+  /** @param {HTMLDialogElement} dialog @param {HTMLElement} body
    * @param {any} F @param {any} lists @param {any} q */
-  function configure(dialog, body, close, F, lists, q) {
+  function configure(dialog, body, F, lists, q) {
     return new Promise(resolve => {
       const { preset, pick, label, libs } = controls(q), sign = polarity(), list = U.files(q.files, () => update());
       const advanced = node("details");
-      const settings = document.createElement("textarea");
+      const settings = document.createElement("textarea"), plansBox = node("div");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
@@ -155,18 +157,17 @@
         list.set();
         update();
       });
-      view.panel("files").append(U.filesButton(), pick, sign.box, status);
-      const molecule = U.molecule(() => {
+      view.panel("files").append(list.box, pick, sign.box, status);
+      const molecule = U.molecule(q.files, () => {
         for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
         update();
       });
       const installed = U.libraries(() => update());
-      view.panel("identify").append(installed.box, label, molecule.box);
-      const plansBox = node("div");
+      view.panel("identify").append(installed.box, label);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       const notice = node("div");
-      view.box.prepend(notice);
+      view.box.prepend(molecule.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true });
@@ -201,14 +202,14 @@
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { keep(q, form); list.lock(); actions.remove(); resolve({ request, plans }); };
+          start.onclick = () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
           if (turn === revision) status.textContent = U.reason(error);
         }
       }
       body.oninput = update;
-      close.focus();
-      if (U.first) { view.open(U.first, true); U.first = ""; }   // a step that the results asked for
+      if (U.first === "molecule") molecule.focus(); else if (U.first) view.open(U.first, true);   // what the results asked for
+      U.first = "";
       update();
     });
   }

@@ -7,7 +7,7 @@
   /** the presets of unit-resolution files: their m/z has one decimal */
   const UNIT = ["q1", "mrm"];
   /** @type {Record<string, string>} */
-  const ROLES = { tp: "flow.tp.role.product", parent: "flow.tp.role.parent", control: "flow.tp.role.control", unexplained: "flow.tp.role.unexplained", "in-source fragment": "flow.tp.role.fragment" };
+  const ROLES = { tp: "flow.tp.role.product", parent: "flow.tp.role.parent", control: "flow.tp.role.control", unexplained: "flow.tp.role.unexplained", weak: "flow.goal.role.weak", "in-source fragment": "flow.tp.role.fragment" };
   /** The table of a group: the rows of tp.link when the run searched for the products of a molecule, the same rows with their role. @param {any} F @param {any} g @param {any} plan */
   async function tableOf(F, g, plan) {
     const link = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
@@ -48,6 +48,8 @@
   }
   /** @param {HTMLElement} cell @param {any} row @param {string} status @param {any[]} rivals */
   function detail(cell, row, status, rivals) {
+    if (row.proposal?.change) cell.append(node("p", row.proposal.change));
+    if (row.proposal?.others.length) cell.append(node("p", I18N.t("flow.start.alternatives") + row.proposal.others.join(", ")));
     if (status) cell.append(node("strong", status));
     if (rivals.length) {
       cell.append(node("div", I18N.t("flow.start.otherCandidates")));
@@ -57,7 +59,7 @@
           : rival.why === "gates" ? I18N.t("flow.start.failedGates") + (rival.failed?.join(", ") || "—") : "";
         const score = I18N.t("flow.start.score") + (rival.score ?? "—");
         const item = node("li");
-        item.append(node("strong", rival.name || "—"), document.createTextNode(" · " + [rival.entry, score, reason].filter(Boolean).join(" · ")));
+        item.append(node("strong", rival.name || "—"), document.createTextNode(", " + [rival.entry, score, reason].filter(Boolean).join(", ")));
         list.append(item);
       }
       cell.append(list);
@@ -83,8 +85,8 @@
   }
   /** @param {string} tag @param {string} text */
   const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
-  /** @param {HTMLElement} host @param {any} doc @param {any} find @param {HTMLElement} filters @param {(rows:any[])=>void} draw */
-  function massSearch(host, doc, find, filters, draw) {
+  /** @param {HTMLElement} host @param {any} doc @param {any} find @param {HTMLElement} filters @param {(rows:any[])=>void} draw @param {boolean} unit unit resolution: the window is in Da */
+  function massSearch(host, doc, find, filters, draw, unit) {
     let generation = 0;
     const hits = new Map(), form = document.createElement("form"), note = node("span");
     form.className = "flow-mass";
@@ -96,8 +98,8 @@
       form.append(label, " ");
       return input;
     }
-    const mz = field("flow.mass.mz"), ppm = field("flow.mass.ppm", "5"), rt = field("flow.mass.rt");
-    mz.required = ppm.required = true;
+    const mz = field("flow.mass.mz"), width = unit ? field("flow.mass.da", "0.5") : field("flow.mass.ppm", "5"), rt = field("flow.mass.rt");
+    mz.required = width.required = true;
     const submit = document.createElement("button");
     submit.textContent = I18N.t("flow.mass.find");
     const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); filters.querySelector("button")?.click(); mz.focus(); });
@@ -117,7 +119,7 @@
       for (const el of filters.children) el.setAttribute("aria-pressed", "false");
       note.textContent = I18N.t("flow.mass.busy");
       try {
-        const result = await find(mz.valueAsNumber, ppm.valueAsNumber, rt.value ? rt.valueAsNumber : undefined);
+        const result = await find(mz.valueAsNumber, unit ? width.valueAsNumber / mz.valueAsNumber * 1e6 : width.valueAsNumber, rt.value ? rt.valueAsNumber : undefined);
         if (run !== generation || !form.isConnected) return;
         hits.clear();
         for (const row of result.rows) hits.set(String(row.id), row.ions);
@@ -130,7 +132,9 @@
         if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
       }
     };
-    return { hits, clear };
+    /** the m/z typed in the settings in the place of a molecule */
+    const start = () => { if (U.mass) { mz.value = U.mass; form.requestSubmit(); } };
+    return { hits, clear, start };
   }
   /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r @param {number} digits */
   function ionNames(name, show, ions, r, digits) {
@@ -138,9 +142,21 @@
     for (const ion of ions) {
       const family = I18N.t("flow.mass.family", { name: U.steps.named(r) ? r.name : I18N.t("flow.start.signal") + " " + r.id });
       name.append(node("div", ["m/z " + ion.mz.toFixed(digits), ion.role.replace(/_/g, " ") + " " + family,
-        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + ion.ppm.toFixed(2) + " ppm"].join(", ")));
+        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + (digits === 1 ? (ion.mz * ion.ppm / (1e6 + ion.ppm)).toFixed(2) + " Da" : ion.ppm.toFixed(2) + " ppm")].join(", ")));
     }
   }
+  const isTp = (/** @type {any} */ r) => r.tp === "tp";
+  /** The molecule and its products. @param {any} r */
+  const product = r => r.tp === "tp" || r.tp === "parent";
+  /** @param {any} doc */
+  const products = doc => doc.rows.filter(product).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.proposal?.place ?? 0) - (b.proposal?.place ?? 0));
+  /** The cells of the head of the table. @param {boolean} searched a molecule was searched */
+  function heads(searched) {
+    const words = (/** @type {string} */ key) => node("th", I18N.t(key)), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
+    return [words("flow.start.signal"), words("flow.start.level"), ...numbers.map(text => number("th", text)), ...(searched ? [words("flow.start.tp")] : [])];
+  }
+  /** The product proposed for a row: its name and formula, or nothing. A weak one is only in the last column. @param {any} r */
+  const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, r.proposal.formula].filter(Boolean).join(", ") : "";
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
   function sideways() {
     const box = node("div");
@@ -174,14 +190,13 @@
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
-    const { hits, clear } = massSearch(host, doc, find, filters, draw);
+    const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1);
     host.append(filters, view);
     /** @param {any[]} rows */
     function draw(rows) {
       const grid = document.createElement("table");
       const head = grid.createTHead().insertRow();
-      const words = (/** @type {string} */ text) => node("th", text), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
-      for (const h of [words(I18N.t("flow.start.signal")), words(I18N.t("flow.start.level")), ...numbers.map(text => number("th", text)), ...(searched ? [words(I18N.t("flow.start.tp"))] : [])]) {
+      for (const h of heads(searched)) {
         h.scope = "col";
         head.append(h);
       }
@@ -200,7 +215,7 @@
           const decision = decisions.get(r.id);
           const level = decision?.decided || (info?.state === "clue" || r.level === "0" ? null : r.level);
           const top = largest(doc.files, measures.get(r.id)), said = other.get(String(r.id)), line = said && U.programs.line(said);
-          const show = button((U.steps.named(r) && r.name) || status || I18N.t("flow.start.signal") + " " + r.id, () => {
+          const show = button((U.steps.named(r) && r.name) || proposed(r) || status || I18N.t("flow.start.signal") + " " + r.id, () => {
             expanded?.remove();
             active?.setAttribute("aria-expanded", "false");
             if (active === show) { active = expanded = null; return; }
@@ -208,7 +223,7 @@
             show.setAttribute("aria-expanded", "true");
             expanded = body.insertRow(tr.sectionRowIndex + 1);
             const cell = wideCell(expanded, head.cells.length);
-            cell.append(node("p", ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(" · ")));
+            cell.append(node("p", ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(", ")));
             if (decision) cell.append(node("p", [I18N.t("flow.start.decision") + decision.decided, decision.reason, decision.date].filter(Boolean).join(" · ")));
             detail(cell, r, status, info?.rivals || []);
             if (said) U.programs.detail(cell, said);
@@ -225,7 +240,7 @@
             if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
             tr.append(cell);
           }
-          if (searched) tr.append(node("td", ROLES[r.tp] ? I18N.t(ROLES[r.tp]) : "—"));
+          if (searched) tr.append(node("td", I18N.t(r.proposal?.possible ? "flow.goal.role.possible" : ROLES[r.tp] || "—")));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -234,7 +249,7 @@
     }
     /** @param {string} name @param {(r:any)=>boolean} match */
     function tab(name, match) {
-      const rows = doc.rows.filter(match);
+      const rows = match === product ? products(doc) : doc.rows.filter(match);
       const b = button(name + " (" + rows.length + ")", () => {
         clear();
         for (const el of filters.children) el.setAttribute("aria-pressed", String(el === b));
@@ -243,12 +258,15 @@
       b.setAttribute("aria-pressed", String(!filters.children.length));
       filters.append(b);
     }
+    // a run on a molecule opens on its products: the other signals wait under All
+    if (doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), product);
     tab(I18N.t("flow.start.all"), () => true);
     tab(I18N.t("flow.start.named"), U.steps.named);
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
-    if (searched) tab(I18N.t("flow.start.tp"), r => r.tp === "tp");
-    draw(doc.rows);
+    if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
+    filters.querySelector("button")?.click();
+    start();
   }
   /** why a group has no table, or lacks a step: the name of the step and the text of the engine error @param {any} F @param {any} g @param {any} plan */
   function problem(F, g, plan) {
@@ -286,6 +304,7 @@
     // The plan predates any per-file failure. Use the final engine pass for both consumers.
     const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
     const doc = group?.attrib || JSON.parse((await engine(F, await bytes(), samples)).attrib(annot ? { annot } : {}));
+    U.proposals(doc, group?.files || []);
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
@@ -301,7 +320,7 @@
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
-      box.replaceChildren();
+      box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
       table(box, doc, annot, unit ? 1 : 4, other, find, evidence);
     };
     /** @param {string | null} text */
@@ -312,8 +331,8 @@
       draw();
       changed();
     }
-    draw();
     host.append(box);
+    draw();
     // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
     if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, pol: polarityOf(plan), engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples, files, bytes };
@@ -332,16 +351,17 @@
   async function results(host, result, F, plans) {
     const view = U.steps.row(), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
-    U.files(result.doc.groups.flatMap((/** @type {any} */ g) => g.files).map((/** @type {any} */ f) => ({ name: f.file })).filter((/** @type {any} */ f, /** @type {number} */ i, /** @type {any[]} */ all) => all.findIndex(x => x.name === f.name) === i), null).show(result.doc);
     await G.TPLAZY.load("flow-button-programs.js");
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
     if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
     if (result.json) out.append(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)));
-    U.steps.used(F, view, plans);
-    if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => {
-      U.first = "identify";   // New run, with the libraries in view
+    /** New run, with this part of the settings in view. @param {string} part */
+    const newRun = part => {
+      U.first = part;
       /** @type {HTMLDialogElement | null} */ (host.closest("dialog"))?.close();
-    }));
+    };
+    U.steps.used(F, view, plans);
+    if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => newRun("identify")));
     let outputs = result.json ? 1 : 0;
     for (const g of result.doc.groups) {
       const heading = [U.words.group(g, result.doc.groups), U.words.state(g.state)].filter(Boolean).join(" · ");
@@ -352,8 +372,11 @@
         why.className = "flow-problem";
         host.append(why);
       }
+      const list = node("details");
+      list.append(node("summary", I18N.t("flow.files.run")));
+      files.append(list);
       for (const f of g.files) {
-        files.append(node("p", [f.file, U.words.role(f.role), U.words.state(f.state)].filter(Boolean).join(" · ")));
+        list.append(node("p", [f.file, U.words.role(f.role), U.words.state(f.state)].filter(Boolean).join(" · ")));
         if (f.state !== "error") continue;
         const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(" · "));
         why.className = "flow-problem flow-omitted";
@@ -374,6 +397,9 @@
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
     found();
+    U.mass = 0;
+    const rows = tables.flatMap(t => t.rows);
+    if (rows.length && !rows.some(r => r.tp && r.tp !== "none")) host.prepend(button(I18N.t("flow.goal.again"), () => newRun("molecule")));
     function found() { U.steps.found(view, result.doc, tables, outputs); }
   }
   U.results = results;
