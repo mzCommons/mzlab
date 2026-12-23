@@ -57,8 +57,12 @@ pub fn parse(
             .offset
             .checked_add(rec.bytes as u64)
             .is_some_and(|e| e <= data_len(&rec));
-        // a record of zeros is a sector lost in the copy, not a scan at time 0
-        if !rec.time_min.is_finite() || r.iter().all(|b| *b == 0) {
+        // a record of zeros is a sector lost in the copy, not a scan at time 0;
+        // an impossible MS level or negative/multi-bit ScanType is likewise a corrupted record
+        let bad_meta = !(0..=10).contains(&rec.level)
+            || rec.scan_type < 0
+            || (rec.scan_type > 0 && (rec.scan_type as u32).count_ones() > 1);
+        if !rec.time_min.is_finite() || bad_meta || r.iter().all(|b| *b == 0) {
             no_time += 1;
         } else if !inside {
             past += 1;
