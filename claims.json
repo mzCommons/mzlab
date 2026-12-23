@@ -1,6 +1,7 @@
 {
   "DIA-SLIDING-WINDOWS": {
     "branch": "claude/dia-sliding-windows",
+    "checkout": "4f7c222fa952484f91bd99ea7321ed47",
     "created": 1798038756,
     "expires": 1798053156,
     "lease": 14400,
