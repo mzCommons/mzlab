@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .peaks import merge_unit
+
 NORMS = ("none", "tic", "istd")
 
 
@@ -57,6 +59,15 @@ def norm_factor(kind: str, sample: float, ref: float) -> float:
 def _nominal(mz: np.ndarray, below: float) -> np.ndarray:
     """Nominal mass of each m/z at unit resolution: the cell [n - below, n + 1 - below) (the spectrum cell of peaks.py)."""
     return np.floor(np.asarray(mz, dtype=np.float64) + below).astype(np.int64)
+
+
+def whole_ions(item, level: int, hr: bool, mean: tuple, join: bool = True) -> tuple:
+    """The lines of a mean spectrum to subtract. The centroid of one ion moves between scans by more than a cell, so for unit-resolution centroids the
+    cells of one nominal mass are joined first, as the plain mean does: the strongest cell alone is only a part of the ion."""
+    if not join or item.hr_on(level, hr) or item._step(level):
+        return mean
+    u, mz, y, n = mean
+    return (u, *merge_unit(mz, y), n)
 
 
 def subtract_spectrum(mz, y, rmz, ry, factor: float = 1.0, unit: bool = True, tol: float = 5.0, below: float = 0.2, clip: bool = False):

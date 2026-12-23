@@ -106,6 +106,10 @@ def test_every_start_template_is_a_valid_plan():
     assert node("flow_modelli_partenza.js").strip() == "ok"
 
 
+def test_wiring_of_a_step_added_by_the_page():
+    assert node("flow_wiring.js").strip() == "ok"
+
+
 def test_the_tp_study_template_is_the_saved_plan():
     assert node("flow_modello_tpstudy.js").strip() == "ok"
 

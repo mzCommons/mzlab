@@ -63,7 +63,11 @@ impl Channels {
                 .str(&c.group)
                 .raw(",\"n_points\":")
                 .int(c.n as i64);
-            let (a, b) = if c.rt.0.is_finite() { c.rt } else { (0.0, 0.0) };
+            let (a, b) = match c.source {
+                Source::Scan { .. } if self.no_times => (f64::NAN, f64::NAN),
+                _ if c.rt.0.is_finite() => c.rt,
+                _ => (0.0, 0.0),
+            };
             o.raw(",\"rt_start_min\":")
                 .num(round(a, 4))
                 .raw(",\"rt_end_min\":")

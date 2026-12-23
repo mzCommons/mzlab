@@ -100,13 +100,17 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("Orbitrap IQ-X", DeviceFamily::Tribrid),
     ("Orbitrap ID-X", DeviceFamily::Tribrid),
     ("Orbitrap Fusion", DeviceFamily::Tribrid),
+    ("Orbitrap Tribrid Apex", DeviceFamily::Tribrid),
     // --- Exploris single-stage Q-Orbitrap ---
     ("Orbitrap Exploris 480", DeviceFamily::ExplorisOrbitrap),
     ("Orbitrap Exploris 240", DeviceFamily::ExplorisOrbitrap),
     ("Orbitrap Exploris 120", DeviceFamily::ExplorisOrbitrap),
     ("Orbitrap Exploris MX", DeviceFamily::ExplorisOrbitrap),
     ("Orbitrap Exploris GC 240", DeviceFamily::ExplorisOrbitrap),
+    ("Orbitrap Exploris GC-MS", DeviceFamily::ExplorisOrbitrap),
     ("Orbitrap Exploris", DeviceFamily::ExplorisOrbitrap),
+    ("Orbitrap Excedion Pro", DeviceFamily::ExplorisOrbitrap),
+    ("Orbitrap Excedion", DeviceFamily::ExplorisOrbitrap),
     // --- Q Exactive ---
     ("Q Exactive HF-X", DeviceFamily::QOrbitrap),
     ("Q Exactive UHMR", DeviceFamily::QOrbitrap),
@@ -115,6 +119,10 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("Q Exactive GC", DeviceFamily::QOrbitrap),
     ("Q Exactive Focus", DeviceFamily::QOrbitrap),
     ("Q Exactive", DeviceFamily::QOrbitrap),
+    // --- Exactive, without a quadrupole ---
+    ("Exactive Plus EMR", DeviceFamily::QOrbitrap),
+    ("Exactive Plus", DeviceFamily::QOrbitrap),
+    ("Exactive", DeviceFamily::QOrbitrap),
     // --- LTQ Orbitrap family ---
     ("LTQ Orbitrap Velos Pro", DeviceFamily::LtqOrbitrap),
     ("LTQ Orbitrap Velos ETD", DeviceFamily::LtqOrbitrap),
@@ -133,7 +141,10 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("LTQ FT Ultra", DeviceFamily::LtqFt),
     ("LTQ FT", DeviceFamily::LtqFt),
     // --- LTQ linear ion trap ---
+    ("LXQ", DeviceFamily::LtqIonTrap),
     ("LTQ Velos Pro", DeviceFamily::LtqIonTrap),
+    ("Velos Plus", DeviceFamily::LtqIonTrap),
+    ("Velos Pro", DeviceFamily::LtqIonTrap),
     ("LTQ Velos ETD", DeviceFamily::LtqIonTrap),
     ("LTQ Velos", DeviceFamily::LtqIonTrap),
     ("LTQ XL ETD", DeviceFamily::LtqIonTrap),
@@ -158,7 +169,12 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("TSQ Quantum Access MAX", DeviceFamily::TripleQuad),
     ("TSQ Quantum Access", DeviceFamily::TripleQuad),
     ("TSQ Quantum Discovery", DeviceFamily::TripleQuad),
+    ("TSQ Quantum XLS", DeviceFamily::TripleQuad),
     ("TSQ Quantum", DeviceFamily::TripleQuad),
+    ("TSQ Fortis Plus", DeviceFamily::TripleQuad),
+    ("TSQ Fortis", DeviceFamily::TripleQuad),
+    ("TSQ Certis", DeviceFamily::TripleQuad),
+    ("TSQ 9610", DeviceFamily::TripleQuad),
     ("TSQ Vantage", DeviceFamily::TripleQuad),
     ("TSQ Endura", DeviceFamily::TripleQuad),
     ("TSQ Altis Plus", DeviceFamily::TripleQuad),
@@ -235,6 +251,11 @@ fn word_match_at(haystack: &[u8], needle: &[u8], start: usize) -> bool {
     let after = start + needle.len();
     let right_ok = after >= haystack.len() || !is_word_char_at(after);
     if !(left_ok && right_ok) {
+        return false;
+    }
+    // "Thermo Exactive" is the driver name of the whole Exactive and Q Exactive family, not a model.
+    const DRIVER: &[u8] = b"T\0h\0e\0r\0m\0o\0 \0";
+    if needle == b"E\0x\0a\0c\0t\0i\0v\0e\0" && haystack[..start].ends_with(DRIVER) {
         return false;
     }
     // Guard against "<PREFIX> Header" - a universal section marker.
@@ -332,14 +353,15 @@ impl DeviceFamily {
 
     /// The model of the file from the two places that name it. The InstID strings are the instrument's own name, so they win over a word of the
     /// metadata window (an LTQ FT has "LTQ" there); the window stays when the InstID name is only the family its longer name starts with ("TSQ" for
-    /// a TSQ 9000), or when the InstID names no model of the registry.
+    /// a TSQ 9000) or ends with ("Velos Pro" for an LTQ Orbitrap Velos Pro), or when the InstID names no model of the registry. An LXQ writes "LTQ" there.
     pub fn choose(
         window: DetectedInstrument,
         inst_id: Option<DetectedInstrument>,
     ) -> DetectedInstrument {
         let Some(own) = inst_id else { return window };
         match (window.model, own.model) {
-            (Some(w), Some(o)) if w.len() > o.len() && w.starts_with(o) => window,
+            (Some(w), Some(o)) if w.len() > o.len() && w.contains(o) => window,
+            (Some("LXQ"), Some("LTQ")) => window,
             _ => own,
         }
     }
@@ -453,6 +475,36 @@ mod tests {
         assert_eq!(of("TSQ 9000", "TSQ Series"), Some("TSQ 9000"));
         assert_eq!(of("Q Exactive", ""), Some("Q Exactive"));
         assert_eq!(of("", "Orbitrap IQ-X"), Some("Orbitrap IQ-X"));
+        assert_eq!(of("LXQ", "LTQ"), Some("LXQ"));
+        assert_eq!(of("LTQ", "LXQ"), Some("LXQ"));
+        assert_eq!(
+            of("Orbitrap Velos Pro", "Velos Pro"),
+            Some("Orbitrap Velos Pro")
+        );
+        assert_eq!(
+            of("Exactive Plus EMR", "Exactive"),
+            Some("Exactive Plus EMR")
+        );
+    }
+
+    #[test]
+    fn the_driver_name_of_the_exactive_family_is_no_model() {
+        let of = |text: &str| {
+            DeviceFamily::detect_instrument(&utf16le(text), "", "", Some(Analyzer::FTMS)).model
+        };
+        assert_eq!(of("Thermo Exactive"), None);
+        assert_eq!(
+            of("Exactive - Orbitrap MS Thermo Exactive"),
+            Some("Exactive")
+        );
+        assert_eq!(
+            of("Q Exactive Plus - Orbitrap MS Thermo Exactive"),
+            Some("Q Exactive Plus")
+        );
+        assert_eq!(
+            of("Exactive Plus EMR - Orbitrap MS Thermo Exactive"),
+            Some("Exactive Plus EMR")
+        );
     }
 
     /// The linear scan this pass replaced, kept as the reference.

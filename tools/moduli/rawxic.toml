@@ -1,8 +1,0 @@
-uscita = "wasm-feat/rawxic"
-pacchetto = "mzlab-rawxic-wasm"
-chiavi = { rawxic = 33 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 245760
-misura = 245685
-nota = "api/rawxic (`raw xic`: per m/z the quant-targets integrator plus ion-count verdicts over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first xic request; a module of its own because inside `raw` it took 217,402 -> 290,128 B (+33.4 %, over the 5 % rule), Coordinator decision; 222,281 B after wasm-opt (CI size step, c04a85e: 212,927 B of main plus the ion-scale keys of `raw xic`, +4.4 %), cap 225,280 = the 4 KiB step above the measure (+5.8 % over the old cap 212,992); 229,825 B with `xic_ions` (`/api/xicions`, the ion-scale traces of `trace xic --ions`, CI size step: +7,095 B or +3.2 % over the 222,730 B of main), cap 233,472 (the 4 KiB step above the measure); 236,454 B with the shape gates of `raw xic` (`shape_gates`, CI size step: +6,629 B or +2.9 % over the 229,825 B of main), cap 237,568 (the 4 KiB step above the measure); 245,685 B with `mdf_trace` (`/api/mdf`, `raw mdf`; CI size step), under the cap 245,760"
