@@ -8,7 +8,7 @@ const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
 /// The method report of an LC/MS run.
 const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
-/// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (module traces, actuals, spectra of the DAD…).
+/// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals, spectra of the DAD…).
 const UNDECODED_MAX: u64 = 4 << 20;
 
 /// `MSMassCal[2].bin`: what the maker's program keeps of a file before each new calibration.
@@ -39,7 +39,8 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
         "AcqData/sample_info.xml",
         "AcqData/sequence.xml",
     ];
-    fs.members
+    let mut extras: Vec<(usize, String)> = fs
+        .members
         .iter()
         .enumerate()
         .filter_map(|(i, m)| {
@@ -59,7 +60,10 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
             (wanted && !is_copy(file) && !KNOWN.iter().any(|k| k.eq_ignore_ascii_case(&rel)))
                 .then_some((i, rel))
         })
-        .collect()
+        .collect();
+    // a browser gives the files in the order of the disk, the CLI by name: the mzML names them in one order
+    crate::sortc::slice_by(&mut extras, |a, b| a.1.cmp(&b.1));
+    extras
 }
 
 /// Records looked at by `variante`.
@@ -187,7 +191,10 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
     let mut sizes = Vec::new();
     for (i, rel) in lc_extras(fs) {
         let dim = fs.members[i].dim;
-        if dim > UNDECODED_MAX || dim > *left {
+        let trace = rel
+            .get(rel.len() - 3..)
+            .is_some_and(|e| e.eq_ignore_ascii_case(".cd") || e.eq_ignore_ascii_case(".cg"));
+        if (dim > UNDECODED_MAX && !trace) || dim > *left {
             sizes.push((rel, dim));
         } else {
             match read_all(fs, i, left, limits) {
