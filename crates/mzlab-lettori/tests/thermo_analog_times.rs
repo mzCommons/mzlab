@@ -167,7 +167,7 @@ fn a_label_that_is_only_a_unit_gives_the_unit() {
 #[test]
 fn both_analog_inputs_of_the_mass_spectrometer_are_traces_in_volts() {
     let points: Vec<(f64, Vec<f64>)> = (0..4)
-        .map(|k| f64::from(k))
+        .map(f64::from)
         .map(|k| (0.01 + 0.2 * k * k, vec![0.0012 * k, 5.0 - k]))
         .collect();
     let mut f = RawWriter::memory(66, "synthetic");
