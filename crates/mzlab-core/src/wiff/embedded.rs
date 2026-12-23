@@ -10,7 +10,8 @@ use crate::readers::Limits;
 /// Header of the stream `Scan`, before its first block.
 const HEADER: usize = 32;
 /// Bytes from the start of a section to the end of the stream header: `PAYLOAD_SKIP` less that header.
-const PAD: usize = super::scan::PAYLOAD_SKIP as usize - HEADER;
+const PAD: usize = 12;
+const _: () = assert!(super::scan::PAYLOAD_SKIP == (PAD + HEADER) as u64);
 /// What the sample table adds to the start of a section (`idx::sections`).
 const TABLE_LEAD: u32 = 20;
 
