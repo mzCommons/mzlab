@@ -63,12 +63,23 @@ pub use metal::without_metal;
 
 // ------------------------------------------------------------------------------ formulas
 
+/// A formula from its elements, one insert at a time: `collect` would put a copy of the sort in the .wasm for every call site.
+pub fn gather(items: impl Iterator<Item = (String, i64)>) -> Formula {
+    let mut f = Formula::new();
+    f.extend(items);
+    f
+}
+
+/// What an ion loses to give a fragment, over the elements of the ion.
+fn loss_of(ion: &Formula, fragment: &Formula) -> Formula {
+    let left = |(e, v): (&String, &i64)| (e.clone(), v - fragment.get(e).copied().unwrap_or(0));
+    gather(ion.iter().map(left))
+}
+
 /// `C10H22O6` → `{C: 10, H: 22, O: 6}` (see `elements::parse_formula_lenient`).
 pub fn parse_formula(s: &str) -> Formula {
-    mzlab_core::elements::parse_formula_lenient(s)
-        .into_iter()
-        .map(|(e, n)| (e, i64::try_from(n).unwrap_or(i64::MAX)))
-        .collect()
+    let counts = mzlab_core::elements::parse_formula_lenient(s).into_iter();
+    gather(counts.map(|(e, n)| (e, i64::try_from(n).unwrap_or(i64::MAX))))
 }
 
 /// Hill order (C, H, then alphabetical), plain ASCII: `{C: 10, H: 22, O: 6}` → `C10H22O6`. Elements with a count of 0 or less are left out.
@@ -94,17 +105,11 @@ pub fn fmt_formula(d: &Formula) -> String {
 
 /// Signed difference: `{C: 1, H: 2}` → `+CH2`; `{H: -2, O: 1}` → `+O-H2`; empty → `0`.
 pub fn fmt_delta(d: &Formula) -> String {
-    let pos: Formula = d
-        .iter()
-        .filter(|(_, n)| **n > 0)
-        .map(|(e, n)| (e.clone(), *n))
-        .collect();
-    let neg: Formula = d
-        .iter()
-        .filter(|(_, n)| **n < 0)
-        .map(|(e, n)| (e.clone(), -*n))
-        .collect();
-    let (p, n) = (fmt_formula(&pos), fmt_formula(&neg));
+    let side = |sign: i64| {
+        let of = d.iter().filter(|(_, n)| n.signum() == sign);
+        fmt_formula(&gather(of.map(|(e, n)| (e.clone(), sign * n))))
+    };
+    let (p, n) = (side(1), side(-1));
     let s = format!(
         "{}{}",
         if p.is_empty() {
@@ -207,11 +212,7 @@ impl SubTable {
         out
     }
     pub fn formula(&self, row: usize) -> Formula {
-        self.elements
-            .iter()
-            .cloned()
-            .zip(self.counts(row))
-            .collect()
+        gather(self.elements.iter().cloned().zip(self.counts(row)))
     }
 }
 
@@ -514,12 +515,7 @@ pub fn explain(
     for (i, h) in assign(exp.0, &table, s.ppm_frag).into_iter().enumerate() {
         let Some((row, ppm)) = h else { continue };
         let cnt = table.formula(row);
-        let loss: Formula = am
-            .ion
-            .iter()
-            .map(|(e, v)| (e.clone(), v - cnt.get(e).copied().unwrap_or(0)))
-            .collect();
-        let l = fmt_formula(&loss);
+        let l = fmt_formula(&loss_of(&am.ion, &cnt));
         o.frags[i] = Some(FragmentHit {
             formula: fmt_formula(&cnt),
             mz_th: table.mass(row),

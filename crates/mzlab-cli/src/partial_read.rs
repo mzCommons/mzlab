@@ -19,6 +19,7 @@ pub(crate) const PARTIAL: &[&str] = &[
     "lib default",
     "peak table",
     "peak qc",
+    "quant targets",
 ];
 
 /// What one read left out, with the stderr line that says it and whether that line was already printed.
@@ -85,10 +86,29 @@ pub(crate) fn since(n: usize) -> Vec<Partial> {
     SEEN.with(|s| s.borrow().iter().skip(n).cloned().collect())
 }
 
+/// Takes the partial reads recorded after the first `n` out of this thread: a pass on a pool gives them back to the thread that answers.
+pub(crate) fn take(n: usize) -> Vec<Partial> {
+    SEEN.with(|s| {
+        let mut s = s.borrow_mut();
+        let n = n.min(s.len());
+        s.split_off(n)
+    })
+}
+
+/// Records partial reads that another thread took (`take`).
+pub(crate) fn give(list: Vec<Partial>) {
+    SEEN.with(|s| s.borrow_mut().extend(list));
+}
+
 /// The `partial` member of a sample of `file_info/1`: `{declared, read, cause}`.
 pub(crate) fn json(p: &Partial) -> String {
+    format!("\"partial\":{{{}}}", fields(p))
+}
+
+/// What a partial read left out, as JSON members.
+pub(crate) fn fields(p: &Partial) -> String {
     format!(
-        "\"partial\":{{\"declared\":{},\"read\":{},\"cause\":{}}}",
+        "\"declared\":{},\"read\":{},\"cause\":{}",
         p.declared,
         p.read,
         crate::extract::jstr(&p.cause)

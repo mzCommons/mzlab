@@ -372,13 +372,12 @@ pub fn item_info<R: ReadAt>(
         rt_min = 0.0;
         rt_max = 0.0;
     }
-    let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
-    crate::sortc::slice_ord(&mut pols);
-    pols.dedup();
-    let mut polarity = match pols.as_slice() {
-        [1] => "positive",
-        [-1] => "negative",
-        [] => "unknown",
+    let of_sign = |sign: i8| sc.iter().filter(|s| s.polarity == sign).count() as i64;
+    let sides = (of_sign(1), of_sign(-1));
+    let mut polarity = match sides {
+        (0, 0) => "unknown",
+        (_, 0) => "positive",
+        (0, _) => "negative",
         _ => "mixed",
     }
     .to_string();
@@ -405,9 +404,7 @@ pub fn item_info<R: ReadAt>(
             "ms2" => "ms2",
             _ => "mrm",
         },
-        None if all.len() > n1 && msn.as_ref().is_some_and(|m| m.reason != "constant_rt") => {
-            "infusion"
-        }
+        None if msn.as_ref().is_some_and(|m| m.reason != "constant_rt") => "infusion",
         None if all.len() - n1 > 0 => "ms2",
         None if n1 > 0 => "full",
         None if facts.srm > 0 => "mrm",
@@ -479,9 +476,12 @@ pub fn item_info<R: ReadAt>(
         .opt(r2.map(|r| r.0))
         .raw(",\"mz2_max\":")
         .opt(r2.map(|r| r.1));
-    o.raw(",\"polarity\":")
-        .str(&polarity)
-        .raw(",\"precursors\":")
+    o.raw(",\"polarity\":").str(&polarity);
+    if sides.0 > 0 && sides.1 > 0 {
+        o.raw(",\"polarity_scans\":{\"positive\":").int(sides.0);
+        o.raw(",\"negative\":").int(sides.1).raw("}");
+    }
+    o.raw(",\"precursors\":")
         .floats(&precs)
         .raw(",\"spectrum_mode\":")
         .str(mode)
@@ -497,7 +497,7 @@ pub fn item_info<R: ReadAt>(
         .str(kind)
         .raw(",\"scan_names\":[");
     // the maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM
-    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let (lo, hi) = match kind { "full" => (1, 1), "infusion" if all.len() == n1 => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
     let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
     for (i, n) in named.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
@@ -665,6 +665,13 @@ pub(crate) fn facts_with<M: ReadAt>(
     }
     f.lc = crate::infusion::raw_lc(m)?;
     f.ims = crate::mzmlhead::mobility_kind(m)?;
+    // an open format read as it is has no mzML text for its arrays: its first scan says it
+    #[cfg(feature = "mobility")]
+    if let Some((l, c)) = m.r.reader()
+        && matches!(l.format().id(), "mzpeak" | "mzml-numpress" | "mzmlb")
+    {
+        f.ims = crate::source::point_mobility(l, c).unwrap_or(None);
+    }
     if need_mrm {
         add_mrm(m, chroms, scans_end, &mut f)?;
     }

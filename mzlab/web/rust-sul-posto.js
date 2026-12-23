@@ -11,7 +11,8 @@ export function createSulPosto({ ARCH, tilesDrop, post, safe, lost }) {
   // a small file is copied (it survives a reload); a .gz, a maker's file or a file warmed ahead has its own path
   const can = (/** @type {any} */ m, /** @type {number} */ size) => !m.nat && !m.gz && !m.warm && /\.mzml$/i.test(m.name) && m.blob instanceof File && size >= ARCH.BIG;
   const gone = async (/** @type {string} */ n, /** @type {boolean} */ say) => {
-    for (const x of [".mzidx", ".cen.mzidx", ".cen.key"]) await safe(() => ARCH.remove("idx", n + x));
+    // the worker of the page just left can still hold the index for a moment: a plain remove would fail, and the index would stay for ever without its marker
+    for (const x of [".mzidx", ".cen.mzidx", ".cen.key"]) await safe(() => ARCH.removeHeld("idx", n + x));
     await safe(() => tilesDrop(n, null));
     if (say) post({ op: "notice", key: "load.sulRiapri", params: { name: n } });
   };
@@ -54,7 +55,7 @@ export function createSulPosto({ ARCH, tilesDrop, post, safe, lost }) {
       for (const e of await safe(() => ARCH.list("idx")) || []) {
         const n = e.name.replace(/\.sul$/, ""); if (n === e.name || SUL.has(n)) continue;
         if (!(await safe(() => ARCH.get("files", n)))) await gone(n, !!(await safe(() => ARCH.get("idx", n + ".mzidx"))));
-        await safe(() => ARCH.remove("idx", e.name));
+        if (await safe(() => ARCH.get("files", n)) || !(await safe(() => ARCH.get("idx", n + ".mzidx")))) await safe(() => ARCH.remove("idx", e.name));      // an index still held keeps its marker: the next start removes it
       }
       for (const n of (lost && await safe(lost)) || []) await gone(n, !!(await safe(() => ARCH.get("idx", n + ".mzidx"))));
     },

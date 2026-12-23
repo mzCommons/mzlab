@@ -1,7 +1,7 @@
 // @ts-strict
 // What api/msn_grafo reads when the infusion is a sample of a maker's file (.raw ...): the .wasm msngrafo only decodes an mzML by offset, so the sample is
 // written once as mzML on OPFS (conv/) with its own index (idx/), kept for the next request of the same sample; the page shows one bar over the phases.
-// Used by rust-worker.js (op "msngrafo"). docs/agenti/native-reading.md.
+// Used by rust-worker.js (ops "msngrafo" and "mobility"). docs/agenti/native-reading.md.
 
 import { readAhead } from "./rust-read-ahead.js";
 
@@ -36,7 +36,17 @@ export function createDerivata({ nativo, ARCH, indexPlain }) {
   async function convFile(dest) {
     try { return await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("conv")).getFileHandle(dest)).getFile(); } catch (_) { return null; }
   }
-  return async (name, annuncia) => {
+  /** the samples being written: a second request of one waits for the first @type {Map<string, Promise<{ idx: File, mzml: Blob } | null>>} */
+  const running = new Map();
+  return (name, annuncia) => {
+    const held = running.get(name);
+    if (held) return held;
+    const made = make(name, annuncia).finally(() => running.delete(name));
+    running.set(name, made);
+    return made;
+  };
+  /** @param {string} name @param {Annuncia} annuncia @returns {Promise<any>} */
+  async function make(name, annuncia) {
     const st = await nativo.stubOf(name);
     if (!st) return null;
     const key = chiaveDerivata(name, st), dest = key + ".mzML";
@@ -50,7 +60,7 @@ export function createDerivata({ nativo, ARCH, indexPlain }) {
     annuncia({ phase: "index", frac: 0 });
     idx = await indexPlain(dest, mzml, p => annuncia({ phase: "index", frac: p.frac || 0, done: p.done, total: p.total }));
     return { idx, mzml };
-  };
+  }
 }
 
 /**

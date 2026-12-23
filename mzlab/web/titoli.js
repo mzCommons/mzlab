@@ -9,7 +9,9 @@
   const fnm = (/** @type {number} */ v) => String(+(+v).toFixed(2));
   /** distinct precursors (0.6 Da) of the MS2 files shown @param {any[]} files */
   const nPrecOf = files => { const out = []; for (const f of files) for (const v of f.precursors || []) if (!out.some(u => Math.abs(u - v) < 0.6)) out.push(v); return out.length; };
-  /** @param {any} p @param {{ nPrec?: number, lv?: number }} [ctx] */
+  /** the scan with a fixed ion of a triple quadrupole that a file (or a part of it) holds: PREC (the fixed ion is the PRODUCT), NL / NG (a fixed loss or gain), "" for any other @param {any} f */
+  const fixedScan = f => (/^(PREC|NL|NG)(?= |$)/.exec(f?.part ?? (f?.acq?.length === 1 ? f.acq[0] : "")) || [""])[0];
+  /** @param {any} p @param {{ nPrec?: number, lv?: number, fixed?: boolean }} [ctx] fixed: `prec` is the fixed product of precursor-ion scans */
   function nome(p, ctx = {}) {
     const t = typeof p.title === "string" ? p.title : "";
     // DDA stores the instrument-formatted precursor in the title. Preserve its precision on reload.
@@ -34,7 +36,8 @@
       if (!K) return T(`ctl.kind.${kind}`) === `ctl.kind.${kind}` ? String(kind).toUpperCase() : T(`ctl.kind.${kind}`);
       if (p.tab === MS2) {
         const ms = "MS" + SUP[Math.min(ctx.lv ?? 2, 3)];
-        if (prec == null) return T("panel.title.ticMs2All", { ms });
+        if (prec == null) return T(ctx.nPrec === 0 ? "panel.title.ticMs2" : "panel.title.ticMs2All", { ms });
+        if (ctx.fixed) return T("panel.title.ticPrecOf", { prec });
         return (ctx.nPrec ?? 2) > 1 ? T("panel.title.ms2prec", { ms, prec }) : T("panel.title.ticMs2", { ms });  // one precursor: the trace IS the TIC
       }
       return prec != null ? T("panel.title.kindPrec", { kind: K, prec }) : K;
@@ -43,6 +46,7 @@
       if (p.uv) return T("panel.title.uv");
       const ms = "MS" + SUP[Math.min(p.level, 3)];
       if (p.level === 1 && p.duo != null) return ms;
+      if (ctx.fixed && prec != null) return T("panel.title.precOf", { prec });
       if (p.level > 1) return prec != null ? T("panel.title.productOf", { ms, prec }) : ms;
       return T("panel.title.spectrum");      // a plain spectrum: «Spectrum · 14.33 min» reads better than «MS¹» (owner, 8 Dec); MS² and up keep their level
     }
@@ -56,6 +60,6 @@
     return t;
   }
   /** the name of a live panel (precursors counted over the MS2 files shown, level of those with its precursor) @param {any} p */
-  const di = p => { const fs = tabFiles(MS2).filter((/** @type {any} */ f) => f.vis && !f.gone), fp = fs.filter(f => p.prec && f.precursors?.some(q => Math.abs(q - p.prec) < .05)); return nome(p, { nPrec: nPrecOf(fs), lv: (fp[0] ? fp : fs).reduce((m, f) => Math.min(m, f.lv), 9) % 9 || 2 }); };
-  window.TITOLI = { nome, di, nPrecOf };
+  const di = p => { const fs = tabFiles(MS2).filter((/** @type {any} */ f) => f.vis && !f.gone && (!p.ks || !f.precursors?.length || p.ks.includes(f.k))), fp = fs.filter(f => p.prec && f.precursors?.some(q => Math.abs(q - p.prec) < .05)); return nome(p, { fixed: fp.length > 0 && fp.every(f => fixedScan(f) === "PREC"), nPrec: nPrecOf(fs), lv: (fp[0] ? fp : fs).reduce((m, f) => Math.min(m, f.lv), 9) % 9 || 2 }); };
+  window.TITOLI = { nome, di, nPrecOf, fixedScan };
 })();

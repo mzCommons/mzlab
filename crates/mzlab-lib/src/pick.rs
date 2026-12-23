@@ -1,6 +1,7 @@
 //! Which library packages to download by default: the MS2 scans of the open files decide the polarity, the catalogue says what the packages weigh.
 //! One rule for the site, the app and the CLI (`lib default`): the callers only count the scans (`Counts`), this module chooses and writes `lib-default/1`.
 
+use crate::energy::EnergyCounts;
 use crate::error::{Error, Result};
 use serde_json::{json, Value};
 
@@ -26,6 +27,10 @@ pub struct Pkg {
     pub size: u64,
     /// `"optional": true` in the catalogue: available to download by name, never part of a default pick (the GC-EI package).
     pub optional: bool,
+    /// Spectra taken at one energy, at several, or with none stated (`energies` of the catalogue).
+    pub energies: Option<EnergyCounts>,
+    /// `merged` (repeats left out) or `kept` (`replicates` of the catalogue).
+    pub replicates: Option<String>,
 }
 
 /// Why the packages were chosen; the text of each is a key of `lang/` on the page (`lib.pick.reason.<key>`).
@@ -55,6 +60,20 @@ impl Reason {
             Reason::NoMs2 => "no_ms2",
             Reason::GcEi => "gc_ei",
         }
+    }
+}
+
+impl Pkg {
+    /// The package in `lib-default/1`; what an older catalogue does not state is left out.
+    fn to_value(&self) -> Value {
+        let mut v = json!({"id": self.id, "name": self.name, "description": self.description, "polarity": self.polarity, "size_bytes": self.size});
+        if let Some(e) = self.energies {
+            v["energies"] = e.to_value();
+        }
+        if let Some(r) = &self.replicates {
+            v["replicates"] = json!(r);
+        }
+        v
     }
 }
 
@@ -103,6 +122,11 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
                 polarity,
                 size: p.get("size").and_then(Value::as_u64).unwrap_or(0),
                 optional: p.get("optional").and_then(Value::as_bool) == Some(true),
+                energies: EnergyCounts::from_value(p.get("energies")),
+                replicates: p
+                    .get("replicates")
+                    .and_then(Value::as_str)
+                    .map(str::to_string),
             })
         })
         .collect())
@@ -164,7 +188,7 @@ impl Pick {
             "files": c.files,
             "ms2_scans": {"pos": c.pos, "neg": c.neg, "unknown": c.unknown},
             "gc_ei": c.gc_ei,
-            "packages": self.packages.iter().map(|p| json!({"id": p.id, "name": p.name, "description": p.description, "polarity": p.polarity, "size_bytes": p.size})).collect::<Vec<_>>(),
+            "packages": self.packages.iter().map(Pkg::to_value).collect::<Vec<_>>(),
             "total_bytes": self.total_bytes(),
         })
         .to_string()

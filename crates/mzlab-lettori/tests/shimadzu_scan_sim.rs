@@ -18,7 +18,7 @@ fn open(b: Vec<u8>) -> Box<dyn Reader> {
     mzlab_lettori::open_bare(fs, &Limits::sito()).unwrap()
 }
 
-/// Both halves of a Scan/SIM file are read. The scans hold few ions with one m/z list, and are still scans: the record says it, not the list.
+/// Both halves of a Scan/SIM file are read, the SIM without its unused channel. The scans hold few ions with one m/z list, and are still scans: the record says it, not the list.
 #[test]
 fn a_scan_sim_file_keeps_its_scans_and_its_sim() {
     let mut l = open(qgd_scan_sim(6));
@@ -28,12 +28,12 @@ fn a_scan_sim_file_keeps_its_scans_and_its_sim() {
         let (filter, mz, tic) = if k % 2 == 0 {
             ("EI scan", vec![50.5, 61.5, 90.5], 745.0)
         } else {
-            ("EI SIM", vec![0.0, 61.5, 90.5], 908.0)
+            ("EI SIM", vec![61.5, 90.5], 908.0)
         };
         assert_eq!((v.filtro.as_str(), v.tic), (filter, tic), "record {k}");
         assert_eq!(v.rt, ix[k / 2 * 2].rt, "a pair has one time");
         let s = l.scan(0, k).unwrap();
-        assert_eq!(s.mz, mz, "record {k}");
+        assert_eq!(s.mz, mz, "record {k}: the unused SIM channel is no point");
         assert_eq!(s.intensity.iter().sum::<f32>() as f64, tic, "record {k}");
     }
 }

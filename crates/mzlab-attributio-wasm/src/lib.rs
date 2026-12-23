@@ -23,6 +23,8 @@ mod flow_regulatory;
 #[cfg(feature = "all")]
 mod flow_rtpredict;
 #[cfg(feature = "all")]
+mod flow_suspects;
+#[cfg(feature = "all")]
 mod insilico_web;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with. The build with the feature `rev` (the Banco 2b) is the

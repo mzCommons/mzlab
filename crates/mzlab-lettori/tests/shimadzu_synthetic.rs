@@ -4,7 +4,7 @@ mod common;
 
 use common::shimadzu::*;
 use mzlab_core::mzml::ChromKind;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, SHIMADZU_PROFILE, SPECTRUM_DAMAGED};
 
 fn open(name: &str, b: Vec<u8>) -> mzlab_core::error::Result<Box<dyn Reader>> {
     mzlab_lettori::open_bare(
@@ -228,7 +228,20 @@ fn a_single_quadrupole_says_polarity_reads_wide_scans_and_counts_profiles() {
     assert_eq!(l.scan(0, 2).unwrap().intensity, vec![90_000_000.0; 2]);
     let x = l.losses(0).unwrap();
     assert_eq!((x.declared, x.read), (4, 3));
+    // the file is whole: its cause is not the one of a damaged spectrum
+    assert_eq!(x.cause, SHIMADZU_PROFILE);
     let m = l.method(0).unwrap();
     assert!(m.contains("1 profile scans not read"), "{m}");
     assert!(!m.contains("records not decoded"), "{m}");
+}
+
+#[test]
+fn a_damaged_record_beside_a_profile_scan_keeps_the_cause_of_a_damaged_file() {
+    let mut b = lcd2020_kinds();
+    let samples = b.windows(200).position(|w| w == [1u8; 200]).unwrap();
+    // the record before the profile one (64 + 12 bytes) says far more points than it holds
+    let points = samples - 64 - 76 + 54;
+    b[points..points + 2].copy_from_slice(&u16::MAX.to_le_bytes());
+    let x = open("k.lcd", b).unwrap().losses(0).unwrap();
+    assert_eq!((x.declared, x.read, x.cause), (4, 2, SPECTRUM_DAMAGED));
 }

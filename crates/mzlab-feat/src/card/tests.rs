@@ -45,9 +45,14 @@ fn sample(file: &str, kind: &str) -> Sample {
 }
 
 fn docs_text() -> String {
+    docs_with("")
+}
+
+fn docs_with(change: &str) -> String {
     let s = [sample("a.mzML", "sample"), sample("b.mzML", "blank")];
     docs(
         SLOTS,
+        change,
         ROW,
         "null",
         r#"{"step":"features.align@2","x":1}"#,
@@ -369,4 +374,24 @@ fn only_an_allowlisted_drawing_goes_into_the_page() {
     // the stand-alone page forbids everything except its own style
     let h = page(&docs_text(), "", "", DEC, "", "").unwrap();
     assert!(h.contains("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"));
+}
+
+#[test]
+fn a_product_says_its_modification_or_why_it_has_no_formula() {
+    let of = |change: &str| page(&docs_with(change), "", "", "", "t.mzfeat", "cd").unwrap();
+    let h = of(
+        r#","change":{"delta":"+O","neutral_formula":"C8H9NO2","ppm":1.24,"on":{"mz":152.0706,"role":"isf"}}"#,
+    );
+    assert!(h.contains("<section data-slot=\"structure\" data-state=\"filled\">"));
+    assert!(h.contains("<p>Modification +O, C8H9NO2 (1.2 ppm), read on the ion at m/z 152.0706 (in-source fragment)</p></section>"));
+    let h = of(
+        r#","change":{"delta":"+O","neutral_formula":"C8H9NO2","ppm":1.24,"from":3,"rule":"hydroxylation"}"#,
+    );
+    assert!(h.contains(
+        "(1.2 ppm), through the network from row 3 by the rule hydroxylation</p></section>"
+    ));
+    let h = of(r#","change":null,"why":{"by":"ms2"}"#);
+    assert!(h.contains("data-slot=\"structure\" data-state=\"na\""));
+    assert!(h.contains("<p>No formula: linked by its MS2 only</p>"));
+    assert!(!page_of("").contains("No formula"));
 }

@@ -2,6 +2,7 @@
 //! The arrays are one placeholder per spectrum (`MS:1002841` = `data:N` or `peaks:N`) that `fill::Fill` replaces with the real arrays when the reader asks for the spectrum.
 use std::fmt::Write;
 
+use super::auxiliary::Aux;
 use super::child::{Precursors, Scans};
 use super::head::{esc, param_xml, polarity_xml};
 use super::names;
@@ -145,9 +146,9 @@ pub struct Inputs<'a> {
     pub ions: Option<&'a Table>,
     pub meta_cols: Vec<Mapped>,
     pub scan_cols: Vec<Mapped>,
-    /// A signal file exists for profile data / for peaks, and how many arrays each gives per spectrum.
-    pub data_arrays: Option<usize>,
-    pub peak_arrays: Option<usize>,
+    /// The arrays that the signal file of profile data / of peaks gives per spectrum (`None`: no file).
+    pub data_arrays: Option<Vec<&'a str>>,
+    pub peak_arrays: Option<Vec<&'a str>>,
 }
 
 /// Spectra written before the size of the whole text is estimated.
@@ -166,7 +167,7 @@ fn array_list(source: &str, n: Option<usize>, k: usize) -> String {
 
 /// Adds the `<spectrum>` elements to `xml`, without their list, and gives the spacing model of each spectrum
 /// (`polynomial_delta_coordinate_interpolation_parameters`), for null marking.
-pub fn build(i: &Inputs, xml: &mut String) -> Vec<Vec<f64>> {
+pub fn build(i: &Inputs, aux: &mut Aux, xml: &mut String) -> Vec<Vec<f64>> {
     let m = i.meta;
     let (ids, pol, repr) = (
         m.texts("id"),
@@ -195,9 +196,15 @@ pub fn build(i: &Inputs, xml: &mut String) -> Vec<Vec<f64>> {
         );
         let profile = repr[k].as_deref() == Some("MS:1000128");
         let source = match (profile, pts > 0, pk > 0) {
-            (true, true, _) | (false, true, false) => ("data", pts, i.data_arrays),
-            (_, _, true) => ("peaks", pk, i.peak_arrays),
+            (true, true, _) | (false, true, false) => ("data", pts, i.data_arrays.as_deref()),
+            (_, _, true) => ("peaks", pk, i.peak_arrays.as_deref()),
             _ => ("", 0, None),
+        };
+        let cols = source.2.unwrap_or_default();
+        let points = if cols.is_empty() { 0 } else { source.1 };
+        let list = match aux.fit(k, cols, points as usize) + cols.len() {
+            n if points > 0 => (source.0, Some(n)),
+            n => ("aux", (n > 0).then_some(n)),
         };
         let id = ids[k].clone().unwrap_or_else(|| format!("index={k}"));
         let _ = write!(
@@ -219,7 +226,7 @@ pub fn build(i: &Inputs, xml: &mut String) -> Vec<Vec<f64>> {
         if let Some(p) = &precursors {
             p.write(xml, k);
         }
-        xml.push_str(&array_list(source.0, source.2, k));
+        xml.push_str(&array_list(list.0, list.1, k));
         xml.push_str("</spectrum>");
     }
     if m.has("polynomial_delta_coordinate_interpolation_parameters.list.item") {

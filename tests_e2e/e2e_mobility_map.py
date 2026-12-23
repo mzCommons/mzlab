@@ -3,7 +3,7 @@
 mobilities: the module `mobility` (crates/mzlab-mobility-wasm) is fetched on the first request, never at start-up; the map and the mobilogram are the bytes
 of `mzlab-cli trace mobility`. The box of the spectrum panel (ims-map.js) shows the map of its window, follows it, gives the mobilogram of a typed or clicked
 m/z and closes with Esc; a file without mobility keeps the button, grey with the reason. Needs the built site (tools/prepara_sito.py) and cargo."""
-import base64, json, math, os, struct, subprocess, sys, tempfile
+import base64, gzip, json, math, os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -30,9 +30,12 @@ def run_file(path, mobility, scans=60):
 
 RUN, PLAIN = D / "ims_run.mzML", D / "no_ims.mzML"
 run_file(RUN, True); run_file(PLAIN, False)
+# the formats of the readers modules: a gz mzML, an mzPeak with a drift time for each centroid
+GZ, PEAK = D / "ims_gz.mzML.gz", ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_mobility.mzpeak"
+GZ.write_bytes(gzip.compress(RUN.read_bytes()))
 subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "mzlab-cli"], cwd=ROOT, check=True)
 CLI = ROOT / "target" / "release" / "mzlab-cli"
-cli = lambda *a: subprocess.run([str(CLI), "trace", "mobility", str(RUN), *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+cli = lambda *a, f=RUN: subprocess.run([str(CLI), "trace", "mobility", str(f), *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 SHOT = os.environ.get("MZLAB_SHOTS")
 
 r = Run(port=8988, wd="/tmp/wd_mobility")
@@ -60,6 +63,25 @@ try:
         assert abs(ion["apex"]["mob"] - 1.1) < 0.01 or abs(ion["apex"]["mob"] - 0.9) < 0.01, ion["apex"]
         assert len(mod()) == 1, mod()
         print("OK  the map, a region and a mobilogram are the bytes of mzlab-cli; the module fetched once")
+        def as_the_cli(w, f, levels):
+            """`f`, opened in the page `w`, has a mobility and the map of the CLI for each of `levels`; the first entry of a file is its positive scans."""
+            have = w.evaluate("E.files.length")
+            w.set_input_files("#pick", [str(f)])
+            w.wait_for_function("n => E.files.length > n && E.pending.length === 0", arg=have, timeout=120000)
+            one, ims = w.evaluate("n => { const f = E.files.find(f => String(f.file).startsWith(n)); return [f.k, f.ims]; }", f.name.split(".")[0])
+            assert ims, (f.name, ims)
+            for level in levels:
+                st, txt = w.evaluate(get, f"api/mobility?k={one}&level={level}")
+                assert st == 200 and txt == cli("--ms-level", str(level), "--polarity", "+", f=f), (f.name, level, st, txt[:300])
+
+        as_the_cli(pg, GZ, (1,))
+        # a high resolution file is set aside in a session of low resolution: its own session
+        hr = r.b.new_page()
+        hr.goto(pg.url)
+        hr.wait_for_selector("#drop", timeout=120000)
+        as_the_cli(hr, PEAK, (1, 2))
+        hr.close()
+        print("OK  a gz mzML and an mzPeak have the map of mzlab-cli")
         st, txt = pg.evaluate(get, f"api/mobility?k={no}&level=1")
         assert st == 400 and json.loads(txt)["error_key"] == "err.mobility.none", (st, txt[:300])
         print("OK  a file without mobility is a keyed error")
