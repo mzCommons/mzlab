@@ -75,5 +75,18 @@
       "tools/known_formats.py"
     ],
     "seen": 1798044474
+  },
+  "WASM-CAPS-ROUND": {
+    "branch": "claude/wasm-caps-round-1798022900",
+    "created": 1798044794,
+    "expires": 1798051994,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/untargeted/isofinder/ladder.rs",
+      "docs/agenti/wasm-potential.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798044794
   }
 }
