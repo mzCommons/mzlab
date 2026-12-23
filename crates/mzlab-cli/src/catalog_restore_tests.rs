@@ -283,7 +283,8 @@ fn the_args_and_flags_put_back_from_the_synopsis_are_the_full_ones() {
             let name = name.as_str();
             // what the other rules put back: the shared help and the type (`flag_help`, `flag_type`)
             if f.get("help").is_none() {
-                f["help"] = doc["flag_help"][name].clone();
+                let own_name = json!(name.trim_start_matches("--"));
+                f["help"] = doc["flag_help"].get(name).unwrap_or(&own_name).clone();
             }
             f["type"] = json!(type_of(c, &doc["flag_type"], f));
             if f.get("unit").is_none() && doc["flag_unit"].get(name).is_some() {
