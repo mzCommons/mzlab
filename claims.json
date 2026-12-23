@@ -33,20 +33,5 @@
       "tests_e2e/e2e_flow_save_open.py"
     ],
     "seen": 1798009818
-  },
-  "MSE-FRAG-XIC": {
-    "branch": "claude/mse-frag-xic",
-    "checkout": "c6a85dbd4f37490b965546076dfa9244",
-    "created": 1798008986,
-    "expires": 1798023386,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/more-xicbtn-zoom.json",
-      "mzlab/web/lang/en/more-xicbtn-zoom.js",
-      "mzlab/web/xic-spettro.js",
-      "tests_e2e/e2e_frag_traces.py"
-    ],
-    "seen": 1798008986
   }
 }
