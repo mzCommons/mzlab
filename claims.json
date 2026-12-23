@@ -165,6 +165,19 @@
     ],
     "seen": 1797998475
   },
+  "MZML-LEVEL-ZERO": {
+    "branch": "claude/mzml-level-zero-7312",
+    "created": 1797999241,
+    "expires": 1798010041,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/spechead.rs",
+      "crates/mzlab-core/src/spechead/tests.rs",
+      "mzlab/reader/mzml.py"
+    ],
+    "seen": 1797999241
+  },
   "MZML-SIM-TERM": {
     "branch": "claude/mzml-sim-term",
     "checkout": "54fd0a808e2f407480b1b51eb77d2094",
