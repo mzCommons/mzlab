@@ -1,19 +1,4 @@
 {
-  "FILELIST-ON2": {
-    "branch": "ag/filelist-on2",
-    "created": 1798057001,
-    "expires": 1798071401,
-    "lease": 14400,
-    "owner": "antigravity",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/open-now.js",
-      "tests_e2e/e2e_filelist_scale.py"
-    ],
-    "seen": 1798057001
-  },
   "NIGHT-SCOUT-2312": {
     "branch": "claude/night-groups-bg",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
