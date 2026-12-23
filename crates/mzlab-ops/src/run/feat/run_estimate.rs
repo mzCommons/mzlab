@@ -144,10 +144,10 @@ fn banded_preview<R: ReadAt>(
     width: Option<f64>,
 ) -> Result<String> {
     let mut p = r.detect.clone();
-    if let Some(si) = index.survey_of(p.polarity) {
-        if let Some(n) = mzlab_feat::params_height::section_noise(index, si)? {
-            p.floor = n.floor;
-        }
+    if let Some(si) = index.survey_of(p.polarity)
+        && let Some(n) = mzlab_feat::params_height::section_noise(index, si)?
+    {
+        p.floor = n.floor;
     }
     preview_banded(index, &p, width)
 }
