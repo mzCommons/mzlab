@@ -22,14 +22,14 @@
       const obs = k.observations, last = [...obs].reverse().find((/** @type {any} */ o) => o.signal === "detected") || obs[0], p = from.get(k.track_id);
       const campaigns = obs.filter((/** @type {any} */ o) => o.signal === "detected").map((/** @type {any} */ o) => o.campaign).join(", ");
       tracks.push({ row: last.row_uid, flagged: k.flags.length > 0, cells: [signal(c, p ? p.rows[0] : last.row_uid), word(k.status), k.first_detected ?? "—", campaigns || "—",
-        p ? word(p.match) : word(last.match ?? "unique"), p ? p.rows.length : "—", p ? p.max_mz_ppm : null, p ? p.max_rt_min : null, p?.spectrum_check === "agree" || p?.spectrum_check === "differ" ? `${word(p.spectrum_check)} (${shown(p.spectrum_similarity)})` : has(last.spectrum), whys(k.flags)] });
+        p ? word(p.match) : word(last.match ?? "unique"), p ? p.rows.length : "—", p ? p.max_mz_ppm : null, p ? p.max_rt_min : null, p?.spectrum_check === "agree" || p?.spectrum_check === "differ" ? `${word(p.spectrum_check)} (${shown(p.spectrum_similarity)})` : has(last.spectrum), p?.isotope_check === "agree" || p?.isotope_check === "differ" ? word(p.isotope_check) : "—", whys(k.flags)] });
       for (const o of obs) seen.push({ row: o.row_uid, flagged: o.match !== "unique" || o.signal !== "detected" && o.signal !== "absent",
         cells: [signal(c, o.row_uid), o.campaign, { uid: o.file_uid, row: o.row_uid }, word(o.signal), o.area, word(o.match ?? "unique"), o.aligned_rt_min, o.mz,
           (o.evidence || []).map(word).join(", ") || "—", (o.alternatives || []).map((/** @type {string} */ u) => signal(c, u)).join("; ") || "—"] });
     }
     for (const r of payload.review_candidates) again.push({ row: r.row_uid, cells: [signal(c, r.row_uid), r.mz, r.aligned_rt_min, { uid: r.file_uid, row: r.row_uid }, has(r.spectrum)] });
     host.append(node("p", t("emergingCarry")));
-    table(host, { id: "tracks", c, lines: tracks, all: true, head: ["signalName", "status", "firstDetected", "campaignsSeen", "correspondence", "rowsJoined", "maxPpm", "maxRt", "spectrum", "reasons"] });
+    table(host, { id: "tracks", c, lines: tracks, all: true, head: ["signalName", "status", "firstDetected", "campaignsSeen", "correspondence", "rowsJoined", "maxPpm", "maxRt", "spectrum", "isotope", "reasons"] });
     table(host, { id: "observations", c, lines: seen, head: ["signalName", "campaign", "file", "status", "area", "correspondence", "rt", "mz", "evidence", "alternatives"] });
     table(host, { id: "reacquire", c, lines: again, all: true, head: ["signalName", "mz", "rt", "file", "spectrum"] });
     if (again.length) host.append(button(t("saveList"), () => save("reacquire.csv", csv(again, c))));

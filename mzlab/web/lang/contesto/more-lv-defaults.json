@@ -7,6 +7,8 @@
   "panel.title.ms2prec": "Title of the product TIC chromatogram when the file has several precursors and one is chosen; {ms} = level (MS², MS³), {prec} = precursor m/z.",
   "panel.title.kindPrec": "Title of a chromatogram (TIC or Base Peak) restricted to one precursor; {kind} = TIC or Base Peak, {prec} = m/z.",
   "panel.title.pda": "Title of a PDA chromatogram at one wavelength or one range; {nm} = value or range in nm.",
+  "panel.title.precOf": "Title of the spectrum of a precursor-ion scan; {prec} = m/z of the fixed product.",
+  "panel.title.ticPrecOf": "Title of the TIC of precursor-ion scans; {prec} = m/z of the fixed product.",
   "panel.title.productOf": "Title of the product spectrum of a precursor; {ms} = level (MS², MS³), {prec} = precursor m/z.",
   "panel.title.mrmOne": "Title of an MRM panel with a single transition; {tr} = Q1>Q3.",
   "panel.title.simOne": "Title of a SIM panel with a single ion; {tr} = its key.",

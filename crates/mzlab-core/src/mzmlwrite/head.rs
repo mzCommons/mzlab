@@ -81,7 +81,7 @@ pub(super) fn spectrum_type(
     sp: &Spectrum,
     extra: &SpectrumExtra,
 ) -> Option<(&'static str, &'static str)> {
-    #[cfg(feature = "sciex")]
+    #[cfg(feature = "cv-extra")]
     if extra.params.iter().any(|(k, _)| {
         k.strip_prefix("cv:")
             .is_some_and(|a| OWN_TYPES.contains(&a))
@@ -230,7 +230,7 @@ fn params_into_head(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
     #[cfg(feature = "precursori")]
     params_into(s, &extra.cv_params);
     // the schema wants every cvParam before the first userParam
-    #[cfg(feature = "sciex")]
+    #[cfg(feature = "cv-extra")]
     for (k, v) in &extra.params {
         if let Some(acc) = k.strip_prefix("cv:") {
             // the accession and the term come from the file: escaped like the other texts
@@ -247,7 +247,7 @@ fn params_into_head(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
         s.push_str("\" value=\"true\"/>");
     }
     for (k, v) in &extra.params {
-        #[cfg(feature = "sciex")]
+        #[cfg(feature = "cv-extra")]
         if k.starts_with("cv:") {
             continue;
         }

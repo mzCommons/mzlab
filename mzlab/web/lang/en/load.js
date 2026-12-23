@@ -83,6 +83,7 @@ I18N.add("en", {
   "load.demo.g.lrlow": "LC · low resolution",
   "load.demo.g.lrhigh": "LC · high resolution",
   "load.demo.g.gc": "GC",
+  "load.flow.opening": "The file is still opening. The settings of Flow appear when it is ready.",
   "load.demo.opening": "Opening the example files…",
   "load.demo.error": "Cannot download the example files: {message}",
   "load.method.chip": "Method: {name}",

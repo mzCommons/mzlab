@@ -40,6 +40,8 @@ try:
         b = p.chromium.launch()
         for system, ua in UA.items():
             ctx = b.new_context(user_agent=ua); ctx.add_init_script(FAKE)
+            # no engine here: without this the page also reloads once to recover it (engine-recupera.js), at any moment of the steps
+            ctx.add_init_script("try{sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
             ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
             pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
             pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html")
