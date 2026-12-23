@@ -33,11 +33,12 @@ pub(crate) fn say(text: &str) {
     }
 }
 
-/// The lines of `text` a reader of the result has to know: progress, recipes and timings are left out.
+/// The lines of `text` a reader of the result has to know (`warn.file.truncated: ...` is the line of a read in part): progress, recipes and timings are
+/// left out.
 pub(crate) fn notable(text: &str) -> impl Iterator<Item = String> + '_ {
     text.lines()
         .filter(|l| {
-            ["warning: ", "note: ", "hint: "]
+            ["warning: ", "note: ", "hint: ", "warn."]
                 .iter()
                 .any(|k| l.starts_with(k))
         })

@@ -24,7 +24,7 @@ def mount(page, prefix, files):
     page.goto("https://example.test/?flow=1")
     page.add_script_tag(content=WORKER)
     page.evaluate("""([answer, doc, files, places]) => { window.answer = answer; window.places = places; window.calls = []; QTOOLS.ctx ??= {base: location.href};
-      E.files = files.map((file, i) => ({file, k: i + 1})); E.panels = [];
+      E.files = files.map((file, i) => ({file, k: i + 1, vis: true})); E.panels = [];
       window.setView = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.file]); E.panels.push({_a: true}); };
       window.ricGoRt = rt => calls.push(["rt", rt]);

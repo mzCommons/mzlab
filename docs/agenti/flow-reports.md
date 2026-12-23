@@ -117,7 +117,12 @@ builds with these three engines enabled.
 
 ## Opening the evidence of a result
 
-`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, rt})` opens it in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that apex, `qc` the QC trace of the file (its TIC view).
+`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, q3, rt, adduct})` opens it (`evidence.at(file, row)` makes the argument from a row of the attribution table) in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that RT, `qc` the QC trace of the file (its TIC view) with the cursor at that RT.
+
+- A file with full scan and MS2 is open as parts (`name#MS1`, `name#MS2`). The name of the file means its MS1 part, of the polarity of the adduct when it has both.
+- In a file of transitions `xic` is the channel whose two masses agree with the row. Without such a channel the page says so. It has no spectrum.
+- A file that is not ticked in the list is ticked. A second click goes back to the panel already open.
+- The page's `const` names (`E`, `getMrm`, `trKey`) are not properties of `window`: a stub that sets `window.E` hides this. `tests_e2e/e2e_flow_report_live.py` runs in the real page.
 
 The injections table of the evidence list shows these buttons for each injection. A file that is not open, or open twice, offers nothing: it is never guessed. Without an m/z only the QC trace is offered.
 

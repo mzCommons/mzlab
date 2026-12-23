@@ -2,6 +2,8 @@
 //! Engines consume this contract separately from report/2 and run-report/2.
 mod input;
 mod payload;
+#[cfg(feature = "flow_formula")]
+pub mod search;
 mod tables;
 pub use payload::{with_payloads, with_progress, PayloadCache};
 #[cfg(test)]

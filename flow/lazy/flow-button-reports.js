@@ -197,7 +197,7 @@
         pick.dataset.row = r.row_uid;
         pick.setAttribute("aria-expanded", String(selected === r.row_uid));
         list.append(pick, detail);
-        if (selected === r.row_uid) injections(detail, r, result.inputs.files, at.get(r.row_uid));
+        if (selected === r.row_uid) G.TPLAZY.load("flow-evidence.js").then(() => injections(detail, r, result.inputs.files, at.get(r.row_uid))).catch(() => { detail.textContent = t("failed"); });
       }
     }
     draw();
@@ -217,13 +217,12 @@
     for (const cell of row.cells) {
       const f = index.get(cell.file_uid);
       if (!f) continue;
-      const tr = body.insertRow(), label = tr.insertCell();
-      const matches = () => G.E.files.filter((/** @type {any} */ a) => !a.gone && a.file === f.file);
-      if (matches().length === 1 && G.goToFileTab) label.append(button(f.file, () => {
-        const live = matches();
-        if (live.length !== 1) return;
+      const tr = body.insertRow(), label = tr.insertCell(), live = () => U.evidence.find(f.file, place?.adduct).file;
+      if (live() && G.goToFileTab) label.append(button(f.file, () => {
+        const file = live();
+        if (!file) return;
         setView("data");
-        G.goToFileTab(live[0]);
+        G.goToFileTab(file);
       }));
       else label.textContent = f.file;
       for (const v of [f.method, cell.signal, cell.area, [f.sample_exclusion, cell.detection_exclusion].filter(Boolean).join(", ")])
@@ -238,14 +237,11 @@
   function evidence(cell, name, place) {
     const status = node("span");
     status.setAttribute("role", "status");
-    G.TPLAZY.load("flow-evidence.js").then(() => {
-      const E = U.evidence, at = { file: name, mz: place?.mz, rt: place?.rt };
-      const can = E.kinds(at);
-      if (!can.length) { cell.textContent = "—"; return; }
-      for (const kind of can) cell.append(button(t(LABEL[kind]), async () => {
-        status.textContent = (await E.open({ kind, ...at })) ? "" : t("openFailed");
-      }));
-      cell.append(status);
-    }).catch(() => { cell.textContent = "—"; });
+    const at = U.evidence.at(name, place), can = U.evidence.kinds(at);
+    if (!can.length) { cell.textContent = "—"; return; }
+    for (const kind of can) cell.append(button(t(LABEL[kind]), async () => {
+      status.textContent = (await U.evidence.open({ kind, ...at })) ? "" : t("openFailed");
+    }));
+    cell.append(status);
   }
 })();

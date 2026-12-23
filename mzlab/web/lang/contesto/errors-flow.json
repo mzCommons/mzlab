@@ -1,4 +1,5 @@
 {
+  "warn.flow.handoff.memory": "Flow page, before Start. {file} is a file name, {need} the memory its peak detection asks for in MB, {high} the most this browser can give in MB.",
   "err.flow.report.duplicateFile": "Report input error. {file} is a repeated file name.",
   "err.flow.report.unknown": "Report input error. {report} is the requested report id.",
   "err.flow.report.setting": "Report input error. {setting} is an unknown option for {report}. {valid} lists supported settings.",
