@@ -21,6 +21,7 @@
   },
   "LIB-SMILES-KEY": {
     "branch": "claude/library-smiles-keys-7389",
+    "checkout": "38d359e3d65c453ca303f6666732e648",
     "created": 1798008795,
     "expires": 1798037595,
     "lease": 28800,
