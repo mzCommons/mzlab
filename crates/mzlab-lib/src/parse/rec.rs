@@ -1,6 +1,6 @@
 //! The record being parsed (known fields in a fixed array, peaks) and its conversion to a `Spectrum`; used by `Parser` only.
 
-use super::ident::{accession_of, credits_of, energy_of, inchikey_of};
+use super::ident::{accession_of, credits_of, energy_of, inchikey_of, smiles_of};
 use super::*;
 
 /// Declares the record fields that are read (normalised keys, see `key_of`): `K`, its number and `slot_of`. Any other key of a record is not kept.
@@ -468,7 +468,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
         formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
         inchikey: inchikey_of(c),
-        smiles: g(&[K::Smiles, K::IsomericSmiles]),
+        smiles: smiles_of(c),
         accession: accession_of(c),
         authors: credits_of(c),
         license: g(&[K::License, K::Licence]),

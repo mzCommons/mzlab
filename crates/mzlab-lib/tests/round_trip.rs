@@ -184,3 +184,26 @@ fn a_publication_about_predicted_spectra_does_not_make_a_library_predicted() {
         Some(mzlab_lib::libinfo::Kind::Experimental)
     );
 }
+
+/// GNPS writes many InChI between quotes and `N/A` where it has no structure: the first keeps its key, the second is no SMILES.
+#[test]
+fn a_quoted_inchi_gives_the_key_and_a_placeholder_is_no_structure() {
+    let caffeine = "1S/C8H10N4O2/c1-10-4-9-6-5(10)7(13)12(3)8(14)11(6)2/h4H,1-3H3";
+    let read = |inchi: &str| {
+        let text = format!(
+            "BEGIN IONS\nNAME=Fictacin\nPEPMASS=195.1\nIONMODE=Positive\nSMILES=N/A\nINCHI={inchi}\nINCHIAUX=N/A\n80.1 10\n120.1 20\nEND IONS\n"
+        );
+        parse_all(Format::Mgf, text.as_bytes()).0.remove(0).meta
+    };
+    for inchi in [
+        format!("InChI={caffeine}"),
+        format!("\"InChI={caffeine}\""),
+        caffeine.to_string(),
+        format!("\"{caffeine}\""),
+    ] {
+        let m = read(&inchi);
+        assert_eq!(m.inchikey, "RYYVLZVUVIJVGH", "{inchi}");
+        assert_eq!(m.smiles, "");
+    }
+    assert_eq!(read("N/A").inchikey, "");
+}

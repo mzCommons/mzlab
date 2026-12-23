@@ -34,6 +34,16 @@ pub(super) fn inchikey_of(c: &Rec) -> String {
         .unwrap_or_default()
 }
 
+/// The structure as SMILES, or nothing when the source says that it has none (`N/A`).
+pub(super) fn smiles_of(c: &Rec) -> String {
+    let known = |k: K| c.get(&[k]).filter(|v| !is_placeholder(v));
+    limit(
+        known(K::Smiles)
+            .or_else(|| known(K::IsomericSmiles))
+            .unwrap_or(""),
+    )
+}
+
 /// Who made the record and the notices its licence asks to keep: the authors, or the group leader and the operator that GNPS and mzmine state in their
 /// place, then the copyright notice and the publication of a MassBank record.
 pub(super) fn credits_of(c: &Rec) -> String {
