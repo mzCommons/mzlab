@@ -1,6 +1,7 @@
 {
   "APP-MAC-DOCK-QUIT": {
     "branch": "claude/mac-dock-quit",
+    "checkout": "1d13ad689fbc4dad90ca7710b3397409",
     "created": 1798046556,
     "expires": 1798075356,
     "lease": 28800,
