@@ -32,22 +32,6 @@
     ],
     "seen": 1797981244
   },
-  "FLEX-PARTIAL-COPY": {
-    "branch": "claude/flex-partial-copy",
-    "checkout": "7a4a81e1755d4512bc54422c72bd5c81",
-    "created": 1797994003,
-    "expires": 1798022803,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/brukerflex/listing.rs",
-      "crates/mzlab-lettori/src/brukerflex/params.rs",
-      "crates/mzlab-lettori/src/brukerflex/reader.rs",
-      "crates/mzlab-lettori/tests/bruker_flex.rs",
-      "docs/agenti/bruker-flex.md"
-    ],
-    "seen": 1797994003
-  },
   "FLOW-APP-SMOKE": {
     "branch": "claude/flow-app-smoke-7277",
     "created": 1797995894,
