@@ -82,7 +82,6 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 
 
 /* Guided Flow uses the Slate palette of the open workspace. */
-#flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
 /* Flow stands in the place of the work area; the side panel stays as Data left it */
 html.in-flow :is(#v-workspace,#v-data>h1),html.flow-canvas #dfiles,#v-data.sb-sheet.sb-open #v-flow{display:none!important}
 html.flow-canvas #v-data{display:block;padding:0}
@@ -186,7 +185,28 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
   #flow-review .fl-form>*,#flow-review .fl-form .fl-tipnote{grid-column:1}
   #flow-review .fl-form>span:empty{display:none}
 }
-#flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+/* a run at work: one bar, above the cards on the page of Flow, over the other pages while the user is there */
+#flow-running{position:fixed;bottom:1rem;left:1rem;width:min(26rem,calc(100% - 2rem));z-index:1100;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;box-sizing:border-box;padding:.75rem 1rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 48px #0003}
+#flow-running.over{grid-template-columns:minmax(0,1fr) auto}
+#flow-running :is(p,button){margin:0}
+#flow-running output{min-width:4.4ch;font-size:calc(18px*var(--tz,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#flow-running small{display:block;min-height:1.4em;margin:0;color:var(--muted)}
+#flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--line)}
+#flow-running progress::-webkit-progress-bar{background:transparent}
+#flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
+#flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
+.flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;box-shadow:none}
+.flow-wait #flow-running output{font-size:calc(30px*var(--tz,1));line-height:1}
+.flow-wait>p{margin:0;color:var(--muted)}
+.flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;border-radius:0 0 7px 7px}
+.flow-wait .flow-steps i[hidden]{display:none}
+.flow-wait .flow-steps b{display:block;height:100%;background:var(--accent);transform-origin:0 0}
+/* no count from the step: only its strip moves */
+.flow-wait .uncounted b{width:30%;animation:flowstrip 1.6s ease-in-out infinite}
+@keyframes flowstrip{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media(prefers-reduced-motion:no-preference){#flow-running progress::-webkit-progress-value{transition:inline-size .3s linear}.flow-wait .flow-steps b{transition:transform .3s linear}}
+@media(prefers-reduced-motion:reduce){.flow-wait .uncounted b{animation:none;width:100%;opacity:.4}}
+:root[data-a11y-reduce] .flow-wait .uncounted b{animation:none;width:100%;opacity:.4}
 
 @media(max-width:1150px){
   html:not(.phone) #nav button{padding-inline:5px}

@@ -22,7 +22,6 @@
   "flow.step.libraries.one": "Singular form. Card Identify of the Flow page before the run; {n} = number of spectral libraries chosen.",
   "flow.step.named": "Card Identify of the Flow page after the run; {n} = signals with a name. The filter «With a name» of the table shows the same rows.",
   "flow.step.outputs": "Card Export of the Flow page after the run; {n} = number of files that can be saved.",
-  "flow.step.part": "Card of a step while Flow runs, after the name of the step; {k} = file in progress, {n} = number of files.",
   "flow.step.signals": "Card Find signals of the Flow page after the run; {n} = rows of the result tables.",
   "flow.step.signals.one": "Singular form. Card Find signals of the Flow page after the run; {n} = rows of the result tables.",
   "flow.tp.card.products": "Card Identify of the Flow page after the run; {n} = signals that can be transformation products of the molecule.",

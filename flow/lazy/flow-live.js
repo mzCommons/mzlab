@@ -61,7 +61,9 @@
     const stato = memory ? "blocked" : WEB[n.state] || "waiting", info = x.info.get(n.instance) || {};
     const note = n.note;
     const ev = { passo: n.instance, stato, via: known ? "browser" : "computer", parte: n.parte || 0, di: n.di || 0, mb: base(inst) === "features.detect" ? x.peak || null : info.mb ?? null, modo: info.modo ?? null, ...(note ? { note } : {}) };
-    const was = x.last.get(n.instance);
+    const was = x.last.get(n.instance), frac = stato === "running" && typeof n.frac === "number" ? n.frac : null;
+    // the part of a file already read moves only the page that waits for the run: the log and the document keep one event for each change of state
+    if (frac !== null) for (const f of x.listeners) f({ ...ev, frac });
     if (was && was.stato === ev.stato && was.parte === ev.parte && was.di === ev.di && was.mb === ev.mb && was.note === ev.note) return;
     // the last file counted before the end, as the runner of a plan has always reported
     if (stato === "done" && was && was.stato === "running" && was.parte < ev.di) { const last = { ...was, parte: ev.di }; x.last.set(n.instance, last); emitWeb(x, last); }

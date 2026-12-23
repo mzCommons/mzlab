@@ -371,7 +371,6 @@ I18N.add("en", {
   "flow.step.waiting": "Waiting",
   "flow.step.running": "Running…",
   "flow.step.done": "Done",
-  "flow.step.part": "({k} of {n})",
   "flow.step.rest": "Other steps",
   "flow.step.groups": "The files make {n} groups. A setting changes every group that has the step.",
   "flow.step.canvas.only": "This value can be set only on the canvas (Advanced).",
