@@ -71,6 +71,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `mz_tol` of features.detect and the values the files give)
   // (the parameter `order` of table.filter)
   // (the parameter `functions` of index.mzidx)
+  // (the default `baseline` of chrom.transitions)
+  if (tools.includes("362391fab7024fe590931abf52f2d539cb9579c36e2f61576df7849bb4f7e8d8")) {
+    tools.push("688e45897218db73e7779dbb163d87cf510f7f12f44383f86c9e4a0e39831fb8");
+  }
   // (the parameter `min_sigma` of features.detect)
   if (tools.includes("688e45897218db73e7779dbb163d87cf510f7f12f44383f86c9e4a0e39831fb8")) {
     tools.push("b954906057f4904dd539f953cadc91112288d0ed77febd04209fbea824f9b5de");
