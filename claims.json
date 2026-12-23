@@ -32,23 +32,6 @@
     ],
     "seen": 1798063985
   },
-  "MSX-ISOLATION-WIDTH": {
-    "branch": "claude/msx-isolation-width",
-    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
-    "created": 1798063696,
-    "expires": 1798078096,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels/groups.rs",
-      "crates/mzlab-core/src/channels/target_tests.rs",
-      "docs/agenti/readers-thermo-precursors.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/mzml.rs",
-      "vendor/opentfraw/src/reaction.rs"
-    ],
-    "seen": 1798063696
-  },
   "WASM-JOIN-METHOD": {
     "branch": "claude/wasm-join-method-1798026625",
     "checkout": "1541514deb7f420dae8fee31575d84e3",
