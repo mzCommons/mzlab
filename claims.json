@@ -30,6 +30,19 @@
     ],
     "seen": 1797990538
   },
+  "CLI-WASI-FOLDER": {
+    "branch": "claude/cli-wasi-folder",
+    "created": 1797992473,
+    "expires": 1798006873,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "crates/mzlab-lettori/src/folder.rs",
+      "docs/agenti/rust.md"
+    ],
+    "seen": 1797992473
+  },
   "DAMAGED-FILES-AG": {
     "branch": "claude/project-thread-k2ably",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
