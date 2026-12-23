@@ -31,6 +31,25 @@
     ],
     "seen": 1798002689
   },
+  "EXPORT-EI-MSP": {
+    "branch": "claude/ei-export-honest",
+    "created": 1798002748,
+    "expires": 1798017148,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_export.rs",
+      "crates/mzlab-cli/src/spectrum_export_tests.rs",
+      "crates/mzlab-cli/src/spectrum_window.rs",
+      "crates/mzlab-lib/src/specexport",
+      "crates/mzlab-lib/src/specexport.rs",
+      "crates/mzlab-lib/src/specexport_tests.rs",
+      "crates/mzlab-lib/tests/ei_results.rs",
+      "docs/agenti/high-resolution.md",
+      "mzlab/web/workflow.js"
+    ],
+    "seen": 1798002748
+  },
   "FIRST-SPECTRUM-NOW": {
     "branch": "claude/first-spectrum-now-1797998519",
     "checkout": "cac9e5b71f7d424cb0c25636abb1b30a",
