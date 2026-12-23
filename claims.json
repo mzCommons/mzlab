@@ -89,19 +89,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798063112
-  },
-  "NIGHT-SCOUT-2312B": {
-    "branch": "claude/night-app-mock",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798063043,
-    "expires": 1798070243,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_button_reports.py",
-      "tests_e2e/e2e_modulo_irraggiungibile.py",
-      "tests_e2e/e2e_rust.py"
-    ],
-    "seen": 1798063043
   }
 }
