@@ -20,5 +20,17 @@
       "tests_e2e/e2e_lettori_modulo.py"
     ],
     "seen": 1798011139
+  },
+  "SITE-MODULE-NAMES": {
+    "branch": "claude/site-module-names",
+    "created": 1798011411,
+    "expires": 1798025811,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-llm-results.js",
+      "tests/test_site_modules.py"
+    ],
+    "seen": 1798011411
   }
 }
