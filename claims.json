@@ -246,6 +246,7 @@
   },
   "LLM-TOOLS-NO-HANDLER": {
     "branch": "claude/assistant-page-tools",
+    "checkout": "aac9d7ea6b8b4ee5b3c2fdeb29c29542",
     "created": 1797992398,
     "expires": 1798013998,
     "lease": 21600,
