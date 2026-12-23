@@ -12,10 +12,11 @@ from pathlib import Path
 
 import numpy as np
 
-from .explore import Session, is_ei, sniff
+from .explore import Session, sniff
 from .i18n import UserError, message
 from .peaks import mean_digits, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
+from .reader.profile import is_ei
 from .project import guess_conc, guess_sample
 
 
