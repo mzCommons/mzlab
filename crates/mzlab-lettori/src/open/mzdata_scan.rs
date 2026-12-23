@@ -38,7 +38,8 @@ pub(super) struct Desc<'a> {
     /// The `<data>` tag and text of the m/z array and of the intensity array.
     pub(super) mz: Option<(Tag<'a>, &'a str)>,
     pub(super) inten: Option<(Tag<'a>, &'a str)>,
-    /// What is broken in the spectrum description (invalid number, level, UTF-8 or control byte): counted as `warn.file.damaged`, never replaced by defaults.
+    /// What is broken in the description (time, level, precursor m/z, method or a tag): the spectrum counts as damaged. A charge or an energy written
+    /// with its unit (`25 eV`) is only left out: the spectrum is good without it.
     pub(super) broken: Option<&'static str>,
 }
 
@@ -78,9 +79,9 @@ fn cv_param(g: Tag, d: &mut Desc<'_>, in_prec: bool) {
             if is(g, "MassToChargeRatio", "PSI:1000040") {
                 p.mz = opt_num(v, &mut d.broken, "precursor m/z is not a number");
             } else if is(g, "ChargeState", "PSI:1000041") {
-                p.charge = opt_num(v, &mut d.broken, "precursor charge is not a number");
+                p.charge = num(v);
             } else if is(g, "Intensity", "PSI:1000042") {
-                p.intensity = opt_num(v, &mut d.broken, "precursor intensity is not a number");
+                p.intensity = num(v);
             } else if is(g, "Method", "PSI:1000044") {
                 if v.contains('\u{FFFD}') {
                     d.broken
@@ -89,7 +90,7 @@ fn cv_param(g: Tag, d: &mut Desc<'_>, in_prec: bool) {
                     p.method = v.trim().to_string();
                 }
             } else if is(g, "CollisionEnergy", "PSI:1000045") {
-                p.energy = opt_num(v, &mut d.broken, "collision energy is not a number");
+                p.energy = num(v);
             }
         }
         None => {
@@ -139,7 +140,7 @@ pub(super) fn desc(t: &str) -> Result<Desc<'_>> {
                 d.level = if lv.is_empty() {
                     None
                 } else {
-                    match lv.parse::<u8>().ok().filter(|&n| (1..=20).contains(&n)) {
+                    match lv.parse::<u8>().ok().filter(|&n| n <= 20) {
                         Some(n) => Some(n),
                         None => {
                             d.broken.get_or_insert("msLevel is not a level");

@@ -339,6 +339,16 @@ impl Reader for MzdataReader {
         } else {
             one
         };
+        // a spectrum whose time is no time takes the one before it, as its row does behind the readers' guard
+        let mut last = 0.0;
+        let time = k
+            .iter()
+            .map(|&i| {
+                let rt = self.indice[i].rt;
+                last = if rt.is_finite() { rt } else { last };
+                last
+            })
+            .collect();
         Ok(Chromatogram {
             index,
             id: id.to_string(),
@@ -346,7 +356,7 @@ impl Reader for MzdataReader {
             q1: None,
             q3: None,
             unit: UNITS.to_string(),
-            time: k.iter().map(|&i| self.indice[i].rt).collect(),
+            time,
             intensity: k
                 .iter()
                 .map(|&i| if tic { self.indice[i].tic } else { self.bpi[i] })
@@ -416,7 +426,9 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry
                 let d = sc::desc(&t)?;
                 break (
                     native(&d, k),
-                    d.level,
+                    // a level that cannot be read: a precursor still says that it is not an MS1
+                    d.level
+                        .or((d.broken.is_some() && !d.precursors.is_empty()).then_some(2)),
                     d.rt,
                     d.polarity,
                     filter(&d),

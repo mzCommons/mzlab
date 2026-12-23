@@ -223,5 +223,34 @@ fn invalid_metadata_fields_flag_the_spectrum_as_damaged() {
             l.scan(0, good_k).is_ok(),
             "{label}: healthy scan must still read"
         );
+        let index = l.index(0).expect(label).to_vec();
+        assert_eq!((index[0].livello, index[1].livello), (1, 2), "{label}");
+        assert!(index.iter().all(|v| v.rt.is_finite()), "{label}");
+        for id in ["TIC", "BPC"] {
+            let t = l.chromatogram(0, id).expect(label).time;
+            assert!(t.iter().all(|x| x.is_finite()), "{label} {id}: {t:?}");
+        }
+        let lost = l.losses(0).expect(label);
+        assert_eq!((lost.declared, lost.read), (2, 1), "{label}");
+    }
+}
+
+#[test]
+fn a_charge_or_an_energy_with_its_unit_does_not_cost_the_spectrum() {
+    let base = String::from_utf8(file(false, true)).unwrap();
+    for (from, to) in [
+        (
+            r#"name="ChargeState" value="2""#,
+            r#"name="ChargeState" value="2+""#,
+        ),
+        (
+            r#"name="CollisionEnergy" value="25""#,
+            r#"name="CollisionEnergy" value="25 eV""#,
+        ),
+    ] {
+        assert!(base.contains(from));
+        let mut l = open("unit.mzData", base.replace(from, to).into_bytes()).unwrap();
+        let s = l.scan(0, 1).expect(to);
+        assert_eq!((s.level, s.precursor), (2, Some(250.5)), "{to}");
     }
 }
