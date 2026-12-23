@@ -45,21 +45,6 @@
     ],
     "seen": 1798051642
   },
-  "FLOW-PRM-REFUSED": {
-    "branch": "claude/flow-prm",
-    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
-    "created": 1798048783,
-    "expires": 1798063183,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_facts_tests.rs",
-      "crates/mzlab-core/data/flow-presets-1.json",
-      "crates/mzlab-core/src/flow/auto_facts.rs",
-      "docs/agenti/cli-flow.md"
-    ],
-    "seen": 1798048783
-  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
