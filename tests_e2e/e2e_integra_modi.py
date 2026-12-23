@@ -71,11 +71,11 @@ try:
             assert rows[:3] == [None] * 3, rows
             assert [json.loads(row)["area"] for row in rows[3:]] == [0, -120], rows
         step("zero baseline: empty and nonfinite traces are unavailable, zero and negative areas survive", invalid_trace)
-        def from_zero():
+        def from_base():
             v = pg.evaluate(f"(()=>{{const i={IT};return {{bm:i.bm,area:i.area,below:i.below}}}})()")
-            assert v["bm"] == "zero", v
-            settle(pg, "zero"); assert pg.evaluate(f"{IT}.area") == engine(pg, 1)["area"]
-        step("a new integration is measured from zero, by the engine, and its record names the mode", from_zero)
+            assert v["bm"] == "edges", v
+            settle(pg, "edges"); assert pg.evaluate(f"{IT}.area") == engine(pg, 3)["area"]
+        step("a new integration is measured from the base of the peak, by the engine, and its record names the mode", from_base)
         # a record saved before the default changed has no `bm`: it is measured as `edges`, the line between the edges of always, by the engine
         pg.evaluate(f"(()=>{{const p={PN},i={IT};delete i.bm;delete i.below;draw(p)}})()")
         want = engine(pg, 3)["area"]
@@ -154,13 +154,13 @@ try:
             assert l["bl"][1] == l["bl"][3], l
         step("a level: both points at the same intensity", level)
         def default():
-            assert pg.evaluate("PK_DEF.bmode") == 0
-            pg.evaluate("Object.assign(PK, PK_DEF)"); integrate(pg, 14.3); settle(pg, "zero")
-            assert pg.evaluate(f"{IT}.bm") == "zero" and abs(pg.evaluate(f"{IT}.area") - res["zero"]) <= 1e-9 * res["zero"]
-            pg.evaluate("PK.bmode=1"); integrate(pg, 14.3)
+            assert pg.evaluate("PK_DEF.bmode") == 1
+            pg.evaluate("Object.assign(PK, PK_DEF)"); integrate(pg, 14.3); settle(pg, "edges")
             assert pg.evaluate(f"{IT}.bm") == "edges" and pg.evaluate(f"{IT}.area") == res["edges"]
+            pg.evaluate("PK.bmode=0"); integrate(pg, 14.3); settle(pg, "zero")
+            assert pg.evaluate(f"{IT}.bm") == "zero" and abs(pg.evaluate(f"{IT}.area") - res["zero"]) <= 1e-9 * res["zero"]
             pg.evaluate("Object.assign(PK, PK_DEF)")
-        step("the default of the peak dialog (zero, or edges when chosen) applies to a new integration", default)
+        step("the default of the peak dialog (edges, or zero when chosen) applies to a new integration", default)
         miss = pg.evaluate("(window.MZLAB_LR_MISS||[]).length"); assert miss == 0, miss
         errs = [e for e in r.errs if e[0] == "pageerror"]; assert not errs, errs
         # finger and pen: a 1024x768 touch viewport, the same records
