@@ -1,6 +1,6 @@
 I18N.add("en", {
   "draw.check.heading": "Drawing check",
-  "draw.check.intro": "Looks for mistakes in what is drawn (valence, charges, isotopes, wedges). It says nothing about spectra or data.",
+  "draw.check.intro": "Looks for mistakes in what is drawn (valence, charges, isotopes, wedges).",
   "draw.check.run": "Check drawing",
   "draw.check.run.title": "Look for valence, charge, isotope and wedge mistakes in the drawing",
   "draw.check.auto": "Check again after every change",

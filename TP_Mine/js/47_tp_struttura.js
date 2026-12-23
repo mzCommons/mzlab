@@ -89,7 +89,7 @@
     const open = svg ? `<button type="button" class="tpr-act tps-act" data-tps="draw" aria-label="Open in Draw: this drawing in the Draw tab">${PENCIL}Open in Draw</button>` : "";
     const none = svg ? "" : `<p class="tpr-none">${smiles ? "The drawing needs the parent structure to be readable" : "No structure of the parent was given: set its SMILES to see the drawing"}.</p>`;
     panel.innerHTML = `<div class="tps"><p class="tps-head">${esc(head)}</p><div class="tps-bar">${open}</div><div class="tps-fig">${svg || ""}</div>${none}${classTable(rows)}${tree}
-<p class="tps-line">The fragments rank the positions; they do not prove one. Support is an order, not a probability. Literature products are hypotheses.</p>
+<p class="tps-line">The fragments rank the positions; support gives the order.</p>
 <p class="tps-line">To separate positions: MS3 of the product, H/D exchange, or an authentic standard of the isomer.</p></div>`;
     const el = panel.querySelector(".tps-fig svg");
     if (el && G.TDATI) { G.TDATI.describe(el, head); G.TDATI.addButton(el, () => figureTable(r, rows), true); }
