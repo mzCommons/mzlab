@@ -45,20 +45,5 @@
       "tools/updater_manifest.py"
     ],
     "seen": 1798030332
-  },
-  "HDF5-ROOM": {
-    "branch": "claude/hdf5-room",
-    "checkout": "983ba2a63e694272a433b46a9973b0f4",
-    "created": 1798030636,
-    "expires": 1798045036,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxscan.rs",
-      "docs/agenti/wasm-potential.md",
-      "tools/cargo_wasm.sh"
-    ],
-    "seen": 1798030636
   }
 }
