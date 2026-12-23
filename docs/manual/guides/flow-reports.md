@@ -23,6 +23,20 @@ Select an injection to open its trace. Its file must be open in Data. In the run
 
 For library revisions choose the new library file, with the raw files open in Data.
 
+## When a report has gaps
+
+One report that cannot run does not stop the others.
+
+| The page shows | Do this |
+|---|---|
+| Supply input | Open the line. It names the missing field. |
+| Give the analytes to compare | Add `targets` to the report inputs. |
+| No usable measurements | Check roles, sample IDs and exclusions. |
+| No shared sample that counts | Give each sample a site, and use one method. |
+| No more memory | Run `mzlab-cli flow report`, or use fewer rows. |
+
+Occurrence, coverage and campaigns need calibrated quantities with approved limits. An area alone never gives a detection rate. Every saved report lists the injections it left out, with the reason.
+
 ## Save an inclusion list from the follow-up plan
 
 Follow-up lists the injections that answer the most open questions. A second table lists the other candidates, each with its reason.

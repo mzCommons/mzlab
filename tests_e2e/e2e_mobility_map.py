@@ -30,8 +30,9 @@ def run_file(path, mobility, scans=60):
 
 RUN, PLAIN = D / "ims_run.mzML", D / "no_ims.mzML"
 run_file(RUN, True); run_file(PLAIN, False)
-# the formats of the readers modules: a gz mzML, an mzPeak with a drift time for each centroid
+# the formats of the readers modules: a gz mzML, an mzPeak with a drift time for each centroid; a timsTOF folder (synthetic)
 GZ, PEAK = D / "ims_gz.mzML.gz", ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_mobility.mzpeak"
+FOLDER = ROOT / "tests_e2e/fixtures/bruker_pasef"
 GZ.write_bytes(gzip.compress(RUN.read_bytes()))
 subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "mzlab-cli"], cwd=ROOT, check=True)
 CLI = ROOT / "target" / "release" / "mzlab-cli"
@@ -66,7 +67,7 @@ try:
         def as_the_cli(w, f, levels):
             """`f`, opened in the page `w`, has a mobility and the map of the CLI for each of `levels`; the first entry of a file is its positive scans."""
             have = w.evaluate("E.files.length")
-            w.set_input_files("#pick", [str(f)])
+            w.set_input_files("#pickdir" if f.is_dir() else "#pick", str(f.parent if f.is_dir() else f))
             w.wait_for_function("n => E.files.length > n && E.pending.length === 0", arg=have, timeout=120000)
             one, ims = w.evaluate("n => { const f = E.files.find(f => String(f.file).startsWith(n)); return [f.k, f.ims]; }", f.name.split(".")[0])
             assert ims, (f.name, ims)
@@ -80,8 +81,12 @@ try:
         hr.goto(pg.url)
         hr.wait_for_selector("#drop", timeout=120000)
         as_the_cli(hr, PEAK, (1, 2))
+        as_the_cli(hr, FOLDER / "x.d", (1, 2))
+        written = hr.evaluate("""async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), out = [];
+            for await (const [n, c] of d.entries()) if (n === 'conv') for await (const k of c.keys()) out.push(k); return out; }""")
+        assert not written, f"an mzML was written to read the mobility: {written}"
         hr.close()
-        print("OK  a gz mzML and an mzPeak have the map of mzlab-cli")
+        print("OK  a gz mzML, an mzPeak and a timsTOF folder have the map of mzlab-cli, and no mzML is written for it")
         st, txt = pg.evaluate(get, f"api/mobility?k={no}&level=1")
         assert st == 400 and json.loads(txt)["error_key"] == "err.mobility.none", (st, txt[:300])
         print("OK  a file without mobility is a keyed error")

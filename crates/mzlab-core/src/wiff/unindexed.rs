@@ -219,6 +219,7 @@ fn rebuild(donor: &Wiff, id: u32, first: u64, rows: u64, size: u32) -> Option<Wi
                 cycle: cycle / n_exp,
                 experiment: cycle % n_exp,
                 points: f64::NAN,
+                scan: false,
                 tof: None,
             })
         })
@@ -294,6 +295,7 @@ mod tests {
                 cycle: 0,
                 experiment: 0,
                 points: 0.0,
+                scan: false,
                 tof: None,
             })
             .collect();
