@@ -201,13 +201,10 @@ fn ready_plan(
     parent: Option<String>,
     dir: &Path,
 ) -> Result<(Plan, Plan, HashMap<String, PathBuf>), String> {
+    let put = |name: &str, text: &str| crate::emit::write_whole(&dir.join(name), text.as_bytes());
     std::fs::create_dir_all(dir)
-        .and_then(|_| std::fs::write(dir.join("samples.json"), &g.samples_json))
-        .and_then(|_| {
-            parent
-                .as_ref()
-                .map_or(Ok(()), |t| std::fs::write(dir.join("parent.json"), t))
-        })
+        .and_then(|_| put("samples.json", &g.samples_json))
+        .and_then(|_| parent.as_ref().map_or(Ok(()), |t| put("parent.json", t)))
         .map_err(|_| "err.cli.out".to_string())?;
     let mut found = ctx.found(dir, &g.files);
     if parent.is_some() {
@@ -377,12 +374,9 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     let doc = batch.json(room, &|p| ctx.out.join(p).exists());
     if !a.dry
         && let Err(e) = std::fs::create_dir_all(&ctx.out)
-            .and_then(|_| std::fs::write(ctx.out.join("batch.json"), &doc))
+            .and_then(|_| crate::emit::write_whole(&ctx.out.join("batch.json"), doc.as_bytes()))
     {
-        let err = Error::new("err.cli.out")
-            .with("path", ctx.out.display().to_string())
-            .with("message", e.to_string());
-        return Outcome::fail_error(&err);
+        return Outcome::fail_error(&crate::emit::output_error(&ctx.out, e));
     }
     let text = if a.json { doc } else { batch.text() };
     let mut res = Outcome::ok(text.into_bytes());
