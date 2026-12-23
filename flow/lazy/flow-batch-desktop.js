@@ -104,7 +104,7 @@
       pool: {
         rowTraces: async (/** @type {any} */ a) => engine.rowTraces(await held(a)),
         ms2File: async (/** @type {any} */ a) => engine.ms2File(await held(a)),
-        tableFile: async (/** @type {any} */ a) => { await held(a); return G.PIPEX.blobOf(await mod.tableFile({ samples: a.samples, spec: "", sha256: a.sha, export_kind: a.kind })); },
+        tableFile: async (/** @type {any} */ a) => { await held(a); return G.PIPEX.blobOf(await mod.tableFile({ samples: a.samples, spec: "", sha256: a.sha, polarity: a.pol, export_kind: a.kind })); },
       },
     };
   };

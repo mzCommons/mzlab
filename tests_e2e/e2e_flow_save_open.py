@@ -140,6 +140,8 @@ try:
             assert d.value.suggested_filename == "g1.mgf" and len(ids) >= 2, mgf[:400]
             with ran.expect_download() as d: panel.get_by_role("button", name="Save areas for GNPS2 (.csv)").click()
             quant = Path(d.value.path()).read_text(); assert quant.startswith("row ID,") and len(quant.splitlines()) == len(before) + 1, quant[:300]
+            with ran.expect_download() as d: panel.get_by_role("button", name="Save for SIRIUS (.ms)").click()
+            ms = Path(d.value.path()).read_text(); assert d.value.suggested_filename == "g1.ms" and ms.count(">compound ") == len(ids), ms[:400]
             sirius = "mappingFeatureId\tname\tmolecularFormula\tsmiles\tInChIkey2D\tConfidenceScoreExact\tConfidenceScoreApproximate\n" + f"{ids[0]}\tInvented S\tC9H9\tC\tAAAAAAAAAAAAAA\t-Infinity\t0.71\n999999\tNobody\tC\tC\tB\t0.1\t0.1\n"
             gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n" + f"{ids[1]}\tInvented G\t0.93\t8\t0.0001\t{mz[1]}\n"
             files = [{"name": n, "mimeType": "text/plain", "buffer": t.encode()} for n, t in (("structure_identifications.tsv", sirius), ("merged_results_with_gnps.tsv", gnps))]
@@ -169,6 +171,18 @@ try:
             expect(box.get_by_role("status")).to_have_text(re.compile("^This file is not a result table")); expect(pg.get_by_role("button", name="SIRIUS and GNPS2 (2)")).to_have_count(1)
             assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"); pg.context.close()
         step("SIRIUS and GNPS2: spectra out with the row IDs, their names back on the rows, in the saved file too", programs)
+
+        def mztab():
+            """The table of the run as mzTab-M: the bytes of the step `export.mztab` of the CLI. A saved result without its raw files says which to open."""
+            ran.get_by_role("tab", name="Export").click()
+            with ran.expect_download() as d: ran.get_by_role("button", name="Save g1 as mzTab-M").click()
+            plan = tmp / "mztab.json"; refs = {"table": "file:gap.mzfeat", "samples": "file:samples.json"}
+            plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "gap.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}], "steps": [{"id": "mz", "step": "export.mztab@1", "in": refs}]}))
+            o = cli("flow", "run", plan, "--in", tmp / "g1" / "run" / "gap.mzfeat", tmp / "g1" / "samples.json", "--out", tmp / "mztab"); assert o.returncode == 0, o.stderr[-900:]
+            assert d.value.suggested_filename == "g1.mzTab" and Path(d.value.path()).read_bytes() == (tmp / "mztab" / "mz.mzTab").read_bytes()
+            pg = page(); pick(pg, "other.flowpkg", made["pkg"]); rows(pg); pg.get_by_role("tab", name="Export").click(); pg.get_by_role("button", name="Save other as mzTab-M").click()
+            expect(pg.locator("#flow-panel-export")).to_contain_text("This file needs the raw files. Open them in Data first: HRMS-0min.mzML, HRMS-10min.mzML"); pg.context.close()
+        step("mzTab-M: the bytes of the export step of the CLI, and which raw files it needs", mztab)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

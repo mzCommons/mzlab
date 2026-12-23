@@ -54,34 +54,55 @@
   }
   const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {any} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
 
+  /** What a file made from the scans needs: the indexes of the table's files and their polarity. A raw file that is not open stops the work, by its name. @param {any} F @param {string[]} files */
+  async function raw(F, files) {
+    const { paths, away } = await indexes(F, files), [facts] = (await F.batch.fromData(files)).files;      // the files of a group have one polarity
+    if (!facts) away.push(...files);
+    if (away.length) throw new Error(t("away", { files: [...new Set(away)].join(", ") }));
+    return { paths, pol: facts.polarity[0] ?? 1 };
+  }
+  /** @param {string | Blob} file */
+  const words = async file => (typeof file === "string" ? file : file.text());
+  /** Buttons that work one at a time in `box`, and the line that says how it went. @param {HTMLElement} box */
+  function bench(box) {
+    const said = node("p");
+    said.setAttribute("role", "status");
+    /** @param {() => Promise<string | void>} run */
+    const work = async run => {
+      const all = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll("button,input"));
+      for (const el of all) el.disabled = true;
+      said.textContent = t("working");
+      try { said.textContent = await run() || ""; } catch (error) { said.textContent = U.reason(error); }
+      for (const el of all) el.disabled = false;
+    };
+    return { said, work };
+  }
+  /** The table of one group as mzTab-M, the file of the step `export.mztab`. @param {HTMLElement} host @param {any} F @param {{ name: string, files: string[], samples: string, prefix: string, table: () => Promise<Uint8Array> }} o */
+  function mztab(host, F, o) {
+    const box = node("div"), { said, work } = bench(box);
+    box.append(button(t("mztab", { name: o.name }), () => work(async () => {
+      const { paths, pol } = await raw(F, o.files), table = await o.table(), { pool } = await F.batch.tables();
+      save(o.prefix + o.name + ".mzTab", await words(await pool.tableFile({ table, samples: o.samples, sha: await hex(table), pol, kind: "mztab", paths })));
+    })), said);
+    host.append(box);
+  }
+
   /** The block of one group. `o.table()` gives the bytes of its feature table, `o.engine(request)` asks the table engine, `o.keep(text)` stores and shows a candidates/1 (null: takes it away).
    * @param {HTMLElement} host @param {any} F @param {{ name: string, files: string[], samples: string, prefix: string, hits: string | null, table: () => Promise<Uint8Array>, engine: (request: any) => Promise<string>, keep: (text: string | null) => Promise<void> }} o */
   function mount(host, F, o) {
-    const box = node("section"), said = node("p"), report = node("div"), label = node("label", t("add") + " "), input = document.createElement("input");
-    said.setAttribute("role", "status");
+    const box = node("section"), { said, work } = bench(box), report = node("div"), label = node("label", t("add") + " "), input = document.createElement("input");
     input.type = "file"; input.multiple = true; input.accept = ".tsv,.csv,.txt";
     label.append(input);
-    /** @param {() => Promise<string | void>} run */
-    const work = async run => {
-      for (const el of box.querySelectorAll("button,input")) /** @type {HTMLButtonElement} */ (el).disabled = true;
-      said.textContent = t("working");
-      try { said.textContent = await run() || ""; } catch (error) { said.textContent = U.reason(error); }
-      for (const el of box.querySelectorAll("button,input")) /** @type {HTMLButtonElement} */ (el).disabled = false;
-    };
-    const spectra = button(t("spectra"), () => work(async () => {
-      const { paths, away } = await indexes(F, o.files), [facts] = (await F.batch.fromData(o.files)).files;      // the files of a group have one polarity
-      if (!facts) away.push(...o.files);
-      if (away.length) return t("away", { files: away.join(", ") });
-      const table = await o.table(), { pool } = await F.batch.tables();
-      const file = await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol: facts.polarity[0] ?? 1, kind: "mgf", paths });
-      const text = typeof file === "string" ? file : await file.text();
-      if (!text.includes("BEGIN IONS")) return t("none");
-      save(o.prefix + o.name + ".mgf", text);
+    /** The MS2 spectra of the rows, in the format of one program. @param {string} kind @param {string} suffix @param {string} mark a word that every spectrum has */
+    const spectra = (kind, suffix, mark) => button(t(kind), () => work(async () => {
+      const { paths, pol } = await raw(F, o.files), table = await o.table(), { pool } = await F.batch.tables();
+      const text = await words(await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol, kind, paths }));
+      if (!text.includes(mark)) return t("none");
+      save(o.prefix + o.name + suffix, text);
     }));
     const areas = button(t("areas"), () => work(async () => {
       const table = await o.table(), { pool } = await F.batch.tables(), { paths } = await indexes(F, o.files);
-      const file = await pool.tableFile({ table, samples: o.samples, sha: await hex(table), kind: "quant", paths });
-      save(o.prefix + o.name + "-quant.csv", typeof file === "string" ? file : await file.text());
+      save(o.prefix + o.name + "-quant.csv", await words(await pool.tableFile({ table, samples: o.samples, sha: await hex(table), kind: "quant", paths })));
     }));
     const remove = button(t("remove"), () => work(async () => { await o.keep(null); show(null); input.focus(); }));
     input.onchange = () => work(async () => {
@@ -106,9 +127,9 @@
         }
       }
     }
-    box.append(node("h3", t("title")), node("p", t("how")), spectra, document.createTextNode(" "), areas, node("p", t("again")), label, document.createTextNode(" "), remove, said, report);
+    box.append(node("h3", t("title")), node("p", t("how")), spectra("sirius", ".ms", ">compound"), document.createTextNode(" "), spectra("mgf", ".mgf", "BEGIN IONS"), document.createTextNode(" "), areas, node("p", t("again")), label, document.createTextNode(" "), remove, said, report);
     show(o.hits);
     host.append(box);
   }
-  U.programs = { index, line, detail, indexes, mount };
+  U.programs = { index, line, detail, indexes, mount, mztab };
 })();

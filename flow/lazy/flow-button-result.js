@@ -246,7 +246,7 @@
     host.append(box);
     // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
     if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
-    return { doc, samples };
+    return { doc, samples, files, bytes };
   }
   /** `group.attrib` is the table of a saved result: it is shown as it is.
    * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
@@ -281,9 +281,10 @@
       for (const f of group?.files || []) out.append(button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text)));
       if (!g.table) continue;
       try {
-        const { doc, samples } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found, result.libraries);
+        const { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
+        U.programs.mztab(out, F, { name: g.group, files: names, samples, prefix, table: bytes });
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
