@@ -27,15 +27,38 @@
     }
     return out;
   };
+  /** the name of what a port needs: two ports with one name can read the same file. The type `library` holds four kinds of file (spectra, suspects, regulatory lists, hazard tables), so its ports go by
+   * their own name @param {string} stepId @param {FlowPort} port */
+  F.needKey = (stepId, port) => (port.type === "library" ? port.name : port.type === "structure" || port.type === "design" ? port.type : `${stepId}.${port.name}`);
+  const HITS = ["table.match", "spectra.match", "spectra.insilico"];
+  /** the steps that may feed a port by themselves, the first is preferred; [] = only a file of the user. The type alone does not say it: a report can hold anything. A port not listed takes any output that fits */
+  F.SOURCES = /** @type {Record<string, string[]>} */ ({
+    "annot.level.candidates": [...HITS, "screen.suspects"], "rt.predict.candidates": [...HITS, "screen.suspects"], "rt.predict.standards": [], "spectra.insilico.suspects": ["screen.suspects"], "structure.moiety.candidates": [],
+    "annot.regulatory.annot": ["annot.hazard", "annot.level"], "annot.hazard.annot": ["annot.regulatory", "annot.level"], "features.pair.pos": ["features.gapfill"], "features.pair.neg": ["features.gapfill"], "features.union.table": ["features.gapfill", "tp.suspects"],
+    "msn.library_export.graph": ["spectra.msn_graph"], "msn.table_export.graph": ["spectra.msn_graph"], "msn.figure.graph": ["spectra.msn_graph"], "report.methods.run": [],
+    "quant.calibrate.curves": [], "quant.curve.responses": [], "quant.curve.standards": [], "quant.semi_estimate.standards": [], "quant.kinetics.areas": ["quant.targets"], "quant.targets.targets": ["features.union"],
+  });
+  // outputs made beside the main one: chosen by hand, never guessed
+  const ASIDE = ["table.kinetic_class.features", "qc.mass_accuracy.table", "quant.targets.log"];
+  /** may the page wire the output `out` of the step `from` to a port of the step `to` by itself? @param {string} from @param {FlowPort} out @param {string} to @param {FlowPort} port */
+  F.feeds = (from, out, to, port) => {
+    const only = F.SOURCES[F.needKey(to, port)];
+    return F.wireable(out, port) && !ASIDE.includes(`${from}.${out.name}`) && (only ? only.includes(from) : port.type !== "table" || out.type !== "report");
+  };
+  const baseOf = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
+  /** what the steps that read an input file take it for (F.needKey) @param {any} plan @param {any} reg @param {string} name @returns {string[]} */
+  F.usesOf = (plan, reg, name) => plan.steps.flatMap((/** @type {any} */ s) => { const step = stepOfInstance(reg, s); return step ? F.ports(step.in).filter((/** @type {FlowPort} */ p) => F.refs(s, p.name).includes("file:" + name)).map((/** @type {FlowPort} */ p) => F.needKey(step.id, p)) : []; });
   /** what can feed a port: the input files and the outputs of the other instances (not those that read from this one), each with how it fits
    * @param {any} plan @param {any} reg @param {string} id the instance @param {FlowPort} port @returns {{ref: string, label: string, type: string, many: boolean, fit: string, sure: boolean}[]} `sure`: the page may choose it by itself (F.wireable) */
   F.candidates = (plan, reg, id, port) => {
-    const out = [], after = downstream(plan, id);
-    for (const f of plan.inputs) if (f.type && F.TYPES[f.type] && (port.name === "imported" || !F.importedList(plan, f.name))) out.push({ ref: "file:" + f.name, label: f.name, type: f.type, many: false, fit: F.fit(reg, f.type, port), sure: true });
+    const out = [], after = downstream(plan, id), reader = F.instanceOf(plan, id), to = reader ? baseOf(reader) : "", key = to && F.needKey(to, port), own = port.type === "library" || !!F.SOURCES[key];
+    // a file read as something else (a spectral library, for a port that wants a regulatory list) can be chosen, not guessed
+    const kin = (/** @type {string} */ name) => { const uses = to && own ? F.usesOf(plan, reg, name) : []; return !uses.length || uses.includes(key); };
+    for (const f of plan.inputs) if (f.type && F.TYPES[f.type] && (port.name === "imported" || !F.importedList(plan, f.name))) out.push({ ref: "file:" + f.name, label: f.name, type: f.type, many: false, fit: F.fit(reg, f.type, port), sure: kin(f.name) });
     for (const s of plan.steps) {
       const step = reg.byId.get(s.step.split("@")[0]);
       if (!step || after.has(s.id)) continue;
-      for (const p of F.ports(step.out)) out.push({ ref: s.id + "." + p.name, label: `${s.id}.${p.name}`, type: p.type, many: p.many, fit: F.fit(reg, p.type, port), sure: F.wireable(p, port) });
+      for (const p of F.ports(step.out)) out.push({ ref: s.id + "." + p.name, label: `${s.id}.${p.name}`, type: p.type, many: p.many, fit: F.fit(reg, p.type, port), sure: to ? F.feeds(step.id, p, to, port) : F.wireable(p, port) });
     }
     return out.filter(c => c.fit !== "no");
   };
@@ -51,19 +74,29 @@
     plan.steps.splice(plan.steps.indexOf(inst), 0, made);
     return made.id + ".spectra";
   };
+  /** the candidate to wire: the step F.SOURCES names first, else the latest @param {any} plan @param {string} key @param {any[]} list */
+  const preferred = (plan, key, list) => {
+    const from = (/** @type {any} */ c) => { const i = F.instanceOf(plan, c.ref.split(".")[0]); return i ? baseOf(i) : ""; };
+    for (const id of F.SOURCES[key] || []) { const hit = list.filter(c => from(c) === id).pop(); if (hit) return hit; }
+    return list[list.length - 1];
+  };
   /** wires each required input to the latest output that fits (a direct fit before a conversion); optional ports stay empty. `reader`: an instance that will read this one, so nothing made from it can feed this one
-   * @param {any} plan @param {any} reg @param {any} inst @param {string} [reader] */
-  F.autoWire = (plan, reg, inst, reader) => {
-    const step = stepOfInstance(reg, inst), late = reader ? downstream(plan, reader) : new Set();
+   * `given`: the files the user gave, by what they are for (F.needKey), as lists of references
+   * @param {any} plan @param {any} reg @param {any} inst @param {string} [reader] @param {Record<string, string[]>} [given] */
+  F.autoWire = (plan, reg, inst, reader, given = {}) => {
+    const step = stepOfInstance(reg, inst), late = reader ? downstream(plan, reader) : new Set(), took = /** @type {Map<string, string>} */ (new Map());
     inst.in = inst.in || {};
     for (const port of F.ports(step.in).filter((/** @type {FlowPort} */ p) => !p.optional)) {
-      const c = F.candidates(plan, reg, inst.id, port).filter((/** @type {any} */ x) => x.sure && !(x.many && !port.many) && !late.has(x.ref.split(".")[0]));
-      const best = c.filter((/** @type {any} */ x) => x.fit === "ok").pop() || c.pop();
+      const key = F.needKey(step.id, port), mine = given[key];
+      if (mine && mine.length) { F.setPort(inst, port, mine); continue; }
+      // two ports of one type want two things (the table of each polarity): the second does not repeat the first
+      const c = F.candidates(plan, reg, inst.id, port).filter((/** @type {any} */ x) => x.sure && !(x.many && !port.many) && !late.has(x.ref.split(".")[0]) && took.get(x.ref) !== port.type);
+      const best = preferred(plan, key, c.filter((/** @type {any} */ x) => x.fit === "ok")) || c.pop();
       // spectra come from the MS2 scans of the files of the plan; without files, from a file of spectra like the other inputs
       const ms2 = !best && port.type === "spectra" ? ms2Of(plan, reg, inst) : "";
       // nothing in the plan can feed a file-like port: the plan gets the input it needs, so a first step is one click
       const made = ms2 ? ms2 : !best && F.INPUT_TYPES.includes(port.type) ? "file:" + F.addInput(plan, port.type).name : null;
-      if (best || made) { const ref = best ? best.ref : /** @type {string} */ (made); inst.in[port.name] = port.many ? [ref] : ref; }
+      if (best || made) { const ref = best ? best.ref : /** @type {string} */ (made); inst.in[port.name] = port.many ? [ref] : ref; took.set(ref, port.type); }
     }
   };
   /** the formulas of the plan feed its level step, whichever of the two is added first: the port is optional (a library match needs none), but only they give Level 4 @param {any} plan @param {any} reg */
@@ -73,12 +106,22 @@
     const from = F.candidates(plan, reg, level.id, port).filter((/** @type {any} */ c) => c.fit === "ok").pop();
     if (from) level.in.formulas = from.ref;
   };
-  /** adds a step at the end, wired; returns its instance @param {any} plan @param {any} reg @param {string} stepId @param {string} [reader] the instance it is added for (F.autoWire) */
-  F.addStep = (plan, reg, stepId, reader) => {
+  /** the level step reads library hits and suspects together: the step `inst` just added joins what the level has, whichever came first; the wiring of the user stays @param {any} plan @param {any} reg @param {any} inst */
+  const joinLevel = (plan, reg, inst) => {
+    const find = (/** @type {string} */ id) => plan.steps.find((/** @type {any} */ s) => baseOf(s) === id), level = find("annot.level"), screen = find("screen.suspects");
+    if (!level) return;
+    const port = F.ports(stepOfInstance(reg, level).in).find((/** @type {FlowPort} */ p) => p.name === "candidates"), refs = F.refs(level, "candidates");
+    const reads = (/** @type {string} */ r) => { const i = F.instanceOf(plan, r.split(".")[0]); return r.startsWith("file:") || !i ? "" : baseOf(i); };
+    const late = downstream(plan, level.id), out = (/** @type {any} */ i) => `${i.id}.${F.ports(stepOfInstance(reg, i).out).find((/** @type {FlowPort} */ p) => p.type === "candidates").name}`;
+    if (HITS.includes(baseOf(inst)) && refs.length && refs.every((/** @type {string} */ r) => reads(r) === "screen.suspects") && !late.has(inst.id)) F.setPort(level, port, [out(inst), ...refs]);
+    else if (screen && [level, screen].includes(inst) && !refs.includes(out(screen)) && !late.has(screen.id)) F.setPort(level, port, [...refs, out(screen)]);
+  };
+  /** adds a step at the end, wired; returns its instance @param {any} plan @param {any} reg @param {string} stepId @param {string} [reader] the instance it is added for (F.autoWire) @param {Record<string, string[]>} [given] files of the user (F.autoWire) */
+  F.addStep = (plan, reg, stepId, reader, given) => {
     const step = reg.byId.get(stepId), inst = { id: F.freshId(plan, stepId), step: `${stepId}@${step.version}`, in: {} };
     plan.steps.push(inst);
-    F.autoWire(plan, reg, inst, reader);
-    feedLevel(plan, reg);
+    F.autoWire(plan, reg, inst, reader, given);
+    feedLevel(plan, reg); joinLevel(plan, reg, inst);
     // a node made after the files are open starts with what they say (preset; the polarity and the unit resolution come through F.defaults); the form shows it and changes it
     if (F.inheritPreset) F.inheritPreset(inst, step);
     return inst;
