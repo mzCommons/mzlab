@@ -168,7 +168,7 @@
             "type": "boolean"
           },
           "stdout": {
-            "description": "The whole listing writes a stdout that is only `schema` or only `format` as that string: a schema when it has a `/`, else the format.",
+            "description": "The whole listing writes it as one string of words: `--json` stands for `json_flag`, a word with a `/` is the schema, another one the format. With no format it is text when `--json` is there, else json. `commands --json PATH...` writes the object.",
             "type": [
               "object",
               "string"
@@ -268,7 +268,7 @@
       "additionalProperties": {
         "type": "string"
       },
-      "description": "help indexed by flag name, including flags used by a single command. A flag with no local help takes it from here"
+      "description": "help indexed by flag name, including flags used by a single command. A flag with no local help takes it from here; one that is not here either has its own name, without the dashes, as its help"
     }
   }
 }
