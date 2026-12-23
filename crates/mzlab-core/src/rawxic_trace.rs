@@ -5,6 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::ionfill::weigh;
 use crate::ionscale;
 use crate::json::{round, Out};
 use crate::mzcal::Spec;
@@ -114,9 +115,7 @@ impl<R: ReadAt> Routes<R> {
             )?),
             _ => None,
         };
-        let weights = (factor.as_ref().and_then(|f| f.fill_ref_ms))
-            .map(|t| self.fill_weights(level, t))
-            .transpose()?;
+        let weights = self.weights_of(level, factor.as_ref())?;
         for (i, &x) in mz.iter().enumerate() {
             o.raw(if i > 0 { ",{\"mz\":" } else { "{\"mz\":" })
                 .num(x)
@@ -124,8 +123,8 @@ impl<R: ReadAt> Routes<R> {
             match (&factor, &m) {
                 (Some(f), Some(m)) => {
                     let mut y = m.column(i).1;
-                    if let Some(w) = &weights {
-                        let at: Vec<f64> = y.iter().zip(w).map(|(y, w)| y * w).collect();
+                    if weights.is_some() {
+                        let at = weigh(y.into_owned(), weights.as_deref());
                         y = smooth
                             .map_or(at.clone(), |k| crate::peak1d::smooth(&at, k))
                             .into();

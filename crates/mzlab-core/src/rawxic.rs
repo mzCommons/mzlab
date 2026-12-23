@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::ionfill::Fills;
+use crate::ionfill::{weigh, Fills};
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
@@ -398,11 +398,9 @@ impl<R: ReadAt> Routes<R> {
         let quant = crate::rawinfo::quantum_of(Some(&probe));
         let q = quant.filter(|q| q.accepted).map(|q| q.q);
         let scale = self.ion_scale(ask, q)?;
-        let reference = (scale.as_ref()).and_then(|s| s.0.as_ref()?.fill_ref_ms);
-        let weights = reference
-            .map(|t| self.fill_weights(ask.level, t))
-            .transpose()?;
-        let seconds = scale.as_ref().and_then(|s| s.0.as_ref()).map(|f| f.seconds);
+        let factor = scale.as_ref().and_then(|s| s.0.as_ref());
+        let seconds = factor.map(|f| f.seconds);
+        let weights = self.weights_of(ask.level, factor)?;
         let n = self.xic_len(ask.level);
         let g = &ask.t.gates;
         let mut rows: Vec<Option<String>> = vec![None; ask.mz.len()];
@@ -440,10 +438,7 @@ impl<R: ReadAt> Routes<R> {
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();
-                    let y = match &weights {
-                        Some(w) => y.iter().zip(w).map(|(y, w)| y * w).collect(),
-                        None => y,
-                    };
+                    let y = weigh(y, weights.as_deref());
                     row += &ions_row_json(&judge(&rt, &y, ask.rt, Some(1.0 / sec), &ask.t), sec);
                 }
                 rows[i] = Some(row);

@@ -4,6 +4,7 @@
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::ionscale::Factor;
 use crate::ionstat::{quantum, QUANTUM_MAX_IONS, QUANTUM_MIN_N, QUANTUM_SUPPORT, QUANTUM_TOL};
 use crate::routes::Routes;
 
@@ -19,6 +20,14 @@ pub(crate) enum Fills {
     PerScan(f64),
     /// Times that change, and scans without one: no count can be given.
     Partial,
+}
+
+/// The trace `y` with each scan times its weight (`weights_of`); as it is without weights.
+pub(crate) fn weigh(mut y: Vec<f64>, weights: Option<&[f64]>) -> Vec<f64> {
+    for (y, w) in y.iter_mut().zip(weights.unwrap_or_default()) {
+        *y *= w;
+    }
+    y
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -46,11 +55,22 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// What the intensity of each scan of `level` is multiplied by to be that of a scan filled for `reference` ms.
-    pub(crate) fn fill_weights(&mut self, level: u8, reference: f64) -> Result<Vec<f64>> {
+    fn fill_weights(&mut self, level: u8, reference: f64) -> Result<Vec<f64>> {
         let t = self.fill_times(level)?;
         Ok(t.iter()
             .map(|x| x.map_or(f64::NAN, |x| x / reference))
             .collect())
+    }
+
+    /// The weights of the scans of `level` for `factor`, `None` when it holds for every scan as it is.
+    pub(crate) fn weights_of(
+        &mut self,
+        level: u8,
+        factor: Option<&Factor>,
+    ) -> Result<Option<Vec<f64>>> {
+        (factor.and_then(|f| f.fill_ref_ms))
+            .map(|t| self.fill_weights(level, t))
+            .transpose()
     }
 
     /// The accepted ion quantum (cps per ion) of `level` at the fill time `reference`, from at most `n` scans equally spaced. The quantum of each scan
