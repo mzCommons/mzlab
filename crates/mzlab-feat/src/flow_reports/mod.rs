@@ -9,7 +9,7 @@ pub use emerging_map::run as emerging_map;
 #[cfg(feature = "flow_formula")]
 pub mod search;
 pub use follow_list::inclusion;
-pub use payload::{with_payloads, with_progress};
+pub use payload::{with_payloads, with_progress, PayloadCache};
 #[cfg(test)]
 mod tests;
 mod validate;

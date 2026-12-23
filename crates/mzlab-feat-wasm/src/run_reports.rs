@@ -20,3 +20,23 @@ pub fn flow_report_map(request: &str) -> std::result::Result<String, JsValue> {
 pub fn flow_follow_inclusion(report: &str, id: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::flow_reports::inclusion(report, id).map_err(crate::js_err)
 }
+
+/// Optional worker-local cache of engine results.
+/// (`flowreports` only; `flowemerging` carries no payload engines.) The one-shot `flow_report_payloads` stays available.
+#[cfg(not(feature = "flow_emerging"))]
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct PayloadSession(mzlab_feat::flow_reports::PayloadCache);
+
+#[cfg(not(feature = "flow_emerging"))]
+#[wasm_bindgen]
+impl PayloadSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn run(&mut self, readiness: &str) -> std::result::Result<String, JsValue> {
+        self.0.run(readiness).map_err(crate::js_err)
+    }
+}

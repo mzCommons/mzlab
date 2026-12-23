@@ -1,6 +1,8 @@
 //! Enrich the same readiness document on native and in the on-demand module.
+mod cache;
 mod evidence;
 mod messages;
+pub use cache::PayloadCache;
 #[cfg(test)]
 use super::array;
 use super::{bad, field, key, parse, report_payload, Result, Value, VERSION};
@@ -18,7 +20,7 @@ pub fn with_progress(
     readiness: &str,
     progress: impl FnMut(usize, usize) -> bool,
 ) -> Result<String> {
-    controlled(readiness, report_payload, progress)
+    controlled(readiness, report_payload, progress, None)
 }
 
 #[cfg(test)]
@@ -26,13 +28,14 @@ fn enrich(
     readiness: &str,
     evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
 ) -> Result<String> {
-    controlled(readiness, evaluate, |_, _| true)
+    controlled(readiness, evaluate, |_, _| true, None)
 }
 
 fn controlled(
     readiness: &str,
     evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
     progress: impl FnMut(usize, usize) -> bool,
+    mut cache: Option<&mut PayloadCache>,
 ) -> Result<String> {
     let mut doc = parse(readiness.as_bytes())?;
     if key(&doc, "schema")? != VERSION {
@@ -52,7 +55,10 @@ fn controlled(
         return Ok(readiness.to_owned());
     }
     let inputs = field(&doc, "inputs")?;
-    let changed = fill(&mut nodes, inputs, evaluate, progress)?;
+    if let Some(session) = cache.as_deref_mut() {
+        session.prepare(inputs);
+    }
+    let changed = fill(&mut nodes, inputs, evaluate, progress, cache)?;
     if !changed {
         return Ok(readiness.to_owned());
     }
@@ -68,6 +74,7 @@ fn fill(
     inputs: &Value,
     mut evaluate: impl FnMut(&str, &Value, &Value) -> Result<Value>,
     mut progress: impl FnMut(usize, usize) -> bool,
+    mut cache: Option<&mut PayloadCache>,
 ) -> Result<bool> {
     let mut changed = false;
     let mut cancelled = false;
@@ -95,7 +102,11 @@ fn fill(
         if id == "occurrence" && settings.get("targets").is_none() {
             continue;
         }
-        let payload = evaluate(&id, inputs, settings);
+        let mut run = || evaluate(&id, inputs, settings);
+        let payload = match cache.as_deref_mut() {
+            Some(session) => session.get_or_run(node, run),
+            None => run(),
+        };
         if !progress(done, total) {
             mark(node, "cancelled", "err.flow.cancelled")?;
             cancelled = true;
@@ -206,6 +217,7 @@ fn stop_during_evaluation_discards_only_unfinished_reports() {
             assert!(done <= 1);
             calls.get() < 2
         },
+        None,
     )
     .unwrap();
     assert_eq!(calls.get(), 2);

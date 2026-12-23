@@ -62,31 +62,42 @@
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data @param {HTMLElement} output @param {ReturnType<typeof saved>} reopen */
   function actions(area, selected, data, output, reopen) {
     const status = reopen.status, run = button(t("run"), start);
-    const cancel = button(I18N.t("flow.start.cancel"), () => { finish(t("cancelled")); run.focus(); });
+    const cancel = button(I18N.t("flow.start.cancel"), () => { abort(t("cancelled")); run.focus(); });
     const record = data.group?.record, provenance = record?.run_report || record?.prov;
     const file = supplement(area);
     let worker = /** @type {Worker | null} */ (null);
+    let idle = 0;
     area.append(reopen.label, run, cancel, status, output);
     cancel.hidden = true;
-    area.closest("dialog")?.addEventListener("close", () => worker?.terminate(), { once: true });
-    function finish(/** @type {string} */ message) {
+    area.closest("dialog")?.addEventListener("close", stop, { once: true });
+    // the worker keeps its engines and the results of the reports that did not change: it is reused for one minute, and stopped on cancel, failure or close
+    function stop() {
+      clearTimeout(idle);
       worker?.terminate();
       worker = null;
+    }
+    function abort(/** @type {string} */ message) {
+      stop();
+      finish(message);
+    }
+    function finish(/** @type {string} */ message) {
+      if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
       cancel.hidden = true;
       status.textContent = message;
     }
     function start() {
-      if (!selected.size) { finish(t("pick")); return; }
-      if (!provenance || !data.samples) { finish(t("noManifest")); return; }
+      if (!selected.size) { abort(t("pick")); return; }
+      if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
       run.disabled = reopen.pick.disabled = true;
       cancel.hidden = false;
       try {
-        const w = new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
+        clearTimeout(idle);
+        const w = worker ?? new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
         worker = w;
-        w.onerror = () => { if (worker === w) finish(t("failed")); };
+        w.onerror = () => { if (worker === w) abort(t("failed")); };
         w.onmessage = e => {
           if (worker !== w) return;
           const result = e.data.result;
@@ -94,14 +105,14 @@
           const emerging = result?.nodes?.find((/** @type {any} */ n) => n.id === "emerging");
           const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
           if (e.data.map && kept) kept.proposal = e.data.map;
-          if (!result?.nodes || !result.inputs) { finish(because(e.data.failed)); return; }
+          if (!result?.nodes || !result.inputs) { abort(because(e.data.failed)); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
           show(output, result, provenance, file, data.prefix, data.doc);
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
-      } catch (_) { finish(t("failed")); }
+      } catch (_) { abort(t("failed")); }
     }
     if (selected.size) start();
   }

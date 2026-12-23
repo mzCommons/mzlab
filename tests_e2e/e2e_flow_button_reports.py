@@ -25,6 +25,9 @@ export class ReportSession {
 
 PAYLOAD = """
 export default async function init() {}
+export class PayloadSession {
+ run(readiness) { return flow_report_payloads(readiness); }
+}
 export function flow_report_payloads(readiness) {
  const result = JSON.parse(readiness);
  for (const n of result.nodes) if (n.status !== "failed")
@@ -116,8 +119,13 @@ def serve_reports(page, requests, unexpected, evidence):
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
         scripts = {"engine.js": batch, "table.js": table, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
-        if name == "report.js" and requests.count("report.js") > 1:
-            scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
+        if name == "worker-flow-reports.js":
+            # the worker is reused for the second run: suspend that request to make the cancellation deterministic
+            return route.fulfill(body=(ROOT / "flow/lazy" / name).read_text() + """
+const dispatch = self.onmessage;
+let attempts = 0;
+self.onmessage = e => { if (++attempts !== 2) dispatch(e); };
+""", content_type="text/javascript")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "flow-report", "worker-flow")) else WEB / name
