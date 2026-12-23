@@ -1,6 +1,7 @@
 {
   "MS2-ISOMER-BEST": {
     "branch": "claude/ms2-isomer-best",
+    "checkout": "30568b03679446f888ed14884a551d73",
     "created": 1798020489,
     "expires": 1798034889,
     "lease": 14400,
