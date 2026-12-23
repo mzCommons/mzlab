@@ -96,6 +96,7 @@
         pick.replaceChildren(...groups.map(g => { const o = node("option", title(doc.groups.find((/** @type {any} */ x) => x.group === g.id))); o.value = g.id; return o; }));
         if (groups.some(g => g.id === was)) pick.value = was;
         pick.hidden = groups.length < 2;
+        if (up() && !shown && F.current && !F.current.plan.steps.length) show(pick.value);   // Advanced was open before the page had its plan
         notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
           const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
           if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }
