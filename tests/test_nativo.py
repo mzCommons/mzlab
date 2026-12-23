@@ -70,14 +70,16 @@ def test_only_a_plain_numpress_mzml_becomes_a_native_sample_and_the_order_is_kep
 def test_a_dataset_the_module_wrote_is_found_again_by_its_members():
     """cachedModulo: the same members (names, sizes, dates) as the source of a listed sample -> its row says «from the cache»; any difference -> not found."""
     r = run("""(()=>{const rows=[];global.CONVROWS={add:(k,s)=>rows.push(['add',k,s]),finish:(k,s,o)=>rows.push(['finish',k,s,o.cached])};
+      let open=true; const ticked=[]; global.window={}; global.GORD={full:0}; global.OPENNOW={isOpen:()=>open,coming:()=>false,tick:(x,on)=>ticked.push([x.name,on])};
       const mk=(n,sz,t)=>({name:n,blob:{size:sz,lastModified:t}}), src=[mk('x.D/AcqData/a.bin',10,5),mk('x.D/AcqData/b.bin',20,6)];
       global.CONV={sources:new Map([['x.mzML',{fam:'agilent',mem:src,c:0}]])};
       const list=[{name:'x.mzML'},{name:'other.mzML'}];
       const same=n.cachedModulo([src[1],src[0]],list), rowsSame=rows.splice(0);
       const size=n.cachedModulo([mk('x.D/AcqData/a.bin',11,5),src[1]],list), date=n.cachedModulo([mk('x.D/AcqData/a.bin',10,9),src[1]],list),
         fewer=n.cachedModulo([src[0]],list), gone=n.cachedModulo(src,[{name:'other.mzML'}]);
-      return [same,rowsSame,size,date,fewer,gone,rows.length]})()""")
-    assert r == [True, [["add", "x.mzML", "open"], ["finish", "x.mzML", "done", True]], False, False, False, False, 0]
+      const left=rows.length, still=ticked.length; open=false; n.cachedModulo(src,[{name:'x.mzML',kind:'full'}]);      // removed a moment ago: opened again
+      return [same,rowsSame,size,date,fewer,gone,left,still,ticked]})()""")
+    assert r == [True, [["add", "x.mzML", "open"], ["finish", "x.mzML", "done", True]], False, False, False, False, 0, 0, [["x.mzML", True]]]
 
 
 def test_the_desktop_asks_for_many_files_together_and_keeps_the_order_of_the_list():
@@ -89,6 +91,16 @@ def test_the_desktop_asks_for_many_files_together_and_keeps_the_order_of_the_lis
       return {names:out.map(f=>f.name),most};
     })()""")
     assert r["names"] == [f"f{i}.mzML" for i in range(30)] and r["most"] == 8
+
+
+def test_the_desktop_leaves_out_a_file_the_list_already_holds():
+    """desktop: a file `known` says is already listed is not asked for and does not enter a second time; the others keep their order."""
+    r = run("""(async()=>{
+      const files=['a.cdf','b.cdf','c.cdf'].map(x=>new File(['zz'],x)), known=m=>Promise.resolve(m[0].name==='b.cdf');
+      const out=await n.desktop(files,['.cdf'],async()=>true,async()=>({samples:[{id:0,name:'s'}]}),x=>x.replace('.cdf','.mzML'),known);
+      return out.map(f=>f.name);
+    })()""")
+    assert r == ["a.mzML", "c.mzML"]
 
 
 def test_the_desktop_turns_the_module_types_into_the_samples_its_native_side_lists():

@@ -6,6 +6,7 @@
 use super::doc::param;
 use super::lcmethod::{LcMethod, MsTable, Rc};
 use super::lcmodules::{detectors, lc, sampler};
+use super::srm_method::{plain_rows, rows_of};
 use super::{meta, AgilentD};
 use crate::method::{num, obj, text, V};
 
@@ -448,9 +449,11 @@ impl AgilentD {
             match LcMethod::parse(&text) {
                 Some(m) => {
                     self.metadata.extend(items(&m));
+                    self.transitions = rows_of(&m);
                     self.lcm = Some(m);
                 }
                 None => {
+                    self.transitions = plain_rows(&text);
                     // an older plain-XML method: every element is in `fields`, none is placed in a section
                     self.metadata.push(meta::Item {
                         origin: "AcqData/AcqMethod.xml".into(),

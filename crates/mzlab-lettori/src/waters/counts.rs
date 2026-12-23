@@ -153,8 +153,11 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
             .flat_map(|f| super::idx::mark_notes(name, f.f.indice, &f.righe)),
     );
     // IMS functions are read summed over the drift bins: the drift time is not decoded
-    if funs.iter().any(|f| f.ext.mobilita) {
-        out.push((KEY.to_string(), format!("{name}: ion mobility")));
+    let sonar = funs.iter().any(|f| f.ext.sonar);
+    if sonar || funs.iter().any(|f| f.ext.mobilita) {
+        // SONAR stores its quadrupole positions as drift bins, and its functions say mobility too
+        let what = ["ion mobility", "SONAR quadrupole position"][usize::from(sonar)];
+        out.push((KEY.to_string(), format!("{name}: {what}")));
     }
     out
 }

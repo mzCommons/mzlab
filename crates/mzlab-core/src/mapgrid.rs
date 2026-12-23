@@ -123,7 +123,7 @@ pub fn median_cols(full: &[f32], rows: usize, nmz: usize) -> Vec<f32> {
             let (low, mid, _) = c.select_nth_unstable_by(half, f64::total_cmp);
             let mid = *mid as f32;
             match low.iter().max_by(|a, b| a.total_cmp(b)) {
-                Some(below) if rows % 2 == 0 => (*below as f32 + mid) / 2.0,
+                Some(below) if rows.is_multiple_of(2) => (*below as f32 + mid) / 2.0,
                 _ => mid,
             }
         })

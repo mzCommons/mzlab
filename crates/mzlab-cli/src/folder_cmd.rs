@@ -100,8 +100,9 @@ pub fn kind_of(name: &str) -> Option<&'static str> {
     }
 }
 
-fn hidden(name: &str) -> bool {
-    name.starts_with('.') || name == "__MACOSX"
+/// Names no command that looks through a folder shows or reads.
+pub(crate) fn hidden(name: &str) -> bool {
+    name.starts_with('.') || name.eq_ignore_ascii_case("__MACOSX")
 }
 
 fn mtime_ms(m: &fs::Metadata) -> u64 {

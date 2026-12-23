@@ -118,6 +118,9 @@
     return [uv, det, log];
   };
   /** readable name of a detector trace the vendor names in code (CC_Temp = column compartment temperature); the original name stays in the hover text @param {string} id */
+  // the short symbol of a unit an mzML names in full (`degree Celsius`), so an axis title is not cut
+  const SYMBOL = /** @type {Record<string, string>} */ ({ "degree Celsius": "°C", "absorbance unit": "AU", "milliabsorbance unit": "mAU", "milliliter per minute": "mL/min", "microliter per minute": "µL/min", "percent": "%" });
+  const unit = (/** @type {string | undefined} */ u) => SYMBOL[u || ""] || u || "";
   const anName = id => /^cc_temp$/i.test(id) ? I18N.t("ctl.an.cc_temp") : String(id || "");
   /** a panel that plots a kind that is not a channel of scans (PDA, pressure, log of the instrument) @param {any} p */
   const isOther = p => ["pda", "press", "reg"].includes(p.kind) || (typeof p.kind === "string" && p.kind.startsWith("an:"));
@@ -417,5 +420,5 @@
   }
   /** the id of the channel with this group in file f (null: none, or no group; the scans of a precursor, "ms2:229.1", are the same words in every file) @param {any} f @param {string | null | undefined} group */
   const idOf = (f, group) => { if (group && group.startsWith("ms2:")) return group; const c = group && f ? find(f.k, group) : null; return c ? c.id : null; };
-  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen };
+  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit };
 })();

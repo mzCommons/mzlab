@@ -1,5 +1,5 @@
-//! `mzlab-cli raw log FILE --series ID`: one series of the instrument log of a Thermo `.raw` (`status:<section>/<label>`, `trailer:<label>`, the ids of
-//! `method/1.log_series`), the Data view's «Instrument parameters» type. The same reader (`mzlab_lettori::open`) and writer (`mzlab_lettori::json::chromatogram_json`)
+//! `mzlab-cli raw log FILE --series ID`: one series of the instrument log of a Thermo `.raw` (`status:<section>/<label>`, `device:<controller>/<label>`,
+//! `trailer:<label>`, the ids of `method/1.log_series`), the Data view's «Instrument parameters» type. The same reader (`mzlab_lettori::open`) and writer (`mzlab_lettori::json::chromatogram_json`)
 //! as the app (`natregistro`, `rpc_nat.rs`) and the site (`registroDi` of `rust-nativo.js`), so the bytes are theirs (`crates/mzlab-desktop/tests/natregistry.rs`,
 //! `tests/test_raw_log_wasm.py`).
 
@@ -12,14 +12,14 @@ use mzlab_core::readers::Limits;
 use crate::extract;
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli raw log: one instrument parameter of a Thermo .raw, a trace over the run (status log channels and scan trailer fields that change during the
-run: spray voltage, capillary temperature, pump pressure, injection time, ...), as JSON {id, kind, q1, q3, unit, time, intensity}: time in minutes, the
+pub const HELP: &str = "mzlab-cli raw log: one instrument parameter of a Thermo .raw, a trace over the run (status log channels of the instrument, the pump and the oven, and scan
+trailer fields, that change during the run: spray voltage, capillary temperature, pump pressure, injection time, ...), as JSON {id, kind, q1, q3, unit, time, intensity}: time in minutes, the
 values in `intensity`, in `unit`. The bytes the site and the app give for the \"Instrument parameters\" type of the Data view.
 
 usage: mzlab-cli raw log FILE --series ID [--out PATH]
 
   FILE         a .raw (any file the app reads answers TIC and its analog channels the same way)
-  --series ID  status:<section>/<label> or trailer:<label>, as in method/1 `log_series`; TIC is always there
+  --series ID  status:<section>/<label>, device:<controller>/<label> or trailer:<label>, as in method/1 `log_series`; TIC is always there
   --out PATH   write there instead of the standard output
 a series the file does not have: the error names the series it has (hint, stderr and error/1);
 exit 0 answered, 1 the reader failed on the series (a damaged stream), 2 usage, 4 the file is missing or not a file the app reads, 5 unknown series,
@@ -76,7 +76,9 @@ pub fn run(args: Vec<String>) -> Outcome {
         return Outcome::fail("raw log takes one file: mzlab-cli raw log --help");
     };
     let Some(id) = p.get("--series") else {
-        return Outcome::fail("raw log needs --series ID (status:..., trailer:... or TIC)");
+        return Outcome::fail(
+            "raw log needs --series ID (status:..., device:..., trailer:... or TIC)",
+        );
     };
     let f = PathBuf::from(file);
     if let Some(e) = crate::raw_cmd::missing(std::slice::from_ref(&f)) {
