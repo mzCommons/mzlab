@@ -150,8 +150,8 @@ fn strings(o: &mut Out, list: &[String]) {
 }
 
 /// The evidence of every row that is not `detected`: a peak that missed a check (state `forced`) with each check, its value and its limit, so a
-/// threshold can be judged from the log without rerunning, and a row with no peak (`absent`) with its reason (`no_peak` or `no_scans`) and no
-/// checks. The detected rows are summarized per file (`detected_min`); their numbers are in the table.
+/// threshold can be judged from the log without rerunning, and a row with no peak with its reason (`no_peak`, state `absent`, or `no_scans`, state `na`) and
+/// no checks. The detected rows are summarized per file (`detected_min`); their numbers are in the table.
 fn decisions(o: &mut Out, p: &Params, rows: &[Row], names: &[String], targets: &[Target]) {
     o.raw("[");
     let mut first = true;

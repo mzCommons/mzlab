@@ -501,6 +501,8 @@ class Run:
             if m_rt and m_rt.group(1).startswith("second"):
                 rt /= 60.0
             lvl_i = int(float(lvl)) if lvl else 1
+            if lvl_i == 0:                                         # "ms level 0" states no level: a precursor is the only sure sign of an MSn spectrum
+                lvl_i = 2 if "<precursorList" in h else 1
             hs = h.split("<precursorList", 1)[0]                   # what belongs to the scan itself, not to its precursor (a "ms level" there is the parent's)
             filt = _cv(hs, "MS:1000512") or ""
             prec = iso = act = pint = path = imm = None

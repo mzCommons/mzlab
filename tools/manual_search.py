@@ -28,9 +28,9 @@ def plain(text: str) -> str:
 
 
 # The generated command pages (cli/ref-*.md) are most of the index; their entries keep the heading and the first words of the text.
-GENERATED_BODY = 180
-# What every command page repeats (table headings, exit codes): it matches every query the same way, so it stays out of the index.
-REPEATED = re.compile(r"Argument Kind Required |Flag Type Meaning |--out path output file |Exit codes: \d+ \([^)]*\)(?:, \d+ \([^)]*\))*\.\s*")
+GENERATED_BODY = 150
+# What every command page repeats (table headings, exit codes, the line on --json): it matches every query the same way, so it stays out of the index.
+REPEATED = re.compile(r"Every command also has --json and --help; the overview lists the families\.\s*|Argument Kind Required |Flag Type Meaning |--out path output file |Exit codes: \d+ \([^)]*\)(?:, \d+ \([^)]*\))*\.\s*")
 
 
 def clip(text: str, page: str) -> str:

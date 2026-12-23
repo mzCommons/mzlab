@@ -65,8 +65,9 @@ def test_search_plain_text():
 
 
 def test_search_leaves_out_what_every_command_repeats():
-    src = "# `x`\n\n## `x y`\n\nDraw a line.\n\n| Flag | Type | Meaning |\n|---|---|---|\n| `--deep` | bool | whole tree |\n| `--out` | path | output file |\n\nExit codes: 0 (ok), 1 (data error; partial output), 2 (usage).\n\nSee also: `x z`.\n"
+    src = "# `x`\n\nAll of x. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.\n\n## `x y`\n\nDraw a line.\n\n| Flag | Type | Meaning |\n|---|---|---|\n| `--deep` | bool | whole tree |\n| `--out` | path | output file |\n\nExit codes: 0 (ok), 1 (data error; partial output), 2 (usage).\n\nSee also: `x z`.\n"
     assert manual_search.sections("cli/ref-x.md", src)[1][4] == "Draw a line. --deep bool whole tree See also: x z."
+    assert manual_search.sections("cli/ref-x.md", src)[0][4] == "All of x."
     assert "Exit codes: 0 (ok)" in manual_search.sections("cli/index.md", src)[1][4]      # a written page keeps its text
 
 
@@ -103,6 +104,7 @@ def test_a_new_command_without_a_page_fails_and_a_dormant_one_does_not():
     feats = 'return { beta: on("beta"), lists: true }'
     assert mc.gaps("the alpha tool is here", cmds, barra, feats) == [("gamma", "Gamma tool…")]   # beta is dormant, so it needs no page
     assert mc.gaps("alpha tool, gamma tool", cmds, barra, feats) == []
+    assert mc.gaps("alpha tool, gamma tool", cmds, barra, feats.replace('"beta")', '"beta", true)')) == [("beta", "Beta tool")]   # on by default: it does
 
 
 def test_a_generated_command_page_keeps_its_headings_and_a_clipped_body():

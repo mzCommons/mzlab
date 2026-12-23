@@ -138,7 +138,7 @@ impl AgilentReader {
 
 const SCAN: &str = "AcqData/MSScan.bin";
 const XSD: &str = "AcqData/MSScan.xsd";
-const PEAK: &str = "AcqData/MSPeak.bin";
+pub const PEAK: &str = "AcqData/MSPeak.bin";
 const TS: &str = "AcqData/MSTS.xml";
 const DEVICES: &str = "AcqData/Devices.xml";
 const CONTENTS: &str = "AcqData/Contents.xml";
@@ -164,13 +164,14 @@ const OTHERS: [&str; 8] = [
     "IndexedDataConverter.log",
 ];
 
-/// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front).
+/// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
+/// root: `AcqData/X.M/acqmeth.txt` is the saved method, `acqmeth.txt` beside it the one of the run (#7519).
 fn find(fs: &FileSet, name: &str) -> Option<usize> {
-    let low = name.to_lowercase();
-    fs.members.iter().position(|m| {
-        let n = m.name.to_lowercase().replace('\\', "/");
-        n == low || n.ends_with(&format!("/{low}"))
-    })
+    let tail = format!("/{}", name.to_lowercase());
+    let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
+    let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
+    let named = all.filter(|(_, n)| n.ends_with(&tail));
+    Some(named.min_by_key(|(_, n)| n.matches('/').count())?.0)
 }
 
 /// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
@@ -210,6 +211,8 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
     match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
+        // the points without their index: `open` names the missing file
+        None if find(fs, PEAK).or_else(|| find(fs, PROFILE)).is_some() => Fiducia::Forse,
         _ => Fiducia::No,
     }
 }
@@ -301,20 +304,39 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
     Ok(super::run::sic_chromatogram(index, key, time, intensity))
 }
 
-fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let name = folder_name(&fs);
-    limits.ok_entries(fs.members.len() as u64)?;
-    let mut left = limits.byte;
-    let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
-    let mut unread = Vec::new();
+/// The folder has the list of its scans (`MSScan.bin`, or a ChemStation file): without it the points cannot be found.
+fn has_index(fs: &FileSet, name: &str) -> Result<()> {
+    match [SCAN, DATA_MS, MSD].iter().any(|n| find(fs, n).is_some()) {
+        true => Ok(()),
+        false => Err(Error::new("err.file.agilentNoScan").with("name", name)),
+    }
+}
+
+/// The members read whole, by name, and the names of the ones that cannot be read: the index, its layout and data.ms are the run (an error stops the
+/// open); any other is left out and named.
+#[allow(clippy::type_complexity)]
+fn members(
+    fs: &mut FileSet,
+    left: &mut u64,
+    limits: &Limits,
+) -> Result<(Vec<(&'static str, Vec<u8>)>, Vec<String>)> {
+    let (mut small, mut unread) = (Vec::new(), Vec::new());
     for n in RUN.into_iter().chain(OTHERS) {
-        // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        if let (Some(i), true) = (find(&fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
-            small.push((n, lc::read_all(&mut fs, i, &mut left, limits)?));
-        } else if let Some(b) = lc::side(&mut fs, n, &mut left, &mut unread, limits)? {
+        if let (Some(i), true) = (find(fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
+            small.push((n, lc::read_all(fs, i, left, limits)?));
+        } else if let Some(b) = lc::side(fs, n, left, &mut unread, limits)? {
             small.push((n, b));
         }
     }
+    Ok((small, unread))
+}
+
+fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    let name = folder_name(&fs);
+    limits.ok_entries(fs.members.len() as u64)?;
+    has_index(&fs, &name)?;
+    let mut left = limits.byte;
+    let (small, unread) = members(&mut fs, &mut left, limits)?;
     let get = |n: &str| {
         small
             .iter()
@@ -332,6 +354,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
         _ => PEAK,
     };
+    let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let profile = Second::take(&mut fs, data_file);
     let others: Vec<(&str, &[u8])> = small
@@ -345,8 +368,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         data_name: if get(DATA_MS).is_none() { MSD } else { "" },
         data_sim: get(DATA_SIM),
         ms_scan_xsd: get(XSD),
-        ms_peak_len: peak_len,
-        ms_profile_len: profile.as_ref().map_or(0, |p| p.len),
+        ms_peak_len: on_peak.unwrap_or(0),
+        ms_profile_len: on_profile.unwrap_or(0),
+        ms_empty: on_peak.is_some() && on_profile.is_some(),
         ms_ts: get(TS),
         devices: get(DEVICES),
         contents: get(CONTENTS),

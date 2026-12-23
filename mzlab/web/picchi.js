@@ -124,9 +124,9 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
   return true;
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
-  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null; if (an) zero = false;
+  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null, uv = /^c\|\d+\|pda/.test(s.key); if (an || uv) zero = false;      // uv: a DAD trace starts from the base of the peak, the solvent moves the whole absorbance
   const rec = { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
-    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 || uv && !PK.bmode ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
   lineFromEdges(p, s, rec); return rec;
 }
 // a new integration of the "line from the edges" mode starts as `edges`, whose line is the engine's (an HR record's own base); it becomes that line when the engine answers
@@ -391,7 +391,7 @@ async function drawSpec(p, snapped) {
   const wide = files.reduce((/** @type {number[]} */ r, /** @type {Bag} */ f) => { const a = p.level > 1 ? f.mz2_min : f.mz_min, b = p.level > 1 ? f.mz2_max : f.mz_max; return a != null && b != null ? [Math.min(r[0], a), Math.max(r[1], b)] : r; }, [Infinity, -Infinity]);
   const full = wide[0] < wide[1] ? [Math.max(0, wide[0] - 1), wide[1] + 1] : [minOf(data.map((/** @type {Bag} */ x) => minOf(x.d.mz))) - 2, maxOf(data.map((/** @type {Bag} */ x) => maxOf(x.d.mz))) + 2];
   // an MSn spectrum fits its own peaks (the range of the file also holds the fragments of other precursors): +5%, at least the precursor + 5; MS1 keeps the range of the file (`_full`: the axis drawn before the index, nothing moves)
-  if (p._full?.k === files[0].k && files.length === 1 && p.level === 1) { full[0] = Math.min(full[0], p._full.mz[0]); full[1] = Math.max(full[1], p._full.mz[1]); } const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
+  if (p._full?.k === files[0].k && files.length === 1 && p.level === 1) { full[0] = Math.min(full[0], p._full.mz[0]); full[1] = Math.max(full[1], p._full.mz[1]); } const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 && !window.TITOLI?.fixedScan(x.f) ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
   let ymax = inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // the same top in % and in cps (the data are already in %): switching the unit changes only the numbers on the axis, never the height of a peak

@@ -257,11 +257,7 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
         let guessed = self.ready(c).map_or(0, |p| p.guessed);
         let w = &self.part(c)?.w;
         let sample = w.sample;
-        #[cfg(feature = "wiff-method")]
-        return Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &super::reader_method::source(self, sample), guessed));
-        // no text of the document in this build (the `sciex` readers module): what the `sciexmetodo` module needs to write it, for the page to ask it
-        #[cfg(not(feature = "wiff-method"))]
-        Ok(super::reader_method::defer_json(&self.name, w.inferred_from.unwrap_or(sample), self.scan_len, guessed))
+        Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &super::reader_method::source(self, sample), guessed))
     }
 }
 

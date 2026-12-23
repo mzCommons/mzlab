@@ -111,6 +111,7 @@ pub mod kinetic;
 #[cfg(feature = "legacy")]
 pub mod legacy;
 pub mod lists;
+mod evidence;
 mod lrnoise;
 pub mod lrscreen;
 mod lrscreen_dedup;
@@ -121,6 +122,7 @@ pub mod methods;
 pub mod mrm;
 pub mod ms2links;
 pub mod ms2;
+mod ms2isomer;
 mod ms2own;
 pub mod ms2spec;
 mod mzscatter;

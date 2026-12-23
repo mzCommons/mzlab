@@ -13,6 +13,7 @@ use crate::peakq::{half_width, quality};
 use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
+use crate::scanturn::Turn;
 
 use crate::rawxic_judge::{judge_filled, step_seconds};
 
@@ -309,9 +310,45 @@ impl<R: ReadAt> Routes<R> {
     /// The rows of `ask` on this sample (its polarity `pol`), one per mass in the order given, and the members that say how they were made.
     pub fn raw_xic(&mut self, ask: &Ask) -> Result<XicOut> {
         let keep = self.mz_off;
-        let r = self.raw_xic_at(ask);
+        let r = match self.turns(ask.level) {
+            Ok(Some(_)) => self.raw_xic_by_type(ask),
+            Ok(None) => self.raw_xic_at(ask),
+            Err(e) => Err(e),
+        };
         self.mz_off = keep;
         r
+    }
+
+    /// `raw_xic_at` in a run that takes turns: each mass in the scans of the type that answers for it (`scan_type` of its row), as in a run of that type
+    /// alone. The members are those of the full scans when a mass reads them.
+    fn raw_xic_by_type(&mut self, ask: &Ask) -> Result<XicOut> {
+        self.shift(ask)?;
+        let of: Vec<Turn> = (ask.mz.iter())
+            .map(|&m| self.type_at(m, ask.da, ask.level))
+            .collect::<Result<_>>()?;
+        let mut rows = vec![String::new(); ask.mz.len()];
+        let mut members = None;
+        for keep in [Turn::Full, Turn::Sim] {
+            let mine: Vec<usize> = (0..of.len()).filter(|&i| of[i] == keep).collect();
+            // no mass at all: the members of the full scans
+            if mine.is_empty() && !(of.is_empty() && keep == Turn::Full) {
+                continue;
+            }
+            let part = Ask {
+                mz: mine.iter().map(|&i| ask.mz[i]).collect(),
+                ..ask.clone()
+            };
+            let out = self.in_type(ask.level, keep, |r| r.raw_xic_at(&part))?;
+            for (i, mut row) in mine.into_iter().zip(out.rows) {
+                row.pop();
+                rows[i] = format!("{row},\"scan_type\":\"{}\"}}", keep.name());
+            }
+            members.get_or_insert(out.members);
+        }
+        Ok(XicOut {
+            members: members.unwrap_or_default(),
+            rows,
+        })
     }
 
     /// The scan type of the scans of `level` in this sample (`ScanKind::of`).
@@ -405,9 +442,8 @@ impl<R: ReadAt> Routes<R> {
         let q = quant.filter(|q| q.accepted).map(|q| q.q);
         let scale = self.ion_scale(ask, q)?;
         // trap scans filled for different times count with a quantum and a weight of their own
-        let filled = self.filled(ask.level)?;
-        let q = filled.as_ref().map_or(q, |f| f.quantum.map(|q| q.q));
-        let own = filled.as_ref().and_then(|f| f.weights.as_deref());
+        let counting = self.counting(&probe, PROBE)?;
+        let q = counting.q;
         let factor = scale.as_ref().and_then(|s| s.0.as_ref());
         let seconds = factor.map(|f| f.seconds);
         let weights = self.weights_of(ask.level, factor)?;
@@ -442,7 +478,7 @@ impl<R: ReadAt> Routes<R> {
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {
-                    judge_filled(&rt, &y, ask.rt, (q, own), &ask.t)
+                    judge_filled(&rt, &y, ask.rt, counting.by(), &ask.t)
                 };
                 let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
@@ -461,7 +497,7 @@ impl<R: ReadAt> Routes<R> {
                 ask,
                 n,
                 dt_s,
-                (&probe, filled.as_ref()),
+                &counting.json,
                 off.as_ref(),
                 scale.as_ref().map(|s| (s.0.as_ref(), s.1, s.2)),
             ),

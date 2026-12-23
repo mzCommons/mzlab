@@ -18,7 +18,7 @@
   const PRESETS = { auto: "flow.start.automatic", q1: "flow.start.qqq.q1.epi", mrm: "flow.start.mrm.srm", hrms: "flow.start.hrms.ms1.dda", dia: "flow.start.dia" };
   /** Why the engine leaves a file out (flow/auto.rs, flow/batch_own.rs). @type {Record<string, string>} */
   const LEFT = {
-    not_lc_ms: "flow.left.kind", unknown_polarity: "flow.left.polarity", both_polarities: "flow.left.both", unknown_resolution: "flow.left.resolution", no_preset: "flow.left.resolution",
+    not_lc_ms: "flow.left.kind", unknown_polarity: "flow.left.polarity", unknown_resolution: "flow.left.resolution", no_preset: "flow.left.resolution",
     unknown_acquisition: "flow.left.kind", preset_mismatch: "flow.left.preset", duplicate: "flow.left.copy", duplicate_name: "flow.left.name", not_in_plan: "flow.left.plan", unreadable: "flow.left.unreadable",
   };
   /** @type {Record<string, string>} */
@@ -176,7 +176,10 @@
       rest.append(box);
     }
     for (const host of Object.values(hosts)) { const rest = host.querySelector(".flow-rest"); if (rest) host.append(rest); }   // last, whatever the order of the plan
-    for (const host of Object.values(hosts)) if (!host.querySelector("section")) host.append(node("p", I18N.t(plans.length ? "flow.step.none.why" : "flow.canvas.card.why")));
+    for (const [id, host] of Object.entries(hosts)) {
+      if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
+      host.append(node("p", I18N.t(plans.length ? "flow.step.none.why" : "flow.canvas.card.why")));
+    }
     if (at >= 0) controls()[at]?.focus();
   }
 
@@ -184,7 +187,8 @@
    * @param {any} view @param {any} preview @param {any[]} plans @param {Map<string, string>} sets @param {number} libraries @param {string} molecule
    * @param {Set<string>} own the groups that run the plan of the canvas */
   function plan(view, preview, plans, sets, libraries, molecule, own) {
-    const files = preview.doc.groups.flatMap((/** @type {any} */ g) => g.files), roles = new Map();
+    // a file with both polarities is in two groups
+    const files = [...new Map(preview.doc.groups.flatMap((/** @type {any} */ g) => g.files).map((/** @type {any} */ f) => [f.file, f])).values()], roles = new Map();
     for (const f of files) roles.set(f.role, (roles.get(f.role) || 0) + 1);
     view.say("files", count("flow.step.count.one", "flow.step.count", files.length), [...roles].map(([role, n]) => n + " " + say.role(role)).join(", "));
     const all = plans.filter(p => !own.has(p.id)).flatMap(p => p.plan.steps), some = own.size ? I18N.t("flow.canvas.card") : "";
@@ -240,12 +244,12 @@
   /** The cards after the run, from the attribution tables of the groups.
    * @param {any} view @param {any} doc the batch @param {any[]} tables @param {number} outputs */
   function found(view, doc, tables, outputs) {
-    const files = doc.groups.flatMap((/** @type {any} */ g) => g.files), rows = tables.flatMap(t => t.rows);
-    view.say("files", count("flow.step.count.one", "flow.step.count", files.filter((/** @type {any} */ f) => f.state === "done").length));
+    const done = doc.groups.flatMap((/** @type {any} */ g) => g.files).filter((/** @type {any} */ f) => f.state === "done"), rows = tables.flatMap(t => t.rows);
+    view.say("files", count("flow.step.count.one", "flow.step.count", new Set(done.map((/** @type {any} */ f) => f.file)).size));
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }));
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && count("flow.tp.card.products.one", "flow.tp.card.products", products), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.
@@ -258,7 +262,7 @@
       line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(" · ")));
       view.panel(id).append(line);
     }
-    for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t("flow.step.none.why")));
+    for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : "flow.step.none.why")));
   }
   U.words = say;
   U.steps = { row, used, unsearched, noLibrary, forms, plan, progress, found, named, record, stage, word };

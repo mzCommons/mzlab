@@ -291,10 +291,12 @@ fn the_dia_preset_names_the_rows_from_the_library() {
         resolution: "hr".into(),
         polarity: vec![1],
         lc: "inst".into(),
+        mixed: false,
         windows_ok: true,
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        role: String::new(),
         polarity_from: String::new(),
     };
     let opts = Options {

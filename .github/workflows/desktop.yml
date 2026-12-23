@@ -163,9 +163,71 @@ jobs:
           MZLAB_GOLDEN_STRICT: "1"
         run: cargo test --locked --no-fail-fast -p mzlab-chem -p mzlab-desktop
 
+  # The .wasm modules the page of the app loads itself (Flow: plan, result table, reports, package). They are the same bytes on every system, so they are built once
+  # here and every build job downloads them: the app works on a computer with no internet (owner rule, 9 Dec 2026), and no runner compiles them four times.
+  app-wasm:
+    name: WASM modules of the package
+    needs: plan
+    if: needs.plan.outputs.matrix != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: binaryen-version_133-${{ runner.os }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: rustup show
+      # the identity of the build for option_env! (prov/1): rustc, SHA-256 of Cargo.lock, target; never the commit, so the bytes do not change at every commit
+      - name: Build identity of the WASM modules
+        run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
+      - id: rcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: desktop-appwasm-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          restore-keys: |
+            desktop-appwasm-${{ runner.os }}-
+      # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file (tools/ci_cargo_mtime.py)
+      - id: mtime
+        name: Reuse the compiled crates of the cache
+        run: python3 tools/ci_cargo_mtime.py restore
+      - name: wasm-bindgen CLI (the version of Cargo.lock)
+        run: python3 tools/ci_tool.py wasm-bindgen
+      - name: Build them (tools/moduli.py --list-app; built like in pages.yml, never committed)
+        run: tools/build_app_wasm.sh site/static
+      - name: Record the tree of the cache
+        if: steps.rcache.outputs.cache-hit != 'true'
+        run: python3 tools/ci_cargo_mtime.py record
+      - name: Save the Rust cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: ${{ steps.rcache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-wasm
+          path: site/static/wasm-feat
+          retention-days: 1
+          if-no-files-found: error
+
   build:
     name: build (${{ matrix.name }})
-    needs: plan
+    needs: [plan, app-wasm]
     if: needs.plan.outputs.matrix != ''
     strategy:
       fail-fast: false
@@ -208,8 +270,12 @@ jobs:
       - name: numpy (the Python reference of tests/fast_spectra_merge.rs; the program itself has no Python)
         run: python -m pip install --require-hashes -r tools/requirements-ci.txt
       - name: cargo test (the mzlab:// protocol against the golden data)
+        # no debug information: over 100 test programs with it took 86 GB on Windows and filled the disk of the Linux runner (the linker died with «Bus error»),
+        # and compiling them took 17 of the 60 min of the Windows job, which was cancelled at the limit. A failed test still names its file and line
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
         run: cargo test --locked -p mzlab-desktop
       # the test programs are over 100 and nothing later uses them; with them the disk of the Linux runner was full before the installer was built
       - name: Free the disk of the test programs
@@ -232,8 +298,14 @@ jobs:
           python tools/ci_tool.py wasm-bindgen
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
+      # the modules the page of the app loads itself (Flow: plan, result table, reports, package), built once by the job above: they travel in the package, because the app works with no internet
+      - name: WASM modules of the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-wasm
+          path: site/static/wasm-feat
       - name: Desktop folder
-        run: python crates/mzlab-desktop/prepare.py
+        run: python crates/mzlab-desktop/prepare.py --require-modules
       # the pinned release binary (tools/ci_tools.json); compiled only when the version has no pinned archive
       - name: Tauri CLI
         shell: bash

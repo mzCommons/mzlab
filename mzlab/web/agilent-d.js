@@ -74,7 +74,8 @@ const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.fou
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
   const NEED = { scan: "AcqData/MSScan.bin", peak: "AcqData/MSPeak.bin", xsd: "AcqData/MSScan.xsd", ts: "AcqData/MSTS.xml", devices: "AcqData/Devices.xml", contents: "AcqData/Contents.xml", tree: "AcqData/MSTree2.bin", acqmeth: "acqmeth.txt", datams: "data.ms", datasim: "dataSim.ms", msd: "MSD1.MS", profile: "AcqData/MSProfile.bin", masscal: "AcqData/MSMassCal.bin", defcal: "AcqData/DefaultMassCal.xml", acqxml: "AcqData/AcqMethod.xml", sampleinfo: "AcqData/sample_info.xml", sequence: "AcqData/sequence.xml" };
-  const OTHER = /^AcqData\/[^/]+$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
+  // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs)
+  const OTHER = /^(AcqData\/[^/]+|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log)$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
 
   // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D
   function locate(f) {
@@ -115,6 +116,9 @@ const AgilentD = (() => {
     return { methods: [...found.values()], rest };
   }
 
+  // the notice of a folder that is not whole: one missing file is named, with both the list of what arrived is shown
+  const lackKey = /** @type {(r: { missing: string[] }) => string} */ r => r.missing.length > 1 ? "err.file.notAgilentDList" : r.missing[0] === NEED.scan ? "err.file.agilentNoScan" : "err.file.agilentNoPeaks";
+
   // name of the mzML of a run: «x.D» → «x.mzML»; two runs of the same name in different folders take the name of the folder above (as cartella-carica.js does for equal names)
   function mzmlName(run, taken) {
     const base = run.name.replace(/\.d$/i, "").replace(/#/g, "_");
@@ -133,7 +137,7 @@ const AgilentD = (() => {
     const taken = (ST.files || []).map(x => x.name);
     for (const r of runs) {
       if (r.bruker) await BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]), rb);
-      else if (r.missing.length) out.errs.push([T("err.file.notAgilentDList", { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
+      else if (r.missing.length) out.errs.push([T(lackKey(r), { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
       else if (!rb || rb.disabled || !rb.nativeSamples) out.errs.push([T("err.file.agilentNoEngine", { name: r.name }), r.name]);
       else {
         // the folder is read as it is: its files are the members, a run is one sample
@@ -148,6 +152,6 @@ const AgilentD = (() => {
     return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, mzmlName, toMzml };
+  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

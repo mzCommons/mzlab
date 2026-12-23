@@ -1,5 +1,5 @@
 """«Choose experimental MS² packages» in the Libraries window: the polarity buttons and the single packages choose what is downloaded and nothing else, the sizes shown are those
-of the choice, an own library stays, computed and EI packages are not offered there, and with 16 active libraries every one is searched while a larger choice is refused in words.
+of the choice, each package says at how many collision energies its spectra were taken and what became of the repeats, before and after the install, an own library stays, computed and EI packages are not offered there, and with 16 active libraries every one is searched while a larger choice is refused in words.
 Every value is invented. Needs the site (tools/build_site.py)."""
 # covers: mzlab/web/libreria-pick.js, mzlab/web/libreria-match.js
 import base64
@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT
-from lib_faults import FaultyServer
+from lib_faults import FaultyServer, hold_libraries
 
 sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp  # noqa: E402
@@ -51,6 +51,23 @@ JS = """window.T = {
 }; 0"""
 
 
+def describe(libs):
+    libs[2].update(profile="single", energies={"one": 3, "several": 0, "unstated": 0}, replicates="kept")
+    libs[1].update(energies={"one": 1, "several": 1, "unstated": 1}, replicates="merged", repeats_left_out=4)
+
+
+def content(pg):
+    assert pg.inner_text("#lib-pk-mzlab-neg-2") == "1 at one energy, 1 at several energies, 1 with no energy stated, 4 repeats left out"
+    assert pg.inner_text("#lib-pk-extra-pos-2") == "3 at one energy, repeats kept"
+    assert pg.locator("#lib-pk-mzlab-pos-2").count() == 0      # a catalogue that does not say: nothing is made up
+    box = pg.get_by_role("checkbox", name="Test extra-pos", exact=True); assert "repeats kept" in box.evaluate("n => n.getAttribute('aria-describedby').split(' ').map(i => document.getElementById(i).textContent).join(' ')")
+
+
+def content_installed(pg):
+    row = pg.locator("#lib-list tr", has_text="Test mzlab-neg"); row.hover(); tip = row.locator(".lib-tip"); tip.wait_for(state="visible", timeout=5000)
+    assert "1 at several energies" in tip.inner_text() and pg.locator("#lib-list tr:has([title='own.msp']) .lib-tip").count() == 0
+
+
 def main(b, srv):
     ctx = b.new_context(viewport={"width": 1280, "height": 900}, service_workers="block"); ctx.add_init_script("window.MZLAB_AUTO_CATALOGS = true"); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -83,7 +100,7 @@ def main(b, srv):
 
     boot(); fresh(); shutil.rmtree(OUT, ignore_errors=True)
     libs = [package("mzlab-pos", 1), package("mzlab-neg", -1), package("extra-pos", 1, "experimental"), package("pred-pos", 1, "predicted"), package("mzlab-ei", 1, "ei")]
-    libs[2]["profile"] = "single"
+    describe(libs)
     (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": libs, "external": []}), encoding="utf-8")
     size = {x["id"]: x["size"] for x in libs}
 
@@ -91,6 +108,7 @@ def main(b, srv):
         fresh(); pg.evaluate("T.add", ["own.msp", msp("own", 1)]); open_choice()
         assert ticked() == ["mzlab-pos", "mzlab-neg", "extra-pos"], ticked()
         rows = pg.inner_text("#lib-coverage"); assert "Source of extra-pos" in rows and "ESI−" in rows and "pred-pos" not in rows and "mzlab-ei" not in rows, rows
+        content(pg)
         for pol, want in (("ESI+", ["mzlab-pos", "extra-pos"]), ("ESI−", ["mzlab-neg"]), ("All", ["mzlab-pos", "mzlab-neg", "extra-pos"])):
             pg.click(f"#lib-coverage button:text-is('{pol}')"); assert ticked() == want, (pol, ticked())
             info = pg.inner_text("#lib-coverage [aria-live]"); assert f"{3 * len(want)} " in info, (pol, info)
@@ -104,6 +122,7 @@ def main(b, srv):
         assert {k.split("/")[0] for k in srv.hits if k.endswith(".bin")} == {"mzlab-neg"}, srv.hits
         assert pg.evaluate("T.search", -1) == ["mzlab-neg-0"] and pg.evaluate("T.search", 1) == ["own-0"]
         pg.wait_for_function("!document.querySelector(\"#lib-coverage [data-package='mzlab-neg']\")", timeout=10000)      # an installed package is in the list above
+        content_installed(pg)
     step("ESI− alone installs only that package; the own library stays and both are searched by polarity", one_polarity)
 
     def single():
@@ -135,6 +154,7 @@ def main(b, srv):
     step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
 
 
+alone = hold_libraries()
 site = FaultyServer(ROOT / "site")
 try:
     with sync_playwright() as p:

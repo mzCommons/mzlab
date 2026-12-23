@@ -4,8 +4,8 @@ use super::auto::Facts;
 use crate::error::Result;
 use crate::json::{self, Value};
 
-/// The facts of one file (`name`, `kind` and `bytes` come from the caller: the document has no file system). The first sample stands for the file; its polarity is the
-/// union over all its items, so a file with scans of both polarities says so (`both_polarities`) instead of passing as the polarity of its first item.
+/// The facts of one file (`name`, `kind` and `bytes` come from the caller: the document has no file system). The first sample stands for the file; its polarities are the
+/// union over all its items, so a file with scans of both is planned once for each (`auto::by_polarity`) instead of passing as the polarity of its first item.
 pub fn facts_of_info(
     name: &str,
     kind: &str,
@@ -61,24 +61,7 @@ fn facts_of_sample(
         "ms2" | "scan" => "epi".to_string(),
         other => other.to_string(),
     };
-    let mut polarity: Vec<i8> = Vec::new();
-    for it in items {
-        let p = it
-            .get("info")
-            .and_then(|i| i.get("polarity"))
-            .and_then(Value::str);
-        for v in match p {
-            Some("positive") => vec![1],
-            Some("negative") => vec![-1],
-            Some("unknown") | Some("") | None => vec![],
-            Some(_) => vec![1, -1],
-        } {
-            if !polarity.contains(&v) {
-                polarity.push(v);
-            }
-        }
-    }
-    crate::sortc::any_by(&mut polarity, |a, b| a.cmp(b));
+    let (mut polarity, mixed) = polarities(items);
     // electron ionisation makes positive ions: a GC-MS file often does not write it
     let ei = |it: &Value| it.get("info").and_then(|i| i.get("ei")).is_some();
     let deduced = polarity.is_empty() && items.iter().any(ei);
@@ -94,6 +77,7 @@ fn facts_of_sample(
         acquisition,
         resolution: if hr { "hr" } else { "lr" }.into(),
         polarity,
+        mixed,
         polarity_from: if deduced { "ei" } else { "" }.into(),
         lc: text("instrument"),
         // a DIA file is recognised from windows that cycle, so a DIA file here has them
@@ -101,5 +85,36 @@ fn facts_of_sample(
         samples: count,
         sample: String::new(),
         functions: text("functions"),
+        role: String::new(),
     }
+}
+
+/// A polarity with fewer than one scan in this many of the other one is a stray (a check at the start of the run), not a method of its own.
+const STRAY: f64 = 20.0;
+
+/// The polarities of a file (-1 before 1) from the scans of its items, and whether it holds both; a stray one is left out where the document counts the scans.
+fn polarities(items: &[Value]) -> (Vec<i8>, bool) {
+    let (mut pos, mut neg) = (0.0, 0.0);
+    for info in items.iter().filter_map(|i| i.get("info")) {
+        let count = |v: Option<&Value>| v.and_then(Value::f64).map_or(1.0, |n| n.max(1.0));
+        let sides = info.get("polarity_scans");
+        match info.get("polarity").and_then(Value::str) {
+            Some("positive") => pos += count(info.get("scans")),
+            Some("negative") => neg += count(info.get("scans")),
+            Some("unknown" | "") | None => {}
+            Some(_) => {
+                pos += count(sides.and_then(|s| s.get("positive")));
+                neg += count(sides.and_then(|s| s.get("negative")));
+            }
+        }
+    }
+    let kept = |a: f64, b: f64| a > 0.0 && a * STRAY >= b;
+    let mut out = Vec::new();
+    if kept(neg, pos) {
+        out.push(-1);
+    }
+    if kept(pos, neg) {
+        out.push(1);
+    }
+    (out, pos > 0.0 && neg > 0.0)
 }

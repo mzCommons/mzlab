@@ -79,6 +79,8 @@ I18N.add("en", {
   "panel.title.ms2prec": "TIC · {ms} · precursor {prec}",
   "panel.title.ticMs2": "TIC · {ms}",
   "panel.title.ticMs2All": "TIC · {ms} (all precursors)",
+  "panel.title.ticPrecOf": "TIC · precursors of {prec}",
+  "panel.title.precOf": "Precursors of {prec}",
   "panel.title.kindPrec": "{kind} · precursor {prec}",
   "panel.title.pda": "XWC {nm} nm",
   "panel.title.pdaAll": "DAD TWC",

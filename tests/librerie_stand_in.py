@@ -27,7 +27,7 @@ def stand_in(tmp_path: Path, size: int = 0):
         "slim = '--slim' in flags\n"
         "h = b'MZLB' + struct.pack('<HHIIQII', 3 if slim else 2, 3 if slim else 1, total, 5, 2 * total, 0, 0) + struct.pack('<I', 0)\n"
         f"open(out, 'wb').write(h + b'x' * ({size} + total))\n"
-        "if rep: open(rep, 'w').write(json.dumps({'inputs': kept, 'merged': 0, 'spectra': total, 'licenses': {'CC BY': total}}))\n")
+        "if rep: open(rep, 'w').write(json.dumps({'inputs': kept, 'merged': 0, 'spectra': total, 'licenses': {'CC BY': total}, 'energies': {'one': total, 'several': 0, 'unstated': 0}}))\n")
     c = tmp_path / "fake_completer.py"
     c.write_text("import sys\nopen(sys.argv[1], 'ab').write(b'I' * 100)\n")
     return [sys.executable, str(b)], [sys.executable, str(c)]

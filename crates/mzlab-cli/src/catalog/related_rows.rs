@@ -85,6 +85,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak candidates", "is this a real peak or a spike noise lone point support contiguous scans half height s/n local baseline gap xic lens", &["peak noise", "peak auto", "trace xic"]),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
+    r("peak qc", "qa/qc quality control internal standard control ion along a series rt drift area cv qc replicates ppm check the sequence", &["peak table", "raw masscal", "quant targets"])
+        .ex("mzlab-cli peak qc blank.mzML s1.mzML qc1.mzML --mz 364.4 --rt 14.3 --ppm 5 --ratio"),
     r("trace chrom", "chromatogram channel tic bpc sim srm trace csv whole trace every point cap thinned points dropped", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
@@ -98,6 +100,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum get f.mzML --rt 6,7 --ms-level 2 --sum"),
     r("spectrum compare", "compare two ms2 spectra cosine similarity match sample against standard reference library fragments matched ions explained unmatched collision energy same ce product ion spectrum identity confirm calibration", &["spectrum get", "spectrum list", "spectra.match"]).ex("mzlab-cli spectrum compare sample.mzML std.mzML --a-rt 6.2 --b-rt 6.3 --a-precursor 253.1"),
     r("spectrum residual", "subtract reference ms2 spectrum minus standard what is left unexplained remainder residual mixture chimeric co-eluting two compounds parent product transformation shifted fragments scale explained shared left search the remainder", &["spectrum compare", "spectrum get", "spectra.match"]).ex("mzlab-cli spectrum residual mix.mzML std.mzML --a-rt 6.2 --b-rt 6.3"),
+    r("spectrum ions", "direct infusion syringe flow injection nanospray fia table of ions one row per ion mean spectrum no chromatography rsd stability share of scans charge isotopes", &["spectrum get", "ion match", "features"]).ex("mzlab-cli spectrum ions infusion.mzML --min-rel 1 --format csv"),
     r("spectrum header", "scan info header metadata cvparam userparam trailer noise reaction isolation collision energy scaninfo", &["spectrum get", "spectrum list", "raw info"]).ex("mzlab-cli spectrum header run.raw --scan 1"),
     r("ion pattern", "isotope pattern chlorine bromine", &["features.group", "ion mz"]),
     r("ion fit", "isotope pattern fit spectrum measured observed theoretical difference stick m+1 m+2 chlorine bromine confirm formula score unit high resolution excel xlsx figure svg batch many formulas times", &["ion pattern", "spectrum get", "raw isotopes"]).ex("mzlab-cli spectrum get f.mzML --rt 6,7 | mzlab-cli ion fit - --set 'formula=C10H12Cl2N2O,adduct=[M+H]+'"),

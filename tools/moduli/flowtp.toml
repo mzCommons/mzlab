@@ -4,6 +4,7 @@ feature = "tp"
 chiavi = { flowtp = 69 }
 wasm_opt = "@motore"
 parte = "a"
+app = true
 tetto = 393216
 misura = 390198
 nota = "Flow plan compiler with the transformation-product chain (core feature `flow-tp`, `auto_tp`: parent resolution, generations, the TP steps of the plan), NEW module of 22 Dec 2026 (FLOW-PLAN-TP-SITE, #6335); the package of `flowplan` built with its feature `tp`; the page fetches it in the background at low priority when idle (after `flowplan`) and calls it only when the user picks a molecule for the TP option; 390,198 B after wasm-opt (local build, equal to the CI line), cap = the smallest 4 KiB step above"

@@ -16,4 +16,8 @@ fn the_fixtures_of_the_page_are_the_answers_of_the_engine() {
         include_bytes!("../../../tests/data/flow_reports/studies_request.json"),
         include_str!("../../../tests/data/flow_reports/studies_result.json"),
     );
+    same(
+        include_bytes!("../../../tests/data/flow_reports/joined_request.json"),
+        include_str!("../../../tests/data/flow_reports/joined_result.json"),
+    );
 }

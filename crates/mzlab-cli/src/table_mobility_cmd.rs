@@ -18,7 +18,7 @@ pub const HELP: &str = "mzlab-cli table mobility: the ion mobility and the CCS o
 usage: mzlab-cli table mobility TABLE.mzfeat FILE... [--ppm P] [--set z=N,gas=G,temp=T] [--samples FILE.json] [--format json|csv] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table; it is read only and never changed
-  FILE...       the files the table was made from (a timsTOF .d folder, or an mzML with a mobility array), found in the table by their name without the extension
+  FILE...       the files the table was made from (a timsTOF .d folder, or an mzML or mzPeak with a mobility array), found in the table by their name without the extension
   --ppm P       half the m/z window around the row (default 20 ppm)
   --set z=N     the charge of the rows that have none in the table; without it such a row has a mobility but no CCS. gas=G and temp=T as in `ion ccs` (N2, 305 K)
   --samples F   a samples/1 document, as in `table row` (default: proposed from the file names)

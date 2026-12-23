@@ -38,7 +38,7 @@ def test_a_gc_run_with_data_ms_on_top_and_only_contents_in_acqdata_is_a_run():
     # synthetic shape of a GC/MS .D copied without MSScan.bin: data.ms at the top, AcqData holds Contents.xml only
     code = """(()=>{const fs=[F('data.ms','x/s1.D/'),F('Contents.xml','x/s1.D/AcqData/'),F('acqmeth.txt','x/s1.D/'),F('checksum.xml','x/s1.D/'),F('GC.ini','x/s1.D/')];
       const g=a.group(fs);return g.runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
-    assert run(code) == [["s1.D", ["acqmeth", "contents", "datams"], []]]
+    assert run(code) == [["s1.D", ["acqmeth", "contents", "datams", "x:GC.ini", "x:checksum.xml"], []]]      # the reader keeps those two in the metadata
 
 
 def test_chemstation_scan_sim_and_lc_msd_folders_are_runs():
@@ -77,3 +77,10 @@ def test_uppercase_d_folders_with_acqdata_are_runs():
     rest, runs = run(code)
     assert rest == 0
     assert runs == [["dichloromethane.D", ["acqmeth", "peak", "scan"], []], ["blank m6en3.D", ["peak", "scan"], []]]
+
+
+def test_the_notice_of_a_folder_that_is_not_whole_names_the_one_missing_file():
+    code = """(()=>{const k=ns=>{const r=a.group(ns.map(n=>F(n,'x/s.D/AcqData/'))).runs[0];return r.missing.length?a.lackKey(r):''};
+      return [k(['MSPeak.bin','MSProfile.bin']),k(['MSScan.bin']),k(['Contents.xml']),k(['MSScan.bin','MSProfile.bin'])]})()"""
+    # with a profile file the engine tells what is missing: it knows which scans need MSPeak.bin
+    assert run(code) == ["err.file.agilentNoScan", "err.file.agilentNoPeaks", "err.file.notAgilentDList", ""]

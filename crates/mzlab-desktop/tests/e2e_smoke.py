@@ -1,5 +1,6 @@
 """Start check of the REAL app window on Linux, Windows and macOS: the built binary opens four synthetic LR mzML files given on its command line and, with
 MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC was drawn (crates/mzlab-desktop/src/smoke.rs), then quits.
+With MZLAB_SMOKE_FLOW as well it runs Flow on those files first (crates/mzlab-desktop/src/smoke_flow.rs) and the report says how each group ended.
 The same start follows one outside link of each kind (`_blank`, `window.open`, plain navigation; MZLAB_OPEN_LOG, so no browser starts): all three
 must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window comes
 back with the size written in `window.json` (Linux has e2e_window_state.py). On Windows the first start also checks the title bar (`check_caption`).
@@ -18,6 +19,7 @@ import http.server
 import json
 import threading
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -63,6 +65,35 @@ def check_links(state: dict, log: Path) -> list[str]:
     fails = [f"the link did not reach the system opener: {u}" for u in LINKS if u not in got]
     if "example.org" in state.get("url", ""):
         fails.append(f"the window left the app: {state['url']}")
+    return fails
+
+
+def check_flow(f: dict | None) -> list[str]:
+    """The Flow batch the page ran on the open files: every group complete, with a table that has rows."""
+    if f is None:
+        return ["the report carries no Flow run"]
+    if f.get("skipped"):                   # a local folder may hold no plan module; CI builds it, so there its absence is a failure
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            return [f"Flow not run: {f['skipped']} (the job builds that module: see desktop.yml)"]
+        print(f"Flow not run: {f['skipped']}")
+        return []
+    if f.get("error"):
+        # the probe of the engine route goes with it: a route that already answers the page says where the fault is
+        return [f"Flow did not finish: {f['error']} | engine route: {json.dumps(f.get('route'))}"]
+    if f.get("schema") != "flowbatch/1":
+        return [f"the Flow answer is not flowbatch/1: {json.dumps(f)}"]
+    groups = f.get("groups") or []
+    bad = [g for g in groups if g.get("state") != "complete"]
+    empty = [g for g in groups if not g.get("rows") or not g.get("bytes")]
+    if f.get("inputs") != FILES or f.get("unreadable"):
+        return [f"Flow did not take the {FILES} open files: {json.dumps(f)}"]
+    if not groups or len(groups) != f.get("planned"):
+        return [f"Flow ran {len(groups)} groups of {f.get('planned')} planned: {json.dumps(f)}"]
+    fails = []
+    if bad:
+        fails.append(f"group not complete: {json.dumps(bad)}")
+    if empty:
+        fails.append(f"group with an empty table: {json.dumps(empty)}")
     return fails
 
 
@@ -146,15 +177,36 @@ def check_recent(data: Path, files: list[Path]) -> list[str]:
     return [] if got == sorted(p.name for p in files) else [f"the files opened from outside are not first in the Recent list: {got}"]
 
 
-def check_jump_list(files: list[Path], limit: float = 10) -> list[str]:
-    """Windows: the same files went to the system's own recent files (src/recent_os.rs), from which the jump list of the taskbar button is made."""
+def missing_links(files: list[Path], limit: float = 10) -> list[str]:
+    """The links to `files` that are not in the recent files of Windows after `limit` seconds."""
     folder = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Recent"
     want, end = {f.name + ".lnk" for f in files}, time.monotonic() + limit
     while True:
-        got = want & {p.name for p in folder.glob("*.lnk")}
-        if got == want or time.monotonic() > end:
-            return [] if got == want else [f"files missing from the recent files of Windows: {sorted(want - got)}"]
+        lost = want - {p.name for p in folder.glob("*.lnk")}
+        if not lost or time.monotonic() > end:
+            return sorted(lost)
         time.sleep(0.5)
+
+
+def windows_keeps_links() -> bool:
+    """Whether this Windows makes a link when a program other than mzLab gives it a file: the one of the ARM64 runner never does."""
+    import ctypes
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / f"control-{os.getpid()}.mzML"
+        f.write_text("x")
+        ctypes.windll.ole32.CoInitializeEx(None, 2)
+        ctypes.windll.shell32.SHAddToRecentDocs(3, ctypes.c_wchar_p(str(f)))
+        return not missing_links([f])
+
+
+def check_jump_list(files: list[Path]) -> list[str]:
+    """Windows: the same files went to the system's own recent files (src/recent_os.rs), from which the jump list of the taskbar button is made.
+    On ARM64 a missing link counts only if Windows makes one for another program; on x64 it always counts."""
+    lost = missing_links(files)
+    if lost and platform.machine().upper() == "ARM64" and not windows_keeps_links():
+        print("recent files of Windows: NOT CHECKED, this Windows makes no link for any program")
+        return []
+    return [f"files missing from the recent files of Windows: {lost}"] if lost else []
 
 
 def binary(app: Path) -> Path:
@@ -186,6 +238,8 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
         env = dict(os.environ, MZLAB_SMOKE=str(report), MZLAB_SMOKE_TIMEOUT=str(int(timeout)), MZLAB_SMOKE_FILES=str(FILES), HOME=str(home),
                    XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"),
                    MZLAB_OPEN_LOG=str(tmp / "open.log"))
+        if not site:          # the gate of pages.yml runs a published binary that may know nothing of Flow in the check
+            env["MZLAB_SMOKE_FLOW"] = "1"
         if sys.platform == "win32":
             env.pop("HOME")
         srv = None
@@ -218,6 +272,8 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             # only the gate of pages.yml runs an older binary, whose probe has neither check
             return [] if site else ["the report carries no links check"]
         fails = check_links(state, tmp / "open.log")
+        if not site:
+            fails += check_flow(state.get("flow"))
         if sys.platform == "win32" and not site:
             fails += check_caption(state.get("caption"))
             fails += check_jump_list(lrs)

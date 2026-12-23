@@ -32,5 +32,5 @@ I18N.add("en", {
   "xicdlg.go": "Extract",
   "corr.from.file": "From a file",
   "corr.from.bg": "From the background",
-  "int.base.floor": "A baseline never goes below zero: the point was put on the zero line"
+  "int.base.floor": "A baseline never goes below zero, or below the lowest point of the trace: the point was moved up to it"
 });

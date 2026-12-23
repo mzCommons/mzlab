@@ -190,10 +190,14 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - Same results. Native time, best of 9 to 15: median of 1,000 columns of 1,000 values 17.9 -> 3.6 ms, difference of 100,000 lines 5.8 -> 4.3 ms, 4,000 tile keys 0.09 -> 0.35 ms. No browser timing.
 - **Discarded: a shared hasher for the `HashMap`s.** The growth code of a map is about 1.6 kB per type with or without SipHash inside; the engine grew by 5 kB.
 
-## 19. `mzlab-core` at `s` in four more modules (WASM-CAPS-ROUND, 23 Dec 2026)
-- All were over their cap and inside the tolerance, and #7454 leaves them apart. No cap is changed. Local builds, 3 -> `s`, with section 18 where the module holds that code: `lettori-waters` 402,087 -> 382,267 B, `hr` 1,964,774 -> 1,916,607, `formula` 530,018 -> 504,704, `mobility` 293,413 -> 281,753.
-- `formula` also needed three maps of the isotope ladder built without `collect` (-7 kB): with `s` alone it stayed 40 B over.
+## 19. `mzlab-core` at `s` in the HDF5 reader (WASM-CAPS-ROUND, 23 Dec 2026)
+- `lettori-hdf5` passed its tolerance on `main` by 351 B after three merges of one day. Local builds of one commit, 3 -> `s`: 645,471 -> 609,005 B (cap 614,400). No cap is changed.
+- Same mzML from six synthetic files and two public examples (mzMLb and mz5). Conversion in Node, best of 5 rounds of 60: not slower on any of them.
+
+## 20. `mzlab-core` at `s` in four more modules (WASM-CAPS-ROUND, 23 Dec 2026)
+- All were over their cap and inside the tolerance, and #7454 leaves them apart. No cap is changed. Local builds of one commit, 3 -> `s`: `lettori-waters` 404,533 -> 384,664 B, `hr` 1,999,421 -> 1,951,292, `formula` 521,681 -> 508,574, `mobility` 294,604 -> 283,053. `lettori-waters` and `formula` are back under their caps; `hr` (+0.3 %) and `mobility` (+0.2 %) stay just over, inside the tolerance.
+- `formula` also builds three maps of the isotope ladder without `collect` (-7 kB); its two sizes above both have that.
 - Same answers in Node: `lettori-waters` on private real files (index, scans, method, traces, mzML), the others on the calls below.
 - Time in Node, `s` over 3, best of 3 to 9: `lettori-waters` 1.04 (scans 1.13); `hr` detection 0.96 on two real files; a mobility map 1.06; the formulas of 120 ions 1.10 (0.83 -> 0.92 s with wide limits). No browser timing.
-- **Measured for the modules that #7454 joins, not adopted here** (size at `s`, time in Node over 3): `bruker` -5 % (1.03), `hdf5` -6 % and `mzpeak` -5 % (0.99), `sciex-cold` -6 % (1.03), `flowtab` -3 %, `flowstat` -4 %, `rolewords` -9 % (1,000 names 19 -> 23 ms), `manions` -7 % (not timed). Same answers. A joined module must be measured again.
+- **Measured before the joins of #7454, not adopted here** (size at `s`, time in Node over 3): `bruker` -5 % (1.03), `mzpeak` -5 % (0.99), `sciex-cold` -6 % (1.03), `flowtab` -3 %, `flowstat` -4 %, `rolewords` -9 % (1,000 names 19 -> 23 ms), `manions` -7 % (not timed). Same answers. A joined module must be measured again.
 - **Not adopted:** `lettori-sciex` (scans 1.87), so a module joined with it stays at 3; `z` for `formula` (1.40). `flowreports` grows with both levels; `flowpkg` stays 942 B over with `s`. `chem` is #7222.

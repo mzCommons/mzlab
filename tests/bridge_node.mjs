@@ -93,6 +93,18 @@ const out = {};
   out.m2_no_fallback = true;
 }
 
+// a new session names its files to the worker, which keeps their open indexes: once for the parts of a mixed file, without the part
+{
+  const { b } = make();
+  session(b, 1);
+  await until(() => sent(workers[0], "idxopen").length === 1);
+  b.noteExplore({ samples: [{ file: "a.mzML#MS1" }, { file: "a.mzML#MS2" }, { file: "b.d" }] });
+  b.noteExplore(null);
+  const keep = sent(workers[0], "reset").slice(-2).map(m => m.keep);
+  assert.deepEqual(keep.map(k => [...new Set(k)]), [["a.mzML", "b.d"], []]);
+  out.reset_keeps = true;
+}
+
 // V8: the requests of /api/xic and /api/mrm overlap, the parts keep the order of k, the first error gives null
 for (const route of ["xic", "mrm"]) {
   const { b } = make();

@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/sciexmetodo"
-pacchetto = "mzlab-lettori-wasm"
-feature = "sciexmetodo"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 221184
-misura = 210257
-nota = "the text of the `.wiff` method document (`method_wiff::from_wiff_noted`, the LC program text), loaded at the first Method view of a `.wiff`; 210,257 B local, cap = measurement x 1.05 rounded up to 4 KiB (WASM-SCIEX-WEIGHT = #6200)"

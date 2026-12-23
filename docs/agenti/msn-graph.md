@@ -11,7 +11,7 @@ Contract of the graph and its library (components in §9). Related area: MSn inf
 ## 1. What exists and what is missing
 | Piece | Where | What it does | What the graph adds |
 |---|---|---|---|
-| Recognition | `infusion.rs` (`infusione`, `with_msn`) | an infusion file = one element `kind: "infusion"` | nothing |
+| Recognition | `infusion.rs` (`infusione`, `shown`) | an infusion file = one element `kind: "infusion"` | nothing |
 | Precursor tree | `msntree_build.rs` (`tree`, `Raggruppa {tol, energie}`, `blocchi`) | nodes per filter path (nominal, Da or ppm; energies separate or merged), parent = nearest ancestor (`salto`) | nothing: it is the graph's input |
 | Consensus of a node | `msntree_build::consensus` (5 ppm, peak in ≥ 50 % of scans) | mean spectrum of the node | reuse as is |
 | Node route | `msnroute.rs` (`/api/msn_tree`, filter `msn:<id>`, `mode=sum`) | tree from the scan table only; spectrum and TIC of a node | nothing: the graph view uses them for the node's spectrum |

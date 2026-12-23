@@ -69,6 +69,7 @@ impl State {
                         ..Reports::default()
                     };
                 }
+                Some(Some("map")) => return text(mzlab_feat::flow_reports::emerging_map(body)?),
                 _ => return Err(invalid()),
             }
         }

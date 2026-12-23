@@ -61,11 +61,18 @@ try:
             pg.set_input_files("#pick", [str(RAW[0])]); pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length"); pg.context.close()
         step("an empty page says what Flow makes and opens the example files", empty)
 
+        def opening():
+            pg = page(); pg.evaluate("E.files = [{file:'big.mzML', k:0, vis:true, _pre:true}]; document.dispatchEvent(new CustomEvent('filelist'))")
+            none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("still opening"); expect(pg.locator("#flow-page")).not_to_contain_text("cannot be read")
+            pg.evaluate("E.files = []"); expect(none).to_contain_text("No file is selected")          # the loading failed: no event says it
+            pg.set_input_files("#pick", [str(RAW[0])]); expect(pg.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(); pg.context.close()
+        step("a file still opening is not a file that cannot be read", opening)
+
         def left_out():
             pg = page([MUTE]); review = pg.locator("#flow-review")
             expect(review).to_contain_text("mute.mzML is left out: the file does not say if it is in positive or negative mode."); expect(review).to_contain_text("so Start is off")
             expect(review.get_by_role("button", name="Start", exact=True)).to_be_disabled(); expect(review).not_to_contain_text("unknown_polarity")
-            review.get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
+            review.locator(".flow-files > summary").click(); review.locator(".flow-files").get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
         step("a file left out has its reason in words", left_out)
 
         def same_as_cli(pg, file, *option):
@@ -81,7 +88,7 @@ try:
             return page_notes
 
         def electron_ionization():
-            pg = page([GC]); review = pg.locator("#flow-review"); expect(review.get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
+            pg = page([GC]); review = pg.locator("#flow-review"); review.locator(".flow-files > summary").click(); expect(review.locator(".flow-files").get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
             expect(review.get_by_label("Some files do not say their ion mode")).to_be_hidden(); assert any("deduced from electron ionization" in n for n in same_as_cli(pg, GC)); pg.context.close()
         step("a file that says electron ionization runs as positive, and the record says it is deduced", electron_ionization)
 

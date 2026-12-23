@@ -1,6 +1,6 @@
 """Data of the site's .wasm modules: one tools/moduli/<name>.toml each (output, cargo package, features, wasm-opt set, build part, cap, note, last measure).
 The only reader of those files: `--list <part>` (names, for the shell scripts), `--row <name>` (how to build one), `--cap <name>`,
-`--manifest <wasm-feat dir>` (writes its manifest.json from a build),
+`--manifest <wasm-feat dir>` (writes its manifest.json from a build, `--only NAMES` for a folder that holds only those modules), `--list-app` (the modules the desktop package must carry),
 `--measure <site/static dir>` (writes `misura` = bytes after wasm-opt of every module from a real build; the only writer of that field), `--verify [--base <git ref>]`.
 Cap rule (docs/agenti/wasm-caps.md): a cap rises by at most 10 % per new function and never in a workflow; with --base a cap above 1.10 x its base value fails,
 unless the module's toml carries an `[exception]` (cap, date, reason) naming exactly that cap: one owner-approved jump, recorded in the file."""
@@ -62,6 +62,8 @@ def errori(mod: dict[str, dict]) -> list[str]:
             err.append(f"{n}: [exception] needs exactly cap (int), date and reason (text)")
         elif ex is not None and ex["cap"] != r.get("tetto"):
             err.append(f"{n}: [exception] cap {ex['cap']} is not the module's cap {r.get('tetto')}")
+        if "app" in r and r["app"] is not True:
+            err.append(f"{n}: field `app` is `true` or absent (the module travels in the desktop package)")
         if r.get("uscita") in uscite:
             err.append(f"{n}: uscita {r['uscita']} already used by {uscite[r['uscita']]}")
         uscite[r.get("uscita")] = n
@@ -93,16 +95,20 @@ def riga(r: dict) -> str:
     return "|".join((r["uscita"], r["pacchetto"], flags.strip(), str(r["tetto"]), r["wasm_opt"]))
 
 
-def manifesto(mod: dict[str, dict], o: Path) -> None:
-    """manifest.json of wasm-feat: one key per `chiavi` entry, in the order of its number; modules fused in one .wasm (hr, attributio-all) repeat their entry."""
+def manifesto(mod: dict[str, dict], o: Path, only: list[str] | None = None) -> None:
+    """manifest.json of wasm-feat: one key per `chiavi` entry, in the order of its number; modules fused in one .wasm (hr, attributio-all) repeat their entry.
+    `only` names the modules to put in it, for a folder that holds those alone (the desktop package carries a few of them, `--list-app`)."""
     voci = {}
-    for r in mod.values():
+    for n, r in mod.items():
+        if only is not None and n not in only:
+            continue
         for chiave, pos in r.get("chiavi", {}).items():
             d, stem = r["uscita"].rsplit("/", 1)[1], r["pacchetto"].replace("-", "_")
             sha = hashlib.sha256((o / d / f"{stem}_bg.wasm").read_bytes()).hexdigest()
             voci[pos] = (chiave, {"js": f"{d}/{stem}.js", "wasm": f"{d}/{stem}_bg.wasm", "sha256": sha})
     m = dict(voci[p] for p in sorted(voci))
-    m["attributio_rev"]["classes"] = "attributio-all/classi-1.json"   # the table of classes beside the fused attributio module
+    if "attributio_rev" in m:
+        m["attributio_rev"]["classes"] = "attributio-all/classi-1.json"   # the table of classes beside the fused attributio module
     (o / "manifest.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
 
 
@@ -134,17 +140,21 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--list", choices=PARTI, metavar="PART")
+    g.add_argument("--list-app", action="store_true")
     g.add_argument("--cap", metavar="NAME")
     g.add_argument("--row", metavar="NAME")
     g.add_argument("--manifest", metavar="DIR")
     g.add_argument("--measure", metavar="DIR")
     g.add_argument("--verify", action="store_true")
     ap.add_argument("--base", metavar="REF")
+    ap.add_argument("--only", metavar="NAMES", help="with --manifest: comma-separated module names, for a folder that holds only those")
     a = ap.parse_args()
     sys.stdout.reconfigure(newline="\n")      # the shell scripts read the output: no CR from a Windows stdout
     mod = load_manifests()
     if a.list:
         print("\n".join(n for n, r in mod.items() if r["parte"] == a.list))
+    elif a.list_app:
+        print("\n".join(n for n, r in mod.items() if r.get("app")))
     elif a.cap or a.row:
         n = a.cap or a.row
         if n not in mod:
@@ -152,7 +162,11 @@ def main() -> int:
             return 2
         print(mod[n]["tetto"] if a.cap else riga(mod[n]))
     elif a.manifest:
-        manifesto(mod, Path(a.manifest))
+        names = a.only.split(",") if a.only else None
+        if names and (bad := [n for n in names if n not in mod]):
+            print(f"unknown module {', '.join(bad)}", file=sys.stderr)
+            return 2
+        manifesto(mod, Path(a.manifest), names)
     elif a.measure:
         err = misure(mod, Path(a.measure))
         print("\n".join(err) if err else f"{len(mod)} measures written")
