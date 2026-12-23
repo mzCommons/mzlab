@@ -253,6 +253,13 @@ pub fn explain_by_arcs_in(
                 b.status[d] = ST_TP;
             }
             b.via[d] |= VIA_NETWORK;
+            let rule = &rules.rules[a.rule as usize];
+            b.network.push(NetworkLink {
+                row: a.to,
+                from: a.from,
+                rule: rule.id.clone(),
+                delta: rule.delta_text.clone(),
+            });
             used.push(Arc {
                 generation: g[d] - 1,
                 ..*a

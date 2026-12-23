@@ -229,7 +229,7 @@ fn render(j: &Job) -> std::result::Result<(String, bool), Stop> {
     let mut files = Vec::new();
     for d in j.data.iter().filter(|_| ok) {
         let ch = crate::channels_cmd::first_sample_json(d)
-            .map_err(|_| Error::new("err.cli.file").with("path", d.display()))?;
+            .map_err(|e| crate::layout_cmd::unread(e, d))?;
         files.push((
             d.file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
