@@ -1,0 +1,13 @@
+diff --git a/crates/mzlab-cli/src/flow_mzrun_tests.rs b/crates/mzlab-cli/src/flow_mzrun_tests.rs
+index c6a2aec5c..700128a04 100644
+--- a/crates/mzlab-cli/src/flow_mzrun_tests.rs
++++ b/crates/mzlab-cli/src/flow_mzrun_tests.rs
+@@ -362,7 +362,7 @@ fn each_sample_of_a_wiff_keeps_its_role_through_the_cli_and_mcp() {
+     let mut s = mcp::server("mzrun_wiff2", Share::Summary);
+     s.root = dir.canonicalize().unwrap();
+     // full paths: the server program moves to its root, this test cannot
+-    let at = |n: &str| s.root.join(n).to_string_lossy().replace('\\', "/");
++    let at = |n: &str| s.root.join(n).to_string_lossy().replace('\\', "\\\\");
+     let args = format!(
+         r#"{{"args":["{}"],"flags":{{"roles":"{}","out":"{}"}}}}"#,
+         at("out"),
