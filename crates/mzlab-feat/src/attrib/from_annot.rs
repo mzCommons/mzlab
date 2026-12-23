@@ -7,7 +7,7 @@ use mzlab_core::json::{parse, Value};
 use super::{Ident, Rival};
 
 /// Most alternatives kept per row: the Overview shows a short list, the hits stay in their own file.
-const MAX_ALTERNATIVES: usize = 5;
+pub(crate) const MAX_ALTERNATIVES: usize = 5;
 
 fn id_of(q: &str) -> Option<u32> {
     q.parse::<u32>().ok().filter(|&n| n >= 1)

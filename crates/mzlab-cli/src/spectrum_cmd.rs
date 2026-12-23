@@ -141,12 +141,12 @@ fn scalar_members(text: &str) -> Result<String> {
     Ok(ans.0)
 }
 
-/// The `scan` member of the evidence: the scan the request resolved to.
-fn scan_json(i: usize, sc: &mzlab_core::idxread::Scan) -> String {
+/// The `scan` member of the evidence: the scan the request resolved to, at the time `rt` (NaN: the file states none).
+fn scan_json(i: usize, sc: &mzlab_core::idxread::Scan, rt: f64) -> String {
     format!(
         "{{\"scan_id\":{i},\"scan_no\":{},\"rt_min\":{},\"ms_level\":{}}}",
         sc.number(i),
-        extract::jnum(sc.rt),
+        extract::jnum(rt),
         sc.level
     )
 }
@@ -191,7 +191,7 @@ pub(crate) fn asked(
             if let (true, Some(p)) = (sc.level > 1, sc.precursor) {
                 pairs.push(("precursor", p.to_string()));
             }
-            resolved = scan_json(i, sc);
+            resolved = scan_json(i, sc, s.routes.idx.stated(sc.rt));
             // the time of a frame of ion mobility is the time of all its scans: a scan given by number is read alone
             if !matches!(at, At::Nearest(_)) && pick::shares_time(s, i) {
                 pairs.push(("sid", i.to_string()));

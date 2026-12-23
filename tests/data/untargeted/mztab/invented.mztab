@@ -1,0 +1,36 @@
+COM	Invented values
+MTD	mzTab-version	2.0.0-M
+MTD	mzTab-ID	invented
+MTD	software[1]	[MS, MS:1000000, "Invented, the program", 1.0]
+MTD	small_molecule_feature-quantification_unit	[, , Invented height, ]
+MTD	ms_run[1]-location	file:///C:/data/Blank%201.mzML
+MTD	ms_run[1]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	ms_run[2]-location	file:///C:/data/Treated_1.raw
+MTD	ms_run[2]-scan_polarity[1]	[MS, MS:1000130, positive scan, ]
+MTD	assay[1]	first
+MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[2]	second
+MTD	assay[2]-ms_run_ref	ms_run[2]
+MTD	study_variable[1]	blank
+MTD	study_variable[1]-assay_refs	assay[1] 
+MTD	study_variable[2]	treated
+MTD	study_variable[2]-assay_refs	assay[2]
+MTD	id_confidence_measure[1]	[, , Invented score, ]
+
+SMH	SML_ID	SMF_ID_REFS	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	theoretical_neutral_mass	adduct_ions	reliability	best_id_confidence_measure	best_id_confidence_value	abundance_assay[1]	abundance_assay[2]	abundance_study_variable[1]	abundance_study_variable[2]	abundance_variation_study_variable[1]	abundance_variation_study_variable[2]
+SML	1	10 | 11	DB:1|DB:2	C10H12O2|C10H12O2	null|null	null|null	Testamine|Beta	null|null	164.0837	[M+H]1+ | [M+Na]1+	2	[, , Invented score, ]	0.9	null	700	null	700	null	null
+SML	2	12	null	null	null	null	null	null	null	[M+H]1+	4	null	null	40	0	40	0	null	null
+SML	3	13	DB:9	null	null	null	w/o MS2:Gamma	null	null	null	999	null	null	5	6	5	6	null	null
+
+SFH	SMF_ID	SME_ID_REFS	SME_ID_REF_ambiguity_code	adduct_ion	isotopomer	exp_mass_to_charge	charge	retention_time_in_seconds	retention_time_in_seconds_start	retention_time_in_seconds_end	abundance_assay[1]	abundance_assay[2]
+SMF	10	1|2|3	3	[M+H]1+	null	165.0910	1	120	110	130	null	400
+SMF	11	null	null	[M+Na]1+	null	187.0730	1	120.6	null	null	NaN	300
+SMF	12	null	null	[M+H]1+	null	150.0550	1	60	null	null	40	0
+SMF	13	null	null	null	null	210.1125	1	90	null	null	5	6
+SMF	14	null	null	null	null	99.0441	1	null	null	null	5	6
+
+SEH	SME_ID	evidence_input_id	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	derivatized_form	adduct_ion	exp_mass_to_charge	charge	theoretical_mass_to_charge	spectra_ref	identification_method	ms_level	id_confidence_measure[1]	rank
+SME	1	a	DB:3	C9H8O3	null	null	Delta	null	null	[M+H]1+	165.0910	1	165.0546	ms_run[2]:scan=7	[, , Invented, ]	[MS, MS:1000511, ms level, 2]	0.4	2
+SME	2	a	DB:1	C10H12O2	null	null	Testamine	null	null	[M+H]1+	165.0910	1	165.0910	ms_run[2]:scan=7	[, , Invented, ]	[MS, MS:1000511, ms level, 2]	0.9	1
+SME	3	b	DB:1	C10H12O2	null	null	Testamine	null	null	[M+H]1+	165.0910	1	165.0910	ms_run[2]:scan=9	[, , Invented, ]	[MS, MS:1000511, ms level, 2]	0.8	1
+SME	4	c	DB:7	null	null	null	Lost	null	null	[M+H]1+	170.1	1	170.1	ms_run[2]:scan=20	[, , Invented, ]	[MS, MS:1000511, ms level, 2]	0.5	1

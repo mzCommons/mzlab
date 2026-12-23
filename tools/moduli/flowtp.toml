@@ -1,7 +1,7 @@
 uscita = "wasm-feat/flowtp"
 pacchetto = "mzlab-flowplan-wasm"
 feature = "tp"
-chiavi = { flowtp = 69 }
+chiavi = { flowtp = 34 }
 wasm_opt = "@motore"
 parte = "a"
 app = true

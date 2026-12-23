@@ -1,4 +1,4 @@
-"""`spectrum get --sum` in the site: the lazy .wasm `rawxic` (mzlab-rawxic-wasm, through Node: `spec_sum(size, read, pol, query)`, the call rust-raw.js makes for the
+"""`spectrum get --sum` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `spec_sum(size, read, pol, query)`, the call rust-raw.js makes for the
 route `/api/specsum` over the .mzidx of OPFS) gives the evidence of a sum, byte for byte, as `mzlab-cli spectrum get --sum` prints it inside `evidence.sum`, on the
 synthetic files of `tools/dati_sintetici.py` (full scan, profile, MS2); a fill time the route refuses has the same `error_key` in both. The desktop answers the same
 route (`crates/mzlab-desktop/tests/parity_routes/route_steps.rs`, app against `.wasm`). Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { spec_sum } = require(dir + '/mzlab_rawxic_wasm.js'), fs = require('fs');
+const { spec_sum } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: spec_sum(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
@@ -50,7 +50,7 @@ def work(tmp_path_factory):
     d.full_scan_profile(w / "FS_profile.mzML", 3.0, r)
     d.ms2(w / "MS2.mzML", r, 15)
     d.ms2(w / "MS2_fill.mzML", r, 15, fill_ms=(20.0, 40.0))
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawxic-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w

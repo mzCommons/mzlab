@@ -55,6 +55,7 @@ pub(crate) fn render_named(
         .or_else(|| extract::tokens(&a.text, "t"))
         .ok_or_else(bad)?;
     let y = extract::tokens(&a.text, "y").ok_or_else(bad)?;
+    let x = stated_times(x, s, id, csv);
     let mut pts = extract::pairs(&x, &y, win);
     let mut cut: Vec<&str> = match ions {
         // a trace and its ions are one question: a length that differs is a broken answer, not a trace to print
@@ -102,6 +103,17 @@ pub(crate) fn render_named(
         thinning,
         before,
     ))
+}
+
+/// The times `x` of a trace as the answer shows them. The scans of a file that states no retention time have a 0 that is only a position:
+/// the answer holds their points and no time.
+fn stated_times<'a>(x: Vec<&'a str>, s: &Sample, id: &str, csv: bool) -> Vec<&'a str> {
+    let own_clock = ["srm:", "uv:", "an:"].iter().any(|f| id.starts_with(f));
+    if s.routes.idx.no_times() && !own_clock {
+        vec![if csv { "" } else { "null" }; x.len()]
+    } else {
+        x
+    }
 }
 
 /// Keeps the points (and their ions, when there are any) that `reduce_minmax` keeps out of `pts`: the route's tokens, unchanged.

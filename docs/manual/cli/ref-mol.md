@@ -86,7 +86,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol fukui`
 
-Fukui indices of a molfile.
+Fukui indices.
 
 ```
 mzlab-cli mol fukui REQUEST.json|-
@@ -153,7 +153,7 @@ See also: [`mol draw`](#mol-draw), `ion mz`, [`mol measure`](#mol-measure).
 
 ## `mol parent-ms2`
 
-Card MS2 scan check.
+Card MS2 check.
 
 ```
 mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
@@ -218,7 +218,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol biot`
 
-BioTransformer hypotheses.
+BioTransformer list.
 
 ```
 mzlab-cli mol biot SPEC|OUT.csv
@@ -329,7 +329,7 @@ See also: `structure.render`, `tp.network`, [`mol export`](#mol-export).
 
 ## `mol export`
 
-Drawing as .mol or .sdf.
+.mol or .sdf file.
 
 ```
 mzlab-cli mol export MOLFILE|-
@@ -437,7 +437,7 @@ See also: [`mol search`](#mol-search), `ion mz`, [`mol label`](#mol-label).
 
 ## `mol search`
 
-Substructure search.
+Substructures.
 
 ```
 mzlab-cli mol search --sub QUERY TARGET...

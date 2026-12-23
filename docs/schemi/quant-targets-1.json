@@ -184,6 +184,43 @@
               "other"
             ],
             "description": "Only with ions on: the scan type the factor was worked out for (named, or read from the scans of the file)."
+          },
+          "ion_ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "With quantifier and qualifier rows in the targets: area of the qualifier over the area of the quantifier of its compound in this file (null: not a qualifier, a peak not detected, or apexes more than 0.25 min apart)."
+          },
+          "ion_ratio_ref": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Median of that ratio in the files standards names (null: none)."
+          },
+          "ion_ratio_tol": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Relative band of the historic Decision 2002/657/EC for that intensity (0.2, 0.25, 0.3 or 0.5)."
+          },
+          "ion_ratio_eu": {
+            "enum": [
+              "pass",
+              "fail",
+              null
+            ],
+            "description": "Whether the ratio is within ion_ratio_tol of the reference."
+          },
+          "ion_ratio_40": {
+            "enum": [
+              "pass",
+              "fail",
+              null
+            ],
+            "description": "Whether the ratio is within 40 % of the reference (Regulation (EU) 2021/808, Annex I, point 1.2.4.1); it alone does not show compliance."
           }
         }
       }

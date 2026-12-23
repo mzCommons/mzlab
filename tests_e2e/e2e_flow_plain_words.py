@@ -55,7 +55,7 @@ try:
             pg.locator("#flow-start").click()
             return pg
         def empty():
-            pg = page(); none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("makes one table"); expect(none).to_contain_text("No file is selected")
+            pg = page(); none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("makes one table"); expect(none).to_contain_text("No file is open")
             none.get_by_role("button", name="Try example files").press("Enter")
             expect(pg.locator("#demochoice")).to_be_visible(); expect(pg.locator("#demobtn")).to_be_focused(); expect(pg.locator("#demobtn")).to_have_attribute("aria-expanded", "true")
             pg.set_input_files("#pick", [str(RAW[0])]); pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length"); pg.context.close()
@@ -64,9 +64,41 @@ try:
         def opening():
             pg = page(); pg.evaluate("E.files = [{file:'big.mzML', k:0, vis:true, _pre:true}]; document.dispatchEvent(new CustomEvent('filelist'))")
             none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("still opening"); expect(pg.locator("#flow-page")).not_to_contain_text("cannot be read")
-            pg.evaluate("E.files = []"); expect(none).to_contain_text("No file is selected")          # the loading failed: no event says it
+            pg.evaluate("E.files = []"); expect(none).to_contain_text("No file is open")          # the loading failed: no event says it
             pg.set_input_files("#pick", [str(RAW[0])]); expect(pg.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(); pg.context.close()
         step("a file still opening is not a file that cannot be read", opening)
+
+        def roles():
+            """A role set in the sample table reaches the run, also with the page open; without one the name says it."""
+            pg = page([ROOT / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML" for t in (0, 5)]); review = pg.locator("#flow-review"); card = review.get_by_role("tab", name=re.compile("^Files"))
+            expect(card).to_contain_text("1 time zero, 1 sample")
+            for role, said in (("blank", "1 time zero, 1 blank"), ("qc", "1 time zero, 1 QC")):
+                pg.evaluate("role => SAMPLES.apply([{ file: E.files.find(f => f.file.includes('5min')).file, role }])", role); expect(card).to_contain_text(said)
+            review.get_by_label("All signals").check(); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
+            expect(review.locator("tbody tr").first).to_be_visible(timeout=120000); review.get_by_role("tab", name=re.compile("^Export")).click()
+            with pg.expect_download() as d: review.get_by_role("button", name="Save batch report").click()
+            seen = review.locator(".flow-table tbody tr").evaluate_all("rows => rows.map(r => +[...r.cells].find(c => /^[0-9]+\\/[0-9]+$/.test(c.textContent)).textContent.split('/')[0])")
+            assert len(seen) > 20 and seen == sorted(seen, reverse=True), "the rows found in both files are not the first"
+            assert [f["role"] for f in json.loads(Path(d.value.path()).read_bytes())["groups"][0]["files"]] == ["t0", "qc"]; pg.context.close()
+        step("a role of the sample table is the one of the run", roles)
+
+        def in_da():
+            pg = page([ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML"]); review = pg.locator("#flow-review"); panel = review.get_by_role("tabpanel")
+            for name in ("Find signals", "Align"):
+                review.get_by_role("tab", name=re.compile("^" + name)).click(); expect(panel.get_by_label("Preset").first).to_be_visible(); expect(panel.locator("label:visible", has_text="(ppm)")).to_have_count(0)
+            expect(panel.get_by_label("m/z tolerance (Da)", exact=True).first).to_have_value("0.5"); pg.context.close()
+        step("unit-resolution files have their tolerance in Da: the engine refuses one in ppm", in_da)
+
+        def trend():
+            """The table of a series: a curve for each row in the place of an empty Level and of a column that repeats the names."""
+            pg = page([ROOT / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML" for t in (0, 5, 30)]); review = pg.locator("#flow-review")
+            review.get_by_role("button", name="Start", exact=True).click(); expect(review.get_by_role("button", name=re.compile(r"^TP \("))).to_be_visible(timeout=120000)
+            assert review.locator(".flow-table thead th").all_inner_texts() == ["Signal", "m/z", "Retention time (min)", "Largest area", "Detected", "Trend, 0 to 30 min"]
+            first = review.locator(".flow-table tbody tr").first; expect(first).to_contain_text("Parent"); expect(first).not_to_contain_text("Molecule")
+            curve = first.get_by_role("img", name="Largest at 0 min"); expect(curve.locator("circle")).to_have_count(3); expect(review.locator(".flow-table td small", has_text="Possible product").first).to_be_visible()
+            ys = curve.locator("circle").evaluate_all("c => c.map(x => +x.getAttribute('cy'))"); assert ys[0] == min(ys) and ys[0] < ys[2], ys
+            assert first.bounding_box()["height"] < 40, first.bounding_box(); pg.context.close()
+        step("a series shows the trend of each row, and no column is empty or repeats the names", trend)
 
         def left_out():
             pg = page([MUTE]); review = pg.locator("#flow-review")
@@ -79,7 +111,7 @@ try:
             """Start on the page and `flow batch` on the same file: the table and the notes."""
             review = pg.locator("#flow-review"); review.get_by_role("button", name="Start", exact=True).click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
             review.get_by_role("tab", name=re.compile("^Export")).click(); got = {}
-            for name, label in (("csv.csv", "Save the table (csv.csv)"), ("batch.json", "Save batch report")):
+            for name, label in (("csv.csv", "Save the table (CSV)"), ("batch.json", "Save batch report")):
                 with pg.expect_download() as d: review.get_by_role("button", name=label).click()
                 got[name] = Path(d.value.path()).read_bytes()
             out = tmp / ("cli" + "".join(option)); done = subprocess.run([*cli_command(), "flow", "batch", str(file), "--out", str(out), *option], cwd=ROOT, capture_output=True, encoding="utf-8"); assert done.returncode == 0, done.stderr[-600:]
@@ -117,7 +149,7 @@ try:
             expect(tab("Identify")).to_contain_text("No library"); expect(tab("Files")).to_contain_text("2 files")
             tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text("HRMS · MS1 / DDA · complete"); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
             tab("Export").click(); steps_of = review.locator("details", has_text="Files of the single steps"); assert not steps_of.evaluate("d => d.open")
-            with pg.expect_download() as d: review.get_by_role("button", name="Save the table (csv.csv)").click()
+            with pg.expect_download() as d: review.get_by_role("button", name="Save the table (CSV)").click()
             assert d.value.suggested_filename == "csv.csv"
             steps_of.locator("summary").press("Enter")
             with pg.expect_download() as d: steps_of.get_by_role("button", name="Save grp.json").click()

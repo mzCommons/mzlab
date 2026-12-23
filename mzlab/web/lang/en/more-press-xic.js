@@ -227,7 +227,7 @@ I18N.add("en", {
   "msnl.expand": "Show every scan",
   "msnl.grid": "MSn experiments of the file",
   "msnl.hint": "Click a scan (or Enter) to open its spectrum; a precursor row opens and closes its scans. TIC: the MS2 scans of the precursor against RT; XIC: the precursor m/z in the Full Scan.",
-  "msnl.count": "{n} scans of {g} precursors",
+  "msnl.count": "{n, plural, one {# scan} other {# scans}} of {g, plural, one {# precursor} other {# precursors}}",
   "msnl.none": "No MSn scan matches the filters.",
   "msnl.tic.aria": "TIC of the precursor {mz} (its MS2 scans)",
   "msnl.xic.aria": "XIC of m/z {mz} in the Full Scan",

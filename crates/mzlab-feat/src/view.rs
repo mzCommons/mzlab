@@ -57,6 +57,22 @@ pub enum Order {
 }
 
 impl Order {
+    /// `"table"` (also when missing) or `"evidence"`; `None` for anything else.
+    pub(crate) fn from_value(v: Option<&Value>) -> Option<Order> {
+        match v.map(Value::str) {
+            None | Some(Some("table")) => Some(Order::Table),
+            Some(Some("evidence")) => Some(Order::Evidence),
+            _ => None,
+        }
+    }
+
+    /// Every row of the table in this order.
+    pub(crate) fn all(self, t: &Aligned) -> Vec<usize> {
+        let mut rows: Vec<u32> = (0..t.len() as u32).collect();
+        self.arrange(t, &mut rows);
+        rows.into_iter().map(|r| r as usize).collect()
+    }
+
     fn arrange(self, t: &Aligned, rows: &mut [u32]) {
         if self == Order::Table || t.n_files < 2 {
             return;
@@ -319,11 +335,7 @@ pub fn from_spec(t: &Aligned, samples: &[Sample], spec: &[u8]) -> Result<View> {
     if let Some(m) = v.get("mobility") {
         view.mobility = Mobility::from_value(m)?;
     }
-    view.order = match v.get("order").map(|o| o.str()) {
-        None | Some(Some("table")) => Order::Table,
-        Some(Some("evidence")) => Order::Evidence,
-        _ => return Err(norm::bad()),
-    };
+    view.order = Order::from_value(v.get("order")).ok_or_else(norm::bad)?;
     view.order.arrange(t, &mut view.rows);
     Ok(view)
 }

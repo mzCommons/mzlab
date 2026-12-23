@@ -26,7 +26,7 @@
   /** the text of a file the last run wrote @param {string} name */
   const read = name => post("flow/read", { name });
   F.desktopPost = post;
-  /** one call of the native engine with bytes: the routes that take the body of a POST (`flow/package`, `flow/library-needs`, `flow/library-revision` of protocol.rs);
+  /** one call of the native engine with bytes: the routes that take the body of a POST (`flow/package`, `flow/import`, `flow/library-needs`, `flow/library-revision` of protocol.rs);
    * answers the bytes, rejects with {key, params} @param {string} route with its query @param {Uint8Array} body */
   const postRaw = async (route, body) => {
     const r = await fetch(BASE + route, { method: "POST", body: /** @type {any} */ (body) });      // a Uint8Array is a body of a POST; the types of the DOM want a cast
