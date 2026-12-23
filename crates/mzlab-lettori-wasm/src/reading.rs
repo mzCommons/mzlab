@@ -7,11 +7,7 @@ use wasm_bindgen::prelude::*;
 
 mod dad;
 mod json_text;
-#[cfg(any(
-    feature = "sciex",
-    feature = "waters",
-    feature = "thermo"
-))]
+#[cfg(any(feature = "sciex", feature = "waters", feature = "thermo"))]
 pub use dad::*;
 mod convert;
 pub use convert::*;
