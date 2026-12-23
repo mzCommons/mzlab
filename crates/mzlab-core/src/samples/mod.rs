@@ -58,15 +58,15 @@ pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
 pub use model::{apply_model, Applied};
 pub use name_preview::route as name_preview_route;
 pub use names::{
-    propose, propose_explained, propose_explained_with_words, propose_with_words, role_and_minutes,
-    table_kind_of_name,
+    propose, propose_explained, propose_explained_with_words, propose_with_roles,
+    propose_with_words, role_and_minutes, table_kind_of_name,
 };
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};
 pub use reinjection::{injections, Injection};
 pub use relink::{relink, relink_json, RelinkMatch};
 pub use role_lexicon::{route as role_suggest_route, suggest as suggest_role, RoleSuggestion};
-pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
+pub use role_words::{known_role, model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
 pub use roles_pair::{
     notes_json, order_for_roles, order_for_roles_with_words, pair_document, pair_route,
     pairing_doc, with_pairing, PairNote, Paired, PAIRING_SCHEMA,
