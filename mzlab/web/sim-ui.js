@@ -82,13 +82,13 @@
     return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: [], w: WIDTHS[((alone ? 0 : rank % 4) + Math.floor(ci / PAL.length)) % WIDTHS.length] };
   }
 
-  /** CSS background of a trace sample: the colour (solid; traces are never dashed) @param {string} c @param {number[]} [_d] */
-  const paint = (c, _d) => c;
   /** the line of every channel of a panel as the drawing used it, key -> { c: colour or null (a lone ion of several samples), d: [], w: width factor }. The drawing writes it from the
    * same style() call as the traces and the lists read it, so a row and its trace cannot differ. True when it changed (the lists must be written again) @param {any} p @param {Record<string, any>} look */
   const keep = (p, look) => { const a = JSON.stringify(look); if (a === p._lookS) return false; p._look = look; p._lookS = a; return true; };
   /** the line of an ion, in the form keep() stores it: its colour (null when several samples are drawn and the colour is theirs, byFile) and the width factor @param {{ color: string, dash: number[], w?: number }} st @param {number} nCh @param {number} nFiles */
   const lookOf = (st, nCh, nFiles) => ({ c: nFiles === 1 || !byFile(nCh, nFiles) ? st.color : null, d: st.dash, w: st.w || 1 });
+  /** the line of an ion for the lists: its style on the first sample @param {any} f @param {number} i place of the ion @param {number} nCh @param {number} nFiles */
+  const lineOf = (f, i, nCh, nFiles) => lookOf(style(f, i, nCh, 0, nFiles), nCh, nFiles);
   /** the swatch of a row of a list: the line of its trace, dimmed while the row is unticked; the text stays beside it (colour is never the only mark). Nothing known (a channel never drawn): an empty box of the same width
    * @param {any} p @param {string} key @param {boolean} on */
   function swatch(p, key, on) { return swatchOf(p._look && p._look[key], on); }
@@ -96,7 +96,7 @@
   function swatchOf(l, on) {
     if (!l) return `<span class="trsw none" aria-hidden="true"></span>`;
     const c = l.c || "currentColor";
-    return `<span class="trsw${on ? "" : " off"}" aria-hidden="true" data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}" data-tw="${l.w || 1}" style="color:${EH(c)};background:${EH(paint(c, l.d))};height:${Math.round(3 + 2.2 * (l.w || 1))}px"></span>`;
+    return `<span class="trsw${on ? "" : " off"}" aria-hidden="true" data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}" data-tw="${l.w || 1}" style="color:${EH(c)};background:${EH(c)};height:${Math.round(3 + 2.2 * (l.w || 1))}px"></span>`;
   }
   /** a row of a list or a trace under the mouse or the focus: the others fade, no line changes width (cleared with null); one redraw per frame @param {any} p @param {string | null} key */
   function lit(p, key) {
@@ -130,13 +130,13 @@
    * XIC: a lone trace keeps the colour of its file, several take the palette (one file) or the colour of their file (several files, byFile) @param {any} p @param {any[]} ts the traces @param {any[]} sf the files drawn */
   function xicLook(p, ts, sf) {
     const n = ts.length; if (!sf.length) return;
-    keep(p, { ...Object.fromEntries(ts.map((t, ti) => ["t" + t.id, lookOf(style(sf[0], ti, n, 0, sf.length), n, sf.length)])), ...Object.fromEntries(sf.map((f, fi) => ["f" + f.k, { c: byFile(n, sf.length) ? f.color : "var(--muted)", d: [], w: style(f, 0, n, fi, sf.length).w || 1 }])) });
+    keep(p, { ...Object.fromEntries(ts.map((t, ti) => ["t" + t.id, lineOf(sf[0], ti, n, sf.length)])), ...Object.fromEntries(sf.map((f, fi) => ["f" + f.k, { c: byFile(n, sf.length) ? f.color : "var(--muted)", d: [], w: style(f, 0, n, fi, sf.length).w || 1 }])) });
   }
   /** the line of every MS2 transition (place among ALL listed, never among the drawn); true when it or the set drawn changed (the select and its key must be written again)
    * @param {any} p @param {string[]} keys @param {any[]} mf the files @param {number} max cap of «every transition» @returns {boolean} */
   function ms2Look(p, keys, mf, max) {
     const sh = ms2Shown(p, max).join("|"), moved = sh !== p._shS; p._shS = sh;
-    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, ms2One(p, max, mf[0], k) ? lookOf(style(mf[0], 0, 1, 0), 1, mf.length) : lookOf(style(mf[0], i, keys.length, 0, mf.length), keys.length, mf.length)])))) || moved;
+    return (!!mf.length && keep(p, Object.fromEntries(keys.map((k, i) => [k, lineOf(mf[0], i, ms2One(p, max, mf[0], k) ? 1 : keys.length, mf.length)])))) || moved;
   }
   /** a lone drawn transition takes the colour of its file, like every other trace (several drawn ones are told apart by colour) @param {any} p @param {number} max @param {any} f @param {string} k */
   const ms2One = (p, max, f, k) => { const sh = ms2Shown(p, max); return sh.length === 1 && sh[0] === k && !!f; };
@@ -164,10 +164,10 @@
    * @param {any} p @param {string} key @param {number} i place of the ion @param {number} n ions of the list */
   function lookFor(p, key, i, n) {
     let l = panelTr(p) && p._look && p._look[key];
-    if (!l) { const fs = E.files.filter((/** @type {any} */ f) => isTr(f) && f.vis && !f.gone); if (!fs.length) return undefined; l = lookOf(style(fs[0], i, n, 0, fs.length), n, fs.length); }
+    if (!l) { const fs = E.files.filter((/** @type {any} */ f) => isTr(f) && f.vis && !f.gone); if (!fs.length) return undefined; l = lineOf(fs[0], i, n, fs.length); }
     return l;
   }
-  const swatchCss = (/** @type {any} */ p, /** @type {string} */ key, /** @type {number} */ i, /** @type {number} */ n) => { const l = lookFor(p, key, i, n); return l ? paint(l.c || "currentColor", l.d) : undefined; };
+  const swatchCss = (/** @type {any} */ p, /** @type {string} */ key, /** @type {number} */ i, /** @type {number} */ n) => { const l = lookFor(p, key, i, n); return l ? l.c || "currentColor" : undefined; };
 
   /** the entries of the «Extract ion ›» submenu: «All», then one per ion; click = only this one, Ctrl/⌘+click adds or removes it, Shift+click takes the range
    * from the last one clicked @param {any} c the context of the menu @returns {any[]} */
@@ -236,5 +236,5 @@
   AZIONI.register({ id: "mrm.estrai", group: "xic", views: ["chrom", "mrm"], visible: (/** @type {any} */ c) => c.p.kind !== "pda" && ions(c.p).length > 0,
     name: (/** @type {any} */ c) => I18N.t(ions(c.p).every(x => x.sim) ? "canali.sim.extract" : "canali.tr.extract"), submenu: (/** @type {any} */ c) => rows(c) });
 
-  window.SIMUI = { WIDTHS, chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey: (/** @type {any} */ t) => trKey(t), numbered, paint, keep, lookOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
+  window.SIMUI = { WIDTHS, chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey: (/** @type {any} */ t) => trKey(t), numbered, keep, lookOf, lineOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
 })();
