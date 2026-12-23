@@ -57,7 +57,7 @@ impl KinBlock {
         )
     }
 
-    /// The block as bytes between two modules (`flowkinclass` makes it, `flowtab` writes the table): u32 conditions, each name as u32 length + UTF-8, u32 rows, the class bytes, then the five f64 arrays, all little-endian.
+    /// The block as bytes between two calls of the `.wasm` (one makes it, the other writes the table): u32 conditions, each name as u32 length + UTF-8, u32 rows, the class bytes, then the five f64 arrays, all little-endian.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut o = (self.conditions.len() as u32).to_le_bytes().to_vec();
         for c in &self.conditions {

@@ -1,6 +1,6 @@
 //! The text of `tp.pillars@1` (`pillars/1`): for every row that `tp.link` interpreted, the three pillars of its link to the parent side by side (MS2 against
 //! the parent's, the side of the parent its RT falls on, its time course against the parent's decay), each `supports`, `against` or `no_data` with its
-//! numbers (`flow_pillars_judge`). Nothing is combined into a score and no row is removed. Bytes in, text out: `flow run` and the `.wasm` `flowkinclass`
+//! numbers (`flow_pillars_judge`). Nothing is combined into a score and no row is removed. Bytes in, text out: `flow run` and the `.wasm` `flowtab`
 //! write the same bytes.
 
 use mzlab_core::budget::sha256_hex;

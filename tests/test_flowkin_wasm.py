@@ -1,4 +1,4 @@
-"""quant.kinetics@1: the flowkin .wasm (`flow_kinetics`, through Node) gives the bytes of `mzlab-cli flow run` on the committed synthetic series of
+"""quant.kinetics@1: the flowcal .wasm (`flow_kinetics`, through Node) gives the bytes of `mzlab-cli flow run` on the committed synthetic series of
 crates/mzlab-cli/tests/data/kinetics (two conditions of known rate sharing one t0, invented injection factors; the golden file is written by
 `flow_kinetics_tests.rs`), with and without the UV input and under several parameters (the formation-decay options included). Skipped without cargo, wasm-bindgen or node."""
 import json
@@ -17,8 +17,8 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
-    d = tmp_path_factory.mktemp("flowkin")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-flowkin-wasm")))
+    d = tmp_path_factory.mktemp("flowcal")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-flowcal-wasm")))
     return d
 
 

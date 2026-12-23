@@ -1,4 +1,4 @@
-"""features.mrm in the page (flow/lazy/flow-web-transitions.js) through Node with a mock of the page: the files open in Data go to `flow_mrm` of flowstat with the parameters of the instance merged
+"""features.mrm in the page (flow/lazy/flow-web-transitions.js) through Node with a mock of the page: the files open in Data go to `flow_mrm` of flowtab with the parameters of the instance merged
 over the defaults, the table is kept in OPFS under the key of the job (and as the last table of the page), a second run finds it with its warnings, a file that is not open leaves the step to the
 computer and an error of the engine reaches the page as its key. The .wasm half is checked by tests/test_flowstat_mrm_wasm.py. Fails in CI without node."""
 import json

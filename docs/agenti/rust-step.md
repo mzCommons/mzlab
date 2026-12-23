@@ -9,7 +9,7 @@ Eight more, `package: tabui`: `tp.generate` (`hypo::generate`, `hypotheses/3`; i
 `structure.render` (`interp::drawing`, the one form of the drawing) and `structure.draw` (Ketcher, page only: no `.wasm`, `deterministic: false`) and `structure.reactivity` (`mzlab-chem`, defaults read from `Opts::parse("")`; algorithms `gfn2_xtb`, `extended_huckel` as the engine fallback).
 They run in the `.wasm` `hr`, `interp` and `chem` with their ceilings written as data.
 
-`table.stats`, `table.pca`, `table.kmd`, `table.compare` and `table.plausible` (`steps/stats.rs`, engine `stat/`, `statcmp`) are in the same registry: the first three run natively and in the `.wasm` `flowstat`, `table.compare` in `flowcompare`, `table.kinetic_class` in `flowkinclass`, `table.plausible` in `flowtab`; `stat.md`.
+`table.stats`, `table.pca`, `table.kmd`, `table.compare` and `table.plausible` (`steps/stats.rs`, engine `stat/`, `statcmp`) are in the same registry: they run natively and in the `.wasm` `flowtab`, as `table.kinetic_class` does; `stat.md`.
 
 ## Functions
 - `step::Step`, `Port`, `Param`, `Algorithm`, `Preset`, `Reference`, `Applicability`, `Facets`, `RunsIn`, `DataType`: plain structs of `step/1` (`mzlab-core/src/step/mod.rs`); no serde, the JSON is written with `json::Out`.

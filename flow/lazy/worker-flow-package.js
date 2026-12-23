@@ -14,7 +14,7 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ text: data.op === "needs" ? mod.flow_library_needs(data.body) : mod.flow_library_revision(data.body) });
       return;
     }
-    const pack = await load("flowpkg");
+    const pack = await load("flowtab");
     if (data.op === "save" || data.op === "import") {
       const from = data.op === "import" ? await load("import") : null, report = data.what === "report";
       const body = from ? from.flow_import(report ? "report" : "folder", data.polarity, data.body) : data.body;

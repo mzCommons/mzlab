@@ -1,5 +1,5 @@
 //! The descriptor of `tp.pillars@1` (`flow_pillars`): the three pillars of the link of each interpreted row to its parent, side by side. It runs natively and
-//! in the `.wasm` `flowpillars` (a module of its own); the defaults are the constants of `flow_pillars` and of `table.kinetic_class`.
+//! in the `.wasm` `flowtab`; the defaults are the constants of `flow_pillars` and of `table.kinetic_class`.
 
 use crate::flow_pillars::{COS_MIN, RT_MARGIN, SHARED_MIN};
 use mzlab_core::statref::{RefOpts, FLOOR};
@@ -29,7 +29,7 @@ pub(super) fn pillars() -> Step {
         ],
         outs: vec![Port::new("report", DataType::Report, "Three pillars per row, each supports, against or no_data with its numbers (pillars/1)").format("pillars/1")],
         params,
-        runs_in: super::stats::flowpillars(),
+        runs_in: super::stats::flowtab(),
         errors: vec!["error.tpNoBlock", "error.rete.noInterp", "err.compare.param", "err.compare.duplicate"],
         ..Step::core(
             "tp.pillars",
