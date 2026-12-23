@@ -274,6 +274,8 @@ impl Losses {
             ", AcqData/MSPeak.bin is missing or empty"
         } else if self.cause == AGILENT_NO_PROFILE {
             ", AcqData/MSProfile.bin is missing or empty"
+        } else if self.cause == SHIMADZU_PROFILE {
+            ", the others are profile scans, not read yet"
         } else {
             ""
         };
@@ -429,6 +431,9 @@ pub const RECORD_WIDTH: &str = "warn.file.recordWidth";
 /// calibration lines of `_HEADER.TXT` lost.
 pub const WATERS_DAMAGED: &str = "warn.waters.damaged";
 
+/// Cause of the profile scans of a Shimadzu single quadrupole: whole in the file, left out because their records do not say the m/z of the samples.
+pub const SHIMADZU_PROFILE: &str = "warn.shimadzu.profile";
+
 /// The cause keys a reader may give: a key that crosses a boundary as text (the readers module of the site) is given back as its constant.
 pub fn cause_key(s: &str) -> Option<&'static str> {
     [
@@ -451,6 +456,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         BRUKER_RECALIBRATION,
+        SHIMADZU_PROFILE,
         super::SPECTRUM_DAMAGED,
     ]
     .into_iter()

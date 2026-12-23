@@ -1,7 +1,7 @@
 //! `rt_ref` of `features.align`: the RT shift of each file measured on an internal reference ion (`mzlab_core::rtref`, the measure of
 //! `trace xic --rt-ref`) and subtracted from its features' RT before the grouping, so the rows hold reference-frame RT. As with `rt_warp`, only the
 //! RT the grouping reads moves: the cells keep the apex RT of their file. The gap filling looks for a row in each file at the row RT plus that file's
-//! shift, and the RT range of a row is written in the reference frame like its RT (`applied`). The slabs of a large series read each part of a file
+//! shift, and the RT range of a row is written around that RT (`rowmeta`). The slabs of a large series read each part of a file
 //! in the reference frame (`to_ref`) and give the table of the alignment in memory. Off by default.
 
 use mzlab_core::error::Result;

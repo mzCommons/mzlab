@@ -148,8 +148,11 @@ impl<R: ReadAt> Index<R> {
 
     /// The section a trace or a mean spectrum of the level is made of: `own_of`, or the lock mass itself when the level has no other scan.
     pub fn trace_section(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
-        self.own_of(level, pol)
-            .or_else(|| self.section_of(level, pol))
+        let si = (self.own_of(level, pol)).or_else(|| self.section_of(level, pol));
+        match self.only {
+            Some((of, to)) if si == Some(of) => Some(to),
+            _ => si,
+        }
     }
 
     /// The scans of `trace_section`.
@@ -157,6 +160,10 @@ impl<R: ReadAt> Index<R> {
         let Some(si) = self.section_of(level, pol) else {
             return 0;
         };
+        // only the survey level of one polarity is ever read by type
+        if let Some((_, to)) = self.only.filter(|_| level == 1) {
+            return self.sections[to].n_scans;
+        }
         let all = self.sections[si].n_scans;
         if self.sections[si].is_view() {
             return all; // the scans of one experiment (`keep_part`): a lock mass is not among them

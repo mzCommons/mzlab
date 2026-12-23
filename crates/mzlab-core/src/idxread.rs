@@ -243,6 +243,7 @@ pub struct Index<R: ReadAt> {
     pub(crate) fences: Vec<Option<Vec<f64>>>, // per section, the first m/z of each block (the `fence` array), read at the first search
     /// Each MS1 section asked for with `survey_of`, and what it gave.
     pub(crate) surveys: Vec<(usize, Option<usize>)>,
+    pub(crate) only: Option<(usize, usize)>, // while a question reads one type of scan: a section and the view in its place (`Routes::in_type`)
     /// Each section `survey_of` joined by FAIMS cycle, and the section it gave.
     pub(crate) cycles: Vec<(usize, usize)>,
     pub(crate) crcs: Vec<f64>, // the `crc32` of the 10 arrays of each section in turn (NaN when the section has none)
@@ -404,6 +405,7 @@ impl<R: ReadAt> Index<R> {
             arrays_tick: vec![0; n],
             fences: vec![None; n],
             surveys: Vec::new(),
+            only: None,
             cycles: Vec::new(),
             crcs,
             layout,
@@ -429,6 +431,7 @@ impl<R: ReadAt> Index<R> {
             arrays_tick: vec![0; n],
             fences: vec![None; n],
             surveys: self.surveys.clone(),
+            only: None,
             cycles: self.cycles.clone(),
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),

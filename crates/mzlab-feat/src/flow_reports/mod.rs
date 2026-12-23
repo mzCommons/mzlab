@@ -1,5 +1,6 @@
 //! Readiness and evidence for opt-in reports. No inference from area alone.
 //! Engines consume this contract separately from report/2 and run-report/2.
+mod emerging_isotopes;
 mod emerging_map;
 mod emerging_spectra;
 mod follow_list;

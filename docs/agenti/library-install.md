@@ -8,6 +8,12 @@ The steps are in `libraries.md` (slim packages, MZLT transport). This guide hold
 - A download reads the catalogue again first, as the app does. After a new publication the pieces no longer match the list of a window that was already open.
 - Safari and Playwright's WebKit drop a click when the text or the button under the pointer is replaced between press and release, even by the same words. The window draws its list two or three times while it opens: write only what changed.
 
+## What a package says before the download
+- `energies` of a catalogue entry (`one`, `several`, `unstated`) counts its spectra by the collision energy their source states: one value, a list, range or ramp (merged or stepped spectra), or nothing. `mzlab_lib::energy` reads the text, the `build` example counts the finished package (`--report`), `librerie_pacchetti.py` copies it. The GC-EI package has none. `replicates` is `merged` (`repeats_left_out` says how many) or `kept`.
+- The window shows them under each package of «Choose experimental MS² packages» and in the tooltip of the lists, before and after the install (`contentText`, `libreria-tip.js`). `lib default` gives `energies` and `replicates` of the packages it picks. A catalogue without the two fields shows nothing.
+- One match: its energy is the `ce` of `libmatch/1`, shown under «Details» as `CE`, with the accession of the source record. The merged MSnLib spectra list all their energies there.
+- The choice offers measured MS2 only. GC-EI is a package of the list below it, predicted spectra are links, and pseudo-MS2 is not built into any package.
+
 ## Cost in the browser (#6250, 23 Dec 2026)
 Packages 2026.03+58e48cbe (ESI+) and +651b947d (ESI-), pieces from a local server, 4 cores, one run. `memory` is the rise of all the browser processes together. Every installed file has the `full` SHA-256. WebKit is the Linux build of Playwright, not Safari. Its `estimate()` still counts replaced files, and does not go down during the visit.
 

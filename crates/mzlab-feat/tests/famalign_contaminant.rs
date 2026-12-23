@@ -2,7 +2,9 @@
 //! one ion without the other. Invented ions.
 
 use mzlab_feat::famalign::{align_families, FamAlignParams};
-use mzlab_feat::table::{Aligned, FileFeatures, FLAG_GOOD, ROLE_ADDUCT, ROLE_M, ROLE_UNDETERMINED};
+use mzlab_feat::table::{
+    Aligned, FileFeatures, FLAG_GOOD, ROLE_ADDUCT, ROLE_ISF, ROLE_M, ROLE_UNDETERMINED,
+};
 
 const CONTAMINANT: f64 = 310.2000;
 const PRODUCT: f64 = 262.1000;
@@ -80,4 +82,22 @@ fn an_absence_under_the_weakest_peaks_does_not_split_a_family() {
         file(Some((2e2, ROLE_UNDETERMINED))),
     ];
     assert!(!apart(&table(&files)));
+}
+
+/// The product gives the constant ion as an in-source fragment in one file. The ion is also there before the product forms, so both keep a row; with a
+/// product in every file nothing says that the fragment is a compound of its own.
+#[test]
+fn a_fragment_that_is_there_without_its_parent_is_a_compound_of_its_own() {
+    let proved = |start| {
+        let mut last = file(Some((4e5, ROLE_M)));
+        let (product, fragment) = (1, 2);
+        last.role[fragment] = ROLE_ISF;
+        last.family_id[fragment] = product as u32 + 1;
+        table(&[file(start), file(Some((3e5, ROLE_M))), last])
+    };
+    let al = proved(None);
+    assert!(apart(&al));
+    let r = al.rows_near(PRODUCT, 5.0)[0];
+    assert_eq!(al.area[al.cell(r, 2)], 16e6, "its own area");
+    assert!(!apart(&proved(Some((2e5, ROLE_M)))));
 }
