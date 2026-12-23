@@ -208,11 +208,12 @@ try:
             cdp.send("Storage.overrideQuotaForOrigin", {"origin": URL.rstrip("/"), "quotaSize": 1 << 20})
             try:
                 got = pg.evaluate("async () => LIB.call('add', { file: window.__big }).then(() => 'ok', e => e.key)")
+                free = pg.evaluate("navigator.storage.estimate().then(s => s.quota - s.usage)")
             finally:
                 cdp.send("Storage.overrideQuotaForOrigin", {"origin": URL.rstrip("/")})
-            assert size > (1 << 20) and got == "error.quota", (size, got)
+            assert size > (1 << 20) and got == ("error.quotaWrite" if free >= size else "error.quota"), (size, got, free)
             assert not LEFT(), LEFT()
-        step("storage full: the import answers error.quota and leaves an empty root", quota_full)
+        step("storage full: the import answers error.quota (error.quotaWrite when the browser claims room) and leaves an empty root", quota_full)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:

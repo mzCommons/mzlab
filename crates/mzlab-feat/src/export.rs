@@ -75,7 +75,7 @@ pub(crate) fn area_text(a: Option<f64>) -> String {
 }
 
 /// File name without its extension, the name of the sample in the columns.
-fn stem(name: &str) -> &str {
+pub(crate) fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(a, _)| a)
 }
 

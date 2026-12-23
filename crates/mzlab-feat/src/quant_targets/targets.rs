@@ -100,10 +100,7 @@ fn row(cells: [&str; 7], line: usize) -> Result<Target> {
 }
 
 fn csv(text: &str) -> Result<Vec<Target>> {
-    let mut lines = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim_end_matches('\r')))
+    let mut lines = mzlab_core::csv_safe::records(text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(Error::new("err.quant.targets.empty"));

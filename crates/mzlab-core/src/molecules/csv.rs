@@ -55,7 +55,7 @@ fn records(text: &str, d: char) -> Vec<(usize, Vec<String>)> {
     let (mut line, mut start, mut quoted) = (1, 1, false);
     let mut it = text.trim_start_matches('\u{feff}').chars().peekable();
     let mut end = |fields: &mut Vec<String>, cur: &mut String, start: usize| {
-        fields.push(std::mem::take(cur).trim().to_string());
+        fields.push(crate::csv_safe::strip_guard(std::mem::take(cur).trim()).to_string());
         let rec = std::mem::take(fields);
         if !(rec.len() == 1 && rec[0].is_empty()) && !rec[0].starts_with('#') {
             out.push((start, rec));
@@ -77,7 +77,8 @@ fn records(text: &str, d: char) -> Vec<(usize, Vec<String>)> {
                 line += usize::from(c == '\n');
                 cur.push(c);
             }
-            c if c == d => fields.push(std::mem::take(&mut cur).trim().to_string()),
+            c if c == d => fields
+                .push(crate::csv_safe::strip_guard(std::mem::take(&mut cur).trim()).to_string()),
             '\n' => {
                 end(&mut fields, &mut cur, start);
                 line += 1;
