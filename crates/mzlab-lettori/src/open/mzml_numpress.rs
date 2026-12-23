@@ -127,7 +127,7 @@ impl NumpressReader {
     }
 
     fn head_xml(&mut self) -> Result<String> {
-        Mzml::new(Loan(&mut *self.data), self.dim).run_head(1 << 20)
+        Mzml::new(Loan(&mut *self.data), self.dim).run_head(mzlab_core::method_fit::DOC_MAX as u64)
     }
 }
 

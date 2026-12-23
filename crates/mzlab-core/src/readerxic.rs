@@ -19,6 +19,7 @@ pub(crate) struct Facts {
     pub res: Option<f64>,
     pub profile: bool,
     pub lock: bool,
+    pub sim: bool,
 }
 
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
@@ -195,7 +196,7 @@ impl Walker {
             to.rt.push(f.rt);
             to.at.push(k as u32);
             to.profile += usize::from(f.profile);
-            to.sim.push(crate::ionscale::has_sim(&s.filter));
+            to.sim.push(f.sim);
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 to.wide.push(sum(&s, w, false, sorted));

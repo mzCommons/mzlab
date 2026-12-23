@@ -5,7 +5,7 @@
 //! needs shifts ranks below one that explains the spectrum plainly. Proofs of a FORMULA, not of a structure; never an identity.
 
 use crate::attributio::review::explain::{
-    assign, fmt_delta, fmt_formula, match_adduct, subformula_table, Formula,
+    assign, fmt_delta, fmt_formula, gather, match_adduct, subformula_table, Formula,
 };
 use crate::attributio::review::settings::ReviewSettings;
 
@@ -74,11 +74,8 @@ pub fn attribute(
             for (e, v) in &cnt {
                 *loss.entry(e.clone()).or_insert(0) -= v;
             }
-            let nonzero: Formula = cnt
-                .iter()
-                .filter(|(_, v)| **v != 0)
-                .map(|(e, v)| (e.clone(), *v))
-                .collect();
+            let some = cnt.iter().filter(|(_, v)| **v != 0);
+            let nonzero = gather(some.map(|(e, v)| (e.clone(), *v)));
             let l = fmt_delta(&loss);
             found = Some(ShiftedHit {
                 shift: k,

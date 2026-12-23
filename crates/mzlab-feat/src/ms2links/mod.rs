@@ -14,7 +14,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Value};
 
-use crate::ms2own::{time_of_flight, TOF_PICK};
+use crate::ms2own::{row_of_scan, time_of_flight, Near, TOF_PICK};
 
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
@@ -234,21 +234,21 @@ pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     }
 }
 
-/// The closest row to a scan: m/z within the file window and RT inside the peak or within `rt_window` of its apex. A peak that holds the scan comes before one
-/// that does not (isomers have the same m/z, and only the RT tells them apart); then the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
+/// The row of a scan (`row_of_scan`) among those with m/z within the file window and RT inside the peak or within `rt_window` of its apex.
 fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
     let w = f.window(s.prec);
-    let near = |r: &Row| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window);
-    let rank = |r: &Row| (!r.holds(s.rt), (s.prec - r.mz).abs(), (s.rt - r.rt).abs());
-    let of_mz = rows.iter().enumerate().filter(|(_, r)| near(r));
-    of_mz
-        .min_by(|a, b| {
-            let (x, y) = (rank(a.1), rank(b.1));
-            (x.0.cmp(&y.0))
-                .then(x.1.total_cmp(&y.1))
-                .then(x.2.total_cmp(&y.2))
+    let near: Vec<Near> = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window))
+        .map(|(row, r)| Near {
+            row,
+            mz: r.mz,
+            holds: r.holds(s.rt),
+            d_rt: (s.rt - r.rt).abs(),
         })
-        .map(|(k, _)| k)
+        .collect();
+    row_of_scan(s.prec, w, &near)
 }
 
 /// The CE of a scan as a group key (0.1 V steps; `None` when the file does not record it).

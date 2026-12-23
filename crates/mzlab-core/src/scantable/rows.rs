@@ -100,6 +100,12 @@ impl Head {
         for (a, _, _) in &h.extra_software {
             accs.push(a);
         }
+        // a source with no terms of its own is written with those of its name: an mzXML that comes from a Thermo .raw has relative energies too
+        if h.source_cv.is_empty() {
+            for a in crate::mzmlwrite::terms_by_name(&h.sources) {
+                accs.push(a);
+            }
+        }
         if accs.iter().chain(&free).any(|t| bad(t)) {
             return None;
         }
@@ -112,6 +118,11 @@ impl Head {
             declared: 0,
             groups: Groups::new(),
         })
+    }
+
+    #[cfg(test)]
+    pub(super) fn nce(&self) -> bool {
+        self.nce
     }
 
     pub(super) fn analyzer(&self, filt: &str, icref: Option<&str>) -> &'static str {
@@ -213,6 +224,7 @@ impl Rows {
             res: r.res,
             profile: r.profile,
             lock: r.kind == Some(crate::idxread::LOCK),
+            sim: crate::ionscale::has_sim(&r.filter),
         })
     }
 }
@@ -319,8 +331,10 @@ impl Rows {
         let level = sh.level();
         self.window
             .note_span(t.float("MS:1000501").zip(t.float("MS:1000500")), level);
-        let with_cv = faims_filter(sh.filter(), t.get("MS:1001581").map(|c| c.value.as_str()));
-        let filt = with_cv.as_str();
+        let sim = level <= 1 && t.has("MS:1000582");
+        let cv = t.get("MS:1001581").map(|c| c.value.as_str());
+        let text = table_filter(sh.filter(), cv, sim);
+        let filt = text.as_str();
         let mut m = if level > 1 {
             self.msn(sh, level, filt)
         } else {
@@ -494,26 +508,7 @@ impl Rows {
 
 #[path = "direct.rs"]
 mod direct;
+pub(super) use direct::table_filter;
 mod surveys;
 #[cfg(test)]
 mod tests_surveys;
-
-/// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
-/// scan range, so the scan key (and so the channel) tells the voltages apart. Only the table sees it; the mzML a scan is written to keeps its own header.
-pub(super) fn faims_filter(filter: &str, cv: Option<&str>) -> String {
-    // one text per voltage: `-45` and `-45.0` are the same channel
-    let v = cv
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .filter(|v| v.is_finite())
-        .map(|v| v.to_string());
-    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
-        return filter.to_string();
-    };
-    let t = filter.trim_end();
-    match t.rfind('[').filter(|_| t.ends_with(']')) {
-        Some(p) => format!("{} cv={v} {}", t[..p].trim_end(), &t[p..])
-            .trim_start()
-            .to_string(),
-        None => format!("{t} cv={v}").trim_start().to_string(),
-    }
-}

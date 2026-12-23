@@ -42,6 +42,16 @@ pub(crate) fn write_run(
 /// Told every `flowlive/1` event of a run, one line each.
 pub(crate) type Tell<'a> = &'a dyn Fn(&str);
 
+/// The output of the run at `path` that could not be written: exit 6.
+fn unwritten(path: &Path, e: std::io::Error) -> Outcome {
+    let err = crate::emit::output_error(path, e);
+    fail(
+        &err,
+        &crate::error_text::human_error(&err),
+        lock::NOT_WRITABLE,
+    )
+}
+
 /// `write_run` that also hands back the `Run` (None when the folder could not be written or the plan could not start): `flow batch` reads from it which files failed.
 /// With `tell` the events of the run go to it, and nothing to stdout.
 pub(crate) fn write_run_kept(
@@ -54,12 +64,7 @@ pub(crate) fn write_run_kept(
     (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
 ) -> (Outcome, Option<Run>) {
     if let Err(e) = std::fs::create_dir_all(&out) {
-        let err = Error::new("err.cli.out").with("path", out.display());
-        let msg = format!("{}: {e}", out.display());
-        return (
-            fail(&err, &msg, "--out must be a folder that can be written"),
-            None,
-        );
+        return (unwritten(&out, e), None);
     }
     let _lock = match lock::RunLock::take(&out) {
         Ok((l, left)) => {
@@ -84,10 +89,12 @@ pub(crate) fn write_run_kept(
         order.push(JSONL_MARK.into());
     }
     let runner = FileRunner::located(&out, found, order, meter, fresh).armed(budget_mb, limit);
-    let written = whole(&out.join("plan.json"), text.as_bytes());
     let mut lost = None;
-    let ran = written.map_err(crate::flow::io).and_then(|_| {
-        let at = (out.as_path(), workers);
+    if let Err(e) = whole(&out.join("plan.json"), text.as_bytes()) {
+        return (unwritten(&out.join("plan.json"), e), None);
+    }
+    let at = (out.as_path(), workers);
+    let ran = {
         if let Some(t) = tell {
             run_events(ready, text.as_bytes(), runner, at, &mut |line| t(line))
         } else if st.events {
@@ -97,7 +104,7 @@ pub(crate) fn write_run_kept(
         } else {
             run_checked(ready, text.as_bytes(), &runner, workers)
         }
-    });
+    };
     let (run, prov) = match ran {
         Ok(r) => r,
         Err(e) => {
@@ -106,10 +113,7 @@ pub(crate) fn write_run_kept(
         }
     };
     if let Err(e) = whole(&out.join("prov.json"), prov.as_bytes()) {
-        let err = Error::new("err.cli.out").with("path", out.join("prov.json").display());
-        let msg = format!("prov.json: {e}");
-        let hint = "--out must be a folder that can be written";
-        return (fail(&err, &msg, hint), Some(run));
+        return (unwritten(&out.join("prov.json"), e), Some(run));
     }
     let run_report = crate::flow_report::report(&out)
         .and_then(|c| whole(&out.join("report.json"), c.as_bytes()).map_err(crate::flow::io));

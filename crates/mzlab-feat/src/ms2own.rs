@@ -26,6 +26,41 @@ pub(crate) fn time_of_flight<R: ReadAt>(index: &Index<R>) -> bool {
     tof * 2 > all
 }
 
+/// Two rows of one ion (isomers) differ by the noise of their m/z only, under this share of it.
+const ONE_ION: f64 = 3e-6;
+
+/// A row an MS2 scan can belong to: its number, its m/z, whether its peak holds the scan and how far its apex is, min.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Near {
+    pub row: usize,
+    pub mz: f64,
+    pub holds: bool,
+    pub d_rt: f64,
+}
+
+/// The row of a scan of `prec` among those within `window` Da of it. A peak that holds the scan comes first, then the closest m/z. The rows of that same ion
+/// are isomers: which of them has the closer m/z is noise, so the nearest apex wins, then the closer m/z, then the first row.
+pub(crate) fn row_of_scan(prec: f64, window: f64, near: &[Near]) -> Option<usize> {
+    let held = near.iter().any(|n| n.holds);
+    let fit = || near.iter().filter(move |n| n.holds || !held);
+    let off = |n: &Near| (n.mz - prec).abs();
+    let first = fit().min_by(|a, b| off(a).total_cmp(&off(b)).then(a.row.cmp(&b.row)))?;
+    // at unit resolution the m/z of a row is known to a tenth
+    let noise = if window >= 0.1 {
+        window / 5.0
+    } else {
+        ONE_ION * prec
+    };
+    fit()
+        .filter(|n| (n.mz - first.mz).abs() <= noise)
+        .min_by(|a, b| {
+            (a.d_rt.total_cmp(&b.d_rt))
+                .then(off(a).total_cmp(&off(b)))
+                .then(a.row.cmp(&b.row))
+        })
+        .map(|n| n.row)
+}
+
 /// A row as the choice of its scans needs it: m/z, charge (0 = not known), polarity and the edges of the peak, min.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Ion {

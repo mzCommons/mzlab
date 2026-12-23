@@ -174,6 +174,9 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
 
 /// `l` with its `headers` damaged headers, for the cause the read named (a run header made again and a recalibration not used keep their own when no item is missing).
 pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
+    if cause == mzlab_core::readers::WIFF_NO_MASSES {
+        return l.with_unnamed(headers);
+    }
     l.with_headers(headers)
         .with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
         .with_lost_recalibration(cause == mzlab_core::readers::BRUKER_RECALIBRATION)
