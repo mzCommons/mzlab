@@ -59,7 +59,7 @@ const F = {
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx
 };
-window.FLOW={stageOf:id=>id.startsWith("features.detect")?"find":"identify"};      // flow-names.js
+window.FLOW=Object.assign(window.FLOW||{},{stageOf:id=>id.startsWith("features.detect")?"find":"identify"});      // flow-names.js
 QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
 # The search box and the archive of the molecules (molecules-field.js has its own tests).
