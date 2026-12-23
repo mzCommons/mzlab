@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 
 use mzlab_feat::msnfigure::View;
 
@@ -62,8 +62,7 @@ pub fn write_outputs(graph: &str, fs: &[Format], view: View, stem: &Path) -> Res
     let mut out = Vec::new();
     for &f in fs {
         let p = PathBuf::from(format!("{}.{}", stem.display(), f.extension()));
-        std::fs::write(&p, bytes(graph, f, view)?)
-            .map_err(|e| Error::new("err.file.index").with("detail", e))?;
+        crate::emit::save(&p, &bytes(graph, f, view)?)?;
         out.push(p);
     }
     Ok(out)

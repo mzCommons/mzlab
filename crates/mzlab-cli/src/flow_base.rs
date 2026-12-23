@@ -127,6 +127,7 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // Each file takes its own base recipe, as the page does (`detect_file`): on the unit axis the mass defect and the floor come from the file.
     // one open of the index serves the recipe and the detection
     let gate = r.gate(job);
+    let source = Source::open(&path)?;
     let mut index = open_gated(&path, &gate)?;
     let base = run::recipe_for_detection(&written(job), &mut index)?;
     // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`); the record names the values after
@@ -149,6 +150,7 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let out = out_path(r, job, "mzfeatf");
     // The weak candidates are made here, with the other files of the level at the same time, so the alignment and the gap filling do not detect again.
     let weak = run::detect_weak(&mut index, &recipe)?;
+    source.check()?;
     crate::flow_out::lock::put(&weak_path(&out), weak)?;
     crate::flow_out::lock::put(&out, bytes)?;
     let a = r.keep(out, DataType::Peaks)?;
@@ -396,6 +398,10 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
     crate::flow_convert_notes::note_spectrum(&mut made, decided);
     Ok(made)
 }
+
+#[path = "flow_source_guard.rs"]
+mod guard;
+pub(crate) use guard::Source;
 
 #[path = "flow_write.rs"]
 mod write;

@@ -179,7 +179,13 @@ fn stdout_json(e: &Entry, compact: bool) -> Value {
 /// 4 when it reads a file, 5 when it selects a sample or step, 6 when it writes `--out`.
 pub(crate) fn exits_of(e: &Entry, u: &Usage) -> Vec<u8> {
     if !e.exits.is_empty() {
-        return e.exits.to_vec();
+        let mut codes = e.exits.to_vec();
+        // A command-specific list still inherits the --out contract.
+        if u.flags.iter().any(|f| f.name == "--out") && !codes.contains(&exit::OUTPUT) {
+            codes.push(exit::OUTPUT);
+            codes.sort_unstable();
+        }
+        return codes;
     }
     derived_exits(e, u)
 }
