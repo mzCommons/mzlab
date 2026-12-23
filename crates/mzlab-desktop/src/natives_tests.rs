@@ -5,9 +5,8 @@
 use std::path::Path;
 use std::process::Command;
 
-#[cfg(unix)]
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
-mod agilent_synth;
+pub(crate) mod agilent_synth;
 
 const LISTING: &str = r#"{"schema":"samples_list/1","format":"SciexWiff","bytes":5504,"scan":{"bytes":384,"indexed_end":384},"samples":[{"id":1,"name":"rifiutato_s1","scans":1,"kinds":["ms"],"types":["Full scan"],"polarity":"+","rt":[0.016666666666666666,0.016666666666666666],"tic":{"apex_rt":0.016666666666666666,"apex":1,"sum":1}},{"id":2,"name":"rifiutato_s2","scans":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"12","experiment":"1","type":"ER"}}}]}"#;
 

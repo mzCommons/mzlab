@@ -12,7 +12,7 @@ import { createEsterno } from "./lettore-esterno.js";
 import { creaAiuti, earlyTicInputs } from "./idx-aiuti.js";
 import { makeSpill } from "./idx-spill.js";
 
-const { build_mzidx, build_mzidx_streamed, build_mzidx_native, native_early_tic, native_early_scan, native_external, NativeXic, prepare_upload } = wasm;
+const { build_mzidx, build_mzidx_streamed, build_mzidx_native, native_early_tic, native_early_scan, native_external, NativeXic, NativeScans, prepare_upload } = wasm;
 // a Thermo .raw is read through the `thermo` module, loaded here on the first one (lettore-esterno.js)
 const ext = createEsterno(native_external);
 
@@ -25,7 +25,7 @@ onmessage = async ev => {
   const m = ev.data;
   if (m.op === "module") { if (!ready) { wasmModule = m.module || null; initWith(m.module); } startInit(); return; }
   await waiting; await ready;
-  await (m.op === "earlyscan" ? earlyScan(m) : m.op === "warm" ? warm(m) : m.op === "table" ? table(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
+  await (m.op === "earlyscan" ? earlyScan(m) : m.op === "warm" ? warm(m) : m.op === "table" ? table(m) : m.op === "scans" ? scans(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
 };
 
 // The provisional TIC of a sample of a .raw (`warm` when the file cannot be kept open): its scan index (and events) read from the dropped files, while the engine's worker copies them; nothing is written.
@@ -111,6 +111,15 @@ function table(m) {
     serve(m.port, (/** @type {number} */ k, /** @type {number} */ rt) => { try { const b = t.scan(read, k, rt); return b.length ? b.buffer : null; } catch (_) { return null; } },
       (/** @type {number} */ p, /** @type {number} */ k) => t.child(read, p, k));
   } catch (e) { postMessage({ op: "error", text: String(/** @type {any} */ (e)?.message || e), fatal: false }); }
+}
+
+// A sample of another maker that a builder indexes now: opened a second time at the first scan asked, kept open and asked on `m.port` (tic-nativo.js), as `table`.
+async function scans(m) {
+  try {
+    await ext.prepara(m.names, undefined);
+    const l = new NativeScans(m.names, Float64Array.from(m.files.map(f => f.size)), blocks(m.files), m.c, m.centroid);
+    serve(m.port, (/** @type {number} */ k, /** @type {number} */ rt) => { try { return l.scan(k, rt).buffer; } catch (_) { return null; } }, null);
+  } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
 
 // The dropped files read in 1 MiB blocks, the last 16 kept: opening a reader asks thousands of small ranges, and each FileReaderSync call costs far more than the copy.

@@ -1,6 +1,6 @@
 //! `build`: the `mzrun/2` record of a finished run, from the `mzflow/2` plan, the `prov/1` the run left and the roles of the files (`samples/1`).
 
-use super::{results_digest, self_sha256};
+use super::{results_digest, self_sha256, ScanName};
 use crate::budget::sha256_hex;
 use crate::error::{Error, Result};
 use crate::flow::value_text;
@@ -91,11 +91,45 @@ const SCAN: [&str; 9] = [
     "mzml", "mzxml", "mzdata", "mgf", "raw", "wiff", "wiff2", "d", "cdf",
 ];
 
-fn input(f: &Value, roles: &[Sample]) -> Result<Value> {
+/// The type of a plan input: is it a scan file, which takes a role?
+pub fn is_scan(f: &Value) -> bool {
+    f.get("type")
+        .and_then(Value::str)
+        .is_some_and(|t| SCAN.contains(&t.to_ascii_lowercase().as_str()))
+}
+
+/// The role of the scan input `who`: by SHA-256, and by name where the hash is not enough (a sample of a container always, copies of one file when a name
+/// fits). None: the refusal says whether the name was there with another hash.
+fn role_of<'a>(who: ScanName, sha: &str, roles: &'a [Sample]) -> Result<&'a Sample> {
+    let mut best: Option<(u8, &Sample)> = None;
+    for c in roles.iter().filter(|c| c.sha256 == sha) {
+        let rank = who.rank(&c.file);
+        if (rank > 0 || !who.is_sample()) && best.is_none_or(|(b, _)| rank > b) {
+            best = Some((rank, c));
+        }
+    }
+    if let Some((_, c)) = best {
+        return Ok(c);
+    }
+    let named = |c: &&Sample| c.sha256 != sha && !c.sha256.is_empty() && who.rank(&c.file) > 0;
+    if let Some(c) = roles.iter().find(named) {
+        return Err(Error::new("err.mzrun.roleHash")
+            .with("alias", who.alias)
+            .with("file", c.file.as_str())
+            .with("role_sha256", c.sha256.as_str())
+            .with("run_sha256", sha));
+    }
+    let ids: Vec<&str> = roles.iter().map(|r| r.file.as_str()).collect();
+    Err(Error::new("err.mzrun.roleMissing")
+        .with("alias", who.alias)
+        .with("ids", ids.join(", ")))
+}
+
+fn input(f: &Value, roles: &[Sample], prov: &Value) -> Result<Value> {
     let alias = text(f, "name", "input")?;
     let sha = text(f, "sha256", "input")?;
     let ty = text(f, "type", "input")?;
-    if !SCAN.contains(&ty.to_ascii_lowercase().as_str()) {
+    if !is_scan(f) {
         return Ok(obj(vec![
             ("alias", s(alias)),
             ("sha256", s(sha)),
@@ -103,12 +137,7 @@ fn input(f: &Value, roles: &[Sample]) -> Result<Value> {
             ("type", s(ty)),
         ]));
     }
-    let c = roles.iter().find(|c| c.sha256 == sha).ok_or_else(|| {
-        let ids: Vec<&str> = roles.iter().map(|r| r.file.as_str()).collect();
-        Error::new("err.mzrun.roleMissing")
-            .with("alias", alias)
-            .with("ids", ids.join(", "))
-    })?;
+    let c = role_of(ScanName::of(alias, prov), sha, roles)?;
     let role = if c.kind == "pool" { "qc" } else { &c.kind };
     let mut kv = vec![
         ("alias", s(alias)),
@@ -136,7 +165,7 @@ fn input(f: &Value, roles: &[Sample]) -> Result<Value> {
 }
 
 /// The canonical text of the record (one final LF). The inputs are the files of the plan, named by their `name` as alias; each needs its role by
-/// SHA-256 in `roles`. Entities of the results are what the run made, the files of the plan being the inputs.
+/// SHA-256 in `roles` (`role_of`). Entities of the results are what the run made, the files of the plan being the inputs.
 pub fn build(p: &Parts) -> Result<String> {
     let plan_text = value_text(p.plan);
     let (resolved, seeds) = resolved(p.prov)?;
@@ -145,7 +174,7 @@ pub fn build(p: &Parts) -> Result<String> {
         .get("inputs")
         .map_or(&[][..], Value::arr)
         .iter()
-        .map(|f| input(f, p.roles))
+        .map(|f| input(f, p.roles, p.prov))
         .collect::<Result<Vec<_>>>()?;
     let made: Vec<(String, String)> = p
         .prov
