@@ -115,7 +115,7 @@ fn a_damaged_agilent_or_wiff_is_the_text_of_the_page() {
         (
             "err.file.brukerDamaged",
             "sqlite: page size",
-            "whole .d folder again",
+            "whole folder again",
         ),
     ] {
         let t = human(&Error::new(key).with("detail", detail).to_string());

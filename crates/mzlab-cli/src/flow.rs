@@ -251,6 +251,8 @@ impl FileRunner {
 pub(crate) struct Lineage {
     /// Name of the file the index was made from (the sample name of the detection).
     pub name: String,
+    /// SHA-256 of that file when a step made a copy of it before the index (`spectra.centroid`), else empty.
+    pub original: String,
     /// The instance and item that made an index.
     pub instance: String,
     pub item: Option<usize>,
@@ -466,7 +468,7 @@ impl Runner for FileRunner {
             (m.reset)();
         }
         let start = Instant::now();
-        let key = self.cache.as_ref().map(|_| Cache::key(job));
+        let key = self.cache.as_ref().map(|_| Cache::key(self, job));
         let hit = self
             .cache
             .as_ref()

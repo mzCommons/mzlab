@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ccs/1",
+  "title": "ccs/1: collision cross section of an ion",
+  "description": "The answer of `mzlab-cli ion ccs` and of the page's api/ccs (crates/mzlab-core/src/ccs.rs, same bytes in the site, the app and the CLI): CCS and 1/K0 of an ion by the Mason-Schamp equation, with the gas and the temperature used.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "mz",
+    "z",
+    "gas",
+    "temp",
+    "k0",
+    "ccs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ccs/1"
+    },
+    "mz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "z": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "charge, without its sign"
+    },
+    "gas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "mass of the gas in Da"
+    },
+    "temp": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "temperature in K"
+    },
+    "k0": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "1/K0 in V s/cm2"
+    },
+    "ccs": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "square angstrom"
+    }
+  }
+}

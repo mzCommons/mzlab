@@ -8,6 +8,8 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::project::guess_sample;
 use mzlab_core::samples;
 
+use crate::store_base::Origin;
+
 /// Types of a sample, in the order of the schema.
 pub const KINDS: [&str; 7] = ["sample", "blank", "dark", "t0", "qc", "std", "calibration"];
 
@@ -203,8 +205,8 @@ pub enum Doubt {
 }
 
 /// The rows of column `k` of a table with the columns `inputs` (name, SHA-256; empty when unknown): the SHA-256 decides, else the name. A row with the name but
-/// another SHA-256 still counts, because a table made from a converted or centroided copy keeps the name of the original and the SHA-256 of the copy
-/// (`by_name_only` marks it); never when that SHA-256 is the one of another column. `id` gives the name and the SHA-256 of a row. No row is an empty list.
+/// another SHA-256 still counts, because a table made from a converted copy keeps the name of the original and the SHA-256 of the copy
+/// (`by_name_only` marks it; `inputs_in` gives a centroided copy the SHA-256 of its original first); never when that SHA-256 is the one of another column. `id` gives the name and the SHA-256 of a row. No row is an empty list.
 pub(crate) fn rows_of<'a, T>(
     all: &'a [T],
     id: impl Fn(&T) -> (&str, &str),
@@ -250,6 +252,27 @@ fn not_of_other<'a, T>(
 /// Whether the row `file`, `row_sha` was given to the column `name`, `sha` by its name against its SHA-256: a converted copy, or a file that was replaced.
 pub(crate) fn by_name_only((name, sha): (&str, &str), (file, row_sha): (&str, &str)) -> bool {
     file == name && !sha.is_empty() && sha != name && !row_sha.is_empty() && row_sha != sha
+}
+
+/// The columns of a table as the `samples/1` document `samples` knows them (name, SHA-256): a copy whose SHA-256 is in no row goes by the one of the file it was
+/// made from, so a centroided series matches the samples of its files. Every other column keeps its own; a document that cannot be read is for its reader to refuse.
+pub fn inputs_in(origin: Origin, samples: &[u8]) -> Vec<(String, String)> {
+    if (0..origin.inputs.len()).all(|k| origin.original(k).is_none()) {
+        return origin.inputs;
+    }
+    let rows = samples::from_json(samples).unwrap_or_default();
+    identities(&origin, |sha| rows.iter().any(|s| s.sha256 == sha))
+}
+
+/// The inputs of `origin`, each with its own SHA-256 when `known` has it or there is no other, else with the one of the file it is a copy of.
+pub(crate) fn identities(origin: &Origin, known: impl Fn(&str) -> bool) -> Vec<(String, String)> {
+    let inputs = origin.inputs.iter().enumerate();
+    inputs
+        .map(|(k, (name, sha))| {
+            let original = origin.original(k).filter(|_| !known(sha));
+            (name.clone(), original.unwrap_or(sha).to_string())
+        })
+        .collect()
 }
 
 /// The names of the columns `cols` (the rows `columns` gave to `inputs`) taken by name against their SHA-256.
