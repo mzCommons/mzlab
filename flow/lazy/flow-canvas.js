@@ -95,7 +95,7 @@
       const parts = /** @type {Node[]} */ ([svg]);
       for (const c of size.columns) {
         const name = I18N.t(c.label), mine = model.nodes.filter(n => n.col === c.key).sort((m, n) => m.row - n.row);
-        parts.push(el("h3", { class: "fl-col", style: `left:${c.x}px;width:${c.w}px`, text: name }), ...mine.map(card),
+        parts.push(el("h3", { class: "fl-col", style: `left:${c.x}px;width:${c.w}px` }, el("span", { text: name })), ...mine.map(card),
           el("button", { type: "button", class: "fl-add", "data-add": c.key, "aria-label": F.ariaName(`${c.key === "files" ? "Add input" : "Add step"}: ${name}`, c.key === "files" ? "Add input" : "Add step"), style: `left:${c.x + 10}px;top:${size.foot(c)}px;width:${c.w - 20}px`,
             onclick: (/** @type {Event} */ e) => ui.add(c.key, /** @type {HTMLElement} */ (e.currentTarget)) }, icon("plus", 14), el("span", { text: c.key === "files" ? "Add input" : "Add step" })));
       }

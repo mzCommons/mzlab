@@ -21,8 +21,10 @@
     if (!items.length) pop.append(F.el("p", { class: "fl-note", text: "Nothing to add here." }));
     pop.addEventListener("keydown", e => { if (e.key === "Escape") close(); else if (e.key === "ArrowDown" || e.key === "ArrowUp") { const b = [...pop.querySelectorAll("button")], i = b.indexOf(/** @type {any} */ (document.activeElement)); b[(i + (e.key === "ArrowDown" ? 1 : -1) + b.length) % b.length].focus(); e.preventDefault(); } });
     host.append(pop);
-    const r = anchor.getBoundingClientRect(), h = host.getBoundingClientRect();
-    pop.style.left = Math.max(0, Math.min(r.left - h.left, h.width - 280)) + "px"; pop.style.top = r.bottom - h.top + 4 + "px";
+    // under its button, or over it where the window ends first
+    const r = anchor.getBoundingClientRect(), h = (pop.offsetParent || host).getBoundingClientRect(), tall = pop.offsetHeight + 4;
+    const top = r.bottom + tall <= innerHeight ? r.bottom + 4 : Math.max(4, r.top - tall);
+    pop.style.left = Math.max(0, Math.min(r.left - h.left, h.width - 280)) + "px"; pop.style.top = top - h.top + "px";
     document.addEventListener("pointerdown", out, true);
     const first = pop.querySelector("button"); if (first) /** @type {HTMLElement} */ (first).focus();
   };
