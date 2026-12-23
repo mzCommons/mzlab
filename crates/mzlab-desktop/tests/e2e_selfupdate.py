@@ -22,14 +22,12 @@ PATH: the `.AppImage`, `.app.tar.gz` or NSIS `.exe` of a build with `createUpdat
 Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
 import http.server
-import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
@@ -58,6 +56,12 @@ def sign(path: Path, other: bool = False) -> str:
         key.unlink()
     subprocess.run(["cargo", "tauri", "signer", "sign", "--app-version", VERSION, str(path)], check=True, stdout=subprocess.DEVNULL, env=env)
     return path.with_name(path.name + ".sig").read_text().strip()
+
+
+def unsealed(app: Path) -> str:
+    """Why macOS would call a downloaded copy of this bundle damaged; empty when its signature covers every file."""
+    r = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], capture_output=True, text=True, check=False)
+    return (r.stderr or f"codesign: exit {r.returncode}").strip() if r.returncode else ""
 
 
 def serve(root: Path) -> tuple[http.server.ThreadingHTTPServer, int]:
@@ -164,19 +168,16 @@ class Mac(Linux):
         return dict(os.environ, HOME=str(self.home))
 
     def payload(self, pub: Path, broken: bool) -> Path:
-        """The same archive with the mark, or with a program that exits at once."""
+        """The same app with the mark, or with a program that exits at once, signed again as the build signs it."""
         out = pub / "mzlab-new.app.tar.gz"
-        exe = f"{self.unit.name}/Contents/MacOS/{self.program.name}"
-        with tarfile.open(self.package) as src, tarfile.open(out, "w:gz", compresslevel=1) as dst:
-            for m in src.getmembers():
-                data = src.extractfile(m) if m.isfile() else None
-                if broken and m.name.removeprefix("./") == exe:
-                    body = b"#!/bin/sh\nexit 1\n"
-                    m.size, data = len(body), io.BytesIO(body)
-                dst.addfile(m, data)
-            m = tarfile.TarInfo(f"{self.unit.name}/{MARK_FILE}")
-            m.size = len(MARK)
-            dst.addfile(m, io.BytesIO(MARK))
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["tar", "-xzf", str(self.package), "-C", t], check=True)
+            app = Path(t) / self.unit.name
+            (app / MARK_FILE).write_bytes(MARK)
+            if broken:
+                (app / "Contents" / "MacOS" / self.program.name).write_bytes(b"#!/bin/sh\nexit 1\n")
+            subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
+            subprocess.run(["tar", "-czf", str(out), "--options", "compression-level=1", "-C", t, app.name], check=True)
         return out
 
     def new(self) -> bool:
@@ -316,6 +317,8 @@ def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
             fails.append(f"{kind}: the previous version was not put back")
         if rolled.get("version") != VERSION:
             fails.append(f"{kind}: rolled.json {rolled}")
+    if MAC and app.unit.exists() and (why := unsealed(app.unit)):
+        fails.append(f"{kind}: the installed app is not whole for macOS: {why}")
     time.sleep(3)
     if not app.running():
         fails.append(f"{kind}: the app is not running at the end")

@@ -42,8 +42,8 @@ If the hashes differ, stop. Download the file and checksums again from the same 
 ## Open the app on a Mac (unsigned)
 
 1. Open the verified `.dmg` and drag mzLab into **Applications**.
-2. Open mzLab. On older versions of macOS, you can **right-click** the app and choose **Open**.
-3. For an unidentified developer warning, use **System Settings > Privacy & Security > Open Anyway** only if you trust the download and your organization permits it.
+2. Open mzLab. The first time macOS says that it could not verify the app: choose **Done**.
+3. Choose **System Settings > Privacy & Security > Open Anyway**, only if you trust the download and your organization permits it. On macOS 14 or earlier you can also **right-click** the app and choose **Open**.
 
 If macOS reports damage or malware, stop. Do not remove quarantine with `xattr -dr com.apple.quarantine` to bypass that warning.
 

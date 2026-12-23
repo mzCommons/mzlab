@@ -7,7 +7,7 @@ From the [Releases](https://github.com/mzCommons/mzlab/releases) page of the rep
 
 ## Installing
 - **Windows**: open the `.exe` and follow the steps. If "Windows protected your PC" (SmartScreen) appears, choose **More info → Run anyway**, only if the file comes from the Releases page of the official repository.
-- **macOS**: open the `.dmg` and drag mzlab into Applications. If the app is not signed, on first launch hold Ctrl and click the icon, then **Open → Open**; alternatively System Settings → Privacy & Security → **Open Anyway**.
+- **macOS**: open the `.dmg` and drag mzlab into Applications. The first time macOS says that it could not verify the app: choose **Done**, then System Settings → Privacy & Security → **Open Anyway**. On macOS 14 or earlier you can also hold Ctrl and click the icon, then **Open → Open**.
 - Check that the file matches the `SHA256SUMS` of the release, if present.
 
 ## Updating
