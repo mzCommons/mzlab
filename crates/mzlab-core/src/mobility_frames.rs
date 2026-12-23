@@ -79,7 +79,9 @@ mod tests {
                 assert_eq!(k, 7);
                 Ok(v.clone())
             });
-            f.mobility_points(&row).unwrap().unwrap()
+            f.mobility_points(&row)
+                .expect("the scan is read")
+                .expect("it has a mobility")
         };
         // each point with its own
         let own = points(vec![2.0, 100.5, 200.5, 7.0, 8.0, 12.0, 13.0]);
