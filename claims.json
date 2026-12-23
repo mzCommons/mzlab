@@ -1,18 +1,4 @@
 {
-  "ALLION-ENERGY-CHANNELS": {
-    "branch": "claude/allion-energy-channels",
-    "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
-    "created": 1798010191,
-    "expires": 1798024591,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels/groups.rs",
-      "crates/mzlab-core/src/channels/tests.rs",
-      "docs/agenti/data-channels.md"
-    ],
-    "seen": 1798010191
-  },
   "RAW-EVENT-LAYOUTS": {
     "branch": "claude/ptr-isolation",
     "checkout": "49efcadaf81149b6b5892f956422fbee",
