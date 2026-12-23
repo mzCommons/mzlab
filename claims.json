@@ -131,6 +131,29 @@
     ],
     "seen": 1797994644
   },
+  "MCP-FLOW-TOLD": {
+    "branch": "claude/mcp-flow-parity-6270",
+    "created": 1797994945,
+    "expires": 1798016545,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
+      "crates/mzlab-cli/src/cmd/mcp/schema.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_schema.rs",
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_mrm.rs",
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-cli/src/flow_trace.rs",
+      "crates/mzlab-cli/src/idx_cache.rs",
+      "crates/mzlab-cli/src/said.rs",
+      "crates/mzlab-cli/tests/mcp_flow_parity.rs",
+      "docs/agenti/mcp.md"
+    ],
+    "seen": 1797994945
+  },
   "MZML-CHARGE-INT": {
     "branch": "claude/mzml-extra-arrays-4774",
     "created": 1797991351,
