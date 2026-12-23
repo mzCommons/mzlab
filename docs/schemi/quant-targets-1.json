@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "quant-targets/1",
   "title": "quant-targets/1: every target of a table integrated in every file",
-  "description": "The answer of `mzlab-cli quant targets --json`: the rows of the long table (the CSV of the command and of the Flow step `quant.targets@1`, one row per file and target, in input order, never hidden) and the log. Peaks are found by the peak auto-lr engine inside each target's RT window; every row has a state: detected (no flag among no_scans, no_peak, below_threshold, bad_shape), forced or absent. Code: crates/mzlab-feat/src/quant_targets/.",
+  "description": "The answer of `mzlab-cli quant targets --json`: the rows of the long table (the CSV of the command and of the Flow step `quant.targets@1`, one row per file and target, in input order, never hidden) and the log. Peaks are found by the peak auto-lr engine inside each target's RT window; every row has a state: detected (no flag among no_scans, no_peak, below_threshold, bad_shape), forced, absent or na. Code: crates/mzlab-feat/src/quant_targets/.",
   "type": "object",
   "required": [
     "schema",
@@ -83,9 +83,10 @@
             "enum": [
               "detected",
               "forced",
-              "absent"
+              "absent",
+              "na"
             ],
-            "description": "detected: a peak with S/N >= min_sn and an acceptable shape; forced: a peak under min_sn or the shape minimum, its numbers kept and flagged; absent: no peak in the window or no scan (numbers null). No value is gap-filled."
+            "description": "detected: a peak with S/N >= min_sn and an acceptable shape; forced: a peak under min_sn or the shape minimum, its numbers kept and flagged; absent: no peak in the window; na: no scan of that level and polarity, or none up to the middle of the window (a run cut or stopped before it): nothing was measured (numbers null in both). No value is gap-filled."
           },
           "points": {
             "type": [
@@ -591,7 +592,8 @@
               "state": {
                 "enum": [
                   "forced",
-                  "absent"
+                  "absent",
+                  "na"
                 ]
               },
               "flag": {
@@ -681,6 +683,37 @@
             }
           },
           "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "partial": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Only in the CLI answer and only when a file was read in part (exit code 3): how many scans it declares and how many were read, and the warn.file.* key of the cause, as `file info` gives them. The rows of the file come from what was read; a window past the last scan is `na`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "declared",
+          "read",
+          "cause"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "declared": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "read": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cause": {
             "type": "string"
           }
         }

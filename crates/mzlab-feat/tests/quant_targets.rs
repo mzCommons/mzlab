@@ -120,11 +120,15 @@ fn flags_tell_detected_small_edge_and_empty_targets_apart() {
     // every row has one of the three states, words of the shared evidence vocabulary (no gap filling here, so never `filled`)
     for (_, c) in &r {
         assert!(
-            matches!(c[7].as_str(), "detected" | "forced" | "absent")
+            matches!(c[7].as_str(), "detected" | "forced" | "absent" | "na")
                 && mzlab_feat::EVIDENCE.contains(&c[7].as_str()),
             "{c:?}"
         );
-        assert_eq!(c[7] == "absent", c[2].is_empty(), "{c:?}");
+        assert_eq!(
+            matches!(c[7].as_str(), "absent" | "na"),
+            c[2].is_empty(),
+            "{c:?}"
+        );
     }
     // without an offset the shifted ion is outside its +-0.2 Da window
     assert_ne!(get(&r, "s1.mzML|shifted")[6], "ok");
@@ -340,7 +344,7 @@ fn a_polarity_with_no_scans_and_an_empty_file_give_no_scans_rows() {
     let neg = get(&r, "s1.mzML|neg");
     assert_eq!(
         (neg[6].as_str(), neg[7].as_str(), neg[2].as_str()),
-        ("no_scans", "absent", ""),
+        ("no_scans", "na", ""),
         "{neg:?}"
     );
     assert_eq!(o.warnings, vec!["warn.quant.targets.noScans".to_string()]);
@@ -360,6 +364,33 @@ fn a_polarity_with_no_scans_and_an_empty_file_give_no_scans_rows() {
         );
     }
     assert_eq!(get(&r, "s1.mzML|pos")[7], "detected");
+}
+
+#[test]
+fn a_window_the_run_did_not_reach_is_not_measured_and_never_absent() {
+    // the run stops at its last scan; no ion at 333 anywhere, so only the place of the window decides
+    let end = (SCANS - 1) as f64 * STEP;
+    let w = |a: f64, b: f64| format!("{},{}", end + a, end + b);
+    let t = format!(
+        "id,mz,rt_min,rt_max\ninside,333,{}\nmost_in,333,{}\nmost_out,333,{}\npast,333,{}\nion,200,4,6\n",
+        w(-2.0, -1.0), w(-1.0, 0.5), w(-0.5, 1.0), w(1.0, 2.0)
+    );
+    let o = run_table(&[("s1.mzML", mzml(&sample(), 7))], &t, &[("da", "0.2")]);
+    let r = rows(&o.csv);
+    for (id, flag, state) in [
+        ("inside", "no_peak", "absent"),
+        ("most_in", "no_peak", "absent"),
+        ("most_out", "no_scans", "na"),
+        ("past", "no_scans", "na"),
+        ("ion", "ok", "detected"),
+    ] {
+        let c = get(&r, &format!("s1.mzML|{id}"));
+        assert_eq!((c[6].as_str(), c[7].as_str()), (flag, state), "{c:?}");
+    }
+    assert_eq!(o.warnings, vec!["warn.quant.targets.noScans".to_string()]);
+    assert!(o
+        .log
+        .contains("\"id\":\"past\",\"state\":\"na\",\"flag\":\"no_scans\""));
 }
 
 #[test]

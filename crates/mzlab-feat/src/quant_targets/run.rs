@@ -48,10 +48,12 @@ impl Row {
                 .any(|f| matches!(*f, "no_scans" | "no_peak" | "below_threshold" | "bad_shape"))
     }
 
-    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged) or
-    /// `absent` (no peak in the window, or no scan). No value is gap-filled, so there is no `filled` state.
+    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged),
+    /// `absent` (the file has the window and no peak in it) or `na` (no scan there: nothing was measured). No value is gap-filled, so there is
+    /// no `filled` state.
     pub fn state(&self) -> &'static str {
         match (&self.hit, self.detected()) {
+            (None, _) if self.flags.contains(&"no_scans") => "na",
             (None, _) => "absent",
             (Some(_), true) => "detected",
             (Some(_), false) => "forced",
@@ -132,6 +134,15 @@ fn integrate(
     peak_in(rt, y, ((t.rt_min + shift).max(0.0), t.rt_max + shift), p)
 }
 
+/// Whether the file measured the window `[a, b]`: a scan inside it, and its centre (where the peak is expected, as in `gapfill`) between the first
+/// and the last scan. A run cut or stopped before the target did not measure it.
+fn measured(rt: &[f64], (a, b): (f64, f64)) -> bool {
+    let mid = (a + b) / 2.0;
+    rt.iter().any(|x| (a..=b).contains(x))
+        && rt.first().is_some_and(|x| *x <= mid)
+        && rt.last().is_some_and(|x| *x >= mid)
+}
+
 /// The flags of a row from its hit (`in_blank` comes after every file).
 fn flags(hit: &Option<Hit>, edge: bool, p: &Params) -> Vec<&'static str> {
     let Some(h) = hit else {
@@ -180,7 +191,12 @@ fn row_of(
     };
     let y: Vec<f64> = col.iter().map(|&v| round(v, 1)).collect();
     let (hit, peaks, half, edge) = integrate(rt, &y, target, p, rt_shift);
-    let flags = flags(&hit, edge, p);
+    let window = (target.rt_min + rt_shift, target.rt_max + rt_shift);
+    let flags = if hit.is_none() && !measured(rt, window) {
+        vec!["no_scans"]
+    } else {
+        flags(&hit, edge, p)
+    };
     let ions = scale.map(|s| ions::of_hit(s, hit.as_ref(), rt, &y));
     Row {
         file: k,

@@ -52,7 +52,7 @@ pub fn quant_targets_step() -> Step {
                 .formats(&["csv", "json"]),
         ],
         outs: vec![
-            Port::new("table", DataType::Report, "One row per file and target: area, height, S/N, apex RT, flag, state (detected, forced or absent) and the evidence of the peak (CSV)").format("csv"),
+            Port::new("table", DataType::Report, "One row per file and target: area, height, S/N, apex RT, flag, state (detected, forced, absent, or na where the file has no scan) and the evidence of the peak (CSV)").format("csv"),
             Port::new("log", DataType::Report, "Parameters, the m/z offset of every file with its evidence, automatic choices and warnings (quant-targets-log/1)")
                 .format("quant-targets-log/1"),
         ],

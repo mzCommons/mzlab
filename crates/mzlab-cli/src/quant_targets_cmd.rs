@@ -10,6 +10,7 @@ use mzlab_core::json::Value;
 use mzlab_feat::quant_targets::MAX_WORKERS;
 
 use crate::extract;
+use crate::partial_read;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.
@@ -53,9 +54,10 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
 Weak peaks in blanks or matrix counted as detected? Raise --min-sn and add a shape gate: --set min_half=3 (noise blips are 1-2 scans wide);
 the rejected rows stay (state forced, numbers kept) and --log decisions says which check failed.
 Every row is written: area counts x s, height counts, rt min. State: detected (S/N >= --min-sn and an acceptable shape),
-forced (a peak under a threshold, numbers kept and flagged) or absent (no peak, no scan). Flags (;-joined, ok when none): no_scans (no scan of that level and polarity),
-no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
-Exit codes: 0 ok; 2 usage (bad option or parameter, --scan-type or a method value without --ions); 4 targets table or a file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
+forced (a peak under a threshold, numbers kept and flagged), absent (no peak) or na (not measured). Flags (;-joined, ok when none):
+no_scans (na: no scan of that level and polarity, or the run ended before the middle of the window), no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
+A damaged or cut file keeps its rows: stderr names it, --json lists it in `partial` (file, declared, read, cause) and the exit code is 3.
+Exit codes: 0 ok; 2 usage (bad option or parameter, --scan-type or a method value without --ions); 3 a file read only in part; 4 targets table or a file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
 
 struct Job {
     targets: PathBuf,
@@ -339,7 +341,7 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
         mzlab_core::budget_auto::index_budget(mzlab_core::budget_auto::native_auto_mb(), workers);
     extract::with_tmp("quant", |tmp| {
         // each file is one pass on its own thread: its index (built here unless given), then every target; the passes are joined in file order
-        let passes = crate::par::par_map_with(workers, n, |k| {
+        let pass = |k: usize| {
             let it = paths[k];
             let p = &it.path;
             eprintln!("[{}/{n}] {}", k + 1, names[k]);
@@ -351,8 +353,24 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
             let pass = job.file(k, crate::flow_base::open(&idx)?);
             let _ = std::fs::remove_file(&idx);
             pass
+        };
+        // what a read left out is recorded by its thread: taken here with the pass, told below in file order
+        let passes = crate::par::par_map_with(workers, n, |k| {
+            let seen = partial_read::count();
+            let made = pass(k);
+            (made, partial_read::take(seen))
         });
-        let out = job.finish(passes.into_iter().collect::<Result<Vec<_>>>()?);
+        let mut whole = Vec::with_capacity(n);
+        let mut partial = Vec::new();
+        for (k, (made, lost)) in passes.into_iter().enumerate() {
+            whole.push(made?);
+            partial.extend(lost.first().map(|p| {
+                let name = crate::extract::jstr(&names[k]);
+                format!("{{\"file\":{name},{}}}", partial_read::fields(p))
+            }));
+            partial_read::give(lost);
+        }
+        let out = job.finish(whole);
         for w in &out.warnings {
             crate::said::say(&format!(
                 "warning: {} ({w})",
@@ -367,6 +385,9 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
         let mut table = if j.json { out.json() } else { out.csv };
         if j.json && !members.is_empty() {
             table = with_key(table, &members);
+        }
+        if j.json && !partial.is_empty() {
+            table = with_key(table, &format!("\"partial\":[{}]", partial.join(",")));
         }
         Ok(match hints_json(&out.hints) {
             Some(h) if j.json => (with_key(table, &h), out.log),
