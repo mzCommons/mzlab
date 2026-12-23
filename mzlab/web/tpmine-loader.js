@@ -199,8 +199,9 @@
     title.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
     advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
-    pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow"; pick.hidden = last.hidden = true;
-    pick.onchange = () => { const f = pick.files?.[0]; pick.value = ""; if (f) load(f); };
+    pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
+    // one saved result or plan, or the tables of another program: they are read together
+    pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.(flowpkg|json|mzflow)$/i.test(f.name)) || all); };
     head.className = "fp-hd"; none.className = "fp-none";
     head.append(title, last, open, pick, advanced);
     const examples = mk("button", "", "load.demo.button", () => {
@@ -275,7 +276,7 @@
     };
     // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
     let phase = "", asked = "";
-    /** a result to open as soon as the page is free @type {File | "last" | null} */ let next = null;
+    /** a result to open as soon as the page is free @type {File | File[] | "last" | null} */ let next = null;
     /** @type {any} */ const guide = {
       host, visible, show, ensure: ensureLoaded, cancel: null,
       /** @param {string} p */ phase(p) { phase = p; look(); },
@@ -286,7 +287,7 @@
       if (phase === "run" || phase === "results") buttons.last.hidden = true;
       else lastBatch().then(there => { buttons.last.hidden = !there || phase === "run" || phase === "results"; });
     }
-    /** @param {File | "last"} source */
+    /** @param {File | File[] | "last"} source */
     function load(source) {
       show();
       if (phase === "run") return;
