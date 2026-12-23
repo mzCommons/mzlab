@@ -160,6 +160,21 @@ try:
             need(abs(by[2]["shift"] - 0.04) < 0.01 and by[2]["origin"] == "shifted", by)
             need(by[3]["origin"] in ("shifted", "no_peak") and by[0]["origin"] == "no_peak", by)
         step("a peak that drifted out of the window moves it; none leaves it, and the table says which", shifted)
+        def levels():
+            # the anchors moved off the trace by hand, at the counts the signal of Sample_A has there: the weaker samples keep a line on their own signal
+            area = "() => { const [h, ...b] = MANINT.rows(MANINT.state().csv), k = n => h.indexOf(n); return Object.fromEntries(b.filter(r => r[k('channel')] === '267.1').map(r => [r[k('sample')], [+r[k('area')], r[k('baseline')]]])); }"
+            edges = pg.evaluate(area)
+            pg.evaluate("""() => { const p = E.panels.find(q => q.type === 'mrm' && q._a), it = p.ints.at(-1), s = p._a.sr.find(x => x.key === it.key);
+              it.my = { a: INTBASE.endAt(s, it.a), b: INTBASE.endAt(s, it.b) }; it.snap = { a: "man", b: "man" }; return draw(p); }""")
+            wait_for_js(pg, "(%s)().Sample_A[1] === 'line'" % area, timeout=60000)
+            line = pg.evaluate(area)
+            need(all(abs(line[s][0] - edges[s][0]) <= 1e-4 * max(1, abs(edges[s][0])) for s in SAMPLES), ("the levels of the source on another trace", edges, line))
+            st = pg.evaluate("MANINT.state()")
+            need(st["csv"] == cli_table(pg, st), "the table is the bytes of mzlab-cli peak table")
+            chart = pg.evaluate("""() => { const p = E.panels.find(q => q.type === 'mrm' && q._a);
+              return Object.fromEntries(SEGUE.all(p, p._a.sr).filter(i => i.fol && i.ion === p.ints.at(-1).ion).map(i => [i.name, i.area])); }""")
+            need(len(chart) == 3 and all(any(abs(v - line[s][0]) <= 1e-4 * max(1, abs(v)) for s in SAMPLES) for v in chart.values()), ("chart = card", chart, line))
+        step("a line at levels in counts is placed again on each sample: never the levels of the source", levels)
         def replacement():
             pg.evaluate("""async () => {
                 const p = E.panels.find(q => q.type === 'mrm');

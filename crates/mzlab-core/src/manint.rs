@@ -258,7 +258,7 @@ fn measure(
     keys: &[Channel],
 ) -> Result<Vec<(usize, Row)>> {
     let (file, tr, a, b) = (it.file, &samples[it.file].1[it.tr], it.a, it.b);
-    let base = baseline_of(w, it.shift)?;
+    let base = level::baseline_on(w, it, samples)?;
     let (bl, zone) = fig::inputs(base, w, it.file);
     let ch = keys
         .iter()
@@ -454,6 +454,8 @@ use fig::Cols;
 pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
 #[path = "manint_follow.rs"]
 mod follow;
+#[path = "manint_level.rs"]
+mod level;
 pub use follow::follow_text;
 #[path = "manint_auto.rs"]
 mod auto;

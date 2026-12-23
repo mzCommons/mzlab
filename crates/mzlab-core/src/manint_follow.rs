@@ -4,8 +4,8 @@
 //! the source's (`Found::shape`), so an interference that keeps the apex in place still shows.
 
 use super::{
-    channel_of, key_of, parse, samples_and_keys, Error, Item, Key, Result, Sample, Trace, Value,
-    FOLLOW_SN, SN_POINTS, SN_SMOOTH,
+    channel_of, key_of, level::baseline_on, parse, samples_and_keys, Baseline, Error, Item, Key,
+    Result, Sample, Trace, Value, FOLLOW_SN, SN_POINTS, SN_SMOOTH,
 };
 use crate::json::{each_element, Out};
 use crate::peak1d::find_peak;
@@ -307,7 +307,8 @@ fn identities(files: &str) -> Result<String> {
 /// The other samples' windows for one window of the request (`{"file", "tr", "a", "b"}`) as JSON, `[{"file", "tr", "a", "b", "shift", "origin"}]` in the
 /// order of the samples: the edges and the origin `table_text` gives the rows of a window with `follow`, and `found_shift` (min, `null` without a peak):
 /// the shift the apex search found, also when `max_shift` (a key of the window) refused it (`too_far`, `shift` 0), `shape` (`null` without a peak or under
-/// `SHAPE_MIN` points) and `shape_points` (0 without a peak). A sample with no such channel is left out.
+/// `SHAPE_MIN` points) and `shape_points` (0 without a peak); a window with a `line` also gets `"line": [t0, y0, t1, y1]`, the one that measures it on
+/// that sample (`baseline_on`). A sample with no such channel is left out.
 /// A request with `batch_identity: true` instead reports every {file, tr, identity}, including the source.
 /// Identity is null for missing or ambiguous evidence. No window is applied in this mode.
 pub fn follow_text(files: &str, window: &str) -> Result<String> {
@@ -328,23 +329,25 @@ pub fn follow_text(files: &str, window: &str) -> Result<String> {
         gkey: a,
         found: None,
     };
-    let out: Vec<String> = followers(&src, &samples, &[], limit_of(&w)?, &ref_shifts(&w))
-        .iter()
-        .map(|f| {
-            format!(
-                "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"shift\":{},\"found_shift\":{},\"origin\":\"{}\",\"shape\":{},\"shape_points\":{}}}",
-                f.file,
-                f.tr,
-                f.a,
-                f.b,
-                f.shift,
-                f.found.map_or("null".to_string(), |d| d.shift.to_string()),
-                f.origin,
-                f.found.and_then(|d| d.shape).map_or("null".to_string(), |v| v.to_string()),
-                f.found.map_or(0, |d| d.points)
-            )
-        })
-        .collect();
+    let mut out = Vec::new();
+    for f in followers(&src, &samples, &[], limit_of(&w)?, &ref_shifts(&w)) {
+        let line = match baseline_on(&w, &f, &samples)? {
+            Baseline::Line { t0, y0, t1, y1 } => format!(",\"line\":[{t0},{y0},{t1},{y1}]"),
+            _ => String::new(),
+        };
+        out.push(format!(
+            "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"shift\":{},\"found_shift\":{},\"origin\":\"{}\",\"shape\":{},\"shape_points\":{}{line}}}",
+            f.file,
+            f.tr,
+            f.a,
+            f.b,
+            f.shift,
+            f.found.map_or("null".to_string(), |d| d.shift.to_string()),
+            f.origin,
+            f.found.and_then(|d| d.shape).map_or("null".to_string(), |v| v.to_string()),
+            f.found.map_or(0, |d| d.points)
+        ));
+    }
     Ok(format!("[{}]", out.join(",")))
 }
 
