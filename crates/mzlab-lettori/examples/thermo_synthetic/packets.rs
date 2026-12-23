@@ -85,7 +85,7 @@ pub(crate) fn ms1(o: &Opt, rng: &mut Rng) -> Scan {
             first: f_first(),
             step: -DF,
             bins: nbins_total,
-            layout: 1, // one m/z correction per chunk
+            layout: mzlab_rawsynth::LAYOUT, // one m/z correction per chunk
             chunks,
         }),
         resolutions: cents

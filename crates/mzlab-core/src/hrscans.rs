@@ -1,7 +1,7 @@
 //! Single scans of CENTROID files read from their source (`source::Scansioni`: the mzML by offset, the scan table of the index giving `start..end`
 //! of each `<spectrum>`, or a vendor reader; the whole file is never held): `/api/spectra` (`App.spectra`: the scans `i0..=i1` of a level, each with its own centroids in high resolution, binned and
 //! optionally merged by nominal mass otherwise), `/api/scan` (`Item.scan`: one scan as the file has it, with its parent and activation) and
-//! `/api/scanavg` (`Item.scan_avg`: the mean of up to 200 scans on cells of 3 ppm or 0.1 Da); both give the peaks of a PROFILE scan and its line
+//! `/api/scanavg` (`Item.scan_avg`: the mean of up to 200 scans on cells of 3 ppm, one line per ion, or 0.1 Da); both give the peaks of a PROFILE scan and its line
 //! apart (`pmz`, `py`), never the points as peaks. `Ok(None)` = not answered here (`/api/spectra` of profile scans, a
 //! scan the index does not know); a request the file cannot satisfy (a scan outside it, too many scans) is an error with the key of `App`.
 
@@ -87,7 +87,7 @@ impl<R: ReadAt> Routes<R> {
         let Some(si) = self.idx.section_of(level, self.pol) else { return Ok(None) };
         let precursor = q.num("prec")?.or(q.num("precursor")?);
         let tol = match precursor {
-            Some(p) if level > 1 && p != 0.0 && hr.on => (p * hr.ppm * 1e-6).max(1e-3),
+            Some(p) if level > 1 && p != 0.0 && hr.on => crate::hrroutes::precursor_tol(p, hr.ppm),
             _ => 0.6,
         };
         let filt = q.some("filt").or(q.some("filter"));
@@ -218,6 +218,7 @@ impl<R: ReadAt> Routes<R> {
         let mut points: Vec<(f64, f64)> = Vec::new();
         // sums in the order of the concatenated arrays (np.bincount), the cells ordered (np.unique)
         let mut cells = Cells::default();
+        let mut seen: Vec<Vec<i64>> = Vec::new();
         for &sid in &sids {
             let (mz, y) = mzml.spettro(&self.idx.scans[sid as usize])?;
             if grid.is_some() {
@@ -226,6 +227,9 @@ impl<R: ReadAt> Routes<R> {
             }
             for (m, v) in mz.iter().zip(&y) {
                 cells.add(cell.at(*m), *v, *m);
+            }
+            if hr.on {
+                seen.push(mz.iter().map(|m| cell.at(*m)).collect());
             }
         }
         let rt = sids.iter().map(|&s| self.idx.scans[s as usize].rt).sum::<f64>() / n;
@@ -241,8 +245,18 @@ impl<R: ReadAt> Routes<R> {
             o.raw(",").raw(&peaks_and_line(&mz, &y, step, div, line_decimals(&hr))).raw("}");
             return Ok(Some(o.0));
         }
-        let (mz, y) = cells.finish(div);
-        o.raw(",\"mz\":").rounded(&mz, hr.dec + 1).raw(",\"y\":").rounded(&y, 1).raw("}");
+        let mut keys = if hr.on && sids.len() > 1 { cells.keys.clone() } else { Vec::new() };
+        let (mut mz, mut y) = cells.finish(div);
+        if !keys.is_empty() {
+            crate::sortc::slice_ord(&mut keys);
+            let mut together = crate::linejoin::Together::default();
+            for (pos, of) in seen.iter_mut().enumerate() {
+                crate::sortc::slice_ord(of);
+                of.iter().filter_map(|k| keys.binary_search(k).ok()).for_each(|k| together.see(pos, k));
+            }
+            (mz, y) = together.join(&mz, &y, hr.ppm);
+        }
+        o.raw(",\"mz\":").rounded(&mz, hr.dec + 1).raw(",\"y\":").means(&y).raw("}");
         Ok(Some(o.0))
     }
 

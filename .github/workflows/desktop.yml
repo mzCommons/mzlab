@@ -98,6 +98,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_a11y.py
       - name: The header is the title bar (free space drags the window, controls keep their click, double click zooms, not in full screen)
         run: python crates/mzlab-desktop/tests/e2e_shim_titlebar.py
+      - name: A saved Flow result dropped on the window opens in the Flow page
+        run: python crates/mzlab-desktop/tests/e2e_shim_flow_drop.py
 
   plan:
     name: plan
