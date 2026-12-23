@@ -89,7 +89,6 @@ pub fn points(
     sort_by_key(&mut v, |x| x.0);
     let mut last = None;
     mzmlwrite::Frame {
-        drift: false,
         // equal TOF indices follow each other: one m/z for all of them
         mz: v
             .iter()
@@ -102,8 +101,13 @@ pub fn points(
                 }
             })
             .collect(),
-        intensity: v.iter().map(|x| x.1 as f32).collect(),
-        mobility: v.iter().map(|x| ramp[x.2 as usize]).collect(),
+        intensity: v.iter().map(|x| x.1 as f32).collect::<Vec<f32>>().into(),
+        mobility: v
+            .iter()
+            .map(|x| ramp[x.2 as usize])
+            .collect::<Vec<f32>>()
+            .into(),
+        array: 0,
     }
 }
 

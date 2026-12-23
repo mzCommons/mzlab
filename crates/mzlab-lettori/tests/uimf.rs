@@ -119,10 +119,11 @@ fn the_mzml_holds_the_drift_time_of_every_point() {
     let mut l = open(&run());
     let s = l.scan(0, 0).unwrap();
     let f = l.scan_extra(0, 0, &s).frame.unwrap();
-    assert!(f.drift);
+    assert_eq!((f.term().0, f.unit()), ("MS:1003007", "ms"));
     // bin and scan: 10 to the first scan, 10 + 1 to both
-    assert_eq!(f.intensity[..5], [0.0, 5.0, 40.0, 60.0, 0.0]);
-    assert_eq!(f.mobility[..5], [1.0, 1.0, 1.0, 1.2, 1.2]);
+    assert_eq!(f.intensity.wide()[..5], [0.0, 5.0, 40.0, 60.0, 0.0]);
+    let drift: Vec<f32> = f.mobility.wide().iter().map(|&x| x as f32).collect();
+    assert_eq!(drift[..5], [1.0, 1.0, 1.0, 1.2, 1.2]);
     assert_eq!(f.mz[2], f.mz[3]);
     let x = mzml(&mut *l);
     assert!(
@@ -131,7 +132,9 @@ fn the_mzml_holds_the_drift_time_of_every_point() {
     );
     assert!(x.contains("value=\"IMS invented\""));
     assert!(x.contains("startTimeStamp=\"2015-01-02T15:04:05\""));
-    assert!(x.contains("raw ion mobility array"));
+    assert!(x.contains(
+        "name=\"raw ion mobility array\" value=\"\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\""
+    ));
     assert_eq!(x.matches("<spectrum ").count(), 4);
 }
 

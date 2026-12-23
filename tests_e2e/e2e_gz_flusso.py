@@ -1,6 +1,6 @@
 # e2e_gz_flusso: a .mzML.gz and a .mzXML.gz picked on the site are inflated piece by piece into OPFS by the engine's worker (gz-flusso.js, rust-carica.js putGz / gunzipTo), never whole in memory.
 # The .mzML.gz opens with the TIC of its plain mzML, the side list shows a percentage, «Cancel» leaves no part file, `?gz=memoria` takes the in-memory path of the readers module with the same TIC,
-# a .mzXML.gz opens with the TIC of its .mzXML, and the files a closed tab left go at the next start. Synthetic files only (mzml_grande.py and the mzXML written here).
+# a .mzXML.gz is read as its .mzXML is (no mzML is written): same TIC, same «Download .mzML», the same file given again is recognised, «Cancel» leaves nothing; and the files a closed tab left go at the next start. Synthetic files only (mzml_grande.py and the mzXML written here).
 # Needs the built site and the readers modules: python3 tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static
 # covers: mzlab/web/gz-flusso, mzlab/web/shell.js, mzlab/web/archivio, mzlab/web/rust-carica, crates/mzlab-core/src/gunzip
 import base64, gzip, math, os, struct, sys, tempfile, time, zlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -41,6 +41,8 @@ small = d / "gz" / "s.mzML.gz"; small.parent.mkdir(); two_members(plain, small)
 big_src = d / "c.mzML"; mzml_grande.write(str(big_src), n_ms1=1500, n_ms2=14500, peaks=420, seed=5)
 big = d / "big" / "c.mzML.gz"; big.parent.mkdir(); two_members(big_src, big); big_src.unlink()
 (d / "x").mkdir(); mzxml_file(d / "x" / "x.mzXML"); xgz = d / "xgz" / "x.mzXML.gz"; xgz.parent.mkdir(); two_members(d / "x" / "x.mzXML", xgz)
+xbig = d / "xbig" / "y.mzXML.gz"; xbig.parent.mkdir()
+with gzip.open(xbig, "wb", 1) as f: f.write((d / "x" / "x.mzXML").read_bytes()); [f.write(b" " * (1 << 20) + os.urandom(1 << 20).hex().encode()) for _ in range(150)]      # trailing bytes: only the inflate matters, it is cancelled
 res = {}
 def run_page(query, fn, port):
     r = Run(port=port, wd=f"/tmp/wd_gz_{port}")
@@ -77,12 +79,26 @@ def memory(pg):
     assert pg.evaluate(TIC) == res["tic"], "the TIC of the in-memory path is not the one of the mzML"
     t = pg.evaluate("GZFLUSSO.memoryNote({ name: 'big.mzML.gz', size: 300 << 20 }) + ' | ' + I18N.t('err.file.gzStream')")
     assert "big.mzML.gz" in t and "300" in t and "load.note" not in t and "err.file" not in t, t
+DOWNLOAD = """async () => { const b = await CONV.make("x.mzML"); if (!b) return "";
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer()))].map(x => x.toString(16).padStart(2, "0")).join(""); }"""
 def mzxml(pg):
-    pg.set_input_files("#pick", str(d / "x" / "x.mzXML")); opened(pg); res["xtic"] = pg.evaluate(TIC)
+    pg.set_input_files("#pick", str(d / "x" / "x.mzXML")); opened(pg); res["xtic"] = pg.evaluate(TIC); res["xsha"] = pg.evaluate(DOWNLOAD)
+    assert res["xsha"], "no download of the plain mzXML"
 def mzxml_gz(pg):
     pg.set_input_files("#pick", str(xgz)); opened(pg)
     assert pg.evaluate(TIC) == res["xtic"], "the TIC of the .mzXML.gz is not the one of its .mzXML"
-    wait_for_js(pg, OPFS.replace("return out.sort(); }", "return !out.some(n => n.startsWith('conv/gz~')); }"))
+    o = pg.evaluate(OPFS); assert [n.split("~")[-1] for n in o if "nat~" in n] == ["x.mzXML"] and not any(n.startswith("conv/") for n in o), o
+    assert pg.evaluate(DOWNLOAD) == res["xsha"], "«Download .mzML» differs from the one of the plain mzXML"
+    for again in ("the same page", "after a reload"):
+        if again != "the same page": pg.reload(); wait_for_js(pg, "window.MZLAB_RUST_READY !== undefined && ST.files.length === 1 && UPBUSY === 0", timeout=60000)
+        pg.set_input_files("#pick", str(xgz)); wait_for_js(pg, "CONVROWS.rows.some(r => r.name === 'x.mzML' && r.state === 'done')", timeout=60000); wait_for_js(pg, "UPBUSY === 0", timeout=60000)
+        assert pg.evaluate("ST.files.map(f => f.name)") == ["x.mzML"], again
+def mzxml_cancel(pg):
+    pg.set_input_files("#pick", str(xbig))
+    pg.wait_for_function("document.querySelector('#fl-up [data-uptxt]') && /\\d+\\s*%/.test(document.querySelector('#fl-up').textContent)", timeout=120000)
+    pg.evaluate("cancelLoads()"); wait_for_js(pg, "UPBUSY === 0", timeout=120000)
+    assert pg.evaluate("ST.files.length") == 0, pg.evaluate("ST.files.map(f => f.name)")
+    wait_for_js(pg, OPFS.replace("return out.sort(); }", "return !out.some(n => /y\\.mz/.test(n)); }"))
 def cut_download(pg, src, key):
     # Stop after CRC. Its value used to be charged as the size of the XML.
     quota = 64 << 20
@@ -100,7 +116,7 @@ def cut_download(pg, src, key):
     pg.set_input_files("#pick", str(path))
     opened(pg)
     assert pg.evaluate(TIC) == res[key], src.name
-    wait_for_js(pg, OPFS.replace("return out.sort(); }", "return !out.some(n => n.endsWith('.gz.part') || n.startsWith('conv/gz~')); }"))
+    wait_for_js(pg, OPFS.replace("return out.sort(); }", "return !out.some(n => n.endsWith('.part') || n.startsWith('conv/')); }"))
 def orphans(pg):
     pg.evaluate("""async () => { const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab", { create: true });
       for (const [k, n] of [["files", "o.mzML.gz.part"], ["conv", "gz~deadpage~ab.mzXML"]]) {
@@ -114,7 +130,8 @@ try:
     step("«Cancel» during the inflate leaves neither the sample nor its part file", lambda: run_page("", cancel, 8863))
     step("?gz=memoria takes the module's path with the same TIC; the notices are in words", lambda: run_page("?gz=memoria", memory, 8864))
     step("the plain mzXML opens (reference TIC)", lambda: run_page("", mzxml, 8865))
-    step("a .mzXML.gz opens with the TIC of its mzXML and its temporary file goes", lambda: run_page("", mzxml_gz, 8866))
+    step("a .mzXML.gz opens as its mzXML: TIC, download, given again", lambda: run_page("", mzxml_gz, 8866))
+    step("«Cancel» during the inflate of a .mzXML.gz leaves nothing", lambda: run_page("", mzxml_cancel, 8870))
     step("cut mzML fits the available room", lambda: run_page("", lambda pg: cut_download(pg, plain, "tic"), 8868))
     step("cut mzXML fits the available room", lambda: run_page("", lambda pg: cut_download(pg, d / "x" / "x.mzXML", "xtic"), 8869))
     step("the files of a closed tab go at the next start", lambda: run_page("", orphans, 8867))

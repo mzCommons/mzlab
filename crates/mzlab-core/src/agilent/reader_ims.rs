@@ -42,7 +42,7 @@ pub(super) fn open_run<'a>(
         frames_xsd: need(FRAMES_XSD)?,
         methods: need(FRAME_METHODS)?,
     };
-    Ims::open(name, scan, &own, files, files.ms_peak_len)
+    Ims::open(name, scan, &own, files, files.ms_profile_len)
 }
 
 /// Names `MSPeak.bin` as not decoded: the peaks the maker's program found over the whole run.

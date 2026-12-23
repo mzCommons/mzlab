@@ -17,6 +17,26 @@ impl ErrorEntry {
     }
 }
 
+/// The `n` entries of the log at `addr`.
+pub(crate) fn read_log<R: Read + Seek>(
+    r: &mut BinaryReader<R>,
+    version: u32,
+    addr: u64,
+    n: u32,
+) -> Result<Vec<ErrorEntry>> {
+    let start = r.seek_to(addr);
+    if n == 0 {
+        return Ok(Vec::new());
+    }
+    start?;
+    // from 64 on a u32 precedes the entries; before it, the files of 62 write there the count of the entries, the older ones nothing
+    if r.read_u32()? != n && version < 64 {
+        r.seek_to(addr)?;
+    }
+    r.check_count(u64::from(n), 8)?;
+    (0..n).map(|_| ErrorEntry::read(r)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

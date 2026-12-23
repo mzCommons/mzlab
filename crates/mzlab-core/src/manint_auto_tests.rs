@@ -97,3 +97,29 @@ fn the_same_request_gives_the_same_bytes() {
         auto_text(&three(), "").unwrap()
     );
 }
+
+#[test]
+fn a_file_read_in_part_is_listed_and_a_whole_one_changes_nothing() {
+    let read = |scans: usize, cause: &str| {
+        format!("\"read\":{{\"scans\":{scans},\"cause\":\"{cause}\"}},\"transitions\"")
+    };
+    let whole = three().replace("\"transitions\"", &read(0, ""));
+    assert_eq!(
+        auto_text(&whole, "{}").unwrap(),
+        auto_text(&three(), "{}").unwrap()
+    );
+    let list = format!(
+        "[{{\"name\":\"a\\\"b.mzML\",{}:[]}},{{\"name\":\"c.mzML\",{}:[]}},{{\"name\":\"d.mzML\",{}:[]}}]",
+        read(0, "warn.file.damaged"),
+        read(0, ""),
+        read(12, "")
+    );
+    let t = auto_text(&list, "{}").unwrap();
+    assert!(
+        t.ends_with(
+            ",\"unmatched\":0,\"partial\":[{\"file\":0,\"name\":\"a\\\"b.mzML\",\"cause\":\"warn.file.damaged\",\"channels\":0},\
+             {\"file\":1,\"name\":\"c.mzML\",\"cause\":\"warn.file.noChannel\",\"channels\":0}]}"
+        ),
+        "{t}"
+    );
+}

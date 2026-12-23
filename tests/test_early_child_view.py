@@ -96,7 +96,8 @@ let said = false; const never = get("xicbin", {k: 0, mz: 100}); assert.ok(never 
 never.then(() => { said = true; }); await tick(5); assert.equal(said, false);
 assert.equal(ask("api/session"), null);
 // an average says that it waits; a peak asks its XIC
-sp.r0 = 0.5; sp.r1 = 5.5; assert.equal(sp._waits, "load.sprov.pending 3.00");
+sp.r0 = 0.5; sp.r1 = 5.5; assert.equal(sp._waits, "");      // a click on a run with many scans a second
+sp.averageWindow = [0.5, 5.5]; assert.equal(sp._waits, "load.sprov.pending 3.00"); delete sp.averageWindow;
 sp.r0 = 2.9; sp.r1 = 3.1; assert.equal(sp._waits, "");
 sp._a = {snap: () => ({m: 250})}; TICPROV.peak(sp, 10); assert.deepEqual(asked, [250]);
 // a second survey scan brings its own product

@@ -202,7 +202,7 @@ function syncT(p) {
 }
 function toggleTl(p) {
   p.tl = !p.tl; AZIONI.refresh({ view: p.type, p });
-  if (p.tl) { const o = tabPanels().find(q => q !== p && q.tl && q.type !== "spec" && q.type !== "map"); if (o) { p.zoom = o.zoom ? [...o.zoom] : null; p._zs = JSON.stringify(p.zoom || null); draw(p); } }
+  if (p.tl) { const o = tabPanels().find(q => q !== p && q.tl && q.type !== "spec" && q.type !== "map"); if (o) { p.zoom = o.zoom ? [...o.zoom] : null; p._zs = JSON.stringify(p.zoom || null); takeDelay(p); if (window.DISP && DISP.pdaHere(p)) ctl(p); draw(p); } }
   uiSave();
 }
 
@@ -221,9 +221,11 @@ function drawWindow(p, g, X, d0, f, H) {
     J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
     return;
   }
-  if (j && j.prec > 0) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  const product = window.TITOLI?.fixedScan(f) === "PREC";          // the file states the fixed product where a product-ion scan has its precursor
+  if (j && j.prec > 0 && !product) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
   if (!j || j.lo == null || j.hi == null) return;
   p._win = j;
+  if (product) return;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
   g.save();
   if (x1 > x0) { g.globalAlpha = 0.12; g.fillStyle = ecss("--accent"); g.fillRect(X(x0), M.t, Math.max(1, X(x1) - X(x0)), H - M.b - M.t); }
@@ -256,7 +258,7 @@ function scanLine(p, data, d0) {
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
   parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce })); }
-  const w = p._win; if (w) parts.push(I18N.t("spec.scanLine.win", { lo: w.lo, hi: w.hi }));
+  const w = p._win; if (w) parts.push(I18N.t(window.TITOLI?.fixedScan(f) === "PREC" ? "spec.scanLine.prod" : "spec.scanLine.win", { lo: w.lo, hi: w.hi }));
   return parts.join(" · ") + lossNote(p);          // the measure of the ruler, after the scan (spettro-perdita.js)
 }
 

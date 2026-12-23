@@ -13,7 +13,7 @@ use super::{AgilentD, Files, SCAN_FULL};
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 #[cfg(feature = "mobility")]
-use crate::mzmlwrite::Frame;
+use crate::mzmlwrite::{Frame, DRIFT_ARRAY};
 
 #[path = "ims_block.rs"]
 mod block;
@@ -173,6 +173,8 @@ impl Ims {
             notes.push("IMSFrameMeth.xml: drift times of a multiplexed gate".to_string());
         }
         let mut d = AgilentD::of(name, f, (records, missing, 0), (names, notes));
+        // the points are all in MSProfile.bin; MSPeak.bin is named as not decoded
+        d.two_files = false;
         d.file_sha1.insert(0, ("AcqData/MSScan.bin".into(), sha1));
         let sha1 = hex(Sha1::digest(ims.frames).as_slice());
         d.file_sha1.insert(1, ("AcqData/IMSFrame.bin".into(), sha1));
@@ -232,22 +234,23 @@ impl Ims {
         times.dedup();
         let mz = d.to_mz(&d.records[k], &times)?;
         let mut at = 0;
-        let mut f = Frame {
-            drift: true,
-            ..Frame::default()
-        };
-        f.mz.reserve_exact(bins.len());
-        f.intensity.reserve_exact(bins.len());
-        f.mobility.reserve_exact(bins.len());
+        let n = bins.len();
+        let (mut out, mut intensity) = (Vec::with_capacity(n), Vec::with_capacity(n));
+        let mut drift = Vec::with_capacity(n);
         for (t, bin, y) in bins {
             while times[at] != t {
                 at += 1;
             }
-            f.mz.push(mz[at]);
-            f.intensity.push(y as f32);
-            f.mobility.push(((f64::from(bin) - 1.0) * period) as f32);
+            out.push(mz[at]);
+            intensity.push(y as f32);
+            drift.push(((f64::from(bin) - 1.0) * period) as f32);
         }
-        Ok(Some(f))
+        Ok(Some(Frame {
+            mz: out,
+            intensity: intensity.into(),
+            mobility: drift.into(),
+            array: DRIFT_ARRAY,
+        }))
     }
 
     /// Half of the isolation window of frame `k`.

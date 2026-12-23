@@ -6,12 +6,12 @@
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
 //! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms), an optional number.
 //! Last, with flag 16 (builds with `mobility`), the points before the sum over the mobility (`Frame`): `u32 count`, the m/z as `f64`s, the intensities
-//! and the mobilities as `f32`s.
+//! and the mobilities; since version 8 which mobility array it is (`Frame::array`, a `u8`) comes before them, and each of the two begins with its width in bytes (4 or 8).
 use super::guasto;
 use crate::error::Result;
-#[cfg(feature = "mobility")]
-use crate::mzmlwrite::Frame;
 use crate::mzmlwrite::{combination_name, SpectrumExtra};
+#[cfg(feature = "mobility")]
+use crate::mzmlwrite::{Column, Frame};
 #[cfg(feature = "precursori")]
 use crate::mzmlwrite::{CvPar, Precursore};
 
@@ -21,8 +21,6 @@ const NO_WINDOW: u8 = 4;
 const BEAM: u8 = 8;
 #[cfg(feature = "mobility")]
 const FRAME: u8 = 16;
-#[cfg(feature = "mobility")]
-const DRIFT: u8 = 32;
 
 #[derive(Default)]
 struct Out(Vec<u8>);
@@ -139,15 +137,25 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     #[cfg(feature = "mobility")]
     if let Some(f) = &e.frame {
         // the flags are the first byte of the block
-        o.0[0] |= FRAME | if f.drift { DRIFT } else { 0 };
+        o.0[0] |= FRAME;
         let n = f.mz.len();
-        o.0.reserve(4 + 16 * n);
+        o.0.reserve(5 + 16 * n);
         o.count(n);
         for x in &f.mz {
             o.0.extend_from_slice(&x.to_le_bytes());
         }
-        for x in f.intensity.iter().chain(&f.mobility) {
-            o.0.extend_from_slice(&x.to_le_bytes());
+        o.0.push(f.array);
+        for c in [&f.intensity, &f.mobility] {
+            match c {
+                Column::F32(v) => {
+                    o.0.push(4);
+                    o.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+                Column::F64(v) => {
+                    o.0.push(8);
+                    o.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+            }
         }
     }
     o.0
@@ -226,16 +234,22 @@ impl In<'_> {
         let mz = self.take(len)?.chunks_exact(8);
         let mz = mz.filter_map(|w| w.try_into().ok().map(f64::from_le_bytes));
         let mz: Vec<f64> = mz.collect();
-        let mut column = || -> Result<Vec<f32>> {
-            let b = self.take(len / 2)?.chunks_exact(4);
-            Ok(b.filter_map(|w| w.try_into().ok().map(f32::from_le_bytes))
-                .collect())
+        let array = self.take(1)?[0];
+        let mut column = || -> Result<Column> {
+            if self.take(1)?[0] == 4 {
+                let b = self.take(len / 2)?.chunks_exact(4);
+                let v = b.filter_map(|w| w.try_into().ok().map(f32::from_le_bytes));
+                return Ok(Column::F32(v.collect()));
+            }
+            let b = self.take(len)?.chunks_exact(8);
+            let v = b.filter_map(|w| w.try_into().ok().map(f64::from_le_bytes));
+            Ok(Column::F64(v.collect()))
         };
         Ok(Frame {
             mz,
             intensity: column()?,
             mobility: column()?,
-            drift: false,
+            array,
         })
     }
     fn arrays(&mut self) -> Result<Vec<crate::mzml::Extra>> {
@@ -341,11 +355,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
     e.fill_ms = i.number()?;
     #[cfg(feature = "mobility")]
     if flags & FRAME != 0 {
-        let f = i.frame()?;
-        e.frame = Some(Frame {
-            drift: flags & DRIFT != 0,
-            ..f
-        });
+        e.frame = Some(i.frame()?);
     }
     Ok(e)
 }

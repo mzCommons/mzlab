@@ -19,7 +19,7 @@
   function facts(f) {
     const resolution = f.resolution === "hr" ? I18N.t("flow.file.high") : f.resolution === "lr" ? I18N.t("flow.file.unit") : f.resolution;
     const kind = f.acquisition === "full" ? I18N.t("flow.file.full") : String(f.acquisition || "").toUpperCase();
-    return [kind, resolution, ...f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive")), MS2[f.acquisition] && I18N.t(MS2[f.acquisition])].filter(Boolean).join(" · ");
+    return [kind, resolution, ...(f.polarity_from === "ei" ? [I18N.t("flow.file.ei")] : f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive"))), MS2[f.acquisition] && I18N.t(MS2[f.acquisition])].filter(Boolean).join(" · ");
   }
   /** @param {any} q */
   function controls(q) {
@@ -49,6 +49,20 @@
     label.append(libs);
     return { preset, pick, inputs, checks, label, libs };
   }
+  /** The question for the files that declare no polarity: hidden until the engine leaves one out for it. An answer runs them (`flow batch --polarity`). */
+  function polarity() {
+    const box = node("label", I18N.t("flow.polarity.ask") + " "), choice = document.createElement("select");
+    for (const [value, key] of [["", "flow.polarity.choose"], ["1", "flow.file.positive"], ["-1", "flow.file.negative"]]) choice.add(new Option(I18N.t(key), value));
+    box.append(choice);
+    box.hidden = true;
+    return {
+      box, choice,
+      /** The files with the answer; a file that declares its polarity keeps it. @param {any[]} files */
+      given: files => choice.value ? files.map(f => f.polarity.length ? f : { ...f, polarity: [Number(choice.value)], polarity_from: "user" }) : files,
+      /** @param {any} doc the batch */
+      show(doc) { box.hidden = !choice.value && !doc.left_out.some((/** @type {any} */ f) => f.reason === "unknown_polarity"); },
+    };
+  }
   // Keep the choices with this dialog only. The table never waits for a report.
   const choices = new WeakMap();
   /** @param {HTMLElement} host @param {any} [data] */
@@ -77,8 +91,10 @@
     return () => { selected.clear(); for (const c of area.querySelectorAll("input")) c.checked = false; };
   };
   /** The groups, the roles and the files left out, with a button for the plan of each group.
-   * @param {HTMLElement} status @param {HTMLElement} plansBox @param {any} preview @param {any[]} plans @param {any[]} libraries @param {() => void} choose opens the libraries */
-  function describe(status, plansBox, preview, plans, libraries, choose) {
+   * @param {HTMLElement} status @param {HTMLElement} plansBox @param {any} preview @param {any[]} plans @param {any[]} libraries @param {any} sign the question of the polarity
+   * @param {() => void} choose opens the libraries */
+  function describe(status, plansBox, preview, plans, libraries, sign, choose) {
+    sign.show(preview.doc);
     status.replaceChildren();
     plansBox.replaceChildren();
     for (const lib of libraries) status.append(node("p", lib.name + " · " + U.megabytes(lib.bytes)));
@@ -107,16 +123,17 @@
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, checks, settings, sets, libs, installed, molecule, dialog, link }) {
+  function keep(q, { preset, checks, settings, sets, libs, installed, molecule, dialog, link, sign }) {
     last = {
-      files: same(q), preset: preset.value, checks: checks.map((/** @type {any} */ c) => c.checked), settings: settings.value, sets: [...sets],
+      files: same(q), preset: preset.value, sign: sign.choice.value, checks: checks.map((/** @type {any} */ c) => c.checked), settings: settings.value, sets: [...sets],
       libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, checks, settings, sets, libs, installed, molecule, dialog }) {
+  function recall(q, { preset, checks, settings, sets, libs, installed, molecule, dialog, sign }) {
     if (last?.files !== same(q)) return;
     preset.value = last.preset;
+    sign.choice.value = last.sign;
     checks.forEach((/** @type {any} */ c, /** @type {number} */ i) => { c.checked = last.checks[i]; });
     settings.value = last.settings;
     for (const [k, v] of last.sets) sets.set(k, v);
@@ -139,7 +156,7 @@
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, close, F, lists, q) {
     return new Promise(resolve => {
-      const { preset, pick, inputs, checks, label, libs } = controls(q);
+      const { preset, pick, inputs, checks, label, libs } = controls(q), sign = polarity();
       const advanced = node("details");
       const settings = document.createElement("textarea");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
@@ -156,14 +173,14 @@
         resetReports?.();
         link.clear();
         sets.clear();
-        settings.value = libs.value = "";
+        settings.value = libs.value = sign.choice.value = "";
         installed.reset();
         molecule.reset();
         preset.value = "auto";
         for (const c of checks) c.checked = true;
         update();
       });
-      view.panel("files").append(pick, inputs, status);
+      view.panel("files").append(pick, inputs, sign.box, status);
       const molecule = U.molecule(() => {
         for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
         update();
@@ -178,7 +195,7 @@
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true });
-      const form = { preset, checks, settings, sets, libs, installed, molecule, dialog, link };
+      const form = { preset, checks, settings, sets, libs, installed, molecule, dialog, link, sign };
       recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
@@ -187,7 +204,7 @@
         start.disabled = true;
         status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
         try {
-          const files = q.files.filter((/** @type {any} */ _, /** @type {number} */ i) => checks[i].checked);
+          const files = sign.given(q.files.filter((/** @type {any} */ _, /** @type {number} */ i) => checks[i].checked));
           const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
           const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length)];
           const tp = await molecule.ask();
@@ -202,7 +219,7 @@
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
-          describe(status, plansBox, preview, plans, libraries, () => view.open("identify", true));
+          describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);

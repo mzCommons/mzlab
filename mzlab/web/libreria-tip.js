@@ -12,6 +12,17 @@ export function tipHtml(/** @type {string} */ id, /** @type {string} */ name, /*
   return ` <button type="button" class="lib-i" aria-label="${esc(/** @type {any} */ (globalThis).I18N.t("lib.about.of", { name }))}" aria-expanded="false" aria-controls="${id}">${INFO}</button><span class="lib-tip" id="${id}" role="tooltip" hidden>${on.join("")}</span>`;
 }
 
+/** What a package of the catalogue holds: its spectra by collision energies and what became of the repeats. Empty for a catalogue that does not say. */
+export function contentText(/** @type {any} */ p) {
+  const I = /** @type {any} */ (globalThis).I18N, n = (/** @type {number} */ v) => v.toLocaleString(), e = p?.energies || {}, out = [];
+  if (e.one > 0) out.push(I.t("lib.energy.one", { n: n(e.one) }));
+  if (e.several > 0) out.push(I.t("lib.energy.several", { n: n(e.several) }));
+  if (e.unstated > 0) out.push(I.t("lib.energy.unstated", { n: n(e.unstated) }));
+  if (p?.replicates === "kept") out.push(I.t("lib.repeats.kept"));
+  else if (p?.repeats_left_out > 0) out.push(I.t("lib.repeats.out", { n: n(p.repeats_left_out) }));
+  return out.join(", ");
+}
+
 const bound = new WeakSet();
 /** Listens once on the dialog: its rows are drawn again at every refresh. */
 export function bindTips(/** @type {HTMLElement} */ d) {

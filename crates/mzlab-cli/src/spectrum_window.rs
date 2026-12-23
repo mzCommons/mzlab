@@ -135,5 +135,6 @@ pub(super) fn document(
     }
     o.raw(",\"act\":")
         .str(&agreed(&list, |c| c.act.clone()).unwrap_or_default());
+    o.raw(super::export_cmd::ei_member(s));
     Ok(o.raw("}").0.clone())
 }

@@ -59,7 +59,7 @@
           if (!item.file) item.file = await item.load();
           const bytes = new Uint8Array(await item.file.arrayBuffer()), { inputs, names, pol } = F.featMeta(G.PIPEV.readFeat(bytes).meta), { cs } = F.samplesFor(S, names);
           for (const n of names) read.add(n);
-          const t = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: G.ATTRIBUTIO_CORE.pool });
+          const t = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol });   // no pool: only the rows and the checks are read here
           const files = JSON.parse(t.samples).samples.map((/** @type {any} */ f, /** @type {number} */ i) => ({ name: names[i], kind: f.kind }));
           return { t, names, files };
         })();

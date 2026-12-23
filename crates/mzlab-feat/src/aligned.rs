@@ -14,6 +14,9 @@ pub const CELL_ABSENT: u8 = 3;
 /// Not measured: the file does not cover the RT where the row elutes (acquisition cut). Area is NaN; it is missing, never "absent".
 pub const CELL_NA: u8 = 4;
 
+/// Rounding of the edges of a row (f32) against its RT, min.
+const RANGE_EPS: f64 = 1e-4;
+
 /// Whether a cell holds no peak (absent or not measured).
 pub fn no_peak(state: u8) -> bool {
     state == CELL_ABSENT || state == CELL_NA
@@ -115,6 +118,29 @@ impl Aligned {
     /// Index of the cell of `row` in `file`.
     pub fn cell(&self, row: usize, file: usize) -> usize {
         row * self.n_files + file
+    }
+
+    /// How far the peak of `row` in `file` is from the RT of the row (min): the row is in the common frame of the series, a file keeps its own times.
+    /// 0 where the file has no peak.
+    pub fn moved(&self, row: usize, file: usize) -> f64 {
+        let c = self.cell(row, file);
+        let apex = f64::from(self.apex_rt[c]);
+        if no_peak(self.state[c]) || !apex.is_finite() {
+            return 0.0;
+        }
+        apex - self.rt[row]
+    }
+
+    /// The RT range of `row` in the times of `file`, to compare with its scans (NaN when the row has none). The table must have its summaries.
+    /// A table of an older version may hold a range without the RT of its row: that one is already in the times of the file.
+    pub fn range_in(&self, row: usize, file: usize) -> (f64, f64) {
+        let (lo, hi) = (
+            f64::from(self.meta.rt_lo[row]),
+            f64::from(self.meta.rt_hi[row]),
+        );
+        let own = lo - RANGE_EPS <= self.rt[row] && self.rt[row] <= hi + RANGE_EPS;
+        let d = if own { self.moved(row, file) } else { 0.0 };
+        (lo + d, hi + d)
     }
 
     /// Members of `row` as indices into the `member_*` columns (just the row itself in "per ion" mode: empty range).

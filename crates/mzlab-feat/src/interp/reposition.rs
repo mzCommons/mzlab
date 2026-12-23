@@ -48,9 +48,11 @@ fn isomers(doc: &Value) -> &'static str {
     }
 }
 
-/// The site of a row made again with `p`; `None` when the row has no change to place.
+/// The site of a row made again with `p`; `None` when the row has no change to place, or one read on another ion of its family (the MS2 is not of that ion).
 fn again(doc: &Value, smiles: &str, parent: &Formula, pol: Pol, p: &SiteParams) -> Option<String> {
-    let change = doc.get("change").filter(|c| !c.is_null())?;
+    let change = doc
+        .get("change")
+        .filter(|c| !c.is_null() && c.get("on").is_none())?;
     let delta = change.get("delta").and_then(Value::str).unwrap_or("");
     let tp = parse_formula(change.get("neutral_formula").and_then(Value::str)?).ok()?;
     let scans = doc.get("ms2").and_then(|m| m.get("scans")).map(Value::arr);

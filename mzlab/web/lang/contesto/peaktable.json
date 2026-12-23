@@ -8,6 +8,7 @@
   "ims.width": "Added to ims.apex: {w} = full width at half height. Starts with a comma.",
   "ims.tab.ion": "Title of the table of a mobilogram; {mz} = its m/z.",
   "iso.tab.facts": "Line above the isotope comparison table of a spectrum panel; {formula} and {adduct} = the ion, {score}, {mass}, {intensity} = 0-1 (the score and its two terms, – when no peak was found), {found}/{sticks} = counts, {scale} = one of the iso.fit.scale texts.",
+  "tabp.c.scans": "Column of the peak table of a mean spectrum: in how many scans the ion is; {n} = scans of the mean.",
   "tabp.rows": "Row counter of the peak table; {n} = number of rows.",
   "dc.facts": "Header of the charge deconvolution table of a spectrum; {n} = clusters found, {peaks} = peaks read, {left} = peaks in no cluster.",
   "lblf.z": "Check box in the display options of a spectrum.",

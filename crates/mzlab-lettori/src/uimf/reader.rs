@@ -205,9 +205,13 @@ impl UimfReader {
                     last.1
                 })
                 .collect(),
-            intensity: p.iter().map(|p| p.2 as f32).collect(),
-            mobility: p.iter().map(|p| (f64::from(p.1) * step) as f32).collect(),
-            drift: true,
+            intensity: p.iter().map(|p| p.2 as f32).collect::<Vec<_>>().into(),
+            mobility: p
+                .iter()
+                .map(|p| (f64::from(p.1) * step) as f32)
+                .collect::<Vec<_>>()
+                .into(),
+            array: mzmlwrite::DRIFT_ARRAY,
         }))
     }
 

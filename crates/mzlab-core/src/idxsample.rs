@@ -49,6 +49,55 @@ impl<R: ReadAt> Index<R> {
         self.sections.len() - 1
     }
 
+    /// Makes this index the one of the experiment `tag` of a mixed file (`iteminfo::file_parts`): its sections then hold the scans of that experiment only.
+    /// A section with no other scan, and a tag the file does not have, stay as they are. For an index just opened (nothing read from it yet).
+    pub fn keep_part(&mut self, tag: &str) {
+        let tag = tag.replace('_', " ");
+        let parts = crate::iteminfo::file_parts(&self.scans, true);
+        let Some(part) = parts.into_iter().find(|p| p.mode != "mrm" && p.tag == tag) else {
+            return;
+        };
+        let inside = |s: &Scan| crate::iteminfo::matches(s, Some(&part));
+        let mut made: Vec<(usize, usize)> = Vec::new();
+        for k in 0..self.keys.len() {
+            let (name, si) = self.keys[k].clone();
+            let Some((level, pol)) = name.split_once('/') else {
+                continue;
+            };
+            // one polarity in the file: its key and the key of both name the same section
+            if let Some(&(_, view)) = made.iter().find(|m| m.0 == si) {
+                self.keys[k].1 = view;
+                continue;
+            }
+            let of_section = |s: &&Scan| {
+                level.parse() == Ok(s.level)
+                    && match pol {
+                        "+" => s.polarity >= 0,
+                        "-" => s.polarity <= 0,
+                        _ => true,
+                    }
+            };
+            let mut left = 0;
+            let view: Vec<u32> = (self.scans.iter().filter(of_section))
+                .map(|s| {
+                    if !inside(s) {
+                        return OUT;
+                    }
+                    left += 1;
+                    left - 1
+                })
+                .collect();
+            let whole = self.sections[si].n_scans;
+            if left == 0 || left as usize == view.len() || view.len() != whole {
+                continue;
+            }
+            let to = self.push_view(si, left as usize, view, false);
+            made.push((si, to));
+            self.keys[k].1 = to;
+        }
+        self.part = (!made.is_empty()).then(|| Arc::new(part));
+    }
+
     /// `section_of(level, pol)` without the scans of a lock mass: the section itself in a file that has none among the scans of the level, `None` when there is nothing else.
     /// The positions the walks and `arrays` give are those of the scans left; the ranges of `search` stay those of the table.
     pub fn own_of(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
@@ -85,8 +134,11 @@ impl<R: ReadAt> Index<R> {
 
     /// The section a trace or a mean spectrum of the level is made of: `own_of`, or the lock mass itself when the level has no other scan.
     pub fn trace_section(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
-        self.own_of(level, pol)
-            .or_else(|| self.section_of(level, pol))
+        let si = (self.own_of(level, pol)).or_else(|| self.section_of(level, pol));
+        match self.only {
+            Some((of, to)) if si == Some(of) => Some(to),
+            _ => si,
+        }
     }
 
     /// The scans of `trace_section`.
@@ -94,7 +146,14 @@ impl<R: ReadAt> Index<R> {
         let Some(si) = self.section_of(level, pol) else {
             return 0;
         };
+        // only the survey level of one polarity is ever read by type
+        if let Some((_, to)) = self.only.filter(|_| level == 1) {
+            return self.sections[to].n_scans;
+        }
         let all = self.sections[si].n_scans;
+        if self.sections[si].is_view() {
+            return all; // the scans of one experiment (`keep_part`): a lock mass is not among them
+        }
         let lock = (self.scans.iter())
             .filter(|s| s.is_lock() && s.level == level)
             .filter(|s| pol.is_none_or(|p| s.polarity == p || s.polarity == 0))

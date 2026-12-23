@@ -1,4 +1,4 @@
-//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT (between the edges of the peak, else inside a window around its apex), one link
+//! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT (between the edges of the peak, else inside a window around its apex, both in the times of the file when the table was made from it), one link
 //! per (row, file, collision energy), each with its provenance (file, SHA-256 of its index, scan numbers, CE, apex RT, scan count) and the nitrogen-rule
 //! parity of the precursor. Manual links and unlinks (`decisions`, actor user) are applied after the automatic pass and reported, never silently.
 //! `flow run` (`mzlab-cli`) and the browser (`mzlab-feat-wasm`) call `link_text`, so the `ms2links/1` text is the same bytes.
@@ -14,7 +14,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Value};
 
-use crate::ms2own::{time_of_flight, TOF_PICK};
+use crate::ms2own::{row_of_scan, time_of_flight, Near, TOF_PICK};
 
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
@@ -101,9 +101,24 @@ pub(crate) struct File {
     pub dda: bool,
     pub tol: (f64, &'static str),
     pub scans: Vec<Ms2>,
+    /// The SHA-256 of the file its index was built from.
+    pub source: String,
+    /// How far each row is from its RT in the times of this file (min); empty for a file the table was not made from.
+    pub moved: Vec<f64>,
 }
 
 impl File {
+    /// Row `k` in the times of this file.
+    pub fn row(&self, rows: &[Row], k: usize) -> Row {
+        let d = self.moved.get(k).copied().unwrap_or(0.0);
+        let r = rows[k];
+        Row {
+            rt: r.rt + d,
+            edges: (r.edges.0 + d, r.edges.1 + d),
+            ..r
+        }
+    }
+
     /// The m/z window around `mz` on this file.
     pub fn window(&self, mz: f64) -> f64 {
         match self.tol.1 {
@@ -191,12 +206,21 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
         dda,
         tol,
         scans,
+        source: crate::series::source_sha256(&ix),
+        moved: Vec::new(),
     })
 }
 
-/// The rows of the table, their charges and the polarity it was detected in (`None` when the detection took the file as it came).
-fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Vec<u64>, Option<i8>)> {
+/// The rows of the table, their charges and the polarity it was detected in (`None` when the detection took the file as it came). A row is in the common
+/// frame of the series: the files the table was made from get their distance from it (`File::moved`).
+fn rows_of(table: &[u8], files: &mut [File]) -> Result<(Vec<Row>, Vec<u64>, Option<i8>)> {
     let (t, meta) = crate::store_read::read_table(table)?;
+    let inputs = crate::store_read::origin_from_meta(&meta).inputs;
+    for f in files.iter_mut().filter(|f| !f.source.is_empty()) {
+        if let Some(k) = inputs.iter().take(t.n_files).position(|i| i.1 == f.source) {
+            f.moved = (0..t.len()).map(|r| t.moved(r, k)).collect();
+        }
+    }
     let pol = crate::recipe::polarity_text(meta.get("recipe").and_then(|x| x.str()).unwrap_or(""));
     let charges = (0..t.len())
         .map(|r| match t.meta.is_empty() {
@@ -234,21 +258,21 @@ pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     }
 }
 
-/// The closest row to a scan: m/z within the file window and RT inside the peak or within `rt_window` of its apex. A peak that holds the scan comes before one
-/// that does not (isomers have the same m/z, and only the RT tells them apart); then the smaller |Δm/z|, then |ΔRT|, then the first row, wins.
+/// The row of a scan (`row_of_scan`) among those with m/z within the file window and RT inside the peak or within `rt_window` of its apex.
 fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
     let w = f.window(s.prec);
-    let near = |r: &Row| (s.prec - r.mz).abs() <= w && r.reaches(s.rt, rt_window);
-    let rank = |r: &Row| (!r.holds(s.rt), (s.prec - r.mz).abs(), (s.rt - r.rt).abs());
-    let of_mz = rows.iter().enumerate().filter(|(_, r)| near(r));
-    of_mz
-        .min_by(|a, b| {
-            let (x, y) = (rank(a.1), rank(b.1));
-            (x.0.cmp(&y.0))
-                .then(x.1.total_cmp(&y.1))
-                .then(x.2.total_cmp(&y.2))
+    let near: Vec<Near> = (0..rows.len())
+        .filter(|&k| (s.prec - rows[k].mz).abs() <= w)
+        .map(|k| (k, f.row(rows, k)))
+        .filter(|(_, r)| r.reaches(s.rt, rt_window))
+        .map(|(row, r)| Near {
+            row,
+            mz: r.mz,
+            holds: r.holds(s.rt),
+            d_rt: (s.rt - r.rt).abs(),
         })
-        .map(|(k, _)| k)
+        .collect();
+    row_of_scan(s.prec, w, &near)
 }
 
 /// The CE of a scan as a group key (0.1 V steps; `None` when the file does not record it).
@@ -320,12 +344,12 @@ pub fn link_text(
     params: &Value,
 ) -> Result<String> {
     let p = Params::from_value(params)?;
-    let (rows, charges, pol) = rows_of(table)?;
     let mut files = Vec::with_capacity(names.len());
     for (k, n) in names.iter().enumerate() {
         let (r, size) = open(k)?;
         files.push(file_of(n, r, size, &p)?);
     }
+    let (rows, charges, pol) = rows_of(table, &mut files)?;
     let mut links = auto_links(&rows, &files, p.rt_window, pol);
     let asked = match decisions {
         Some(b) => decide::read(b)?,

@@ -5,6 +5,14 @@ use super::*;
 /// The small files of the folder, and the names of the ones that could not be read.
 pub(super) type Small = (Vec<(&'static str, Vec<u8>)>, Vec<String>);
 
+/// The folder has the list of its scans (`MSScan.bin`, or a ChemStation file): without it the points cannot be found.
+pub(super) fn has_index(fs: &FileSet, name: &str) -> Result<()> {
+    match [SCAN, DATA_MS, MSD].iter().any(|n| find(fs, n).is_some()) {
+        true => Ok(()),
+        false => Err(Error::new("err.file.agilentNoScan").with("name", name)),
+    }
+}
+
 /// `scans`: whether the index of the scans is among them; the one of an ion-mobility run is not (`take_ims`).
 pub(super) fn read_small(
     fs: &mut FileSet,

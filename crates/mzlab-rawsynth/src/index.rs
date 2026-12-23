@@ -69,6 +69,8 @@ pub(crate) struct RunFacts {
     pub trailers: u32,
     /// Records of the status log.
     pub status: u32,
+    /// Messages of the error log.
+    pub errors: u32,
     /// The largest packet of an MS run, the largest value of a channel.
     pub largest: f64,
     pub mass: (f64, f64),
@@ -95,7 +97,7 @@ pub(crate) fn run_header(version: u32, f: &RunFacts, a: &Addresses) -> Vec<u8> {
     let old = |x: u64| if wide { 0 } else { x as u32 };
     let mut b = Vec::new();
     // revision, dataset, first and last scan, status records, errors, unused, the old addresses
-    for x in [1, 0, 1, f.scans, f.status, 0, 0] {
+    for x in [1, 0, 1, f.scans, f.status, f.errors, 0] {
         put_u32(&mut b, x);
     }
     for x in [a.index, a.data, a.status, a.errors, 0] {
