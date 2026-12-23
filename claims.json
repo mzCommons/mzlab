@@ -54,6 +54,7 @@
   },
   "QAQC-STALE-PANEL": {
     "branch": "claude/qaqc-panel-live",
+    "checkout": "790c4088552b4711a8ef19d03e3a5c8a",
     "created": 1798047236,
     "expires": 1798058036,
     "lease": 10800,
