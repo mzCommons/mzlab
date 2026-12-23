@@ -5,5 +5,5 @@ chiavi = { attributio = 23, attributio_rev = 24, attributio_export = 25, attribu
 wasm_opt = "@motore"
 parte = "b"
 tetto = 1536000
-misura = 1443216
-nota = "table, review (Banco 2b), exports and MS2 engine in ONE .wasm; measured 1395661 (+10 %); the only cap of the group"
+misura = 1523881
+nota = "table, review (Banco 2b), exports and MS2 engine in ONE .wasm; measured 1395661 (+10 %); the only cap of the group; 1,523,881 B, cap unchanged, on 23 Dec 2026 with `flow_screen_suspects` (WASM-TABLE-ROOM): formula maps filled by `explain::gather`, each `collect` held its own copy of the sort (-27.6 kB)"
