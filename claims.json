@@ -231,5 +231,33 @@
       "docs/agenti/agilent.md"
     ],
     "seen": 1797996846
+  },
+  "SPECTRA-MANY-MEM": {
+    "branch": "claude/pasef-reader-memory-1797992023",
+    "created": 1797997265,
+    "expires": 1798011665,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/estimate.rs",
+      "crates/mzlab-core/src/mzidx.rs",
+      "crates/mzlab-core/src/mzidx/start.rs",
+      "crates/mzlab-core/src/mzidx/streamed.rs",
+      "crates/mzlab-core/src/mzidx_reader.rs",
+      "crates/mzlab-core/src/readers_centroids/tests.rs",
+      "crates/mzlab-core/src/scantable/json.rs",
+      "crates/mzlab-core/src/transport.rs",
+      "crates/mzlab-core/src/upload.rs",
+      "crates/mzlab-core/src/upload/double.rs",
+      "crates/mzlab-core/src/upload/late.rs",
+      "crates/mzlab-lettori/examples/reader_memory.rs",
+      "crates/mzlab-lettori/src/bruker/spectra.rs",
+      "crates/mzlab-lettori/src/bruker/sweep.rs",
+      "crates/mzlab-lettori/src/bruker/sweep_tests.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "docs/agenti/memory.md"
+    ],
+    "seen": 1797997265
   }
 }
