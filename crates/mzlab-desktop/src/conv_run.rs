@@ -91,9 +91,13 @@ pub(crate) fn convert_fresh(
         return Err("The file changed during conversion. Wait for the acquisition or copy to finish and try again.".into());
     }
     if !same {
+        // by name: the report resolves the folder (a link, `\\?\` on Windows), so its paths are not the text of `out` and none would be found
+        let made: Vec<_> = done.files.iter().filter_map(|f| f.file_name()).collect();
         for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
             let path = e.path();
-            if path.extension().is_some_and(|x| x == "mzML") && !done.files.contains(&path) {
+            if path.extension().is_some_and(|x| x == "mzML")
+                && !path.file_name().is_some_and(|n| made.contains(&n))
+            {
                 let _ = std::fs::remove_file(path);
             }
         }

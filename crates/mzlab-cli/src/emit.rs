@@ -23,8 +23,7 @@ fn staged(
     path: &Path,
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    let part = crate::flow_out::lock::part_of(path);
-    let mut file = std::fs::File::create_new(&part)?;
+    let (part, mut file) = new_part(path)?;
     let done = write(&mut file).and_then(|_| file.sync_all());
     drop(file);
     let done = done.and_then(|_| std::fs::rename(&part, path));
@@ -34,11 +33,34 @@ fn staged(
     done
 }
 
-/// Keep the fast hard-link path. An existing destination or a different
-/// filesystem requires a staged copy, never a truncate of the old output.
+/// A part that did not exist. One left by a killed process with the same number (a container starts them all alike) must not stop every later
+/// write, and it is not ours to remove: the next free name is taken.
+fn new_part(path: &Path) -> std::io::Result<(PathBuf, std::fs::File)> {
+    let first = crate::flow_out::lock::part_of(path);
+    let mut part = first.clone();
+    for n in 2..=100 {
+        match std::fs::File::create_new(&part) {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                part = first.with_extension(format!("{n}.part"));
+            }
+            done => return done.map(|f| (part, f)),
+        }
+    }
+    Err(std::io::ErrorKind::AlreadyExists.into())
+}
+
+/// `to` made from `from` with no second copy of the bytes (a hard link, gigabytes for a large run), also over an output already there, which is
+/// replaced only by a whole file. Another filesystem needs a staged copy.
 pub(crate) fn publish(from: &Path, to: &Path) -> std::io::Result<()> {
     if std::fs::hard_link(from, to).is_ok() {
         return Ok(());
+    }
+    let part = crate::flow_out::lock::part_of(to);
+    if std::fs::hard_link(from, &part).is_ok() {
+        let done = std::fs::rename(&part, to);
+        // a rename over another link of the same file does nothing and keeps both names (POSIX)
+        let _ = std::fs::remove_file(&part);
+        return done;
     }
     let mut src = std::fs::File::open(from)?;
     let expected = src.metadata()?.len();
@@ -119,6 +141,36 @@ pub(crate) fn request(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_part_left_by_a_killed_process_stops_no_write_and_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let to = dir.path().join("x.json");
+        let left = crate::flow_out::lock::part_of(&to);
+        std::fs::write(&left, b"half").unwrap();
+        super::write_whole(&to, b"whole").unwrap();
+        assert_eq!(std::fs::read(&to).unwrap(), b"whole");
+        assert_eq!(std::fs::read(&left).unwrap(), b"half");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn publishing_over_an_old_output_links_the_new_one_and_leaves_no_part() {
+        let dir = tempfile::tempdir().unwrap();
+        let (from, to) = (dir.path().join("new"), dir.path().join("out"));
+        std::fs::write(&from, b"new").unwrap();
+        std::fs::write(&to, b"the old output").unwrap();
+        for _ in 0..2 {
+            super::publish(&from, &to).unwrap();
+            assert_eq!(std::fs::read(&to).unwrap(), b"new");
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(from.metadata().unwrap().ino(), to.metadata().unwrap().ino());
+        }
+    }
+
     #[test]
     fn an_output_that_cannot_be_written_keeps_path_and_cause_apart() {
         let to = std::path::PathBuf::from("/no-such-folder-of-mzlab/x.json");
