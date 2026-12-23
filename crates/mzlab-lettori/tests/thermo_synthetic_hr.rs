@@ -259,10 +259,10 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
     assert_eq!(got, DECODED_SHA256, "the decoder gives other values");
 }
 
-// #5895: the head checksum (bytes 148-151), then the event preambles say source fragmentation, turbo scan and FAIMS off as real events do (bytes 8, 9
-// and 122 of every event set to 1; the decoded scans and the method keep their pins).
-const FILE_SHA256: &str = "5b52541aa3d1d005e06f0e4549f6178ec562723c37e3b01b417e7b3101800099";
-const METHOD_SHA256: &str = "1b2d42bdf6a8ab4bb21beb3a8127bf6da85fe5eb820629738168944291932589";
+// #5895: the writer follows the layout of instrument files, block by block (`tools/raw_layout_check.py`). The method document changed with it: the header
+// has dates and names, the run its own instrument strings and its logs. The decoded scans keep their pin.
+const FILE_SHA256: &str = "fcc46eb71cf1f998be5c381f085d64d6123a09edbd1e60347a65e64c4905c8ff";
+const METHOD_SHA256: &str = "f9904fa906a93f20e5cb346cbaba53573a2276a5bb069ce5db2641cc3001a6e6";
 // Centroid MS2 scans return Ok(None) from scan_profile instead of duplicating their centroid peaks.
 const DECODED_SHA256: &str = "832e7c10761fa6ecd4e8013e870d4d3b5a72e899b75170bf08f756bd53c42103";
 

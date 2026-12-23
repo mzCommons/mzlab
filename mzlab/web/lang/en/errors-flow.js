@@ -171,11 +171,13 @@ I18N.add("en", {
   "warn.flow.kinetics.uvMissing": "Some files have no UV peak at the reference time: they are left out of the normalized fit, the files list says which.",
   "warn.flow.kinetics.uvOff": "The UV area of some files differs from the median by more than the tolerance: check those injections.",
   "warn.flow.kinetics.uvTrend": "The UV reference rises or falls with time: it may be reacting, not only showing injection differences.",
+  "warn.flow.handoff.memory": "{file} needs about {need} MB to find its signals, and this browser gives at most {high} MB.",
+  "warn.flow.handoff.app": "The desktop app uses the memory of the computer and reads the files where they are: open the same files there and choose Flow.",
   "warn.flow.quant.negative": "Some concentrations came out negative: they are kept and flagged.",
   "warn.flow.quant.noRow": "A calibration curve has no matching row in the table: it was not applied.",
   "warn.flow.quant.range": "Some concentrations fall outside the range of their curve: they are flagged.",
   "warn.flow.quant.sharedRow": "Two curves match the same table row: both were applied, check the m/z and retention time.",
-  "warn.flow.ms2.none": "The files gave no MS2 spectrum with a precursor, so the library search has nothing to compare. An acquisition without isolation, such as MSe, names no precursor.",
+  "warn.flow.ms2.none": "The files gave no MS2 spectrum with a precursor, so the library search has nothing to compare. An acquisition without isolation, such as MSe, names no precursor: switch on DIA pseudo spectra to make one spectrum for each row of the table.",
   "warn.flow.quant.unlisted": "Some samples are not listed in the sample table and were left out of the quantification.",
   "warn.stats.nothingCompared": "No comparison was made: the design has one group (or none). Set the factor column of the samples file (or the condition of each file) so that the files fall into two or more conditions, then run again."
 });
