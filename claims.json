@@ -1,4 +1,15 @@
 {
+  "CLI-TABLE-MS2": {
+    "branch": "claude/table-ms2-page-check",
+    "created": 1798017528,
+    "expires": 1798028328,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_save_open.py"
+    ],
+    "seen": 1798017528
+  },
   "MS2-ISOMER-ROW": {
     "branch": "claude/ms2-isomer-row",
     "checkout": "aedd1ca3d7b94b67ae036dc9692c2a06",
