@@ -127,8 +127,11 @@ fn fill(
                 cancelled = true;
                 mark(node, "cancelled", "err.flow.cancelled")?;
             }
-            Err(_) => {
-                mark(node, "failed", "engine_error")?;
+            Err(error) => {
+                // too many rows for the memory is not a wrong input: say which of the two it is
+                let memory = error.key == "error.memoryBudget";
+                let reason = if memory { error.key } else { "engine_error" };
+                mark(node, "failed", reason)?;
             }
         }
         changed = true;
@@ -196,6 +199,26 @@ fn engine_errors_are_local() {
         "coverage/1"
     );
     assert!(with_payloads(&out).is_err());
+}
+
+#[test]
+fn a_report_too_large_for_the_memory_says_so() {
+    let input = r#"{"schema":"flow-reports/1","inputs":{"files":[],"rows":[]},"nodes":[
+        {"id":"blank","settings":{},"status":"ready"},{"id":"quality","settings":{},"status":"ready"}]}"#;
+    let result = controlled(
+        input,
+        |id, _, _| match id {
+            "blank" => Err(super::Error::memory_budget()),
+            _ => parse(b"{}"),
+        },
+        |_, _| true,
+        None,
+    )
+    .unwrap();
+    let v = parse(result.as_bytes()).unwrap();
+    let nodes = array(&v, "nodes").unwrap();
+    assert_eq!(key(&nodes[0], "reason").unwrap(), "error.memoryBudget");
+    assert_eq!(key(&nodes[1], "status").unwrap(), "ready");
 }
 
 #[test]

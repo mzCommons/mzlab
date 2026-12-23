@@ -139,7 +139,7 @@ The module loads on first use, like `flow-button-reports.js`. Guides used: Moder
 ## The tables and charts of the reports
 
 `flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality` and holds the table; `flow/lazy/flow-report-studies.js` draws
-`coverage`, `paired`, `fingerprint`, `campaigns` and `agreement`. The other reports still show the fields of the engine.
+`coverage`, `paired`, `fingerprint`, `campaigns` and `agreement`; `flow/lazy/flow-report-counts.js` draws `occurrence` and `mixtures`.
 Each file loads with the first report that needs it. It computes nothing: every number and every reason code is the engine's, and
 `flow.report.why.<code>` gives the words of a code (a code without words is shown as it is).
 
@@ -164,9 +164,16 @@ A report gets a view of its own in two steps: one line in `VIEWS` of `flow-butto
 A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
 (explicit aliquot and method) it counts as the sample it is.
 
+- Occurrence: the counts by analyte and by site, matrix, period and method, each with its own denominator, then every sample behind them.
+- Mixtures: each pair of analytes, then its counts by stratum. The engine compares only samples with a site: without `samples.<id>.site`
+  in the settings every pair has `no_common_coverage`.
+
+A report that failed keeps its `reason`: `invalid_settings`, `engine_error` (inputs it cannot use) or `error.memoryBudget` (too many rows for
+the memory of the target: half of 192 MB in the browser, half of 1 GB in the CLI and the app). The page gives the words of each.
+
 Except for `places`, the JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
 A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js` (`flow-revision.js` for the library revision).
-Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json`, `studies_result.json` and `joined_result.json` of `tests/data/flow_reports/`, which
+Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json`, `studies_result.json`, `joined_result.json` and `counts_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
 `mzlab-cli flow report --inputs`, from the `request.json` of the same prefix in that folder.
 
