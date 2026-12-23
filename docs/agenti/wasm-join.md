@@ -50,3 +50,16 @@ The question: 89 lazy modules beside the engine, or fewer that hold more functio
 
   The first search waits longer (64 ms at 20 Mbps, 274 ms at 4 Mbps). Everything after it waits for nothing.
 - Levels of `mzlab-core`, two codegen units, bytes / gzip: `3` 576,888 / 260,031, `s` 525,394 / 241,277, `z` 440,942 / 211,343. In Node 1,000 sample names take 30 ms at `3`, 38 at `s`, 68 at `z` (one unit); 3,000 reference ions 9, 12 and 21 ms. `3` is kept. One codegen unit at `3` gives 607,499 B.
+
+## Routes on the method of a file (WASM-JOIN-METHOD)
+`filemethod`, `methodview`, `ionfacts`, `agilentm`, `functions` and `estimate` are one module, `filemethod`. `file_method` gives the whole document; before, `methodview` added its views with a second call.
+- Sizes (local builds of one commit): 634,140 -> 302,345 B, gzip 322,731 -> 136,110 B.
+- Same answers as `mzlab-cli` in the tests of each route (`test_file_method_wasm.py`, `test_ion_facts_wasm.py`, `test_agilent_m_wasm.py`, `test_functions_wasm.py`; `parity_estimate.rs`).
+- Fetch, SHA-256 and compile, Chromium with a limited line, median of 9, ms:
+
+  | Network | Method window, before | one Agilent `.m`, before | all six, one after the other | joined |
+  |---|---|---|---|---|
+  | 100 Mbps, 20 ms | 60 | 34 | 183 | 42 |
+  | 20 Mbps, 40 ms | 128 | 79 | 404 | 105 |
+  | 4 Mbps, 100 ms | 400 | 269 | 1,269 | 381 |
+- Levels of `mzlab-core`: `3` 318,422 B with one codegen unit and 302,345 B with two; `s` 279,088 and `z` 249,116 B with one. `3` with two units is kept, as in `search`.
