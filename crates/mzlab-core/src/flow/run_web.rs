@@ -121,7 +121,21 @@ fn record_reports(plan_text: &[u8], registry: &[Step], reports: &Value) -> Resul
     Ok((record(&plan, registry, &ids, results)?, plan_json(&plan)))
 }
 
-/// `op` `prov`: `{"plan": text, "registry": [step/1], "jobs": [...]}` gives the `prov/1` text; `run_report`: `{"prov": text, "outputs": [{"name","text"}]}` gives the
+/// The warnings `tp.link` records of the roles of its samples: treated files with no t0 to compare with (`warn.flow.link.noT0`), as a JSON array of keys.
+/// `samples` is the `samples/1` text and `names` the files of the table, in its order.
+fn link_warnings(samples: &str, names: &[String]) -> Result<String> {
+    let paired = crate::samples::order_for_roles(samples, names)?;
+    let roles = crate::samples::per_tp(&crate::samples::from_json(paired.text.as_bytes())?);
+    let lacks = !roles.treated.is_empty() && roles.t0.is_empty();
+    Ok(if lacks {
+        "[\"warn.flow.link.noT0\"]".to_string()
+    } else {
+        "[]".to_string()
+    })
+}
+
+/// `op` `prov`: `{"plan": text, "registry": [step/1], "jobs": [...]}` gives the `prov/1` text; `plan`: `{"plan": text}` gives the `plan.json` whose SHA-256 the
+/// record names; `link_warnings`: `{"samples": text, "names": [...]}`; `run_report`: `{"prov": text, "outputs": [{"name","text"}]}` gives the
 /// `run-report/2` text of that record with the `.json` files the steps made. `agent` is the program that ran (the caller knows its version).
 pub fn route(op: &str, body: &str, agent: &Agent) -> Result<String> {
     let b = parse_json(body.as_bytes())?;
@@ -133,6 +147,12 @@ pub fn route(op: &str, body: &str, agent: &Agent) -> Result<String> {
             let jobs = b.get("jobs").ok_or_else(bad)?;
             let (run, text) = record_reports(plan.as_bytes(), &registry, jobs)?;
             Ok(prov_json(agent, Some(&sha256_hex(text.as_bytes())), &run))
+        }
+        "plan" => Ok(plan_json(&parse(field("plan")?.as_bytes())?)),
+        "link_warnings" => {
+            let names = b.get("names").map_or(&[][..], Value::arr).iter();
+            let names: Vec<String> = names.filter_map(|n| n.str().map(String::from)).collect();
+            link_warnings(field("samples")?, &names)
         }
         "run_report" => {
             let prov = parse_json(field("prov")?.as_bytes())?;

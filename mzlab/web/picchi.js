@@ -492,7 +492,7 @@ async function drawSpec(p, snapped) {
   }).join("") : "") + isoNote;
   contLegend(p);
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
-  if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
+  if (window.TABPICCHI) TABPICCHI.sync(p); /** @type {any} */ (window).IMSMAP?.sync(p);                    // the open peak table and mobility map follow the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
   Object.assign(p._a, { figureToken: tok, figureSelection, figureColors, figurePaint });  // Only a completed draw may be exported.
 }

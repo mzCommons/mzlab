@@ -27,7 +27,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
                           [--json] [--progress text|jsonl] [--events]
 
   PLAN.json                the plan; its inputs are files named in it
-  --in FILE|FOLDER...      where the inputs are: a file is matched by its name, a folder holds files with those names (default: the folder of the plan)
+  --in FILE|FOLDER...      where the inputs are: a file or a run folder (.d, .raw) is matched by its name, any other folder holds the inputs (default: the folder of the plan)
   --out FOLDER             the run folder: plan.json (the plan as run), one file per step, prov.json and report.json (not needed with --dry-run)
   --set INSTANCE.NAME=V    a parameter of a step instance (INSTANCE is its id, or the step id when the plan has one instance of it);
                            NAME may also be `algorithm` or `preset`; repeat for more
@@ -127,7 +127,7 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
     Ok(Some(a))
 }
 
-/// Where each input of `plan` is: a `--in` file of that name, else a `--in` folder that has it, else the folder of the plan.
+/// Where each input of `plan` is: a `--in` file or run folder (`.d`, `.raw`) of that name, else a `--in` folder that has it, else the folder of the plan.
 fn locate(
     plan: &Plan,
     ins: &[PathBuf],
@@ -137,15 +137,10 @@ fn locate(
     for f in &plan.inputs {
         // `NAME@ID` is the sample ID of the dataset NAME (`convert.mzml`, `index.mzidx`): the file or folder is NAME
         let name = crate::flow_set::dataset_name(&f.name);
-        let files = ins
+        let mut hits: Vec<PathBuf> = ins
             .iter()
-            .filter(|p| p.is_file() && p.file_name().is_some_and(|n| n.to_string_lossy() == name));
-        let dirs = ins
-            .iter()
-            .filter(|p| p.is_dir())
-            .filter_map(|d| crate::fence::below(d, name))
-            .filter(|p| p.exists());
-        let mut hits: Vec<PathBuf> = files.cloned().chain(dirs).collect();
+            .filter_map(|p| crate::flow_set::given(p, name))
+            .collect();
         if ins.is_empty() {
             hits.extend(crate::fence::below(plan_dir, name).filter(|p| p.exists()));
         }
@@ -214,8 +209,9 @@ fn agent() -> Agent {
     let sha = SHA.get_or_init(|| {
         std::env::current_exe()
             .ok()
-            .and_then(|p| std::fs::read(p).ok())
-            .map(|b| sha256_hex(&b))
+            .and_then(|p| std::fs::File::open(p).ok())
+            // in pieces: the whole program in memory would be the peak of a small run
+            .and_then(|f| mzlab_core::budget::sha256_hex_read(f).ok())
     });
     if let Some(sha) = sha {
         a.modules.push(("mzlab-cli".into(), sha.clone()));

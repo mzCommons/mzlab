@@ -10,6 +10,7 @@
 
 mod awake_app;
 mod blocking;
+mod data_cmd;
 mod lib_auto_cmd;
 mod lib_zip_cmd;
 mod menu;
@@ -19,6 +20,7 @@ mod quit_guard;
 mod recent_cmd;
 mod selfupdate_app;
 mod selfupdate_quit;
+mod selfupdate_try;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
@@ -38,7 +40,7 @@ use mzlab_desktop::libraries::{self, Config};
 use mzlab_desktop::opening::Pending;
 use mzlab_desktop::{msstore, release};
 use mzlab_desktop::update::{self, Http, UpdateError};
-use mzlab_desktop::{dialog, folder};
+use mzlab_desktop::dialog;
 use mzlab_desktop::{handle_body, State};
 use pick::{register, PickedFile};
 use serde::Serialize;
@@ -88,73 +90,13 @@ async fn save_mzml_folder(
     blocking::blocking(move || st.conv_save(&path, &names)).await?.map(Some).map_err(|e| e.to_string())
 }
 
-/// The folder of the data pointed at by the user (kept in `config.json`), if it still exists.
-fn data_root(app: &AppHandle) -> Option<PathBuf> {
-    let d = data_dir(app).ok()?;
-    let p = PathBuf::from(libraries::read_config(&d).data?);
-    p.is_dir().then_some(p)
-}
-
-fn folder_name(p: &std::path::Path) -> String {
-    p.file_name().map_or_else(
-        || p.to_string_lossy().into_owned(),
-        |n| n.to_string_lossy().into_owned(),
-    )
-}
-
-/// System dialog to point at the folder of the data; its name, None if the user cancels. The path stays in this side: the page only sees the name.
-#[tauri::command]
-async fn data_choose_dir(app: AppHandle) -> Result<Option<String>, String> {
-    let dlg = dialog::at_desktop(&app);
-    let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_folder())
-        .await
-        .map_err(|e| e.to_string())?;
-    let Some(path) = picked.and_then(|f| f.into_path().ok()) else {
-        return Ok(None);
-    };
-    let name = folder_name(&path);
-    save_config(&app, |c| c.data = Some(path.to_string_lossy().into_owned()))?;
-    Ok(Some(name))
-}
-
-/// Name of the remembered folder (None if there is none or it is gone).
-#[tauri::command]
-fn data_get_dir(app: AppHandle) -> Option<String> {
-    data_root(&app).map(|p| folder_name(&p))
-}
-
-/// The compatible files of the remembered folder (`folder.rs`).
-#[tauri::command]
-async fn data_list(app: AppHandle) -> Vec<serde_json::Value> {
-    blocking::blocking(move || data_root(&app).map(|r| folder::list(&r)).unwrap_or_default()).await.unwrap_or_default()
-}
-
-/// Opens one file of the list (path relative to the folder): it gets its number like a file of the system dialog and the engine reads it from the disk.
-#[tauri::command]
-fn data_register(
-    app: AppHandle,
-    state: tauri::State<'_, Arc<State>>,
-    path: String,
-) -> Result<PickedFile, String> {
-    let root = data_root(&app).ok_or("no folder")?;
-    let full = folder::resolve(&root, &path).ok_or("bad path")?;
-    register(&state, vec![full])
-        .pop()
-        .ok_or_else(|| "cannot open".to_string())
-}
-
-#[tauri::command]
-fn data_forget(app: AppHandle) -> Result<(), String> {
-    save_config(&app, |c| c.data = None)
-}
-
 /// Version of this native binary (compared with `desktop_min` of the manifest).
 const NATIVE: &str = env!("CARGO_PKG_VERSION");
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, UpdateError> {
     let d = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| UpdateError {
         key: "update.error.io",
-        detail: "no data folder".to_string(),
+        detail: "Data folder unavailable. Reconnect the drive and retry.".to_string(),
     })?;
     std::fs::create_dir_all(&d).map_err(|e| UpdateError {
         key: "update.error.io",
@@ -477,11 +419,12 @@ fn main() {
             selfupdate_app::selfupdate_check,
             selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
             selfupdate_app::selfupdate_ok,
-            data_choose_dir,
-            data_get_dir,
-            data_list,
-            data_register,
-            data_forget,
+            data_cmd::data_choose_dir,
+            data_cmd::data_get_dir,
+            data_cmd::data_list,
+            data_cmd::data_register,
+            data_cmd::data_register_folder,
+            data_cmd::data_forget,
             lib_get_config,
             lib_choose_dir,
             lib_set_external,
@@ -489,7 +432,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, menu::menu_keys, menu::help_keys,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
@@ -504,7 +447,10 @@ fn main() {
         .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
-        open::run_event(handle, &event); quit_guard::run_event(handle, &event); window_keep::run_event(handle, &event);
+        open::run_event(handle, &event); window_keep::run_event(handle, &event);
+        if !quit_guard::run_event(handle, &event) {
+            selfupdate_quit::run_event(handle, &event);
+        }
         if let RunEvent::Exit = event {
             state.cleanup();
         }

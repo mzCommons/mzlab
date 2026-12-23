@@ -127,7 +127,10 @@ fn segments(doc: &Value) -> Vec<Segment> {
             ms_level: if from_mzml {
                 index
             } else {
-                scan.as_deref().and_then(level_of)
+                let given = e.get("ms_level").and_then(Value::f64);
+                given
+                    .map(|x| x as i64)
+                    .or_else(|| scan.as_deref().and_then(level_of))
             },
             precursor: e.get("precursor_mz").and_then(Value::f64),
             range: nums(e.get("mz")).get(..2).map(|r| [r[0], r[1]]),

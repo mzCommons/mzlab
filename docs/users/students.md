@@ -10,7 +10,7 @@ mzLab lets you look at the LC-MS data of experiment 3 and search for transformat
 ## Loading data
 - Drag the `.mzML` files (and the `.dam` method file, if you have it) onto any part of the window, or use "Load more files", and check times and types in the file table.
 - No files at hand: "Try example files".
-- SCIEX `.wiff` files open directly: drop the `.wiff` together with its `.wiff.scan` (same name) and the site makes one mzML per sample, which you can download with "Download mzML". Other `.wiff` files: the [reader coverage](../reader-coverage.md) lists the instruments that were tried. If yours does not open, convert it with ProteoWizard MSConvert or the SCIEX converter on Windows (profile mode is preferred).
+- SCIEX `.wiff` files open directly: drop the `.wiff` together with its `.wiff.scan` (same name) and the site makes one mzML per sample, which you can download with the arrow next to it in the file list ("Save converted mzML"). Other `.wiff` files: the [reader coverage](../reader-coverage.md) lists the instruments that were tried. If yours does not open, convert it with ProteoWizard MSConvert or the SCIEX converter on Windows (profile mode is preferred).
 - Your files never leave your computer (see [Privacy](privacy.md)).
 
 ## What you find

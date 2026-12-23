@@ -101,6 +101,14 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
         m.iso = (!extra.no_window).then(|| (p - half.unwrap_or(0.5), p + half.unwrap_or(0.5)));
         m.act = Some(act.into());
         m.ce = extra.ce;
+    } else if extra.whole_range(sp) {
+        m.precs.push(Prec {
+            act: Some("HCD"),
+            ce: extra.ce,
+            ..Prec::default()
+        });
+        m.act = Some("HCD".into());
+        m.ce = extra.ce;
     }
     if m.act.is_none() {
         m.act = match &m.path {

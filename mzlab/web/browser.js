@@ -65,6 +65,7 @@
     };
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
   };
+  window.MZLAB_NOTE = notice;      // for the modules of the page (quota-lotto.js)
   // The Rust engine (rust-bridge.js: the supervisor of rust-worker.js). A phone does not start it (telefono.js), an old browser cannot run it.
   // The engine starts when the page has been parsed, not while the head is still being read: the module graph and the .wasm would compete with
   // the scripts and styles of the first paint. Opening files waits for it anyway (AVVIO.pronto), so the shell is drawn first and the engine follows.
@@ -134,7 +135,7 @@
   };
   const ready = lrInit();
   ready.catch(() => {});
-  const RUST_ROUTES = /^(\.\/)?api\/(chrom|xic|xicbin|spectra|spectrum|dda|dda_window|mrm|filters|scanlist|nearest_scan|scaninfo|scan|scanavg|scanbin|scan_axis|manint|mantraces|mansummary|manvalley|manfollow|manauto|ms2tr|fileinfo|msntree|msn_tree|scan_stats|rawms2|rawxic|rawchecks|mdf|channels|masscal|msn_grafo|msnlib\/add|msnlib\/search)\b/;
+  const RUST_ROUTES = /^(\.\/)?api\/(chrom|xic|xicbin|spectra|spectrum|dda|dda_window|mobility|mrm|filters|scanlist|nearest_scan|scaninfo|scan|scanavg|scanbin|scan_axis|manint|mantraces|mansummary|manvalley|manfollow|manauto|ms2tr|fileinfo|msntree|msn_tree|scan_stats|rawms2|rawxic|rawchecks|mdf|channels|masscal|msn_grafo|msnlib\/add|msnlib\/search)\b/;
 
   const realFetch = window.fetch.bind(window);
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });

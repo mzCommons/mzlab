@@ -32,8 +32,7 @@ impl Module for ViaSession {
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
 }
 
-fn set() -> FileSet {
-    let (tdf, bin) = common_sqlite::pasef::folder(1, 200, 100);
+fn set((tdf, bin): (Vec<u8>, Vec<u8>)) -> FileSet {
     let m = |n: &str, b: Vec<u8>| Member {
         name: format!("x.d/{n}"),
         dim: b.len() as u64,
@@ -76,8 +75,21 @@ fn traces(l: &mut dyn Reader) -> String {
 
 #[test]
 fn a_pasef_folder_is_the_same_through_the_session() {
-    let open =
-        || mzlab_lettori::open_bare(set(), &Limits::sito()).unwrap_or_else(|e| panic!("{}", e.key));
+    same_through_the_session(common_sqlite::pasef::folder(1, 200, 100));
+}
+
+#[test]
+fn a_folder_with_mobility_is_the_same_through_the_session() {
+    let mzml = same_through_the_session(common_sqlite::pasef::folder_mobility(1, 4000, 1200, 2));
+    assert_eq!(mzml.matches("MS:1003008").count(), 121);
+}
+
+/// The mzML, which both ways give.
+fn same_through_the_session(folder: (Vec<u8>, Vec<u8>)) -> String {
+    let open = || {
+        mzlab_lettori::open_bare(set(folder.clone()), &Limits::sito())
+            .unwrap_or_else(|e| panic!("{}", e.key))
+    };
     let mut direct = open();
     let mut s = Sessions::default();
     let h = s.insert(open());
@@ -102,6 +114,7 @@ fn a_pasef_folder_is_the_same_through_the_session() {
         a.contains("<precursor>"),
         "the MS2 frames carry their precursors"
     );
+    a
 }
 
 /// The folder the browser test `tests_e2e/e2e_bruker_native.py` loads is this one, committed (a few kB): it must not drift from the builder.

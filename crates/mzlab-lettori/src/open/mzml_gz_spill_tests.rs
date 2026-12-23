@@ -75,23 +75,52 @@ fn no_file_is_left_after_an_error_or_a_cut_stream() {
     std::fs::remove_dir_all(&d).unwrap();
 }
 
-#[cfg(unix)]
+#[test]
+fn a_cut_stream_with_a_large_false_size_fits_the_available_space() {
+    let d = scratch("cut");
+    let plain = b"<spectrum id='1'/>".repeat(1000);
+    let mut cut = gz(&plain);
+    // The download stops after the CRC, just before ISIZE.
+    cut.truncate(cut.len() - 4);
+    assert!(u32::from_le_bytes(cut[cut.len() - 4..].try_into().unwrap()) > 1 << 30);
+    let (mut r, n) = inflate_with_room(member(cut), &d, Some(plain.len() as u64)).unwrap();
+    let mut back = vec![0; n as usize];
+    r.read_at(0, &mut back).unwrap();
+    assert_eq!(back, plain);
+    drop(r);
+    assert_eq!(left(&d), 0);
+    std::fs::remove_dir_all(d).unwrap();
+}
+
 #[test]
 fn a_stream_larger_than_the_free_disk_is_an_orderly_refusal() {
     let d = scratch("full");
-    let mut g = gz(b"hello world hello world");
-    // ISIZE claims 1 EiB-ish (u32 max); only meaningful when the disk has less than 4 GiB free
-    let n = g.len();
-    g[n - 4..].copy_from_slice(&u32::MAX.to_le_bytes());
-    match free_bytes(&d) {
-        Some(f) if f < u32::MAX as u64 => {
-            let e = inflate_in(member(g), &d).err().unwrap();
-            assert_eq!(e.key, "err.file.diskFull");
-            assert_eq!(left(&d), 0);
-        }
-        _ => {}
-    }
-    std::fs::remove_dir_all(&d).unwrap();
+    let plain = data();
+    let e = inflate_with_room(member(gz(&plain)), &d, Some(plain.len() as u64 - 1))
+        .err()
+        .unwrap();
+    assert_eq!(e.key, "err.file.diskFull");
+    assert_eq!(left(&d), 0);
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn a_full_disk_during_a_write_removes_the_partial_file() {
+    let d = scratch("write");
+    let e = write_spill(
+        &mut &b"payload"[..],
+        create(0, &d).unwrap(),
+        None,
+        |file, bytes| {
+            file.write_all(&bytes[..1])?;
+            Err(std::io::ErrorKind::StorageFull.into())
+        },
+    )
+    .err()
+    .unwrap();
+    assert_eq!(e.key, "err.file.diskFull");
+    assert_eq!(left(&d), 0);
+    std::fs::remove_dir_all(d).unwrap();
 }
 
 #[cfg(any(unix, windows))]

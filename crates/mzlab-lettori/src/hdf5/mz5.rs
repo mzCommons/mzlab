@@ -51,6 +51,7 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let t = Tables::read(&mut file)?;
     let xml = t.mzml(&mut file, limits)?.into_bytes();
     let dim = xml.len() as u64;
+    let cut = file.cut;
     let mut fill = Fill::new(file);
     if t.delta_mz {
         fill.deltas(["SpectrumMZ"]);
@@ -60,7 +61,7 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Box::new(xml),
         dim,
         limits,
-        Some((Box::new(fill), "mz5")),
+        Some((Box::new(fill), "mz5", cut)),
     )
 }
 

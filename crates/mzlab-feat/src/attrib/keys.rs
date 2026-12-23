@@ -66,3 +66,14 @@ pub fn row_uids(t: &Aligned, file_uids: &[String]) -> (Vec<String>, usize) {
     }
     (out, collisions)
 }
+
+/// The founding peaks of row `r` as text (`file_uid:apex`), sorted: what `row_uid` hashes, kept so that a later alignment can say which of its rows hold
+/// the peaks of an old row (`history`). A filled cell is not one of them.
+pub fn founding_peaks(t: &Aligned, r: usize, file_uids: &[String]) -> Vec<String> {
+    let mut v: Vec<String> = (0..t.n_files)
+        .filter(|&f| matches!(t.state[t.cell(r, f)], CELL_DETECTED | CELL_TARGETED))
+        .map(|f| format!("{}:{:08x}", file_uids[f], t.apex_rt[t.cell(r, f)].to_bits()))
+        .collect();
+    v.sortc_by(|a, b| a.cmp(b));
+    v
+}

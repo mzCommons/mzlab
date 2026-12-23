@@ -25,12 +25,14 @@ sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori"]
+bruker = ["zstd", "mzlab-core/precursori", "mzlab-core/mobility"]
 # `analysis.baf`, the older Q-TOF and FT-ICR runs of the same maker: a module of its own, loaded at the first one
 brukerbaf = ["mzlab-core/precursori", "dep:libm"]
+# `fid` + `acqus`, the MALDI-TOFs of the flex series: a module of its own, loaded at the first sample
+brukerflex = ["mzlab-core/precursori", "dep:libm"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "wrapped"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "wrapped"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 
@@ -44,7 +46,7 @@ mzlab-parquet = { path = "../mzlab-parquet", optional = true, default-features =
 # the decoders of the peaks of an mzXML (base64 and zlib), versions as in mzlab-core
 base64 = "0.23"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
-# `exp` of the Bruker BAF calibration: the same bits in the site and in the app
+# `exp` of the Bruker BAF and flex calibrations: the same bits in the site and in the app
 libm = { version = "0.2", optional = true }
 
 # the zstd decoder of the Bruker blocks (already in the workspace for the .mzlib format); without the checksum feature: the blocks have none

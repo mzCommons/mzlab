@@ -1,4 +1,5 @@
 {
+  "qcal.ratio.values": "The measured ion ratio {value} and the reference ratio {ref} from the standards.",
   "qcal.istd.gone": "Option of the internal standard list when the saved choice has no peak in the table; {a} = analyte name.",
   "qcal.plot.aria": "Accessible name of the chart of one calibration line; {a} = analyte name.",
   "qcal.use.aria": "Accessible name of the box that keeps a standard in the line; {s} = sample name.",

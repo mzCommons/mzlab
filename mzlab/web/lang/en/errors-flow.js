@@ -175,6 +175,7 @@ I18N.add("en", {
   "warn.flow.quant.noRow": "A calibration curve has no matching row in the table: it was not applied.",
   "warn.flow.quant.range": "Some concentrations fall outside the range of their curve: they are flagged.",
   "warn.flow.quant.sharedRow": "Two curves match the same table row: both were applied, check the m/z and retention time.",
+  "warn.flow.ms2.none": "The files gave no MS2 spectrum with a precursor, so the library search has nothing to compare. An acquisition without isolation, such as MSe, names no precursor.",
   "warn.flow.quant.unlisted": "Some samples are not listed in the sample table and were left out of the quantification.",
   "warn.stats.nothingCompared": "No comparison was made: the design has one group (or none). Set the factor column of the samples file (or the condition of each file) so that the files fall into two or more conditions, then run again."
 });

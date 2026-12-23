@@ -154,6 +154,7 @@
   const srmLabel = et => { const m = /^MRM\s+([\d.]+)→([\d.]+(?:\s#\d+)?)(?:\s+@[\d.]+)?(?:\s+«(.*)»)?\s*$/.exec(et); return m ? `${m[1]}>${m[2]}${m[3] ? " " + m[3] : ""}` : et; };
   /** the text of the button: what the panel plots, «TIC + 1» for several channels @param {any} p @param {Nodo[]} tree @param {Ctx} cx */
   function summary(p, tree, cx) {
+    if (p.kind === "pda" && p.mz0 != null && window.TITOLI) return TITOLI.di({ type: "chrom", kind: "pda", mz0: p.mz0, mz1: p.mz1 });      // one wavelength band: its nm, not the name of the total trace
     if (isOther(p)) { const all = others(cx).flat(), r = (p.kind === "reg" && all.find(x => x[0] === "reg:" + p.reg)) || all.find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
     const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length && filesOf(p).every((/** @type {any} */ f) => cached(f.k)) ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);

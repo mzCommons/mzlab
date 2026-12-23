@@ -5,13 +5,11 @@
 // a .mzML.gz is read in pieces of GZ_STEP and inflated GZ_SLICE at a time (repetitive XML inflates up to ~1000 times: one push makes at most ~64 MB); the mzML is never whole
 // in memory. gzCap: a mzML packs 2 to 20 times; past 200 times (4 GiB for a small file) the .gz is broken or made to fill the disk, and the inflate stops (err.file.gzHuge)
 export const GZ_STEP = 1 << 20, GZ_SLICE = 64 << 10, GIB4 = 2 ** 32, gzCap = (/** @type {number} */ size) => Math.max(GIB4, size * 200);
-/** the room a .mzML.gz asks before it is inflated: the size the gzip trailer states (ISIZE, the size modulo 4 GiB of the last member); smaller than the .gz it lost its multiples of
- * 4 GiB (a mzML over 4 GB) or tells only the last of several members: the first size past the .gz that ends so, at most 5 times the .gz
+/** A stopped download has no ISIZE. Start with one input chunk and
+ * reserve space from measured output as the stream advances.
  * @param {Blob} gz */
-export async function gzRoom(gz) {
-  if (gz.size < 18) return gz.size;
-  const t = new DataView(await gz.slice(gz.size - 4).arrayBuffer()).getUint32(0, true);
-  return t >= gz.size ? t : Math.min(t + GIB4 * Math.ceil((gz.size - t) / GIB4), gz.size * 5);
+export function gzRoom(gz) {
+  return Math.min(gz.size, GZ_STEP);
 }
 
 /** what the inflate of a .gz left when its tab closed: `files/*.gz.part` nobody writes, and the mzXML of a .mzXML.gz in conv/ whose page is gone (gz-flusso.js names it
@@ -56,13 +54,26 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
   async function inflate(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ kind, /** @type {string} */ name) {
     if (!gunzip) throw JSON.stringify({ error_key: "err.file.gzStream", params: {} });
     const gz = m.blob, g = gunzip(gzCap(gz.size));
+    // Check before writing, at the large-file threshold and once per 32 MiB.
+    // Already written bytes count towards usage. Reserve the next block and
+    // index overhead without charging the stored part a second time.
+    let checkAt = ARCH.BIG;
+    const reserve = async (/** @type {Uint8Array} */ block) => {
+      const total = g.written();
+      if (total >= checkAt) {
+        const pending = block.length + total * (ARCH.ROOM - 1);
+        await ARCH.ensureRoom(Math.max(ARCH.BIG, Math.ceil(pending / ARCH.ROOM)), m.name);
+        checkAt = total + (32 << 20);
+      }
+      return block;
+    };
     let o = 0, tp = 0, end = false, piece = new Uint8Array(0), at = 0;
     try {
       return await ARCH.putStream(kind, name, async () => {
         if (end) return null;
-        if (at < piece.length) { const s = piece.subarray(at, at + GZ_SLICE); at += s.length; return g.push(s); }
+        if (at < piece.length) { const s = piece.subarray(at, at + GZ_SLICE); at += s.length; return reserve(g.push(s)); }
         if (isCancelled(m.name)) throw cancelled();      // «Cancel» of the page: the inflate stops at the next piece
-        if (o >= gz.size) { end = true; const last = g.finish(); if (!g.whole() && !g.written()) throw JSON.stringify({ error_key: "err.file.zlib", params: { detail: "truncated" } }); return last; }
+        if (o >= gz.size) { end = true; const last = g.finish(); if (!g.whole() && !g.written()) throw JSON.stringify({ error_key: "err.file.zlib", params: { detail: "truncated" } }); return reserve(last); }
         const n = Math.min(GZ_STEP, gz.size - o);
         piece = new Uint8Array(await gz.slice(o, o + n).arrayBuffer()); at = 0; o += n;
         const t = now();      // the bar follows the bytes of the .gz read

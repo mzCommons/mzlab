@@ -99,6 +99,8 @@ fn row_err(file: &str, n: usize, what: &str) -> Error {
 
 /// One integrated peak: `signal` is `None` when the row has no peak.
 pub(super) struct Resp {
+    pub(super) ratio: super::curve::ratio::Ratio,
+    pub(super) precursor: Option<f64>,
     pub(super) analyte: String,
     pub(super) sample: String,
     pub(super) signal: Option<f64>,
@@ -187,6 +189,8 @@ pub(super) fn parse_responses(
             .num(cell(f, snr))
             .map_err(|_| row_err("responses", *n, "snr"))?;
         out.push(Resp {
+            ratio: super::curve::ratio::Ratio::read(&csv, f),
+            precursor: super::curve::ratio::precursor(cell(f, names[3])),
             analyte,
             sample: s,
             signal: value.filter(|_| is_peak),
@@ -199,6 +203,7 @@ pub(super) fn parse_responses(
     if out.is_empty() {
         return Err(bad("no row".into()));
     }
+    super::curve::ratio::pair(&mut out);
     Ok((out, skipped))
 }
 

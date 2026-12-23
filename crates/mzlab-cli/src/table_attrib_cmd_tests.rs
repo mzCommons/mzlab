@@ -140,6 +140,45 @@ fn the_names_of_the_annotation_and_the_hits_reach_the_rows() {
 }
 
 #[test]
+fn a_result_table_of_another_program_comes_back_as_candidates_and_the_bytes_are_the_engine_s() {
+    let c = case("return");
+    let t = c.dir.join("t.mzfeat");
+    let f = c.dir.join("spectral_matches.tsv");
+    let g = c.dir.join("gnps.tsv");
+    let sirius = "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n1\tAlpha ref\t0.8\t5\n4000000\tNobody\t0.9\t3\n";
+    let gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n1\tMoNA:Alpha ref_CE10\t0.9\t6\t0.0001\t150.0\n";
+    std::fs::write(&f, sirius).unwrap();
+    std::fs::write(&g, gnps).unwrap();
+    let (code, out, err) = run(&[
+        t.to_str().unwrap(),
+        "--return",
+        f.to_str().unwrap(),
+        "--return",
+        g.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let req = {
+        let q = |s: &str| format!("{:?}", s);
+        format!(
+            "{{\"op\":\"return\",\"files\":[{},{}]}}",
+            q(sirius),
+            q(gnps)
+        )
+    };
+    let want =
+        core::attrib_json(&mut c.table.clone(), c.table.len() as u64, &c.samples, &req).unwrap();
+    assert_eq!(out.trim_end(), want);
+    assert!(out.contains("\"format\":\"candidates/1\""), "{out}");
+    // the row the table has not is counted, not dropped in silence
+    assert!(out.contains("\"unknown\":1"), "{out}");
+    // a file that is none of the tables is a read error (exit 3)
+    let bad = c.dir.join("bad.csv");
+    std::fs::write(&bad, "a,b\n1,2\n").unwrap();
+    let (code, _, _) = run(&[t.to_str().unwrap(), "--return", bad.to_str().unwrap()]);
+    assert_eq!(code, 3);
+}
+
+#[test]
 fn a_decision_made_on_a_name_survives_a_later_decision_without_the_names() {
     let c = case("aside");
     let (t, who) = (c.dir.join("t.mzfeat"), c.dir.join("who.json"));

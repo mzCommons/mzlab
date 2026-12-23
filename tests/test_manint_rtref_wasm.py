@@ -81,8 +81,28 @@ def test_a_follow_window_starts_from_each_sample_reference_in_the_site_too(work)
     at = {c: head.index(c) for c in ("start_min", "end_min", "origin", "shift_min", "sample_id")}
     late = {r[at["sample_id"]]: r for r in rows if r[1] != "sum"}
     # the late and the early sample: the reference explains their drift, the apex search adds nothing and max_shift 0.1 refuses nothing
-    assert [late[i][at["start_min"]] for i in "012"] == ["2.800", "3.100", "2.600"]
+    assert [late[i][at["start_min"]] for i in "012"] == ["2.8", "3.1", "2.6"]
     assert [late[i][at["origin"]] for i in "12"] == ["applied", "applied"]
     assert [late[i][at["shift_min"]] for i in "12"] == ["0.000", "0.000"]
     shifts = json.loads(app(work, "300.2@5", "--shifts", windows="follow.json").stdout)
     assert [(s["a"], s["b"]) for s in shifts] == [(3.1, 3.5), (2.6, 3.0)]
+
+
+def test_replay_snapped_limits_in_the_site_and_cli(work, tmp_path):
+    tr = channel(200.1, 0.0)
+    tr["rt"] = [i * 0.0078125 for i in range(len(tr["rt"]))]
+    files, windows = tmp_path / "files.json", tmp_path / "windows.json"
+    files.write_text(json.dumps([{"name": "edge", "transitions": [tr]}]), encoding="utf-8")
+    script = """const read = p => require('fs').readFileSync(p, 'utf8');
+    process.stdout.write(require(process.argv[1]).manual_table(read(process.argv[2]), read(process.argv[3]), false));"""
+
+    def integrate(a, b):
+        windows.write_text(json.dumps([{"file": 0, "tr": 0, "a": a, "b": b, "baseline": "zero"}]), encoding="utf-8")
+        native = cli("peak", "table", "--traces", str(files), "--windows", str(windows)).stdout
+        assert run("node", "-e", script, str(work / "rotte" / "mzlab_rotte_wasm.js"), str(files), str(windows)).stdout == native
+        return native
+
+    original = integrate(-0.001, 0.15)
+    row = next(csv.DictReader(io.StringIO(original)))
+    assert (float(row["start_min"]), float(row["end_min"])) == (0, tr["rt"][19])
+    assert integrate(float(row["start_min"]), float(row["end_min"])) == original

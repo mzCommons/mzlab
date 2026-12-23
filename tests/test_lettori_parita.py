@@ -152,7 +152,7 @@ def create(fam: str, d: Path) -> Path:
     raise AssertionError(fam)
 
 
-SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "andi": "andi/synt.cdf"}
+SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "bruker_mobility": "bruker_mobility/ramp.d", "andi": "andi/synt.cdf"}
 
 
 def synthetic(base: Path):
@@ -317,25 +317,24 @@ def test_waters_damaged_part_equals_the_cli(tools, part):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_bruker_with_one_frame_without_calibration_equals_cli(tools):
-    """A `.d` of three frames whose middle one names an absent m/z calibration: both faces write the two whole frames, byte for byte, and the conversion/1 of both
-    names `warn.bruker.noCalibration` as the cause of the partial read."""
-    ds = create("bruker_damaged", tools["tmp"] / "in_bruker_damaged")
-    cli = da_cli(tools, "bruker_damaged", ds, code=3)
+@pytest.mark.parametrize("name, spectra, cause", [("bruker_damaged", 2, b"warn.bruker.noCalibration"), ("bruker_tagliato", 3, b"warn.file.brukerCutBin")])
+def test_a_partial_bruker_folder_equals_cli(tools, name, spectra, cause):
+    """A `.d` of three frames whose middle one names an absent m/z calibration, and one whose `analysis.tdf_bin` ends inside the fourth of five frames: both faces
+    write the whole frames, byte for byte, and the conversion/1 of both names the cause of the partial read."""
+    ds = create(name, tools["tmp"] / f"in_{name}")
+    cli = da_cli(tools, name, ds, code=3)
     wasm = da_wasm(tools, "bruker", ds)
-    assert cli.count(b"<spectrum ") == 2
-    assert b"warn.bruker.noCalibration" in cli
+    assert cli.count(b"<spectrum ") == spectra
+    assert cause in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_bruker_with_truncated_tdf_bin_equals_cli(tools):
-    """A `.d` whose `analysis.tdf_bin` ends inside the fourth of five frames: both faces write the three whole frames, byte for byte, and the conversion/1 of both
-    names the cut `_bin` as the cause of the partial read."""
-    ds = create("bruker_tagliato", tools["tmp"] / "in_bruker_tagliato")
-    cli = da_cli(tools, "bruker_tagliato", ds, code=3)
+def test_bruker_with_ion_mobility_equals_cli(tools):
+    """A PASEF `.d` with the constants of its mobility ramp: the mzML of both faces holds the 1/K0 of every point, byte for byte."""
+    ds = create("bruker_mobility", tools["tmp"] / "in_bruker_mobility")
+    cli = da_cli(tools, "bruker_mobility", ds)
     wasm = da_wasm(tools, "bruker", ds)
-    assert cli.count(b"<spectrum ") == 3
-    assert b"warn.file.brukerCutBin" in cli
+    assert cli.count(b'"MS:1003008"') == cli.count(b"<spectrum ") > 1
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 

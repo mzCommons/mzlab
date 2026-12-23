@@ -48,6 +48,16 @@ try:
         step("plain map: the strips hold the UV spectrum at the cursor time and the UV trace at the cursor wavelength", plain)
         def noms():
             assert not [x for x in pg.evaluate("window.__rq") if x in ("xic", "spectra", "scan_axis")], pg.evaluate("window.__rq")
+        def words():
+            hover(1.0, 260)
+            chip = pg.evaluate(M + ".el.querySelector('.mzchip').textContent")
+            assert "λ 26" in chip or "λ 25" in chip, chip
+            assert "nm" in chip and "m/z" not in chip, chip
+            xy = pg.evaluate(f"(() => {{ const a = {M}._a, c = {M}.cv.getBoundingClientRect(); return [c.left + a.X(1), c.top + a.Y(260)]; }})()")
+            pg.mouse.click(*xy, button="right"); pg.wait_for_selector("#ctx div")
+            where = pg.locator("#ctx div").first.text_content(); pg.keyboard.press("Escape")
+            assert "nm · absorbance" in where and "mAU" in where and "m/z" not in where, where
+        step("the pointer label and the menu of a DAD map speak of wavelength and absorbance", words)
         step("no MS route is asked for the strips of a DAD map", noms)
         def sub():
             pg.evaluate(f"MAPPA.setCorr({M}, 'f1')"); wait_for_js(pg, f"{M}._a && {M}._a.ref && {M}._a.mat")

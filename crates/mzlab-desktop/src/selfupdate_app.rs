@@ -22,7 +22,7 @@ use tauri_plugin_updater::UpdaterExt;
 pub struct Enabled(pub bool);
 
 /// Only a local test server may replace the endpoint (plain http on 127.0.0.1); the signature is still checked with the compiled key.
-const TEST_ENDPOINT: &str = "MZLAB_SELFUPDATE_TEST_ENDPOINT";
+pub(crate) const TEST_ENDPOINT: &str = "MZLAB_SELFUPDATE_TEST_ENDPOINT";
 
 /// Registers the updater plugin when a public key is compiled in (and records whether it did).
 pub fn register(
@@ -229,11 +229,12 @@ pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
         .on_before_exit(move || state.cleanup())
         .build()
         .map_err(|e| e.to_string())?;
-    let u = updater
-        .check()
-        .await
-        .map_err(|e| e.to_string())?
-        .ok_or("no newer version")?;
+    let Some(u) = updater.check().await.map_err(|e| e.to_string())? else {
+        pending::prune(&d, ""); // a kept download that is no longer newer: gone, or every close would ask the network about it
+        return Err("no newer version".into());
+    };
+    // the user closed the app: the Windows installer must not open it again (by default it starts the new version)
+    let u = u.restart_after_install(!quit);
     let bytes = match pending::take(&d, &u.version, |b| u.verify(b).is_ok()) {
         Some(b) => {
             selfupdate::log(
@@ -264,19 +265,28 @@ pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
         selfupdate::abandon(&d);
         return Err(format!("watcher: {e}"));
     }
-    // macOS: swap only `Contents/` inside the installed `.app`, so the Dock keeps its icon for the folder; on any failure the plugin installs
+    // in memory now, and on Windows this process ends inside `install`
+    pending::discard(&d, &u.version);
+    // macOS: swap only `Contents/` inside the installed `.app`, so the Dock keeps its icon for the folder; on a failure the plugin installs, unless the archive itself was refused
     #[cfg(target_os = "macos")]
     let in_place = selfupdate::swap::try_install(&d, &t.unit, &bytes);
     #[cfg(not(target_os = "macos"))]
-    let in_place = false;
+    let in_place = Ok::<bool, String>(false);
     // Windows: the installer runs and this process exits inside `install`
-    if let Err(e) = (!in_place).then(|| u.install(bytes)).transpose() {
+    let done = in_place.and_then(|yes| {
+        if yes {
+            Ok(())
+        } else {
+            u.install(bytes).map_err(|e| e.to_string())
+        }
+    });
+    if let Err(e) = done {
         if let Some((mut c, _)) = WATCHER.lock().ok().and_then(|mut w| w.take()) {
             let _ = c.kill();
         }
         selfupdate::abandon(&d);
         selfupdate::log(&d, &format!("install failed, nothing changed: {e}"));
-        return Err(e.to_string());
+        return Err(e);
     }
     Ok(())
 }
@@ -434,7 +444,7 @@ fn kill_pid(pid: u32) {
 
 /// After an install made at close the new version, started by the user, asks the old copy to guard it (once per start). `start` calls it first
 /// thing in `setup`, so a start that fails while the window is built is guarded too; `probe` calls it again, which is then a no-op.
-pub(crate) fn arm_guard(app: &AppHandle, d: &Path) {
+pub(crate) fn arm_guard(d: &Path) {
     let Some(t) = selfupdate::guard_wanted(d) else {
         return;
     };
@@ -456,12 +466,12 @@ pub(crate) fn arm_guard(app: &AppHandle, d: &Path) {
             Err(e) => format!("guard did not start: {e}"),
         },
     );
-    let _ = app;
 }
 
 /// Confirmed by the page itself: its engine is up.
 #[tauri::command]
 pub fn selfupdate_ok(app: AppHandle) {
+    super::selfupdate_try::ready();
     if let Some(d) = dir(&app)
         && selfupdate::confirm(&d)
     {
@@ -472,17 +482,22 @@ pub fn selfupdate_ok(app: AppHandle) {
 /// First thing of `setup`: the guard of an install made at close starts before the folders, the web part and the window.
 pub(crate) fn arm_first(app: &AppHandle) {
     if let Some(d) = dir(app) {
-        arm_guard(app, &d);
+        arm_guard(&d);
     }
 }
+
+/// Asks the page whether its engine has started; it answers with `selfupdate_ok`.
+pub(crate) const ASK_READY: &str =
+    "window.MZLAB_LR && window.__TAURI__ && window.__TAURI__.core.invoke('selfupdate_ok')";
 
 /// While a trial is open the window is asked once a second whether the page's engine has started (works with any web part).
 pub fn probe(app: &AppHandle, win: &WebviewWindow) {
     let Some(d) = dir(app) else { return };
     if selfupdate::trial(&d).is_none() {
+        selfupdate::sweep(&d);
         return;
     }
-    arm_guard(app, &d);
+    arm_guard(&d);
     let win = win.clone();
     std::thread::spawn(move || {
         for _ in 0..selfupdate::LIMIT.as_secs() {
@@ -490,7 +505,7 @@ pub fn probe(app: &AppHandle, win: &WebviewWindow) {
             if selfupdate::confirmed(&d) || selfupdate::trial(&d).is_none() {
                 return;
             }
-            let _ = win.eval("window.MZLAB_LR && window.__TAURI__ && window.__TAURI__.core.invoke('selfupdate_ok')");
+            let _ = win.eval(ASK_READY);
         }
     });
 }

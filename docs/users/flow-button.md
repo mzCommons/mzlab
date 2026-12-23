@@ -7,11 +7,13 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
 2. Keep Automatic or choose a preset. Check the groups, roles and excluded files.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
+   An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
 4. To supply a local library, open **Identify** and select an MSP or MGF file. A plan can omit the match step for incompatible data.
    To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
    Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
 5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.
 6. Select Start. The five steps show which one is running and which file it is on. Cancel stops the run. A partial group can have results for only some files.
+   After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
    Open **Export** to save the batch report and the outputs before you select New run. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.

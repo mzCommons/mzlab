@@ -1,6 +1,5 @@
 //! An Agilent QqQ run of MRM visits and scans keeps the visits in `MSPeak.bin` and the profiles of the scans in `MSProfile.bin`: every record is read from its
 //! own file. An MRM visit whose points do not decode is counted in the losses, never only noted. Invented numbers.
-#![cfg(feature = "estesi")]
 
 #[path = "agilent_synth/lc.rs"]
 mod lc;

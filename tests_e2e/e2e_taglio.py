@@ -34,7 +34,7 @@ try:
             pg.mouse.move(x - ux, y - uy); pg.mouse.down(); pg.mouse.move(x, y, steps=4); pg.mouse.move(x + ux, y + uy, steps=4); pg.mouse.up()
         def toolbar():
             load("CCO", 3)
-            tool = pg.frame_locator("#kframe").get_by_role("button", name="Bond cuts", exact=True)
+            tool = pg.frame_locator("#kframe").locator('[data-palette="draw.cut.heading"]')
             def active(on):
                 state = "true" if on else "false"
                 assert tool.get_attribute("aria-pressed") == pg.get_attribute("#cut-line", "aria-pressed") == state
@@ -79,6 +79,7 @@ try:
             pg.click("#cut-line"); slash(bond_pt("C", "N"))
             pg.wait_for_selector("#ctx:not([hidden]) div:has-text('Cation')", timeout=10000)
             rows = pg.locator("#ctx div", has_text="Cation").all_inner_texts(); assert len(rows) == 2, rows
+            assert all(" · " not in row and ", " in row for row in rows), rows
             pg.locator("#ctx div", has_text="Cation C6H4F+").first.click()
             wait_for_js(pg, f"/C6H4F\\+.*m\\/z.*95\\.0292/.test({LABELS}) && /C2H4NO−.*m\\/z.*58\\.0298/.test({LABELS})", timeout=10000)
             assert "•" not in pg.evaluate(LABELS)
@@ -162,9 +163,12 @@ try:
             pg.evaluate("TPDraw.undo()"); pg.keyboard.press("Escape")
         step("the Add lines toggle (touch) marks every line and cuts them all when turned off", add_toggle)
         def formula_wrap():
+            pg.click("#draw-structure")
+            # The new panel has more room. Exercise the narrow case explicitly.
+            pg.locator("#ds-formula").evaluate("f => f.style.maxWidth = '165px'")
             load("O=C(Nc1ccc(Cl)cc1)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(=O)Nc1ccc(Br)cc1S(=O)(=O)N", 36)   # C18H11BrClF8N3O4S: longer than the card at 24 px
             wait_for_js(pg, "document.querySelectorAll('#ds-formula sub').length > 3")
-            line = pg.evaluate("""() => { const f = document.querySelector('#ds-formula'); return { wide: f.scrollWidth <= f.clientWidth + 1, fs: parseFloat(getComputedStyle(f).fontSize) } }""")
+            line = pg.evaluate("""() => { const f = document.querySelector('#ds-formula'); return { wide: f.clientWidth > 0 && f.scrollWidth <= f.clientWidth + 1, fs: parseFloat(getComputedStyle(f).fontSize) } }""")
             assert line["wide"] and line["fs"] < 24, line                                                # one line: it shrank to fit, nothing is cut
         step("the formula of the Structure panel stays on one line and shrinks to fit", formula_wrap)
 finally:

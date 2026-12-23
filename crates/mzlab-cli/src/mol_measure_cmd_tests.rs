@@ -22,6 +22,15 @@ fn the_command_prints_the_function_json() {
     )
     .unwrap();
     for c in fx["cases"].as_array().unwrap() {
+        let mut extended = c["request"].clone();
+        extended["sidebar"] = true.into();
+        let text = extended.to_string();
+        let path = tmp("sidebar.json", &text);
+        let got = run(&["mol", "measure", &path]);
+        let expected = mzlab_feat::chem::descriptors::descriptors_json(&text).unwrap();
+        assert_eq!(got.code, 0, "{}", got.stderr);
+        assert!(expected.contains("\"sidebar\":"));
+        assert_eq!(got.stdout, format!("{expected}\n").as_bytes());
         let req = c["request"].to_string();
         let p = tmp("req.json", &req);
         let o = run(&["mol", "measure", &p]);
@@ -50,4 +59,26 @@ fn errors_have_their_exit_codes() {
     assert_eq!(e["error_key"], "error.descr.molfile");
     let not_json = tmp("not.json", "{");
     assert_eq!(run(&["mol", "measure", &not_json]).code, 4);
+}
+
+#[test]
+fn measure_sidebar_for_ions_matches_the_shared_engine() {
+    for (s, change) in [("C[NH3+]", -1), ("CC(=O)[O-]", 1), ("C[N+](C)(C)C", 0)] {
+        let mf = mzlab_mol::Mol::from_smiles(s).unwrap().to_molfile("");
+        let req = serde_json::json!({"molfile":mf,"sidebar":true}).to_string();
+        let path = tmp("ions.json", &req);
+        let got = run(&["mol", "measure", &path]);
+        let want = mzlab_feat::chem::descriptors::descriptors_json(&req).unwrap();
+        assert_eq!(got.code, 0, "{}", got.stderr);
+        assert_eq!(got.stdout, format!("{want}\n").as_bytes());
+        let out: serde_json::Value = serde_json::from_str(&want).unwrap();
+        let v = &out["sidebar"];
+        if change == 0 {
+            assert_eq!(v["reason"], "ambiguousIon");
+            assert!(v["neutral"].is_null());
+        } else {
+            assert_eq!(v["neutral"]["hydrogenDelta"], change);
+            assert_eq!(v["nitrogenRule"], true);
+        }
+    }
 }

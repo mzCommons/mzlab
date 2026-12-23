@@ -36,6 +36,8 @@ pub struct Piece {
     /// The place in the file of every scan of `rt` and how many of them the file labels profile (the probe of `rawxic::reader`).
     at: Vec<u32>,
     profile: usize,
+    /// Which scans of `rt` are SIM scans (`scanturn`).
+    sim: Vec<bool>,
 }
 
 /// The stored m/z and intensity of point `j` (`mzidx::Group::put`).
@@ -165,6 +167,7 @@ impl Walker {
             p.rt.push(rt);
             p.at.push(k as u32);
             p.profile += usize::from(profile);
+            p.sim.push(crate::ionscale::has_sim(&s.filter));
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 p.wide.push(sum(&s, w, false, sorted));
@@ -190,12 +193,15 @@ pub struct Trace {
     /// The place in the file of every scan read so far and how many the file labels profile.
     pub at: Vec<u32>,
     pub profile: usize,
+    sim: Vec<bool>,
+    level: u8,
 }
 
 impl Trace {
     pub fn new(ask: &Ask) -> Trace {
         Trace {
             windows: ask.windows.len(),
+            level: ask.level,
             ..Trace::default()
         }
     }
@@ -211,6 +217,7 @@ impl Trace {
         self.narrow.extend(p.narrow);
         self.survey.extend(p.survey);
         self.at.extend(p.at);
+        self.sim.extend(p.sim);
         self.profile += p.profile;
         true
     }
@@ -229,7 +236,7 @@ impl Trace {
         hr_of(&self.survey)
     }
 
-    /// The time of every scan read so far and the trace of window `w`, not rounded: `Routes::xic_raw` of the scans covered.
+    /// The time of every scan read so far and the trace of window `w`, not rounded (`Routes::xic_whole` of the scans covered).
     pub fn raw(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
         let from = if self.hr() && !self.narrow.is_empty() {
             &self.narrow
@@ -245,9 +252,18 @@ impl Trace {
         (self.rt.clone(), y)
     }
 
+    /// The trace of window `w` in one type of scan, not rounded: `Routes::xic_raw` of the scans covered.
+    pub fn one(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
+        let (rt, y) = self.raw(w);
+        let turns = (self.level == 1)
+            .then(|| crate::scanturn::turns(&self.sim))
+            .flatten();
+        crate::scanturn::one_type(turns.as_deref(), rt, y)
+    }
+
     /// `[rt(n), y(n)]` of window `w` rounded as `Routes::xic_into` rounds them (the numbers of `api/xicbin`).
     pub fn rounded(&self, w: usize) -> Vec<f64> {
-        let (rt, y) = self.raw(w);
+        let (rt, y) = self.one(w);
         let mut out: Vec<f64> = rt.iter().map(|&x| crate::json::round(x, 4)).collect();
         out.extend(y.iter().map(|&v| crate::json::round(v, 1)));
         out

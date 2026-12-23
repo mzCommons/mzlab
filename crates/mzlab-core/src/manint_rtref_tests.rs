@@ -117,7 +117,7 @@ fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts()
     let pick = |r: &Vec<&str>| [r[4], r[6], r[7], r[13], r[16], r[19]].map(str::to_string);
     assert_eq!(
         pick(&rows[1]),
-        ["3.300", "3.100", "3.500", "applied", "0.000", "0.3"].map(str::to_string)
+        ["3.300", "3.1", "3.5", "applied", "0.000", "0.3"].map(str::to_string)
     );
     // --shifts (`follow_text`) gives the same edges for the moved window
     let one = crate::json::parse(w.as_bytes()).unwrap();
@@ -133,5 +133,5 @@ fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts()
     // without the reference the same window searches from the first sample's place and max_shift refuses the move
     let plain = table_text(&f, drawn, false).unwrap();
     let r1: Vec<&str> = plain.lines().nth(2).unwrap().split(',').collect();
-    assert_eq!((r1[6], r1[13]), ("2.800", "too_far"));
+    assert_eq!((r1[6], r1[13]), ("2.8", "too_far"));
 }

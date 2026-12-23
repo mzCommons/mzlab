@@ -5,7 +5,7 @@ use super::scan::ScanRec;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 
-/// The largest block of points read at once (the same cap as the LC/MS blocks of `agilent_ext`).
+/// The largest block of points read at once (the same cap as the LC/MS blocks of `lcms.rs`).
 const MAX_BLOCK: u64 = 1 << 26;
 
 fn bad(detail: String) -> Error {
@@ -22,7 +22,7 @@ pub fn gc_width(rec: &ScanRec) -> Option<usize> {
     }
 }
 
-/// The m/z values and intensities of a scan, m/z ascending.
+/// The m/z values and intensities of a scan as they are stored (`read_points_ext` checks and orders them).
 pub fn read_points<R: ReadAt>(peak: &mut R, rec: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
     let n = rec.points as usize;
     if rec.uncompressed.is_some_and(|u| u != rec.bytes) {
@@ -60,18 +60,7 @@ pub fn read_points<R: ReadAt>(peak: &mut R, rec: &ScanRec) -> Result<(Vec<f64>, 
     };
     let mz: Vec<f64> = (0..n).map(f).collect();
     let it: Vec<f64> = (n..2 * n).map(f).collect();
-    if mz.iter().chain(&it).any(|v| !v.is_finite()) {
-        return Err(bad(format!("scan {}: a value is not a number", rec.id)));
-    }
-    if mz.windows(2).all(|w| w[0] <= w[1]) {
-        return Ok((mz, it));
-    }
-    let mut ord: Vec<usize> = (0..n).collect();
-    crate::sortc::slice_by(&mut ord, |&a, &b| mz[a].total_cmp(&mz[b]));
-    Ok((
-        ord.iter().map(|&i| mz[i]).collect(),
-        ord.iter().map(|&i| it[i]).collect(),
-    ))
+    Ok((mz, it))
 }
 
 #[cfg(test)]

@@ -126,12 +126,59 @@ fn the_recalibration_beside_the_data_gives_the_masses() {
     let mut m = folder(every_kind().bytes());
     let mut c = EASY;
     c[3] *= 1.0 + 20e-6;
-    m.push(("x.d/Calibrator.ami".into(), tof10(c, 0.0, None)));
+    m.push(("x.d/Calibrator.ami".into(), ami(&tof10(c, 0.0, None))));
     let mut l = open(&m);
     let mz = l.scan(0, 0).unwrap().mz[10];
     assert!((mz - 144.0 * (1.0 + 20e-6)).abs() < 1e-11, "{mz}");
     let t = mzml(l.as_mut());
     assert!(t.contains("Calibrator.ami"));
+    assert!(!l.losses(0).unwrap().partial());
+}
+
+/// A recalibration that is there and cannot be used is said, with the masses of the acquisition; one that is not there says nothing.
+#[test]
+fn a_recalibration_that_cannot_be_used_is_said() {
+    let mut c = EASY;
+    c[3] *= 1.0 + 20e-6;
+    let good = ami(&tof10(c, 0.0, None));
+    let read = |ami: Option<Vec<u8>>| {
+        let mut m = folder(every_kind().bytes());
+        m.extend(ami.map(|b| ("x.d/Calibrator.ami".to_string(), b)));
+        let mut l = open(&m);
+        (l.scan(0, 0).unwrap().mz[10], l.losses(0).unwrap())
+    };
+    let (mz, losses) = read(None);
+    assert!((mz - 144.0).abs() < 1e-11 && !losses.partial());
+    let mut other = c;
+    other[1] = 0.5;
+    let n = good.len();
+    let unusable = [0, 8, n / 10, n / 2, n * 9 / 10, n - 1]
+        .map(|k| good[..k].to_vec())
+        .into_iter()
+        // zeros in the place of the constants, a calibration of another digitizer, bytes after the end
+        .chain([
+            ami(&vec![0; n - 12]),
+            ami(&tof10(other, 0.0, None)),
+            [good.clone(), vec![0]].concat(),
+        ]);
+    for b in unusable {
+        let len = b.len();
+        let (mz, losses) = read(Some(b));
+        assert!((mz - 144.0).abs() < 1e-11, "{len}: {mz}");
+        assert_eq!(losses.cause, "warn.bruker.recalibration", "{len}");
+        assert!(losses.partial() && losses.lost() == 0, "{len}");
+    }
+}
+
+/// An FT-ICR does not use the file, whatever it holds.
+#[test]
+fn the_recalibration_of_an_ft_icr_is_not_missed() {
+    let mut s = Spec::new(POSITIVE_MS1, 1000);
+    s.calibration = ft(1.0, 2e8, 2200, 1e6);
+    s.profile = Some((samples(&[(1100, 8000)]), Coding::Zlib));
+    let mut m = folder(Run::new(vec![s]).bytes());
+    m.push(("x.d/Calibrator.ami".into(), vec![1, 2, 3]));
+    assert!(!open(&m).losses(0).unwrap().partial());
 }
 
 #[test]

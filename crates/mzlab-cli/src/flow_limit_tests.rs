@@ -204,3 +204,35 @@ fn the_variable_sets_the_limit_and_the_flag_wins() {
     real();
     let _ = dir;
 }
+
+/// Through the command line: the limit is the one of the batch, not the one of the commands that build an index.
+#[test]
+fn a_batch_stops_with_exit_9_and_the_rerun_finishes_it() {
+    let (dir, _) = fixture("limit_batch");
+    let (data, out) = (dir.join("data"), dir.join("batch"));
+    let mut a: Vec<String> = vec!["flow".into(), "batch".into()];
+    let mut files: Vec<_> = std::fs::read_dir(&data).unwrap().flatten().collect();
+    files.retain(|e| e.path().extension().is_some_and(|x| x == "mzML"));
+    a.extend(files.iter().map(|e| e.path().display().to_string()));
+    a.extend(["--out", p(&out), "--json", "--workers", "1"].map(String::from));
+    let batch = |extra: &[&str]| {
+        let mut a = a.clone();
+        a.extend(extra.iter().map(|s| s.to_string()));
+        let code = crate::execute(&a).code;
+        let doc = parse(&std::fs::read(out.join("batch.json")).unwrap()).unwrap();
+        let g = &doc.get("groups").unwrap().arr()[0];
+        let lost = doc.get("left_out").unwrap().arr().len();
+        let state = g.get("state").and_then(Value::str).unwrap().to_string();
+        (code, state, lost)
+    };
+    ticking();
+    let cut = batch(&["--max-runtime", "4.5s"]);
+    real();
+    assert_eq!(
+        cut,
+        (9, "stopped".into(), 0),
+        "no file is called unreadable"
+    );
+    assert_eq!(batch(&[]), (0, "complete".into(), 0));
+    let _ = std::fs::remove_dir_all(&dir);
+}

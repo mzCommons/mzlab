@@ -33,7 +33,7 @@
     const up = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), key = up && ["features.align", "features.gapfill"].includes(base(up)) ? x.tableKey(up) : null;
     const wired = F.refs(inst, "decisions").length > 0, dec = decisionsText(x, inst);
     if (!files.length || files.length !== x.items.length || !key || (wired && dec === null) || !await J().has(p, J().DIR + key + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const memo = await J().sha(spec.key + "\n" + key + "\n" + await J().sha(dec || "")), hit = await J().recall(p, memo);
+    const memo = await J().sha(spec.key + "\n" + key + "\n" + await J().sha(dec || "")), hit = await J().recall(p, memo, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();

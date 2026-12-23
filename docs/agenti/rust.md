@@ -10,7 +10,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 - Python (`mzlab/`, `tools/*_reference.py`, `tools/golden.py`) is only the reference of the parity tests: a new computation is written in Rust; Python changes only to fix a bug the parity found.
 - Rust returns i18n keys and parameters (`error.rs`, JSON `{error, error_key, params}` at the bridge), never user text.
 
-## Crates (workspace in `Cargo.toml`; `vendor/opentfraw` is excluded)
+## Crates (workspace in `Cargo.toml`; `vendor/opentfraw` and `vendor/sci-form-embed` are excluded)
 - `mzlab-core`: the engine. mzML reader (`mzml*.rs`, quick-xml, base64, flate2 with `zlib-rs`), mzML writer (`mzmlwrite/`), `.mzidx` builder and readers (`mzidx*.rs`, `idx*.rs`), every `api/...` route of the page (`*route*.rs`, `fileroutes.rs`, `hrroutes.rs`, `lr.rs`, `iteminfo.rs`, …).
 - `mzlab-core`, continued: chemistry (`elements.rs`, `composition.rs`, `isoscore.rs`, `subformulas.rs`), statistics (`stats.rs`, `statmat.rs`, `pca.rs`), centroiding (`centroids/`), maps, the MSn tree and graph (`msntree_build.rs`, `msntree.rs`, `msngraph/`), method readers (`metodo*.rs`), the memory budget (`budget_auto.rs`), the Flow step descriptors (`step/`).
 - `mzlab-core` features: `thermo` (default; the `.raw` reader via `vendor/opentfraw`), `precursori`, `mappa-dad` (default), `estesi`, `sciex`, `valida`, `indice`. The engine `.wasm` (`mzlab-wasm`) turns off `thermo` and `estesi`: vendor readers reach the page through the readers modules (`readers-module.md`).

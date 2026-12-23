@@ -141,11 +141,11 @@ fn max_shift_keeps_a_window_where_it_was_and_writes_the_shift_it_refused() {
             .map(|n| x[at(n)].clone())
             .collect()
     };
-    assert_eq!(row(&[]), ["shifted", "0.300", "5.150", "5.450"]);
+    assert_eq!(row(&[]), ["shifted", "0.300", "5.14", "5.46"]);
     for m in ["0.2", "0"] {
         assert_eq!(
             row(&["--max-shift", m]),
-            ["too_far", "0.300", "4.850", "5.150"],
+            ["too_far", "0.300", "4.84", "5.16"],
             "{m}"
         );
     }

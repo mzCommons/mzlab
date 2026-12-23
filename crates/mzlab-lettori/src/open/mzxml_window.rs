@@ -18,7 +18,8 @@ pub(super) struct Window {
 }
 
 impl Window {
-    /// The `n` bytes at `da` (the caller keeps `da + n` within the file).
+    /// The `n` bytes at `da` (the caller keeps `da + n` within the file). After a long jump (scans of hundreds of KB: a profile file) no other scan
+    /// would share the window: it is not read ahead, or the whole file would be read once more for its attributes.
     pub(super) fn read(
         &mut self,
         data: &mut dyn ReadAt,
@@ -29,7 +30,9 @@ impl Window {
         let fine = da.checked_add(n).ok_or_else(Error::memory_budget)?;
         let inside = da >= self.da && fine <= self.da + self.byte.len() as u64;
         if !inside {
-            let wanted = n.max(WINDOW).min(dim.saturating_sub(da));
+            let jump = da > self.da + self.byte.len() as u64 + WINDOW / 4;
+            let ahead = if jump { 0 } else { WINDOW };
+            let wanted = n.max(ahead).min(dim.saturating_sub(da));
             let mut b = Vec::new();
             b.try_reserve_exact(usize::try_from(wanted).map_err(|_| Error::memory_budget())?)
                 .map_err(|_| Error::memory_budget())?;

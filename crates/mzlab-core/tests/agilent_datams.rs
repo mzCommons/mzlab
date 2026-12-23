@@ -70,7 +70,6 @@ fn as_sim(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
     bytes
 }
 
-#[cfg(feature = "estesi")]
 #[test]
 fn a_scan_sim_run_reads_both_files_in_time_order() {
     use mzlab_core::agilent::{SCAN_FULL, SCAN_SIM};
@@ -146,7 +145,6 @@ fn a_record_flagged_sim_is_a_sim_scan_without_a_method() {
     assert_eq!(d.records[0].scan_type, SCAN_SIM);
 }
 
-#[cfg(feature = "estesi")]
 #[test]
 fn an_lc_msd_folder_opens_from_its_msd_file() {
     use mzlab_core::readers::{self, FileSet, Limits, Member};
@@ -169,39 +167,6 @@ fn an_lc_msd_folder_opens_from_its_msd_file() {
     assert!(l.method(0).unwrap().contains("MSD1.MS"));
 }
 
-/// The engine (without `estesi`) refuses a Scan/SIM run and an LC/MSD run with `err.file.agilent`, the key the site hands to the `agilent` module; a
-/// `data.ms` alone still opens on the engine.
-#[cfg(not(feature = "estesi"))]
-#[test]
-fn the_engine_hands_scan_sim_and_lc_msd_runs_to_the_module() {
-    use mzlab_core::readers::{self, FileSet, Limits, Member};
-    let b = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
-    let set = |names: &[&str]| FileSet {
-        members: names
-            .iter()
-            .map(|n| Member {
-                name: n.to_string(),
-                dim: b.len() as u64,
-                data: Box::new(b.clone()),
-                sha1: None,
-            })
-            .collect(),
-    };
-    for names in [&["g.D/data.ms", "g.D/dataSim.ms"][..], &["l.D/MSD1.MS"]] {
-        assert_eq!(
-            readers::riconosci(&mut set(names)).map(|v| v.id),
-            Some("agilent-d")
-        );
-        let e = readers::open(set(names), &Limits::sito())
-            .err()
-            .expect("refused");
-        assert_eq!(e.key, "err.file.agilent", "{names:?}");
-    }
-    let mut l = readers::open(set(&["g.D/data.ms"]), &Limits::sito()).unwrap();
-    assert_eq!(l.index(0).unwrap().len(), 2);
-}
-
-#[cfg(feature = "estesi")]
 #[test]
 fn a_damaged_data_ms_next_to_a_good_sim_file_counts_the_scans_it_lost() {
     let main = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
@@ -221,7 +186,6 @@ fn a_damaged_data_ms_next_to_a_good_sim_file_counts_the_scans_it_lost() {
     assert_eq!((d.records.len(), d.missing, d.damaged), (1, 0, 2));
 }
 
-#[cfg(feature = "estesi")]
 #[test]
 fn a_damaged_sim_file_next_to_a_good_data_ms_counts_the_scans_it_lost() {
     let main = encode_data_ms(&[(60000, vec![(2000, 10)])]);

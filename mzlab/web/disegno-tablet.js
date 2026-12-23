@@ -102,8 +102,14 @@ export function mountTablet(d) {
   const tc = d.createElement("style"); tc.id = "tp-touch"; tc.textContent = TOUCH_CSS; d.head.appendChild(tc); longPress(d); snapCharge(d); pressRing(d);
   // not a Tab stop, and no on-screen keyboard after a tap; again whenever Ketcher re-creates the element
   const fix = () => { for (const c of d.querySelectorAll(".cliparea,[data-cliparea]")) { if (c.getAttribute("tabindex") !== "-1") c.setAttribute("tabindex", "-1"); if (c.getAttribute("inputmode") !== "none") c.setAttribute("inputmode", "none"); } };
-  // the copy menu's triangle has no name of its own
-  const name = () => { const tr = d.querySelector("[data-testid=copy-button-dropdown-triangle]"), w = /** @type {any} */ (window); if (tr && w.I18N) { const n = w.I18N.t("draw.copy.options"); if (tr.getAttribute("aria-label") !== n) { tr.setAttribute("aria-label", n); tr.setAttribute("title", n); } } };
+  // the triangles have no name of their own: one opens the copy menu, the other the tidy tools that a narrow bar folds away
+  const name = () => {
+    const w = /** @type {any} */ (window); if (!w.I18N) return;
+    for (const tr of d.querySelectorAll("[data-testid=copy-button-dropdown-triangle]")) {
+      const n = w.I18N.t(tr.parentElement?.querySelector("[data-testid=copy-button]") ? "draw.copy.options" : "draw.tools.tidy");
+      if (tr.getAttribute("aria-label") !== n) { tr.setAttribute("aria-label", n); tr.setAttribute("title", n); }
+    }
+  };
   const all = () => { fix(); name(); };
   guardFocus(d);
   all(); new MutationObserver(all).observe(d.body, { childList: true, subtree: true });

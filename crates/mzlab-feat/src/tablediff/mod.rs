@@ -58,6 +58,8 @@ pub(crate) struct Side {
     pub t: Aligned,
     pub names: Vec<String>,
     pub shas: Vec<String>,
+    /// The SHA-256 of the file each one is a copy of (`Origin::original`), empty when it is none: only the samples are matched by it.
+    pub originals: Vec<String>,
     pub recipe: String,
     pub unit: bool,
     pub invalid: usize,
@@ -115,6 +117,9 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
         unit: crate::recipe::is_unit_text(&recipe),
         names: input_names(&meta),
         // a file without its SHA-256 is known by its name
+        originals: (0..origin.inputs.len())
+            .map(|k| origin.original(k).unwrap_or_default().to_string())
+            .collect(),
         shas: origin
             .inputs
             .into_iter()
@@ -193,9 +198,9 @@ fn kind_by_hash<'a>(samples: &'a [Sample], hash: &str, name: &str) -> Option<&'a
 fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<Option<bool>>> {
     let kind = |k: usize| {
         let sha = s.shas.get(k).filter(|h| !h.is_empty() && *h != &s.names[k]);
-        if let Some(hash) = sha
-            && samples.iter().any(|x| &x.sha256 == hash)
-        {
+        let original = s.originals.get(k).filter(|h| !h.is_empty());
+        let listed = |hash: &&String| samples.iter().any(|x| &x.sha256 == *hash);
+        if let Some(hash) = sha.filter(listed).or(original.filter(listed)) {
             return kind_by_hash(samples, hash, &s.names[k]);
         }
         let mut exact = samples.iter().filter(|x| x.file == s.names[k]);

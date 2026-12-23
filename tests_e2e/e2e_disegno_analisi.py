@@ -1,7 +1,4 @@
-"""Disegno: the «Formula analysis» card (closed by default) gives the average mass, the theoretical isotope pattern (always drawn once the card is open:
-keyboard-reachable sticks with their TDATI table, titled as theory for the formula with subscripts) and the mass % in a folded box, from the Rust `analysis/1`;
-the formula and the exact masses are not repeated (they are in the summary); an ion has m/z sticks; two molecules without a selection ask for one; the right-click
-row opens the card on the selection. Draw -> card = 1 click. Needs site/static/wasm-feat/grafo; SKIP without it."""
+"""Draw shows the isotope chart and composition inline. Check values, keys, export and selection."""
 # covers: mzlab/web/disegno-analisi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -19,21 +16,17 @@ try:
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         KJ = "document.querySelector('#kframe').contentWindow.ketcher"
         wait_for_js(pg, f"!!({KJ} && {KJ}.editor)"); pg.evaluate(f"{KJ}.setMolecule('CC(=O)Nc1ccc(O)cc1')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 11")
-        def closed():
-            assert pg.evaluate("!document.querySelector('#anal-card').open"), "the card starts closed"
-            assert pg.locator("#anal-body *").count() == 0, "nothing is computed before the card is opened"
-        step("the card is closed and empty until it is opened", closed)
         def numbers():
-            pg.click("#anal-card summary")                                                        # the one click
+            pg.wait_for_selector("#anal-card[open]", timeout=15000)
+            assert pg.locator("#anal-card > summary").is_hidden()
             pg.wait_for_selector("#anal-chart .an-st", timeout=15000)
             t = pg.inner_text("#anal-nums")
             assert "151.16" in t and "151.06" not in t, t                                          # paracetamol: only the average mass; the exact one is in the summary
             assert pg.locator("#anal-formula, #anal-copy, #anal-show").count() == 0, "nothing repeated, no button for the pattern"
-            assert pg.evaluate("!document.querySelector('#anal-comp-box').open"), "the composition table is folded"
-            pg.click("#anal-comp-box summary")
-            rows = pg.locator("#anal-comp tr").all_inner_texts()
-            assert len(rows) == 5 and rows[1].split()[0] == "C" and "63.5" in rows[1], rows       # header + C, H, N, O; C 63.56 % by mass
-        step("opening the card gives the average mass, the pattern and a folded composition", numbers)
+            rows = pg.locator("#anal-comp span").all_inner_texts()
+            assert len(rows) == 4 and rows[0].startswith("C ") and "63.5" in rows[0], rows
+            assert all("%" in row for row in rows)
+        step("average mass, pattern and inline composition", numbers)
         def pattern():
             assert "Theoretical" in pg.inner_text("#anal-title") and "C8H9NO2" in pg.inner_text("#anal-title"), pg.inner_text("#anal-title")
             assert pg.locator("#anal-title sub").count() == 3, "the counts of the formula are subscripts"

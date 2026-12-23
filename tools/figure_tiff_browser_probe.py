@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "mzlab" / "web"
 MAX_EDGE = 4096
 ORIGIN = "http://localhost/"
-MODULE = "mzlab_rotte_wasm"
+MODULE = "mzlab_figure_wasm"
 
 # Measure linear memory before serialising any output to the test driver.
 ENCODE = """async ([raw, width, height, dpi], tablet) => {
@@ -26,8 +26,8 @@ ENCODE = """async ([raw, width, height, dpi], tablet) => {
             pixels[i++] = x + y;
         }
     }
-    const {default: init, figure_tiff} = await import(tablet?.binding ?? '/mzlab_rotte_wasm.js');
-    if (!figure_tiff) throw Error('Rebuild the rotte web module with figure_tiff');
+    const {default: init, figure_tiff} = await import(tablet?.binding ?? '/mzlab_figure_wasm.js');
+    if (!figure_tiff) throw Error('Rebuild the figure web module with figure_tiff');
     const {memory} = await init(tablet && {module_or_path: tablet.wasm});
     const before = memory.buffer.byteLength;
     for (const [h, reason] of [[4096, 'pixel_length'], [4097, 'dimensions']]) {
@@ -46,7 +46,7 @@ ENCODE = """async ([raw, width, height, dpi], tablet) => {
         offset += part.length;
         parts.push(part);
     });
-    if (size !== offset || parts.length < 2) throw Error('Incomplete TIFF');
+    if (size !== offset || !size) throw Error('Incomplete TIFF');
     const after = memory.buffer.byteLength;
     const a = tablet?.save ?? document.createElement('a');
     a.href = URL.createObjectURL(new Blob(parts, {type:'image/tiff'}));
@@ -56,10 +56,10 @@ ENCODE = """async ([raw, width, height, dpi], tablet) => {
 }"""
 
 
-def tablet_html(rotte, output, dpi):
+def tablet_html(figure, output, dpi):
     """Embed the binding as data so opening a local file needs no server or CORS exemption."""
-    binding = rotte / (MODULE + ".js")
-    module = rotte / (MODULE + "_bg.wasm")
+    binding = figure / (MODULE + ".js")
+    module = figure / (MODULE + "_bg.wasm")
     js = base64.b64encode(binding.read_bytes()).decode("ascii")
     wasm = base64.b64encode(module.read_bytes()).decode("ascii")
     with output.open("x", encoding="utf-8") as page:
@@ -106,10 +106,10 @@ def verify(data, image):
         assert decoded.format == "TIFF" and decoded.mode == "RGBA" and decoded.size == (W, H)
         tags = decoded.tag_v2
         assert tags[282] == tags[283] == DPI and tags[296] == 2
-        assert tags[259] == 1 and tags[338] == (2,)
+        assert tags[259] == 5 and tags[338] == (2,)
         rows = tags[278]
         assert 0 < rows <= 64 and H % rows
-        assert tags[279] == tuple(4 * W * min(rows, H - y) for y in range(0, H, rows))
+        assert len(tags[279]) == -(-H // rows) and sum(tags[279]) < 4 * W * H
         assert decoded.tobytes() == image.tobytes()
 
 
@@ -168,8 +168,8 @@ def verify_max(path, dpi, expected):
         assert image.format == "TIFF" and image.mode == "RGBA" and image.size == (MAX_EDGE, MAX_EDGE)
         tags = image.tag_v2
         assert tags[282] == tags[283] == dpi and tags[296] == 2
-        assert tags[259] == 1 and tags[338] == (2,)
-        assert tags[278] == 16 and tags[279] == (262144,) * 256
+        assert tags[259] == 5 and tags[338] == (2,)
+        assert tags[278] == 16 and len(tags[279]) == 256 and sum(tags[279]) < 4 * MAX_EDGE * MAX_EDGE
         for y in range(MAX_EDGE):
             assert image.crop((0, y, MAX_EDGE, y + 1)).tobytes() == rgba_row(y), y
 
@@ -201,8 +201,8 @@ def check(browser, args, width, height, label, points, expected=None):
                             service_workers="block")
     requests = []
     allowed = {name: WEB / name for name in ("figure-preview.js", "figure-scene.js", "png-meta.js")}
-    allowed[MODULE + ".js"] = args.rotte / (MODULE + ".js")
-    allowed[MODULE + "_bg.wasm"] = args.rotte / (MODULE + "_bg.wasm")
+    allowed[MODULE + ".js"] = args.figure / (MODULE + ".js")
+    allowed[MODULE + "_bg.wasm"] = args.figure / (MODULE + "_bg.wasm")
 
     def serve(route):
         url = route.request.url
@@ -249,7 +249,7 @@ def main():
     if not __debug__:
         raise SystemExit("Run without -O to keep validation enabled")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rotte", type=Path, default=ROOT / "site/static/wasm-feat/rotte")
+    parser.add_argument("--figure", type=Path, default=ROOT / "site/static/wasm-feat/figure")
     parser.add_argument("--cli", type=Path, default=ROOT / "target/release/mzlab-cli")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tablet-html", type=Path, help="write a new standalone offline tablet probe")
@@ -261,7 +261,7 @@ def main():
     if args.verify_tablet:
         inputs.append(args.verify_tablet)
     else:
-        inputs.extend([args.rotte / (MODULE + ".js"), args.rotte / (MODULE + "_bg.wasm")])
+        inputs.extend([args.figure / (MODULE + ".js"), args.figure / (MODULE + "_bg.wasm")])
     for path in inputs:
         if not path.is_file():
             parser.error(f"Missing build input: {path}")
@@ -269,7 +269,7 @@ def main():
     from figure_formats_probe import DPI, SCENES
 
     if args.tablet_html:
-        tablet_html(args.rotte, args.tablet_html, DPI)
+        tablet_html(args.figure, args.tablet_html, DPI)
         print(json.dumps(dict(html_sha256=digest(args.tablet_html))))
         return
     if args.verify_tablet:

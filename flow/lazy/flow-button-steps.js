@@ -91,12 +91,14 @@
       const v = now[k] ?? step["default_" + k];
       if (v) sets.set(now.id + "." + k, v); else sets.delete(now.id + "." + k);
     }
-    const a = was.params || {}, b = now.params || {}, defaults = F.defaults(now, step);
+    const a = was.params || {}, b = now.params || {}, defaults = F.defaults(now, step), measured = new Map(F.declared(step, F.effective(now, step).algorithm));
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       if (JSON.stringify(a[k]) === JSON.stringify(b[k])) continue;
+      const key = now.id + "." + k;
+      if (b[k] == null && measured.get(k)?.["x-estimate"]) { sets.delete(key); continue; }   // the program measures it again: the default is not its value
       const v = b[k] ?? defaults[k], text = word(v);
-      if (text !== null) sets.set(now.id + "." + k, text);
-      else if (v == null) sets.delete(now.id + "." + k);   // automatic again
+      if (text !== null) sets.set(key, text);
+      else if (v == null) sets.delete(key);   // automatic again
       else fits = false;
     }
     return fits;

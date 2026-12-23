@@ -32,7 +32,7 @@ The padlock ("Lock y scale") is in the panel bar when a spectrum is the active p
 
 Drag with the magnifier over the range to enlarge it; Ctrl (⌘ on a Mac) + wheel zooms around the pointer. The button next to the magnifier returns to the full view. On a trackpad, pinch to zoom the time and use two fingers sideways to pan.
 
-Integration is done on an XIC or an MRM trace, not on the TIC: see [Peak integration](integration.md).
+Integration is done on an XIC, an MRM trace or a UV trace at one wavelength, not on the TIC: see [Peak integration](integration.md).
 
 ## Layouts
 
