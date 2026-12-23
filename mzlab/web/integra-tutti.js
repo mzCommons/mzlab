@@ -43,7 +43,7 @@ async function signalId(s) {
 function records(p, s, r, search, signal, replacement = undefined) {
   const mrm = ESP.mrm(p), q = r.params, f = E.files[s.k];
   const metadata = { engine: "lr_auto_integrate", version: G.MZLAB_VERSION ?? null, commit: G.MZLAB_COMMIT ?? null,
-    file: f?.file, search, signal, method: q, unit: p.kind === "pda" ? "mAU·s" : "counts x s", noise: r.definitions?.sn ?? null };
+    file: f?.file, search, signal, method: q, unit: CANALI.areaUnitOf(p, s), noise: r.definitions?.sn ?? null };
   const peaks = replacement ? [replacement.peak] : r.peaks;
   return peaks.map((/** @type {Bag} */ k, /** @type {number} */ index) => {
     const i = replacement ? r.peaks.indexOf(k) : index;

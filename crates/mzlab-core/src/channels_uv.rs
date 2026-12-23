@@ -63,7 +63,8 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
         });
     }
     for a in &facts.analog {
-        let unit = if a.unit.is_empty() {
+        // an mzML must name a unit: counts say that the file has none
+        let unit = if a.unit.is_empty() || a.unit == "number of detector counts" {
             String::new()
         } else {
             format!(" ({})", a.unit)

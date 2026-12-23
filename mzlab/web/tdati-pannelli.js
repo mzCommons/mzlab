@@ -33,7 +33,7 @@ function lineData(p) {
       if (W) [["a", "tdati.int.a"], ["b", "tdati.int.b"]].forEach(([e, k]) => { const t = W.shown(s, w, e); rows.push([`${s.name} · ${T(k, { a: nm(w.a, 2), b: nm(w.b, 2) })}`, nm(t, 4), val(W.baseY(s, w, t))]); });
     });
   });
-  const unit = p.kind === "press" ? `${T("axis.pressure")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : reg ? `${T("tdati.col.value")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : T("tdati.col.int");
+  const unit = p.type === "chrom" && p.kind === "pda" ? T("tdati.col.mau") : !reg && isAnalog(p.kind) && a.sr[0] ? analogTitle(p, a.sr) : reg ? `${T("tdati.col.value")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : T("tdati.col.int");
   return { title: ptitle(p), head: [T("tdati.col.trace"), T("tdati.col.rt"), unit], rows, rowHeader: true, note: T("tdati.note.line", { a: nm(a.x0, 2), b: nm(a.x1, 2), n: MAXROWS }) };
 }
 function specData(p) {

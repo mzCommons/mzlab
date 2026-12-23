@@ -21,11 +21,14 @@ pub(super) fn analog_kind(t: &opentfraw::AnalogTrace) -> ChromKind {
     }
 }
 
-/// A pressure channel in pascal, as msconvert writes it (and the mzML says so with `UO:0000110`); any other channel as the file gives it.
-pub(super) fn in_pascal(kind: ChromKind, mut t: opentfraw::AnalogTrace) -> opentfraw::AnalogTrace {
+/// A pressure channel in pascal, as msconvert writes it (and the mzML says so with `UO:0000110`); a UV channel whose label names no unit is in mAU, as its detector
+/// writes it; any other channel as the file gives it.
+pub(super) fn in_known_unit(kind: ChromKind, mut t: opentfraw::AnalogTrace) -> opentfraw::AnalogTrace {
     if let (ChromKind::Pressure, Some(k)) = (kind, crate::pressure_unit::pascal_per(&t.unit)) {
         t.values.iter_mut().for_each(|v| *v *= k);
         t.unit = "pascal".into();
+    } else if kind == ChromKind::Pda && t.unit.is_empty() {
+        t.unit = "mAU".into();
     }
     t
 }
@@ -45,7 +48,7 @@ fn analogiche(l: &mut RawReader) -> &[(String, ChromKind, opentfraw::AnalogTrace
                 t.name.clone()
             };
             let kind = analog_kind(&t);
-            out.push((id, kind, in_pascal(kind, t)));
+            out.push((id, kind, in_known_unit(kind, t)));
         }
         l.analogiche = Some(out);
     }

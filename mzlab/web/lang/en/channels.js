@@ -138,7 +138,7 @@ I18N.add("en", {
   "canali.manint.h.below": "Below the line",
   "canali.manint.h.corr": "Correction",
   "canali.manint.h.areaUv": "Area (mAU × s)",
-  "canali.manint.h.areaMix": "Area (counts or mAU × s)",
+  "canali.manint.h.areaMix": "Area ({u} × s)",
   "canali.manint.h.label": "Name",
   "canali.manint.nm.aria": "Name of the integration",
   "canali.manint.h.origin": "Origin",
