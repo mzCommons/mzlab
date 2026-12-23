@@ -10,12 +10,12 @@ use crate::aligned::CELL_DETECTED;
 use crate::export::stem;
 use crate::store::{f64_column_span, origin_from_meta, read_table_from};
 
+use super::analyse::FileResult;
+
 /// The name of a file without its folder and its extension.
 fn sample(name: &str) -> &str {
     stem(name.rsplit(['/', '\\']).next().unwrap_or(name))
 }
-
-use super::analyse::FileResult;
 
 /// The corrected m/z of a measured one under an error in ppm.
 fn corrected(mz: f64, err_ppm: f64) -> f64 {
