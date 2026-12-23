@@ -1,4 +1,32 @@
 {
+  "EI-RI-ESTIMATED": {
+    "branch": "claude/ei-ri-estimated",
+    "created": 1798030022,
+    "expires": 1798044422,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/src/scores.rs",
+      "crates/mzlab-lib/src/stein.rs",
+      "crates/mzlab-lib/tests/ei_match.rs",
+      "crates/mzlab-lib/tests/ei_no_precursor.rs",
+      "crates/mzlab-lib/tests/ei_results.rs",
+      "crates/mzlab-lib/tests/matchres.rs",
+      "docs/agenti/ei-search-tab.md",
+      "docs/agenti/libraries.md",
+      "docs/manual/hr/libraries.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-ei.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "tests_e2e/e2e_ident_ei.py"
+    ],
+    "seen": 1798030022
+  },
   "FLOW-RPT-CORE": {
     "branch": "claude/flow-report-join-179798771410614",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
