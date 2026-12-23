@@ -59,6 +59,25 @@
     ],
     "seen": 1798058166
   },
+  "WEB-UPDATE-ORDER": {
+    "branch": "claude/web-update-order",
+    "created": 1798058316,
+    "expires": 1798065516,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/smoke.rs",
+      "crates/mzlab-desktop/src/update.rs",
+      "crates/mzlab-desktop/src/update_order_tests.rs",
+      "crates/mzlab-desktop/src/update_tests.rs",
+      "crates/mzlab-desktop/tests/update_parallel.rs",
+      "crates/mzlab-desktop/tests/update_retry.rs",
+      "docs/agenti/rust-desktop-update.md",
+      "tests/test_manifest_sito.py",
+      "tools/build_site.py"
+    ],
+    "seen": 1798058316
+  },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
     "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
