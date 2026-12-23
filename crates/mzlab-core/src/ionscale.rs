@@ -270,6 +270,11 @@ pub fn choice_json(f: Option<&Factor>, kind: ScanKind, from: &str, absent: &str)
     o.raw(",\"scan_type_from\":").str(from);
     o.raw(",\"evidence\":");
     let mut why = match f {
+        None if kind.trap() => format!(
+            "none: no ion quantum was accepted (a scan whose mass ranges were filled for different times has none) and the {} scans have no {} from the method, {absent}",
+            kind.name(),
+            kind.needs()
+        ),
         None => format!(
             "none: the {} scans need {} from the method and no ion quantum was accepted, {absent}",
             kind.name(),
