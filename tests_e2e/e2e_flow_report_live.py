@@ -99,18 +99,15 @@ def check_cancel(pg, area):
     area.evaluate("""a => { const b = n => [...a.querySelectorAll('button')].find(x => x.textContent === n); b('Run selected reports').click(); b('Cancel').click(); }""")
     expect(area).to_contain_text("Report run cancelled")
     expect(area.get_by_role("button", name="Run selected reports")).to_be_focused()
-    wait_for_py(pg, lambda: not [w for w in pg.workers if "worker-flow-reports" in w.url])
+    for _ in range(200):
+        if not [w for w in pg.workers if "worker-flow-reports" in w.url]:
+            break
+        pg.evaluate("new Promise(requestAnimationFrame)")
+    else:
+        raise AssertionError("the worker of the stopped run is still there")
     assert area.locator("section").count() == before
     area.get_by_role("button", name="Run selected reports").click()
     ran(area)
-
-
-def wait_for_py(pg, ok, tries=100):
-    for _ in range(tries):
-        if ok():
-            return
-        pg.wait_for_timeout(100)
-    raise AssertionError("timed out")
 
 
 def check_reason(pg, area, data):
