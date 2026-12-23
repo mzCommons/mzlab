@@ -139,3 +139,12 @@ def test_mac_3d_readout_clears_the_traffic_lights():
         t = js.read_text(encoding="utf-8")
         for sel in re.findall(r"(dialog[\w.#-]*)\{[^}]*(?:width:100vw|inset:0)", t):
             assert sel == "dialog.m3d", (js.name, sel)
+
+
+def test_the_size_check_sees_the_window_procedures():
+    """`extern "system" fn` starts a function of its own: before, its lines counted for the function above it."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import indice
+    names = [m.group(3) for line in (ROOT / "crates/mzlab-desktop/src/caption_win.rs").read_text(encoding="utf-8").splitlines() if (m := indice.RS_DEF.match(line))]
+    assert {"button_proc", "parent_proc", "on_resize_edge"} <= set(names), names
