@@ -29,7 +29,8 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
         "AcqData/sample_info.xml",
         "AcqData/sequence.xml",
     ];
-    fs.members
+    let mut extras: Vec<(usize, String)> = fs
+        .members
         .iter()
         .enumerate()
         .filter_map(|(i, m)| {
@@ -48,7 +49,10 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
             );
             (wanted && !KNOWN.iter().any(|k| k.eq_ignore_ascii_case(&rel))).then_some((i, rel))
         })
-        .collect()
+        .collect();
+    // a browser gives the files in the order of the disk, the CLI by name: the mzML names them in one order
+    crate::sortc::slice_by(&mut extras, |a, b| a.1.cmp(&b.1));
+    extras
 }
 
 /// Records looked at by `variante`.

@@ -154,3 +154,24 @@ fn a_pair_that_is_not_understood_stays_among_the_files_not_decoded() {
         );
     }
 }
+
+/// A browser lists a folder in the order of the disk and the CLI by name: the header of the mzML must not depend on it.
+#[test]
+fn the_order_of_the_files_does_not_change_the_header() {
+    let (cd, cg) = pair(1, &pump());
+    let files: [(&str, &[u8]); 4] = [
+        ("BinPump1.cd", &cd),
+        ("BinPump1.cg", &cg),
+        ("MSActualDefs.xml", b"<a/>"),
+        ("Worklist.xml", b"<w/>"),
+    ];
+    let mut mixed = files;
+    mixed.reverse();
+    let sources = |f: &[(&str, &[u8])]| {
+        let h = open(f).mzml_header(0).unwrap().expect("a header");
+        (h.sources, h.source_sha1)
+    };
+    let (names, hashes) = sources(&files);
+    assert!(names.iter().any(|n| n.ends_with("BinPump1.cg")));
+    assert_eq!((names, hashes), sources(&mixed));
+}
