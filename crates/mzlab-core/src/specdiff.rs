@@ -315,11 +315,7 @@ fn binned_diff<R: ReadAt>(main: &mut Routes<R>, mut bg: Option<&mut Routes<R>>, 
 fn subtract(mz: &[f64], y: &[f64], (rmz, ry): (&[f64], &[f64]), (factor, unit, ppm): (f64, bool, f64)) -> Vec<(f64, f64)> {
     let ry: Vec<f64> = ry.iter().map(|v| v * factor).collect();
     let (om, oy) = if unit { subtract_unit(mz, y, rmz, &ry) } else { subtract_hr(mz, y, rmz, &ry, ppm) };
-    let mut rows: Vec<(f64, f64)> = om.into_iter().zip(oy).collect();
-    // hot path: per-point/per-peak sort, std is ~2x faster than sortc (docs/agenti/wasm-caps.md, «Ordinamenti std nei percorsi caldi»)
-    #[allow(clippy::disallowed_methods)]
-    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
-    rows
+    crate::specpeaks::order_by_f64(&om, false).into_iter().map(|i| (om[i], oy[i])).collect()
 }
 
 /// The strongest line of each nominal mass (first one on a tie) of a list.

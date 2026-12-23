@@ -114,14 +114,17 @@ pub fn psum32(a: &[f32]) -> f32 {
 pub fn median_cols(full: &[f32], rows: usize, nmz: usize) -> Vec<f32> {
     (0..nmz)
         .map(|j| {
-            let mut c: Vec<f32> = (0..rows).map(|r| full[r * nmz + j]).collect();
-            // hot path: per-point/per-peak sort, std is ~2x faster than sortc (docs/agenti/wasm-caps.md, «Ordinamenti std nei percorsi caldi»)
-            #[allow(clippy::disallowed_methods)]
-            c.sort_by(f32::total_cmp);
-            match c.len() {
-                0 => 0.0,
-                n if n % 2 == 1 => c[n / 2],
-                n => (c[n / 2 - 1] + c[n / 2]) / 2.0,
+            // in f64, exact and in the same order: the selection the engine already has, no sort of its own
+            let mut c: Vec<f64> = (0..rows).map(|r| f64::from(full[r * nmz + j])).collect();
+            if c.is_empty() {
+                return 0.0;
+            }
+            let half = c.len() / 2;
+            let (low, mid, _) = c.select_nth_unstable_by(half, f64::total_cmp);
+            let mid = *mid as f32;
+            match low.iter().max_by(|a, b| a.total_cmp(b)) {
+                Some(below) if rows % 2 == 0 => (*below as f32 + mid) / 2.0,
+                _ => mid,
             }
         })
         .collect()
@@ -193,5 +196,34 @@ mod tests {
         b[3] = 100.0;
         assert_eq!(diff_tolerant(&a, &b, 1, 6, 0, 1)[2], 0.0);
         assert_eq!(diff_tolerant(&a, &b, 1, 6, 0, 0)[2], 100.0);
+    }
+
+    #[test]
+    fn the_median_of_a_column_is_the_one_of_its_sorted_values() {
+        let mut seed = 5u64;
+        for rows in [0usize, 1, 2, 3, 8, 33, 400, 1001] {
+            let nmz = 7;
+            let full: Vec<f32> = (0..rows * nmz)
+                .map(|i| {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    let v = (seed >> 40) as f32 / 97.0;
+                    // columns with many equal values, with both zeros and with one infinite value too
+                    [v, v, (v % 3.0).floor(), 0.0, if v % 2.0 < 1.0 { -0.0 } else { 0.0 }, v, -v][i % nmz]
+                })
+                .enumerate()
+                .map(|(i, v)| if i == 5 { f32::INFINITY } else { v })
+                .collect();
+            let got = median_cols(&full, rows, nmz);
+            for (j, got) in got.iter().enumerate() {
+                let mut c: Vec<f32> = (0..rows).map(|r| full[r * nmz + j]).collect();
+                crate::sortc::slice_by(&mut c, f32::total_cmp);
+                let want = match rows {
+                    0 => 0.0,
+                    n if n % 2 == 1 => c[n / 2],
+                    n => (c[n / 2 - 1] + c[n / 2]) / 2.0,
+                };
+                assert_eq!(got.to_bits(), want.to_bits(), "{rows} rows, column {j}");
+            }
+        }
     }
 }
