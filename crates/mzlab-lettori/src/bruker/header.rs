@@ -142,7 +142,7 @@ impl BrukerHeader {
             .filter(|_| self.no_mobility > 0)
             .into_iter()
             .collect();
-        let guess = self.compression_guess.iter().filter_map(|g| {
+        let guess = self.guesses.iter().filter_map(|g| {
             obj(vec![
                 ("key", Some(V::s("meta.versionGuessed"))),
                 ("place", text(g)),
@@ -237,8 +237,8 @@ pub struct BrukerHeader {
     pub no_mobility: usize,
     /// (table, pages, records) of the database left out because they are damaged (`Sqlite::left_out`): counted in `warnings` as `meta.damaged`.
     pub left_out: Vec<(String, usize, usize)>,
-    /// The compression a `TimsCompressionType` this program does not know was read with (`guess.rs`): told as `meta.versionGuessed`.
-    pub compression_guess: Option<String>,
+    /// A schema newer than the checked ones and the compression an unknown `TimsCompressionType` was read with (`guess.rs`): told as `meta.versionGuessed`.
+    pub guesses: Vec<String>,
 }
 
 fn identity(name: &str) -> bool {

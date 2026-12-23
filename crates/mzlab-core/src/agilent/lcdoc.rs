@@ -466,7 +466,12 @@ impl AgilentD {
             self.file_sha1
                 .push(("AcqData/AcqMethod.xml".into(), hex(b)));
         }
-        listed.retain(|(n, b)| !n.ends_with(".xml") || super::shallow(b));
+        let found = super::module_traces::read(extras);
+        listed.retain(|(n, b)| {
+            !(n.ends_with(".xml") && !super::shallow(b) || found.files.iter().any(|f| f == n))
+        });
+        self.traces = found.traces;
+        self.notes.extend(found.notes);
         self.metadata.extend(meta::collect(&listed));
         self.file_sha1
             .extend(extras.iter().map(|(n, b)| (n.to_string(), hex(b))));

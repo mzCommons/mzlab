@@ -315,7 +315,7 @@ pub(super) fn plausible() -> Step {
         errors: vec!["error.badView"],
         ..Step::core(
             "table.plausible",
-            "Plausibility of the values",
+            "Value plausibility",
             "Seven checks of the numbers the table shows: finite values, m/z and RT inside a real run, no negative area or height, a width and an apex for every detected peak, rows with no peak in any file and the ppm error of the identity columns. Numbers only: a flagged row is a value to look at, never a verdict.",
         )
     }
