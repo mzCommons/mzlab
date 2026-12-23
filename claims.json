@@ -65,6 +65,27 @@
     ],
     "seen": 1798031054
   },
+  "NIGHT-1148-REDS": {
+    "branch": "claude/night-1148-reds-1798029574",
+    "created": 1798032206,
+    "expires": 1798039406,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-live-jobs.js",
+      "tests/test_library_smiles_keys.py",
+      "tests_e2e/e2e_flow_avvio.py",
+      "tests_e2e/e2e_flow_index_lock.py",
+      "tests_e2e/e2e_library_coverage.py",
+      "tests_e2e/e2e_library_transport.py",
+      "tests_e2e/e2e_libreria_scarica.py",
+      "tests_e2e/e2e_nat_sul_posto.py",
+      "tests_e2e/e2e_wiff_240.py",
+      "tests_e2e/e2e_zip.py",
+      "tests_e2e/lib_faults.py"
+    ],
+    "seen": 1798032206
+  },
   "PAGE-MANY-SPECTRA": {
     "branch": "claude/page-many-spectra-1798010561",
     "checkout": "e60ed786caea4a27a5381003eb33e621",
