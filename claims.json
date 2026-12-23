@@ -128,19 +128,6 @@
     ],
     "seen": 1797988129
   },
-  "FLOW-RECORD-LEVEL": {
-    "branch": "claude/flow-record-level",
-    "checkout": "a555d613ceb44aa08bf1f0eae4a4fe63",
-    "created": 1797988062,
-    "expires": 1798002462,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-web-prov.js",
-      "tests/test_flow_record_steps.py"
-    ],
-    "seen": 1797988062
-  },
   "FLOW-ROW-HISTORY": {
     "branch": "claude/flow-row-history3",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
