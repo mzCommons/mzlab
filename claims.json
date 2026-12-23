@@ -79,6 +79,7 @@
   },
   "FLOW-RECORD-MATCH": {
     "branch": "claude/flow-prov-match",
+    "checkout": "cb93a67615714fdf9792628ef1e2f4f0",
     "created": 1797998665,
     "expires": 1798002265,
     "lease": 3600,
