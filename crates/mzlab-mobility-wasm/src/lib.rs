@@ -86,6 +86,5 @@ pub fn mobility(
         mzml = JsReader(scans.clone());
         &mut mzml
     };
-    mzlab_core::mobility_map::route(&mut r, &Query::parse(query), src)
-        .map_err(|e| error_json(&e))
+    mzlab_core::mobility_map::route(&mut r, &Query::parse(query), src).map_err(|e| error_json(&e))
 }
