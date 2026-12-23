@@ -179,6 +179,12 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
                 .and_then(|report| mzlab_feat::flow_reports::inclusion(&report, &decode(q.get("id").unwrap_or(&""))))
                 .map(String::into_bytes),
         ),
+        // the packed tables of another program: `op=report` (flow-import/1) or `op=folder`, the run folder that `flow/package?op=save` takes
+        "flow/import" => raw(mzlab_feat::import::flow::route(
+            &decode(q.get("op").unwrap_or(&"")),
+            &decode(q.get("polarity").unwrap_or(&"")),
+            body,
+        )),
         "flow/library-revision" => raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes)),
         "flow/library-needs" => raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes)),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),

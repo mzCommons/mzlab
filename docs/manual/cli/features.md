@@ -30,6 +30,7 @@ The input can be mzML or any other single file mzLab reads (`.raw`, `.wiff`, `.m
 - `mzlab-cli table spectra` writes the MS2 spectra of the rows for GNPS2 (`.mgf`) or SIRIUS (`.ms`).
 - `mzlab-cli table mobility` adds the ion mobility and the CCS of every row.
 - `mzlab-cli quant union` joins the tables of several series into one target list for `quant targets`.
+- `mzlab-cli quant ion-ratio --targets` checks the qualifier ions of GC-MS SIM or full-scan files against the standards. In the target list, give the ions of a compound the same `compound` and the role `quantifier` or `qualifier`.
 - `mzlab-cli estimate` proposes parameters from the files.
 
 Each command has `--help` with its flags and exit codes.

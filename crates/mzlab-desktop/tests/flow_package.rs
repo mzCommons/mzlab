@@ -114,6 +114,17 @@ fn the_routes_that_take_the_body_of_the_post_answer_the_bytes_of_the_engine() {
     assert_eq!(unknown.status, 400);
     assert!(String::from_utf8_lossy(&unknown.body).contains("err.flow.followUp.action"));
 
+    // a table of another program: the report and the run folder of the engine
+    let table = pack(&[(
+        "invented.mztab",
+        include_bytes!("../../../tests/data/untargeted/mztab/invented.mztab"),
+    )]);
+    for op in ["report", "folder"] {
+        assert_eq!(
+            got("flow/import", &format!("op={op}&polarity="), &table),
+            mzlab_feat::import::flow::route(op, "", &table).unwrap()
+        );
+    }
     // a body that is not a package: the key of the engine, never an empty answer
     let bad = mzlab_desktop::protocol::handle_body(&state, "flow/package", "op=read", b"x");
     assert_eq!(bad.status, 400);
