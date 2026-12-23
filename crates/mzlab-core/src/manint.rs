@@ -336,10 +336,11 @@ pub fn valleys_text(files: &str, window: &str, depth: f64) -> Result<String> {
     let (_, tr, a, b) = channel_of(&w, &samples)?;
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
     let line = drop_line(baseline_of(&w, 0.0)?, tr, lo, hi);
+    let z = crate::baseline::floor(&tr.y);
     let d: Vec<f64> =
         tr.t.iter()
             .zip(&tr.y)
-            .map(|(&t, &y)| y - line.at(t).unwrap_or(0.0))
+            .map(|(&t, &y)| y - line.at(t, z).unwrap_or(0.0))
             .collect();
     let at: Vec<String> = valley::valleys(&d, lo, hi, depth)
         .iter()
@@ -365,7 +366,7 @@ pub fn table_text(files: &str, windows: &str, sums: bool) -> Result<String> {
 }
 
 /// `table_text` with the ion scale of `ions` (`manint_ions`: `{"samples":[{"scan_type"?, method values?, "traces"?}]}`): the columns `IONS_HEAD` are
-/// appended after every other column; the cps columns are the bytes of `table_text`. On the site it is in the lazy `.wasm` `raw`, not in `rotte`.
+/// appended after every other column; the cps columns are the bytes of `table_text`. Lives in its own `.wasm` (`mzlab-manions-wasm`).
 pub fn table_text_ions(files: &str, windows: &str, sums: bool, ions: &str) -> Result<String> {
     table_with(files, windows, sums, &ions::Ions::parse(ions)?)
 }

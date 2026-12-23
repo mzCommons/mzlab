@@ -107,7 +107,7 @@
     { id: "formulas", name: "Molecular formulas", line: "Suggest formulas for each feature.", steps: ["formula.ms1"] },
     { id: "fragformulas", name: "Formulas from fragments", line: "Check formulas against measured fragments.", steps: ["formula.ms1", "formula.ms2"] },
     { id: "chimeric", name: "Check mixed spectra", line: "Flag fragment spectra that contain more than one compound.", steps: ["spectra.chimeric"] },
-    { id: "match", name: "Match to a spectral library", line: "Compare fragment spectra with known compounds.", steps: ["spectra.match"] },
+    { id: "match", name: "Match to a spectral library", line: "Compare fragment spectra with known compounds.", steps: ["table.match"] },
     { id: "insilico", name: "Predicted fragments", line: "Compare a candidate's predicted breakage with the measured spectrum.", steps: ["spectra.insilico"] },
     { id: "rt", name: "Check retention time", line: "Ask whether the time a compound came out is plausible.", steps: ["rt.predict"] },
     { id: "level", name: "Confidence level", line: "Say how sure each identification is.", steps: ["annot.level"] },
@@ -139,7 +139,7 @@
     { id: "tpstudy", name: "TP study", good: "Good for: the products of one parent in unit-resolution files with a sample list: the aligned table, a kinetic class per row, the hypotheses and their link, the suspects as a table, the targets with their origin, the kinetics and the three pillars of each link.", note: true, addons: ["tp", "tpfilter"],
       tail: ["table.kinetic_class", "tp.dig_lr", "tp.suspects", "features.union", "quant.targets", "quant.kinetics", "tp.pillars"],
       wire: { "table.kinetic_class": { table: ["features.gapfill.table"], samples: ["file:samples"] }, "tp.suspects": { hypotheses: ["tp.generate.hypotheses"] }, "features.union": { table: ["features.gapfill.table", "tp.suspects.table"] }, "quant.targets": { targets: ["features.union.targets"] }, "quant.kinetics": { areas: ["quant.targets.table"] }, "tp.dig_lr": { table: ["features.gapfill.table"] }, "tp.pillars": { tp: ["tp.link.tp"], samples: ["file:samples"] } },
-      params: { "features.detect": { floor: 3000, min_height: 7000 }, "features.gapfill": { floor: 3000 }, "features.union": { origin: "on" }, "quant.targets": { offset: "auto", blank_pattern: "blank*" } }, more: true },
+      params: { "features.detect": { floor: 3000, min_height: 7000, min_sigma: 0 }, "features.gapfill": { floor: 3000 }, "features.union": { origin: "on" }, "quant.targets": { offset: "auto", blank_pattern: "blank*" } }, more: true },
     { id: "standards", name: "Standards check", good: "Good for: checking that the standards and the blanks behave before you trust a table (needs a sample list).", addons: ["reliable"], params: { "table.filter": { qc_cv_max: 30 } }, more: true },
     { id: "blankfree", name: "Blank-corrected table", good: "Good for: a table without what the blanks also show (needs a sample list with blanks).", addons: ["reliable"], params: { "table.filter": { blank_ratio: 3 } }, more: true },
   ];

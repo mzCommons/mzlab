@@ -37,10 +37,10 @@ The question: 89 lazy modules beside the engine, or fewer that hold more functio
 
 ## Reads of a raw file (WASM-JOIN-RAW)
 Eleven modules opened the same `.mzidx` with the same code, one route each. Now `raw` (`mzlab-raw-wasm`) holds the twelve routes, the profile of a series with its figure and the ion scale of the integrations table.
-- Size: 2,402,750 -> 704,420 B, gzip 1,174,106 -> 325,476 B. By step: joined 814,865 B, two codegen units 776,310 B, `mzlab-core` at `s` too 704,420 B.
+- Size: 2,487,280 -> 720,870 B, gzip 1,216,456 -> 333,284 B. Two codegen units take 5 % off the joined module, `mzlab-core` at `s` 9 % more.
 - Same answers on 48 private files, 12,528 requests over ten routes and three polarities, the refusals too.
 - Same time per request, each route alone within 5 % (one process, Node). Routes called in turn share one held index: `raw info`, `raw ms2`, the checks and the ions of a spectrum take 25-45 % less, `raw xic` and `raw isotopes` 20 % more.
-- The first use downloads 325 kB instead of 54 to 156 kB: about 0.4 s more at 4 Mbps, 20 ms at 100 Mbps. From the third or fourth function on, the total is lower.
+- The first use downloads 333 kB instead of 54 to 164 kB: about 0.4 s more at 4 Mbps, 20 ms at 100 Mbps. From the third or fourth function on, the total is lower.
 
 ## Routes that read a short text or names (WASM-JOIN-TEXT)
 `search`, `calc`, `ion`, `cmdfuzzy`, `textread`, `reflist`, `rolewords`, `samplepair` and `sequence` are one module, `search`. No caller of the page changed its requests.

@@ -28,14 +28,14 @@ try:
             assert abs(res["neu"] - ref) < 1e-6 * ref, (res, ref)
             assert abs(res["old"] - ref) > 0.05 * ref, "the sloped baseline must give a clearly different area on this pair"
         step("overlapping Gaussians: new area = trapezoids with exact bar interpolation, the edges area (the engine's) differs", synthetic)
-        def below_zero():                                              # the `edges` line is held at 0: the chart's number is the table's, on a trace under the zero line too
+        def below_zero():                                              # the `edges` line follows a trace below zero: the same peak has the same area on both sides of zero
             xs = [round(0.01 * i, 4) for i in range(300)]
-            for off, area, height in [(50, 4511.93, 1000), (-50, 3311.93, 950)]:
+            for off in (50, -50):
                 ys = [1000 * math.exp(-0.5 * ((x - 1.3) / 0.03) ** 2) + off for x in xs]
                 m = pg.evaluate("async ([xs,ys])=>{await loadScript('integra-base.js');return edgesOf({x:xs,y:ys},1.1,1.5)}", [xs, ys])
-                assert abs(m["area"] - area) < 0.5 and abs(m["height"] - height) < 1.0, (off, m)
-                assert off > 0 or (m["line"][1] == 0 and m["line"][3] == 0), m
-        step("an edges window on a trace under zero: the line is held at 0 (area 3311.93, height 950), the engine's number", below_zero)
+                assert abs(m["area"] - 4511.93) < 0.5 and abs(m["height"] - 1000) < 1.0, (off, m)
+                assert abs(m["line"][1] - off) < 0.1 and abs(m["line"][3] - off) < 0.1, m
+        step("an edges window on a trace under zero: the area and the height it has above zero, the engine's number", below_zero)
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); wait_for_js(pg, f"!!({XP}&&{XP}._a&&{XP}._a.sr&&{XP}._a.sr.length)")
         pg.evaluate(f"(()=>{{const p={XP};setActive(p);p.imode='man';p.intf=p._a.sr[0].key;p.el.scrollIntoView({{block:'center'}});cursorLine(p)}})()"); frames(pg, 3)
         def bars():

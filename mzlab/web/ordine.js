@@ -127,7 +127,7 @@ if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, co
 /** @param {string[]} files @param {string[]} columns */
 function matchTableFiles(files, columns) {
   const leaf = (/** @type {string} */ name) => name.split(/[\\/]/).pop() || "";
-  const stem = (/** @type {string} */ name) => leaf(name).trim().replace(/#.*$/, "").replace(/(\.(mzidx|mzml|mzxml|mzdata|mgf|raw|wiff2?|d|cdf|dam|gz|lcd|qgd))+$/i, "").toLowerCase();
+  const stem = (/** @type {string} */ name) => leaf(name).trim().replace(/#.*$/, "").replace(/(\.(mzidx|mzml|mzxml|mzdata|mgf|raw|wiff2?|d|cdf|dam|gz|lcd|qgd|uimf))+$/i, "").toLowerCase();
   const names = [files, columns];
   const keys = [(/** @type {string} */ name) => name, leaf, (/** @type {string} */ name) => leaf(name).trim(), stem];
   const indexes = keys.map(key => names.map(list => {

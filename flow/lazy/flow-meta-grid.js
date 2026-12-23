@@ -417,7 +417,7 @@
     mg.panel = el("div");
     mg.fileIn = el("input", { type: "file", accept: ".csv,.tsv,.txt", hidden: true, "aria-label": "Sample table (CSV or TSV)", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-      try { const r = await F.metaImport(mg.S, mg.input, await f.text()); mg.commit(r.doc); mg.say.textContent = `${r.count} rows read from ${f.name}.` + (r.absent ? ` ${r.absent} not in Data.` : ""); } catch (err) { mg.say.textContent = `${f.name}: ${(/** @type {any} */ (err)).message || err}`; }
+      try { const b = new Uint8Array(await f.arrayBuffer()), tx = b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b); const r = await F.metaImport(mg.S, mg.input, tx); mg.commit(r.doc); mg.say.textContent = `${r.count} rows read from ${f.name}.` + (r.absent ? ` ${r.absent} not in Data.` : ""); } catch (err) { mg.say.textContent = `${f.name}: ${(/** @type {any} */ (err)).message || err}`; }
     } });
     mg.sepSel = el("select", { "aria-label": "CSV separator" }, el("option", { value: ",", text: "Comma" }), el("option", { value: ";", text: "Semicolon" }), el("option", { value: "\t", text: "Tab" }));
     mg.groupSel = el("select", { "aria-label": "Group rows by", onchange: (/** @type {any} */ e) => { mg.group = e.target.value; mg.refresh(); } });

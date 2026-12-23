@@ -207,7 +207,8 @@ const LISTE_TARGET = (function() {
       const file = fileIn.files && fileIn.files[0];
       if (!file) return;
       try {
-        const doc = await readCsv(await file.text(), file.name);
+        const b = new Uint8Array(await file.arrayBuffer()), tx = b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b);
+        const doc = await readCsv(tx, file.name);
         const opt = sel.querySelector('option[value="upload"]');
         if (opt) opt.textContent = `${file.name} (${doc.molecules.length} substances)`;
         sel.value = "upload";

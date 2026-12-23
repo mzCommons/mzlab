@@ -66,6 +66,15 @@ pub fn mobility_of(acc: &str) -> Option<&'static str> {
     }
 }
 
+/// `mobility_of` for an array: the generic term (`MS:1003007`, which msconvert writes for a drift tube) says its kind by the unit.
+pub(crate) fn mobility_of_array(acc: &str, unit: &str) -> Option<&'static str> {
+    Some(match (mobility_of(acc)?, unit) {
+        ("", "UO:0000028") => "ms",
+        ("", "MS:1002814") => "k0",
+        (kind, _) => kind,
+    })
+}
+
 impl Spectrum {
     /// Intensity of peak `i` as the file wrote it.
     pub fn intensity_f64(&self, i: usize) -> f64 {
