@@ -1,6 +1,7 @@
 {
   "FLEX-MODEL-NAMES": {
     "branch": "claude/flex-model-names",
+    "checkout": "b70fa6d097244aea8331c35b09c4e1fa",
     "created": 1798053192,
     "expires": 1798063992,
     "lease": 10800,
