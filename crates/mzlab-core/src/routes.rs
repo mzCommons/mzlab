@@ -167,7 +167,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these. One type of scan (`scanturn`).
     pub fn xic_raw(&mut self, mz: f64, tol: f64, level: u8) -> Result<(Vec<f64>, Vec<f64>)> {
-        let (rt, y) = self.xic_whole(mz, tol, level)?;
+        let (rt, y) = self.xic_own(mz, tol, level)?;
         let turns = self.turns(level)?;
         Ok(crate::scanturn::one_type(
             turns.as_deref().map(|t| &t[..]),
@@ -183,20 +183,8 @@ impl<R: ReadAt> Routes<R> {
         tol: f64,
         level: u8,
     ) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            return Ok((Vec::new(), Vec::new()));
-        };
-        let (lo, hi) = (mz + self.mz_off - tol, mz + self.mz_off + tol);
-        let a = self.idx.search(si, lo, false)?;
-        let b = self.idx.search(si, hi, true)?;
-        let n = self.idx.sections[si].n_scans;
-        let y = if b <= a {
-            vec![0.0; n]
-        } else {
-            self.idx.sum_window(si, a, b)?
-        };
-        let rt = self.idx.arrays(si)?.rt.clone();
-        Ok((rt, y))
+        let si = self.idx.section_of(level, self.pol);
+        self.xic_in(si, mz, tol)
     }
 
     pub fn filters(&mut self) -> Result<String> {
@@ -335,7 +323,11 @@ impl<R: ReadAt> Routes<R> {
         let level = q.level();
         let filter = q.get("filter");
         let precursor = q.num("precursor")?;
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let si = match filter.filter(|f| !f.is_empty()) {
+            Some(_) => self.idx.section_of(level, self.pol),
+            None => self.idx.trace_section(level, self.pol),
+        };
+        let Some(si) = si else {
             return Ok(None);
         };
         let fl = self.filtro(filter)?;

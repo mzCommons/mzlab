@@ -116,7 +116,7 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         smooth: Option<usize>,
     ) -> Result<Sweep> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok(Sweep {
                 rt: Vec::new(),
                 y: vec![Vec::new(); centres.len()],

@@ -301,7 +301,11 @@ impl<R: ReadAt> Routes<R> {
         let mut sums: BTreeMap<i64, Sums> = BTreeMap::new();
         let mut sc = Scans::default();
         let mut n_level = 0;
-        if let Some(si) = self.idx.section_of(level, self.pol) {
+        let si = match mask {
+            Some(_) => self.idx.section_of(level, self.pol),
+            None => self.idx.trace_section(level, self.pol),
+        };
+        if let Some(si) = si {
             let arr = self.idx.arrays(si)?.clone();
             n_level = arr.rt.len();
             sc = Scans::of(&arr, mask.as_deref(), ask);

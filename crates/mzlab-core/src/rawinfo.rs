@@ -294,7 +294,7 @@ pub fn probe_index<R: ReadAt>(
         scans: Vec::new(),
         inten: Vec::new(),
     };
-    let Some(si) = idx.section_of(level, pol) else {
+    let Some(si) = idx.trace_section(level, pol) else {
         return Ok(p);
     };
     let n_scans = idx.sections[si].n_scans;

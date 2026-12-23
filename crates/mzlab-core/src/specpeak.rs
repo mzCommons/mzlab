@@ -113,7 +113,7 @@ fn rd(v: f64) -> f64 {
 impl<R: ReadAt> Routes<R> {
     /// The chromatogram of the product-ion (or survey) scans of a level: time and summed intensity of each scan, for the precursor when the level has one.
     fn level_trace(&mut self, level: u8, precursor: Option<f64>) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok((Vec::new(), Vec::new()));
         };
         let want = if level > 1 { precursor } else { None };
@@ -140,7 +140,7 @@ impl<R: ReadAt> Routes<R> {
         precursor: Option<f64>,
         cells: Cells,
     ) -> Result<(Vec<f64>, Vec<f64>, usize)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok((Vec::new(), Vec::new(), 0));
         };
         let want = if level > 1 { precursor } else { None };

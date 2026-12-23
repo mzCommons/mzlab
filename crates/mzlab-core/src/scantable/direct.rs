@@ -6,6 +6,14 @@ use super::*;
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::SpectrumExtra;
 
+/// `kind_of` for a row of `level`: an MS1 scan has none of its types, and the filter of a Waters folder names the lock mass at any level (`function 3 lock mass`).
+pub(crate) fn kind_at(level: u8, has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
+    if filter.starts_with("function ") && filter.ends_with(" lock mass") {
+        return Some(crate::idxread::LOCK);
+    }
+    (level > 1).then(|| super::kind_of(has, filter)).flatten()
+}
+
 impl Rows {
     /// One scan of a reader, as `spectrum` would read the header `mzmlwrite::spectrum_head(k, sp, extra)` writes for it, without writing it: the same
     /// fields from the same values (`sp` with its arrays cut to the shorter one, `tic` the total the writer writes: `extra.tic`, else the sum of the
@@ -57,9 +65,7 @@ impl Rows {
             polarity,
             tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, None),
-            kind: (level > 1)
-                .then(|| super::kind_of(|_| false, filt))
-                .flatten()
+            kind: kind_at(level, |_| false, filt)
                 .or_else(|| crate::wiff::modes::scan_type_param(&extra.params)),
             filter: self.intern(filt),
             profile: sp.profile,

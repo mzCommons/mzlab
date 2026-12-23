@@ -202,10 +202,18 @@ impl Rows {
         self.rows.last().is_some_and(|r| super::is_hr(&[r]))
     }
 
-    /// Level, polarity, time, analyzer, resolving power and profile label of the row added last: what an XIC read straight from the scans needs (`readerxic`).
+    /// The facts of the row added last: what an XIC read straight from the scans needs (`readerxic`).
     pub(crate) fn last_facts(&self) -> Option<crate::readerxic::Facts> {
         let r = self.rows.last()?;
-        Some((r.level, r.polarity, r.rt, r.an, r.res, r.profile))
+        Some(crate::readerxic::Facts {
+            level: r.level,
+            pol: r.polarity,
+            rt: r.rt,
+            an: r.an,
+            res: r.res,
+            profile: r.profile,
+            lock: r.kind == Some(crate::idxread::LOCK),
+        })
     }
 }
 
@@ -354,13 +362,10 @@ impl Rows {
             polarity: sh.polarity(),
             tic: t.float("MS:1000285").filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, sh.ic_ref.as_deref()),
-            kind: (level > 1)
-                .then(|| super::kind_of(|acc| t.has(acc), filt))
-                .flatten()
-                .or_else(|| {
-                    t.user(crate::wiff::modes::SCAN_TYPE_PARAM)
-                        .and_then(crate::wiff::modes::scan_type_named)
-                }),
+            kind: direct::kind_at(level, |acc| t.has(acc), filt).or_else(|| {
+                t.user(crate::wiff::modes::SCAN_TYPE_PARAM)
+                    .and_then(crate::wiff::modes::scan_type_named)
+            }),
             mob: super::mobility_of_terms(t),
             fill: super::fill_of_terms(t),
             rt_end: sh.rt_end_minutes().filter(|_| sh.combination().is_some()),

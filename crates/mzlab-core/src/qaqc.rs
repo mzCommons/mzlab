@@ -176,7 +176,7 @@ impl Plan {
             return Ok(None);
         }
         let tol = if self.unit == "da" { self.tol } else { self.mz * self.tol * 1e-6 };
-        let Some(si) = r.idx.section_of(self.level, None) else { return Ok(Some(None)) };
+        let Some(si) = r.idx.trace_section(self.level, None) else { return Ok(Some(None)) };
         let (rt, y) = r.xic_raw(self.mz, tol, self.level)?;
         let Some(pk) = peak_in_window(&rt, &y, self.rt, self.win) else { return Ok(Some(None)) };
         let (a, b) = (r.idx.search(si, self.mz - tol, false)?, r.idx.search(si, self.mz + tol, true)?);
