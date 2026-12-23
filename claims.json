@@ -69,24 +69,5 @@
       "mzlab/web/ruoli-celle.js"
     ],
     "seen": 1798067639
-  },
-  "PAGE-ONE-VERSION": {
-    "branch": "claude/page-one-version",
-    "checkout": "9288404d592e4b498a473efa3a03a972",
-    "created": 1798067579,
-    "expires": 1798096379,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/service-worker.md",
-      "mzlab/web/browser.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/sw-avviso.js",
-      "mzlab/web/sw.js",
-      "tests/sw_cache_node.mjs",
-      "tests_e2e/e2e_sw_versione.py",
-      "tools/build_site.py"
-    ],
-    "seen": 1798067579
   }
 }
