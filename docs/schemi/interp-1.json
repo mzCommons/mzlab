@@ -15,7 +15,7 @@
   },
   "change": {
    "type": ["object", "null"],
-   "description": "the modification of the neutral formula given by the closest hypothesis of `hypotheses/3` within 5 ppm (the others are `alternatives`); null when no hypothesis matches",
+   "description": "the modification of the neutral formula given by the closest hypothesis of `hypotheses/3` within 5 ppm (the others are `alternatives`); on a product whose own m/z fits none, that of another ion of its family (`on`); null when no hypothesis matches",
    "required": ["delta", "neutral_formula", "ion_formula", "ppm", "source", "alternatives"],
    "properties": {
     "delta": {"type": "string", "description": "signed change with the true minus U+2212, gains first: '+O', '−2H', '+O−2H'"},
@@ -24,6 +24,7 @@
     "ppm": {"type": "number"},
     "source": {"enum": ["rule", "cleavage", "network", "imported", "formula"]},
     "provenance": {"type": "string", "description": "where an imported hypothesis came from (BioTransformer: tool, reaction, enzyme, biosystem, precursor), as `hypotheses/3` gives it; written only for an imported hypothesis"},
+    "on": {"type": "object", "required": ["mz", "role"], "additionalProperties": false, "description": "the ion of the row the change was read on, written only when it is not the reference ion: `ppm` is of this ion, and `ms1`, `site` and `drawing` are null", "properties": {"mz": {"type": "number"}, "role": {"enum": ["M", "adduct", "isf", "dimer", "undetermined", ""]}}},
     "alternatives": {"type": "array", "items": {"type": "object", "required": ["delta", "ion_formula", "ppm"], "properties": {"delta": {"type": "string"}, "ion_formula": {"type": "string"}, "ppm": {"type": "number"}}}}
    }
   },

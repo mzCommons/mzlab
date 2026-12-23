@@ -29,6 +29,19 @@ pub const ROLE_DIMER: u8 = 5;
 /// Linked to the family by a step that two readings explain and no proof separates.
 pub const ROLE_UNDETERMINED: u8 = 6;
 
+/// The name of a role in the JSON of a row.
+pub fn role_name(role: u8) -> &'static str {
+    match role {
+        ROLE_M => "M",
+        ROLE_ISOTOPE => "isotope",
+        ROLE_ADDUCT => "adduct",
+        ROLE_ISF => "isf",
+        ROLE_DIMER => "dimer",
+        ROLE_UNDETERMINED => "undetermined",
+        _ => "",
+    }
+}
+
 /// Bits of `FileFeatures::alt`: readings that stay open for the row.
 pub const ALT_NH3: u8 = 1 << 0;
 pub const ALT_FORMATE: u8 = 1 << 1;

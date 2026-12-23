@@ -79,6 +79,14 @@ fn change(o: &mut Out, r: &RowInterp) {
     if !c.provenance.is_empty() {
         o.raw(",\"provenance\":").str(&c.provenance);
     }
+    // only a change read on another ion of the family, so the other rows keep their bytes
+    if let Some((mz, role)) = r.on {
+        o.raw(",\"on\":{\"mz\":")
+            .num(round(mz, 5))
+            .raw(",\"role\":")
+            .str(crate::table::role_name(role))
+            .raw("}");
+    }
     o.raw(",\"alternatives\":[");
     for (i, a) in r.change[1..].iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })

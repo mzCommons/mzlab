@@ -16,7 +16,7 @@ use mzlab_feat::interp::{run::run_to, store};
 use mzlab_feat::pipeline::{analyse, Steps};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{read_table, write_table, Origin, Slice};
-use mzlab_feat::table::Aligned;
+use mzlab_feat::table::{Aligned, ROLE_ADDUCT, ROLE_ISOTOPE};
 
 use mzlab_feat::tp::{TpBlock, NO_PARENT, ST_PARENT, ST_TP};
 use mzlab_feat::trace::Params;
@@ -195,4 +195,63 @@ fn the_block_is_built_from_the_dda_of_the_series_and_read_by_row() {
     .unwrap();
     assert_eq!(again, sink);
     let _ = std::fs::remove_dir_all(&out);
+}
+
+/// An ion of the row at an invented m/z, after the others.
+fn add_member(t: &mut Aligned, row: usize, mz: f64, role: u8) {
+    let at = t.member_start[row + 1] as usize;
+    t.member_mz.insert(at, mz);
+    t.member_rt.insert(at, t.rt[row] as f32);
+    t.member_role.insert(at, role);
+    for s in &mut t.member_start[row + 1..] {
+        *s += 1;
+    }
+}
+
+#[test]
+fn a_product_known_by_another_ion_of_its_row_says_which() {
+    let Some(out) = series() else { return };
+    let open = |_: usize| {
+        let f = std::fs::File::open(out.join("identita.mzidx")).unwrap();
+        let size = f.metadata().unwrap().len();
+        Index::open(f, size)
+    };
+    // the only hypothesis fits no reference ion of the table
+    let registry = r#"{"format":"hypotheses/3","hypotheses":[{"id":1,"label":"x","formula":"C22H31N3O7S","mz":482.19555,"level":3,"sources":["rule"]}]}"#;
+    let read = |role: u8| {
+        let (mut t, _, product) = table_of(&open);
+        add_member(&mut t, product, 482.1956, role);
+        let bytes = write_table(&t, &Recipe::default(), &Origin::default());
+        let mut sink = Vec::new();
+        let none = None::<&mut Index<std::fs::File>>;
+        let size = bytes.len() as u64;
+        run_to(
+            &mut Slice(&bytes),
+            size,
+            PARENT,
+            registry,
+            1,
+            &mut |k| open(k),
+            none,
+            &mut sink,
+        )
+        .unwrap();
+        let text = store::read_row(&mut Slice(&sink), sink.len() as u64, t.id(product)).unwrap();
+        parse(text.unwrap().as_bytes()).unwrap()
+    };
+    let row = read(ROLE_ADDUCT);
+    let change = row.get("change").unwrap();
+    let text = |k: &str| change.get(k).and_then(Value::str);
+    assert_eq!(text("neutral_formula"), Some("C22H31N3O7S"));
+    let on = change.get("on").unwrap();
+    assert_eq!(on.get("mz").and_then(Value::f64), Some(482.1956));
+    assert_eq!(on.get("role").and_then(Value::str), Some("adduct"));
+    // what is measured on the reference ion is not read against the formula of another one
+    for k in ["ms1", "site", "drawing", "hidden"] {
+        assert!(row.get(k).unwrap().is_null(), "{k}");
+    }
+    assert!(
+        read(ROLE_ISOTOPE).get("change").unwrap().is_null(),
+        "an isotope peak gives no formula"
+    );
 }

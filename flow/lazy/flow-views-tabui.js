@@ -9,6 +9,8 @@
   const STATUS = ["Product", "Control", "In-source fragment", "Formed, not explained", "Parent"], KIN = ["None", "Doubtful", "Possible", "Probable", "Certain"];
   /** the bits of the «via» byte: rule 1, cleavage 2, imported 4, MS2 8, network 16 */
   const VIA = /** @type {[number, string][]} */ ([[1, "rule"], [2, "cleavage"], [4, "imported"], [8, "MS2"], [16, "network"]]);
+  /** the role of an ion in its row, in words */
+  const ION = /** @type {Record<string, string>} */ ({ M: "main ion", adduct: "adduct", isf: "in-source fragment", dimer: "dimer", undetermined: "adduct or fragment" });
   const word = (/** @type {string[]} */ list, /** @type {any} */ n) => n === null || n === undefined ? "" : list[n] || String(n);
 
   /** tptab/1 → products table @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
@@ -37,7 +39,7 @@
     const kv = /** @type {string[][]} */ ([]), add = (/** @type {string} */ k, /** @type {any} */ v) => { if (v !== "" && v !== null && v !== undefined) kv.push([k, String(v)]); };
     const ch = j.change || {}, ms2 = j.ms2 || {}, scans = ms2.scans || [], vp = j.vs_parent || {}, site = j.site || {}, p = j.parent || {};
     add("Row", j.id); add("Parent", [p.ion_formula, p.mz !== undefined ? `m/z ${fx(p.mz, 4)}` : ""].filter(Boolean).join(", "));
-    add("Change", ch.delta); add("Product ion formula", ch.ion_formula); add("Mass error (ppm)", fx(ch.ppm, 2));
+    add("Change", ch.delta); add("Product ion formula", ch.ion_formula); add("Found on another ion", ch.on ? `m/z ${fx(ch.on.mz, 4)}${ION[ch.on.role] ? ` (${ION[ch.on.role]})` : ""}` : ""); add("Mass error (ppm)", fx(ch.ppm, 2));
     add("Other changes considered", (ch.alternatives || []).map((/** @type {any} */ a) => a.delta).join(", "));
     add("MS2 scans", scans.length); add("Files with MS2", ms2.files_with_ms2); add("Mixed spectra left out", scans.filter((/** @type {any} */ s) => s.chimeric).length || "");
     add("Modified cosine to the parent", fx(vp.cos_mod, 3)); add("Spectral entropy similarity", fx(vp.entropy, 3));
