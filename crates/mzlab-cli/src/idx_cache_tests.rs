@@ -316,7 +316,8 @@ fn file_index_of_an_unknown_sample_is_exit_5() {
     let ok = execute(&args(&[
         "file", "index", &wiff, "--sample", "2", "--cache", &cs,
     ]));
-    assert_eq!(ok.code, 0, "{}", ok.stderr);
+    // sample 2 has no method: its transitions have no masses, so the answer is a partial one
+    assert_eq!(ok.code, 3, "{}", ok.stderr);
     let bad = execute(&args(&[
         "file", "index", &wiff, "--sample", "9", "--cache", &cs,
     ]));

@@ -19,3 +19,13 @@ fn empty_input_is_said_to_be_empty() {
     let e = prepare(&mut bytes, 0, "vuoto.mzML").err().expect("refused");
     assert_eq!(e.key, "err.file.empty");
 }
+
+#[test]
+fn a_text_that_only_names_the_format_is_refused() {
+    let mut bytes = b"this is a note, not an mzML\n".to_vec();
+    let size = bytes.len() as u64;
+    let e = prepare(&mut bytes, size, "note.mzML")
+        .err()
+        .expect("refused");
+    assert_eq!(e.key, "err.file.notMzml");
+}

@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use super::lcmethod::LcMethod;
 use super::scan::ScanRec;
+use super::srm_method::{compound_in, energy_in, Row};
 use super::AgilentD;
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -59,8 +59,8 @@ impl Srm {
     }
 
     /// The chromatograms, numbered from `first`; the id is `SRM SIC Q1=<q1> Q3=<q3>`, with ` method=<n>` added when two rows of the method share both, ` ce=<eV>`
-    /// and ` polarity=positive|negative` when the visits say them.
-    pub(crate) fn finish(self, first: usize) -> Vec<Chromatogram> {
+    /// and ` polarity=positive|negative` when the visits say them, and ` name=<compound>` when the method names the transition.
+    pub(crate) fn finish(self, first: usize, rows: &[Row]) -> Vec<Chromatogram> {
         let mut shared: BTreeMap<(i64, i64, i8), usize> = BTreeMap::new();
         for (q1, q3, _, pol) in self.traces.keys() {
             *shared.entry((*q1, *q3, *pol)).or_default() += 1;
@@ -82,6 +82,11 @@ impl Srm {
                     -1 => " polarity=negative",
                     _ => "",
                 };
+                let span = t.time.first().copied().zip(t.time.last().copied());
+                let compound = span.and_then(|s| compound_in(rows, (q1, q3, pol), t.ce, s));
+                if let Some(name) = compound {
+                    id += &format!(" name={name}");
+                }
                 Chromatogram {
                     index: first + k,
                     id,
@@ -97,50 +102,12 @@ impl Srm {
     }
 }
 
-/// A transition of the method: Q1 and Q3 (thousandths), polarity (0: the row does not say), collision energy.
-type Row = (i64, i64, i8, f64);
-
-fn rows_of(m: &LcMethod) -> Vec<Row> {
-    let tables = m.tables.iter().filter(|t| t.name == "Scan Segments");
-    tables
-        .flat_map(|t| {
-            (0..t.rows.len()).filter_map(move |k| {
-                let cell = |name: &str| t.cell(k, name).and_then(super::lcdoc::whole);
-                let polarity = match t.cell(k, "Polarity") {
-                    Some("Positive") => 1,
-                    Some("Negative") => -1,
-                    _ => 0,
-                };
-                let (q1, q3) = (cell("Prec Ion")?, cell("Prod Ion")?);
-                Some((
-                    thousandths(q1),
-                    thousandths(q3),
-                    polarity,
-                    cell("CE (V)")?.abs(),
-                ))
-            })
-        })
-        .collect()
-}
-
-/// The energy of a transition in the method, when all its rows agree.
-fn energy_in(rows: &[Row], q1: f64, q3: f64, polarity: i8) -> Option<f64> {
-    let near = |a: i64, b: f64| (a - thousandths(b)).abs() <= Q3_JITTER;
-    let mut found = rows
-        .iter()
-        .filter(|r| near(r.0, q1) && near(r.1, q3))
-        .filter(|r| r.2 == 0 || polarity == 0 || r.2 == polarity)
-        .map(|r| r.3);
-    let first = found.next()?;
-    found.all(|ce| ce == first).then_some(first)
-}
-
 impl AgilentD {
     /// The collision energy of the product `q3` of an MRM visit: the one of the record, unless its products have energies of their own
     /// (`IsCollisionEnergyDynamic`, the record then says 0). Theirs is the one of the method.
-    fn srm_energy(&self, r: &ScanRec, q3: f64, polarity: i8, method: &[Row]) -> Option<f64> {
+    fn srm_energy(&self, r: &ScanRec, q3: f64, polarity: i8) -> Option<f64> {
         if self.energy_varies(r) {
-            energy_in(method, r.mz_of_interest, q3, polarity)
+            energy_in(&self.transitions, r.mz_of_interest, q3, polarity)
         } else {
             r.collision_energy.map(f64::abs)
         }
@@ -159,7 +126,6 @@ impl AgilentD {
         first: usize,
     ) -> Result<(Vec<Chromatogram>, usize)> {
         let mut srm = Srm::default();
-        let method = self.lcm.as_ref().map(rows_of).unwrap_or_default();
         let mut left_out = 0;
         for r in self
             .records
@@ -169,18 +135,18 @@ impl AgilentD {
             match self.points_of(peak, r) {
                 Ok((mz, it)) => {
                     let polarity = self.polarity_of(r);
-                    let ce = |q3| self.srm_energy(r, q3, polarity, &method);
+                    let ce = |q3| self.srm_energy(r, q3, polarity);
                     srm.add(r, polarity, &mz, &it, &ce)
                 }
                 Err(e) if crate::readers::damages_one(&e) => left_out += 1,
                 Err(e) => return Err(e),
             }
         }
-        Ok((srm.finish(first), left_out))
+        Ok((srm.finish(first, &self.transitions), left_out))
     }
 }
 
-fn thousandths(v: f64) -> i64 {
+pub(super) fn thousandths(v: f64) -> i64 {
     (v * 1000.0).round() as i64
 }
 
@@ -189,7 +155,7 @@ fn plain(k: i64) -> String {
 }
 
 /// How far (in thousandths of m/z) the stored Q3 of one transition may move between two visits.
-const Q3_JITTER: i64 = 5;
+pub(super) const Q3_JITTER: i64 = 5;
 
 /// Q1 and Q3 in thousandths, `ScanMethodID`, polarity.
 type Key = (i64, i64, i32, i8);

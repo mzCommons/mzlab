@@ -1,7 +1,8 @@
 //! Feature lookup of `spectra.ms2`: the m/z, RT and area cells of the table are parsed once and the rows are ordered by m/z, so a scan costs a binary search of its
-//! precursor window instead of a pass over every row. Same answer as the row filter it replaces (see `flow_ms2::feature_of`).
+//! precursor window instead of a pass over every row. Same answer as a filter of every row (see `flow_ms2::feature_of`).
 
 use crate::flow_ms2::Table;
+use crate::ms2own::{row_of_scan, Near};
 use crate::sortc::SortC;
 
 /// The numeric cells of a `Table`, rows ordered by m/z.
@@ -10,6 +11,8 @@ pub struct FeatureIndex {
     by_mz: Vec<(f64, f64, usize)>,
     /// Per area column of the table, the area of every row (`NaN` when the cell is missing or unparsable, so it never passes `> 0`).
     areas: Vec<Vec<f64>>,
+    /// The first and last minute of the peak of every row, when the table has them.
+    edges: Vec<Option<(f64, f64)>>,
 }
 
 fn cell(row: &[String], k: usize) -> Option<f64> {
@@ -35,11 +38,20 @@ impl FeatureIndex {
                     .collect()
             })
             .collect();
-        FeatureIndex { by_mz, areas }
+        let edges = t
+            .rows
+            .iter()
+            .map(|r| t.edges.and_then(|(a, b)| cell(r, a).zip(cell(r, b))))
+            .collect();
+        FeatureIndex {
+            by_mz,
+            areas,
+            edges,
+        }
     }
 
     /// The row of the feature a scan belongs to and how many rows were tested: present in the file (`area` = its column among `Table::areas`, `None` accepts every
-    /// row), RT and precursor within `tol = (Da, min)`, the closest in m/z, the first row of the table on a tie.
+    /// row), RT and precursor within `tol = (Da, min)`; of several, `row_of_scan` takes one.
     pub fn find(
         &self,
         area: Option<usize>,
@@ -50,7 +62,7 @@ impl FeatureIndex {
         // the exact test below decides; the margin only keeps rounding at the window edge from hiding a row
         let slack = tol.0.abs() * 1e-9 + prec.abs() * 1e-12 + 1e-12;
         let start = self.by_mz.partition_point(|e| e.0 < prec - tol.0 - slack);
-        let (mut best, mut seen): (Option<(f64, usize)>, usize) = (None, 0);
+        let (mut near, mut seen) = (Vec::new(), 0);
         for &(mz, row_rt, row) in &self.by_mz[start..] {
             if mz > prec + tol.0 + slack {
                 break;
@@ -59,15 +71,15 @@ impl FeatureIndex {
             let ok = (mz - prec).abs() <= tol.0
                 && (row_rt - rt).abs() <= tol.1
                 && area.is_none_or(|a| self.areas[a][row] > 0.0);
-            if !ok {
-                continue;
-            }
-            let d = (mz - prec).abs();
-            let better = best.is_none_or(|(bd, br)| d.total_cmp(&bd).then(row.cmp(&br)).is_lt());
-            if better {
-                best = Some((d, row));
+            if ok {
+                near.push(Near {
+                    row,
+                    mz,
+                    holds: self.edges[row].is_some_and(|(a, b)| a <= rt && rt <= b),
+                    d_rt: (row_rt - rt).abs(),
+                });
             }
         }
-        (best.map(|b| b.1), seen)
+        (row_of_scan(prec, tol.0, &near), seen)
     }
 }

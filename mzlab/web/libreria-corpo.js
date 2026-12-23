@@ -337,8 +337,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     if (box._html !== html || !box.firstElementChild || box.firstElementChild !== box._first) { box.innerHTML = html; box._html = html; box._first = box.firstElementChild; }
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
-      if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
-      else b.textContent = I18N.t(active.has(id) ? "lib.avail.active" : "lib.avail.go");
+      const label = I18N.t(pending.has(id) ? "lib.avail.queued" : active.has(id) ? "lib.avail.active" : "lib.avail.go");
+      if (b.textContent !== label) b.textContent = label;      // Safari drops the click when the text under the finger is replaced, even by the same words
       b.onclick = () => downloadTicked([id || ""]);
     });
     import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, busy: () => busy })).catch(() => {});

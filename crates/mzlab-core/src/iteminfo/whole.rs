@@ -26,6 +26,8 @@ pub(crate) struct Whole {
     pub ims_unit: Option<&'static str>,
     pub mobility: (f64, f64),
     pub mobs: usize,
+    /// Electron ionisation: the header or a scan filter says it (`ei.rs`).
+    pub ei: bool,
     /// `profile` or `centroid`, of the first MS1 scans and of the first product ions.
     pub mode1: Option<&'static str>,
     pub mode2: Option<&'static str>,
@@ -133,6 +135,7 @@ impl Whole {
             ims_unit,
             mobility,
             mobs,
+            ei: facts.ei || scans.iter().any(|s| crate::ei::in_filter(&s.filter)),
             mode1: spectrum_mode(&one),
             mode2: spectrum_mode(&two),
         }
@@ -220,6 +223,10 @@ impl Whole {
                 .str(&crate::functions::text(&fixes));
         }
         self.write_mobility(o);
+        // only for electron ionisation, so every other file keeps its bytes: Flow reads the polarity from it when no scan declares one
+        if self.ei {
+            o.raw(",\"ei\":true");
+        }
         o.raw(",\"mode1\":");
         match self.mode1 {
             Some(m) => o.str(m),

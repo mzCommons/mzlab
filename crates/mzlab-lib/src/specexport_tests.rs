@@ -146,6 +146,48 @@ fn amdis_writes_nominal_masses_on_a_999_scale() {
     );
 }
 
+/// A scan with no precursor, or of electron ionisation, has no protonated molecule; an ion the user names is still written.
+#[test]
+fn msp_assumes_no_ion_without_a_precursor_or_for_ei() {
+    let of = |extra: &str, p: &str| {
+        let s = format!(
+            r#"{{"mz":[77,91],"it":[250,999],"polarity":1,"sid":7,"file":"a.mzML"{extra}}}"#
+        );
+        let d = doc("msp", p, &s);
+        (
+            text(&d),
+            d.get("adduct").unwrap().is_null(),
+            d.get("warnings").unwrap().arr().len(),
+        )
+    };
+    let (t, none, warned) = of("", "{}");
+    assert_eq!(
+        t,
+        "NAME: a.mzML_scan_7\nIONMODE: Positive\nNum Peaks: 2\n77.00000 250.0\n91.00000 999.0\n\n"
+    );
+    assert!(none && warned == 0);
+    let (t, none, warned) = of(r#","prec":120.1,"ei":true"#, "{}");
+    assert!(
+        t.contains("PRECURSORMZ: 120.1\nIONIZATION: EI\nIONMODE: Positive\n"),
+        "{t}"
+    );
+    assert!(none && warned == 0 && !t.contains("[M+H]+"));
+    let (t, none, _) = of(r#","ei":true"#, r#"{"adduct":"[M+Na]+"}"#);
+    assert!(
+        t.contains("PRECURSORTYPE: [M+Na]+\nIONIZATION: EI\n") && !none,
+        "{t}"
+    );
+}
+
+#[test]
+fn amdis_leaves_an_unknown_time_out() {
+    let s = r#"{"mz":[91],"it":[10],"sid":7,"file":"gc.mzML"}"#;
+    assert_eq!(
+        text(&doc("amdis", "{}", s)),
+        "Name: gc.mzML_scan_7\nComments: EI; nominal mass; base peak 999\nNum Peaks: 1\n91 999;\n"
+    );
+}
+
 #[test]
 fn a_charge_gives_its_own_ion_and_weak_peaks_keep_their_value() {
     let s = r#"{"mz":[100.5,300.25],"it":[1,0.04],"prec":400.2,"polarity":-1,"charge":2,"rt":1,"sid":3,"file":"a.mzML"}"#;
@@ -189,4 +231,18 @@ fn an_unknown_time_is_left_out_and_an_msp_record_ends_with_an_empty_line() {
     // mzmine keeps a record when it meets the empty line after its peaks: one after each record, the last too
     assert_eq!(msp.matches("100.50000 10.0\n\n").count(), 2, "{msp}");
     assert!(msp.ends_with("10.0\n\n"), "{msp}");
+}
+
+/// What mzLab writes for a GC-MS scan is an EI library record when it is read back: same peaks, no precursor, no time when none was known.
+#[test]
+fn the_exported_file_of_an_ei_scan_is_read_back() {
+    let scan =
+        r#"{"mz":[77,91,120],"it":[250,999,300],"polarity":1,"sid":7,"file":"a.mzML","ei":true}"#;
+    for format in ["msp", "amdis"] {
+        let t = text(&doc(format, "{}", scan));
+        let (s, stats) = crate::parse::parse_all(crate::parse::Format::Msp, t.as_bytes());
+        assert_eq!((s.len(), stats.dropped), (1, 0), "{format}");
+        assert_eq!((s[0].ei, s[0].prec, s[0].rt), (true, 0.0, None), "{format}");
+        assert_eq!(s[0].mz, [77.0, 91.0, 120.0], "{format}");
+    }
 }
