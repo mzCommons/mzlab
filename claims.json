@@ -122,6 +122,7 @@
   },
   "FLOW-RECORD-LEVEL": {
     "branch": "claude/flow-record-level",
+    "checkout": "a555d613ceb44aa08bf1f0eae4a4fe63",
     "created": 1797988062,
     "expires": 1798002462,
     "lease": 14400,
