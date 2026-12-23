@@ -90,7 +90,7 @@ export const dir = (/** @type {string} */ kind) => {
 // bytes really written (less than data.length: the disk or the quota is full; Chromium at its quota can also give back a count far above the bytes asked)
 export function writeFull(/** @type {FileSystemSyncAccessHandle} */ ah, /** @type {Uint8Array} */ data, /** @type {number} */ at) {
   let done = 0;
-  try { while (done < data.length) { const n = ah.write(data.subarray(done), { at: at + done }); if (!Number.isInteger(n) || n <= 0 || n > data.length - done) break; done += n; } }
+  try { while (done < data.length) { const n = ah.write(data.subarray(done), { at: at + done }); if (!(n > 0 && n <= data.length - done)) break; done += n; } }
   catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!(e && e.name === "QuotaExceededError")) throw e; }
   // a private window (ephemeral storage) can report a full write and keep nothing past its real limit (about 1 GiB of the origin, whatever `estimate().quota` says):
   // the last bytes are read back, and a mismatch counts as a short write
