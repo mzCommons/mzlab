@@ -274,5 +274,20 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1798000694
+  },
+  "SLOW-CLICK-MUTE": {
+    "branch": "claude/early-files",
+    "created": 1798002952,
+    "expires": 1798010152,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/drop-unico.js",
+      "mzlab/web/first-paint.js",
+      "mzlab/web/integra-tutti.js",
+      "mzlab/web/libreria.js"
+    ],
+    "seen": 1798002952
   }
 }
