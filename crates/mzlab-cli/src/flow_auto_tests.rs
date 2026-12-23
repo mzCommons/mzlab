@@ -16,6 +16,7 @@ pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         resolution: res.into(),
         polarity: vec![pol],
         lc: "inst".into(),
+        mixed: false,
         windows_ok: false,
         samples: 1,
         sample: String::new(),
@@ -116,10 +117,6 @@ fn a_duplicate_file_and_unknown_metadata_are_left_out_and_said() {
         polarity: vec![],
         ..f("y.mzML", "full", "lr", 1)
     });
-    files.push(Facts {
-        polarity: vec![1, -1],
-        ..f("z.mzML", "full", "lr", 1)
-    });
     files.push(f("w.mzML", "msn", "hr", 1));
     files.push(f("v.mzML", "weird", "hr", 1));
     let r = run(&files, "auto");
@@ -135,8 +132,7 @@ fn a_duplicate_file_and_unknown_metadata_are_left_out_and_said() {
             ("v.mzML", "unknown_acquisition"),
             ("w.mzML", "not_lc_ms"),
             ("x.mzML", "unknown_resolution"),
-            ("y.mzML", "unknown_polarity"),
-            ("z.mzML", "both_polarities")
+            ("y.mzML", "unknown_polarity")
         ]
     );
     assert_eq!(r.groups.len(), 1);
@@ -184,6 +180,7 @@ fn dia_needs_valid_windows_and_otherwise_stays_ms1() {
     assert!(none.groups[0].reason.contains("MS1 only"));
     let ok = run(
         &[Facts {
+            mixed: false,
             windows_ok: true,
             ..f("a.mzML", "dia", "hr", 1)
         }],

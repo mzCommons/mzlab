@@ -462,7 +462,6 @@ I18N.add("en", {
   "flow.left.out": "{file} is left out: {why}",
   "flow.left.kind": "Flow does not take this kind of data ({other}).",
   "flow.left.polarity": "the file does not say if it is in positive or negative mode.",
-  "flow.left.both": "it holds positive and negative scans. Use one file for each mode.",
   "flow.left.resolution": "the file does not say if it is high or unit resolution.",
   "flow.left.preset": "it does not fit the preset. Choose Automatic or another preset.",
   "flow.left.copy": "it is a copy of {other}.",

@@ -18,6 +18,7 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         resolution: res.into(),
         polarity: vec![pol],
         lc: "inst".into(),
+        mixed: false,
         windows_ok: false,
         samples: 1,
         sample: String::new(),

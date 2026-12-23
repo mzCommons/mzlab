@@ -69,6 +69,27 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     assert want.startswith('{"schema":"flowauto/1"')
 
 
+def switching(tmp_path, name, every):
+    """The example `name` with one spectrum in `every` said to be negative."""
+    head, *spectra = (EX / name).read_text(encoding="utf-8").split("<spectrum ")
+    neg = lambda s: s.replace("MS:1000130", "MS:1000129").replace("positive scan", "negative scan")  # noqa: E731
+    out = tmp_path / name
+    out.write_text("<spectrum ".join([head, *(neg(s) if k % every == 1 else s for k, s in enumerate(spectra))]), encoding="utf-8")
+    return str(out)
+
+
+@pytest.mark.parametrize("every,groups", [(2, 2), (40, 1)])
+def test_a_file_of_both_polarities_has_a_group_for_each(pkg, tmp_path, every, groups):
+    names = [switching(tmp_path, n, every) for n in FULL]
+    want = cli("flow", "auto", "--json", "--dry-run", *names, runner=lenient).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json")}), encoding="utf-8")
+    assert run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout == want
+    made = json.loads(want)["groups"]
+    assert [g["polarity"] for g in made] == [1, -1][:groups]
+    assert all(any("both polarities" in n for n in g["notes"]) for g in made)
+
+
 def candidates_of(query):
     """The records the page passes with a name: the hits of `mol find` that match it exactly and are not the formula typed (what `flow auto --tp` keeps)."""
     hits = json.loads(cli("mol", "find", query, "--set", "limit=50", "--json").stdout)["hits"]

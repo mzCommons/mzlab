@@ -19,21 +19,21 @@ fn info_json(items: &[(&str, &str)]) -> Vec<u8> {
 }
 
 #[test]
-fn a_file_with_scans_of_both_polarities_is_left_out_and_said() {
-    let both = mzlab_core::flow::facts_of_info(
-        "mixed.mzML",
-        "mzml",
-        None,
-        &info_json(&[("full", "positive"), ("full", "negative")]),
-    )
-    .unwrap();
+fn a_file_with_scans_of_both_polarities_is_in_a_group_for_each() {
+    let items = [("full", "positive"), ("full", "negative")];
+    let info = info_json(&items);
+    let both = mzlab_core::flow::facts_of_info("mixed.mzML", "mzml", None, &info).unwrap();
     assert_eq!(both.polarity, vec![-1, 1]);
-    let a = run(&[both, f("ok.mzML", "dda", "hr", 1)], "auto");
-    assert_eq!(a.groups.len(), 1);
-    assert!(a
-        .skipped
-        .iter()
-        .any(|s| s.file == "mixed.mzML" && s.reason == "both_polarities"));
+    let a = run(&[both.clone(), f("ok.mzML", "full", "hr", 1)], "auto");
+    let of = |p: i8| a.groups.iter().find(|g| g.polarity == p).unwrap();
+    assert!(of(1).files.iter().any(|n| n == "mixed.mzML"));
+    assert_eq!(of(-1).files, ["mixed.mzML"]);
+    let note = "1 of 1 files hold scans of both polarities: this group reads the negative ones";
+    assert!(of(-1).notes.iter().any(|n| n == note));
+    // a preset that does not take it leaves it out once
+    let a = run(&[both], "mrm");
+    assert!(a.groups.is_empty());
+    assert_eq!(a.skipped.len(), 1);
 }
 
 #[test]
