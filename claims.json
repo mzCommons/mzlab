@@ -35,6 +35,21 @@
     ],
     "seen": 1798022918
   },
+  "ALLION-ENERGY-CHANNELS": {
+    "branch": "claude/allion-energy-channels",
+    "created": 1798023573,
+    "expires": 1798037973,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/energy_tests.rs",
+      "crates/mzlab-core/src/channels/groups.rs",
+      "crates/mzlab-core/src/channels/tests.rs",
+      "docs/agenti/data-channels.md"
+    ],
+    "seen": 1798023573
+  },
   "FLOW-FILE-OPENING": {
     "branch": "claude/flow-file-opening",
     "checkout": "a3b4602fd1e643ab9e11908229cfc683",
