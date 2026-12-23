@@ -130,6 +130,17 @@
     ],
     "seen": 1798046654
   },
+  "SOURCE-CHANGED-TEST": {
+    "branch": "claude/source-changed-test-1798046771",
+    "created": 1798046788,
+    "expires": 1798050388,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_source_changed.py"
+    ],
+    "seen": 1798046788
+  },
   "TRACE-UNITS-MZML": {
     "branch": "claude/trace-units-mzml-1798045109",
     "checkout": "4c6d080aae3745d7b26e7d37f647c3a4",
