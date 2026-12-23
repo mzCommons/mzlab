@@ -48,6 +48,7 @@
   },
   "RAW-EMPTY-NAN": {
     "branch": "claude/raw-empty-nan",
+    "checkout": "089e184a3ea341c9952df43d94ed9bc7",
     "created": 1798048875,
     "expires": 1798056075,
     "lease": 7200,
