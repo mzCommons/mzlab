@@ -233,5 +233,25 @@
       "docs/agenti/xic-before-index.md"
     ],
     "seen": 1797997226
+  },
+  "OPEN-READERS": {
+    "branch": "claude/open-formats-measure-1797994854",
+    "created": 1797999189,
+    "expires": 1798013589,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/mzpeak/child.rs",
+      "crates/mzlab-lettori/src/mzpeak/mod.rs",
+      "crates/mzlab-lettori/src/mzpeak/spectra.rs",
+      "crates/mzlab-lettori/src/mzpeak/table.rs",
+      "docs/agenti/map-loading.md",
+      "docs/agenti/readers-mzpeak.md",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/nativo.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_lettori_modulo.py"
+    ],
+    "seen": 1797999189
   }
 }
