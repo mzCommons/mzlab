@@ -25,6 +25,8 @@ mod table_row_cmd;
 pub(crate) use table_row_cmd::samples_of;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
+#[path = "../table_spectra_cmd.rs"]
+mod table_spectra_cmd;
 #[path = "../table_tag_cmd.rs"]
 mod table_tag_cmd;
 #[path = "../table_uv_cmd.rs"]
@@ -320,7 +322,7 @@ Entry::new(
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
 table_mobility_cmd::ENTRY,
-table_attrib_cmd::ENTRY,
+table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
 table_long_cmd::ENTRY,
 Entry::new(
     "table kinetics",

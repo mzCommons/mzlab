@@ -52,6 +52,7 @@ const JSON_FLAG: &[&str] = &[
     "table card",
     "table compare",
     "table pfas",
+    "table spectra",
     "table pair",
     "table diff",
     "quant targets",

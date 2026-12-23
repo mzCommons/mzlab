@@ -197,7 +197,7 @@ pub(crate) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Resul
 }
 
 /// The `.mzidx` of the file `name`: `STEM.mzidx` (the extension of the file replaced), else `NAME.mzidx`, in `dir`.
-fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+pub(super) fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
     let base = std::path::Path::new(name)
         .file_name()
         .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
