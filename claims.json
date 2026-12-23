@@ -77,27 +77,6 @@
     ],
     "seen": 1798006820
   },
-  "RAW-EVENT-LAYOUTS": {
-    "branch": "claude/ptr-isolation",
-    "checkout": "49efcadaf81149b6b5892f956422fbee",
-    "created": 1798002006,
-    "expires": 1798012806,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/activations.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader_reactions.rs",
-      "crates/mzlab-lettori/tests/thermo_synthetic_events.rs",
-      "docs/agenti/readers-thermo-precursors.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/mzml.rs",
-      "vendor/opentfraw/src/reaction.rs",
-      "vendor/opentfraw/src/scan_filter.rs",
-      "vendor/opentfraw/src/types.rs"
-    ],
-    "seen": 1798002006
-  },
   "READ-UIMF": {
     "branch": "claude/read-uimf",
     "checkout": "eb078faa5e124c89a962ce5fee00d882",
