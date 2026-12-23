@@ -23,6 +23,7 @@
   },
   "SITE-MODULE-NAMES": {
     "branch": "claude/site-module-names",
+    "checkout": "b511ed821fa146da8c5fc9f10d5350b6",
     "created": 1798011411,
     "expires": 1798025811,
     "lease": 14400,
