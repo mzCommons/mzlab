@@ -26,12 +26,12 @@ function top(/** @type {{ rt: ArrayLike<number>, tic: ArrayLike<number> }} */ t)
 /** @param {() => { build: (job: any) => Promise<any>, cancel: (name: string) => void }} pool @param {(m: any) => void} post */
 export function createTicNativo(pool, post) {
   const xic = createXicNativo(pool);      // an XIC asked while the sample loads is read from the same dropped files (xic-nativo.js)
-  /** @type {Map<string, { id: number, p: any, tic: any, nat: any, done?: Promise<void>, apex?: { rt: number, buf: ArrayBuffer }, ask?: (q: Ask) => Promise<ArrayBuffer | null> }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read, the scan at its apex read with it, the worker that keeps its file open */
+  /** @type {Map<string, { id: number, p: any, tic: any, nat: any, on: boolean, done?: Promise<void>, apex?: { rt: number, buf: ArrayBuffer }, ask?: (q: Ask) => Promise<ArrayBuffer | null> }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read, the scan at its apex read with it, the worker that keeps its file open and whether it was started (`on`) */
   const by = new Map();
   /** a sample whose scans come from a worker (`msg`) beside its builder, started at the first one asked */
   const later = (/** @type {string} */ name, /** @type {any} */ msg, /** @type {Transferable[]} */ give) => {
-    const e = { id: 0, p: {}, tic: /** @type {any} */ (null), nat: null, ask: (/** @type {Ask} */ q) => {
-      const l = line(); e.ask = l.ask;
+    const e = { id: 0, p: {}, tic: /** @type {any} */ (null), nat: null, on: false, ask: (/** @type {Ask} */ q) => {
+      const l = line(); e.ask = l.ask; e.on = true;
       pool().build({ name: WARM + name, msg: { ...msg, port: l.port }, transfer: [l.port, ...give], side: true }).catch(() => {}).finally(l.end);
       return l.ask(q);
     } };
@@ -52,7 +52,7 @@ export function createTicNativo(pool, post) {
         };
         return;
       }
-      const e = { id: m.id, p: { frac: 0, phase: "read" }, tic: null, nat };
+      const e = { id: m.id, p: { frac: 0, phase: "read" }, tic: null, nat, on: true };
       by.set(m.name, e);
       const show = (/** @type {any} */ t) => {
         if (by.get(m.name) !== e || e.tic || !t || t.rt.length < 2) return;      // loaded again, cancelled, shown already, or not read: the real TIC comes with the index
@@ -79,7 +79,7 @@ export function createTicNativo(pool, post) {
     },
     /** the progress `p` of the rpc `id` that loads `name` now: a TIC read later goes with it */
     tell(/** @type {string} */ name, /** @type {number} */ id, /** @type {any} */ p) { const e = by.get(name); if (e) { e.id = id; e.p = p; if (!e.nat && p.early_tic) e.tic = p.early_tic; } },
-    drop: (/** @type {string} */ name) => { const e = by.get(name); by.delete(name); xic.drop(name); if (e) pool().cancel(WARM + name); },
+    drop: (/** @type {string} */ name) => { const e = by.get(name); by.delete(name); xic.drop(name); if (e?.on) pool().cancel(WARM + name); },
     xic: xic.ask,
     /** one scan of the sample being loaded, read from the dropped files before the index (`early_scan/1` bytes; null once the sample is loaded, or when it cannot be read) */
     async scan(/** @type {string} */ name, /** @type {Ask} */ q) {
