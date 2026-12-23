@@ -49,30 +49,6 @@
     ],
     "seen": 1798067639
   },
-  "FLOW-WAIT-PROGRESS": {
-    "branch": "claude/project-thread-7ae7rk",
-    "checkout": "8e4515f6325c417db728686aae6edee9",
-    "created": 1798068400,
-    "expires": 1798097200,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-live.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-batch-desktop.js",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-button-wait.js",
-      "flow/lazy/flow-button.js",
-      "flow/lazy/flow-live.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/contesto/flow-button.json",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests/test_flow_wait.py",
-      "tests_e2e/e2e_flow_button.py"
-    ],
-    "seen": 1798068400
-  },
   "LIB-DOWNLOAD-FAST": {
     "branch": "claude/library-download-1798070000",
     "checkout": "5baf7557dcbd4e39a885687ef3d5328f",
