@@ -8,17 +8,20 @@ use std::process::Command;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::{parse, Value};
+use mzlab_feat::export_inclusion_tp::inclusion_csv_of;
 use mzlab_feat::famalign::align_families;
 use mzlab_feat::family::{analyse_families, FamParams};
 use mzlab_feat::finder_base::series;
 use mzlab_feat::interp::refilter::{refilter, FilterParams};
 use mzlab_feat::interp::{run::run_to, store};
+use mzlab_feat::interp_read::changes;
 use mzlab_feat::pipeline::{analyse, Steps};
 use mzlab_feat::recipe::Recipe;
+use mzlab_feat::samples::Sample;
 use mzlab_feat::store::{read_table, write_table, Origin, Slice};
 use mzlab_feat::table::{Aligned, ROLE_ADDUCT, ROLE_ISOTOPE};
 
-use mzlab_feat::tp::{NetworkLink, TpBlock, NO_PARENT, ST_PARENT, ST_TP, VIA_MS2};
+use mzlab_feat::tp::{table_json_with, NetworkLink, TpBlock, NO_PARENT, ST_PARENT, ST_TP, VIA_MS2};
 use mzlab_feat::trace::Params;
 
 const PARENT: &str = r#"{"neutral":"C22H31N3O4S"}"#;
@@ -237,9 +240,9 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
         )
         .unwrap();
         let text = store::read_row(&mut Slice(&sink), sink.len() as u64, t.id(product)).unwrap();
-        parse(text.unwrap().as_bytes()).unwrap()
+        (parse(text.unwrap().as_bytes()).unwrap(), sink)
     };
-    let row = read(ROLE_ADDUCT);
+    let (row, sink) = read(ROLE_ADDUCT);
     let change = row.get("change").unwrap();
     let text = |k: &str| change.get(k).and_then(Value::str);
     assert_eq!(text("neutral_formula"), Some("C22H31N3O7S"));
@@ -250,8 +253,11 @@ fn a_product_known_by_another_ion_of_its_row_says_which() {
     for k in ["ms1", "site", "drawing", "hidden"] {
         assert!(row.get(k).unwrap().is_null(), "{k}");
     }
+    // the reference ion is lighter than the neutral product: the polarity comes from the ion the formula was found on
+    let list = inclusion_csv_of(&sink, None, 0.5, None).unwrap();
+    assert!(list.contains("482.19"), "{list}");
     assert!(
-        read(ROLE_ISOTOPE).get("change").unwrap().is_null(),
+        read(ROLE_ISOTOPE).0.get("change").unwrap().is_null(),
         "an isotope peak gives no formula"
     );
 }
@@ -345,6 +351,37 @@ fn a_product_of_the_network_says_the_row_and_the_rule_it_comes_from() {
             (Some(by), from)
         );
     }
+    // the table of the products says the same
+    let ids = [t.id(oxide), t.id(ms2)];
+    let list = changes(&mut Slice(&sink), sink.len() as u64, &ids).unwrap();
+    let samples = vec![
+        Sample {
+            file: "a.mzML".into(),
+            sha256: String::new(),
+            kind: "sample".into(),
+            time_min: Some(5.0),
+            replicate: 1,
+            group: String::new(),
+            conc: None,
+            unit: None,
+            order: 1,
+            istd: false,
+            note: String::new(),
+            reinjection: false,
+            sample_id: String::new(),
+        };
+        t.n_files
+    ];
+    let table = table_json_with(&t, &samples, Some(&[oxide, ms2, bare]), None, &list).unwrap();
+    let table = parse(table.as_bytes()).unwrap();
+    let rows = table.get("rows").unwrap().arr();
+    let in_table = rows[0].get("change").unwrap();
+    for k in ["delta", "neutral_formula", "ppm", "from", "rule"] {
+        assert_eq!(in_table.get(k), c.get(k), "{k}");
+    }
+    assert!(in_table.get("alternatives").is_none());
+    assert_eq!(rows[1].get("why"), row(ms2).get("why"));
+    assert!(rows[2].get("change").is_none(), "a row not in the list");
     assert!(
         row(product).get("why").is_none(),
         "a row with a formula has no reason to give"

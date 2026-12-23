@@ -174,7 +174,14 @@ pub fn tp_table_json<R: ReadAt>(
                 .collect(),
         )
     };
-    mzlab_feat::tp::table_json(&t, &s, rows.as_deref())
+    let changes = changes_of(r, size, &t)?;
+    mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), None, &changes)
+}
+
+/// The modification of every row of the block `interp/1` of the table (none without the block).
+fn changes_of<R: ReadAt>(r: &mut R, size: u64, t: &Aligned) -> Result<Vec<(u32, String)>> {
+    let ids: Vec<u32> = (0..t.len()).map(|k| t.id(k)).collect();
+    mzlab_feat::interp_read::changes(r, size, &ids)
 }
 
 /// `tp_table_json` with the conditions: `series_json` is the `samples/1` of the files and `infos_json` the list `[{"row","neutral_formula","ion_formula","ppm"}]` of
@@ -204,7 +211,8 @@ pub fn tp_table_cond_json<R: ReadAt>(
     let series_json = mzlab_core::samples::order_like(series_json, &names)?;
     let cs = mzlab_core::samples::from_json(series_json.as_bytes())?;
     let infos = mzlab_feat::tp::infos_from_json(infos_json)?;
-    mzlab_feat::tp::table_json_cond(&t, &s, rows.as_deref(), Some((&cs, &infos)))
+    let changes = changes_of(r, size, &t)?;
+    mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), Some((&cs, &infos)), &changes)
 }
 
 /// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate and group are read from the names).

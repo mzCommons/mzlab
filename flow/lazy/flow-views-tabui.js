@@ -13,11 +13,19 @@
   const ION = /** @type {Record<string, string>} */ ({ M: "main ion", adduct: "adduct", isf: "in-source fragment", dimer: "dimer", undetermined: "adduct or fragment" });
   const word = (/** @type {string[]} */ list, /** @type {any} */ n) => n === null || n === undefined ? "" : list[n] || String(n);
 
-  /** tptab/1 → products table @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
+  const read = (/** @type {any} */ j) => (j.rows || []).some((/** @type {any} */ r) => r.change !== undefined);
+  /** the modification of a product with its formula, or why it has none (`change` and `why` of its interp/1) @param {any} r */
+  const change = r => {
+    const c = r.change, w = r.why || {}, net = (/** @type {any} */ x) => x.from ? `through the network from row ${x.from} by the rule ${x.rule}` : "";
+    if (c) return [c.delta, c.neutral_formula, c.on ? `found at m/z ${fx(c.on.mz, 4)}${ION[c.on.role] ? ` (${ION[c.on.role]})` : ""}` : "", net(c)].filter(Boolean).join(", ");
+    return w.by ? `No formula: ${w.by === "ms2" ? "linked by its MS2 only" : net(w) || "its hypothesis has no formula within the tolerance"}` : "";
+  };
+
+  /** tptab/1 → products table; the modification only for a table whose rows were interpreted @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
   F.readTptab = j => ({
-    head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", "Files detected", "Largest area", "Time of maximum", "In time 0", "In blank"],
+    head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", ...(read(j) ? ["Modification"] : []), "Files detected", "Largest area", "Time of maximum", "In time 0", "In blank"],
     rows: (j.rows || []).map((/** @type {any} */ r) => [txt(r.row), txt(r.id), fx(r.mz, 4), fx(r.rt, 2), word(STATUS, r.status), word(KIN, r.kinship),
-      r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1),
+      r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", ...(read(j) ? [change(r)] : []), txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1),
       r.in_t0 ? `yes (×${fx(r.t0_ratio, 2)})` : "no", r.in_blank ? `yes (×${fx(r.blank_ratio, 2)})` : "no"]),
     ids: (j.rows || []).map((/** @type {any} */ r) => r.row),
   });
