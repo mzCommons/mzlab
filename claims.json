@@ -1,4 +1,18 @@
 {
+  "BAF-AMI-REFERENCE": {
+    "branch": "claude/baf-ami-reference",
+    "created": 1798046534,
+    "expires": 1798057334,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib_tests.rs",
+      "crates/mzlab-lettori/src/brukerbaf/reader.rs",
+      "docs/agenti/bruker-baf.md"
+    ],
+    "seen": 1798046534
+  },
   "FLOW-ALIGN-SWITCHES": {
     "branch": "claude/flow-align-switches-1798039608",
     "checkout": "2669284a5de441ac8d73e82206caf2ee",
