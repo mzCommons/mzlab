@@ -34,6 +34,7 @@
   },
   "FLOW-CANVAS-COLUMNS": {
     "branch": "claude/flow-canvas-columns",
+    "checkout": "4d1e6be19e8642a3ad902af9561a1077",
     "created": 1798061028,
     "expires": 1798075428,
     "lease": 14400,
