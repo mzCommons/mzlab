@@ -369,6 +369,6 @@ pub fn fields(
 }
 
 mod status;
-mod tune;
 #[cfg(test)]
 mod tests;
+mod tune;
