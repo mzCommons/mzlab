@@ -128,6 +128,9 @@
       box.append(node("h3", F.nameOf(inst.step.split("@")[0])[0]), F.form(inst, step, () => {
         note.textContent = record(F, step, was, inst, sets) ? "" : I18N.t("flow.step.canvas.only");
         if (!note.textContent) changed();
+      }, {
+        edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
+        reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
       }), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
       let rest = host.querySelector(".flow-rest");

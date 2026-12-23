@@ -28,6 +28,30 @@ fn partial_of(stdout: &[u8]) -> Option<(f64, f64, String)> {
     Some((n("declared"), n("read"), p.get("cause")?.str()?.to_string()))
 }
 
+/// Lost detectors come back from the sidecar, alone and beside damaged headers.
+#[test]
+fn lost_detectors_come_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, to_text, Partial};
+    use mzlab_core::readers::Losses;
+    for lost in [
+        Losses::complete(400).with_detectors(2),
+        Losses::complete(400).with_headers(7).with_detectors(1),
+        Losses::of(400, 390, "warn.file.truncated").with_detectors(1),
+    ] {
+        let p = Partial {
+            declared: lost.declared,
+            read: lost.read,
+            cause: lost.cause.to_string(),
+            losses: lost,
+            message: String::new(),
+            printed: false,
+        };
+        let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+        assert_eq!((back.losses, back.cause.as_str()), (lost, lost.cause));
+    }
+    assert!(from_text("10\n10\nwarn.raw.detectorLost\n0 0 x\n").is_none());
+}
+
 /// `file info` on a cut file exits 3 and says the counts as `partial`; the whole file exits 0 and has no such key.
 #[test]
 fn file_info_on_a_cut_file_exits_3_with_its_counts() {
@@ -288,4 +312,22 @@ fn raw_info_keeps_partial_agilent_counts() {
     std::fs::write(data.join("MSPeak.bin"), &peaks[..peaks.len() - 10]).unwrap();
     check_raw_partial(p(&sample), p(&dir.join("cache")));
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The members of an archive that are missing or damaged come back from the sidecar too.
+#[test]
+fn a_damaged_archive_comes_back_from_the_cache_sidecar() {
+    use crate::partial_read::{from_text, to_text, Partial};
+    use mzlab_core::readers::{Losses, CHECKSUM};
+    let lost = Losses::complete(4).with_members(2, CHECKSUM);
+    let p = Partial {
+        declared: lost.declared,
+        read: lost.read,
+        cause: lost.cause.to_string(),
+        losses: lost,
+        message: String::new(),
+        printed: false,
+    };
+    let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+    assert_eq!(back.losses, lost);
 }
