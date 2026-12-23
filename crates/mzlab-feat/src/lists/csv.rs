@@ -135,10 +135,8 @@ fn empty(kind: Kind) -> Liste {
 
 /// The list of `kind` in `text`, or an error for every wrong row (line numbers are those of the text, from 1).
 pub fn from_csv(kind: Kind, text: &str) -> Result<Liste, Vec<RowError>> {
-    let lines: Vec<(usize, &str)> = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim()))
+    let lines: Vec<(usize, &str)> = mzlab_core::csv_safe::records(text)
+        .map(|(i, l)| (i, l.trim()))
         .filter(|(_, l)| !l.is_empty() && !l.starts_with('#'))
         .collect();
     let (mut list, mut errors) = (empty(kind), Vec::new());
