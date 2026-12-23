@@ -70,9 +70,8 @@ try:
         step("a blank is overlaid and the ratio is shown", with_a)
         def same_as_areas():
             got = pg.evaluate(f"""(async()=>{{const p={XP},it=p.ints[0],sr=await seriesOf(p);const s=sr.find(q=>q.k===it.k&&q.key===it.key),b=sr.find(q=>q.k==={blanks[0]}&&q.tid===s.tid);
-              const A=async q=>JSON.parse(await QUALITA.peakArea(q.x,q.y,Math.min(it.a,it.b),Math.max(it.a,it.b),it.bm==='zero'?1:2,it.bm==='line'?it.bl:[0,0,0,0])).area;
-              const m=await INTBASE.edgesOf(s,it.a,it.b);return it.bm==='zero'||it.bm==='line'?[await A(s),await A(b)]:null}})()""")
-            if got: assert abs(float(pg.inner_text(".xbl-pop .xbl-ratio").lstrip("\u00d7").replace("E", "e")) - got[0] / got[1]) / (got[0] / got[1]) < 0.01, got
+              const A=async q=>JSON.parse(await QUALITA.peakArea(q.x,q.y,Math.min(it.a,it.b),Math.max(it.a,it.b),it.bm==='zero'?1:it.bm==='line'?2:3,it.bm==='line'?it.bl:[])).area;return [await A(s),await A(b)]}})()""")
+            assert abs(float(pg.inner_text(".xbl-pop .xbl-ratio").lstrip("\u00d7").replace("E", "e")) - got[0] / got[1]) / (got[0] / got[1]) < 0.01, got
         step("the ratio agrees with the two areas over the same bounds", same_as_areas)
         def other_blank():
             before = pg.inner_text(".xbl-pop .xbl-ratio"); t = ratio(blanks[1]); assert t.startswith("\u00d7") and t != before, (before, t)

@@ -90,7 +90,7 @@ window.QUALITA = {
   /** Area of the peak between the times a and b (min) from zero (mode 1) or from the line `line` = [t0, y0, t1, y1] (mode 2), by the engine (baseline.rs):
    * the JSON text { baseline, area (signed, counts x s), below (the part under the line), height, rt }, the bytes of `mzlab-cli peak area`; null without the engine. */
   peakArea(x, y, a, b, mode, line) { return call({ op: "area", rt: f64(x), y: f64(y), a, b, mode, line: f64(line || []) }); },
-  /** The sample (x, y) against procedural blanks over the same bounds a..b (min) and baseline (mode 1 zero, 2 line as in peakArea), by the engine (blank_ratio.rs):
+  /** The sample (x, y) against procedural blanks over the same bounds a..b (min) and baseline (mode 1 zero, 2 line, 3 edges as in peakArea; 3 with a line = the sample from it), by the engine (blank_ratio.rs):
    * `blanks` = [{ name, x, y }]; the JSON text { schema: "blank-ratio/1", sample, blanks: [{ name, area, ratio | reason }] }, the bytes of `mzlab-cli peak area --blank`;
    * null without the engine or for traces that do not add up. No subtraction: the traces and their integration stay as they are. */
   blankRatio(name, x, y, a, b, mode, line, blanks) {

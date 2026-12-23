@@ -66,11 +66,12 @@
       }
     },
     "median_area": {"type": ["number", "null"], "description": "Median area of the entries that are neither blank nor dark."},
-    "rt_drift_per_file": {"type": ["number", "null"], "description": "Least-squares slope of the RT along the series, min per file; null below three values."},
+    "rt_drift_per_file": {"type": ["number", "null"], "description": "Least-squares slope of the RT along the series, min per file, over the entries with `limits` \"peak\"; null below three."},
     "area_drift_per_file": {"type": ["number", "null"]},
     "cv_area": {"type": ["number", "null"], "description": "Relative standard deviation (n - 1) of the areas, %, without blanks and dark controls."},
     "cv_area_qc": {"type": ["number", "null"], "description": "The same over the QC files alone."},
     "mass_accuracy": {
+      "description": "Error of the m/z in ppm over the entries with `limits` \"peak\".",
       "oneOf": [
         {"type": "null"},
         {

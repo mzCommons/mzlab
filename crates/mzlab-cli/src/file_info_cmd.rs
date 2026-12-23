@@ -4,8 +4,9 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Result;
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 use mzlab_core::lr::Sample as LrSample;
+use mzlab_core::readers::report;
 
 use crate::extract::{self, Parsed};
 use crate::Outcome;
@@ -17,7 +18,8 @@ usage: mzlab-cli file info FILE... [--sample LIST] [--out PATH]
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...); several files give one entry each, in order
   --sample LIST the samples of a file with several (.wiff) to read in full, by their ids (1,3,5 or 2-4); default the first. Every sample is listed with
               its id, name and scans; only the ones read carry `items` (items/1), `channels` (channels/1) and `kind`; an id the file does not have: exit 5
-  --out PATH  write there instead of the standard output";
+  --out PATH  write there instead of the standard output
+exit 1: with several files, one or more failed (the rest are read and written, `failed` lists each with its reason); a single unreadable file keeps exit 4";
 
 fn size_of(p: &Path) -> String {
     std::fs::metadata(p)
@@ -35,18 +37,21 @@ type SampleDoc = (
     String,
 );
 
-/// `"acquired":..,"source_path":..,` of the `method/1` the sample carries: ISO 8601 as the file states it and the path it had where it was acquired; `null` when the file has none.
-fn origin_members<R: mzlab_core::idxread::ReadAt>(
+/// The `method/1` the sample carries.
+fn method_doc<R: mzlab_core::idxread::ReadAt>(
     m: &mut mzlab_core::mzmlhead::Mzml<R>,
     name: &str,
-) -> String {
-    let doc = m
-        .method(name, mzlab_core::method_fit::DOC_MAX as u64)
+) -> Option<Value> {
+    m.method(name, mzlab_core::method_fit::DOC_MAX as u64)
         .ok()
         .flatten()
-        .and_then(|d| mzlab_core::json::parse(d.as_bytes()).ok());
+        .and_then(|d| mzlab_core::json::parse(d.as_bytes()).ok())
+}
+
+/// `"acquired":..,"source_path":..,` of that document: ISO 8601 as the file states it and the path it had where it was acquired; `null` when the file has none.
+fn origin_members(doc: Option<&Value>) -> String {
     let at = |k: &str| {
-        let o = doc.as_ref().and_then(|d| d.get("origin"));
+        let o = doc.and_then(|d| d.get("origin"));
         o.and_then(|o| o.get(k))
             .and_then(|v| v.str())
             .map(String::from)
@@ -72,7 +77,10 @@ fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
             &LrSample::default(),
         )?;
         let kind = s.routes.canali().experiment.clone();
-        let origin = origin_members(&mut s.mzml, &s.name);
+        let method = method_doc(&mut s.mzml, &s.name);
+        let origin = origin_members(method.as_ref());
+        let warnings = method.as_ref().and_then(|d| d.get("warnings"));
+        let version = warnings.and_then(|w| report::version_in(w.arr()));
         let first = crate::partial_read::since(seen).into_iter().next();
         let losses = first.as_ref().map_or(
             mzlab_core::readers::Losses::complete(s.routes.idx.scans.len()),
@@ -80,16 +88,13 @@ fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
         );
         let losses = losses.with_no_times(s.routes.idx.no_times());
         let mut rep = Out::default();
-        mzlab_core::json::write_value(
-            &mut rep,
-            &mzlab_core::readers::report::build(&losses, &[], None),
-        );
-        let report = rep.0;
+        mzlab_core::json::write_value(&mut rep, &report::build(&losses, &[], version));
+        let read_report = rep.0;
         let lost = first.map_or(String::new(), |p| {
             format!(",{}", crate::partial_read::json(&p))
         });
         let doc = format!(
-                "{origin}\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{report}{lost}",
+                "{origin}\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{read_report}{lost}",
                 crate::items_cmd::document(&items, false)?,
                 s.routes.canali().json(),
                 extract::jstr(kind.proposed),
@@ -179,35 +184,113 @@ fn args_of(args: Vec<String>) -> std::result::Result<Option<Args>, String> {
     Ok(Some((p, files, want)))
 }
 
+/// True when `err` is not about a single file (usage 2, unknown sample 5, unwritable output/cache 6) and must stop a batch at once.
+pub(crate) fn fatal_in_batch(err: &mzlab_core::error::Error) -> Option<Outcome> {
+    let o = crate::sample_select::fail(err);
+    matches!(o.code, 2 | 5 | 6).then_some(o)
+}
+
+/// Builds the exit-1 outcome when a multi-file command finishes good entries and records failed ones (matching `convert_report.rs`).
+pub(crate) fn batch_failed(
+    body_without_close: String,
+    notes: String,
+    failed: &[(String, mzlab_core::error::Error)],
+    ok: usize,
+    total: usize,
+    verb: &str,
+    out: &Option<PathBuf>,
+) -> Outcome {
+    let mut stderr = notes;
+    let mut bad = Vec::with_capacity(failed.len());
+    for (path, err) in failed {
+        let msg = crate::error_text::human_error(err);
+        stderr += &format!("error: {path}: {msg}\n");
+        bad.push(format!(
+            "{{\"file\":{},\"error_key\":{},\"message\":{}}}",
+            extract::jstr(path),
+            extract::jstr(err.key),
+            extract::jstr(&msg)
+        ));
+    }
+    let summary = format!("{} of {total} failed ({ok} {verb})", failed.len());
+    stderr += &format!("error: {summary}\n");
+    let hint = if ok == 0 {
+        "no file succeeded; the lines above say why for each file"
+    } else {
+        "the other files succeeded; check the failed files listed above"
+    };
+    let text = format!("{body_without_close},\"failed\":[{}]}}\n", bad.join(","));
+    let emitted = crate::emit(text, out);
+    if emitted.code != 0 {
+        return emitted;
+    }
+    let error = Some(Box::new(crate::Failure {
+        key: crate::exit::generic_key(1).to_string(),
+        params: vec![
+            ("failed".into(), failed.len().to_string()),
+            ("total".into(), total.to_string()),
+            ("ok".into(), ok.to_string()),
+        ],
+        hint: hint.into(),
+        message: summary,
+        ..crate::Failure::default()
+    }));
+    Outcome {
+        code: 1,
+        stdout: emitted.stdout,
+        stderr,
+        error,
+    }
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let (p, files, want) = match args_of(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let r: Result<(Vec<String>, String)> =
-        files
-            .iter()
-            .try_fold((Vec::new(), String::new()), |(mut docs, mut notes), f| {
-                let (d, n) = file_doc(f, &want)?;
+    let (mut docs, mut notes, mut failed) = (Vec::new(), String::new(), Vec::new());
+    for f in &files {
+        match file_doc(f, &want) {
+            Ok((d, n)) => {
                 docs.push(d);
                 notes += &n;
-                Ok((docs, notes))
-            });
-    match r {
-        Err(e) => crate::sample_select::fail(&e),
-        Ok((docs, notes)) => {
-            let text = format!(
-                "{{\"schema\":\"file_info/1\",\"files\":[{}]}}\n",
-                docs.join(",")
-            );
-            let mut o = crate::emit(text, &p.out());
-            if o.code == 0 {
-                o.stderr = notes;
             }
-            o
+            Err(e) => {
+                if let Some(fatal) = fatal_in_batch(&e) {
+                    return fatal;
+                }
+                failed.push((f.display().to_string(), e));
+            }
         }
     }
+    if failed.is_empty() {
+        let text = format!(
+            "{{\"schema\":\"file_info/1\",\"files\":[{}]}}\n",
+            docs.join(",")
+        );
+        let mut o = crate::emit(text, &p.out());
+        if o.code == 0 {
+            o.stderr = notes;
+        }
+        return o;
+    }
+    if files.len() == 1 {
+        return crate::sample_select::fail(&failed[0].1);
+    }
+    let body = format!(
+        "{{\"schema\":\"file_info/1\",\"files\":[{}]",
+        docs.join(",")
+    );
+    batch_failed(
+        body,
+        notes,
+        &failed,
+        docs.len(),
+        files.len(),
+        "read",
+        &p.out(),
+    )
 }
 
 #[cfg(test)]

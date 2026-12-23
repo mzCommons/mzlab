@@ -12,6 +12,17 @@ use crate::error::{Error, Result};
 /// The input given to the decoder at a time: a piece of highly repetitive XML inflates about 1000 times, so one push never makes more than ~64 MB.
 const STEP: usize = 64 << 10;
 
+/// The most bytes a gzip file of `packed` bytes may give, the `gzCap` of the page (`rust-carica.js`): an mzML packs 2 to 20 times, so past 200 times (4 GiB
+/// for a small file) the file is damaged or made to fill the disk.
+pub fn most(packed: u64) -> u64 {
+    packed.saturating_mul(200).max(4 << 30)
+}
+
+/// The refusal of a stream that gives more than `cap` bytes.
+pub fn huge(cap: u64) -> Error {
+    Error::new("err.file.gzHuge").with("gb", cap / 1_000_000_000)
+}
+
 pub struct Gunzip {
     /// the decoder of the current member; its output is taken by `prendi`
     dec: GzDecoder<Vec<u8>>,
@@ -87,7 +98,7 @@ impl Gunzip {
         let out = std::mem::take(self.dec.get_mut());
         self.outside += out.len() as u64;
         if self.outside > self.cap {
-            return Err(Error::new("err.file.gzHuge").with("gb", self.cap / 1_000_000_000));
+            return Err(huge(self.cap));
         }
         Ok(out)
     }

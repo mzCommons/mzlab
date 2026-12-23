@@ -2,6 +2,7 @@
 
 use super::detectors;
 use crate::method::{obj, V};
+use crate::version_guess::{self, Guess};
 use opentfraw::RawFileReader;
 
 /// The warning that the file has scans but no readable scan trailer.
@@ -28,9 +29,19 @@ pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>
     warnings
         .iter()
         .map(|w| {
+            if let opentfraw::Warning::VersionGuessed { found, read_as, .. } = w {
+                let guess = Guess {
+                    format: "thermo-raw",
+                    mark: "version",
+                    found: found.to_string(),
+                    read_as: read_as.to_string(),
+                    place: w.text(),
+                };
+                return guess.note();
+            }
             let key = match w {
                 opentfraw::Warning::Truncated { .. } => "meta.truncated",
-                opentfraw::Warning::VersionGuessed { .. } => "meta.versionGuessed",
+                opentfraw::Warning::VersionGuessed { .. } => version_guess::KEY,
                 opentfraw::Warning::HeaderChecksum { .. } => "meta.headerChecksum",
                 opentfraw::Warning::RunHeaderRebuilt { .. } => "meta.headerRebuilt",
                 opentfraw::Warning::Skipped { .. } => "meta.notDecoded",

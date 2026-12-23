@@ -44,7 +44,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 ## mzML with numpress (module "aperti")
 - In the rewritten spectrum, cvParams that the mzML writer does not know pass as userParam "ACC name" (not as cvParam); `dataProcessing`, `referenceableParamGroup` and `scanSettings` of the original file are not carried.
 
-## mzXML (module "mzxml")
+## mzXML (module "aperti")
 - Not carried: the text of the header elements (e.g. the SHA-1 at the end of the file), `scanOrigin`, `maldi`, `separation`/`spotting` of a scan, `processingOperation`; the attributes of every header element are instead all in `method/1.fields`, those of every scan in `intestazione`.
 
 ## Waters MassLynx `.raw` (module `waters`)
