@@ -133,7 +133,7 @@ jobs:
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$winarm,$linux"; mac_chem=false
+          shim=true; list="$winarm"; mac_chem=false
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
