@@ -81,18 +81,19 @@
   let open = 0, idle = 0;
   const closeFacts = () => { for (const l of lanes) { l.w?.terminate(); l.w = null; } };
 
-  /** @param {{ w: Worker | null }} lane @param {any} m @param {Transferable[]} move */
-  const send = (lane, m, move) => new Promise((resolve, reject) => {
+  /** `known`: what the workers measured on the files (feat-known.js), shared with the pool @param {{ w: Worker | null }} lane @param {any} m @param {Transferable[]} move @param {any} [known] */
+  const send = (lane, m, move, known) => new Promise((resolve, reject) => {
     const w = lane.w ||= new Worker(new URL("mzfinder/lazy/worker-flow-web.js", G.QTOOLS.ctx.base), { type: "module" });
     // each answer carries the id of its question: two questions in flight never take each other's answer
     const id = ++asked, done = (/** @type {MessageEvent} */ ev) => {
       if (ev.data.id !== id) return;
       w.removeEventListener("message", done); w.removeEventListener("error", lost);
+      known?.add(ev.data.known);
       if (ev.data.error) reject(Object.assign(new Error(ev.data.error.text), ev.data.error)); else resolve(JSON.parse(ev.data.json));
     };
     const lost = () => { w.terminate(); if (lane.w === w) lane.w = null; reject(Object.assign(new Error("estimator"), { key: "error.featWorker", params: {} })); };
     w.addEventListener("message", done); w.addEventListener("error", lost);
-    w.postMessage({ id, ...m }, move);
+    w.postMessage({ id, ...m, known: known?.next(w) }, move);
   });
 
   /** the workers a question about `paths` holds (`null`: a job of the pool that opens every index) @param {string[] | null} paths @param {boolean} together */
@@ -121,7 +122,7 @@
   /** one answer of worker-flow-web.js: the message `m` with the `feat` .wasm and the budget of the page @param {any} m @param {Transferable[]} [move] */
   const ask = async (m, move = []) => {
     const p = await getPool();
-    return inTurn(m.paths || [], lane => send(lane, { wasm: p.featWasm, rotte: p.rotteWasm, budgetMb: Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, ...m }, move));
+    return inTurn(m.paths || [], lane => send(lane, { wasm: p.featWasm, rotte: p.rotteWasm, budgetMb: Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, ...m }, move, p.known));
   };
 
   /** what aligning `stored` (.mzfeatf bytes) asks for: { mb, via, files, rows } from the Rust rule @param {Uint8Array[]} stored @param {string} recipe */
