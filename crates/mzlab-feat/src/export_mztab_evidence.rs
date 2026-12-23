@@ -268,13 +268,12 @@ impl Evidence {
     }
 }
 
+/// The index of the row that an id of the search names.
+type RowOf<'a> = Box<dyn Fn(&str) -> Option<usize> + 'a>;
+
 /// The row of the table an id of the search names. With a filter view the search read either the rows it keeps, numbered again, or the whole table: the numbering
 /// whose m/z are the ones of the queries is the right one. `err.flow.export.evidence` when neither is: the hits are of another table.
-fn joins<'a>(
-    c: &Ctx,
-    rows: &'a [usize],
-    hits: &[(Hit, bool)],
-) -> Result<Box<dyn Fn(&str) -> Option<usize> + 'a>> {
+fn joins<'a>(c: &Ctx, rows: &'a [usize], hits: &[(Hit, bool)]) -> Result<RowOf<'a>> {
     let n = c.table.mz.len();
     let position = |id: &str| id.parse::<usize>().ok()?.checked_sub(1);
     let kept = move |id: &str| rows.get(position(id)?).copied();
