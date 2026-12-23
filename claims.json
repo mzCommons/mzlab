@@ -299,6 +299,7 @@
   },
   "PUBLICATION-LEGAL": {
     "branch": "claude/privacy-stored-items",
+    "checkout": "ede3eb9587d44d8eb080c143d33c22a1",
     "created": 1797990923,
     "expires": 1798005323,
     "lease": 14400,
