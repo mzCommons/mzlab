@@ -234,10 +234,10 @@ function attach(p) {
   if (p.type === "map" && window.MAPPA) MAPPA.init(p);
 }
 // high resolution only: the scan of the file (survey or product ions) closest in time to x, found by the server; null for any other file (the window around x is used). With p, an XIC, its ion goes too: with several FAIMS voltages it may not pass in the nearest scan
-async function nearScan(k, x, p = null) {
+async function nearScan(k, x, p = /** @type {any} */ (null)) {
   const f = E.files[k]; if (!f || !window.HR || !HR.isHr(f, f.lv)) return null;
-  const at = s => s.ys[nearIdx(s.x, x)], own = p?.type === "xic" ? (p._a?.sr || []).filter(s => s.k === k && s.mz > 0) : [];
-  const mz = own.length ? own.reduce((a, b) => (at(b) > at(a) ? b : a)).mz : 0;
+  const at = /** @param {any} s */ s => s.ys[nearIdx(s.x, x)], own = p?.type === "xic" ? (p._a?.sr || []).filter(/** @param {any} s */ s => s.k === k && s.mz > 0) : [];
+  const mz = own.length ? own.reduce(/** @param {any} a @param {any} b */ (a, b) => (at(b) > at(a) ? b : a)).mz : 0;
   try { const j = await J(`api/nearest_scan?k=${k}&rt=${x}&level=${f.lv || 1}${mz ? `&mz=${mz}&tol=${mz * 1e-5}` : ""}`); return j && j.rt != null ? j : null; } catch (e) { return null; }
 }
 const NEAR = 1e-4;                                      // half width (min) of the window around the RT of one exact scan
