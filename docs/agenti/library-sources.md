@@ -25,6 +25,13 @@ What this check corrected (23 December 2026):
 - MassBank keeps 230 withdrawn records with a free licence (`DEPRECATED:` with the reason: wrong measurement, wrong annotation, noise, mixture, duplicate). They stay out of every package (`withdrawn` in `librerie_pacchetti.py`).
 - Slim packages before and after: ESI+ 23.39 to 24.11 MB, ESI− 10.93 to 11.18 MB, GC-EI 3.00 to 3.01 MB.
 
+## Expanded packages on the four routes
+`librerie_pacchetti.py --expanded` makes eight more packages (`mzlab-expanded-*`, `msnlib-single-*`, `msnlib-same-*`, `msnlib-best-*`). No workflow publishes them. Checked on 23 December 2026 with six of them (438,527 spectra) in one search: 50 spectra, exact and analogue mode.
+- Two builds from the originals give the same bytes. The site and the app download the packages in the compressed form and install a file with the SHA-256 of the catalog.
+- Site, app, `spectrum match` and MCP give the same `libmatch/1` bytes for the 100 searches, with and without a network, and on the site also after a reload without a network.
+- Before this check 64 of the 100 answers of the site had a different last digit: the library `.wasm` read the numbers of the request without `float_roundtrip`. The compounds and their order were the same. Test: `numbers_of_seventeen_digits_are_read_the_same_everywhere` (`parity_libmatch.rs`).
+- The offline release zip leaves these packages out on purpose (`install_zip`).
+
 ## Completed MassBank records
 `tools/librerie_recupero.py` adds 5,319 ESI MS2 records (2,993 positive, 2,326 negative) to `mzlab-pos` and `mzlab-neg`, after the other sources. The builder keeps 3,623 of them (1,893 and 1,730): the others repeat spectra that are already there.
 - 4,430 free records have no `IONIZATION` line, but their instrument type says ESI.
