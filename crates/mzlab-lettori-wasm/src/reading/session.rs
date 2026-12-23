@@ -101,8 +101,6 @@ impl Sessions {
     /// Scan `k` of sample `c` with the mobility of its points (`mobility_frames::pack`).
     #[cfg(any(
         feature = "aperti",
-        feature = "hdf5",
-        feature = "mzpeak",
         feature = "bruker",
         feature = "agilent",
         feature = "uimf"

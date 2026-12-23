@@ -1,4 +1,4 @@
-//! Quit guard: Cmd+Q, the app menu and a last window close all end in `RunEvent::ExitRequested`, which never reaches the page's
+//! Quit guard: Cmd+Q and the app menu (`menu.rs` closes the window) and a last window close all end in `RunEvent::ExitRequested`, which never reaches the page's
 //! `onCloseRequested`. While the page holds unsaved work (`quit_guard(true)`) the exit is held and the page is asked (`quit-requested`);
 //! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
 //! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as

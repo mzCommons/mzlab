@@ -108,7 +108,11 @@ const OPENNOW = /** @type {any} */ ((() => {
     add(f.name);
   }
   /** a student edit of the sample table on an open file: one undoable step (the writer of Sample metadata) */
-  function edit(/** @type {FileRiga} */ f) { if (isOpen(f.name)) samplesEdit([entry(f)]); }
+  function edit(/** @type {FileRiga} */ f) { if (isOpen(f.name)) samplesEdit([entry(f), ...inUnit().filter(e => e.file !== f.name)]); }
+  /** the open files whose concentration is in another unit than the table: one series, one unit */
+  const inUnit = () => ST.files.filter((/** @type {FileRiga} */ f) => isCal(f) && f.conc != null && openOf(f.name).some((/** @type {any} */ x) => x.conc != null && x.cunit !== CU[ST.unit][0]))
+    .map((/** @type {FileRiga} */ f) => ({ file: f.name, conc: f.conc, cunit: CU[ST.unit][0] }));
+  function unit() { const es = inUnit(); if (es.length) samplesEdit(es); }
   /** proposals that landed after the files opened: quietly, for the cells the student did not touch */
   function sync() {
     const op = openNames(), fs = ST.files.filter((/** @type {FileRiga} */ f) => f.use && !f.ed && (f.gR || f.gT) && op.has(f.name));
@@ -137,7 +141,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   return { add, hold, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return n === cur || q.includes(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
     incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
-    idle, tick, edit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length, batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
+    idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length, batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
     /** what the queue waits on (the message of a test that timed out) */
     state: () => ({ busy, q: q.slice(), cur, ms: cur ? Date.now() - t0 : 0, ahead: q.filter(ahead) }) };
 })());

@@ -12,6 +12,7 @@ SITE_ONLY = {
     "policy": "the storage policy of OPFS: the app reads the disk",
     "budget": "memory budget of the wasm instance (4 GiB cap); the app has no cap",
     "down": "one memory level lower for the wasm instance; the app has no cap",
+    "recycle": "the page asks for a fresh wasm instance to give its memory back; the native engine frees its own and the shim drops the message",
     "lr_cen_have": "the site Flow's centroid copy in OPFS; the app's Flow runs natively (flow/run, flow/live)",
     "lr_cen_adopt": "the site Flow's centroid copy in OPFS; the app's Flow runs natively (flow/run, flow/live)",
     "natplan": "the byte ranges the site copies into OPFS for the chosen samples of a .wiff.scan; the app reads in place and copies nothing (the same plan is `sample select --ranges` in the CLI)",
@@ -33,7 +34,10 @@ def site_ops():
 
 
 def app_ops():
-    shim = ops((ROOT / "crates/mzlab-desktop/shim/desktop-worker.js").read_text(encoding="utf-8"))
+    worker = (ROOT / "crates/mzlab-desktop/shim/desktop-worker.js").read_text(encoding="utf-8")
+    # a message the shim takes and drops (its DROPPED set) is not an answer: the app does that with the memory protocol of the WASM worker (#7642)
+    dropped = set(re.findall(r'"([a-z_0-9]+)"', re.search(r"const DROPPED = new Set\(\[([^\]]*)\]\)", worker).group(1)))
+    shim = ops(worker) - dropped
     rs = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "crates/mzlab-desktop/src").glob("*.rs")))
     arms = set()
     for m in re.findall(r'((?:"[a-z_0-9/]+"\s*\|\s*)*"[a-z_0-9/]+")\s*=>', rs):

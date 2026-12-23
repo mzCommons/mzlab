@@ -339,7 +339,11 @@ fn an_experiment_answers_with_its_own_scans() {
     for (n, tag) in ["MS2", "PREC", "NL 44", "NL_98"].into_iter().enumerate() {
         let first = [4, 1, 2, 3][n];
         let mut r = Routes::new(index_of(bytes.clone()).0);
+        let whole = r.idx.section_of(2, None).unwrap();
         r.idx.keep_part(tag);
+        // the arrays of the file are those of every experiment: their sums do not name the scans of one
+        let view = r.idx.section_of(2, None).unwrap();
+        assert!(r.idx.whole_sums(whole).is_some() && r.idx.whole_sums(view).is_none());
         let list = ask(&mut r, "/api/scanlist", "level=2");
         let sid: Vec<String> = (0..4).map(|i| (first + 4 * i).to_string()).collect();
         assert!(

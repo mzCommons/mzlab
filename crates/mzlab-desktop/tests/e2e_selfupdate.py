@@ -1,4 +1,4 @@
-"""Self-update of the REAL app on Linux (AppImage), macOS (`.app`) and Windows (NSIS installer): the app installs a new version of itself from a local
+"""Self-update of the REAL app, for every package of a release (the hosts beyond the AppImage, the `.app` and the Windows installer are in selfupdate_places.py): the app installs a new version of itself from a local
 latest.json. No WebDriver (none reaches the window of macOS): the app itself does what a click does (src/selfupdate_try.rs) and writes its answers.
 «Install and relaunch»:
   forged   the new version is signed with another key: refused, nothing changes
@@ -7,13 +7,18 @@ latest.json. No WebDriver (none reaches the window of macOS): the app itself doe
 Install at close, with the background download kept:
   close    the window closes, the new version is in place and nothing opens it; the user starts it and the guard keeps it
   dies     as `close`, but the new version is ended before its engine is up: the guard puts the previous version back and starts it
+The page by itself, with no click:
+  alone    no file is open: the app relaunches on the new version (needs the focus: on Linux openbox runs)
+  held     a file is open: no relaunch in 90 s; the system asks the app to quit, then as `close`; the settings and the files of the last session are still there afterwards
+  release  the last PUBLISHED version, with the page of this build in it, takes the new one on a click (needs the owner's key)
 Old and new differ by a mark in the program, so every case knows which of the two is installed. The signature is made with the key of the build
 (TAURI_SIGNING_PRIVATE_KEY and its password), so the app's compiled public key checks it.
 
-    python3 crates/mzlab-desktop/tests/e2e_selfupdate.py --package PATH [--case NAME ...] [--here]
+    python3 crates/mzlab-desktop/tests/e2e_selfupdate.py --package PATH [--package PATH ...] [--case NAME ...] [--here]
 
-PATH: the `.AppImage`, the `.app.tar.gz` or the NSIS `.exe` of a build with `createUpdaterArtifacts` and that key. Needs `cargo tauri` (signer), on Linux
-xvfb-run, on Windows rustc and the makensis of the Tauri bundler. On Windows it installs and removes mzLab: outside CI only with --here.
+PATH: the `.AppImage`, `.app.tar.gz` or NSIS `.exe` of a build with `createUpdaterArtifacts` and that key; also its `.deb`, `.dmg` or portable `.zip`. Needs
+`cargo tauri` (signer), on Linux xvfb-run and openbox, on Windows rustc and the makensis of the Tauri bundler. The Windows installer, the `.deb` and the
+`.dmg` put mzLab on this computer and take it away: outside CI only with --here.
 Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
 import http.server
@@ -28,12 +33,15 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 VERSION = "99.0.0"
 IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
-CASES = ["forged", "good", "broken", "close", "dies"]
+AT_CLOSE = ("close", "dies", "held")                                   # nothing starts the new version: the user does
+KEPT = ("good", "close", "alone", "held", "release")
+OWNER = "UPDATER_MODE"             # set by desktop.yml: `owner` when the build has the key of the published versions
 MARK = b"mzlab-e2e-mark"          # after the end of the AppImage or of the .exe, where the system does not look
 MARK_FILE = "Contents/Resources/e2e-mark"
 LIMIT = 180                       # src/selfupdate.rs: how long a new version has to confirm
@@ -60,6 +68,7 @@ def serve(root: Path) -> tuple[http.server.ThreadingHTTPServer, int]:
         def log_message(self, *a):
             pass
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Quiet)
+    srv.handle_error = lambda *_: None          # an app ended in the middle of a download
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, srv.server_address[1]
 
@@ -73,12 +82,16 @@ def _read(p: Path) -> str:
 
 class Linux:
     platforms = ["linux-x86_64"]
+    cases = ["forged", "good", "broken", "close", "dies", "alone", "held", "release"]
+    released = "appimage"             # the same package in a release (tools/note_release.py)
+    installs = False                  # leaves this computer as it was
 
     def __init__(self, package: Path, tmp: Path):
         self.package = package
         self.unit = self.program = tmp / "apps" / "mzlab.AppImage"
         self.unit.parent.mkdir()
         shutil.copy2(package, self.unit)
+        self.unit.chmod(0o755)          # the one downloaded from a release is not a program yet
         self.home = tmp / "home"
         self.state = self.home / "data" / IDENT / "selfupdate"
 
@@ -124,9 +137,17 @@ class Linux:
     def close(self) -> None:
         self.end([pid for pid, _ in self.processes()])
 
+    def quit(self) -> None:
+        """What the close button does, asked by the system."""
+        subprocess.run(["wmctrl", "-c", "mzLab"], check=True)
+
+    def remove(self) -> None:
+        """Takes away what the host installed on this computer."""
+
 
 class Mac(Linux):
     platforms = ["darwin-aarch64", "darwin-x86_64"]
+    released = "mac_update"
 
     def __init__(self, package: Path, tmp: Path):
         self.package = package
@@ -145,7 +166,7 @@ class Mac(Linux):
     def payload(self, pub: Path, broken: bool) -> Path:
         """The same archive with the mark, or with a program that exits at once."""
         out = pub / "mzlab-new.app.tar.gz"
-        exe = self.program.relative_to(self.unit.parent).as_posix()
+        exe = f"{self.unit.name}/Contents/MacOS/{self.program.name}"
         with tarfile.open(self.package) as src, tarfile.open(out, "w:gz", compresslevel=1) as dst:
             for m in src.getmembers():
                 data = src.extractfile(m) if m.isfile() else None
@@ -164,9 +185,15 @@ class Mac(Linux):
     def intact(self) -> bool:
         return not self.new() and self.program.read_bytes() == self.first
 
+    def quit(self) -> None:
+        subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
+
 
 class Windows:
     platforms = ["windows-x86_64", "windows-aarch64"]
+    cases = Linux.cases
+    released = "windows_arm" if "ARM" in os.environ.get("PROCESSOR_ARCHITECTURE", "").upper() else "windows"
+    installs = True
 
     def __init__(self, package: Path, tmp: Path):
         self.package, self.tmp = package, tmp
@@ -188,9 +215,7 @@ class Windows:
             shutil.copy2(self.package, out)
             return out
         # an installer whose program hangs without a window, started by it as the real one does
-        src, exe, nsi = self.tmp / "hang.rs", self.tmp / "hang.exe", self.tmp / "hang.nsi"
-        src.write_text("fn main() { std::thread::sleep(std::time::Duration::from_secs(900)); }")
-        subprocess.run(["rustc", "-o", str(exe), str(src)], check=True)
+        nsi, exe = self.tmp / "hang.nsi", rust_program(self.tmp, "std::thread::sleep(std::time::Duration::from_secs(900));")
         nsi.write_text(f'''Unicode true
 Name "mzLab"
 OutFile "{out}"
@@ -226,7 +251,22 @@ SectionEnd
 
     def close(self) -> None:
         for name in ("mzlab.exe", "mzlab-prev.exe", "mzlab-new-setup.exe"):
-            subprocess.run(["taskkill", "/F", "/T", "/IM", name], capture_output=True, check=False)
+            # no /T: it also ends every program whose dead parent had a number that Windows gave to the app again, the runner's own included
+            subprocess.run(["taskkill", "/F", "/IM", name], capture_output=True, check=False)
+
+    def quit(self) -> None:
+        subprocess.run(["taskkill", "/IM", "mzlab.exe"], check=True, capture_output=True)      # without /F: the window is asked to close
+
+    def remove(self) -> None:
+        folder = self.unit.parent
+        subprocess.run([str(folder / "uninstall.exe"), "/S", f"_?={folder}"], check=False, timeout=300)
+
+
+def rust_program(tmp: Path, body: str) -> Path:
+    src, exe = tmp / "stub.rs", tmp / "stub.exe"
+    src.write_text("fn main() { %s }" % body)
+    subprocess.run(["rustc", "-o", str(exe), str(src)], check=True)
+    return exe
 
 
 def until(what, limit: float, step: float = 0.5) -> bool:
@@ -238,8 +278,19 @@ def until(what, limit: float, step: float = 0.5) -> bool:
     return bool(what())
 
 
-def start(app, env: dict) -> subprocess.Popen:
-    p = subprocess.Popen([str(app.program)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def unlocked(program: Path) -> bool:
+    """Windows: the installer can keep the new program open for a while after it is written, and starting it then fails (#7520)."""
+    if sys.platform != "win32":
+        return True
+    try:
+        with program.open("r+b"):
+            return True
+    except PermissionError:
+        return False
+
+
+def start(app, env: dict, *files: Path) -> subprocess.Popen:
+    p = subprocess.Popen([str(app.program), *map(str, files)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # as the desktop does with a program it started: without it the ended app stays as a zombie, which `kill -0` of the guard takes for a running one
     threading.Thread(target=p.wait, daemon=True).start()
     return p
@@ -247,7 +298,7 @@ def start(app, env: dict) -> subprocess.Popen:
 
 def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
     """The end of a trial, from the log of the watcher or guard, and what it must leave."""
-    kept = kind in ("good", "close")
+    kept = kind in KEPT
     want = ": kept" if kept else "restored and started"
     if not until(lambda: want in _read(log), limit):
         return [f"{kind}: the watch did not finish ({want!r} missing)"]
@@ -281,25 +332,67 @@ def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
 
 def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]:
     log = app.state / "watch.log"
-    first = start(app, env)
+    left = Left(app, answers.parent) if kind == "held" else None
+    first = start(app, env, *([left.file] if left else []))
     lines = lambda: _read(answers).splitlines()  # noqa: E731
     if not until(lambda: len(lines()) >= 1, timeout):
         return [f"{kind}: the app wrote no answer (exit code {first.poll()})"]
     r = json.loads(lines()[0])
     if r.get("status") != "newer" or r.get("version") != VERSION:
         return [f"{kind}: selfupdate_check answered {r}"]
-    if kind == "forged":
+    if kind in ("forged", "refused"):
         if not until(lambda: len(lines()) >= 2, timeout):
-            return ["forged: no answer to the install"]
+            return [f"{kind}: no answer to the install"]
         r = json.loads(lines()[1])
-        print(f"forged: {r}", file=sys.stderr)
-        fails = [] if r.get("status") == "error" and "signature" in r.get("detail", "").lower() else [f"forged: install answered {r}"]
+        print(f"{kind}: {r}", file=sys.stderr)
+        why = "signature" if kind == "forged" else "password"
+        fails = [] if r.get("status") == "error" and why in r.get("detail", "").lower() else [f"{kind}: install answered {r}"]
         if not app.intact() or (app.state / "trial.json").exists() or (app.state / "prev").exists():
-            fails.append("forged: something changed")
+            fails.append(f"{kind}: something changed")
         return fails
-    if kind in ("good", "broken"):
-        return watched(app, kind, log, env, timeout + LIMIT + 30)
-    # the install at close
+    if kind not in AT_CLOSE:
+        fails = watched(app, kind, log, env, timeout + LIMIT + 30)
+        if kind == "alone" and "relaunches by itself" not in _read(log):
+            fails.append("alone: somebody else asked for the install")
+        return fails
+    if left:
+        until(lambda: '"still open"' in _read(answers) or first.poll() is not None, timeout + 90)          # `held` itself waits 90 s
+        if '"still open"' not in _read(answers) or first.poll() is not None:
+            return [f"held: the app went away with a file open; answers {lines()}"]
+        app.quit()
+    return at_close(app, kind, first, answers, env, timeout) + (left.check() if left else [])
+
+
+class Left:
+    """What a user leaves in the app before an update: an answer in the settings and an open file."""
+
+    def __init__(self, app, tmp: Path):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+        from e2e_smoke import write_lr
+        self.file, self.data = tmp / "Before the update.mzML", app.state.parent
+        write_lr(self.file)
+        self.data.mkdir(parents=True, exist_ok=True)
+        self.settings = self.data / "config.json"
+        self.settings.write_text(json.dumps(json.loads(_read(self.settings) or "{}") | {"risposta": "mai"}), encoding="utf-8")
+
+    def check(self) -> list[str]:
+        fails = []
+        if json.loads(_read(self.settings) or "{}").get("risposta") != "mai":
+            fails.append("the settings of the old version were lost")
+        paths = json.loads(_read(self.data / "sessione" / "last-session.json") or "{}").get("paths", [])
+        if [Path(p).name for p in paths] != [self.file.name]:
+            fails.append(f"«Reopen last session» would not offer the file of before the update: {paths}")
+        return fails
+
+
+def nothing_newer(answers: Path) -> None:
+    """The program inside is the same build: without this it would find 99.0.0 again and, with no file open, relaunch in the middle of the check."""
+    served = answers.parent / "pub" / "latest.json"
+    served.write_text(json.dumps(json.loads(_read(served)) | {"version": "0.0.1"}))
+
+
+def at_close(app, kind: str, first: subprocess.Popen, answers: Path, env: dict, timeout: float) -> list[str]:
+    log, lines = app.state / "watch.log", lambda: _read(answers).splitlines()
     try:
         first.wait(timeout)
     except subprocess.TimeoutExpired:
@@ -312,6 +405,9 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
         return fails
     if (app.state / "pending").exists() and any((app.state / "pending").iterdir()):
         fails.append(f"{kind}: the installed download is still kept")
+    nothing_newer(answers)
+    if not until(lambda: unlocked(app.program), 120):
+        return fails + [f"{kind}: the installer still holds {app.program.name} after two minutes"]
     start(app, env)
     if kind == "dies":
         if not until(lambda: "guard started" in _read(log), timeout, 0.05):
@@ -324,7 +420,14 @@ def case(host, kind: str, package: Path, timeout: float) -> list[str]:
     # the webview's helper processes can still hold files when the folder goes (Windows)
     with tempfile.TemporaryDirectory(prefix=f"mzlab-selfupdate-{kind}-", ignore_cleanup_errors=True) as t:
         tmp = Path(t).resolve()
-        app = host(package, tmp)
+        if kind == "release":          # the program of the published version, then this build as its update
+            from installer_check import last_release
+            app = host(last_release(tmp, host.released), tmp)
+            app.package = package
+        else:
+            app = host(package, tmp)
+        if kind == "refused":
+            (tmp / "refuse").touch()
         pub = tmp / "pub"
         pub.mkdir()
         payload = app.payload(pub, kind == "broken")
@@ -333,40 +436,52 @@ def case(host, kind: str, package: Path, timeout: float) -> list[str]:
         (pub / "latest.json").write_text(json.dumps({"version": VERSION, "notes": "test", "platforms": {p: entry for p in app.platforms}}))
         answers = tmp / "answers.txt"
         env = app.env() | {"MZLAB_SELFUPDATE_TEST_ENDPOINT": f"http://127.0.0.1:{port}/latest.json", "MZLAB_SELFUPDATE_TEST_RUN": str(answers),
-                           "MZLAB_SELFUPDATE_TEST_ACT": "close" if kind in ("close", "dies") else "install"}
+                           "MZLAB_SELFUPDATE_TEST_ACT": {"close": "close", "dies": "close", "alone": "alone", "held": "held"}.get(kind, "install")}
         t0 = time.monotonic()
         try:
+            if kind == "release":
+                from selfupdate_places import from_release
+                return from_release(app, answers, {k: v for k, v in env.items() if k != "MZLAB_SELFUPDATE_TEST_RUN"}, timeout)
             return drive(app, kind, answers, env, timeout)
         finally:
-            print(f"{kind}: {time.monotonic() - t0:.1f} s\n{_read(app.state / 'watch.log')}", file=sys.stderr)
+            print(f"{host.__name__} {kind}: {time.monotonic() - t0:.1f} s\n{_read(app.state / 'watch.log')}", file=sys.stderr)
             app.close()
+            app.remove()
             srv.shutdown()
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--package", required=True, type=Path)
-    ap.add_argument("--case", choices=CASES, action="append", help="only this case (can be repeated; default: all)")
+    ap.add_argument("--package", required=True, type=Path, action="append", help="can be repeated: each file has its own cases")
+    ap.add_argument("--case", action="append", help="only this case (can be repeated; default: all those of the package)")
     ap.add_argument("--timeout", type=float, default=180)
-    ap.add_argument("--here", action="store_true", help="really install on this computer, outside CI (Windows)")
+    ap.add_argument("--here", action="store_true", help="really install on this computer, outside CI")
     a = ap.parse_args()
-    if WIN and not (os.environ.get("GITHUB_ACTIONS") or a.here):
+    from selfupdate_places import host_of
+    hosts = [(host_of(p), p.resolve()) for p in a.package]
+    if any(h.installs for h, _ in hosts) and not (os.environ.get("GITHUB_ACTIONS") or a.here):
         print("this installs and removes mzLab on this computer: add --here to do it outside CI", file=sys.stderr)
         return 2
-    missing = [] if a.package.is_file() else [str(a.package)]
+    missing = [str(p) for p in a.package if not p.is_file()]
     missing += [] if os.environ.get("TAURI_SIGNING_PRIVATE_KEY") else ["TAURI_SIGNING_PRIVATE_KEY"]
     if missing:
         print(f"not found or not set: {', '.join(missing)} (see the module docstring)", file=sys.stderr)
         return 2
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1500x1000x24", sys.executable, __file__, *sys.argv[1:]])
-    host = Windows if WIN else Mac if MAC else Linux
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL) if sys.platform.startswith("linux") and shutil.which("openbox") else None
     fails = []
-    for k in a.case or CASES:
-        fails += case(host, k, a.package.resolve(), a.timeout)
-    if WIN:
-        folder = Path(os.environ["LOCALAPPDATA"]) / "mzLab"
-        subprocess.run([str(folder / "uninstall.exe"), "/S", f"_?={folder}"], check=False, timeout=300)
+    for host, package in hosts:
+        for k in a.case or host.cases:
+            if k == "release" and os.environ.get(OWNER) != "owner":
+                print("release: skipped, the published version only trusts the owner's key", file=sys.stderr)
+            elif k in host.cases:
+                try:
+                    fails += case(host, k, package, a.timeout)
+                except (OSError, subprocess.SubprocessError, KeyError, ValueError):          # red, but the cases after it still say what they find
+                    fails.append(f"{host.__name__} {k}: {traceback.format_exc()}")
+    if wm:
+        wm.terminate()
     for f in fails:
         print(f"FAIL: {f}", file=sys.stderr)
     print("app self-update: " + ("FAILED" if fails else "ok"))

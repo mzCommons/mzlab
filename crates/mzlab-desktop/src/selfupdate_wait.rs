@@ -73,6 +73,30 @@ pub async fn selfupdate_install_when_idle(app: AppHandle) -> String {
     super::selfupdate_app::selfupdate_install(app).await
 }
 
+/// The app relaunches by itself: the page says that no file is open and nobody is at work, here the rest is checked. `{status: "restarting"}`, or
+/// `{status: "held", why}` with nothing changed: `jobs`, `downloads`, `tried` (this version was already tried here), `place` (a password or another folder).
+#[tauri::command]
+pub async fn selfupdate_install_alone(app: AppHandle, version: String) -> String {
+    let held = |why: &str| serde_json::json!({"status": "held", "why": why}).to_string();
+    let Some(d) = super::selfupdate_app::dir(&app) else {
+        return held("place");
+    };
+    if !super::selfupdate_here::here().is_ok_and(|p| p.alone()) {
+        return held("place");
+    }
+    if selfupdate::tried(&d, &version) {
+        return held("tried");
+    }
+    if WAITING.load(Ordering::SeqCst) || jobs(&app).total() > 0 {
+        return held("jobs");
+    }
+    if mzlab_desktop::busy::downloads() > 0 {
+        return held("downloads");
+    }
+    note(&app, "no file open, the app relaunches by itself");
+    super::selfupdate_app::relaunch(app, super::selfupdate_app::Mode::Alone).await
+}
+
 /// «Later» while waiting: the install does not start.
 #[tauri::command]
 pub fn selfupdate_wait_cancel() {
