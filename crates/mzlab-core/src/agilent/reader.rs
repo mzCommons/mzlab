@@ -25,7 +25,10 @@ pub use lc::variant;
 pub(crate) use lc::PROFILE;
 #[path = "reader_ims.rs"]
 mod mobility;
+#[path = "reader_small.rs"]
+mod small;
 use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
+use small::read_small;
 #[path = "reader_index.rs"]
 mod scans;
 use scans::{build_index, document, header_fields, Second};
@@ -292,28 +295,12 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
     Ok(super::run::sic_chromatogram(index, key, time, intensity))
 }
 
-/// The small files of the folder, and the names of the ones that could not be read.
-type Small = (Vec<(&'static str, Vec<u8>)>, Vec<String>);
-
-fn read_small(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Result<Small> {
-    let (mut small, mut unread) = (Vec::new(), Vec::new());
-    for n in RUN.into_iter().chain(OTHERS) {
-        // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        if let (Some(i), true) = (find(fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
-            small.push((n, lc::read_all(fs, i, left, limits)?));
-        } else if let Some(b) = lc::side(fs, n, left, &mut unread, limits) {
-            small.push((n, b));
-        }
-    }
-    Ok((small, unread))
-}
-
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
     let mut left = limits.byte;
     let frames = take_ims(&mut fs);
-    let (small, unread) = read_small(&mut fs, &mut left, limits)?;
+    let (small, unread) = read_small(&mut fs, &mut left, limits, frames.is_none())?;
     let get = |n: &str| {
         small
             .iter()
@@ -353,11 +340,6 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         acqmeth: get(ACQMETH),
         others: &others,
     };
-    if get(SCAN).is_some_and(|b| b.is_empty()) && get(DATA_MS).is_none() && get(MSD).is_none() {
-        return Err(
-            Error::new("err.file.agilent").with("detail", "AcqData/MSScan.bin is empty (0 bytes)")
-        );
-    }
     limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
     let (d, ims) = match frames {
         Some(scan) => {
