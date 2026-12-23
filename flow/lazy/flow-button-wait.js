@@ -48,23 +48,44 @@
     };
   }
 
-  /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
-  function show(guide, F, choice, cancel) {
-    const T = U.steps, run = track(choice.plans, T.stage), box = node("div"), list = node("ol"), cards = new Map();
-    box.className = "flow-wait";
+  const counted = (/** @type {any} */ s) => s.of > 1 ? I18N.t("flow.wait.files", { k: s.part, n: s.of }) : "";
+
+  /** The five cards as a list to read, not to open. @param {any} F @param {any} run from `track` @param {number} files */
+  function board(F, run, files) {
+    const list = node("ol"), cards = new Map(), names = U.steps.names;
     list.className = "flow-steps";
     list.setAttribute("aria-label", I18N.t("flow.step.list"));
-    for (const id of Object.keys(T.names)) {
+    for (const id of Object.keys(names)) {
       const card = node("li"), strip = node("i");
       strip.append(node("b"));
       strip.hidden = true;
-      card.append(node("span", I18N.t(T.names[id])), node("strong"), node("small"), strip);
+      card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip);
       cards.set(id, card);
       list.append(card);
     }
-    const files = choice.request.files.length;
-    cards.get("files").children[1].textContent = I18N.t(files === 1 ? "flow.step.count.one" : "flow.step.count", { n: files });
-    cards.get("files").dataset.state = "done";
+    const first = cards.get("files");
+    first.children[1].textContent = I18N.t(files === 1 ? "flow.step.count.one" : "flow.step.count", { n: files });
+    first.dataset.state = "done";
+    cards.delete("files");
+    const draw = () => {
+      for (const [id, card] of cards) {
+        const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
+        card.dataset.state = c.state;
+        value.textContent = I18N.t(STATES[c.state]);
+        note.textContent = busy ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
+        strip.hidden = c.state !== "running";
+        strip.classList.toggle("uncounted", !c.counted);
+        strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
+      }
+    };
+    return { list, draw };
+  }
+
+  /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
+  function show(guide, F, choice, cancel) {
+    const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div");
+    box.className = "flow-wait";
+    box.append(cards.list, node("p", I18N.t("flow.page.running")));
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
     const progress = document.createElement("progress");
@@ -80,7 +101,6 @@
       cancel();
     });
     bar.append(number, words, stop, progress);
-    box.append(list, node("p", I18N.t("flow.page.running")));
 
     /** @param {string} text @param {string} [count] @param {string} [reason] */
     function say(text, count = "", reason = "") {
@@ -88,21 +108,11 @@
       part.textContent = count && " " + count;
       why.textContent = reason;
     }
-    const counted = (/** @type {any} */ s) => s.of > 1 ? I18N.t("flow.wait.files", { k: s.part, n: s.of }) : "";
     function draw() {
       const n = run.percent(), now = run.now();
       number.textContent = I18N.t("flow.wait.percent", { n });
       progress.value = n / 100;
-      for (const [id, card] of cards) {
-        if (id === "files") continue;
-        const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
-        card.dataset.state = c.state;
-        value.textContent = I18N.t(STATES[c.state]);
-        note.textContent = busy ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
-        strip.hidden = c.state !== "running";
-        strip.classList.toggle("uncounted", !c.counted);
-        strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
-      }
+      cards.draw();
       if (stop.disabled) return;
       if (run.over()) return say(I18N.t("flow.wait.results"));
       if (!now) return;      // between two steps the last one stays
