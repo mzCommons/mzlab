@@ -13,6 +13,7 @@
   },
   "FLOW-DIA-APP-FIX": {
     "branch": "claude/flow-dia-app",
+    "checkout": "8da3b42cfa484efcbacb31c443fb4e88",
     "created": 1797993770,
     "expires": 1797997370,
     "lease": 3600,
