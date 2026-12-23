@@ -9,7 +9,7 @@ window.DESKUPD = (() => {
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
   const mb = b => I18N.fix(b / 1e6, 1);
-  let box = null, busy = false, quiet = false, ver = "", prev = "";     // quiet: the check in flight is the silent one
+  let box = null, busy = false, quiet = false, store = false, ver = "", prev = "";     // quiet: the check in flight is the silent one
 
   function show(html, buttons, title) {
     if (!box || !box.isConnected) {
@@ -31,7 +31,7 @@ window.DESKUPD = (() => {
     if (r.version) ver = r.version;
     // «Previous version» lives here, not in the settings: it is wanted only when an update works badly, right after a check by hand
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [...(prev ? [["back", I18N.t("update.back.button")]] : []), closeBtn()]); }
-    else if (r.status === "store") { if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
+    else if (r.status === "store") { store = true; if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
     else if (r.status === "available") {
       if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
       if (!silent) { setTimeout(go, 0); return; }                              // asked by hand: the click was the consent, the download starts at once (after check() frees `busy`)
@@ -88,7 +88,7 @@ window.DESKUPD = (() => {
 
   // row of the settings popup (only in the desktop app): one line, the turning arrow checks and downloads what it finds
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
-    + (window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
+    + (window.IMPCOMP && !store ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
     const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));

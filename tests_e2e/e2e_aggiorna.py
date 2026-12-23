@@ -361,6 +361,7 @@ try:
             assert pg.evaluate("__args.selfupdate_check.builds") is False and pg.evaluate("localStorage.getItem('mzlab.build.on')") is None
             assert not any(pg.query_selector(s) for s in ("#relbox", "#updchip", "#buildbox"))
             pg.evaluate("document.getElementById('fake-set').remove(); localStorage.setItem('mzlab.build.on','1')")
+            run({"status": "store"}, True); assert "uip-build" not in pg.evaluate("DESKUPD.row()"), "the Microsoft Store alone updates its copy"
         step("with «Test builds» on the app installs a build of main as it does a release, and the switch takes the offer back", builds_install)
         step("build notice: none or an error shows nothing, closed stays closed for that commit, at most once a day", build_none_seen_daily)
 finally:
