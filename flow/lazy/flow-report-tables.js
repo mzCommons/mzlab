@@ -208,8 +208,10 @@
     host.replaceChildren(pic, node("p", [...keysUsed.map(k => `${k === second ? "□" : "●"} ${t(k)}`), `○ ${t("flaggedPoint")}`, `× ${t("noValue")}`, `▒ ${t("exposedBand")}`].join(" · ")));
   }
 
-  const VIEWS = /** @type {Record<string, (host: HTMLElement, payload: any, c: Ctx) => void>} */ ({ blank, quality });
-  /** The tables of a report, in `host`. @param {HTMLElement} host @param {string} id @param {any} payload @param {any} inputs the `inputs` of flow-reports/1 @param {any} doc the attrib/1 of the run */
-  U.reportTables = (host, id, payload, inputs, doc) => VIEWS[id](host, payload, { files: new Map(inputs.files.map((/** @type {any} */ f) => [f.file_uid, f])),
+  // a view of another file adds itself here and builds on the same table
+  U.reportViews = /** @type {Record<string, (host: HTMLElement, payload: any, c: Ctx) => void>} */ ({ blank, quality });
+  U.reportKit = { table, signal, why, whys };
+  /** The view of a report, in `host`. @param {HTMLElement} host @param {string} id @param {any} payload @param {any} inputs the `inputs` of flow-reports/1 @param {any} doc the attrib/1 of the run */
+  U.reportTables = (host, id, payload, inputs, doc) => U.reportViews[id](host, payload, { files: new Map(inputs.files.map((/** @type {any} */ f) => [f.file_uid, f])),
     names: new Map(inputs.rows.map((/** @type {any} */ r) => [r.row_uid, r.name])), place: new Map((doc?.rows || []).map((/** @type {any} */ r) => [r.row_uid, r])) });
 })();

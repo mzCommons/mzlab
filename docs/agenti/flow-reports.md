@@ -128,6 +128,9 @@ The module loads on first use, like `flow-button-reports.js`. Guides used: Moder
 It loads when one of the two is in a result. It computes nothing: every number and every reason code is the engine's, and
 `flow.report.why.<code>` gives the words of a code (a code without words is shown as it is).
 
+A report gets a view of its own in two steps: one line in `VIEWS` of `flow-button-reports.js` (report id, lazy file), and in that file
+`QTOOLS.guided.reportViews.<id> = (host, payload, c) => …`. `QTOOLS.guided.reportKit` gives it the table, the names and the reason words.
+
 - Blanks: one line per signal, group and blank type with usable injections, then one line per blank for the carry-over.
 - Quality: the signals by group of controls, the controls, the intervals between controls, the injections without group or order.
 - Run chart: response, RT, mass error or calibration residual against the injection order. The corrected response is a series of its own.

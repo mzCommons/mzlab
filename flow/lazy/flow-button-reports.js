@@ -6,8 +6,8 @@
   const { node, button, save } = U;
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
-  // the reports drawn as tables and charts (flow-report-tables.js); the others show the fields of the engine
-  const TABLES = ["blank", "quality"];
+  // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: "flow-report-tables.js", quality: "flow-report-tables.js" });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -128,10 +128,10 @@
       if (report.no_measurements) block.append(node("p", t("empty")));
       if (report.reason) block.append(node("p", report.reason));
       const payload = report.result ?? report.payload ?? report.data;
-      if (payload != null && TABLES.includes(report.id)) {
+      if (payload != null && VIEWS[report.id]) {
         const place = node("div");
         block.append(place);
-        G.TPLAZY.load("flow-evidence.js", "flow-report-tables.js").then(() => U.reportTables(place, report.id, payload, result.inputs, doc))
+        G.TPLAZY.load(...new Set(["flow-evidence.js", "flow-report-tables.js", VIEWS[report.id]])).then(() => U.reportTables(place, report.id, payload, result.inputs, doc))
           .catch(() => { place.textContent = t("failed"); });
       }
       if (payload != null) {
