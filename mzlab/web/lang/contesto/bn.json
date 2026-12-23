@@ -62,6 +62,7 @@
   "bn.idn.ei.spec": "Line above the Search button for a GC-MS (electron ionisation) scan; {rt} = retention time with its unit, {n} = number of peaks.",
   "bn.idn.ei.riLib": "Second line of a GC-MS candidate; {ri} = retention index of the library spectrum.",
   "bn.idn.ei.riDelta": "Second line of a GC-MS candidate; {ri} = retention index of the library spectrum, {d} = the typed index minus it with its sign, {s} = the score of the spectrum alone.",
+  "bn.idn.ei.riNone": "Second line of a GC-MS candidate whose library spectrum has no measured retention index; {s} = the score of the spectrum alone.",
   "bn.idn.row.tech": "Tooltip of the switch of a library that is off for a GC-EI spectrum; {name} = library, {n} = number of its spectra.",
   "bn.idn.skipEnt": "Warning above the candidates; {n} = how many damaged spectra the search left out.",
   "bn.idn.skipLib": "Warning above the candidates; {l} = names of the damaged libraries the search left out.",

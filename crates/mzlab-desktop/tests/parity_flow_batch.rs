@@ -72,6 +72,7 @@ fn opened(root: &Path) -> (State, Value) {
             .unwrap();
         list.push(facts(root, name));
     }
+    list[1]["role"] = json!("blank");
     let q = json!({ "files": list, "preset": "auto", "sets": ["det.min_height=20000"], "libraries": [], "unreadable": [], "tp": null });
     (st, q)
 }
@@ -93,6 +94,8 @@ fn the_batch_of_the_page_is_the_one_of_the_command() {
         &at(FILES[1].0),
         "--set",
         "det.min_height=20000",
+        "--file-role",
+        &format!("{}=blank", FILES[1].0),
         "--budget-mb",
         &mb,
         "--workers",

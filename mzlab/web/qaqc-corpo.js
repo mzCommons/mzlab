@@ -121,6 +121,8 @@ const QAQC_CORPO = (() => {
   function table(head, rows) {
     return `<table class="qq-tab"><thead><tr>${head.map(h => `<th scope="col">${eh(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ""}>${i ? eh(c) : c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
+  // the name the file list shows: the identity of a file of several levels carries «#MS1»
+  const shown = (/** @type {string} */ file) => { const f = series().find(x => x.file === file); return f && f.label || file; };
   function ionBlock(o, i) {
     const ion = o.ion;
     if (o.error) return `<div class="qq-ion"><b>${eh(ion.label)}</b> <span class="sm bad">${eh(o.error)}</span></div>`;
@@ -128,23 +130,23 @@ const QAQC_CORPO = (() => {
     const head = [t("qaqc.col.file"), t("qaqc.col.type"), "RT", "ΔRT", t("qaqc.col.area"), t("qaqc.col.rel")].concat(hr ? ["Δppm"] : []);
     const body = o.files.map((f, k) => {
       const x = rows[k];
-      return [`<span class="qq-n">${k + 1}</span> ${eh(f)}`, roleName(o.roles[k])].concat(x ? [fmt(x.rt, 3), fmt(x.drt, 3), I18N.sciE(x.area), fmt(x.rel, 2)].concat(hr ? [fmt(x.dppm, 2)] : []) : ["–", "–", "–", "–", "–"].concat(hr ? ["–"] : []));
+      return [`<span class="qq-n">${k + 1}</span> ${eh(shown(f))}`, roleName(o.roles[k])].concat(x ? [fmt(x.rt, 3), fmt(x.drt, 3), I18N.sciE(x.area), fmt(x.rel, 2)].concat(hr ? [fmt(x.dppm, 2)] : []) : ["–", "–", "–", "–", "–"].concat(hr ? ["–"] : []));
     });
     const sum = [];
-    sum.push(`<li>${t("qaqc.sum.cv", { v: fmt(r.cv_area, 1) })}</li>`);
+    if (r.cv_area != null) sum.push(`<li>${t("qaqc.sum.cv", { v: fmt(r.cv_area, 1) })}</li>`);
     if (r.cv_area_qc != null) sum.push(`<li>${t("qaqc.sum.cvqc", { v: fmt(r.cv_area_qc, 1) })}</li>`);
-    sum.push(`<li>${t("qaqc.sum.drift", { v: fmt(r.rt_drift_per_file, 4) })}</li>`);
+    if (r.rt_drift_per_file != null) sum.push(`<li>${t("qaqc.sum.drift", { v: fmt(r.rt_drift_per_file, 4) })}</li>`);
     if (hr && r.mass_accuracy) sum.push(`<li>${t("qaqc.sum.ppm", { mean: fmt(r.mass_accuracy.mean, 2), max: fmt(r.mass_accuracy.max_abs, 2), n: r.mass_accuracy.n })}</li>`);
     const col = COL[i % COL.length];
     const c1 = chart(t("qaqc.chart.rt", { ion: ion.label }), [{ label: ion.label, vals: rows.map(x => (x ? x.drt : null)), color: col }], o.roles, "ΔRT (min)");
     const c2 = chart(t("qaqc.chart.area", { ion: ion.label }), [{ label: ion.label, vals: rows.map(x => (x ? x.rel : null)), color: col }], o.roles, t("qaqc.col.rel"));
-    return `<div class="qq-ion"><div class="qq-h"><b>${eh(ion.label)}</b> <span class="sm">m/z ${eh(fmt(ion.mz, 4))} · RT ${eh(fmt(ion.rt, 2))} · ${t(ion.kind === "known" ? "qaqc.kind.known" : "qaqc.kind.is")}</span> <button type="button" data-rm="${ion.id}" aria-label="${eh(t("qaqc.remove", { n: ion.label }))}" title="${eh(t("qaqc.remove", { n: ion.label }))}">×</button></div>${c1}${c2}<ul class="sm qq-sum">${sum.join("")}</ul><div class="qq-scroll">${table(head, body)}</div></div>`;
+    return `<div class="qq-ion"><div class="qq-h"><b>${eh(ion.label)}</b> <span class="sm">m/z ${eh(fmt(ion.mz, 4))} · RT ${eh(fmt(ion.rt, 2))} · ${t(ion.kind === "known" ? "qaqc.kind.known" : "qaqc.kind.is")}</span> <button type="button" data-rm="${ion.id}" aria-label="${eh(t("qaqc.remove", { n: ion.label }))}" title="${eh(t("qaqc.remove", { n: ion.label }))}">×</button></div>${c1}${c2}${sum.length ? `<ul class="sm qq-sum">${sum.join("")}</ul>` : ""}<div class="qq-scroll">${table(head, body)}</div></div>`;
   }
   function ratioBlock(rt) {
     if (!rt) return "";
     const rows = rt.files.map((f, k) => {
       const a = rt.r.rows[k], q = rt.r.ratio.rows[k];
-      return [eh(f), roleName(rt.roles[k]), a ? I18N.sciE(a.area) : I18N.sciE(0), rt.roles[k] === "blank" ? "–" : !q ? "–" : q.absent_in_blank ? t("qaqc.ratio.absent") : fmt(q.ratio, 1), rt.roles[k] === "blank" || !q ? "–" : t(q.at_least ? "qaqc.yes" : "qaqc.no")];
+      return [eh(shown(f)), roleName(rt.roles[k]), a ? I18N.sciE(a.area) : I18N.sciE(0), rt.roles[k] === "blank" ? "–" : !q ? "–" : q.absent_in_blank ? t("qaqc.ratio.absent") : fmt(q.ratio, 1), rt.roles[k] === "blank" || !q ? "–" : t(q.at_least ? "qaqc.yes" : "qaqc.no")];
     });
     return `<div class="qq-ion"><div class="sm" id="qq-rsum">${t("qaqc.ratio.sum", { mz: fmt(rt.mz, 4), thr: rt.thr, blank: fmt(rt.r.ratio.blank_area, 0) })}</div><div class="qq-scroll" tabindex="0" role="region" aria-labelledby="qq-rsum">${table([t("qaqc.col.file"), t("qaqc.col.type"), t("qaqc.col.area"), t("qaqc.ratio.col"), t("qaqc.ratio.atleast", { thr: rt.thr })], rows)}</div></div>`;
   }
@@ -163,12 +165,12 @@ const QAQC_CORPO = (() => {
     box.innerHTML = `<p class="sm qq-intro">${t(hr ? "qaqc.intro.hr" : "qaqc.intro.lr")}</p>
 <details open><summary>${t("qaqc.types")}</summary><table class="qq-tab"><tbody>${roleRows}</tbody></table></details>
 <details open><summary>${t("qaqc.ions")}</summary>
-<form id="qq-add" class="qq-form"><label>${t("qaqc.in.mz")} <input id="qq-in" autocomplete="off" required></label><label>${t("qaqc.in.rt")} <input id="qq-rt" data-num="0:" inputmode="decimal" size="5" required></label>
+<form id="qq-add" class="qq-form"><label><span>${t("qaqc.in.mz")}</span> <input id="qq-in" autocomplete="off" required></label><label>${t("qaqc.in.rt")} <input id="qq-rt" data-num="0:" inputmode="decimal" size="5" required></label>
 ${hr ? `<label>${t("qaqc.in.kind")} <select id="qq-kind"><option value="is">${t("qaqc.kind.is")}</option><option value="known">${t("qaqc.kind.known")}</option></select></label>` : ""}
 <label>${t("qaqc.in.win")} <input id="qq-win" data-num=">0" inputmode="decimal" size="4" value="${QAQC.state.win}"></label><button type="submit" id="qq-addb">${t("qaqc.add")}</button></form>
 <div id="qq-msg" class="sm bad" role="alert"></div><div id="qq-res"></div></details>
 <details open><summary>${t("qaqc.ratio")}</summary>
-<form id="qq-rform" class="qq-form"><label>${t("qaqc.in.mz")} <input id="qq-rin" value="${eh(QAQC.state.ratio.text)}" autocomplete="off" required></label><label>${t("qaqc.in.rt")} <input id="qq-rrt" data-num="0:" value="${eh(QAQC.state.ratio.rt)}" inputmode="decimal" size="5" required></label>
+<form id="qq-rform" class="qq-form"><label><span>${t("qaqc.in.mz")}</span> <input id="qq-rin" value="${eh(QAQC.state.ratio.text)}" autocomplete="off" required></label><label>${t("qaqc.in.rt")} <input id="qq-rrt" data-num="0:" value="${eh(QAQC.state.ratio.rt)}" inputmode="decimal" size="5" required></label>
 <label>${t("qaqc.thr")} <select id="qq-thr"><option value="3"${QAQC.state.thr === 3 ? " selected" : ""}>3:1</option><option value="10"${QAQC.state.thr === 10 ? " selected" : ""}>10:1</option></select></label>
 <button type="submit">${t("qaqc.ratio.go")}</button>${hasTable ? `<button type="button" id="qq-feat">${t("qaqc.feat.go")}</button>` : ""}</form>
 <div class="qq-form"><button type="button" id="qq-rep-html">${t("qaqc.rep.html")}</button><button type="button" id="qq-rep-json">${t("qaqc.rep.json")}</button></div>

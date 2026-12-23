@@ -2,9 +2,6 @@
 //! `SampleN/Log` (instrument, run status, LC modules in text), `SampleN/SampleDABE/DATA` (sample name, method file, vial), `CFR_INFO` (Analyst version, user, computer)
 //! and the OLE property set `SummaryInformation`. Layouts measured on the 3200 QTRAP files; what is only guessed from position is marked in `docs/agenti/method.md`.
 
-// the `sciex` readers module is built without the text of the document (no `wiff-method`): what only that text uses is then dead code, left to the linker
-#![cfg_attr(not(feature = "wiff-method"), allow(dead_code, unused_imports))]
-
 use crate::method::{lc_sections, ms_section, num, obj, text, Source, V};
 use crate::methodinfo::method_of_sample;
 use crate::ole::Ole;
@@ -228,7 +225,6 @@ fn ms_sec(method: Option<&crate::methodinfo::Method>, st: Option<&str>) -> Optio
 }
 
 /// The document of sample `n` of the `.wiff` in `ole`; never an error: what is missing is absent, what cannot be read is in `warnings`.
-#[cfg(feature = "wiff-method")]
 pub fn from_wiff(ole: &Ole, n: u32, src: &Source) -> String {
     from_wiff_noted(ole, n, src, 0)
 }
@@ -245,7 +241,6 @@ fn wiff_path(props: &[(u32, String)], log: &[String]) -> Option<String> {
 }
 
 /// As `from_wiff`, with `guessed` the scan block version (0: none) read with the nearest known layout, told as `meta.versionGuessed`.
-#[cfg(feature = "wiff-method")]
 pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> String {
     let method = method_of_sample(ole, crate::wiff::method_no(ole, n))
         .or_else(|| or_fallback(method_of_sample(ole, n), ole, n));

@@ -84,7 +84,7 @@ def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:
     piano = tools["tmp"] / f"piano_{fam}.json"
     out = tools["tmp"] / f"wasm_{fam}.mzML"
     piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out)}))
-    r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, fam + "-cold" if fam in ("thermo", "sciex") else fam)), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
+    r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, fam)), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
     assert r.returncode == 0, r.stderr[-2000:]
     return out.read_bytes()
 
