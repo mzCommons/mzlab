@@ -220,6 +220,7 @@
   },
   "LIB-ZSTD-DELIVERY": {
     "branch": "claude/lib-full-disk",
+    "checkout": "151159fce36741bf8c70b0f3cea0c8f5",
     "created": 1797987064,
     "expires": 1798001464,
     "lease": 14400,
