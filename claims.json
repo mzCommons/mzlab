@@ -77,6 +77,7 @@
   },
   "METHOD-DOC-CUT": {
     "branch": "claude/method-doc-cut",
+    "checkout": "e47f9b92f5014f398938d2fcea6e3a45",
     "created": 1798016751,
     "expires": 1798023951,
     "lease": 7200,
