@@ -54,7 +54,7 @@ fn run(volts: usize) -> Finto {
             level,
             rt: k as f64 * 0.01,
             polarity: 1,
-            filter: filter.into(),
+            filter,
             precursor,
             mz: ions.iter().map(|i: &(f64, f64)| i.0).collect(),
             intensity: ions.iter().map(|i| i.1 as f32).collect(),
