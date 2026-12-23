@@ -36,9 +36,9 @@ pub fn floor_from_noise(n: &Noise) -> (f64, f64) {
 }
 
 /// The part of the highest intensity of a file that its minimum height never has to pass, where that is less than the default.
-const LEAST_SHARE: f64 = 1e-3;
+const LEAST_SHARE: f64 = 2.5e-3;
 
-/// The lowest minimum height of a unit-resolution file whose highest intensity is `top`: the default (`LR_MIN_HEIGHT`), or a thousandth of `top` when that is
+/// The lowest minimum height of a unit-resolution file whose highest intensity is `top`: the default (`LR_MIN_HEIGHT`), or a four-hundredth of `top` when that is
 /// less. A file with small numbers (weak counts, intensities scaled to 1) would have no feature over the default.
 pub fn unit_least_height(top: f64) -> f64 {
     two_figures(LEAST_SHARE * top).min(crate::recipe_lr::LR_MIN_HEIGHT)
