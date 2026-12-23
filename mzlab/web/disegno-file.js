@@ -70,13 +70,13 @@ export function changesNote(name, changes, t) {
 
 let mounted = /** @type {(file: File) => Promise<void>} */ (async () => {});
 /** Structure files dropped outside the canvas, or before the editor was in, one after the other: call it once Ketcher has started. @param {File[]} files */
-export async function addFiles(files) { for (const f of files) await window.sayLoading(mounted(f)); }
+export async function addFiles(files) { for (const f of files) await mounted(f); }
 
 /** Wires the three routes on the editor document.
  * @param {Document} doc @param {any} k Ketcher
- * @param {{ t: (key: string, p?: Record<string, any>) => string, note: (text: string) => void, done: () => void, isName?: (text: string) => boolean | Promise<boolean> }} ui `done` runs after a structure was drawn; `isName` tells one line that is a compound name, which Ketcher would draw as query atoms */
+ * @param {{ t: (key: string, p?: Record<string, any>) => string, note: (text: string) => void, done: () => void, told?: (job: Promise<void>) => Promise<void>, isName?: (text: string) => boolean | Promise<boolean> }} ui `done` runs after a structure was drawn; `told` says that a slow one is loading; `isName` tells one line that is a compound name, which Ketcher would draw as query atoms */
 export function mountImport(doc, k, ui) {
-  const w = /** @type {any} */ (doc.defaultView), { t, note } = ui;
+  const w = /** @type {any} */ (doc.defaultView), { t, note } = ui, told = ui.told || ((/** @type {Promise<void>} */ job) => job);
   /** Adds the text; a canvas that did not change means Indigo could not read it. */
   const add = async (/** @type {string} */ text, /** @type {string} */ name, /** @type {string} */ extra) => {
     if (ui.isName && await ui.isName(text)) { note(name ? t("draw.import.unreadable", { name }) : t("draw.quick.notFound")); return; }
@@ -103,7 +103,7 @@ export function mountImport(doc, k, ui) {
   doc.body.addEventListener("drop", async e => {
     e.preventDefault(); e.stopPropagation();
     const dt = /** @type {DataTransfer} */ (e.dataTransfer), file = dt.files[0];
-    if (file) { await window.sayLoading(addFile(file)); return; }
+    if (file) { await told(addFile(file)); return; }
     const text = dt.getData("text/plain");
     if (text) await addText(text);
   });
@@ -115,7 +115,7 @@ export function mountImport(doc, k, ui) {
     const text = (e.clipboardData && e.clipboardData.getData("text/plain")) || "";
     if (!isCdxml(text)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    window.sayLoading(addText(text));
+    told(addText(text));
   }, true);
   // Ketcher's Open dialog: a .cdxml that needs a change is swapped for the changed copy before Ketcher's own handler reads the input, which then gets the event again
   const seen = new WeakSet();
@@ -129,5 +129,5 @@ export function mountImport(doc, k, ui) {
     } catch (err_) { if (!(/** @type {any} */ (err_)).unavailable) note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); }   // Ketcher then reads the file as it is
     seen.add(input); input.dispatchEvent(new w.Event("change", { bubbles: true })); seen.delete(input);
   }, true);
-  mounted = addFile;
+  mounted = file => told(addFile(file));
 }
