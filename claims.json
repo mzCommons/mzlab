@@ -293,6 +293,7 @@
   },
   "TEST-FILL-TIME-FILE": {
     "branch": "claude/trap-fill-test-file",
+    "checkout": "4d7e3ae4d51446ba84487ab75ed8f9ab",
     "created": 1797988185,
     "expires": 1797995385,
     "lease": 7200,
