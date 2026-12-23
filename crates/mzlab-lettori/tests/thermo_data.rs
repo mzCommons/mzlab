@@ -64,10 +64,10 @@ fn polarity_comes_from_the_method_table() {
         .into_iter()
         .map(|c| c.id)
         .collect();
-    assert!(ids.iter().any(|i| i.ends_with("polarity=negative")));
+    assert!(ids.iter().any(|i| i.contains("polarity=negative")));
     assert!(ids
         .iter()
-        .any(|i| i.starts_with("SRM") && !i.ends_with("polarity=negative")));
+        .any(|i| i.starts_with("SRM") && !i.contains("polarity=negative")));
     let m = l.method(0).unwrap();
     assert!(m.contains(r#""transitions""#) && m.contains("negative"));
 }
