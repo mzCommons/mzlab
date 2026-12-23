@@ -42,8 +42,8 @@ impl<R: ReadAt> Index<R> {
         let nat = nativo(&h).ok_or_else(bad)?;
         let head = Head::read(&mut self.r, u64_at(&h, 48))?;
         let rows = head.rows.unwrap_or_default();
-        let mut scans = crate::budget::scan_table(json::count_elements(&rows)?)?;
-        json::each_element(&rows, |r| {
+        let mut scans = crate::budget::scan_table(json::count_rows(&rows))?;
+        json::each_row(&rows, crate::scanrow::PRECURSORS, |r| {
             scans.push(crate::scanrow::scan_of_row(r, nat).ok_or_else(bad)?);
             Ok(())
         })?;

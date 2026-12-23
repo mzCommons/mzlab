@@ -25,6 +25,9 @@ fn kind_of_row(r: &Value) -> u8 {
         .map_or(0, |i| i as u8 + 1)
 }
 
+/// The column of a row with the precursors written in full, which `scan_of_row` does not read (only the mzML writer does): the longest of all.
+pub(crate) const PRECURSORS: usize = 17;
+
 /// The scan of a row of the index: `start,end` (version 1) or `[membro,offset,length] | null, k` (version 2, `nativo`) in its first two columns.
 pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
     let f = |i: usize| r.at(i).and_then(Value::f64);

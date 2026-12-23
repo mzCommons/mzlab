@@ -38,7 +38,7 @@ impl Table {
     /// [`Table::new`] of a table of any length, for a caller that keeps no copy of it.
     pub fn whole(size: u64, rows: &[u8]) -> Option<Table> {
         let mut scans = Vec::new();
-        json::each_element(rows, |r| {
+        json::each_row(rows, crate::scanrow::PRECURSORS, |r| {
             scans.push(
                 crate::scanrow::scan_of_row(r, false)
                     .ok_or_else(|| crate::Error::new("err.scan.outside"))?,

@@ -7,7 +7,7 @@ let quota = 0, usage = 0;
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { storage: { estimate: async () => ({ quota, usage }) } } });
 globalThis.self = globalThis;
 globalThis.FileReaderSync = class {};
-const { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzCap, gzClean, GZ_SLICE, openStored } = await import(dir + "/rust-carica.js");
+const { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzCap, gzClean, GZ_SLICE, newSession, openStored } = await import(dir + "/rust-carica.js");
 const { createNativo, PREFIX, MAGIC } = await import(dir + "/rust-nativo.js");
 const ARCHIVE = await import(dir + "/archivio.js");
 const MB = 1 << 20;
@@ -301,5 +301,17 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   const bad = JSON.stringify({ error_key: "error.badIndex" });
   assert.strictEqual(await openStored(async () => { throw bad; }, failed), false);
   assert.deepStrictEqual(removed, [bad]);
+}
+// ---- a new session closes the slots of the one before and the indexes of the files it does not read, and shares the open index of the ones it reads
+{
+  const lrSlot = new Map([["a.mzML", 1000001], ["b.d", 1000002], ["n~pre", 1000003]]), world = () => {
+    const closed = [], gate = createOpenGate();
+    for (const slot of lrSlot.values()) gate.mark(slot, { size: slot, lastModified: 1 });
+    return { closed, open: () => [...lrSlot.values()].filter(slot => gate.same(slot, { size: slot, lastModified: 1 })), run: keep => newSession({ close: slot => closed.push(slot) }, [0, 1, 1], lrSlot, gate, keep) };
+  };
+  const one = world(); one.run(["b.d", "b.d"]);
+  assert.deepStrictEqual(one.closed, [0, 1, 1000001, 1000003]); assert.deepStrictEqual(one.open(), [1000002]);
+  const none = world(); none.run(undefined);                             // no files named (a session that is only closed): all of them
+  assert.deepStrictEqual(none.closed, [0, 1, 1000001, 1000002, 1000003]); assert.deepStrictEqual(none.open(), []);
 }
 console.log("ok");

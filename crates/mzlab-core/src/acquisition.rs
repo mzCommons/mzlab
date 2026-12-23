@@ -41,14 +41,16 @@ fn data_dependent(s: &Scan) -> bool {
 }
 
 /// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
-fn centres(sc2: &[&Scan]) -> Vec<f64> {
+fn centres<'a>(sc2: &'a [&Scan]) -> impl Iterator<Item = f64> + 'a {
     sc2.iter()
         .filter_map(|s| s.iso)
         .map(|(lo, hi)| ((lo + hi) / 2.0 * 10.0).round() / 10.0)
-        .collect()
 }
 
-fn distinct(mut v: Vec<f64>) -> Vec<f64> {
+/// The distinct values, sorted. A run can repeat a few of them a million times: each is kept once before the sort.
+pub(crate) fn distinct(values: impl Iterator<Item = f64>) -> Vec<f64> {
+    let mut seen = std::collections::HashSet::new();
+    let mut v: Vec<f64> = values.filter(|x| seen.insert(x.to_bits())).collect();
     crate::sortc::by(&mut v, f64::total_cmp);
     v.dedup();
     v
