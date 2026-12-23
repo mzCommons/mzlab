@@ -214,37 +214,6 @@
     ],
     "seen": 1797998475
   },
-  "LLM-HIDE-NAMES-PLAN": {
-    "branch": "claude/assistant-hidden-names",
-    "checkout": "5cc57d5606fc412f894435490d7c82d4",
-    "created": 1797997774,
-    "expires": 1798012174,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-llm-wasm/src/agent/sub.rs",
-      "crates/mzlab-llm-wasm/src/lib.rs",
-      "crates/mzlab-llm-wasm/src/tests_names.rs",
-      "crates/mzlab-llm/src/agent.rs",
-      "crates/mzlab-llm/src/agent/hide.rs",
-      "crates/mzlab-llm/src/agent/sub.rs",
-      "crates/mzlab-llm/src/chart_views.rs",
-      "crates/mzlab-llm/src/context.rs",
-      "crates/mzlab-llm/src/inspect.rs",
-      "crates/mzlab-llm/src/lib.rs",
-      "crates/mzlab-llm/src/names.rs",
-      "crates/mzlab-llm/src/names_tests.rs",
-      "crates/mzlab-llm/tests/context.rs",
-      "docs/agenti/llm-subagents.md",
-      "docs/agenti/llm.md",
-      "flow/lazy/flow-llm-facts.js",
-      "flow/lazy/flow-llm.js",
-      "mzlab/web/llm/llm-agente.js",
-      "mzlab/web/llm/llm-worker.js",
-      "tests_e2e/e2e_llm_names.py"
-    ],
-    "seen": 1797997774
-  },
   "MZML-SIM-TERM": {
     "branch": "claude/mzml-sim-term",
     "checkout": "54fd0a808e2f407480b1b51eb77d2094",
