@@ -305,6 +305,10 @@
   /** Whether a batch left its results in the storage of the browser (flow-web-batch.js). */
   async function lastBatch() {
     try {
+      if (window.MZLAB_DESKTOP) {      // the folder of the engine of the app
+        const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+        return (await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", path: "batch.json" }) })).ok;
+      }
       let dir = await navigator.storage.getDirectory();
       for (const n of ["mzlab", "flow", "batch"]) dir = await dir.getDirectoryHandle(n);
       await dir.getFileHandle("batch.json");
