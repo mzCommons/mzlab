@@ -121,6 +121,7 @@
   },
   "TOF-PRECURSOR-OFFSET": {
     "branch": "claude/tof-precursor-offset",
+    "checkout": "98aaa3d9e27f4d23be79c936e8af992a",
     "created": 1798000379,
     "expires": 1798014779,
     "lease": 14400,
