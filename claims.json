@@ -124,25 +124,6 @@
     ],
     "seen": 1798069260
   },
-  "PAGE-ONE-VERSION": {
-    "branch": "claude/page-one-version",
-    "checkout": "c7e6477515de4a48b3a30c0d4bba65b9",
-    "created": 1798069408,
-    "expires": 1798076608,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/service-worker.md",
-      "mzlab/web/browser.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/sw-avviso.js",
-      "mzlab/web/sw.js",
-      "tests/sw_cache_node.mjs",
-      "tests_e2e/e2e_sw_versione.py",
-      "tools/build_site.py"
-    ],
-    "seen": 1798069408
-  },
   "WASM-JOIN-MOLECULE": {
     "branch": "claude/wasm-join-molecule-1798067024",
     "checkout": "d1caba762bd04cc397605d43b6327744",
