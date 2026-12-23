@@ -295,7 +295,7 @@ const CONVROWS = {
   },
   draw() { if (typeof renderFiles === "function") renderFiles(); },
   label(/** @type {ConvRow} */ r) {
-    if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (CONV_NOTES.includes(r.note || "") && !r.missing ? " · " + I18N.t(r.note) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix((r.scans || 0) + r.missing, 0), n: I18N.fix(r.missing, 0) }) + " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round((r.scans || 0) * 1000 / ((r.scans || 0) + r.missing)) / 10, 1) }) : "");
+    if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (CONV_NOTES.includes(r.note || "") && !r.missing ? " · " + I18N.t(r.note) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix((r.scans || 0) + r.missing, 0), n: I18N.fix(r.missing, 0) }) + (r.note === "conv.row.detectorLost" ? "" : " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round((r.scans || 0) * 1000 / ((r.scans || 0) + r.missing)) / 10, 1) })) : "");
     if (r.state === "fail") return r.msg || "";
     const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p), mb = (/** @type {number} */ v) => I18N.fix(v / 1e6, 1);
     if ((r.state === "get" || r.state === "load") && r.det) return T(r.state === "get" ? "conv.row.getmb" : "conv.row.loadmb", { done: mb(r.det.done), total: mb(r.det.total) });

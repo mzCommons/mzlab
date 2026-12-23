@@ -8,6 +8,7 @@ use std::io::{BufRead, Read, Result};
 /// Name of the empty element that stands for a broken place.
 pub(super) const TORN: &str = "mzlab-torn";
 const MARK: &[u8] = b"<mzlab-torn/>";
+const BOM: &[u8] = b"\xEF\xBB\xBF";
 const BLOCK: usize = 1 << 16;
 /// A DOCTYPE longer than this is not one.
 const DOCTYPE_MAX: usize = 1 << 20;
@@ -29,6 +30,8 @@ pub(super) struct Mend<R> {
     until: Option<&'static [u8]>,
     /// The text the check stands in is marked already: once is enough up to the next tag.
     marked: bool,
+    /// Nothing of the file is checked yet.
+    first: bool,
     /// The file says it is in ISO-8859-1 or windows-1252.
     latin: bool,
 }
@@ -141,6 +144,14 @@ fn latin_text(b: &[u8]) -> String {
     b.iter().map(|&c| windows_1252(c)).collect()
 }
 
+/// The byte order mark of UTF-8 at the start `h` of a file: it is not text of the file. `None`: there is none.
+fn start(h: &[u8], eof: bool) -> Option<Step> {
+    if h.starts_with(BOM) {
+        return Some(Step::Pass(BOM.len()));
+    }
+    (BOM.starts_with(h) && !eof).then_some(Step::More)
+}
+
 /// The tag at the start of `h` (`eof`: nothing follows `h`; `latin`: the file says it is in that encoding).
 fn tag(h: &[u8], eof: bool, latin: bool) -> Step {
     let name = match h.get(1) {
@@ -214,6 +225,33 @@ fn doctype_end(h: &[u8]) -> Option<usize> {
     None
 }
 
+/// The text at the start of `h`, up to the next tag (`marked`: it has its mark already).
+fn text(h: &[u8], marked: bool) -> Step {
+    // a fold with no early exit, so that long base64 is checked in vectors
+    let mut len = 0;
+    for block in h.chunks(4096) {
+        let p = block.iter().position(|&c| c == b'<');
+        let text = &block[..p.unwrap_or(block.len())];
+        if text.iter().fold(false, |a, &c| a | foreign(c)) {
+            let bad = text.iter().position(|&c| foreign(c)).unwrap_or(0);
+            let run = h[len + bad..]
+                .iter()
+                .position(|&c| !foreign(c))
+                .unwrap_or(h.len() - len - bad);
+            return if len + bad > 0 {
+                Step::Pass(len + bad)
+            } else {
+                Step::Swap(run, if marked { Vec::new() } else { MARK.to_vec() })
+            };
+        }
+        len += text.len();
+        if p.is_some() {
+            break;
+        }
+    }
+    Step::Pass(len)
+}
+
 fn find(h: &[u8], pat: &[u8]) -> Option<usize> {
     h.windows(pat.len()).position(|w| w == pat)
 }
@@ -231,6 +269,7 @@ impl<R: Read> Mend<R> {
             given: 0,
             until: None,
             marked: false,
+            first: true,
             latin: false,
         }
     }
@@ -260,6 +299,13 @@ impl<R: Read> Mend<R> {
         if h.is_empty() {
             return Step::More;
         }
+        if let Some(mark) = std::mem::take(&mut self.first)
+            .then(|| start(h, self.eof))
+            .flatten()
+        {
+            self.first = matches!(mark, Step::More);
+            return mark;
+        }
         if let Some(end) = self.until {
             return match find(h, end) {
                 Some(p) => {
@@ -271,36 +317,7 @@ impl<R: Read> Mend<R> {
             };
         }
         if h[0] != b'<' {
-            // a fold with no early exit, so that long base64 is checked in vectors
-            let mut len = 0;
-            for block in h.chunks(4096) {
-                let p = block.iter().position(|&c| c == b'<');
-                let text = &block[..p.unwrap_or(block.len())];
-                if text.iter().fold(false, |a, &c| a | foreign(c)) {
-                    let bad = text.iter().position(|&c| foreign(c)).unwrap_or(0);
-                    let run = h[len + bad..]
-                        .iter()
-                        .position(|&c| !foreign(c))
-                        .unwrap_or(h.len() - len - bad);
-                    return if len + bad > 0 {
-                        Step::Pass(len + bad)
-                    } else {
-                        Step::Swap(
-                            run,
-                            if self.marked {
-                                Vec::new()
-                            } else {
-                                MARK.to_vec()
-                            },
-                        )
-                    };
-                }
-                len += text.len();
-                if p.is_some() {
-                    break;
-                }
-            }
-            return Step::Pass(len);
+            return text(h, self.marked);
         }
         self.marked = false;
         if h.starts_with(b"<?xml") {

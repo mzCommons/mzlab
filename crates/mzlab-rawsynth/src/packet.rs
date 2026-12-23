@@ -48,6 +48,9 @@ pub struct FtPacket {
     pub windows: Vec<Window>,
     /// Only the header: peak-list size 0, no peak list, no resolutions, no noise (an MS2 without peaks of an Astral DIA file).
     pub header_only: bool,
+    /// One word per centroid: its position in the low 20 bits, its charge in the top byte. Empty: every peak with a
+    /// resolution gets its position alone.
+    pub descriptors: Vec<u32>,
     pub resolutions: Vec<f32>,
     /// (m/z, noise, baseline).
     pub noise: Vec<[f32; 3]>,
@@ -98,14 +101,15 @@ impl FtPacket {
         let layout = self.profile.as_ref().map_or(LAYOUT, |p| p.layout)
             | if self.wide() { WIDE_MZ } else { 0 };
         // an ion-trap packet has no labels, resolutions or noise
-        let trap = self.resolutions.is_empty() && self.noise.is_empty();
+        let trap =
+            self.resolutions.is_empty() && self.noise.is_empty() && self.descriptors.is_empty();
         let (labels, res_words, noise_words) = if self.header_only || trap {
             (0, 0, 0)
         } else {
             let n = self.resolutions.len() as u32;
             // a count for each window, as the peak list has
             (
-                n,
+                self.labels().count() as u32,
                 1 + self.windows.len() as u32 + n,
                 3 * self.noise.len() as u32,
             )
@@ -150,15 +154,24 @@ impl FtPacket {
         if trap {
             return b;
         }
-        self.put_labels(&mut b, labels);
+        self.put_labels(&mut b);
         b
     }
 
+    /// The word of each peak: the ones asked for, otherwise its number (no charge, no mark).
+    fn labels(&self) -> impl Iterator<Item = u32> + '_ {
+        let plain = if self.descriptors.is_empty() {
+            self.resolutions.len() as u32
+        } else {
+            0
+        };
+        self.descriptors.iter().copied().chain(0..plain)
+    }
+
     /// The label of each peak, the resolutions of each window, the noise.
-    fn put_labels(&self, b: &mut Vec<u8>, labels: u32) {
-        // the label of a peak with no charge and no mark: its number
-        for i in 0..labels {
-            put_u32(b, i);
+    fn put_labels(&self, b: &mut Vec<u8>) {
+        for d in self.labels() {
+            put_u32(b, d);
         }
         let mut left = &self.resolutions[..];
         for (i, n) in self.window_peaks().enumerate() {

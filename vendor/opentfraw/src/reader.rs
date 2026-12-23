@@ -890,9 +890,11 @@ impl RawFileReader {
             reader.scan_events.drop_default_srm_energy(srm);
         }
         if reader.num_scans == 0 {
-            let (traces, _) = reader.analog_traces_counted(&mut source);
-            if traces.is_empty() && !matches!(reader.pda_field(&mut source), Ok(Some(_))) {
-                let file_len = source.seek(SeekFrom::End(0)).unwrap_or(0);
+            // not `&mut source`: it would compile the readers of these controllers a second time
+            let mut r = BinaryReader::new(source);
+            let (traces, _) = reader.analog_traces_in(&mut r);
+            if traces.is_empty() && !matches!(reader.pda_field_in(&mut r), Ok(Some(_))) {
+                let file_len = r.into_inner().seek(SeekFrom::End(0)).unwrap_or(0);
                 return Err(Error::NoRun {
                     reason: "no usable scan or analog channel",
                     file_len,
@@ -1075,14 +1077,20 @@ impl RawFileReader {
         &self,
         source: &mut R,
     ) -> (Vec<AnalogTrace>, Vec<Warning>) {
-        let mut r = BinaryReader::new(source);
+        self.analog_traces_in(&mut BinaryReader::new(source))
+    }
+
+    fn analog_traces_in<R: Read + Seek>(
+        &self,
+        r: &mut BinaryReader<R>,
+    ) -> (Vec<AnalogTrace>, Vec<Warning>) {
         let (mut out, mut skipped_traces) = (Vec::new(), Vec::new());
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
         for (controller, &addr) in addrs.iter().enumerate() {
             if addr == 0 || self.unread_header(addr) {
                 continue;
             }
-            match self.uv_channels(&mut r, controller, addr) {
+            match self.uv_channels(r, controller, addr) {
                 Ok(v) if !v.is_empty() => {
                     out.extend(v);
                     continue;
@@ -1093,9 +1101,14 @@ impl RawFileReader {
                     continue;
                 }
             }
-            match self.analog_trace(&mut r, controller, addr) {
+            match self.analog_trace(r, controller, addr) {
                 Ok(Some(t)) => out.push(t),
-                Ok(None) => {}
+                // no trace of a known layout: a detector whose index lies past the end of the file is lost, not absent
+                Ok(None) => {
+                    if let Err(e) = self.optical_index(r, addr) {
+                        skipped(&mut skipped_traces, "AnalogTrace", addr, &e);
+                    }
+                }
                 Err(e) => skipped(&mut skipped_traces, "AnalogTrace", addr, &e),
             }
         }
@@ -1235,6 +1248,7 @@ impl RawFileReader {
                 },
                 profile: None,
                 peaks,
+                charges: Vec::new(),
                 resolutions: Vec::new(),
                 noise_nodes: Vec::new(),
             });
