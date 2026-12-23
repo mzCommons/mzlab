@@ -64,7 +64,7 @@
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
 - The MS2 scans of a Waters function now carry the collision energy of their `.STS` row, the scan range and beam-type CID, as msconvert (`waters_energy.rs`). In a Fast DDA run their m/z were calibrated twice (index mark 0x5C): fixed, equal to msconvert.
 - Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
-- Open: Agilent All Ions runs, AG-01 again (MTBLS599).
+- Agilent All Ions runs (AG-01): fragmented scans are MS2 when the run also has scans at 0 eV (`agilent-lcms.md`); a run of fragmented scans alone stays MS1.
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
 - Shimadzu triple quadrupole: msconvert smooths the traces (nearly the same sum, same times); mzLab gives the stored counts.
 - msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.
