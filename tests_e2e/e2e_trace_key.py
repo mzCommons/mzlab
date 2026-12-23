@@ -1,5 +1,5 @@
-"""The colour key of the SIM / MRM ion lists on the built site (synthetic SIM .wiff files of tools/wiff_sim.py, no laboratory data). Rule under test: every ion has ITS OWN colour (its place among ALL ions
-of the panel in the palette), the samples are told apart by line width; the checkbox of each channel picker row is the key (coloured border unticked, filled ticked) and the rows of the «Extract ion ›» submenus (MRM panel and chromatogram panel) carry a swatch with the line of the
+"""The colour key of the SIM / MRM ion lists on the built site (synthetic SIM .wiff files of tools/wiff_sim.py, no laboratory data). Rule under test: with one sample, or more than 6 ions, every ion has ITS OWN colour (its place among ALL ions
+of the panel in the palette) and the samples are told apart by line width; with several samples and up to 6 ions the colour is the sample's and the width the ion's (owner, 23 Dec: by_sample); the checkbox of each channel picker row is the key (coloured border unticked, filled ticked) and the rows of the «Extract ion ›» submenus (MRM panel and chromatogram panel) carry a swatch with the line of the
 trace, read from the one `p._look` the drawing writes from the same SIMUI.style() call as the traces; hollow and dimmed while the row is off; ticking, unticking, stacking, overlaying and moving a file
 never recolour a trace; hover or focus of a row lights its trace. Checked on 7 ions x 1 and 2 samples (sim3), 4 ions x 2 samples (sim), 3 ions x 4 samples (listab) and the palette order of 2..48 ions.
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_trace_key.py"""
@@ -51,6 +51,16 @@ def check(d, n, samples, ticked=None):
     if samples > 1:
         for lab, per in dash.items(): need(len(set(per.values())) == len(per) >= 2, "samples must differ in line width on %s: %s" % (lab, per))
     return {k: next(iter(v)) for k, v in col.items()}
+
+def by_sample(pg, d, n, samples):
+    """several samples, few ions: each trace has the colour of its sample in the file list, each ion one width of its own; the boxes of the ions carry no colour"""
+    files, width = {}, {}
+    for t in d["tr"]: files.setdefault(t["k"], set()).add(t["color"]); width.setdefault(t["label"], set()).add(t["dash"])
+    want = pg.evaluate("E.files.map(f => { const e = document.createElement('i'); e.style.color = f.color; document.body.appendChild(e); const v = getComputedStyle(e).color; e.remove(); return v; })")
+    need(len(files) == samples and all(c == {want[k]} for k, c in files.items()), "a trace without the colour of its sample: %s, list %s" % (files, want))
+    need(len({next(iter(c)) for c in files.values()}) == samples, "two samples share a colour: %s" % files)
+    need(len(width) == n and all(len(w) == 1 for w in width.values()) and len({next(iter(w)) for w in width.values()}) == n, "each ion needs its own line width: %s" % width)
+    need(len(d["rows"]) == n and all(not x["sw"] or x["key"] not in want for x in d["rows"]), "the box of an ion shows the colour of a sample: %s" % d["rows"])
 
 def session(pg, name, n_files):
     stage(pg, [D / (name + ".wiff"), D / (name + ".wiff.scan")]); pg.click("text=Load data"); ready(pg)
@@ -221,9 +231,8 @@ try:
             def other(name=name, n_ions=n_ions, n_files=n_files):
                 pg2 = r.page(p); session(pg2, name, n_files)
                 show(pg2, list(range(n_files)), n_ions * n_files, n_files)
-                d = pg2.evaluate(READ); got = check(d, n_ions, n_files)
-                need(len(got) == n_ions, got)
-            step("%s: %d ions x %d samples: distinct colour per ion, distinct width per sample, swatches equal the traces" % (name, n_ions, n_files), other)
+                by_sample(pg2, pg2.evaluate(READ), n_ions, n_files)
+            step("%s: %d ions x %d samples: the colour is the sample's, as in the list, the line width the ion's" % (name, n_ions, n_files), other)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

@@ -374,8 +374,11 @@
     // a plan with no scan input (a library lookup, a model) needs no file of Data: only a plan that names scan inputs waits for them
     if (!live.items.length && scans(S.plan)) throw Object.assign(new Error("err.flow.input.missing"), { key: "err.flow.input.missing", params: {} });
     if (!await outputsKept(live)) await restart(live);
-    // Run is a new request: an MSn step that failed (the engine refused, the file was not open) is tried again, the other failures wait for a change of the plan
-    for (const j of await call(live, "jobs")) { const inst = instOf(live, j.instance); if (inst && F.webMsn?.STEPS.includes(base(inst)) && ["error", "refused", "cancelled"].includes(j.state)) await call(live, "retry", { job: { instance: j.instance, item: j.item ?? null } }); }
+    // Run is a new request: an MSn step that failed (the engine refused, the file was not open) and a job that found no room in the browser are tried again, the other failures wait for a change of the plan
+    for (const j of await call(live, "jobs")) {
+      const inst = instOf(live, j.instance), msn = inst && F.webMsn?.STEPS.includes(base(inst)) && ["error", "refused", "cancelled"].includes(j.state);
+      if (msn || (inst && j.state === "error" && j.error_key === "flow.start.no.space")) await call(live, "retry", { job: { instance: j.instance, item: j.item ?? null } });
+    }
     // what happened since the last run is reported again to this run; with nothing new, every finished step is reused
     // only the steps of the current plan: the log also holds the events of a plan that was replaced (the default plan before a template)
     const hist = live.log.slice(live.logFrom).filter((/** @type {any} */ ev) => instOf(live, ev.passo));
