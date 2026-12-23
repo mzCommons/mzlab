@@ -231,7 +231,7 @@ ${hr ? `<label>${t("qaqc.in.kind")} <select id="qq-kind"><option value="is">${t(
     if (now === was) return;
     if (JSON.parse(now)[0] !== JSON.parse(was)[0]) paint(box);
     else {
-      const el = box.querySelector("#qq-roles"), at = document.activeElement, on = at && el.contains(at) ? at.dataset.role : null;
+      const el = box.querySelector("#qq-roles"), at = /** @type {HTMLElement | null} */ (document.activeElement), on = at && el.contains(at) ? at.dataset.role : null;
       el.innerHTML = roleRows(); drawn = now;
       if (on != null) { const same = [...el.querySelectorAll("select")].find(x => x.dataset.role === on); if (same) same.focus(); }
     }
