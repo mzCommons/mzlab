@@ -164,14 +164,16 @@ impl Rec {
             }
             self.further_pairs(seg);
             // «100,5 10,2» or «100.5 1,234.5»: parse each token directly so thousands/decimal commas stay exact
-            let words: Vec<&str> = seg.split_whitespace().collect();
-            if words.len() == 2 && seg.contains(',') {
-                let (m, i) = (parse_float_token(words[0]), parse_float_token(words[1]));
-                if m.is_finite() && i.is_finite() {
-                    self.pairs += 1;
-                    self.peak(m, i);
+            if seg.contains(',') {
+                let mut ws = seg.split_whitespace();
+                if let (Some(w0), Some(w1), None) = (ws.next(), ws.next(), ws.next()) {
+                    let (m, i) = (parse_float_token(w0), parse_float_token(w1));
+                    if m.is_finite() && i.is_finite() {
+                        self.pairs += 1;
+                        self.peak(m, i);
+                    }
+                    continue;
                 }
-                continue;
             }
             let b = seg.as_bytes();
             let mut pos = 0;

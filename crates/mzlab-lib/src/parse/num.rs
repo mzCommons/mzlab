@@ -136,22 +136,25 @@ pub(super) fn parse_float(s: &str) -> f64 {
     {
         return f64::NAN;
     }
-    let mut i = usize::from(matches!(b[0], b'+' | b'-'));
-    while i < b.len() && matches!(b[i], b'0'..=b'9' | b'.' | b',') {
+    let mut i = usize::from(b.first().is_some_and(|c| matches!(c, b'+' | b'-')));
+    while b
+        .get(i)
+        .is_some_and(|c| matches!(c, b'0'..=b'9' | b'.' | b','))
+    {
         i += 1;
     }
-    if i < b.len() && matches!(b[i], b'e' | b'E') {
+    if b.get(i).is_some_and(|c| matches!(c, b'e' | b'E')) {
         let mut k = i + 1;
-        if k < b.len() && matches!(b[k], b'+' | b'-') {
+        if b.get(k).is_some_and(|c| matches!(c, b'+' | b'-')) {
             k += 1;
         }
         let e0 = k;
-        while k < b.len() && b[k].is_ascii_digit() {
+        while b.get(k).is_some_and(u8::is_ascii_digit) {
             k += 1;
         }
         if k > e0 {
             i = k;
         }
     }
-    parse_float_token(&t[..i])
+    t.get(..i).map_or(f64::NAN, parse_float_token)
 }
