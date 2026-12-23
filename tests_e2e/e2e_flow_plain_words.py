@@ -68,6 +68,20 @@ try:
             pg.set_input_files("#pick", [str(RAW[0])]); expect(pg.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(); pg.context.close()
         step("a file still opening is not a file that cannot be read", opening)
 
+        def roles():
+            """A role set in the sample table reaches the run, also with the page open; without one the name says it."""
+            pg = page([ROOT / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML" for t in (0, 5)]); review = pg.locator("#flow-review"); card = review.get_by_role("tab", name=re.compile("^Files"))
+            expect(card).to_contain_text("1 time zero, 1 sample")
+            for role, said in (("blank", "1 time zero, 1 blank"), ("qc", "1 time zero, 1 QC")):
+                pg.evaluate("role => SAMPLES.apply([{ file: E.files.find(f => f.file.includes('5min')).file, role }])", role); expect(card).to_contain_text(said)
+            review.get_by_label("All signals").check(); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
+            expect(review.locator("tbody tr").first).to_be_visible(timeout=120000); review.get_by_role("tab", name=re.compile("^Export")).click()
+            with pg.expect_download() as d: review.get_by_role("button", name="Save batch report").click()
+            seen = review.locator(".flow-table tbody tr").evaluate_all("rows => rows.map(r => +[...r.cells].find(c => /^[0-9]+\\/[0-9]+$/.test(c.textContent)).textContent.split('/')[0])")
+            assert len(seen) > 20 and seen == sorted(seen, reverse=True), "the rows found in both files are not the first"
+            assert [f["role"] for f in json.loads(Path(d.value.path()).read_bytes())["groups"][0]["files"]] == ["t0", "qc"]; pg.context.close()
+        step("a role of the sample table is the one of the run", roles)
+
         def in_da():
             pg = page([ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML"]); review = pg.locator("#flow-review"); panel = review.get_by_role("tabpanel")
             for name in ("Find signals", "Align"):
