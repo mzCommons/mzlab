@@ -17,5 +17,5 @@ I18N.add("en", {
   "flow.programs.analogue": "similar compound, mass difference {d}",
   "flow.programs.shared": "{n} shared peaks",
   "flow.programs.classes": "Compound class: ",
-  "flow.programs.card": "{n} from SIRIUS or GNPS2",
+  "flow.programs.card": "{n} from SIRIUS or GNPS2"
 });
