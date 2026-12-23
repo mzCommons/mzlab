@@ -14,6 +14,26 @@
     ],
     "seen": 1798035572
   },
+  "AGILENT-DEVICE-TRACES": {
+    "branch": "claude/agilent-device-traces-1798038000",
+    "created": 1798037901,
+    "expires": 1798048701,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/datams.rs",
+      "crates/mzlab-core/src/agilent/lcdoc.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent/module_traces.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/src/agilent/run.rs",
+      "crates/mzlab-core/tests/agilent_module_traces.rs",
+      "docs/agenti/agilent-lcms.md",
+      "docs/agenti/raw-not-extracted.md"
+    ],
+    "seen": 1798037901
+  },
   "DAD-DELAY-TRUST": {
     "branch": "claude/dad-delay-trust",
     "checkout": "380dd84a27e442bf966a7e9095b09a6f",
