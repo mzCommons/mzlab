@@ -1,6 +1,7 @@
 {
   "FLOW-RECORD-VENDOR": {
     "branch": "claude/flow-record-vendor",
+    "checkout": "b1e6b3dee413443497da14a8fa78fdd0",
     "created": 1798006896,
     "expires": 1798010496,
     "lease": 3600,
