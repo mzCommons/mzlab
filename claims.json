@@ -1,6 +1,7 @@
 {
   "AGILENT-RUN-METHOD": {
     "branch": "claude/agilent-run-method",
+    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
     "created": 1798031895,
     "expires": 1798046295,
     "lease": 14400,
