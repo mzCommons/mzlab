@@ -1,0 +1,52 @@
+"""`flow_import` of the import .wasm (through Node) gives the run folder and the loss report of `mzlab-cli flow import`: every member of the package the CLI writes is the file of the
+.wasm, byte for byte; only the `agent` of the record (the program that ran) differs. Synthetic tables of `tests/data/untargeted`.
+Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
+import json
+import struct
+import zipfile
+from pathlib import Path
+
+import pytest
+from cargo_util import cli, run, wasm_leg
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "tests" / "data" / "untargeted"
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
+CASES = {
+    "msdial": (["msdial/allineamento.txt"], "negative"),
+    "mzmine": (["mzmine/tabella_pos.csv", "mzmine/annotazioni_pos.csv"], "positive"),
+    "gnps2": (["mzmine/fbmn_quant.csv", "mzmine/fbmn.mgf", "mzmine/fbmn_edges.csv", "gnps/biblioteca.tsv", "gnps/rete.tsv"], ""),
+    "mztab": (["mztab/invented.mztab"], ""),
+}
+
+
+def unpack(b):
+    out, p = {}, 0
+    while p < len(b):
+        n, d = struct.unpack_from("<HI", b, p)
+        out[b[p + 6:p + 6 + n].decode()] = b[p + 6 + n:p + 6 + n + d]
+        p += 6 + n + d
+    return out
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
+    names, polarity = CASES[case]
+    files = [DATA / n for n in names]
+    body = tmp_path / "body"
+    body.write_bytes(b"".join(struct.pack("<HI", len(f.name), f.stat().st_size) + f.name.encode() + f.read_bytes() for f in files))
+
+    def wasm(op):
+        run("node", str(ROOT / "tests" / "flow_import_node.js"), str(_import_pkg), op, polarity, str(body), str(tmp_path / op))
+        return (tmp_path / op).read_bytes()
+    pkg = tmp_path / "t.flowpkg"
+    report = cli("flow", "import", *map(str, files), "--out", str(pkg), "--json", *(["--polarity", polarity] if polarity else [])).stdout
+    assert json.loads(wasm("report")) == json.loads(report)
+    folder = unpack(wasm("folder"))
+    with zipfile.ZipFile(pkg) as z:
+        ours = {n.rsplit("/", 1)[-1]: z.read(n) for n in z.namelist() if n != "manifest.json" and not n.startswith("attrib/")}
+    folder.pop("import.identities.json", None)      # goes into the attribution table of the package
+    record, native = json.loads(folder.pop("prov.json")), json.loads(ours.pop("prov.json"))
+    assert (record.pop("agent")["platform"], native.pop("agent")["platform"]) == ("wasm", "native")
+    assert record == native
+    assert folder == ours
