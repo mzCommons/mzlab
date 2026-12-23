@@ -108,6 +108,7 @@ pub mod isotopes;
 pub mod kin_block;
 pub mod kin_decay;
 pub mod kinetic;
+pub mod known;
 #[cfg(feature = "legacy")]
 pub mod legacy;
 pub mod lists;

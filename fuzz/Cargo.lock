@@ -229,6 +229,7 @@ dependencies = [
  "bzip2-rs",
  "flate2",
  "libc",
+ "libm",
  "mzlab-core",
  "mzlab-parquet",
  "ruzstd",
