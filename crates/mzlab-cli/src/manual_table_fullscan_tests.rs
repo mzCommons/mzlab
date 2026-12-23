@@ -256,7 +256,7 @@ fn scans_filled_for_different_times_are_counted_one_by_one() {
 #[test]
 fn scans_that_cannot_be_counted_leave_the_ion_cells_empty() {
     let (d, f, w) = setup("part", Some("EMS"));
-    let fill = |i: usize| (i % 7 > 0).then(|| [20.0, 40.0, 80.0][i % 3]);
+    let fill = |i: usize| (!i.is_multiple_of(7)).then(|| [20.0, 40.0, 80.0][i % 3]);
     std::fs::write(&f, fullscan(Some("EMS"), fill)).unwrap();
     let o = table(&f, &w, &[]);
     assert_eq!(cell(&o, "area_ions"), "");
