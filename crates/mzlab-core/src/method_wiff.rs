@@ -242,6 +242,21 @@ fn wiff_path(props: &[(u32, String)], log: &[String]) -> Option<String> {
         .find_map(|t| crate::method_origin::path_ending(t, ".wiff"))
 }
 
+/// The note of a scan block version no real file verified; `guessed` is 0 when every version is known.
+fn scan_block_note(guessed: usize) -> Option<Option<V>> {
+    (guessed > 0).then(|| {
+        crate::version_guess::Guess {
+            format: "sciex-wiff",
+            mark: "scan block version",
+            found: guessed.to_string(),
+            read_as: crate::wiff::scan::VERIFIED_MAX.to_string(),
+            place: format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block"),
+            head: String::new(),
+        }
+        .note()
+    })
+}
+
 /// As `from_wiff`, with `guessed` the scan block version (0: none) read with the nearest known layout, told as `meta.versionGuessed`.
 pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> String {
     let method = method_of_sample(ole, crate::wiff::method_no(ole, n))
@@ -282,17 +297,7 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
     let registry = log::entries(&stream, &log);
     let raw = raw_log(&log);
     let mut warn = warnings(ole, &sample, log.is_empty());
-    if guessed > 0 {
-        let guess = crate::version_guess::Guess {
-            format: "sciex-wiff",
-            mark: "scan block version",
-            found: guessed.to_string(),
-            read_as: crate::wiff::scan::VERIFIED_MAX.to_string(),
-            place: format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block"),
-            head: String::new(),
-        };
-        warn.push(guess.note());
-    }
+    warn.extend(scan_block_note(guessed));
 
     let path = wiff_path(&props, &log);
     let doc = obj(vec![
