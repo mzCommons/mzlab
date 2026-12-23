@@ -149,6 +149,7 @@
   },
   "RAW-COMPANIONS-SOURCE": {
     "branch": "claude/raw-companions-source",
+    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
     "created": 1798040547,
     "expires": 1798054947,
     "lease": 14400,
