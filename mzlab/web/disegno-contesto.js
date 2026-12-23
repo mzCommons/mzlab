@@ -8,7 +8,8 @@ export function mountToolGroups() {
   const scheme = document.getElementById("mech-grp");
   const tabs = document.getElementById("draw-sections");
   if (!panel || !molecule || !cuts || !scheme || !tabs || !document.getElementById("draw-reactivity")) return;
-  // In portrait, keep the full toolbar width and show the open panel below the canvas.
+  // In portrait, keep the full toolbar width and show the open panel below the canvas. From 720 to 960 px the panel
+  // stands beside the canvas (app-panels.css) in a 284 px column, so these rules leave that range alone.
   const layout = document.createElement("style");
   layout.textContent = `
   #ds-properties .ds-row {min-height:23px}
@@ -20,14 +21,14 @@ export function mountToolGroups() {
   #v-draw #draw-summary .ds-row:last-child {margin:0;justify-content:space-between}
   #v-draw #ds-mass {margin:0 auto 0 0}
   #v-draw label[for=ds-precision] {font-size:12px;color:var(--muted)}
-  #v-draw #draw-summary #ds-precision {width:110px;max-width:none;flex:none;font-size:14px;padding-block:2px}
+  #v-draw #draw-summary #ds-precision {width:110px;max-width:none;min-width:88px;flex:0 1 auto;font-size:14px;padding-block:2px}
   #v-draw #anal-comp {margin-block:6px;line-height:1.6;font-variant-numeric:tabular-nums}
   #anal-comp span {white-space:nowrap}
-  @media (max-width:1000px) and (orientation:portrait) {
+  @media (max-width:719.98px) and (orientation:portrait), (min-width:960px) and (max-width:1000px) and (orientation:portrait) {
     #v-draw:not(.noside) #kframe {height:48svh}
     #v-draw:not(.noside) aside {border-top:1px solid var(--line)}
   }
-  @media (min-width:760px) and (max-width:1000px) and (orientation:portrait) {
+  @media (min-width:960px) and (max-width:1000px) and (orientation:portrait) {
     #v-draw:not(.noside) aside {display:grid;grid-template-columns:26% minmax(0,1fr);column-gap:10px}
     #v-draw aside>* {grid-column:1/-1;min-width:0}
     #v-draw #quick-card {grid-column:1}
