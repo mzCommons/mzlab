@@ -220,8 +220,9 @@
     tab.onclick = () => openView("flow");
 
     let shown = false, overlay = false, opened = false;
+    const at = (/** @type {string} */ event, /** @type {(ev: any) => void} */ run) => document.addEventListener(event, run);
     const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said);
-    document.addEventListener("flowpkg", ev => load(/** @type {CustomEvent} */ (ev).detail));   // dropped on the window (drop-unico.js)
+    at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
       page.hidden = overlay; canvas.hidden = !overlay;
@@ -240,8 +241,8 @@
       });
     }
     function closeCanvas() { overlay = false; layout(); refresh(); advanced.focus(); }
-    document.addEventListener("tpview", ev => { shown = /** @type {CustomEvent} */ (ev).detail.view === "flow"; layout(); });
-    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { document.addEventListener(event, refresh); document.addEventListener(event, offer); }
+    at("tpview", ev => { shown = ev.detail.view === "flow"; layout(); });
+    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { at(event, refresh); at(event, offer); }
     if (atFlow()) openView("flow");                               // its own address: the section did not exist when the shell read it
   }
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
@@ -345,7 +346,7 @@
     if (pending) openView(pending);
     if (!canvasEnabled) return;                                   // no download before Flow is used
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
-    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
+    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ (window.requestIdleCallback || (f => setTimeout(f, 1000)))(run, { timeout: 3000 }); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay
     const t0 = Date.now();
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);
