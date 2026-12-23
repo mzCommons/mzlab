@@ -1,31 +1,4 @@
 {
-  "AGILENT-LCMSD-SIGNALS": {
-    "branch": "claude/agilent-lcmsd-signals-1798058031",
-    "checkout": "cf6d15286fa141b2b15ab862c9d3a709",
-    "created": 1798062427,
-    "expires": 1798069627,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/agilent/datams.rs",
-      "crates/mzlab-core/src/agilent/lcmsd.rs",
-      "crates/mzlab-core/src/agilent/meta.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/agilent/reader_lc.rs",
-      "crates/mzlab-core/src/agilent/reader_signals.rs",
-      "crates/mzlab-core/src/agilent/reader_small.rs",
-      "crates/mzlab-core/tests/agilent_datams.rs",
-      "docs/agenti/agilent-lcmsd.md",
-      "docs/agenti/agilent.md",
-      "docs/agenti/index/agilent-lcmsd.md",
-      "mzlab/web/agilent-d.js",
-      "tests/test_agilent_d.py",
-      "tests_e2e/e2e_agilent_gc_datams.py"
-    ],
-    "seen": 1798062427
-  },
   "FILELIST-ON2": {
     "branch": "claude/filelist-on2-7661",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
