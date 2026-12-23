@@ -15,6 +15,8 @@ mod tests;
 mod tests_broken;
 #[cfg(test)]
 mod tests_examples;
+#[cfg(test)]
+mod tests_other_writers;
 mod wellformed;
 
 use std::io::Read;
