@@ -6,6 +6,7 @@
 
 pub mod decide;
 mod from_annot;
+mod history;
 pub(crate) mod hit_name;
 pub mod keys;
 pub mod returned;
@@ -392,6 +393,26 @@ impl Views<'_> {
     }
 }
 
+/// The notices: the decisions dropped because their evidence changed, and the splits and merges that ask for a review.
+fn notices(o: &mut Out, dropped: &[String], review: &[(String, &str)]) {
+    let mut first = true;
+    let mut sep = || if std::mem::take(&mut first) { "" } else { "," };
+    for u in dropped {
+        o.raw(sep())
+            .raw("{\"code\":\"decision.dropped\",\"row_uid\":")
+            .str(u)
+            .raw("}");
+    }
+    for (u, kind) in review {
+        o.raw(sep())
+            .raw("{\"code\":\"decision.review\",\"kind\":")
+            .str(kind)
+            .raw(",\"row_uid\":")
+            .str(u)
+            .raw("}");
+    }
+}
+
 /// `attrib/1` of a table. `who`: the identification of each row id; `decisions`: those of the run file (the ones whose evidence changed are dropped and
 /// named in `notices`); `active`: the file whose area the Overview shows. The table is not changed.
 pub(crate) fn document(
@@ -426,6 +447,7 @@ pub(crate) fn document(
         .cloned()
         .zip(v.evid.iter().cloned())
         .collect();
+    let (history, review) = history::links(t, &uids, &v.rows_uid, decisions);
     let dropped = decisions.reconcile(&now);
     let mut o = Out::default();
     o.raw("{\"schema\":").str(SCHEMA).raw(",\"states\":[");
@@ -452,13 +474,11 @@ pub(crate) fn document(
     o.raw("],\"review\":[");
     v.review(&mut o, decisions);
     o.raw("],\"notices\":[");
-    for (n, u) in dropped.iter().enumerate() {
-        o.raw(if n > 0 { "," } else { "" })
-            .raw("{\"code\":\"decision.dropped\",\"row_uid\":")
-            .str(u)
-            .raw("}");
-    }
-    o.raw("],\"decisions\":").raw(&decisions.to_json());
+    notices(&mut o, &dropped, &review);
+    o.raw("],\"history\":")
+        .raw(&history)
+        .raw(",\"decisions\":")
+        .raw(&decisions.to_json());
     v.keys(&mut o);
     o.raw("}");
     o.0

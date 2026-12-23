@@ -8,10 +8,12 @@ use crate::mzml::{ChromKind, Chromatogram};
 /// The id of the total trace, the one every reader of an optical matrix gives.
 pub(super) const TWC: &str = "DAD TWC";
 
-/// The axes and the total of the field, read once. A field that cannot be read counts as none here: `method/1.warnings` says it is there.
+/// The axes and the total of the field, read once. A field that cannot be read counts as none here, and in `lost_detectors`.
 pub(super) fn field(l: &mut RawReader) -> Option<&opentfraw::PdaField> {
     if l.pda.is_none() {
-        l.pda = Some(l.raw.pda_field(&mut l.src).unwrap_or(None));
+        let read = l.raw.pda_field(&mut l.src);
+        l.lost_detectors += usize::from(read.is_err());
+        l.pda = Some(read.unwrap_or(None));
     }
     l.pda.as_ref()?.as_ref()
 }

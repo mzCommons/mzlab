@@ -6,7 +6,7 @@ use crate::idxread::Index;
 use crate::mzidx;
 use crate::upload;
 
-fn index_of(mzml: &[u8]) -> Index<Vec<u8>> {
+pub(super) fn index_of(mzml: &[u8]) -> Index<Vec<u8>> {
     let p = upload::prepare(&mut mzml.to_vec(), mzml.len() as u64, "demo.mzML").unwrap();
     let (bytes, _) = mzidx::build_mzml_to_vec(&p.table, mzml, mzidx::DEFAULT_BUDGET).unwrap();
     let n = bytes.len() as u64;
@@ -45,6 +45,37 @@ fn the_centroids_of_an_index_are_those_of_the_centroid_mzml() {
             "{x:?} {y:?}"
         );
     }
+}
+
+/// The note says where the width comes from: measured (an estimate, with its proof) or given by the plan (not an estimate).
+#[test]
+fn the_note_tells_a_measured_width_from_a_given_one() {
+    let src = profile_file(40, true);
+    let note = |over: Over| {
+        let e = super::mzml_to_centroids_with(
+            || Ok(src.as_slice()),
+            &mut Vec::new(),
+            "demo.mzML",
+            over,
+            &mut |_, _| {},
+        );
+        let e = e.unwrap().unwrap();
+        super::Note::of(&e, over.fwhm.is_some())
+    };
+    let (measured, given) = (
+        note(Over::default()),
+        note(Over {
+            fwhm: Some(0.5),
+            ..Over::default()
+        }),
+    );
+    assert_eq!(
+        (measured.estimates.len(), given.estimates.len()),
+        (1, 0),
+        "{measured:?} {given:?}"
+    );
+    assert!(measured.json().contains("\"fwhm_basis\":\"measured\""));
+    assert!(given.json().contains("\"fwhm_basis\":\"given\""));
 }
 
 #[test]

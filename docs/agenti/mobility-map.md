@@ -1,0 +1,44 @@
+# Ion mobility: map and mobilogram (`api/mobility`)
+Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility_axis.rs` (the mobility axis). The same `route` runs in the site (lazy `.wasm` `mobility`, crate `mzlab-mobility-wasm`, loaded by `mzlab/web/rust-mobility.js`), in the app (op `mobility` of `rpc.rs`) and in `mzlab-cli trace mobility` (`mobility_cmd.rs`).
+
+## Request
+- `level` (1), `rt0`, `rt1` in minutes (default the whole run). A window between two scans takes the nearest scan. The polarity shown filters the scans.
+- With `mz`: the mobilogram of that ion. Half window `tol` in Da, else `ppm` (20).
+- With `mz` and `z` (the charge, its sign does not matter) the apex has its CCS. `gas` is `N2` (default), `He`, `Ar`, `CO2` or a mass in Da, `temp` a temperature in K (305). The charge is never guessed: without `z` there is no CCS.
+- Without `mz`: the map. `mz0`, `mz1` (default the m/z range of the level), `nmz` columns (600, at most 2000), `nmob` rows (300, at most 1000).
+
+## Axis
+- One row per step of the ramp: equal mobilities of the scans are one row. Rows closer than half a step are one row, so a drift of the calibration between frames does not split them.
+- A map with more steps than `nmob` groups an equal number of steps per row (`steps`). `mob` holds the mobility of each row. The rows are not evenly spaced in 1/K0: place a value between rows with `mob`, never with the two ends alone.
+- One axis has one unit: `k0` (1/K0, V s/cm2) or `ms` (drift time). Scans of another unit are left out.
+
+## Answer
+- `mobility-map/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz0`, `mz1`, `nmz`, `nmob`, `steps`, `sum`, `mob`, `data` (`nmob` rows of `nmz` float32, little-endian, base64). The intensity of a cell is the sum of its points over the scans. `sum` is the sum of the spectra in the m/z range.
+- `mobilogram/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz`, `tol`, with `z` also `z`, `gas`, `temp`; `apex` (`mob`, `y`, `width`, `ccs`, or null), `mob`, `y`. The apex is the highest step, not a fit. `width` is the full width at half height, null when the signal does not go under the half on both sides. A drift time in ms gives no `ccs`: it needs the calibration of the instrument.
+- CSV (`--format csv`): the cells that are not empty (m/z at the centre of the cell), or every step of a mobilogram.
+- Errors: `err.mobility.none` (no scan of the window has a mobility), `err.dad.msNoLevel`, `err.request.badValue` with `name`.
+
+## CCS
+`crates/mzlab-core/src/ccs.rs`, the Mason-Schamp equation: `CCS = 3/16 (2 pi / (mu k T))^(1/2) z e / (N0 K0)`, `mu` the reduced mass of the ion (`mz` times `z`) and the gas, `N0` the number density at 273.15 K and 101325 Pa. `mzlab-cli ion ccs` (`ccs/1`) computes the CCS from 1/K0 or 1/K0 from the CCS without a file. In the site and the app the charge field of the box asks for it.
+
+## Rows of a feature table (`row-mobility/1`)
+- With `ions` (a JSON list of `[id, mz, rt0, rt1, z]`, `z` 0 = not known) `api/mobility` answers `mobility-rows/1`: `[id, mobility, width, ccs]` for each ion with a signal, as its mobilogram gives them (`mobility_rows.rs`). A scan is read once and dropped when no later window needs it.
+- The table's side is `crates/mzlab-feat/src/row_mobility.rs` (`.wasm` `table` `table_mobility`, `feat/table` `mobility`, `mzlab-cli table mobility`). `ask` gives the ions of each file: a row is read in the file where its area is largest (a detected peak before a filled one), over its peak there. `join` makes the document from the answers.
+- The charge is that of the table. `z` is the charge the user gives for the rows that have none, and the document repeats it. A row without a charge has a mobility, no CCS and `why: charge`.
+- The document lives beside the table, never in the `.mzfeat`. It is the `mobility` key of a view spec: the CSV full and the sheet get `mobility_k0` (or `mobility_ms`), `mobility_width`, `ccs`, before `tags`. A view without it keeps its bytes and its digest.
+- Page: `TP_Mine/js/37_feature_mobility.js` (`PIPEMOB`), button "Mobility and CCS" of the Feature table. It reads the files open in Data that have a mobility, found by name, 300 ions at a time. The document stays for the session of the view only.
+
+## Sources
+- An mzML with a mobility array, or with one mobility per scan, is read from the file by offset (`Scansioni::mobility_points`). The points are those before the sum of equal m/z.
+- A timsTOF `.d` folder gives its frame to the app and the CLI (`bruker.md`). The site converts the folder to mzML first and reads that.
+
+## Interface
+`mzlab/web/ims-map.js`, loaded by the action `imob` of a spectrum panel (MS1). A file without mobility keeps the button, grey with the reason (`NEEDS.ims`). The box covers the plot of the panel: the map for the time window and the m/z zoom of the spectrum, the mobilogram beside it on the same axis.
+
+A click on the map or a typed m/z gives the mobilogram of that ion. An empty field gives the sum of the map. With a charge the status line has the CCS of the apex, the gas and the temperature. The box follows the spectrum (`sync` from `picchi.js`). The colours are those of the RT map (`mapPal`), square root scale, full at the 99.5th percentile.
+
+## Tests
+- `cargo test -p mzlab-core --test mobility_mzml`, `--lib mobility`; `cargo test -p mzlab-cli --lib mobility`.
+- App = `.wasm`: `crates/mzlab-desktop/tests/parity_mobility.rs` (`tests/test_parita_rotte_app.py`).
+- Site = CLI, and the box: `tests_e2e/e2e_mobility_map.py`.
+- Rows: `crates/mzlab-feat/tests/row_mobility.rs`, `table_mobility_cmd_tests.rs`, `tests/test_feat_slots_wasm.py` (`.wasm` = engine), `feat_tags/mod.rs` (app = engine), `tests_e2e/e2e_tabui_mobility.py`.

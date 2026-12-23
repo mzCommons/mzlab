@@ -251,7 +251,7 @@ pub fn link<R: ReadAt>(
         start: filled(n + 1, 0)?,
         ..Default::default()
     };
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(links);
     };
     let (ids, rt) = {

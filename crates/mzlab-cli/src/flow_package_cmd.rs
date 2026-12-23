@@ -1,15 +1,15 @@
 //! `mzlab-cli flow save` and `flow open`: a run folder as one `flowpkg/1` file and back (docs/agenti/flow-package.md). The format, its checks and the answer
-//! are `mzlab_ops::flowpkg`, the code of the site and the app; here only the files are gathered and written. A folder made by `flow open` is a run folder
+//! and the choice of the members are `mzlab_ops::flowpkg`, the code of the site and the app; here only the files are read and written. A folder made by `flow open` is a run folder
 //! again: saved once more it gives the same bytes.
 
 use std::path::{Path, PathBuf};
 
-use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{parse, write_value, Out, Value};
-use mzlab_ops::flowpkg::{self, Package, Part, Role};
+use mzlab_core::json::{parse, Value};
+use mzlab_ops::flowpkg::folder::{self, Files};
+use mzlab_ops::flowpkg::{self, Package, Part};
 
-use super::features::{decisions_of, samples_of, set_aside};
+use super::features::samples_of;
 use super::Entry;
 use crate::emit::write_whole;
 use crate::{extract, Outcome};
@@ -59,9 +59,6 @@ pub(super) const OPEN: Entry = Entry::new(
 .schema("flowpkg-info/1")
 .exits(&[0, 2, 3, 4, 6]);
 
-/// Scans and what is made again from them: big, and of no use without the raw files.
-const NOT_KEPT: [&str; 4] = ["raw", "mzml", "mzidx", "peaks"];
-
 fn missing(path: &Path) -> Error {
     Error::new("err.cli.file").with("path", path.display())
 }
@@ -70,159 +67,34 @@ fn read(path: &Path) -> Result<Vec<u8>> {
     std::fs::read(path).map_err(|e| crate::error_text::file_error(path.display(), &e))
 }
 
-fn optional(path: &Path) -> Result<Option<Vec<u8>>> {
-    if path.is_file() {
-        read(path).map(Some)
-    } else {
-        Ok(None)
-    }
-}
-
 fn field<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::str).unwrap_or("")
 }
 
-fn part(role: Role, name: &str, bytes: Vec<u8>) -> Part {
-    Part {
-        role,
-        name: name.to_string(),
-        bytes,
+struct Folder<'a>(&'a Path);
+
+impl Files for Folder<'_> {
+    fn read(&self, name: &str) -> Result<Option<Vec<u8>>> {
+        let at = self.0.join(name);
+        at.is_file().then(|| read(&at)).transpose()
+    }
+
+    fn show(&self, name: &str) -> String {
+        self.0.join(name).display().to_string()
     }
 }
 
-/// The `samples/1` of the run: the given file, else `samples.json` in the folder, else the one beside it if the record has its SHA-256.
-fn samples(dir: &Path, given: Option<&Path>, prov: &Value) -> Result<Option<Vec<u8>>> {
-    if let Some(p) = given {
-        return read(p).map(Some);
-    }
-    if let Some(b) = optional(&dir.join("samples.json"))? {
-        return Ok(Some(b));
-    }
-    let entities = prov.get("entity").map_or(&[][..], Value::entries);
-    for (key, e) in entities {
-        let Some(name) = key
-            .strip_prefix("file:")
-            .filter(|_| field(e, "type") == "samples")
-        else {
-            continue;
+/// The members of a run folder, with the table engine of this program; samples nobody gives are proposed from the table.
+pub(super) fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> {
+    let given = given.map(read).transpose()?;
+    folder::gather(&Folder(dir), given, &mut |table, samples, request| {
+        let samples = match samples {
+            Some(s) => s.to_string(),
+            None => samples_of(None, table)?.0,
         };
-        for at in [dir.join(name), dir.join("..").join(name)] {
-            if let Some(b) = optional(&at)?.filter(|b| sha256_hex(b) == field(e, "sha256")) {
-                return Ok(Some(b));
-            }
-        }
-    }
-    Ok(None)
-}
-
-/// The `attrib/1` of a table, built by the engine from the decisions and the identities kept beside it.
-fn attribution(
-    dir: &Path,
-    table: &Part,
-    samples: Option<&[u8]>,
-    notes: &mut Vec<String>,
-) -> Result<Part> {
-    let at = dir.join(&table.name);
-    let text = |b: Vec<u8>| String::from_utf8(b).map_err(|_| Error::new("err.attrib.read"));
-    let decisions = optional(&at.with_extension("attrib.json"))?.map_or(Ok(String::new()), text)?;
-    let mut req = Out::default();
-    req.raw("{\"op\":\"build\",\"decisions\":").str(&decisions);
-    if let Some(b) = optional(&at.with_extension("identities.json"))? {
-        let list = parse(&b).map_err(|_| Error::new("err.attrib.read"))?;
-        write_value(req.raw(",\"identities\":"), &list);
-    }
-    req.raw("}");
-    let samples = match samples {
-        Some(b) => text(b.to_vec())?,
-        None => samples_of(None, &table.bytes)?.0,
-    };
-    let doc = mzlab_ops::run::table::core::attrib_json(
-        &mut table.bytes.clone(),
-        table.bytes.len() as u64,
-        &samples,
-        &req.0,
-    )?;
-    let aside = set_aside(&doc);
-    if aside > 0 {
-        notes.push(format!(
-            "left out: {aside} decision(s) of {}, made on another evidence of their rows",
-            table.name
-        ));
-    }
-    let stem = table.name.trim_end_matches(".mzfeat");
-    Ok(part(
-        Role::Attrib,
-        &format!("{stem}.json"),
-        doc.into_bytes(),
-    ))
-}
-
-/// The members of a run folder, and the outputs of the run that stay out with the reason.
-fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> {
-    let need = |name: &str| read(&dir.join(name));
-    let (plan, prov) = (need("plan.json")?, need("prov.json")?);
-    let json = |b: &[u8]| parse(b).map_err(|_| Error::new("err.flow.json"));
-    let (plan_doc, doc) = (json(&plan)?, json(&prov)?);
-    let mut notes = Vec::new();
-    let mut parts = vec![part(Role::Plan, "", plan), part(Role::Prov, "", prov)];
-    if let Some(b) = optional(&dir.join("report.json"))? {
-        parts.push(part(Role::Report, "", b));
-    }
-    let samples = samples(dir, given, &doc)?;
-    let mut last = None;
-    for (key, e) in doc.get("entity").map_or(&[][..], Value::entries) {
-        let (name, kind) = (field(e, "label"), field(e, "type"));
-        if key.starts_with("file:") || NOT_KEPT.contains(&kind) {
-            continue;
-        }
-        let at = dir.join(name);
-        if !mzlab_core::pack::safe_path(name) || name.contains('/') || !at.is_file() {
-            notes.push(format!(
-                "left out: {name} ({key}) is not a file of the run folder"
-            ));
-            continue;
-        }
-        let bytes = read(&at)?;
-        if sha256_hex(&bytes) != field(e, "sha256") {
-            return Err(Error::new("err.pack.flowChanged").with("path", at.display()));
-        }
-        // `tp.filter` calls its JSON marks a table, and the table of `tp.link` has the kind `tp`: what opens as a feature table is told by its extension
-        let role = if matches!(kind, "table" | "tp") && name.ends_with(".mzfeat") {
-            let marked = key.split('.').next() == plan_doc.get("final_table").and_then(Value::str);
-            if marked || !matches!(last, Some((_, true))) {
-                last = Some((parts.len(), marked));
-            }
-            Role::Table
-        } else {
-            Role::Output
-        };
-        parts.push(part(role, name, bytes));
-    }
-    let shown = |i: usize, t: &Part| {
-        let at = dir.join(&t.name);
-        last.is_some_and(|l| l.0 == i)
-            || at.with_extension("attrib.json").is_file()
-            || at.with_extension("identities.json").is_file()
-    };
-    let documents: Result<Vec<Part>> = parts
-        .iter()
-        .enumerate()
-        .filter(|(i, t)| t.role == Role::Table && shown(*i, t))
-        .map(|(_, t)| attribution(dir, t, samples.as_deref(), &mut notes))
-        .collect();
-    let mut beside = documents?;
-    for t in parts.iter().filter(|t| t.role == Role::Table) {
-        if let Some(b) = optional(&dir.join(&t.name).with_extension("tags.json"))? {
-            let stem = t.name.trim_end_matches(".mzfeat");
-            beside.push(part(Role::Tags, &format!("{stem}.json"), b));
-        }
-    }
-    parts.extend(beside);
-    match samples {
-        Some(b) => parts.push(part(Role::Samples, "", b)),
-        None => notes.push("no samples/1 of the run found: give it with --samples".into()),
-    }
-    Ok((parts, notes))
+        let size = table.len() as u64;
+        mzlab_ops::run::table::core::attrib_json(&mut table.to_vec(), size, &samples, request)
+    })
 }
 
 /// The answer of both commands: `flowpkg-info/1`, or one line per member.
@@ -299,65 +171,6 @@ fn save(args: Vec<String>) -> Outcome {
     finish(work())
 }
 
-/// The names and bytes of the run folder of a package. The attribution table is given back as what it was made from: its decisions and its identities.
-fn folder(got: &Package) -> Result<Vec<(String, Vec<u8>)>> {
-    let mut out = Vec::new();
-    for p in &got.parts {
-        if p.role == Role::Tags {
-            let stem = p.name.trim_end_matches(".json");
-            out.push((format!("{stem}.tags.json"), p.bytes.clone()));
-            continue;
-        }
-        if p.role != Role::Attrib {
-            let path = p.path();
-            let name = path.rsplit('/').next().unwrap_or(&path);
-            out.push((name.to_string(), p.bytes.clone()));
-            continue;
-        }
-        let stem = p.name.trim_end_matches(".json");
-        let bad = || Error::new("err.attrib.read");
-        let text = std::str::from_utf8(&p.bytes).map_err(|_| bad())?;
-        let doc = parse(&p.bytes).map_err(|_| bad())?;
-        let held = doc.get("decisions").and_then(|d| d.get("decisions"));
-        if held.is_some_and(|d| !d.arr().is_empty()) {
-            out.push((
-                format!("{stem}.attrib.json"),
-                decisions_of(text)?.into_bytes(),
-            ));
-        }
-        if let Some(list) = identities(&doc) {
-            out.push((format!("{stem}.identities.json"), list.into_bytes()));
-        }
-    }
-    let names = out.iter().map(|f| f.0.as_str());
-    mzlab_core::pack::refuse_duplicates(names)?;
-    Ok(out)
-}
-
-/// The rows somebody identified, as the list `table attrib --identities` reads; `None` when there is none.
-fn identities(doc: &Value) -> Option<String> {
-    let known = |r: &&Value| {
-        let named = !matches!(field(r, "name"), "" | "Unknown");
-        let more = r.get("alternatives").is_some_and(|a| !a.arr().is_empty());
-        named || more || !field(r, "level").is_empty() || !field(r, "polarity").is_empty()
-    };
-    let rows = doc.get("rows").map_or(&[][..], Value::arr);
-    let mut o = Out::default();
-    for (n, r) in rows.iter().filter(known).enumerate() {
-        o.raw(if n > 0 { ",{\"id\":" } else { "[{\"id\":" });
-        write_value(&mut o, r.get("id")?);
-        for key in ["level", "name", "polarity"] {
-            let word = field(r, key);
-            // the engine writes Unknown for a row without a name
-            let word = if word == "Unknown" { "" } else { word };
-            o.raw(",").str(key).raw(":").str(word);
-        }
-        write_value(o.raw(",\"alternatives\":"), r.get("alternatives")?);
-        o.raw("}");
-    }
-    (!o.0.is_empty()).then(|| o.0 + "]\n")
-}
-
 /// The SHA-256 of the files given with `--in`; a folder gives the files in it whose name or size is one of the run's inputs.
 fn at_hand(paths: &[&str], got: &Package) -> Result<Vec<String>> {
     let mut files: Vec<PathBuf> = Vec::new();
@@ -403,7 +216,7 @@ fn open(args: Vec<String>) -> Outcome {
         let Some(dir) = p.out() else {
             return Ok((text, Vec::new()));
         };
-        let files = folder(&got)?;
+        let files = folder::unfold(&got)?;
         let mut old = files.iter().map(|f| dir.join(&f.0)).filter(|f| f.exists());
         if let (Some(first), false) = (old.next(), p.flag("--force")) {
             return Err(exists(&first, 1 + old.count()));

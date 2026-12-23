@@ -8,14 +8,14 @@
 
   /** the document of the files open in the Data tab, or null when none is open */
   F.samplesFromData = () => {
-    const files = typeof E !== "undefined" && Array.isArray(E.files) ? E.files : [];
+    const files = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre) : [];
     return files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
   };
 
   /** what the files open in Data say of themselves: the polarity of all of them (±1, null for a mix or none) and the resolution of their MS1 scans ("hr", "lr", null for a mix or when unknown)
    * @returns {{polarity: number | null, resolution: string | null}} */
   F.fileNature = () => {
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.file && f.kind !== "infusion") : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file && f.kind !== "infusion") : [];
     const one = (/** @type {any[]} */ a) => (a.length && a.every(x => x === a[0]) ? a[0] : null);
     const pols = open.map((/** @type {any} */ f) => (f.polarity === "negative" ? -1 : f.polarity === "positive" ? 1 : 0)).filter(Boolean);
     const res = open.map((/** @type {any} */ f) => (f.prof1 ? (f.prof1.hr ? "hr" : "lr") : null)).filter(Boolean);
@@ -48,7 +48,7 @@
   /** The readings of Waters functions the user set in Data (`2=ms2`, docs/agenti/functions.md), written in the index step of a plan that names none, so the plan records them and the app and the
    * command line read the files the same way @param {any} plan @returns {any} the same plan */
   F.withReadings = plan => {
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.functions) : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.functions) : [];
     const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${String(f.file).split("#")[0]}:${r}`)))].join(",");
     if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) (s.params ||= {}).functions = list;
     return plan;
@@ -66,7 +66,7 @@
   F.runPlanFromData = S => {
     const plan = JSON.parse(JSON.stringify(S.plan)), warns = /** @type {string[]} */ ([]);
     for (const inst of plan.steps) { const step = F.stepOf(S.reg, inst); if (step) F.inheritNature(inst, step); }
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.file) : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
     const held = [...new Set(open.map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
     const scan = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml");
     const holders = scan.filter((/** @type {any} */ i) => held.includes(i.name)), spare = scan.filter((/** @type {any} */ i) => !held.includes(i.name));

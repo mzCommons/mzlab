@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;
@@ -69,9 +69,6 @@ const CartCarica = (() => {
     for (const f of files) if (!BYPRODUCT.test(f.name)) (OK.test(f.name) && !hiddenIn(f) ? ok : ignored).push(f);
     return { ok, ignored };
   }
-
-  // a Bruker FLEX MALDI run among the ignored files: a `fid` beside its `acqu`/`acqus` (as `bruker::tdf_helpers::legacy_key`), named instead of only counted
-  const flexMaldi = (/** @type {File[]} */ fs) => fs.some(f => f.name.toLowerCase() === "fid") && fs.some(f => /^acqus?$/i.test(f.name));
 
   // two mzML/.dam with the same name in different folders: the second one gets the name of its folder («name (folder).mzML»); .wiff files keep their name (pairing)
   function uniqueNames(files, taken = []) {
@@ -98,9 +95,9 @@ const CartCarica = (() => {
   // ---- page part (only where there is a DOM)
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
-    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), { ok, ignored } = split(mm.rest);     // Agilent .D folders are converted by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), { ok, ignored } = split(mm.rest);     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
-    const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "") + (flexMaldi(ignored) ? " " + T("err.file.brukerFlex") : "");
+    const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
     const n = ok.length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
@@ -124,6 +121,6 @@ const CartCarica = (() => {
     if (loose.length) await upload(loose, into);
     if (inFolder.length) await load(inFolder, [...new Set(inFolder.map(f => dir(f).split("/")[0]))].join(", "));
   }
-  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, flexMaldi, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
+  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
 })();
 if (typeof module !== "undefined") module.exports = CartCarica;

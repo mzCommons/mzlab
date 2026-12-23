@@ -33,7 +33,7 @@
   const rowsOf = () => {
     const by = new Map();
     for (const f of typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []) {
-      if (!f || f.gone || !f.file) continue;
+      if (!f || f.gone || f._pre || !f.file) continue;
       const n = nameOf(f);
       if (!by.has(n)) by.set(n, { name: n, k: f.k, parts: [] });
       by.get(n).parts.push(f);

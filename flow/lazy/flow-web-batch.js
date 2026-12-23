@@ -31,7 +31,7 @@
 
   /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
-    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
+    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files).filter(f => !f?._pre) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
     const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
     for (const f of items) {
       const name = String(f && f.file || "").split("#")[0];
@@ -102,6 +102,16 @@
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
+  /** empties the folder `at` of OPFS (under the one of the batches, which "" is): what an earlier run left there is not of this one @param {string} at */
+  const empty = async at => {
+    const parts = (OUT + at).split("/").filter(Boolean), name = String(parts.pop());
+    try {
+      let d = await navigator.storage.getDirectory();
+      for (const s of parts) d = await d.getDirectoryHandle(s);
+      await d.removeEntry(name, { recursive: true });
+    } catch (e) { if (!e || /** @type {any} */ (e).name !== "NotFoundError") throw e; }
+  };
+
   /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch. `kept`: the names the record has written already
    * @param {any} x @param {string} id @param {Set<string>} kept */
   const save = async (x, id, kept) => {
@@ -114,20 +124,18 @@
       if (!kept.has(inst.id + ".mzfeat")) await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
       out.push(dir + inst.id + ".mzfeat");
     }
-    for (const [at, f] of x.files) {
-      if (typeof f.text !== "string") continue;
-      const name = x.inst(at) ? at + "." + f.name.split(".").pop() : f.name;      // the first output of a step has the name of the step, whatever the page calls the file
-      if (!kept.has(name)) await p.fs.write(OUT + dir + name, enc(f.text));
-      out.push(dir + name);
+    for (const f of files) {
+      if (!kept.has(f.name)) await p.fs.write(OUT + dir + f.name, enc(f.text));
+      out.push(dir + f.name);
     }
     return { paths: out, files };
   };
 
-  /** what makes the folder of the group a saved run, where `flow batch` writes it: the record beside the files of the steps, the samples and the molecule one folder up. Without a record (a stopped run, a step it does not
-   * cover) the one of an earlier batch goes away: it would tell of files that are no longer there @param {string} id @param {any} g @param {any} record */
+  /** what makes the folder of the group a saved run, where `flow batch` writes it: the record beside the files of the steps, the samples and the molecule one folder up. A stopped run, or one
+   * with a step the record does not cover, has no record @param {string} id @param {any} g @param {any} record */
   const saveRecord = async (id, g, record) => {
     const { fs } = await kit().getPool(), run = OUT + id + "/run/";
-    const put = (/** @type {string} */ path, /** @type {string | null} */ text) => text ? fs.write(path, enc(text)) : fs.remove(path).catch(() => {});
+    const put = async (/** @type {string} */ path, /** @type {string | null} */ text) => { if (text) await fs.write(path, enc(text)); };
     await put(OUT + id + "/samples.json", g.samples);
     await put(OUT + id + "/parent.json", g.parent || null);
     await put(run + "plan.json", record && record.plan);
@@ -151,6 +159,7 @@
       };
       const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
       me.S = S;
+      await empty(g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
       const s = F.live.state(), x = s && s.S === S ? s : null;
@@ -174,6 +183,7 @@
       if (!F.live) await F.whenLate;
       return await F.liveJobs.guard(async () => {
         b = await make(q);
+        await empty("");      // with batch.json: while the run goes on, and if the page closes, nothing tells of groups that are no longer there
         const written = [], groups = [], p = await kit().getPool();
         for (let k = 0; k < b.groups(); k++) {
           if (me.cancelled) { b.unreached(k); continue; }

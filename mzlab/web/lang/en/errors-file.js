@@ -49,10 +49,10 @@ I18N.add("en", {
   "err.file.agilentCalibration": "Scan {scan} of this Agilent .D folder has no mass calibration record of its own (AcqData/MSMassCal.bin is missing, cut short or emptied): its masses cannot be computed without shifting them, so nothing was loaded. Copy the whole .D folder again.",
   "err.file.agilentNoEngine": "Agilent .D folders open only with the Rust engine of the program ({name}).",
   "err.file.brukerCalibration": "Frame {frame} of this Bruker .d folder has no usable m/z calibration (the MzCalibration table of analysis.tdf/.tsf is missing, lacks its row or has invalid constants): no mass can be computed without it, so nothing was loaded. Export the run to mzML with the instrument software.",
-  "err.file.brukerDamaged": "A part of this Bruker .d folder cannot be read: its data file (analysis.tdf/.tsf with its _bin file, or analysis.baf) is damaged, cut short or written in a layout this program does not read, so nothing was loaded. Copy the whole .d folder again; if the notice remains, export the run to mzML with the instrument software and open that file.",
+  "err.file.brukerDamaged": "A part of this Bruker folder cannot be read: its data file (analysis.tdf/.tsf with its _bin file, analysis.baf, or fid with acqus) is damaged, cut short or written in a layout this program does not read, so nothing was loaded. Copy the whole folder again; if the notice remains, export the run to mzML with the instrument software and open that file.",
   "err.file.brukerYep": "Bruker folders with analysis.yep (ion traps) cannot be read without the vendor's software: export them to mzML first with the instrument software.",
   "err.file.brukerFtms": "Bruker FT-ICR folders (ser or fid files) cannot be read: export them to mzML first with the instrument software.",
-  "err.file.brukerFlex": "Bruker FLEX MALDI data (fid with acqu) cannot be read: export them to mzML first with the instrument software.",
+  "err.file.brukerFlex": "This Bruker folder (fid with acqus) is not from a MALDI-TOF instrument of the flex series: an NMR experiment has the same file names. It holds no mass spectrum this program can read.",
   "err.file.brukerNoBin": "The folder {name} does not contain {file}: the whole Bruker .d folder is needed.",
   "err.file.empty": "The file {name} is empty (0 bytes): the copy did not finish. Copy the whole file again.",
   "err.file.notThisFormat": "The start of {name} ({size} bytes) is not that of a {ext} file: the copy is probably cut short or damaged. Copy the whole file again, or export it again from the instrument software.",
@@ -114,7 +114,8 @@ I18N.add("en", {
   "warn.file.arrayWidth": "Some spectra of the file label their arrays as 32-bit or 64-bit, but the bytes hold the other width (old 0.99 drafts do this). They were read at the width the bytes prove, and nothing is lost.",
   "warn.file.damaged": "Some spectra of the file do not decode (their data are damaged): they are left out with no points and counted, the rest is read and written. Check the copy of the file.",
   "warn.file.brukerCutBin": "The analysis.tdf_bin (or analysis.tsf_bin) file of this .d folder ends before some of the frames analysis.tdf lists: the spectra of the whole frames are read and written, those of the frames past its end are missing. Copy the whole .d folder again.",
-  "warn.file.memberMissing": "A data file of the folder is missing (for example _FUNC002.DAT): the scans its index lists are not read, the rest is read and written. Check the copy of the folder.",
+  "warn.file.memberMissing": "A data file of the folder or archive is missing (for example _FUNC002.DAT or spectra_metadata.parquet): what it holds is not read, the rest is read and written. Check the copy of the file or folder.",
+  "warn.file.checksum": "Some parts of the archive do not match their checksum: the file changed after it was written. It is opened with what can be read, but some values may be wrong. Copy the file again from its source.",
   "warn.file.recordWidth": "A function of the folder stores its points in a record size mzLab does not decode: its scans are not read, the rest is read and written.",
   "warn.file.nameMz": "The name {name} carries the mass {name_mz}, but the nearest precursor of the file is {precursor} (difference {delta} m/z). A name is free text and nothing is blocked: check that the name belongs to this file."
 });

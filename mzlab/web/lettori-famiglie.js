@@ -22,6 +22,8 @@ const LETTORI_FAM = {
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["_func001.dat"], errori: [], soloModulo: [] },
   shimadzu: { ext: [".qgd", ".lcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd"] },
+  // a sample of the Bruker flex series: a folder with any name, told by the parameters beside each `fid` (docs/agenti/bruker-flex.md)
+  brukerflex: { ext: [], membri: ["/acqu"], errori: [], soloModulo: [] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;
 export default LETTORI_FAM;

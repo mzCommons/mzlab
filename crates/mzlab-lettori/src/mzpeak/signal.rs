@@ -198,6 +198,16 @@ impl Signal {
         Ok(())
     }
 
+    /// One more than the highest index of the rows, never more than there are rows.
+    pub fn entities(&mut self) -> Result<usize> {
+        self.load_bounds()?;
+        let last = self.bounds.iter().map(|b| b.1).max().unwrap_or(-1);
+        let rows = self.file.meta.num_rows.min(usize::MAX as u64) as usize;
+        Ok(usize::try_from(last.saturating_add(1))
+            .unwrap_or(0)
+            .min(rows))
+    }
+
     /// The arrays of entity `k` (empty when it has no rows). `model` is the spacing model of the entity for null marking.
     pub fn read(&mut self, k: u64, model: &[f64]) -> Result<Vec<Series>> {
         self.load_bounds()?;

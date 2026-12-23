@@ -208,9 +208,9 @@
     for (const n of nodes) { const d = /** @type {number} */ (depth.get(n.key)), r = rows.get(d) || 0; rows.set(d, r + 1); n.x = 40 + d * W; n.y = 40 + r * H; }
     return { width: 80 + (Math.max(0, ...nodes.map(n => /** @type {number} */ (depth.get(n.key)))) + 1) * W, height: 80 + Math.max(1, ...rows.values()) * H };
   };
-  /** the names of the files open in the Data tab @returns {string[]} */
+  /** the names of the files open in the Data tab; `_pre`: shown while its index is still built (tic-provvisorio.js), the engine cannot answer about it yet @returns {string[]} */
   F.dataFiles = () => {
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.file) : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
     return [...new Set(open.map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
   };
   /** the state of a card: «warn» with the reason when data or settings are missing, «ok» when it can run from the start @param {any} S @param {any} node @returns {{ok: boolean, word: string}} */

@@ -28,7 +28,7 @@ keys! {
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
-    KovatsRetentionIndex = "kovatsretentionindex",
+    KovatsRetentionIndex = "kovatsretentionindex", ColumnName = "columnname",
     Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype", MsLevel = "mslevel",
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
@@ -246,10 +246,13 @@ pub(super) fn rt_minutes(c: &Rec) -> Option<f64> {
     }
 }
 
-/// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RI`; a plausible positive number only.
+/// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RTI` and `RETENTION_INDEX`; a plausible positive number only.
 /// A value given per column type (`SemiStdNP=1200/3/15 StdNP=1190/…`, NIST exports) counts for the non-polar columns only, semi-standard first:
-/// an index of a polar column is on another scale and would give a false difference.
+/// an index of a polar column is on another scale and would give a false difference. The same for a record that names a more polar column.
 pub(super) fn ri_of(c: &Rec) -> Option<f64> {
+    if c.get(&[K::ColumnName]).is_some_and(is_polar_column) {
+        return None;
+    }
     let raw = c.get(&[
         K::Ri,
         K::RetentionIndex,
@@ -265,6 +268,38 @@ pub(super) fn ri_of(c: &Rec) -> Option<f64> {
     };
     let v = parse_float(of("SemiStdNP").or_else(|| of("StdNP")).unwrap_or(raw));
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
+}
+
+/// A GC column more polar than the 5 % phenyl ones, by its name: a wax, or the phase number that comes first («DB-17MS», «Rtx-1701», «HP-88»).
+/// A name that says neither counts as non-polar, like a record that names no column.
+fn is_polar_column(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let number = name
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|n| !n.is_empty());
+    ["wax", "ffap", "peg"].iter().any(|w| name.contains(w))
+        || matches!(
+            number,
+            Some(
+                "17" | "23"
+                    | "35"
+                    | "50"
+                    | "65"
+                    | "88"
+                    | "200"
+                    | "210"
+                    | "225"
+                    | "502"
+                    | "608"
+                    | "624"
+                    | "1301"
+                    | "1701"
+                    | "2330"
+                    | "2340"
+                    | "2380"
+                    | "2560"
+            )
+        )
 }
 
 /// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «EI+», «GC-EI», «electron ionization»): the word EI by itself.

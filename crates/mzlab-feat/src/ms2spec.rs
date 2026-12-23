@@ -193,12 +193,35 @@ fn best_spectra<R: ReadAt>(
             let peaks = read_peaks(&mut index, c.polarity, &wanted)?;
             for (i, g) in chosen {
                 if let Some((mz, it)) = peaks.get(&g).cloned() {
-                    out[i] = Some(Ms2 { mz, it, files: 1 });
+                    let charge = declared(&index, &[g]);
+                    out[i] = Some(Ms2 {
+                        mz,
+                        it,
+                        files: 1,
+                        charge,
+                    });
                 }
             }
         }
     }
     Ok(out)
+}
+
+/// The charge the scans `of` declare, without sign: 0 when none does or they do not agree.
+fn declared<R: ReadAt>(index: &Index<R>, of: &[u32]) -> u64 {
+    let said = of.iter().filter_map(|&g| index.scans[g as usize].charge);
+    agreed(said.map(i64::unsigned_abs))
+}
+
+/// The one value of `said`, zeros left out; 0 when there is none or more than one.
+fn agreed(said: impl Iterator<Item = u64>) -> u64 {
+    let mut known = said.filter(|z| *z > 0);
+    let first = known.next().unwrap_or(0);
+    if known.all(|z| z == first) {
+        first
+    } else {
+        0
+    }
 }
 
 fn has_peak(c: &Ctx, r: usize, k: usize) -> bool {
@@ -214,6 +237,7 @@ fn consensus_spectra<R: ReadAt>(
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
     let mut per_row: Vec<Vec<(Vec<f64>, Vec<f64>)>> = vec![Vec::new(); rows.len()];
+    let mut charges: Vec<Vec<u64>> = vec![Vec::new(); rows.len()];
     for k in 0..t.n_files {
         let mine: Vec<usize> = (0..rows.len())
             .filter(|&i| {
@@ -244,12 +268,14 @@ fn consensus_spectra<R: ReadAt>(
             let (mz, rel, _) = consensus(&scans, CONS_PPM, CONS_FRAC, CONS_REL);
             if !mz.is_empty() {
                 per_row[i].push((mz, rel));
+                charges[i].push(declared(&index, &g));
             }
         }
     }
     Ok(per_row
         .into_iter()
-        .map(|files| {
+        .zip(charges)
+        .map(|(files, charges)| {
             let n = files.len() as u32;
             let (mz, rel) = match files.len() {
                 0 => return None,
@@ -264,7 +290,12 @@ fn consensus_spectra<R: ReadAt>(
                 return None;
             }
             let it = rel.iter().map(|r| 100.0 * r / mx).collect();
-            Some(Ms2 { mz, it, files: n })
+            Some(Ms2 {
+                mz,
+                it,
+                files: n,
+                charge: agreed(charges.into_iter()),
+            })
         })
         .collect())
 }

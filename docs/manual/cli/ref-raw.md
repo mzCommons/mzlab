@@ -20,7 +20,7 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--probe` | string | scans read |
-| `--offset-ion` | string | offset ion |
+| `--offset-ion` | string | ion |
 | `--tic` | bool | TIC |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -105,7 +105,7 @@ See also: `file method`, [`raw info`](#raw-info), `trace chrom`.
 
 ## `raw events`
 
-Instrument warnings, errors, states.
+Instrument events.
 
 ```
 mzlab-cli raw events FILE [--sample ID] [--out PATH]
@@ -152,7 +152,7 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 
 Output: JSON, schema `raw-xic/1`.
 
@@ -180,7 +180,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--bin` | string | nominal or 0.1 |
 | `--mz-range` | string | m/z range |
 | `--top` | string | by net, 0 all |
-| `--channel` | string | channel id |
+| `--channel` | string | id |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |

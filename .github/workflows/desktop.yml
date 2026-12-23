@@ -2,12 +2,12 @@
 # The installers are never committed and never published in the site. They are not code-signed.
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
-# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate or this workflow changed
+# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate, this workflow or a page script its tests read changed
 # (tools/ci_inputs.py shim; owner's choice, 9 Dec 2026: 5 red runs alone in 500, 82 runner-hours in three weeks, stat-ci): an engine or page change that breaks it is seen on main
 # (app-main.yml three times a day, the night, and the `app-gate` of pages.yml before every deploy); the
 # Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
 # and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
-# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). No required check of its own: `browser` of test.yml waits for the end of this run and is red with it (tools/ci_other_run.py).
 name: desktop
 
 on:
@@ -106,6 +106,7 @@ jobs:
     outputs:
       shim: ${{ steps.m.outputs.shim }}
       matrix: ${{ steps.m.outputs.matrix }}
+      mac_chem: ${{ steps.m.outputs.mac_chem }}
     steps:
       # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (tools/ci_inputs.py is run from the checkout)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,7 +124,7 @@ jobs:
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$winarm,$linux"
+          shim=true; list="$mac,$win,$winarm,$linux"; mac_chem=false
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
@@ -131,13 +132,34 @@ jobs:
               if [ "$(python3 tools/ci_inputs.py shim HEAD^1 HEAD)" = "shim=false" ]; then shim=false; fi
               if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
               if grep -Eq '^\.github/workflows/desktop\.yml$' <<<"$files"; then list="$list,$winarm"; fi
+              if grep -q '^crates/mzlab-chem/' <<<"$files"; then mac_chem=true; fi
             else
               list="$win"
             fi
           fi
           echo "shim=$shim" >> "$GITHUB_OUTPUT"
+          echo "mac_chem=$mac_chem" >> "$GITHUB_OUTPUT"
           if [ -n "$list" ]; then echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"; else echo "matrix=" >> "$GITHUB_OUTPUT"; fi
-          echo "shim=$shim builds=${list:-none}"
+          echo "shim=$shim mac_chem=$mac_chem builds=${list:-none}"
+
+  # The chemistry calls the system's math library, and Apple's rounds in another way: a golden value was right on Linux and Windows and wrong on macOS, seen only
+  # after the merge. Pull requests that change `crates/mzlab-chem` (3 of 320 commits in two weeks) run the tests of the app there: 13 min, no installer.
+  mac-chem:
+    name: chemistry tests on macOS
+    needs: plan
+    if: needs.plan.outputs.mac_chem == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: rustup show
+      - run: python -m pip install --require-hashes -r tools/requirements-ci.txt
+      - env:
+          MZLAB_GOLDEN_STRICT: "1"
+        run: cargo test --locked --no-fail-fast -p mzlab-chem -p mzlab-desktop
 
   build:
     name: build (${{ matrix.name }})
@@ -187,6 +209,11 @@ jobs:
         env:
           MZLAB_GOLDEN_STRICT: "1"
         run: cargo test --locked -p mzlab-desktop
+      # the test programs are over 100 and nothing later uses them; with them the disk of the Linux runner was full before the installer was built
+      - name: Free the disk of the test programs
+        shell: bash
+        run: |
+          df -h . && rm -rf target/debug && df -h .
       # the one test of the command line that exists on Windows only (tools/ci_tests_ran.py ELSEWHERE). Its file has no dependency, so it is compiled alone in seconds
       - name: Parent process tag of the repeat hint (Windows)
         if: runner.os == 'Windows'
@@ -368,11 +395,24 @@ jobs:
           path: target/desktop/mzlab.exe
           if-no-files-found: error
           retention-days: 30
-      # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
-      # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
-      - name: App self-update (Linux AppImage, xvfb)
-        if: runner.os == 'Linux' && env.UPDATER_MODE != 'off'
-        run: python crates/mzlab-desktop/tests/e2e_selfupdate.py --appimage target/desktop/bundle/appimage/*.AppImage
+      # the package itself (x64 only): signed with a certificate made here, installed, its command line and its window started, no update of its own
+      - name: Microsoft Store package installs and starts (Windows x64)
+        if: ${{ matrix.name == 'Windows' && !inputs.published }}
+        shell: bash
+        run: python crates/mzlab-desktop/tests/store_check.py --msix target/store/*.msix
+      # the installed app takes a new version of itself from a local latest.json (tests/e2e_selfupdate.py): a forged one is refused, a good one is kept, one
+      # that does not start goes back; the same after an install made when the app closes. Not with the key-less installers of a release: they have no
+      # self-update to test. macOS and Windows only at night and by hand: on Windows a version that hangs is waited for 3 minutes
+      - name: App self-update (Linux AppImage, macOS .app, Windows installer)
+        if: ${{ env.UPDATER_MODE != 'off' && (runner.os == 'Linux' || (!inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) }}
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) pkg=$(ls target/desktop/bundle/appimage/*.AppImage) ;;
+            Windows) pkg=$(ls target/desktop/bundle/nsis/*.exe) ;;
+            macOS) pkg=$(ls target/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz) ;;
+          esac
+          python crates/mzlab-desktop/tests/e2e_selfupdate.py --package "$pkg"
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
