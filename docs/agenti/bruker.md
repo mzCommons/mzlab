@@ -27,7 +27,7 @@
   The layouts 2 then 1 try the first three frames with points and the checks of the block (zstd size, scan count, peak counts).
   The first that passes them all reads the run, and `method/1.warnings` gets `meta.versionGuessed` naming the value and the layout.
   None passing is `err.file.brukerDamaged` at opening (the detail names the value), not at the first frame of a long conversion.
-  Test: `tests/bruker_compression_guess.rs`. A newer `SchemaVersionMajor` is still read with no note (no file with a new layout to check a rule on).
+  Test: `tests/bruker_compression_guess.rs`. A TDF schema newer than `NEWEST_SCHEMA` (3.8) is read by table and column name and gets the same `meta.versionGuessed`; a TSF has its own numbers and no note.
 - Compression 1: `ns+1` `u32` offsets, then for each scan an LZF stream of `i32` words: a negative word skips |v| TOF indices, a non-negative one is an intensity at the current index, which then advances by 1. The number of scans is the one written in the block (the whole ramp, e.g. 985), not the one in the `Frames` table.
 - Cut `*_bin` (interrupted copy): on opening `tagliati` (`tdf_helpers.rs`) flags the frames whose block does not end inside the file (a block ends where the next begins; only the header of the last one that starts in the file is read); their spectra leave the index, `Lettore::missing` counts them and the rest is read (TIC, BPC, mzML, `.mzidx`). `Reader::losses` gives declared, read and the cause `warn.file.brukerCutBin` (`tdf::CUT_BIN`), written in `conversion/1` of the mzML by the module and by the CLI (which exits with 3).
 - TSF: `u32` length of the whole block (header included, as in the TDF), `u32` size of the zstd lines; the lines are `NumPeaks` TOF positions `f64` then `NumPeaks` intensities `f32`; the profile fills the rest of the block and (if there are no lines) gives `DigitizerNumSamples` `u32` samples, kept only if nonzero. Measured on 85 frames of a public MALDI deposit: every block ends at offset + first size; read as «profile size» it made the MS1 frames look cut (`warn.file.brukerCutBin`, 0 spectra).
@@ -41,6 +41,8 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 
 ## Spectra
 - `MsMsType` 0 (MS1): one frame is one spectrum, summed over the mobility ramp.
+  It keeps one point per TOF bin, so a peak is 3 to 5 points under a centroid label. The reader leaves them (the views and the mzML are the file).
+  The detection of features joins them: `centroids/bins.rs` finds the bin (`distance / sqrt(m/z)` is one number) and `centroids/bins_index.rs` gives an index of the joined peaks, made a block at a time. Nothing the size of the run is held: the table takes longer (three times on a 240 MB folder), not more memory.
 - 8 (DDA-PASEF): one spectrum per (frame, precursor), rows of the same pair merged, scans summed, with isolation (`IsolationMz`, `IsolationWidth`) and CE; order: first scan of the window (like msconvert). In the `<precursor>` of the mzML the selected ion is `MonoisotopicMz` (or `LargestPeakMz`), the window center `IsolationMz` and the charge `Charge` of `Precursors` (a charge of 0 or empty is not written); test `tests/bruker_precursor.rs`.
 - 9 (diaPASEF): one spectrum per window of the group (`DiaFrameMsMsInfo` → `DiaFrameMsMsWindows`) and per cycle.
   A quadrupole that moves while the ramp runs (synchro-PASEF) has a window per mobility scan: hundreds of MS2 spectra a frame, of a few points each. The list, the mzML and the index keep them.

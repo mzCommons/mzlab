@@ -12,7 +12,7 @@ use crate::linejoin::Together;
 use crate::nominalbin::{self, Rule};
 use crate::profspec::{rint, window_tail};
 use crate::routes::{Query, Routes};
-use crate::specpeaks::nominal;
+use crate::specpeaks::{merge_unit, nominal};
 use crate::spectrum::Binned;
 use std::collections::BTreeMap;
 
@@ -47,10 +47,23 @@ impl DiffReq {
     }
 }
 
-/// The mean spectrum of a window and whether its cells were those of high resolution.
+/// The mean spectrum of a window, whether its cells were those of high resolution, and whether they were those of unit-resolution centroids.
 pub struct Mean {
     b: Option<Binned>,
     hr_on: bool,
+    unit: bool,
+}
+
+impl Mean {
+    /// The lines to subtract. The centroid of one ion moves between scans by more than a cell, so at unit resolution its cells are joined first, as
+    /// the plain mean does: the strongest cell alone is only a part of the ion.
+    fn lines(&self) -> (Vec<f64>, Vec<f64>) {
+        match &self.b {
+            Some(b) if self.unit => merge_unit(&b.mz, &b.y),
+            Some(b) => (b.mz.clone(), b.y.clone()),
+            None => (vec![], vec![]),
+        }
+    }
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -108,7 +121,7 @@ impl<R: ReadAt> Routes<R> {
     pub fn mean_window(&mut self, r: &DiffReq, (lo, hi): (f64, f64), filt: Option<&str>) -> Result<Option<Mean>> {
         let Some((cell, hr_on)) = self.cell_rule(r)? else { return Ok(None) };
         let args = (r.precursor, r.tol);
-        Ok(Some(Mean { b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?, hr_on }))
+        Ok(Some(Mean { b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
     }
 
     /// The mean background: one window, or the two windows as one mean of all their scans (`n` = both counts summed; the scan counts apart).
@@ -119,7 +132,7 @@ impl<R: ReadAt> Routes<R> {
         let Some(b) = self.mean_window(r, w2, None)? else { return Ok(None) };
         let Some((cell, _)) = self.cell_rule(r)? else { return Ok(None) };
         let n2 = b.b.as_ref().map_or(0, |b| b.n);
-        Ok(Some((Mean { b: merge(a.b, b.b, cell), hr_on: a.hr_on }, [n1, n2])))
+        Ok(Some((Mean { b: merge(a.b, b.b, cell), ..a }, [n1, n2])))
     }
 
     /// How the peaks of a level are cut into cells (profile step, 3 ppm log cells at high resolution, `bin` Da), and whether that is high resolution.
@@ -216,13 +229,14 @@ pub fn spectrum_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>
     if let Some((rule, mzoff)) = &req.rebin {
         return binned_diff(main, bg, req, m, (*rule, mzoff.as_deref()));
     }
-    let (mut mz, mut y) = m.b.as_ref().map_or((vec![], vec![]), |b| (b.mz.clone(), b.y.clone()));
+    let (mut mz, mut y) = m.lines();
     let (mut scans, mut clipped) = ([0, 0], (0usize, 0.0f64));
     if !mz.is_empty() {
         let Some((r, n)) = background(main, bg, req)? else { return Ok(None) };
         scans = n;
-        if let Some(rb) = r.b.filter(|b| b.n > 0 && !b.mz.is_empty()) {
-            let rows = subtract(&mz, &y, (&rb.mz, &rb.y), (req.factor, !m.hr_on, req.ppm));
+        let (rmz, ry) = r.lines();
+        if !rmz.is_empty() {
+            let rows = subtract(&mz, &y, (&rmz, &ry), (req.factor, !m.hr_on, req.ppm));
             let rows = keep(rows, |r| r.1, req.clip, &mut clipped);
             (mz, y) = rows.into_iter().unzip();
         }

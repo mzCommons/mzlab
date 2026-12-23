@@ -182,3 +182,17 @@ fn a_recalibration_not_used_is_an_assumed_calibration() {
         "warn.bruker.recalibration: a.d: 8 of 8 spectra read, m/z of the acquisition calibration"
     );
 }
+
+#[test]
+fn a_file_without_times_is_complete_and_one_part_says_so() {
+    let r = build(&Losses::complete(40).with_no_times(true), &[], None);
+    assert_eq!(r.get("complete").unwrap().bool(), Some(true));
+    let keys: Vec<_> = r
+        .get("parts")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(|p| p.get("key")?.str())
+        .collect();
+    assert_eq!(keys, ["", "warn.file.noTimes"]);
+}

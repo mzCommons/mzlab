@@ -13,19 +13,6 @@
   const ENDED = ["done", "reused", "error", "refused", "blocked", "skipped"];
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
 
-  /** one request to the facts worker @param {Worker} w @param {any} wasm @param {any} m */
-  const ask = (w, wasm, m) => new Promise((resolve, reject) => {
-    const id = Math.random();
-    const done = (/** @type {MessageEvent} */ ev) => {
-      if (ev.data.id !== id) return;
-      w.removeEventListener("message", done);
-      if (ev.data.error) { reject(Object.assign(new Error(ev.data.error.text), ev.data.error)); return; }
-      try { resolve(JSON.parse(ev.data.json)); } catch (e) { reject(e); }
-    };
-    w.addEventListener("message", done);
-    w.postMessage({ id, wasm, ...m });
-  });
-
   /** a POST to the scheduler routes; the answer is the text of the record @param {string} op @param {any} body */
   const post = async (op, body) => {
     const t = await (await fetch("api/flow/sched/" + op, { method: "POST", body: JSON.stringify(body) })).text();
@@ -56,29 +43,30 @@
   /** the plan as `flow run` writes it (hashes, sizes and facets of its inputs) and what the index of each scan file says of its source; null when an input has no hash here @param {any} x @param {any} p @param {(q: any) => Promise<any>} read */
   const planOf = async (x, p, read) => {
     const doc = JSON.parse(JSON.stringify(F.exportPlan(x.plan))), sources = new Map();
-    for (const it of x.items) {
-      if (!it.idx) return null;
-      const s = await read({ op: "source", paths: [it.idx.path] });
-      if (!s.sha256) return null;
-      sources.set(it.input, s);
-    }
+    if (x.items.some((/** @type {any} */ it) => !it.idx)) return null;
+    const found = await Promise.all(x.items.map((/** @type {any} */ it) => read({ op: "source", paths: [it.idx.path] })));
+    if (found.some(s => !s.sha256)) return null;
+    x.items.forEach((/** @type {any} */ it, /** @type {number} */ k) => sources.set(it.input, found[k]));
     for (const f of doc.inputs || []) { const s = sources.get(f.name) || await heldInput(x, f); if (!s) return null; f.sha256 = s.sha256; f.bytes = s.size; }
-    // the facets of each scan input as `flow run` writes them into plan.json (`fill_facets`, one file at a time): the engine's rule on the index of the file; what the plan writes is kept
-    for (const f of doc.inputs || []) {
+    // the facets of each scan input as `flow run` writes them into plan.json (`fill_facets`): the engine's rule on the index of the file; what the plan writes is kept
+    await Promise.all((doc.inputs || []).map(async (/** @type {any} */ f) => {
       const it = x.items.find((/** @type {any} */ i) => i.input === f.name);
-      if (!it || !["raw", "mzml", "mzidx"].includes(f.type)) continue;
+      if (!it || !["raw", "mzml", "mzidx"].includes(f.type)) return;
       const got = JSON.parse(await p.ident("proofs", "series_facets", { paths: [it.idx.path] }));
       f.facets = { ...got, ...(f.facets || {}) };
-    }
+    }));
     return { text: JSON.stringify(doc), sources };
   };
 
   /** what reads the facts of the jobs of a run: `c` is the run (session `x`, pool `p`, plan text, `read` the facts worker, `told` the documents the report reads, `keep`) @param {any} c */
   const readers = c => {
     const { x, p, read, keep, told } = c, reg = x.S.reg, first = x.source(x.items[0]).path;
-    const budgetMb = Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, registry = JSON.stringify(x.registry);
+    const budgetMb = F.runners.web.kit.safeMb(), registry = JSON.stringify(x.registry);
     /** the facts of a job from the indexes and the stored files it read @param {any} inst @param {string[]} paths @param {string[]} [stored] */
     const metaOf = (inst, paths, stored) => read({ op: "meta", rotte: p.rotteWasm, paths, ...(stored ? { stored } : {}), plan: c.text, registry, instance: inst.id, budgetMb });
+    /** @type {Map<string, Promise<any>>} */ const shas = new Map();
+    /** SHA-256 and size of a file of OPFS, read once: the centroids and the index of a file are the same .mzidx @param {string} path */
+    const shaOf = path => { if (!shas.has(path)) shas.set(path, read({ op: "sha", paths: [path] })); return /** @type {Promise<any>} */ (shas.get(path)); };
     /** what the centroids of a profile file were made with: the index keeps it (a maker's file, made in one decoding), or the key of the copy of a profile mzML (rust-flow-centroid.js); null for an index of an earlier version @param {string} path */
     const noteOf = async path => {
       const kept = (await read({ op: "source", paths: [path] })).centroids, mark = path.replace(/\.cen\.mzidx$/, ".cen.key");
@@ -88,7 +76,7 @@
     };
     const portsOf = (/** @type {any} */ inst) => Object.entries(F.stepOf(reg, inst).out).map(([port, o]) => ({ port, type: /** @type {any} */ (o).type }));
     const fileOut = async (/** @type {any} */ inst, /** @type {string} */ path, /** @type {string} */ ext) => {
-      const s = await read({ op: "sha", paths: [path] });
+      const s = await shaOf(path);
       if (keep && ext === "mzfeat") await keep(inst.id + "." + ext, { path });
       return { ...portsOf(inst)[0], sha256: s.sha256, bytes: s.bytes, ext };
     };
@@ -102,7 +90,7 @@
         if (!f || typeof f.text !== "string") { if (n) continue; return null; }
         const b = enc(f.text), name = f.name;
         if (keep) await keep(name, { text: f.text });
-        if (last(name) === "json") told.push({ name, text: f.text });
+        if (last(name) === "json") told.push({ at: c.order.get(j), name, text: f.text });
         out.push({ ...o, sha256: await hex(b), bytes: b.length, label: name });
       }
       return out;
@@ -115,23 +103,28 @@
     const { x, p } = c, { first, metaOf, fileOut } = c.of, D = F.liveJobs.DIR;
     const al = x.alignOf(inst), alKey = x.onlyFilled(inst) ? x.keys.get(x.jk(j)) : x.tableKey(inst), up = x.upstream(al);
     if (!alKey) return null;
-    const meta = await metaOf(inst, [first, first, ...up.map((/** @type {any} */ u) => u.path)], up.map((/** @type {any} */ u) => D + u.key + ".mzfeatf"));
+    // `x.facts`: the batch reads the memory of the alignment from here (flow-web-batch.js)
+    const asked = metaOf(inst, [first, first, ...up.map((/** @type {any} */ u) => u.path)], up.map((/** @type {any} */ u) => D + u.key + ".mzfeatf"));
+    asked.catch(() => {});      // awaited below, after the table
     let path = D + alKey + ".mzfeat";
     if (x.onlyFilled(inst)) {
       // an alignment only gap fillings read keeps no table: the table of the alignment alone is made again without the gap filling
       const recipe = JSON.parse(await F.runners.web.kit.recipeOf(x.plan, x.registry, al, false));
-      const stored = await Promise.all(up.map((/** @type {any} */ u) => p.fs.read(D + u.key + ".mzfeatf")));
-      const table = await p.align(stored, up.map((/** @type {any} */ u) => u.path), JSON.stringify(recipe), x.jk(j), !!meta.mem && meta.mem.via === "slabs");
+      const stored = await F.liveJobs.detections(p, up.map((/** @type {any} */ u) => u.key));
+      const table = await F.runners.web.kit.inTurn(null, () => p.align(stored, up.map((/** @type {any} */ u) => u.path), JSON.stringify(recipe), x.jk(j), true));
       c.alone = path = OUT + "alone.mzfeat";
       await p.fs.write(path, table.slice());
     }
+    const meta = await asked;
+    (x.facts ||= new Map()).set(inst.id, meta);
     return { outputs: [await fileOut(inst, path, "mzfeat")], ...meta };
   };
 
   /** the outputs, estimates, memory and warnings of a job that ended well, as `record_prov` reads them; null when this browser does not hold them @param {any} c @param {any} j */
   const resultOf = async (c, j) => {
-    const { x, p, sources } = c, { first, noteOf, metaOf, portsOf, fileOut, textOuts } = c.of, D = F.liveJobs.DIR;
+    const { x, p, sources } = c, { noteOf, metaOf, portsOf, fileOut, textOuts } = c.of, D = F.liveJobs.DIR;
     const inst = x.inst(j.instance), id = base(inst), key = x.keys.get(x.jk(j)), it = j.item ? x.item(j.item) : null;
+    const own = (/** @type {any} */ i) => [x.source(i).path, x.source(i).path];      // a step on one file reads no other one: the first index of the series is for the alignment
     if (id === "spectra.centroid") {
       if (!it || !x.source(it)) return null;
       const s = sources.get(it.input), { path } = x.source(it);
@@ -151,7 +144,7 @@
     }
     if (id === "features.detect") {
       if (!it || !key) return null;
-      return { outputs: [await fileOut(inst, D + key + ".mzfeatf", "mzfeatf")], ...(await metaOf(inst, [first, x.source(it).path])) };
+      return { outputs: [await fileOut(inst, D + key + ".mzfeatf", "mzfeatf")], ...(await metaOf(inst, own(it))) };
     }
     if (id === "features.mrm" || id === "tp.suspects") {
       const own = id === "features.mrm" ? key : (x.files.get(inst.id) || {}).key, said = id === "features.mrm" && key ? await F.liveJobs.recall(p, await F.liveJobs.sha(key)) : null;
@@ -166,7 +159,7 @@
     if (!["features.align", "features.gapfill"].includes(id)) {
       const outputs = await textOuts(inst, j);
       if (!outputs) return null;
-      const est = id === "features.estimate" ? (await metaOf(inst, [first, x.source(it).path])).estimates : id === "tp.generate" ? await F.webTp.estimates(p, inst, F.webTp.indexPaths(x)) : [];
+      const est = id === "features.estimate" ? (await metaOf(inst, own(it))).estimates : id === "tp.generate" ? await F.webTp.estimates(p, inst, F.webTp.indexPaths(x)) : [];
       return { outputs, estimates: est, warnings: (x.files.get(inst.id) || {}).warnings || [] };
     }
     return tableOf(c, j, inst);
@@ -180,31 +173,35 @@
   const record = async (x, jobs, keep) => {
     if (!x.plan.steps.every((/** @type {any} */ i) => STEPS.includes(base(i))) || !x.items.length || !x.registry) return null;
     if (!jobs.length || jobs.some(j => !ENDED.includes(j.state))) return null;
-    const p = await F.runners.web.kit.getPool(), w = new Worker(new URL("mzfinder/lazy/worker-flow-web.js", G.QTOOLS.ctx.base), { type: "module" });
-    const read = (/** @type {any} */ q) => ask(w, p.featWasm, q);
-    /** @type {any} */ const c = { x, p, read, keep, told: [], alone: "" };
+    const p = await F.runners.web.kit.getPool(), read = F.runners.web.kit.ask;
+    /** @type {any} */ const c = { x, p, read, keep, told: [], alone: "", order: new Map(jobs.map((j, k) => [j, k])) };
+    p.free();      // the memory of the detections goes back before the files are read again
     try {
       const made = await planOf(x, p, read);
       if (!made) return null;
       Object.assign(c, made); c.of = readers(c);
-      const reports = [];
-      for (const j of jobs) {
+      // the jobs are read together (the files in parallel, `kit.ask`) and told in their order
+      const got = await Promise.allSettled(jobs.map(async j => {
         const at = { instance: j.instance, ...(j.item ? { item: j.item } : {}) }, cached = j.state === "reused";
         // the pool renames the refusal of the engine: the record keeps the name of `flow run`
-        if (j.state === "error" || j.state === "refused") { reports.push({ ...at, error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key, params: j.params || {} }); continue; }
-        if (j.state === "blocked") { reports.push({ ...at, ...held(x, j, x.inst(j.instance)) }); continue; }
-        if (j.state !== "done" && !cached) continue;
+        if (j.state === "error" || j.state === "refused") return { ...at, error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key, params: j.params || {} };
+        if (j.state === "blocked") return { ...at, ...held(x, j, x.inst(j.instance)) };
+        if (j.state !== "done" && !cached) return undefined;
         const r = await resultOf(c, j);
-        if (!r) return null;
-        reports.push({ ...at, ms: 0, cached, ...r });
-      }
+        return r && { ...at, ms: 0, cached, ...r };
+      }));
+      const bad = got.find(r => r.status === "rejected");
+      if (bad) throw /** @type {PromiseRejectedResult} */ (bad).reason;
+      const all = got.map(r => /** @type {PromiseFulfilledResult<any>} */ (r).value), reports = all.filter(r => r !== undefined);
+      if (reports.includes(null)) return null;
+      c.told.sort((/** @type {any} */ a, /** @type {any} */ b) => a.at - b.at);
       const prov = await post("record_prov", { plan: c.text, registry: x.registry, jobs: reports });
-      const runReport = await post("record_run_report", { prov, outputs: c.told }), written = await post("record_plan", { plan: c.text });
+      const runReport = await post("record_run_report", { prov, outputs: c.told.map((/** @type {any} */ t) => ({ name: t.name, text: t.text })) }), written = await post("record_plan", { plan: c.text });
       await p.fs.write(OUT + "prov.json", enc(prov));
       await p.fs.write(OUT + "report.json", enc(runReport));
       F.webProv.last = { prov, run_report: runReport, plan: written };
       return F.webProv.last;
-    } finally { w.terminate(); if (c.alone) await p.fs.remove(c.alone).catch(() => {}); }
+    } finally { if (c.alone) await p.fs.remove(c.alone).catch(() => {}); }
   };
 
   /** @typedef {{ prov: string, run_report: string, plan: string }} Record */

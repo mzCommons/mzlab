@@ -268,6 +268,23 @@ fn a_ppm_axis_profile_file_says_only_its_notice_with_the_high_resolution_key() {
     assert!(l[0].ends_with("(note.features.centroidedHr)"), "{}", l[0]);
 }
 
+#[test]
+fn a_file_with_one_point_per_bin_of_the_detector_says_that_they_were_joined() {
+    let mut n = Case::new(0).note.clone();
+    n.unit = false;
+    n.notices = vec![lr_note::Notice {
+        key: lr_note::BINS_JOINED,
+        params: vec![("scans", 40)],
+    }];
+    let l = lines("t1.d", &n);
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(
+        l[0].starts_with("note: t1.d: The 40 MS1 scans keep one point per bin of the detector"),
+        "{}",
+        l[0]
+    );
+}
+
 /// A folder with the series `a.mzML` (all profile), `b.mzML` (centroid) and `c.mzML` (19 of 40 profile), in that order.
 fn series() -> (std::path::PathBuf, Vec<std::path::PathBuf>) {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);

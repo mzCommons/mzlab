@@ -252,10 +252,10 @@ async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** 
   } catch (e) { return false; }
 }
 // Builds p._a.snap of drawSpec: the peak nearest to a pixel, by binary search around it (the loops keep their exact tests).
-function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} */ X, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ W, /** @type {boolean} */ isDiff, /** @type {any} */ hrp) {
-  // indices of x.d.mz that can lie within 14 px of a pixel (and inside [x0, x1]): a binary search, the callers keep their own tests
-  let tol = 14; const near = (/** @type {Bag} */ x, /** @type {number} */ px) => { const k = (x1 - x0) / (W - M.l - M.r); return spanOf(x.d.mz, Math.max(x0, x0 + (px - tol - 2 - M.l) * k), Math.min(x1, x0 + (px + tol + 2 - M.l) * k)); };
-  return (/** @type {number} */ px, /** @type {number} */ t = 14) => {                                      // the peak nearest to a pixel (within t px): the top bin around it and the centroid (intensity weighted) of that peak tol = t;
+function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} */ X, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ W, /** @type {boolean} */ isDiff, /** @type {any} */ hrp, /** @type {(v: number) => number} */ Y) {
+  // near: indices of x.d.mz within 14 px of a pixel, inside [x0, x1] (binary search, the callers keep their own tests). hid: a line lower than one pixel is not seen, so nobody points at it: it answers only when nothing visible is near
+  const y0px = Y(0), hid = (/** @type {number} */ v) => Math.abs(Y(v) - y0px) < 1 ? 1e6 : 0; let tol = 14; const near = (/** @type {Bag} */ x, /** @type {number} */ px) => { const k = (x1 - x0) / (W - M.l - M.r); return spanOf(x.d.mz, Math.max(x0, x0 + (px - tol - 2 - M.l) * k), Math.min(x1, x0 + (px + tol + 2 - M.l) * k)); };
+  return (/** @type {number} */ px, /** @type {number} */ t = 14) => { tol = t;      // the peak nearest to a pixel (within t px): the top bin around it and the centroid (intensity weighted) of that peak
     if (isDiff) {                                          // a difference: the nearest line, up or down, as it is
       /** @type {any} */ let b = null;
       for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] === 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd)) b = { dd, m, source: x.d, j, y: x.d.y[j], f: x.f, multi: x.multi, prec: x.prec }; } }
@@ -263,7 +263,7 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
     }
     if (hrp) {                                             // high resolution: the nearest centroid itself (never an average of neighbours); on a tie the taller one
       /** @type {any} */ let b = null;
-      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd - 0.5 || (Math.abs(dd - b.dd) <= 0.5 && x.d.y[j] > b.y))) b = { dd, m, source: x.d, j, y: x.d.y[j], y0: (x.d.y0 || x.d.y)[j], f: x.f, multi: x.multi, prec: x.prec }; } }
+      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const at = Math.abs(X(m) - px), dd = at + hid(x.d.y[j]); if (at < tol && (!b || dd < b.dd - 0.5 || (Math.abs(dd - b.dd) <= 0.5 && x.d.y[j] > b.y))) b = { dd, m, source: x.d, j, y: x.d.y[j], y0: (x.d.y0 || x.d.y)[j], f: x.f, multi: x.multi, prec: x.prec }; } }
       return b && { source: b.source, j: b.j, m: b.m, y: b.y, y0: b.y0, f: b.f, multi: b.multi, prec: b.prec };
     }
     /** @type {any} */ let best = null;
@@ -414,7 +414,7 @@ async function drawSpec(p, snapped) {
     if (ymin < 0) { g.fillStyle = ecss("--diff-neg"); g.fillText("▼ " + I18N.t("spec.diff.downAxis"), M.l + 8, H - M.b - 8); }
     g.restore();
   }
-  p._a.snap = makeSnap(data, X, x0, x1, W, isDiff, hrp);
+  p._a.snap = makeSnap(data, X, x0, x1, W, isDiff, hrp, Y);
   const cont = hrp && window.LISTE ? LISTE.forSpec(data[0].d.mz, data[0].d.y, files[0] && files[0].polarity, UIP.hrPpm) : null;       // known contaminants: only in the box that opens on a peak (high resolution only)
   p._a.cont = cont;
   const cst = (/** @type {Bag} */ x) => { if (!cont) return () => null; const c = x.cs = x.cs || new Map(); return (/** @type {number} */ j) => { let r = c.get(j); if (r === undefined) { r = cont.state(x.d.mz[j]); c.set(j, r); } return r; }; };     // contaminant state of a peak (HR only): compatible entries, hidden or not
