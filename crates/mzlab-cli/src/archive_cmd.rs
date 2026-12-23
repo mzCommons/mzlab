@@ -130,7 +130,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     if !dry {
         let _ = fs::remove_dir_all(&work);
         if let Err(e) = fs::create_dir_all(&work) {
-            return Outcome::fail_error(&out_err(format!("{}: {e}", work.display())));
+            return Outcome::fail_error(&crate::emit::output_error(&out, e));
         }
     }
     let o = archive(&mut g, &plan, (&out, &name), json);
@@ -246,7 +246,7 @@ fn write(
     };
     pack::check_files(&list, &o)?;
     let tmp = out.with_file_name(format!(".{name}.mzarchive-tmp"));
-    let f = File::create(&tmp).map_err(|e| out_err(format!("{}: {e}", tmp.display())))?;
+    let f = File::create(&tmp).map_err(|e| crate::emit::output_error(out, e))?;
     let mut sink = One(BufWriter::with_capacity(1 << 20, f));
     let mut open = |i: usize| -> Result<Box<dyn Read>, Error> {
         match &all[i].body {
@@ -271,14 +271,18 @@ fn write(
     });
     drop(sink);
     let moved = done.and_then(|()| {
-        if cfg!(windows) && out.exists() {
-            fs::remove_file(out).map_err(|e| out_err(format!("{}: {e}", out.display())))?;
-        }
-        rename_retry(&tmp, out).map_err(|e| out_err(format!("{}: {e}", out.display())))
+        // it replaces an older archive, on Windows too: that one is never removed first
+        rename_retry(&tmp, out).map_err(out_err)
     });
     if let Err(e) = moved {
         let _ = fs::remove_file(&tmp);
-        return Err(e);
+        if e.key != "err.run.output" {
+            return Err(e);
+        }
+        let detail = e.params.into_iter().next().map_or(String::new(), |p| p.1);
+        return Err(Error::new("err.cli.out")
+            .with("path", out.display())
+            .with("detail", detail));
     }
     let size = fs::metadata(out).map_err(out_err)?.len();
     let sha = File::open(out).and_then(sha256_hex_read).map_err(out_err)?;

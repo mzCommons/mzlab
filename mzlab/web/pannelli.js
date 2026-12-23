@@ -305,11 +305,12 @@ function addPanel(type, o, after) {
   if (type !== "spec" && type !== "map") Object.assign(p, { mode: o.mode || "ovl", log: !!o.log, hid: o.hid || {} });
   if (type !== "spec" && type !== "map") Object.assign(p, { bk: o.bk ?? "", fondo: FONDO.migra(o), clipDraw: FONDO.clipOld(o) });
   if (type !== "spec" && type !== "map") {
-    p.pdaAlign = !!o.pdaAlign; p.pdaDelay = typeof o.pdaDelay === "number" ? o.pdaDelay : null; p.overlay = ["grad", "press", "twc"].includes(o.overlay) ? o.overlay : null; p.gdelay = +o.gdelay || 0;  // gradient over the traces (gradiente.js) and its delay at the column, in min
+    p.pdaAlign = !!o.pdaAlign; p.pdaDelay = typeof o.pdaDelay === "number" ? o.pdaDelay : null; p.overlay = ["grad", "press", "twc"].includes(o.overlay) || String(o.overlay || "").startsWith("an:") ? o.overlay : null; p.gdelay = +o.gdelay || 0;  // gradient over the traces (gradiente.js) and its delay at the column, in min
     p.etpk = typeof o.etpk === "boolean" ? o.etpk : undefined;  // peak labels (etichette-picchi.js): undefined = the default for the number of traces
     p.tl = o.tl ?? true;  // the chromatograms of a view are linked by default (one panel can be unlinked)
     const mate = p.tl && o.zoom === undefined ? E.panels.find((/** @type {Pannello} */ q) => q.tl && q.tab === p.tab && q.type !== "spec" && q.type !== "map" && q.zoom) : null;
     if (mate) p.zoom = /** @type {[number, number]} */ ([...mate.zoom]);
+    if (window.DISP && o.pdaAlign === undefined && o.pdaDelay === undefined) takeDelay(p);
   }  // linked time axis
   if (type === "chrom") p.ms2tri = !!o.ms2tri;  // triangles of the MS2 scans on the survey chromatogram
   if (type === "xic") p.adduct = o.adduct || defAdduct();
@@ -390,7 +391,7 @@ function fsInert(on, closing) {
   });
   if (!on && !closing) document.documentElement.classList.remove("fs-on"); else if (on) document.documentElement.classList.add("fs-on");
 }
-const imageStrip = async () => (await import("./panel-image.js")).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
+const imageStrip = async () => (await window.sayLoading(import("./panel-image.js"))).strip;          // here also for banco.js: a script with an import() of its own leaves the start-up packs
 // copy of a plot on a white background (a transparent PNG looks black in some viewers), under the strip of panel-image.js
 function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: number, paint: (g: CanvasRenderingContext2D) => void }} */ strip) {
   const sc = cv.width / Math.max(cv.clientWidth, 1), top = Math.round(strip.height * sc);
@@ -651,7 +652,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
       label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
         const axes = p._a, dark = isDark();          // drawn once more in the palette of the saved images: the ink of a dark page is lost on paper
         try {
-          const M = p.type === "chrom" ? await import("./figure-chrom.js") : await import("./figure-preview.js");
+          const M = await window.sayLoading(p.type === "chrom" ? import("./figure-chrom.js") : import("./figure-preview.js"));
           if (!p.el.isConnected || p._a !== axes) return info(I18N.t("panel.dl.nodata"));
           if (dark) { EXPORTING = true; paintFiles(); await draw(p); }          // not p._exp: the vector layer declines it
           if ("openChromFigure" in M) return M.openChromFigure(p, p._a, saveBlob);
@@ -782,8 +783,8 @@ function ctl(/** @type {Pannello} */ p) {
     if (k === "fpop") x.onclick = (/** @type {MouseEvent} */ e) => { e.stopPropagation(); fileMenu(x); };
     else if (k === "xt") x.onchange = () => { p._xt = +x.value; ctl(p); };
     else if (k === "gdelay") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.gdelay = Math.max(0, Math.min(10, Math.round((numIt(x.value) || 0) * 10) / 10)); }); draw(p); uiSave(); };
-    else if (k === "pdadelay") x.onchange = () => { const n = numIt(x.value); COMMANDS.run("spec.display", p, () => { p.pdaDelay = isFinite(n) ? Math.max(-2, Math.min(2, n)) : null; }); draw(p); uiSave(); };
-    else if (k === "pdaAlign") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.pdaAlign = x.checked; }); draw(p); uiSave(); };
+    else if (k === "pdadelay") x.onchange = () => { const n = numIt(x.value); COMMANDS.run("spec.display", p, () => { p.pdaDelay = isFinite(n) ? Math.max(-2, Math.min(2, n)) : null; shareDelay(p); }); draw(p); uiSave(); };
+    else if (k === "pdaAlign") x.onchange = () => { COMMANDS.run("spec.display", p, () => { p.pdaAlign = x.checked; shareDelay(p); }); draw(p); uiSave(); };
     else if (k === "xlo" || k === "xhi") window.XICBORDI?.wire(p, x);  // xic-bordi.js: absolute m/z edges
     else if (k === "view") x.onclick = () => MAPPA.open3d(p, x);  // mappa.js: the 3D viewer (mappa3d.js), a modal over the page
     else if (k === "cascade") x.onclick = async () => { try { (await import("./mappa-cascade.js")).open(p, x); } catch (e) { console.error(e); } };  // mappa-cascade.js: the chromatogram cascade of the map

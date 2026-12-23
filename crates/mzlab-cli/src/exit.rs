@@ -141,6 +141,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
     "err.mobility.none",
+    "err.tablems2.none",
     "err.dad.msNoLevel",
     "err.dad.msRange",
     "err.dad.msEmpty",

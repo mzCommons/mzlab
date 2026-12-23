@@ -23,9 +23,9 @@ Held index (RAW-SIDECAR-INDEX): the lazy modules `rawxic`, `rawscan`, `rawms2`, 
   with defaults resolved, the automatic choices, the citation. No cache member: stdout is the same with and without `--cache` (stderr says built or reused).
 - `--dry-run`: `raw-plan/1` (the query and each file with `size_bytes` and `cache` none|missing|reused|stale); no peak is read.
 - `--tic`: only the TIC each file declares, `raw-tic/1` (`raw_tic_cmd.rs`): per file `source` (`scan_head`: a Thermo `.raw` read from its scan index
-  and scan events alone, `rawreader::early_tic`; `index`: the reader's index otherwise), `n_points`, `rt_min`, `tic` of the MS1 scans (every scan when none is MS1).
-  No index, no hash (`provenance.files[].sha256` empty); an mzML is an entry with `err.file.notAccepted`; with `--probe`, `--offset-ion` or `--dry-run`: exit 2.
-  `--scan apex|K|@RT` adds `scan` (the `early_scan/1` head with `mz`, `intensity`) and `scan_source` (`scan_head`: `rawreader::first`; `reader`:
+  and scan events alone, `rawreader::early_tic`; `scan_table`: an mzML, `early_scan::mzml`; `index`: the reader's index otherwise), `n_points`, `rt_min`, `tic` of the MS1 scans (every scan when none is MS1).
+  No index, no hash (`provenance.files[].sha256` empty); with `--probe`, `--offset-ion` or `--dry-run`: exit 2.
+  `--scan apex|K|@RT` adds `scan` (the `early_scan/1` head with `mz`, `intensity`) and `scan_source` (`scan_head`: `rawreader::first`; `scan_table`: `Table::row`; `reader`:
   `early_scan::bytes`); a K the file lacks: exit 2 (`tests/raw_scan_cli.rs`, equal to the reader's bytes).
   The same trace the site (`early_tic` of the `thermo` module) and the app draw while the file loads (`crates/mzlab-cli/tests/raw_tic_cli.rs`).
 - Exit: 0; 1 a file could not be read (its entry is `{"file","error":<error/1>}`, the others answered, the document stays on stdout: a verdict command);

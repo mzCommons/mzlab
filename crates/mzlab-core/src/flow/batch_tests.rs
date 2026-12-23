@@ -34,6 +34,7 @@ fn file(name: &str, acquisition: &str) -> Facts {
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        polarity_from: String::new(),
     }
 }
 
@@ -136,7 +137,7 @@ fn a_step_the_table_does_not_need_leaves_the_group_partial_with_its_table() {
             error_key: "error.memoryBudget".into(),
             params: vec![("budget_mb".into(), "900".into())],
         };
-        pass.failed(b.now(0).unwrap(), problem);
+        b.failed(0, &mut pass, problem);
         assert!(!b.report(0, pass));
         doc(&b).get("groups").unwrap().arr()[0].clone()
     };

@@ -19,12 +19,12 @@ function libraryMirrorTable(/** @type {HTMLCanvasElement} */ cv, /** @type {Bag}
       rows: [...q.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [I18N.t("lr.mirror.exp"), TDATI.num(m, 4), TDATI.num(q.it[i], 4)]), ...r.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [I18N.t("lr.mirror.lib"), TDATI.num(m, 4), TDATI.num(r.it[i], 4)])] }));
   }
 }
-const LIB = (() => {
-  // tolerances: the profile of hr.js when it exists, otherwise 10 ppm for a high resolution instrument and 0.5 Da
-  function profOf(/** @type {Bag} */ f) {
-    try { if (window.HR && HR.prof) { const q = HR.prof(f, 2); if (q) return { hr: !!q.hr, v: q.hr ? q.tol : 0.5, unit: q.hr ? "ppm" : "Da" }; } } catch (e) { /* the fallback below */ }
-    const hr = /orbitrap|exploris|fusion|q.?exactive|tof|ft-?icr|astral/i.test(String((f && f.instrument) || ""));
-    return hr ? { hr: true, v: 10, unit: "ppm" } : { hr: false, v: 0.5, unit: "Da" };
+const libraryWindow = (() => {
+  function isolationQuery(/** @type {Bag} */ f, /** @type {number} */ lo, /** @type {number} */ hi, /** @type {number|undefined} */ prec, /** @type {number|null} */ picked = null) {
+    const dia = f?.acq?.includes("DIA");
+    if (!(lo > 0 && hi > lo) || (!dia && !f?.acq?.includes("DDA"))) return null;
+    return { acquisition: dia ? "DIA" : "DDA", lo, hi, source: dia ? picked == null ? "window_center" : "ms1_peak" : "file",
+      search_mz: dia ? picked ?? lo + (hi - lo) / 2 : prec };
   }
   function queryOf(/** @type {Bag} */ p) {
     const a = p._a, d0 = a && a.data && a.data[0]; if (!d0 || !d0.d) return null;
@@ -33,9 +33,72 @@ const LIB = (() => {
     const prec = [d.ion, sc.ion, d.prec, p._prec, p.prec, sc.prec].map(Number).find(v => Number.isFinite(v) && v > 0);
     const pol = f && f.polarity === "positive" ? 1 : f && f.polarity === "negative" ? -1 : 0;
     const rt = p.r0 != null ? (p.r0 + p.r1) / 2 : null;
-    return { peaks, prec, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
+    const sid = p.sid ?? sc.sid, D = !p.avg?.length && sid != null && f?.k != null ? window.DDA?.ready(f.k) : null;
+    const j = D?.idx.get(sid), lo = D?.lo?.[j], hi = D?.hi?.[j], dia = f?.acq?.includes("DIA");
+    const picked = dia && sid != null && p.diaPeak?.sid === sid ? p.diaPeak.mz : null;
+    const isolation = D ? isolationQuery(f, lo, hi, prec, picked) : null;
+    return { peaks, isolation, prec: isolation?.search_mz ?? prec ?? picked, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
   }
 
+  // A DIA isolation interval is not evidence that the instrument picked its centre.
+  const t = (/** @type {string} */ k) => I18N.t(k);
+
+  /** @param {Bag} q */
+  function windowNote(q) {
+    const w = q.isolation;
+    if (!w) return "";
+    const source = w.source === "file" ? t("lw.dia.file") : w.source === "ms1_peak" ? t("lw.dia.picked") : t("lw.dia.center");
+    return ` · ${w.acquisition} · m/z ${w.lo}–${w.hi} · ${source}`;
+  }
+
+  /** @param {Bag} q */
+  function windowMeta(q) {
+    const w = q.isolation;
+    return w ? { acquisition: w.acquisition, window_lo: w.lo, window_hi: w.hi, precursor_source: w.source,
+      search_mz: w.search_mz, precursor: w.source === "window_center" ? "" : w.search_mz } : {};
+  }
+
+  // Open only on demand. The extraction has no channel filter: it must never be labelled as window-specific.
+  /** @param {HTMLElement} box @param {Bag} q @param {number} tol */
+  function fragmentTrace(box, q, tol) {
+    const peak = q.peaks.reduce((/** @type {number[]} */ a, /** @type {number[]} */ b) => b[1] > a[1] ? b : a);
+    const details = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = `${t("lw.dia.trace")} · m/z ${peak[0]} ± ${tol} Da`;
+    details.append(summary);
+    box.append(details);
+    details.ontoggle = async () => {
+      if (!details.open) return;
+      details.ontoggle = null;
+      try {
+        const { rt, y } = await getXic(q.f.k, peak[0], tol, 2);
+        if (!details.isConnected) return;
+        if (!rt.length || rt.length !== y.length) throw Error();
+        const cv = document.createElement("canvas"), g = cv.getContext("2d");
+        if (!g) throw Error();
+        cv.width = 640; cv.height = 84; cv.style.width = "100%";
+        const end = rt[rt.length - 1], span = end - rt[0] || 1;
+        let max = 0;
+        for (const v of y) max = Math.max(max, v);
+        const caption = `${rt[0]}–${end} min · NL ${max.toPrecision(4)}`;
+        cv.setAttribute("aria-label", summary.textContent + " · " + caption);
+        g.strokeStyle = getComputedStyle(summary).color;
+        for (let i = 0; i < y.length; i++) g.lineTo(1 + 638 * (rt[i] - rt[0]) / span, 82 - 80 * y[i] / (max || 1));
+        g.stroke();
+        details.append(cv, caption);
+      } catch (_) { details.append(t("lw.dia.empty")); }
+    };
+  }
+
+  return { queryOf, isolationQuery, windowMeta, windowNote, fragmentTrace };
+})();
+const LIB = (() => {
+  const { queryOf, isolationQuery } = libraryWindow;
+  // tolerances: the profile of hr.js when it exists, otherwise 10 ppm for a high resolution instrument and 0.5 Da
+  function profOf(/** @type {Bag} */ f) {
+    try { if (window.HR && HR.prof) { const q = HR.prof(f, 2); if (q) return { hr: !!q.hr, v: q.hr ? q.tol : 0.5, unit: q.hr ? "ppm" : "Da" }; } } catch (e) { /* the fallback below */ }
+    const hr = /orbitrap|exploris|fusion|q.?exactive|tof|ft-?icr|astral/i.test(String((f && f.instrument) || ""));
+    return hr ? { hr: true, v: 10, unit: "ppm" } : { hr: false, v: 0.5, unit: "Da" };
+  }
   // ------------------------------------------------------------ the results window
   function mirror(/** @type {HTMLCanvasElement} */ cv, /** @type {Bag} */ q, /** @type {Bag} */ r) {
     libraryMirrorTable(cv, q, r);
@@ -110,6 +173,8 @@ const LIB = (() => {
   // the level of a group of scans of one precursor: its best candidate, the best one of ANOTHER structure (`alt`, from the worker) and the number of scans
   function groupAssess(/** @type {Bag} */ g) {
     const b = g.best && g.best.name ? g.best : null;
+    // the whole window of a DIA scan was searched: a similarity, no level (`weak`: under the entropy threshold)
+    if (b?.whole) return { proposed: "", decided: null, best: b, gates: [], lines: [], decisive: I18N.t("lw.dia.choose"), weak: !(b.ent >= LIVELLI.thresholds().entropy_min) };
     return assess(b ? [b, b.alt].filter(Boolean) : [], { nScans: g.n });
   }
   // the body loads once, on the first member that needs it; the worker is created later still, on the first call
@@ -120,11 +185,13 @@ const LIB = (() => {
   const body = () => loading || (loading = loadScript("libreria-corpo.js").then(() => /** @type {Bag} */ (window).LIBCORE({ queryOf, profOf, mirror, whatIs })).catch((/** @type {unknown} */ e) => { loading = null; throw e; }));
   /** @type {Bag} */ let core = /** @type {any} */ (null);
   const fwd = (/** @type {string} */ name) => async (/** @type {unknown[]} */ ...a) => { core = core || await body(); return core[name](...a); };
-  const searchFrom = fwd("searchFrom");
+  /** the search needs its window, its worker and its .wasm: «Loading…» (carica.js) until they are in @template T @param {Promise<T>} job @returns {Promise<T>} */
+  const told = job => window.sayLoading(job);
+  const searchFrom = (/** @type {unknown[]} */ ...a) => told(fwd("searchFrom")(...a));
   // «What is it?» and «Identify all the MS2»: the master/detail window of libreria-finestra.js, loaded on first use
   const win = async () => { await loadScript("m:libreria-finestra.js"); return /** @type {Bag} */ (window).LIBWIN; };
-  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = async (p, q0) => (await win()).whatIs(p, q0);
-  const identifyAll = async (/** @type {number} */ k) => (await win()).identifyAll(k);
+  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = (p, q0) => told(win().then(w => w.whatIs(p, q0)));
+  const identifyAll = async (/** @type {number} */ k) => (await told(win())).identifyAll(k);
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level >= 2 && !c.p.uv,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
@@ -144,7 +211,7 @@ const LIB = (() => {
   // for the tests: the state of the engine, and a way to kill it
   const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
-  return { hasLib, open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
+  return { hasLib, open: (/** @type {unknown[]} */ ...a) => told(fwd("open")(...a)), addFiles: fwd("addFiles"), queryOf, isolationQuery, libraryWindow, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();
 window.LIB = LIB;
 

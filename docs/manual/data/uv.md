@@ -9,7 +9,7 @@ Two names appear in the panels:
 
 ## Which files
 
-mzLab reads the full UV spectra of SCIEX `.wiff` files with a DAD, Thermo `.raw` files, Waters `.raw` folders and mzML files that contain them. It does not read the UV data of Agilent `.D` folders yet. Some mzML files hold only single UV traces: without the spectra there is no XWC, UV spectrum or map.
+mzLab reads the full UV spectra of SCIEX `.wiff` files with a DAD, Thermo `.raw` files, Waters `.raw` folders, Shimadzu `.lcd` files with a PDA and mzML files that contain them. It does not read the UV data of Agilent `.D` folders yet. Some mzML files hold only single UV traces: without the spectra there is no XWC, UV spectrum or map.
 
 ## Open the UV trace
 
@@ -33,7 +33,7 @@ Double click on the UV trace, or right click and choose "UV spectrum at RT". The
 - Drag over a peak, then right click and choose "Mean UV spectrum of selection" for the average.
 - Double click on the UV spectrum to open the trace at that wavelength.
 
-The UV cell and the mass spectrometer are at different points of the tubing, so the same compound arrives at two slightly different times. "Align DAD and mass" takes this delay into account: tick it in "Display options" of a UV trace, or under "More panel actions" in the right-click menu of an MRM panel.
+The UV cell and the mass spectrometer are at different points of the tubing, so the same compound arrives at two slightly different times. "Align DAD and mass" takes this delay into account: tick it in "Display options" of a UV trace, or under "More panel actions" in the right-click menu of an MRM panel. Chromatograms of the same view with "Sync zoom" on share the delay: change it in one panel and the others follow.
 
 ## Peak purity
 

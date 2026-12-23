@@ -11,6 +11,8 @@ mod common_baf;
 mod common_flex;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
+#[path = "../tests/common_yep/mod.rs"]
+mod common_yep;
 
 fn main() {
     let out = std::env::args().nth(1).expect("usage: sintetici OUTDIR");
@@ -92,6 +94,10 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
         for (name, bytes) in shot.files("bruker_flex/invented") {
             w(&name, bytes);
         }
+    }
+    // an ion-trap run: MS, MS2 in both polarities, MS3, a spectrum of lines alone
+    for (name, bytes) in common_yep::members("invented.d", common_yep::file(&common_yep::run())) {
+        w(&format!("bruker_yep/{name}"), bytes);
     }
 }
 

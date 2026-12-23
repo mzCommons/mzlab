@@ -217,4 +217,58 @@ fn the_writer_puts_the_extra_arrays_back_and_the_reader_finds_them() {
         (back[1].name.as_str(), back[1].values.clone()),
         ("a<b", vec![0.5, 0.25, 0.125])
     );
+    // the charges are 32-bit integers, as other programs write them; the named array keeps its floats
+    let types: Vec<bool> = text
+        .split("<binaryDataArray ")
+        .skip(3)
+        .map(|a| a.contains("MS:1000519") && !a.contains("MS:1000523"))
+        .collect();
+    assert_eq!(types, [true, false]);
+}
+
+/// Charges go as 32-bit integers, negative and zero too; an array one of whose values would change stays in floats, so nothing is lost.
+#[test]
+fn charges_are_integers_only_when_every_value_is_one() {
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
+    for (values, integer) in [
+        (vec![1.0, 0.0, -2.0], true),
+        (vec![1.0, 2.5, 3.0], false),
+        (vec![1.0, 5e9, 3.0], false),
+    ] {
+        let sp = mzlab_core::mzml::Spectrum {
+            index: 0,
+            id: "scan=1".into(),
+            level: 1,
+            polarity: 1,
+            mz: vec![100.0, 200.0, 300.0],
+            intensity: vec![1.0, 2.0, 3.0],
+            ..Default::default()
+        };
+        let extra = SpectrumExtra {
+            arrays: vec![mzml::Extra {
+                index: 0,
+                cv: "MS:1000516".into(),
+                name: "charge array".into(),
+                values: values.clone(),
+            }],
+            ..SpectrumExtra::default()
+        };
+        let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+        w.open_spectra(1).unwrap();
+        w.spectrum_with(&sp, &extra).unwrap();
+        w.close_spectra().unwrap();
+        let out = w.finish().unwrap();
+        let text = String::from_utf8(out.clone()).unwrap();
+        assert_eq!(text.contains("MS:1000519"), integer, "{values:?}");
+        let mut back = Vec::new();
+        mzml::parse(&out[..], |it| {
+            if let Item::Extra(e) = it {
+                back.push(e.values);
+            }
+        })
+        .unwrap();
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(back.len(), 1);
+        assert_eq!(bits(&back[0]), bits(&values));
+    }
 }

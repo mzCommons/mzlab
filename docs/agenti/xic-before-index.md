@@ -38,5 +38,6 @@ On the site the reader of a `.raw` opens in about a second per 10 000 scans befo
 
 ## Runs with full and SIM scans in turn (`scanturn.rs`)
 GC-MS Scan/SIM, Orbitrap full MS with targeted SIM. The XIC, TIC and base peak of level 1 hold one type of scan: the full scans, or the SIM scans where only they have signal. A stretch with SIM scans alone stays in every trace; a run in time segments is untouched. The reader (`Trace::one`) and the index (`Routes::xic_raw`) apply the same rule, so an XIC has fewer points than `xic_len`.
+- A scan is SIM when its filter text says `SIM`. A scan with the term `MS:1000582` (or the mark of a reader) and no filter text gets the filter `SIM` in the scan table (`scantable::table_filter`): msconvert writes Agilent runs so. The mzML we write gets no filter from it.
 - `evidence.scan_type` of `trace xic` says which type (`full`, `sim`). `--id CHANNEL` (`api/xic?channel=`) picks the scans by hand.
 - `raw xic|iso|comp`, the map, mean spectra and the feature finder still read every scan of the level.

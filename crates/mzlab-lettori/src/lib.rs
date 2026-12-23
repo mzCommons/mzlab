@@ -12,6 +12,8 @@ pub mod bruker;
 pub mod brukerbaf;
 #[cfg(any(feature = "brukerflex", feature = "tutte"))]
 pub mod brukerflex;
+#[cfg(any(feature = "brukeryep", feature = "tutte"))]
+pub mod brukeryep;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -97,6 +99,8 @@ static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
 static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
 #[cfg(any(feature = "brukerflex", feature = "tutte"))]
 static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
+#[cfg(any(feature = "brukeryep", feature = "tutte"))]
+static ENTRY_BRUKER_YEP: ReaderEntry = brukeryep::reader::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -130,6 +134,8 @@ pub fn famiglia() -> &'static str {
         "brukerbaf"
     } else if cfg!(feature = "brukerflex") {
         "brukerflex"
+    } else if cfg!(feature = "brukeryep") {
+        "brukeryep"
     } else {
         ""
     }
@@ -180,6 +186,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_BRUKER_BAF),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]
         Some(&ENTRY_BRUKER_FLEX),
+        #[cfg(any(feature = "brukeryep", feature = "tutte"))]
+        Some(&ENTRY_BRUKER_YEP),
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];

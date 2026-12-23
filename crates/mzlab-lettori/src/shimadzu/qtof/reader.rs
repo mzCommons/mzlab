@@ -7,11 +7,12 @@ use mzlab_core::readers::{
     ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SPECTRUM_DAMAGED,
     TRUNCATED,
 };
+use mzlab_core::wiff::dad::DadData;
 
 use super::points;
 use super::{QtofReader, Row};
 use crate::shimadzu::load::{Fam, UNITS};
-use crate::shimadzu::{meta, refusal};
+use crate::shimadzu::{meta, pda, refusal};
 
 impl QtofReader {
     fn one(&self, c: usize) -> Result<()> {
@@ -68,11 +69,8 @@ impl Reader for QtofReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let (n, cause) = (self.rows.len(), [SPECTRUM_DAMAGED, TRUNCATED]);
-        Ok(Losses::of(
-            n + self.missing,
-            n,
-            cause[usize::from(self.cut)],
-        ))
+        let l = Losses::of(n + self.missing, n, cause[usize::from(self.cut)]);
+        Ok(pda::told(l, self.uv.as_ref(), self.cut))
     }
 
     fn missing(&mut self, _c: usize) -> usize {
@@ -139,17 +137,28 @@ impl Reader for QtofReader {
 
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
-        Ok(vec![ChromatogramEntry {
+        let entry = |c: Chromatogram| ChromatogramEntry {
+            id: c.id,
+            tipo: c.kind,
+            unita: c.unit,
+        };
+        let tic = ChromatogramEntry {
             id: "TIC".into(),
             tipo: ChromKind::Tic,
             unita: UNITS.into(),
-        }])
+        };
+        let uv = self.uv.as_ref().map(|p| entry(p.trace(1)));
+        Ok([Some(tic), uv].into_iter().flatten().collect())
     }
 
     /// The TIC of the survey scans (of every scan in a run with none).
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         if id != "TIC" {
+            let uv = self.uv.as_ref().map(|p| p.trace(1));
+            if let Some(t) = uv.filter(|t| t.id == id) {
+                return Ok(t);
+            }
             return Err(Error::new("err.channel.unknown").with("id", id));
         }
         let survey = self.index.iter().any(|e| e.livello == 1);
@@ -164,6 +173,11 @@ impl Reader for QtofReader {
             time: rows().map(|e| e.rt).collect(),
             intensity: rows().map(|e| e.tic).collect(),
         })
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        Ok(self.uv.as_ref().map(|p| p.data.clone()))
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

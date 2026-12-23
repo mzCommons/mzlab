@@ -297,7 +297,7 @@ mod traces_in;
 mod validate;
 mod wiff_cmd;
 fn io(e: std::io::Error) -> Error {
-    Error::new("err.file.index").with("detail", e)
+    Error::io("err.file.index", e)
 }
 pub use features_series::{features, features_full, features_of, features_plan_of};
 pub(crate) use flow_pace::build_index_of;
