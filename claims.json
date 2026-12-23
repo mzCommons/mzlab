@@ -1,4 +1,37 @@
 {
+  "FLOW-RPT-CORE": {
+    "branch": "claude/flow-report-join-179798771410614",
+    "created": 1798026646,
+    "expires": 1798041046,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat-wasm/src/run_reports.rs",
+      "crates/mzlab-feat/src/flow_reports/agreement.rs",
+      "crates/mzlab-feat/src/flow_reports/input.rs",
+      "crates/mzlab-feat/src/flow_reports/mod.rs",
+      "crates/mzlab-feat/src/flow_reports/payload.rs",
+      "crates/mzlab-feat/src/flow_reports/payload/cache.rs",
+      "crates/mzlab-feat/src/flow_reports/tables.rs",
+      "crates/mzlab-feat/src/flow_reports/tests.rs",
+      "crates/mzlab-feat/src/flow_reports/validate.rs",
+      "crates/mzlab-feat/tests/flow_report_tables.rs",
+      "docs/agenti/flow-reports.md",
+      "docs/manual/guides/flow-reports.md",
+      "flow/lazy/flow-button-reports.js",
+      "flow/lazy/flow-report-tables.js",
+      "flow/lazy/worker-flow-reports.js",
+      "tests/data/flow_reports/joined_request.json",
+      "tests/data/flow_reports/joined_result.json",
+      "tests/test_flow_report_names.py",
+      "tests_e2e/e2e_flow_button_reports.py",
+      "tests_e2e/e2e_flow_report_tables.py",
+      "tests_e2e/e2e_flow_save_open.py",
+      "tests_e2e/e2e_flow_web_ident.py",
+      "tests_e2e/lib_sito.py"
+    ],
+    "seen": 1798026646
+  },
   "SHIMADZU-PROFILE-CAUSE": {
     "branch": "claude/shimadzu-profile-cause-1798025000",
     "checkout": "dac4c1c4c8944ae1aac3a9a17b180886",
