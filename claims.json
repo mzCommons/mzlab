@@ -1,17 +1,1 @@
-{
-  "QUANT-TARGETS-BAD-FILE": {
-    "branch": "ag/quant-targets-bad-file",
-    "created": 1798056477,
-    "expires": 1798070877,
-    "lease": 14400,
-    "owner": "antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/quant_targets_batch.rs",
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-cli/tests/quant_targets_bad_file.rs",
-      "crates/mzlab-feat/src/quant_targets/run.rs",
-      "docs/agenti/quant-targets.md"
-    ],
-    "seen": 1798056477
-  }
-}
+{}
