@@ -1,6 +1,7 @@
 {
   "BAF-AMI-REFERENCE": {
     "branch": "claude/baf-ami-reference",
+    "checkout": "9f24b7f218a04ba19094d99b90e06a19",
     "created": 1798046534,
     "expires": 1798057334,
     "lease": 10800,
