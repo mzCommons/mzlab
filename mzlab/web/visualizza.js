@@ -54,7 +54,7 @@ const DISP = (() => {
     return pdel.get(f.k) || null;
   }
   const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || [p.kind, p.overlay].some(v => isAnalog(v) && shownFor(p).some(f => (analogOf(f, v) || {}).kind === "pda")), pdaHere = p => !!dfile(p) && optical(p);   // the DAD, a UV channel, an MRM panel with a DAD, the TWC on the right axis
-  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
+  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; }, pdaPending = p => !!p.pdaAlign && p.pdaDelay == null && pdel.get((dfile(p) || {}).k) === null;      // the engine is still measuring the delay
   register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: pdaHere,
     get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; },
     set: (p, v) => { const n = numIt(v); p.pdaDelay = isFinite(n) ? clamp(n, -2, 2) : null; shareDelay(p); redraw(p); },
@@ -121,7 +121,7 @@ const DISP = (() => {
     if (window.BARRA) BARRA.setTab("disp");
     if (window.BANCO) BANCO.renderInfo();
   }
-  return { register, panel, open, items, typeOf, pdaShift, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
+  return { register, panel, open, items, typeOf, pdaShift, pdaPending, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
 })();
 window.DISP = DISP;
 
