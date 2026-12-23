@@ -19,7 +19,7 @@ site = tmp / "site"
 idx = json.loads((site / "static" / "mzfinder" / "indice.json").read_text())
 flow_tool = ROOT / "flow" / "js" / "flow-tool.js"; src = flow_tool.read_text()
 CORE = re.findall(r'"(flow-[a-z-]+\.js)"', re.search(r"const CORE = \[(.*?)\]", src, re.S).group(1))
-LATE = re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const LATE = \[(.*?)\]", src, re.S).group(1)) + ["flow-button.js", "flow-button-steps.js", "flow-button-files.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js"]      # digits too: flow-web-ms2links.js; the page of Flow warms its three at idle
+LATE = re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const LATE = \[(.*?)\]", src, re.S).group(1)) + re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const guided = \[(.*?)\]", src, re.S).group(1))      # digits too: flow-web-ms2links.js; the page of Flow warms its three at idle
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import socket
 for _ in range(2000):
@@ -115,7 +115,7 @@ try:
         step("a measured value shows an empty field, and the default typed by the user stays in the plan", measured)
         def shell_late():
             assert pg.evaluate("typeof setView") == "undefined", "the page shell must still be held at this point"
-            assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is False      # Flow is inside Data, beside the side panel
+            assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is True
             release("shell")
             wait_for_js(pg, "typeof S !== 'undefined' && S.view === 'flow'", 60000)
             assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.locator("#flx-root").count() == 1

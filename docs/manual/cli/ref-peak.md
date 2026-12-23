@@ -103,6 +103,40 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
 
 See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
+## `peak qc`
+
+Control ion along a series.
+
+```
+mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--mz` | string | m/z |
+| `--rt` | string | min: A,B or A |
+| `--win` | string | half RT window |
+| `--ppm` | string | ppm |
+| `--da` | string | Da |
+| `--roles` | string | file roles |
+| `--ratio` | bool | over the blanks |
+| `--thr` | string | least ratio |
+| `--ms-level` | string | MS level (1) |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `qaqc/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
+
+See also: [`peak table`](#peak-table), `raw masscal`, `quant targets`.
+
 ## `peak edges`
 
 Peak limits.
@@ -232,7 +266,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--rt-ref` | string | RT reference |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
-| `--roles` | path | JSON file roles |
+| `--roles` | path | file roles |
 | `--background` | string | background SPEC |
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | type |
