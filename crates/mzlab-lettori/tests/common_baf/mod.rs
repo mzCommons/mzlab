@@ -136,6 +136,14 @@ pub fn tof10(c: Constants, shift: f64, temperatures: Option<(f64, f64)>) -> Vec<
     b
 }
 
+/// The file `Calibrator.ami` around its calibrations: 2, 0 and the length of the rest.
+pub fn ami(calibrations: &[u8]) -> Vec<u8> {
+    let head = [2, 0, calibrations.len() as u32];
+    let mut b = head.map(u32::to_le_bytes).concat();
+    b.extend(calibrations);
+    b
+}
+
 /// Kind 3: the residual polynomial inside `range`, and the temperatures.
 pub fn tof3(c: Constants, range: (f64, f64), poly: &[f64], temperatures: (f64, f64)) -> Vec<u8> {
     let mut b = vec![3, 0, 0, 0];

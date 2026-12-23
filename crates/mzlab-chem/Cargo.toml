@@ -18,7 +18,7 @@ mzlab-mol = { path = "../mzlab-mol", optional = true }
 nalgebra = { version = "0.35", default-features = false, features = ["std"] }
 # the layers of sci-form 3 used here, not the `sci-form` umbrella (it also links the spectroscopy and dynamics layers: +40 kB of .wasm)
 sci-form-core = { version = "=3.3.0", default-features = false }
-sci-form-conformer = { version = "=3.3.0", default-features = false }
+sci-form-embed = { path = "../../vendor/sci-form-embed" }
 sci-form-ff = { version = "=3.3.0", default-features = false }
 sci-form-qm = { version = "=3.3.0", default-features = false }
 

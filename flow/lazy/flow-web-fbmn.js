@@ -16,7 +16,7 @@
   const note = (x, inst, w) => { if (w && w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
   /** the three results of a job under their names @param {any} x @param {any} inst @param {any} r */
   const keep = async (x, inst, r) => {
-    const files = [[inst.id, inst.id + ".quant.csv", r.quant], [inst.id + ".mgf", inst.id + ".mgf", r.mgf], [inst.id + ".pairs", inst.id + ".pairs.csv", r.pairs]];
+    const files = [[inst.id, inst.id + ".fbmn.quant.csv", r.quant], [inst.id + ".mgf", inst.id + ".fbmn.mgf", r.mgf], [inst.id + ".pairs", inst.id + ".fbmn.pairs.csv", r.pairs]];
     for (const [id, name, text] of files) { x.files.set(id, { id: inst.id, name, text }); await F.webMsn.keep(name, text); }
   };
 
@@ -27,7 +27,7 @@
     const alKey = isTable ? x.tableKey(up0) : null;
     const mgf = await F.webIdent.textOf(x, p, inst, "spectra"), wired = F.refs(inst, "groups").length > 0, groups = wired ? await F.webIdent.textOf(x, p, inst, "groups") : null;
     if (!alKey || !mgf || (wired && !groups) || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(mgf.text) + "\n" + (groups ? await J().sha(groups.text) : "") + "\n" + alKey), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(mgf.text) + "\n" + (groups ? await J().sha(groups.text) : "") + "\n" + alKey), hit = await J().recall(p, key, inst.id);
     if (hit && hit.bundle) { await keep(x, inst, hit.bundle); note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
@@ -35,7 +35,7 @@
       let out;
       try { out = await p.ident("flowtab", "flow_fbmn", { table: (await J().wholeRead(x, spec, p, [J().DIR + alKey + ".mzfeat"], true, mgf.text.length + (groups ? groups.text.length : 0)))[0], mgf: enc(mgf.text), groups: groups ? enc(groups.text) : null }); } catch (e) { throw asError(e); }
       const b = JSON.parse(out.text || out), warnings = b.warnings || [];
-      await J().remember(p, key, { name: inst.id + ".quant.csv", text: b.quant, bundle: b, warnings });
+      await J().remember(p, key, { name: inst.id + ".fbmn.quant.csv", text: b.quant, bundle: b, warnings });
       await keep(x, inst, b); note(x, inst, warnings);
       await x.call("finished", { job: j, result: warnings.length ? { ms: performance.now() - t0, warnings } : { ms: performance.now() - t0 } });
     });

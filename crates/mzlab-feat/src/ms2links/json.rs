@@ -3,7 +3,7 @@
 
 use mzlab_core::json::{round, Out};
 
-use super::{apex, ce_key, nominal, r4, same_polarity, Run};
+use super::{apex, ce_key, nominal, r4, same_polarity, Row, Run};
 use crate::sortc::SortC;
 
 fn params(o: &mut Out, r: &Run) {
@@ -60,9 +60,14 @@ fn links(o: &mut Out, r: &Run) {
     o.raw(",\"links\":[");
     for (n, &i) in order.iter().enumerate() {
         let l = &r.links[i];
-        let (f, (id, mz, rt)) = (&r.files[l.file], r.rows[l.row]);
+        let (f, Row { id, mz, rt, .. }) = (&r.files[l.file], r.rows[l.row]);
         let top = apex(f, l);
-        let (m, ion) = nominal(top.prec, top.polarity);
+        // the isotopes of the row, else what the scan declares
+        let charge = match r.charges[l.row] {
+            0 => top.charge,
+            z => z,
+        };
+        let (m, ion) = nominal(top.prec, top.polarity, charge);
         o.raw(if n > 0 { "," } else { "" })
             .raw("{\"row\":")
             .int(i64::from(id))
@@ -90,7 +95,10 @@ fn links(o: &mut Out, r: &Run) {
             .num(round(top.prec - mz, 5))
             .raw(",\"drt\":")
             .num(r4(top.rt - rt));
-        o.raw(",\"ion\":").str(ion).raw(",\"nominal_mass\":").int(m);
+        o.raw(",\"ion\":")
+            .str(&ion)
+            .raw(",\"nominal_mass\":")
+            .int(m);
         o.raw(",\"n_parity\":")
             .str(if m % 2 == 0 { "even" } else { "odd" });
         o.raw(",\"by\":")
@@ -143,7 +151,7 @@ fn log(o: &mut Out, r: &Run) {
     }
     if !r.links.is_empty() {
         sep(o);
-        o.raw("{\"actor\":\"auto\",\"file\":null,\"choice\":\"n_parity\",\"value\":null,\"unit\":null,\"why\":\"singly charged [M+H]+ (or [M-H]- for negative scans) assumed; apex = scan with the highest TIC\"}");
+        o.raw("{\"actor\":\"auto\",\"file\":null,\"choice\":\"n_parity\",\"value\":null,\"unit\":null,\"why\":\"(de)protonated ion assumed, with the charge of the isotopes, else the one the scan declares, else 1; apex = scan with the highest TIC\"}");
     }
     o.raw("]");
 }

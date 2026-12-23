@@ -35,7 +35,7 @@
     const blanks = check && samples !== null ? await J().tableOf(x, p, inst, "blanks", 0) : null;
     if (check && !blanks) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const salt = blanks ? "\n" + await J().sha(String(samples)) + "\n" + blanks.key : "";
-    const key = await J().sha(spec.key + "\n" + tabs.map(t => t.key).join("\n") + salt), hit = await J().recall(p, key), hitDoc = hit && await J().recall(p, key + "-union");
+    const key = await J().sha(spec.key + "\n" + tabs.map(t => t.key).join("\n") + salt), hit = await J().recall(p, key, inst.id), hitDoc = hit && await J().recall(p, key + "-union", inst.id + ".union");
     const keepBoth = async (/** @type {any} */ r) => {
       await F.webMsn.keep(r.name, r.text); await F.webMsn.keep(r.docName, r.doc);
       x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text }); x.files.set(inst.id + ".union", { id: inst.id, name: r.docName, text: r.doc });

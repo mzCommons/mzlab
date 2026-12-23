@@ -10,6 +10,7 @@ mod convert;
 mod detect;
 mod emit;
 mod grid;
+mod head;
 mod index;
 mod params;
 mod shoulder;
@@ -27,6 +28,8 @@ mod tests_hr;
 mod tests_index;
 #[cfg(test)]
 mod tests_merged;
+#[cfg(test)]
+mod tests_meta;
 #[cfg(test)]
 mod tests_model;
 #[cfg(test)]

@@ -16,7 +16,7 @@ pub struct Decision {
     pub precursor: f64,
     /// `None`: every CE of the file.
     pub ce: Option<f64>,
-    /// Centre of the RT window of a link; `None`: the row RT.
+    /// Centre of the RT window of a link; `None`: the peak of the row and the window around its RT.
     pub rt: Option<f64>,
     pub note: String,
 }

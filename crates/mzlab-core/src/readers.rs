@@ -223,9 +223,10 @@ pub struct ChromatogramEntry {
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
+pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
     cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
-    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, DETECTOR_LOST, EVENTS_REFUSED,
+    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED,
     HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED,
     WATERS_DAMAGED,
 };
