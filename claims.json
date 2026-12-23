@@ -41,6 +41,7 @@
   },
   "FLEX-PARTIAL-COPY": {
     "branch": "claude/flex-partial-copy",
+    "checkout": "7a4a81e1755d4512bc54422c72bd5c81",
     "created": 1797994003,
     "expires": 1798022803,
     "lease": 28800,
