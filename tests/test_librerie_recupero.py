@@ -21,7 +21,7 @@ def record(acc="1", *, lic="CC BY", inst="LC-ESI-QTOF", ion=None, mz=None, adduc
 
 def test_a_record_without_an_ionisation_line_is_completed_from_its_instrument():
     text = record(mz="301.1073")
-    assert lp.keep(text) is None                                                       # the default packages do not change
+    assert lp.keep(text) is None
     pol, full = rec.recovered(text)
     assert pol == "pos" and lp.keep(full) == ("pos", "CC BY") and full.count("IONIZATION ESI") == 1
     assert rec.recovered(record(mz="299.0927", adduct="[M-H]-", mode="NEGATIVE"))[0] == "neg"
@@ -47,16 +47,19 @@ def test_other_records_stay_out(change):
     assert rec.recovered(record(**change)) is None
 
 
-def test_only_the_expanded_package_holds_the_completed_records(tmp_path, zip_path):     # noqa: F811
-    go(tmp_path, zip_path)
-    before = (tmp_path / "calls.txt").read_text()
+def test_a_completed_record_says_what_was_added():
+    esi, mz = "ESI from the instrument type", "precursor m/z from the exact mass and the adduct"
+    for text, note in ((record(mz="301.1073"), esi), (record(ion="ESI"), mz), (record(), f"{esi}; {mz}")):
+        assert f"AUTHORS: A B [completed by mzLab: {note}]\n" in rec.recovered(text)[1]
+    assert f"AUTHORS: [completed by mzLab: {mz}]\n" in rec.recovered(record(ion="ESI").replace("AUTHORS: A B\n", ""))[1]
+
+
+def test_the_packages_hold_the_completed_records_last_and_as_their_own_source(tmp_path, zip_path):     # noqa: F811
     with zipfile.ZipFile(zip_path, "a") as z:
         z.writestr("MassBank-data/Lab/MSBNK-Lab-1.txt", record("MSBNK-Lab-1"))
         z.writestr("MassBank-data/Lab/MSBNK-Lab-2.txt", record("MSBNK-Lab-2", lic="CC BY-NC"))
-    (tmp_path / "calls.txt").unlink()
-    cat, _out = go(tmp_path, zip_path, expanded=True)
-    calls = (tmp_path / "calls.txt").read_text().splitlines()
-    assert "recovered" not in before and [("recovered-pos.txt" in c, "--dedup" in c) for c in calls] == [(False, True), (True, False), (False, True), (False, False)]
+    cat, _out = go(tmp_path, zip_path)
+    pos, neg = (tmp_path / "calls.txt").read_text().splitlines()[:2]
+    assert pos.startswith("unito-pos.txt pos.txt recovered-pos.txt |") and "recovered" not in neg
     libs = {x["id"]: x for x in cat["libraries"]}
-    assert "completed records" not in str(libs["mzlab-pos"]) and "calculated from the exact mass" in str(libs["mzlab-expanded-pos"])
-    assert "completed records" not in str(libs["mzlab-expanded-neg"])
+    assert "calculated from the exact mass" in libs["mzlab-pos"]["attribution"] and "calculated from" not in libs["mzlab-neg"]["attribution"]

@@ -1,6 +1,6 @@
-"""MassBank ESI MS2 records that the usual packages leave out for a missing line, not for their science (#6251). Only `--expanded` uses them: the default packages stay the same.
+"""MassBank ESI MS2 records that `librerie_pacchetti.keep` leaves out for a missing line, not for their science (#6251). They enter `mzlab-pos` and `mzlab-neg` as a source of their own.
 Two gaps: no `IONIZATION` line though the instrument type says ESI (4,430 free records of release 2026.03), and no precursor m/z though the record states its exact mass and
-adduct (2,770 records, some with both gaps). The licence, polarity and peak rules are those of `librerie_pacchetti.keep`."""
+adduct (2,770 records, some with both gaps). The licence, polarity and peak rules are those of `keep`. Each completed record says what was added, next to its authors."""
 from __future__ import annotations
 
 import re
@@ -38,11 +38,23 @@ def with_precursor(text: str) -> str:
     return re.sub(r"^MS\$FOCUSED_ION:", f"MS$FOCUSED_ION: PRECURSOR_M/Z {mz:.5f}\nMS$FOCUSED_ION:", text, count=1, flags=re.M)
 
 
+def declare(text: str, added: str) -> str:
+    """The note goes in the authors line: the package keeps it, and the search results, the reports and the exports show it."""
+    note = f"[completed by mzLab: {added}]"
+    if re.search(r"^AUTHORS:", text, re.M):
+        return re.sub(r"^(AUTHORS:.*?)\s*$", lambda m: f"{m[1]} {note}", text, count=1, flags=re.M)
+    return re.sub(r"^(LICENSE:)", lambda m: f"AUTHORS: {note}\n{m[1]}", text, count=1, flags=re.M)
+
+
 def recovered(text: str) -> tuple[str, str] | None:
-    """(`pos` or `neg`, completed record) when only a missing line keeps the record out of the default packages, else None."""
-    full = with_precursor(with_esi_line(text))
+    """(`pos` or `neg`, completed record) when only a missing line keeps the record out, else None."""
+    esi = with_esi_line(text)
+    full = with_precursor(esi)
     kept = pack.keep(full) if full != text and HAS_MZ.search(full) else None
-    return (kept[0], full) if kept and kept[0] in ("pos", "neg") else None
+    if not kept or kept[0] not in ("pos", "neg"):
+        return None
+    added = "; ".join(what for what, changed in (("ESI from the instrument type", esi != text), ("precursor m/z from the exact mass and the adduct", full != esi)) if changed)
+    return kept[0], declare(full, added)
 
 
 def collect(zpath: Path, work: Path) -> dict[str, tuple[Path, dict]]:
@@ -58,11 +70,5 @@ def collect(zpath: Path, work: Path) -> dict[str, tuple[Path, dict]]:
             if got:
                 counts[got[0]] += 1
                 (pos if got[0] == "pos" else neg).write(got[1] if got[1].endswith("\n") else got[1] + "\n")
-    text = f"{pack.ATTRIBUTION} {NOTE} {pack.DLDE_ATTRIBUTION}"
-    return {p: (files[p], {"source": "MassBank Europe, completed records", "records": n, "attribution": text}) for p, n in counts.items() if n}
-
-
-def add(plan: tuple[list, list], extra: tuple[Path, dict] | None) -> tuple[list, list]:
-    """The inputs and parts of an expanded package with the completed records last: a repeat of a default record then keeps the default one."""
-    inputs, parts = plan
-    return (inputs, parts) if extra is None else ([*inputs, (extra[0], None)], [*parts, extra[1]])
+    text = f"{pack.ATTRIBUTION} {NOTE}"
+    return {p: (files[p], {"source": "MassBank Europe (completed records)", "records": n, "attribution": text}) for p, n in counts.items() if n}
