@@ -1,13 +1,40 @@
 diff --git a/crates/mzlab-cli/src/flow_mzrun_tests.rs b/crates/mzlab-cli/src/flow_mzrun_tests.rs
-index c6a2aec5c..700128a04 100644
+index c6a2aec5c..310b6e3f4 100644
 --- a/crates/mzlab-cli/src/flow_mzrun_tests.rs
 +++ b/crates/mzlab-cli/src/flow_mzrun_tests.rs
-@@ -362,7 +362,7 @@ fn each_sample_of_a_wiff_keeps_its_role_through_the_cli_and_mcp() {
+@@ -361,8 +361,9 @@ fn each_sample_of_a_wiff_keeps_its_role_through_the_cli_and_mcp() {
+     assert_eq!(roles_in(&r.stdout), want);
      let mut s = mcp::server("mzrun_wiff2", Share::Summary);
      s.root = dir.canonicalize().unwrap();
-     // full paths: the server program moves to its root, this test cannot
+-    // full paths: the server program moves to its root, this test cannot
 -    let at = |n: &str| s.root.join(n).to_string_lossy().replace('\\', "/");
-+    let at = |n: &str| s.root.join(n).to_string_lossy().replace('\\', "\\\\");
++    // full paths: the server program moves to its root, this test cannot. From `dir`, because on Windows the resolved root starts with `\\?\`, which the server
++    // refuses in an argument
++    let at = |n: &str| dir.join(n).to_string_lossy().replace('\\', "/");
      let args = format!(
          r#"{{"args":["{}"],"flags":{{"roles":"{}","out":"{}"}}}}"#,
          at("out"),
+diff --git a/tests/test_cli_json.py b/tests/test_cli_json.py
+index 1d1ed92b5..a4eb9fb94 100644
+--- a/tests/test_cli_json.py
++++ b/tests/test_cli_json.py
+@@ -26,16 +26,17 @@ def test_the_schema_is_valid_json_schema(name):
+ @pytest.fixture(scope="module")
+ def samples(tmp_path_factory):
+     folder = tmp_path_factory.mktemp("json_samples")
++    # stdout last: it names the red test, and the warnings of the compiler on stderr fill the 2000 characters
+     r = subprocess.run(
+         ["cargo", "test", "-p", "mzlab-cli", "--lib", "flow_json"],
+         cwd=ROOT, capture_output=True, text=True, env={**os.environ, "MZLAB_JSON_SAMPLES": str(folder)},
+     )
+-    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
++    assert r.returncode == 0, (r.stderr + r.stdout)[-2000:]
+     r = subprocess.run(
+         ["cargo", "test", "-p", "mzlab-cli", "--lib", "flow_mzrun"],
+         cwd=ROOT, capture_output=True, text=True, env={**os.environ, "MZLAB_JSON_SAMPLES": str(folder)},
+     )
+-    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
++    assert r.returncode == 0, (r.stderr + r.stdout)[-2000:]
+     return folder
+ 
+ 
