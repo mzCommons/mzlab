@@ -1,21 +1,4 @@
 {
-  "CLI-CATALOG-SLIM-2": {
-    "branch": "claude/cli-catalog-slim-2",
-    "checkout": "3550a3531e8449efad0a0b80975b0753",
-    "created": 1797994400,
-    "expires": 1798008800,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "crates/mzlab-cli/src/catalog_restore_tests.rs",
-      "crates/mzlab-cli/src/catalog_strings_tests.rs",
-      "crates/mzlab-cli/src/catalog_tests.rs",
-      "docs/agenti/cli-catalog.md",
-      "docs/schemi/commands-2.json"
-    ],
-    "seen": 1797994400
-  },
   "DAMAGED-FILES-AG": {
     "branch": "claude/project-thread-k2ably",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
