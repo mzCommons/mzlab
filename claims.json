@@ -56,24 +56,6 @@
     ],
     "seen": 1798054727
   },
-  "KETCHER-OFFLINE-CHUNK": {
-    "branch": "ag/ketcher-offline-quota",
-    "created": 1798053382,
-    "expires": 1798067782,
-    "lease": 14400,
-    "owner": "antigravity",
-    "paths": [
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "mzlab/web/draw.js",
-      "mzlab/web/first-paint.js",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_ketcher_offline.py",
-      "tools/build_site.py"
-    ],
-    "seen": 1798053382
-  },
   "WATERS-POLARITY-BINARY": {
     "branch": "claude/waters-polarity-binary-1798053998",
     "checkout": "bf7fc1f5fbfa46e7a3856bfbb3fd3c67",
