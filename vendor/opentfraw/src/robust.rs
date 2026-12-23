@@ -230,13 +230,15 @@ pub fn ordered_prefix(index: &[ScanIndexEntry]) -> usize {
 }
 
 /// The entries of the index that no run wrote: those with zero bytes over their m/z range or their offset while other scans have them (only the first record
-/// starts at 0), and the fewest whose removal leaves the times finite and never falling, so one time that is too high does not condemn the scans after it.
+/// starts at 0, with the scans without data that come before it), and the fewest whose removal leaves the times finite and never falling, so one time that is too high does not condemn the scans after it.
 /// A run may repeat a time.
 pub fn misplaced(index: &[ScanIndexEntry]) -> Vec<u32> {
     let ranges = index.iter().any(|e| e.high_mz > 0.0);
     let offsets = index.iter().any(|e| e.offset > 0);
+    // an empty scan takes no bytes: every scan up to the first one with data starts at 0
+    let first = index.iter().position(|e| e.data_size > 0).unwrap_or(0);
     let blank = |k: usize, e: &ScanIndexEntry| {
-        (ranges && e.high_mz == 0.0) || (offsets && k > 0 && e.offset == 0)
+        (ranges && e.high_mz == 0.0) || (offsets && k > first && e.offset == 0)
     };
     if ordered_prefix(index) == index.len() && !index.iter().enumerate().any(|(k, e)| blank(k, e)) {
         return Vec::new();
@@ -438,6 +440,14 @@ mod tests {
         ix[0].high_mz = 0.0;
         ix[2].offset = 0;
         assert_eq!(misplaced(&ix), vec![0, 2]);
+        // a run that starts with empty scans: they and the first scan with data start at 0, a later zero is still blank
+        let sizes = [(0, 0), (0, 0), (0, 10), (10, 0), (10, 10), (20, 10)];
+        let mut ix: Vec<_> = (0..6)
+            .map(|k| entry(0.1 * k as f64, sizes[k].0, sizes[k].1))
+            .collect();
+        assert!(misplaced(&ix).is_empty());
+        ix[4].offset = 0;
+        assert_eq!(misplaced(&ix), vec![4]);
     }
 
     #[test]
