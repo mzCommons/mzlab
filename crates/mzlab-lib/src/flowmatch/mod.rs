@@ -9,7 +9,7 @@ pub mod installed;
 mod ion;
 mod json;
 mod lookup;
-mod resolution;
+pub mod resolution;
 mod rival;
 mod set;
 

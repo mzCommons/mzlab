@@ -158,13 +158,13 @@ fn the_automatic_reading_stays_beside_the_correction() {
     assert!(corrections(&i.run).is_empty());
     assert_eq!(
         list_json(&list(&i.scans, &i.run)),
-        r#"{"schema":"functions/1","functions":[{"function":"2","scans":3,"auto":"lock","read":"lock","by_user":false}]}"#
+        r#"{"schema":"functions/1","functions":[{"function":"2","scans":3,"level":2,"auto":"lock","read":"lock","by_user":false}]}"#
     );
     let i = open(&corrected(&auto, "2=ms2").unwrap());
     assert_eq!(text(&corrections(&i.run)), "2=ms2");
     assert_eq!(
         list_json(&list(&i.scans, &i.run)),
-        r#"{"schema":"functions/1","functions":[{"function":"2","scans":3,"auto":"lock","read":"ms2","by_user":true}]}"#
+        r#"{"schema":"functions/1","functions":[{"function":"2","scans":3,"level":2,"auto":"lock","read":"ms2","by_user":true}]}"#
     );
     // the peaks and what the meta says of the file are the same
     assert_eq!(i.run.get("hr1"), open(&auto).run.get("hr1"));
@@ -172,10 +172,52 @@ fn the_automatic_reading_stays_beside_the_correction() {
 }
 
 #[test]
-fn a_function_that_is_missing_or_ms1_is_refused_and_nothing_is_written() {
-    for text in ["3=lock", "1=lock"] {
+fn a_missing_function_the_survey_and_the_other_level_are_refused_and_nothing_is_written() {
+    for text in ["3=lock", "1=lock", "1=ms1", "2=ms1"] {
         let e = corrected(&index(LOCKED), text).unwrap_err();
         assert_eq!(e.key, "err.function.unknown", "{text}");
+    }
+}
+
+/// Six functions, five of them MS1: the first is the survey, function 6 the lock mass of the automatic rule.
+#[test]
+fn a_lock_mass_written_as_ms1_is_corrected_both_ways() {
+    let auto = index_of(
+        Waters {
+            surveys: 300,
+            ..LOCKED
+        }
+        .six_functions(),
+    );
+    let rows = |idx: &[u8]| -> Vec<(String, Reading, Reading)> {
+        let i = open(idx);
+        let all = list(&i.scans, &i.run);
+        all.into_iter().map(|f| (f.id, f.auto, f.read)).collect()
+    };
+    let all = rows(&auto);
+    assert_eq!(
+        all.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+        ["2", "3", "4", "5", "6"]
+    );
+    assert_eq!(all[4], ("6".into(), Reading::Lock, Reading::Lock));
+    assert_eq!(all[1], ("3".into(), Reading::Ms1, Reading::Ms1));
+    assert_eq!(locks(&auto), 15);
+    let fixed = corrected(&auto, "6=ms1").unwrap();
+    assert_eq!(locks(&fixed), 0);
+    assert_eq!(rows(&fixed)[4], ("6".into(), Reading::Lock, Reading::Ms1));
+    assert_eq!(text(&corrections(&open(&fixed).run)), "6=ms1");
+    let other = corrected(&auto, "3=lock").unwrap();
+    assert_eq!(locks(&other), 315);
+    for idx in [fixed, other] {
+        assert!(corrected(&idx, "").unwrap() == auto, "the way back");
+    }
+    assert!(corrected(&auto, "6=lock,3=ms1").unwrap() == auto);
+    for bad in ["6=ms2", "1=lock", "2=ms1"] {
+        assert_eq!(
+            corrected(&auto, bad).unwrap_err().key,
+            "err.function.unknown",
+            "{bad}"
+        );
     }
 }
 
@@ -188,7 +230,8 @@ fn later_columns_keep_their_place() {
         )
     };
     let set = |tail: &str, lock| {
-        String::from_utf8(rows_with(row(tail).as_bytes(), &[("2".into(), lock)]).unwrap()).unwrap()
+        let read = if lock { Reading::Lock } else { Reading::Ms2 };
+        String::from_utf8(rows_with(row(tail).as_bytes(), &[("2".into(), read)]).unwrap()).unwrap()
     };
     assert_eq!(set("", true), row(",\"LOCK\""));
     assert_eq!(set(",\"LOCK\"", false), row(""));
@@ -207,6 +250,7 @@ fn the_text_of_a_correction() {
         t("a, b=1.raw:2=lock,3=ms2").unwrap(),
         "a, b=1.raw:2=lock,3=ms2"
     );
+    assert_eq!(t("6=ms1").unwrap(), "6=ms1");
     assert_eq!(t("").unwrap(), "");
     for bad in [
         "2",
@@ -215,6 +259,7 @@ fn the_text_of_a_correction() {
         "0=lock",
         ":2=lock",
         "2=lock,2=ms2",
+        "2=ms1,2=ms2",
         "2=lock,3",
     ] {
         assert_eq!(t(bad).unwrap_err().key, "err.function.form", "{bad}");

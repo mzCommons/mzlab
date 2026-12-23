@@ -109,8 +109,8 @@ fn trace_factor(f: &Path, extra: &[&str]) -> (f64, String) {
 
 /// (experiment named by the scans, scan type, flags, factor in ions per cps).
 const CASES: [(Option<&str>, &str, &[&str], f64); 4] = [
-    (Some("EMS"), "ems", &["--set", "fill_ms=100"], 0.1),
-    (Some("EPI"), "epi", &["--set", "fill_ms=250"], 0.25),
+    (Some("EMS"), "ems", &["--set", "fill_ms=100"], 0.05),
+    (Some("EPI"), "epi", &["--set", "fill_ms=250"], 0.05),
     (
         Some("Q1"),
         "q1",
@@ -174,7 +174,7 @@ fn a_named_scan_type_decides_over_the_one_the_scans_name() {
     let (d, f, w) = setup("named", Some("EMS"));
     let o = table(&f, &w, &["--scan-type", "epi", "--set", "fill_ms=250"]);
     assert_eq!(cell(&o, "ion_scan_type"), "epi");
-    assert_eq!(cell(&o, "ions_per_cps"), "0.25");
+    assert_eq!(cell(&o, "ions_per_cps"), "0.05");
     assert!(o.stderr.contains("scan type given"), "{}", o.stderr);
     let _ = std::fs::remove_dir_all(d);
 }

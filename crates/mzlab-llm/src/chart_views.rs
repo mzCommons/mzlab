@@ -7,6 +7,7 @@ use mzlab_core::json::{parse, Out, Value};
 
 use crate::chart::{make, Col, Field, Kind, View};
 use crate::context::cells;
+use crate::names::file_alias;
 
 const fn f(name: &'static str, kind: Kind, unit: &'static str) -> Field {
     Field { name, kind, unit }
@@ -23,7 +24,7 @@ fn nums(v: Option<&Value>) -> Vec<f64> {
 fn label(file: &Value, k: usize) -> String {
     file.get("name")
         .and_then(Value::str)
-        .map_or_else(|| format!("f{}", k + 1), str::to_string)
+        .map_or_else(|| file_alias(file, k), str::to_string)
 }
 
 fn curve(file: &Value, key: &str) -> Option<(Vec<f64>, Vec<f64>)> {
@@ -47,9 +48,10 @@ fn curves(src: &Value, key: &str, name: &str, out: &mut Vec<View>) {
             continue;
         };
         count += 1;
+        let alias = file_alias(file, k);
         out.push(View {
-            id: format!("{key}:f{}", k + 1),
-            description: format!("{name} of file f{}", k + 1),
+            id: format!("{key}:{alias}"),
+            description: format!("{name} of file {alias}"),
             fields: vec![
                 f("rt", Kind::Quantitative, "min"),
                 f("intensity", Kind::Quantitative, "cps"),
