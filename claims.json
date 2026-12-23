@@ -218,6 +218,25 @@
     ],
     "seen": 1797986857
   },
+  "LIB-ZSTD-DELIVERY": {
+    "branch": "claude/lib-full-disk",
+    "created": 1797987064,
+    "expires": 1798001464,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/download.rs",
+      "crates/mzlab-desktop/src/download/record.rs",
+      "crates/mzlab-desktop/tests/download_full_disk.rs",
+      "docs/agenti/library-update.md",
+      "mzlab/web/libreria-cartella.js",
+      "mzlab/web/libreria-scarica.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/test_libreria_cartella.py",
+      "tests/test_libreria_scarica.py"
+    ],
+    "seen": 1797987064
+  },
   "PEAK-TABLE-UNREAD-FILE": {
     "branch": "claude/peak-table-unread-7217",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
