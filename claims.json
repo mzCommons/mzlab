@@ -75,6 +75,7 @@
   },
   "NAT-SOURCE-CHANGED": {
     "branch": "claude/file-changed-direct-read-1798030670",
+    "checkout": "7b9ae8ecbcdd4d9fb13c2146c1f516a0",
     "created": 1798033215,
     "expires": 1798054815,
     "lease": 21600,
