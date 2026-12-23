@@ -437,7 +437,8 @@ impl Lib {
         min_shared: u32,
         charge: Option<f64>,
     ) -> std::result::Result<String, JsValue> {
-        let Some(q) = Query::new(prec, pol as i8, mz, it) else {
+        let w = tol_of(tol, ppm).window(prec);
+        let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
             return Ok(
                 json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string(),
             );
@@ -473,7 +474,8 @@ impl Lib {
         ppm: bool,
         frag: f64,
     ) -> std::result::Result<String, JsValue> {
-        let Some(q) = Query::new(prec, pol as i8, mz, it) else {
+        let w = tol_of(tol, ppm).window(prec);
+        let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
             return Ok("null".into());
         };
         let o = IdentityOpts {

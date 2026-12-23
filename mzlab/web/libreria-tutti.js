@@ -11,6 +11,13 @@ const dockBtn = (/** @type {boolean} */ on) => `<button type="button" id="li-doc
 /** A query of the run: its peaks stay two arrays of numbers, the [m/z, intensity] pairs are made only for who asks (an export, the window of one scan).
  * @param {any} q @param {ArrayLike<number>} mz @param {ArrayLike<number>} it */
 const query = (q, mz, it) => Object.defineProperties(q, { mz: { value: mz }, it: { value: it }, peaks: { get: () => Array.from(mz, (m, j) => [m, it[j]]) } });
+/** What stands for the precursor of a scan: its ion; or in a DIA file the whole window, `half` Da on each side of the centre, which is no ion and has no charge.
+ * @param {any} f @param {any} dda @param {number} i @param {number} pr */
+function precursor(f, dda, i, pr) {
+  const isolation = dda.lo && dda.hi ? W_.LIB.isolationQuery(f, dda.lo[i], dda.hi[i], pr) : null;
+  if (isolation?.source !== "window_center") return { isolation, prec: pr, half: 0, z: dda.z?.[i] };
+  return { isolation, prec: isolation.search_mz, half: (isolation.hi - isolation.lo) / 2, z: null };
+}
 /** The queries as the worker takes them: the peaks of all in two number arrays (query i owns off[i]..off[i + 1]). A message of millions of small pairs froze the page while it was copied. */
 function pack(/** @type {any[]} */ queries) {
   const off = new Uint32Array(queries.length + 1); queries.forEach((q, i) => { off[i + 1] = off[i] + q.mz.length; });
@@ -115,4 +122,4 @@ function mark(/** @type {number | null} */ rt, /** @type {string | undefined} */
   cv.offsetParent.appendChild(line);
 }
 
-W_.LIBALL = { query, pack, open, set, is, pick, mark, dockBtn, fInt, intensities, bg, xlsx: allXlsx };
+W_.LIBALL = { query, precursor, pack, open, set, is, pick, mark, dockBtn, fInt, intensities, bg, xlsx: allXlsx };

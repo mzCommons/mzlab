@@ -38,7 +38,7 @@ function record(/** @type {any} */ f, /** @type {any} */ x, /** @type {string} *
   return {
     status: next, mode: "identity", file: (f.file && f.file.name) || (typeof f.file === "string" ? f.file.split("#")[0] : f.label) || null, scan: b.key, rtMin: b.rt ?? g.rt, precursorMz: b.prec ?? g.prec, polarity: pol,
     library: b.lib, accession: b.accession ?? null, name: b.name ?? null, formula: b.formula ?? null, adduct: b.type ?? null, inchiKey: b.ik ?? null, smiles: b.smiles ?? null, entropy: b.ent ?? null, cosine: b.cos ?? null, shared: b.shared ?? null,
-    proposedLevel: x.v.proposed ?? null, checks: x.v.gates ?? null, massError: b.dprec ?? null, massErrorUnit: b.dprec == null ? null : "ppm", tolerancePpm: params.ppm, fragmentDa: params.frag, thresholds: W_.LIVELLI?.thresholds?.() ?? null,
+    proposedLevel: x.v.proposed || null, checks: x.v.gates ?? null, massError: b.dprec ?? null, massErrorUnit: b.dprec == null ? null : "ppm", tolerancePpm: params.ppm, fragmentDa: params.frag, thresholds: W_.LIVELLI?.thresholds?.() ?? null,
   };
 }
 

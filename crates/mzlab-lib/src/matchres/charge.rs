@@ -73,4 +73,11 @@ impl super::MatchResult {
             hit.charge = hit.charge.against(z, pol);
         }
     }
+
+    /// A window has no precursor: the distance of its centre from an entry is no mass error.
+    pub(crate) fn no_delta(&mut self) {
+        for hit in self.compounds.iter_mut().flat_map(|c| &mut c.spectra) {
+            (hit.delta_mz, hit.delta_ppm) = (f64::NAN, f64::NAN);
+        }
+    }
 }

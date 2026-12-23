@@ -173,6 +173,8 @@ const LIB = (() => {
   // the level of a group of scans of one precursor: its best candidate, the best one of ANOTHER structure (`alt`, from the worker) and the number of scans
   function groupAssess(/** @type {Bag} */ g) {
     const b = g.best && g.best.name ? g.best : null;
+    // the whole window of a DIA scan was searched: a similarity, no level (`weak`: under the entropy threshold)
+    if (b?.whole) return { proposed: "", decided: null, best: b, gates: [], lines: [], decisive: I18N.t("lw.dia.choose"), weak: !(b.ent >= LIVELLI.thresholds().entropy_min) };
     return assess(b ? [b, b.alt].filter(Boolean) : [], { nScans: g.n });
   }
   // the body loads once, on the first member that needs it; the worker is created later still, on the first call

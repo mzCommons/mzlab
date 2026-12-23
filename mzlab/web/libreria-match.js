@@ -65,7 +65,7 @@ export async function contRows(/** @type {any} */ m, /** @type {any} */ h, /** @
       set = await openSet(h, w, [id]);
       for (const n of list) {
         const Q = m.queries[n], [mz, it] = peaksAt(m, n, h.arrays), ik = keyOf(rows[n]);
-        const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
+        const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, mz: [...mz], it: [...it], tol: Q.half || m.tol.v, tol_unit: !Q.half && h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
           contaminants: cont.filter((/** @type {any} */ e) => e[0] === ik), contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks })));
         const c = (doc.compounds || []).find((/** @type {any} */ x) => String(x.inchikey14 || "").toUpperCase() === ik && x.contaminant);
         if (c) rows[n].cont = c.contaminant;

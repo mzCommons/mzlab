@@ -36,6 +36,8 @@ def check(pg, folder):
     rows = pg.inner_text("#lw-list")
     assert "Inside" in rows and "Centre" in rows and "Outside" not in rows, rows
     assert "Similarity only" in pg.inner_text("#lw-verdict") and not pg.locator("#lv-dec").count()
+    # the distance from the centre of the window is no mass error
+    assert set(pg.locator("#lw-list tbody tr td:nth-child(5)").all_inner_texts()) == {"–"}, rows
     pg.get_by_text("Fragment XIC · all MS² windows", exact=False).first.click()
     pg.wait_for_selector("#lw-detail details canvas")
     pg.click("#lw-dl summary")
@@ -57,6 +59,12 @@ def check(pg, folder):
     pg.click("#lw-x")
     pg.evaluate("DDA.selectMs2(panel2,eventId)")
     pg.wait_for_function("LIB.queryOf(panel2)?.isolation?.source==='window_center'")
+    # «Identify all»: the same whole window, a name with its similarity and no level
+    pg.evaluate("LIB.identifyAll(panel2.k)")
+    pg.wait_for_selector("#li-list tr.row", timeout=60000)
+    cells = pg.locator("#li-list tr.row").first.locator("td").all_inner_texts()
+    assert any("Inside" in c or "Centre" in c for c in cells) and cells[8] == "" and cells[9] == "–", cells
+    pg.click("#lw-x")
     assert pg.evaluate('LIB.isolationQuery({acq:["DIA"]},345,381,367.5).search_mz') == 363
     assert pg.evaluate('LIB.isolationQuery({acq:["DDA"]},364,365,364.4).search_mz') == 364.4
 

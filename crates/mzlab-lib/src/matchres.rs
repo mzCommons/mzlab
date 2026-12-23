@@ -268,7 +268,7 @@ fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
     m.reverse = h.reverse;
     m.explained = h.explained;
     m.matched = h.pairs.len();
-    m.of = q.spec.mz.len();
+    m.of = q.part(h.prec).map_or(q.spec.mz.len(), |p| p.mz.len());
     m.direct = h.pairs.len();
     m.delta_mz = q.prec - h.prec;
     m.delta_ppm = m.delta_mz / h.prec * 1e6;

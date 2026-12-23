@@ -123,13 +123,19 @@ fn isolation_query(v: &mut Value) -> Result<Option<Value>> {
         v["prec"] = chosen.into();
         "ms1_peak"
     } else {
+        // an ion or a shifted mass needs a precursor, the window gives none
         if v.get("adduct").is_some() {
             return Err(bad("adduct"));
         }
+        if v["mode"] == "analog" {
+            return Err(bad("mode"));
+        }
+        v["analogs"] = false.into();
         v["prec"] = (lo + (hi - lo) / 2.0).into();
         v["tol"] = ((hi - lo) / 2.0).into();
         v["tol_unit"] = "da".into();
         v["charge"] = Value::Null;
+        v["window_only"] = true.into();
         "window_center"
     };
     Ok(Some(
@@ -208,11 +214,14 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
         Some(_) => return Err(bad("mode")),
     }
     p.lib_names = lib_names(&v);
-    let Some(q) = Query::new(prec, pol, &mz, &it) else {
+    let Some(q) = Query::within(prec, exact.window(prec), pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
     r.check_charge(num(&v, "charge", 0.0)?, pol);
+    if v["window_only"] == true {
+        r.no_delta();
+    }
     extras(&mut r, &v, p.identity, frag, (ion, pol, exact))?;
     Ok(r.to_json())
 }

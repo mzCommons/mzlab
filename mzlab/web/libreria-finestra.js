@@ -181,7 +181,7 @@ function showVerdict(/** @type {View} */ V) {
 
 const chargeLabel = (/** @type {any} */ r) => r.charge_check === "mismatch"
   ? t("lw.charge.different", { file: r.query_charge, library: r.library_charge }) : r.charge_check === "unknown" ? t("lw.charge.unknown") : "";
-const dp = (/** @type {any} */ r) => sgn(r.dprec, 1);
+const dp = (/** @type {any} */ r) => (r.dprec == null ? "–" : sgn(r.dprec, 1));
 const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ g, /** @type {number} */ k, /** @type {number} */ n, /** @type {string[]} */ libs) => `<tr class="row${st.sel.k === "id" && st.sel.i === r._i ? " sel" : ""}${k ? " mem" : ""}" tabindex="0" data-k="id" data-i="${r._i}"${st.sel.k === "id" && st.sel.i === r._i ? ' aria-current="true"' : ""}${k && !st.open.has(g) ? " hidden" : ""}>
   <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(k ? r.name : cleanName(r.name))}${chargeLabel(r) ? `<span class="lw-sub">${EHt(chargeLabel(r))}</span>` : ""}${st.below ? `<span class="lw-sub">${EHt(rowWhy(r))}</span>` : ""}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
   <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
@@ -371,7 +371,8 @@ function showQuery(q, ctx) {
     try {
       const dda = q.sid != null && q.f?.k != null ? W_.DDA?.ready?.(q.f.k) : null;
       const charge = whole ? undefined : ctx.charge ?? dda?.z?.[dda.idx.get(q.sid)] ?? ctx.p?._scan?.charge;
-      const [a, b] = await Promise.all([L.call("search", { charge, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: whole ? { v: (q.isolation.hi - q.isolation.lo) / 2, unit: "da" } : { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
+      const [a, b] = await Promise.all([L.call("search", { charge, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: whole ? { v: (q.isolation.hi - q.isolation.lo) / 2, unit: "da" } : { v: st.v, unit: "ppm" }, frag: st.frag }), whole ? { results: [] } : L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
+      if (whole) a.results.forEach((/** @type {any} */ r) => { r.dprec = null; });     // the centre of the window is no precursor: no mass error, no shift
       if (id !== search || !detail.isConnected) return;
       st.res = a; st.an = b; msg(a.libs ? `${t("lw.result.spectra")} ${a.results.length} · ${t("lib.what.sheetAn")} ${b.results.length} · ${Math.round(performance.now() - t0)} ms` : "");
       // no identity candidate: the analogs open first
@@ -423,7 +424,7 @@ async function readQueries(/** @type {() => number} */ slot, /** @type {number} 
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
     const q = `k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`, b = typeof scBin === "function" && E.files[slot()].spectrum_mode === "centroid" ? await scBin(`api/scanbin?${q}`) : await J(`api/spectra?${q}`); n = b.n;      // no binary block for a file saved as profile
     slot(); // Reject a page returned after the file slots changed.
-    for (const s of b.scans) { const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, isolation: dda.lo && dda.hi ? LIB().isolationQuery(E.files[slot()], dda.lo[i], dda.hi[i], pr) : null, no: dda.no?.[i], rt: s.rt, prec: pr, z: dda.z?.[i], pol }, s.mz, s.y)); }
+    for (const s of b.scans) {  const i = at.get(s.sid), pr = (dda.ion || dda.prec)?.[i] ?? dda.tgt[i]; if (pr && s.mz.length) queries.push(W_.LIBALL.query({ key: s.sid, no: dda.no?.[i], rt: s.rt, ...W_.LIBALL.precursor(E.files[slot()], dda, i, pr), pol }, s.mz, s.y)); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
   }
   return queries;
@@ -462,7 +463,7 @@ async function identifyAll(/** @type {number} */ k) {
     const intOf = (/** @type {any} */ g) => g.rows.reduce((/** @type {number | null} */ a, /** @type {any} */ x) => { const v = PI.get(x.key); return v != null && (a == null || v > a) ? v : a; }, null);
     show = () => {
       const hidOf = (/** @type {any} */ g) => { const c = W_.LISTE ? W_.LISTE.compat(g.prec, f.polarity, UIP.hrPpm) : null; return !!(c && c.hid); };
-      const every = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : ""), hid: hidOf(g), int: intOf(g) })), base = every.filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
+      const every = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), ...DK.bg(g.best, W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : ""), hid: hidOf(g), int: intOf(g) })), base = every.filter((/** @type {any} */ x) => all || (!x.v.weak && x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
       const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = tri.filter(showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
       rows.sort((a, b) => so.dir * cmp(valOf(a, so.key), valOf(b, so.key)));
       const cnt = nHid ? h`<div class="sm cont-cnt" role="status">${raw(t(showHid ? "cont.cnt.shown" : "cont.cnt", { n: nHid }))} · <button type="button" id="li-chid">${raw(t(showHid ? "cont.hide" : "cont.show"))}</button></div>` : "";
