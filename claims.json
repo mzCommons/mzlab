@@ -86,6 +86,7 @@
   },
   "NOVELTY-ONE": {
     "branch": "claude/version-guess-7590",
+    "checkout": "aea969947a694224ad3153d66af2ca69",
     "created": 1798048374,
     "expires": 1798062774,
     "lease": 14400,
