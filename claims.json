@@ -1,4 +1,19 @@
 {
+  "7518b": {
+    "branch": "claude/flow-package-native-7518",
+    "created": 1798035572,
+    "expires": 1798049972,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-desktop/src/protocol.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/flow_package.rs",
+      "flow/lazy/flow-button-package.js",
+      "flow/lazy/flow-desktop.js"
+    ],
+    "seen": 1798035572
+  },
   "MASS-AREA-FROM-BASE": {
     "branch": "claude/mass-peak-base",
     "created": 1798034831,
