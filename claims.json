@@ -1,4 +1,38 @@
 {
+  "CSV-CELL-BREAK": {
+    "branch": "claude/tables-out-and-back",
+    "created": 1798062724,
+    "expires": 1798077124,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/csv_safe.rs",
+      "crates/mzlab-core/src/csv_safe_tests.rs",
+      "crates/mzlab-core/src/molecules/csv.rs",
+      "crates/mzlab-core/src/reflist.rs",
+      "crates/mzlab-core/src/reflist/review.rs",
+      "crates/mzlab-core/src/reflist/tests.rs",
+      "crates/mzlab-core/src/series_union/read.rs",
+      "crates/mzlab-core/src/statref.rs",
+      "crates/mzlab-core/tests/molecules.rs",
+      "crates/mzlab-feat/src/lists/csv.rs",
+      "crates/mzlab-feat/src/lists/route.rs",
+      "crates/mzlab-feat/src/polarity_pair/table.rs",
+      "crates/mzlab-feat/src/polarity_pair/tests.rs",
+      "crates/mzlab-feat/src/quant_targets/targets.rs",
+      "crates/mzlab-feat/src/transitions/table.rs",
+      "mzlab/web/ident-specchio.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/ordine.js",
+      "mzlab/web/provenienza.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/tabella.js",
+      "tests/test_provenienza.py",
+      "tests/test_samples.py",
+      "tests/test_tabella.py"
+    ],
+    "seen": 1798062724
+  },
   "FILELIST-ON2": {
     "branch": "claude/filelist-on2-7661",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
