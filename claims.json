@@ -132,6 +132,7 @@
   },
   "SOURCE-CHANGED-TEST": {
     "branch": "claude/source-changed-test-1798046771",
+    "checkout": "39f27cd591b04ca4984519de2912e890",
     "created": 1798046788,
     "expires": 1798050388,
     "lease": 3600,
