@@ -207,7 +207,7 @@ impl AgilentD {
                 Error::new("err.file.agilent").with("detail", "no scans")
             });
         }
-        let layout = (layout.extra_names(), layout.skipped);
+        let layout = (layout.extra_names(), notes);
         let mut d = Self::of(name, f, (records, missing, damaged), layout);
         d.no_file = no_file;
         Ok(d)
