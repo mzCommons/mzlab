@@ -422,7 +422,11 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
         return t("mixed", "srm_and_scans");
     }
     if let Some(i) = crate::infusion::shown(scans, facts.lc, name) {
-        let proposed = if i.levels > 1 { "msn-infusion" } else { "ms1-infusion" };
+        let proposed = if i.levels > 1 {
+            "msn-infusion"
+        } else {
+            "ms1-infusion"
+        };
         return t(proposed, i.reason);
     }
     if ms.iter().any(|c| c.famiglia == Famiglia::Dd) {

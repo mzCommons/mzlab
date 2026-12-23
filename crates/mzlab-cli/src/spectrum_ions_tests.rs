@@ -94,7 +94,10 @@ fn a_row_per_ion_in_json_and_csv() {
     );
     assert_eq!(lines[1], "300.10001,1000,100,20,100,0,1,300.10001,0");
     assert_eq!(lines[2], "301.10336,160,16,20,100,0,1,300.10001,1");
-    assert!(lines[3].starts_with("450.20001,25,2.5,10,50,102.6,,,"), "{csv}");
+    assert!(
+        lines[3].starts_with("450.20001,25,2.5,10,50,102.6,,,"),
+        "{csv}"
+    );
     std::fs::remove_dir_all(d).unwrap();
 }
 
