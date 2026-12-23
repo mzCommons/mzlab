@@ -1,0 +1,155 @@
+//! Tracks proposed from synthetic tables: joins, ambiguity, order independence and the report that reads them.
+use super::*;
+use mzlab_core::samples::{self, Cell, Sample, Table};
+
+/// One sample per campaign; rows are (uid, mz, adduct, [(state, apex) per campaign]).
+fn request(rows: &[(&str, f64, &str, [(&str, f64); 3])], reverse: bool) -> String {
+    let mut samples = Vec::new();
+    for (i, c) in ["a", "b", "c"].iter().enumerate() {
+        let mut s = Sample::new(&format!("{c}.mzML"), "", i as u32 + 1);
+        s.kind = "sample".into();
+        s.sample_id = format!("s{c}");
+        s.set_extra("camp", Cell::Text((*c).into()));
+        samples.push(s);
+    }
+    let uids: Vec<String> = samples.iter().map(input::file_uid).collect();
+    let files: Vec<String> = samples
+        .iter()
+        .zip(&uids)
+        .map(|(s, u)| format!(r#"{{"file":"{}","file_uid":"{u}"}}"#, s.file))
+        .collect();
+    let mut list: Vec<_> = rows.iter().enumerate().collect();
+    if reverse {
+        list.reverse();
+    }
+    let r: Vec<String> = list
+        .iter()
+        .map(|(i, x)| {
+            format!(
+                r#"{{"id":{},"row_uid":"{}","evidence":"e","level":null,"mz":{},"rt":5,"polarity":"+","adduct":{}}}"#,
+                i + 1,
+                x.0,
+                x.1,
+                if x.2.is_empty() { "null".into() } else { format!("\"{}\"", x.2) }
+            )
+        })
+        .collect();
+    let m: Vec<String> = list
+        .iter()
+        .map(|(i, x)| {
+            let c: Vec<String> =
+                x.3.iter()
+                    .map(|(st, a)| {
+                        format!(
+                            r#"{{"state":"{st}","area":{},"apex":{a}}}"#,
+                            if *st == "detected" { "10" } else { "null" }
+                        )
+                    })
+                    .collect();
+            format!(r#"{{"id":{},"cells":[{}]}}"#, i + 1, c.join(","))
+        })
+        .collect();
+    let table = samples::table_to_json(&Table {
+        samples,
+        columns: vec![],
+    });
+    format!(
+        r#"{{"schema":"flow-report-input/1","provenance":{{"schema":"prov/1","plan_sha256":"t"}},
+ "columns":{{"campaign":"camp"}},"samples":{table},"settings":{{"campaigns":["a","b","c"]}},
+ "attrib":{{"schema":"attrib/1","files":[{}],"rows":[{}],"measures":[{}]}}}}"#,
+        files.join(","),
+        r.join(","),
+        m.join(",")
+    )
+}
+
+const D: &str = "detected";
+const A: &str = "absent";
+fn table() -> Vec<(&'static str, f64, &'static str, [(&'static str, f64); 3])> {
+    vec![
+        // the same ion in two rows because the retention time moved: joined, with evidence from the adduct
+        ("x1", 300.1000, "[M+H]+", [(D, 5.0), (A, 0.), (A, 0.)]),
+        ("x2", 300.1001, "[M+H]+", [(A, 0.), (D, 5.1), (D, 5.1)]),
+        // one row, three campaigns: its own track, nothing to join
+        ("y", 410.2, "", [(D, 6.0), (D, 6.1), (D, 6.0)]),
+        // two rows fit one: ambiguous, both kept
+        ("z1", 500.3, "", [(D, 7.0), (A, 0.), (A, 0.)]),
+        ("z2", 500.3, "", [(A, 0.), (D, 7.1), (A, 0.)]),
+        ("z3", 500.3, "", [(A, 0.), (D, 7.0), (A, 0.)]),
+    ]
+}
+
+fn out(rev: bool) -> Value {
+    parse(run(request(&table(), rev).as_bytes()).unwrap().as_bytes()).unwrap()
+}
+fn track_of<'a>(v: &'a Value, row: &str) -> &'a Value {
+    array(v, "tracks")
+        .unwrap()
+        .iter()
+        .find(|t| {
+            array(t, "rows")
+                .unwrap()
+                .iter()
+                .any(|r| r.str() == Some(row))
+        })
+        .unwrap()
+}
+
+#[test]
+fn same_ion_in_rows_that_never_share_a_campaign_is_one_track() {
+    let v = out(false);
+    let t = track_of(&v, "x1");
+    assert_eq!(array(t, "rows").unwrap().len(), 2);
+    assert_eq!(t.get("match").unwrap().str(), Some("unique"));
+    assert_eq!(t.get("track_id").unwrap().str(), Some("t:x1"));
+    assert_eq!(array(track_of(&v, "y"), "rows").unwrap().len(), 1);
+    let maps = array(&v, "mappings").unwrap();
+    let x: Vec<_> = maps
+        .iter()
+        .filter(|m| m.get("track_id").unwrap().str() == Some("t:x1"))
+        .collect();
+    assert_eq!(x.len(), 3, "one mapping per campaign");
+    assert!(x.iter().all(|m| array(m, "evidence")
+        .unwrap()
+        .iter()
+        .any(|e| e.str() == Some("adduct"))));
+}
+
+#[test]
+fn two_rows_that_both_fit_stay_together_as_alternatives() {
+    let v = out(false);
+    let t = track_of(&v, "z1");
+    assert_eq!(t.get("match").unwrap().str(), Some("ambiguous"));
+    assert_eq!(array(t, "rows").unwrap().len(), 3);
+    let maps = array(&v, "mappings").unwrap();
+    let z: Vec<_> = maps
+        .iter()
+        .filter(|m| m.get("track_id").unwrap().str() == Some("t:z1"))
+        .collect();
+    assert!(z
+        .iter()
+        .all(|m| m.get("match").unwrap().str() == Some("ambiguous")
+            && !array(m, "alternatives").unwrap().is_empty()));
+}
+
+#[test]
+fn track_ids_and_mappings_do_not_depend_on_row_order() {
+    assert_eq!(out(false), out(true));
+}
+
+#[test]
+fn the_report_reads_the_proposed_mappings() {
+    let v = out(false);
+    let req = parse(request(&table(), false).as_bytes()).unwrap();
+    let inputs = parse(input::prepare(&req).unwrap().json.as_bytes()).unwrap();
+    let settings = Obj::new()
+        .put(
+            "campaigns",
+            Value::Arr(["a", "b", "c"].iter().map(|c| text(c)).collect()),
+        )
+        .put("mappings", field(&v, "mappings").unwrap().clone())
+        .put("sources", Obj::new().put("history", text("test")).done())
+        .done();
+    let r = super::super::emerging::evaluate(&inputs, &settings).unwrap();
+    assert_eq!(array(&r, "tracks").unwrap().len(), 3);
+}
