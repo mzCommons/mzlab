@@ -1,11 +1,13 @@
-//! Reuse the open sample's scan table. Never reopen members, read peaks or
-//! substitute MS2 intensity for a missing survey trace.
+//! Reuse the open sample's scan table. Never reopen members or substitute MS2
+//! intensity for a missing survey trace. The peaks of one scan are read (`counted`).
 use js_sys::{Float64Array, Function};
 use mzlab_core::readers::{self, Format, Reader, ScanEntry};
 use wasm_bindgen::JsValue;
 
 // At most 4 MiB of paired doubles per copy. Larger runs keep the regular path.
 const MAX_SURVEYS: usize = 262_144;
+// 16 MB of points at most: a profile scan of a Q-TOF can hold several hundred thousand.
+const MAX_POINTS: usize = 1_000_000;
 
 fn trace(rows: &[ScanEntry]) -> Option<(Vec<f64>, Vec<f64>)> {
     let mut last = f64::NEG_INFINITY;
@@ -55,7 +57,7 @@ impl Apex {
     pub(crate) fn packet(&self, s: &mzlab_core::mzml::Spectrum, n: usize) -> Option<Vec<u8>> {
         let len = s.mz.len();
         if s.level != 1
-            || !(1..=250_000).contains(&len)
+            || !(1..=MAX_POINTS).contains(&len)
             || s.wide.as_ref().map_or(s.intensity.len(), Vec::len) != len
             || s.mz
                 .iter()
@@ -122,6 +124,12 @@ mod tests {
         assert!(apex.packet(&s, 3).is_none());
         s.intensity.push(f32::NAN);
         assert!(apex.packet(&s, 3).is_none());
+        // a large profile scan is shown, one past the bound is left to the index
+        for (n, shown) in [(400_000, true), (MAX_POINTS + 1, false)] {
+            s.mz = vec![111.; n];
+            s.intensity = vec![1.; n];
+            assert_eq!(apex.packet(&s, 3).is_some(), shown, "{n}");
+        }
     }
 
     #[test]

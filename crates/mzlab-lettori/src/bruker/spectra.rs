@@ -13,13 +13,20 @@ pub struct Desc {
     pub frame: usize,
     pub scan: Vec<(u32, u32)>,
     pub livello: u8,
-    pub id: String,
-    pub filter: String,
+    /// The native id and the filter, moved to the index of the reader when it is made: a Synchro-PASEF run has a million spectra.
+    pub names: Option<Box<(String, String)>>,
     pub iso: Option<Window>,
     pub precursor: Option<i64>,
     pub load: Option<i64>,
     /// Selected ion m/z (monoisotopic when the file says it) or the isolation target.
     pub mz_prec: Option<f64>,
+}
+
+impl Desc {
+    /// The native id, while the names are here.
+    pub fn id(&self) -> &str {
+        self.names.as_ref().map_or("", |n| &n.0)
+    }
 }
 
 fn fmt_mz(x: f64) -> String {
@@ -36,7 +43,14 @@ pub fn build(d: &Data) -> Vec<Desc> {
         m
     };
     let (pasef, prm) = (per_frame(&d.pasef), per_frame(&d.prm));
-    let mut out: Vec<Desc> = Vec::new();
+    // room for all of them at once: a list that doubles holds the old and the new one together
+    let windows = |f: &super::tables::Frame| {
+        let g = d.dia_frame.get(&f.id).and_then(|g| d.dia_groups.get(g));
+        g.map_or(0, Vec::len)
+    };
+    let dia_rows: usize = d.frames.iter().filter(|f| f.kind == 9).map(windows).sum();
+    let mut out: Vec<Desc> =
+        Vec::with_capacity(d.frames.len() + d.pasef.len() + d.prm.len() + dia_rows);
     for (fi, f) in d.frames.iter().enumerate() {
         let n0 = out.len();
         match f.kind {
@@ -66,11 +80,13 @@ fn whole_frame(d: &Data, fi: usize, info: Option<&InfoFrame>) -> Desc {
         frame: fi,
         scan: whole_scans(d, fi),
         livello: if ms2 { 2 } else { 1 },
-        id: format!("frame={}", f.id),
-        filter: match info {
-            Some(i) => format!("TOF MS2 {}@{}", fmt_mz(i.mz), i.ce),
-            None => "TOF MS".into(),
-        },
+        names: Some(Box::new((
+            format!("frame={}", f.id),
+            match info {
+                Some(i) => format!("TOF MS2 {}@{}", fmt_mz(i.mz), i.ce),
+                None => "TOF MS".into(),
+            },
+        ))),
         iso: info.map(|i| Window {
             scan: (0, 0),
             mz: i.mz,
@@ -89,8 +105,10 @@ fn ms2(fi: usize, id: String, kind: &str, w: Window) -> Desc {
         frame: fi,
         scan: vec![w.scan],
         livello: 2,
-        id,
-        filter: format!("TOF {kind} MS2 {}@{}", fmt_mz(w.mz), w.ce),
+        names: Some(Box::new((
+            id,
+            format!("TOF {kind} MS2 {}@{}", fmt_mz(w.mz), w.ce),
+        ))),
         iso: Some(w),
         precursor: None,
         load: None,

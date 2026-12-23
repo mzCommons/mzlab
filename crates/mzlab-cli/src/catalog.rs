@@ -28,7 +28,7 @@ const GLOBAL: &[(&str, &str)] = &[
         "index cache dir or MZLAB_CACHE; not db normative",
     ),
     ("--max-runtime", "time limit: 90s, 20m"),
-    ("--function", "Waters: 2=lock|ms2"),
+    ("--function", "Waters: 2=lock|ms1|ms2"),
     ("--help", "usage, exit 0"),
 ];
 
@@ -139,6 +139,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--sweep", "--tol is STEP/2"),
     ("--ppm", "ppm"),
     ("--rt-tol", "window, min"),
+    ("--inclusion", "MS2 action"),
     ("--inspection", "inspection/1, or -"),
     ("--answers", "answers"),
     ("--da", "Da"),

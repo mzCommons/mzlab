@@ -1,0 +1,23 @@
+I18N.add("en", {
+  "flow.programs.title": "SIRIUS and GNPS2",
+  "flow.programs.how": "Save the MS2 spectra for the program you use. Feature-based networking in GNPS2 also needs the areas.",
+  "flow.programs.again": "Then add their result tables here, all together. The names go to their rows by row ID and change no level.",
+  "flow.programs.sirius": "Save for SIRIUS (.ms)",
+  "flow.programs.mgf": "Save MS2 spectra (.mgf)",
+  "flow.programs.mztab": "Save {name} as mzTab-M",
+  "flow.programs.areas": "Save areas for GNPS2 (.csv)",
+  "flow.programs.add": "Add results of SIRIUS or GNPS2",
+  "flow.programs.remove": "Remove these results",
+  "flow.programs.working": "Working…",
+  "flow.programs.away": "This file needs the raw files. Open them in Data first: {files}",
+  "flow.programs.none": "No row of this table has an MS2 spectrum.",
+  "flow.programs.read": "{file}: {n} of {all} results are on a row",
+  "flow.programs.unknown": "Left out: {n} with a row ID that this table does not have ({ids})",
+  "flow.programs.mismatch": "Left out: {n} with another m/z than their row ({ids}). The file can come from another table or polarity.",
+  "flow.programs.predicted": "predicted structure",
+  "flow.programs.library": "library spectrum",
+  "flow.programs.analogue": "similar compound, mass difference {d}",
+  "flow.programs.shared": "{n} shared peaks",
+  "flow.programs.classes": "Compound class: ",
+  "flow.programs.card": "{n} from SIRIUS or GNPS2"
+});

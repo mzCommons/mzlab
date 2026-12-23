@@ -41,6 +41,7 @@ mzlab-feat-wasm/run_mrm.rs::take_bytes
 mzlab-feat-wasm/run_kinclass.rs::flow_kinetic_block
 # one scan of a maker's file read before its index (tic-nativo.js): the points of that scan alone, what the page draws at once
 mzlab-wasm/natives_engine.rs::native_early_scan
+mzlab-wasm/natives_xic.rs::scan
 # the first window on a .raw (tic-nativo.js): its TIC and one scan read with one reading of the head, what the page draws at once
 mzlab-lettori-wasm/early_tic.rs::early_first
 mzlab-lettori-wasm/early_tic.rs::early_warm_scan

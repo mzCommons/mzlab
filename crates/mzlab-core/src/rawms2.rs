@@ -21,7 +21,7 @@ pub const TOP: usize = 20;
 pub const CE_TOL: f64 = 0.5;
 
 /// The words of an analyzer that make the default tolerance the high-resolution one.
-pub(crate) const HR_WORDS: [&str; 7] = [
+const HR_WORDS: [&str; 7] = [
     "orbitrap",
     "ftms",
     "fourier",
@@ -30,6 +30,15 @@ pub(crate) const HR_WORDS: [&str; 7] = [
     "cyclotron",
     "astral",
 ];
+
+/// Whether an analyzer is of high resolution: a code of the index (`ASTMS` and `HRMS` hold none of the words) or a name with one of `HR_WORDS`.
+pub(crate) fn high_resolution(analyzer: Option<&str>) -> bool {
+    analyzer.is_some_and(|a| {
+        let low = a.to_ascii_lowercase();
+        matches!(a, "ASTMS" | crate::scantable::FROM_DATA)
+            || HR_WORDS.iter().any(|w| low.contains(w))
+    })
+}
 
 pub(crate) fn bad(name: &str, v: &str) -> Error {
     Error::new("err.raw.ms2.param")
@@ -383,10 +392,7 @@ impl<R: ReadAt> Routes<R> {
 
 /// The tolerance of the question, else 10 ppm when the analyzer is a high-resolution one, else 0.5 Da.
 pub(crate) fn tol_used(ask: &Ask, analyzer: Option<String>) -> TolUsed {
-    let hr = analyzer.as_deref().is_some_and(|a| {
-        let a = a.to_ascii_lowercase();
-        HR_WORDS.iter().any(|w| a.contains(w))
-    });
+    let hr = high_resolution(analyzer.as_deref());
     let (tol, source) = match (ask.tol, hr) {
         (Some(t), _) => (t, "user"),
         (None, true) => (Tol::Ppm(TOL_PPM), "analyzer"),

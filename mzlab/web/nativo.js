@@ -57,6 +57,10 @@ const NATIVO = {
     }
     return out;
   },
+  // an mzPeak with UV spectra: its session has no optical matrix, so the site converts it (the mzML carries the matrix). The names of the members are plain text in the directory at the end of the archive
+  async optical(/** @type {{ name: string, blob: Blob }} */ m) {
+    return /\.mzpeak$/i.test(m.name) && (await m.blob.slice(-65536).text()).includes("wavelength_spectra");
+  },
   // the samples of a pair that the browser storage already holds with a current index (the same members: names, sizes, dates): their entries of `list`, else null (a part of them only, an engine without natsame); the desktop app answers natsame from its own store
   // every name of the list is a candidate: a sample named by its DATA name does not start with the stem of the pair
   // `samples` (optional) is the caller's thunk for rb.nativeSamples(mem): the pair is then parsed once for the check and for the caller

@@ -57,13 +57,19 @@
     return steps.findLast((/** @type {any} */ i) => base(i) === "features.gapfill") || steps.findLast((/** @type {any} */ i) => base(i) === "features.align") || steps.findLast((/** @type {any} */ i) => base(i) === "features.mrm") || null;
   };
 
-  /** a web run ended: the table kept in OPFS joins the Results of its step and opens as after a desktop run; without the file or the step the run note stays as it is @param {any} S @returns {Promise<boolean>} */
-  F.webAfterRun = async S => {
+  /** the table a web run kept in OPFS joins the Results of its step; false without the file or the step @param {any} S @returns {Promise<boolean>} */
+  F.webKeep = async S => {
     const inst = F.webTableStep(S), item = inst && await F.webTableItem();
     if (!item) return false;
     S.results = S.results || {};
     S.results[inst.id] = [...(S.results[inst.id] || []).filter((/** @type {any} */ r) => r.label !== item.label), item];
     if (S.redraw) S.redraw();
+    return true;
+  };
+
+  /** a web run ended: its table joins the Results and opens as after a desktop run; without the file or the step the run note stays as it is @param {any} S @returns {Promise<boolean>} */
+  F.webAfterRun = async S => {
+    if (!(await F.webKeep(S))) return false;
     await F.afterRun(S);
     // the run box redraws after the run: the focus goes back to the title of the view once it has
     setTimeout(() => { const h = document.querySelector(".flx-res h3"); if (h instanceof HTMLElement) h.focus({ preventScroll: true }); }, 0);

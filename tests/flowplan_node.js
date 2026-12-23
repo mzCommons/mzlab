@@ -2,6 +2,7 @@
 // usage: node flowplan_node.js <pkg dir> <job json: {"files":[{"path","info"}],"preset","libraries","sets","steps"}>
 // with "tp": {query, candidates, adduct, max, confirmed} it prints flow_auto_tp (the module `flowtp`, built with --features tp)
 // with "tp" and "batch" it is `FlowBatch.with_tp`; "batch": {"show": "groups"} prints the groups as they run (plan, samples, parent)
+// "batch": {"own": [{"k", "plan": path, "samples": path?}]} gives those groups the plan of the user first, as the page does with a plan changed on the canvas
 // with "batch": {"budget_mb","workers","passes": null | [pass, ...],"written"} it prints the document of FlowBatch: before the start, or after its groups took the passes in order
 const fs = require("fs");
 const path = require("path");
@@ -12,6 +13,7 @@ const inputs = [JSON.stringify(facts), job.preset, JSON.stringify(job.libraries 
 const batch = () => {
   const q = job.batch, passes = [...(q.passes || [])];
   const b = job.tp ? w.FlowBatch.with_tp(...inputs, "[]", JSON.stringify(job.tp)) : new w.FlowBatch(...inputs, "[]");
+  for (const o of q.own || []) b.use_plan(o.k, fs.readFileSync(o.plan, "utf8"), o.samples && fs.readFileSync(o.samples, "utf8"));
   if (q.show === "groups") return JSON.stringify(Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k))));
   for (let k = 0; q.passes && k < b.groups(); k++) if (b.begin(k)) while (b.report(k, JSON.stringify(passes.shift())));
   return b.document(q.budget_mb, q.workers, (q.written || []).join("\n"));
