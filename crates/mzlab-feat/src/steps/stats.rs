@@ -138,7 +138,7 @@ pub(super) fn pca() -> Step {
         errors: vec!["error.badStatInput", "error.stats.param", "err.stat.pca.few", "err.stat.pca.nofeatures", "err.stat.pca.param", "err.stat.blank.param"],
         ..Step::core(
             "table.pca",
-            "Explore with PCA",
+            "Run PCA",
             "Principal components of the samples after the blank filter, the imputation and the scaling, with the variance explained and the stability of the loadings leaving one sample out; refused under 5 samples. A view: it tests nothing.",
         )
     }
