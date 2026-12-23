@@ -32,5 +32,5 @@ The question: 89 lazy modules beside the engine, or fewer that hold more functio
 - Sizes: `lettori-thermo` 734,553 + 856,470 -> 857,945 B (gzip 327,218 + 383,943 -> 384,428 B); 876,892 B (393,239) with the device logs of RAW-MULTI-DETECTOR. `lettori-sciex` 531,747 + 581,002 + 190,474 -> 610,359 B (gzip 250,584 + 275,500 + 97,653 -> 288,550 B); 614,478 B (288,776) with it. Packs of the whole site 9.65 -> 9.44 MB.
 - Same answers on 31 private Thermo files and 51 SCIEX files: index, scans, traces, method, header, mzML in profile and centroid.
 - The first open downloads 57 kB more (Thermo) or 38 kB more (SCIEX), and nothing at the first conversion or Method view.
-- Two workers asked for the reader at the same moment and each downloaded it. `sw.js` now shares one download (`unaVez`).
+- Two workers ask for the reader at the same moment and each downloads it. The times below have a service worker that shares one download (WASM-ONE-DOWNLOAD, a change of its own).
 - Open of one Thermo file of about 10 MB on a first visit, Chromium, median of 9 (5 on the slowest line), before -> after: 100 Mbps 1,021 -> 1,020 ms, 20 Mbps 1,552 -> 1,453 ms, 4 Mbps 5,445 -> 5,048 ms. The runs spread by up to 45 % around the median, so read it as "not slower". On the slow line, without the shared download, the joined module was slower (4,139 -> 4,940 ms, median of 4).
