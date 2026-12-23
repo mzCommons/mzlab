@@ -1,4 +1,19 @@
 {
+  "CONV-SOURCE-CHANGED-WEB": {
+    "branch": "claude/conv-source-changed-web",
+    "created": 1797985828,
+    "expires": 1798000228,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/readers-module.md",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lettori-worker.js",
+      "tests_e2e/e2e_source_changed.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797985828
+  },
   "DIA-PSEUDO-LOCK": {
     "branch": "claude/dia-pseudo-lock",
     "checkout": "563708cca3984ee6a49de77b38364e73",
