@@ -1,22 +1,4 @@
 {
-  "FEATURES-NO-POLARITY": {
-    "branch": "claude/features-no-polarity",
-    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
-    "created": 1798040019,
-    "expires": 1798054419,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/lrscreen_dedup.rs",
-      "crates/mzlab-feat/src/lrscreen_dedup_tests.rs",
-      "crates/mzlab-feat/src/nature.rs",
-      "crates/mzlab-feat/src/nature_tests.rs",
-      "crates/mzlab-feat/src/untargeted/mixed.rs",
-      "crates/mzlab-feat/tests/massacc_polarity.rs",
-      "crates/mzlab-feat/tests/no_polarity.rs"
-    ],
-    "seen": 1798040019
-  },
   "FLOW-CANVAS-IDENTIFY": {
     "branch": "claude/flow-canvas-wiring-1798035654",
     "checkout": "2edef757ae6a400081bbfe9918c50ebc",
