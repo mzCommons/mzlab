@@ -254,6 +254,7 @@
   },
   "SESSION-GIVEN-AGAIN": {
     "branch": "claude/session-panels-content-7236",
+    "checkout": "d39d1abbfa77454f9ba51597a4981115",
     "created": 1797988626,
     "expires": 1798003026,
     "lease": 14400,
