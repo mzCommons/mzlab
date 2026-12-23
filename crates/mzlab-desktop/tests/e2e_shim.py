@@ -149,8 +149,7 @@ try:
             bad = []
             for u in urls:
                 a = pg.evaluate(JSON, u)
-                # QA/QC: the limits of a peak are the engine's, the reference measures between them
-                lines = "&lines=" + ";".join(",".join(map(repr, x["line"])) if x and x["limits"] == "peak" else "" for x in a["j"]["rows"]) if u.startswith("api/qaqc") else ""
+                lines = "&lines=" + ";".join(",".join(map(repr, x["line"])) if x and x["limits"] == "peak" else "" for x in a["j"]["rows"]) if u.startswith("api/qaqc") else ""      # the limits of a peak are the engine's: the reference measures between them
                 b2 = ref["py"].get(u + lines)
                 if a["status"] != b2["status"]: bad.append((u, a["status"], b2["status"], str(a["j"])[:120])); continue
                 if a["status"] == 200:
