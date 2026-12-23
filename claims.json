@@ -1,25 +1,4 @@
 {
-  "DOCS-UNHIDE": {
-    "branch": "claude/docs-visible",
-    "checkout": "852c29e8dcf84344a7fc3e5af678b0ec",
-    "created": 1798049518,
-    "expires": 1798053118,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/manual.md",
-      "docs/manual/manual.css",
-      "docs/manual/search.js",
-      "docs/manual/start/workspace.md",
-      "mzlab/web/app-cards.css",
-      "mzlab/web/docs-panel.js",
-      "mzlab/web/sito.js",
-      "tests_e2e/e2e_docs_panel.py",
-      "tests_e2e/e2e_sito_pubblico.py",
-      "tools/build_manual.py"
-    ],
-    "seen": 1798049518
-  },
   "FLOW-ALIGN-BUDGET": {
     "branch": "claude/flow-web-budget-1798044324",
     "created": 1798049300,
