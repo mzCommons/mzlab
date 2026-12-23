@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "annot.level", "spectra.ms2", "export.table_csv",
+  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "export.table_csv",
     "tp.generate", "tp.link", "tp.filter", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics"];
   const OUT = "mzlab/flow/";
   // the states of a job in a run that has ended: what did not run after a failure (blocked, skipped) has no report; a stopped run has no record
