@@ -32,6 +32,8 @@ mod inventory_verify;
 mod experiments;
 pub mod listing;
 mod open_modes;
+#[cfg(feature = "sciex")]
+mod probe;
 mod losses;
 mod mass_check;
 mod method_name;

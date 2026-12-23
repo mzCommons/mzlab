@@ -208,6 +208,17 @@ fn head(scan: &mut dyn ReadAt, scan_len: u64, at: u64, end: u64) -> Result<Shape
     Ok(Ok(Some(Head { ranges, n, len })))
 }
 
+/// The version the head of the block of `r` states for a scan with points; `None` for any other block. The points are not read, so a damaged stream is not seen.
+#[cfg(feature = "sciex")]
+pub(in crate::wiff) fn stated_version(
+    scan: &mut dyn ReadAt,
+    scan_len: u64,
+    r: &crate::wiff::Record,
+) -> Result<Option<usize>> {
+    let h = head(scan, scan_len, r.at, r.data_end())?.ok().flatten();
+    Ok(h.filter(|h| h.n > 0).map(|h| h.ranges.len()))
+}
+
 /// Most bytes a block keeps after its points: the 3200 QTRAP files pad a stream of `u` bytes to `u + 4 - u % 4` (1 to 4), the reference writer adds none.
 const PADDING: usize = 4;
 
@@ -269,6 +280,12 @@ pub struct Tally {
 }
 
 impl Tally {
+    /// Some block of the sample can be read.
+    #[cfg(feature = "sciex")]
+    pub(in crate::wiff) fn usable(&self) -> bool {
+        self.usable
+    }
+
     /// The count of damaged blocks, or the refusal of a sample that has nothing else.
     pub fn check(self) -> Result<usize> {
         match self.first {

@@ -213,7 +213,7 @@ pub fn family() -> String {
     mzlab_lettori::famiglia().into()
 }
 
-/// What the module sees in a dataset: `{format, samples:[{id,name,scans}], reasons:[...]}` (a SCIEX pair counts the scans of sample 0 only, the others say 0). The `reasons` say what the engine's reader would not give: `"srm"` (SRM only
+/// What the module sees in a dataset: `{format, samples:[{id,name,scans}], reasons:[...]}` (a SCIEX pair is not counted: 0). The `reasons` say what the engine's reader would not give: `"srm"` (SRM only
 /// as scans), `"pda"` (UV traces), `"variant"` (a file whose points the engine would misread: an Agilent `.D` QqQ MRM or Q-TOF profile or flight times, a SCIEX file of the 3200 reader). The module links no reader of the engine, so it cannot say whether the engine would have opened the file: the page knows.
 #[wasm_bindgen]
 pub fn probe(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<String, JsValue> {
@@ -257,7 +257,7 @@ pub fn probe(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<Stri
     Ok(o.0)
 }
 
-/// The reader of `fs` for `probe`: a SCIEX pair builds the index of sample 0 only (`open_solo`), the method of the others is enough for `reasons`;
+/// The reader of `fs` for `probe`: a SCIEX pair is judged from the block heads of sample 0 and the methods of the others (`open_probe`);
 /// any other set opens as `open`.
 fn open_probe(
     #[cfg_attr(not(any(feature = "sciex", feature = "tutte")), allow(unused_mut))] mut fs: FileSet,
@@ -265,7 +265,7 @@ fn open_probe(
     #[cfg(any(feature = "sciex", feature = "tutte"))]
     if mzlab_lettori::riconosci(&mut fs).is_some_and(|v| v.id == mzlab_core::wiff::reader::ENTRY.id)
     {
-        return mzlab_lettori::finite::wiff_sample(fs, &Limits::sito(), 0);
+        return mzlab_core::wiff::reader::open_probe(fs, &Limits::sito());
     }
     mzlab_lettori::open(fs, &Limits::sito())
 }

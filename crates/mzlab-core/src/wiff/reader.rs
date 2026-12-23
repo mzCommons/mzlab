@@ -1,7 +1,9 @@
 //! The SCIEX `.wiff` + `.wiff.scan` pair as a `Lettore` (`readers.rs`): the container (`.wiff`) is read whole when the pair is opened, bounded by `Limiti`;
 //! the `.wiff.scan` never, a scan reads only its own block. One `Campione` per injection; the index lists the scans (the MRM blocks are chromatograms).
 
-use super::reader_extra::extra_of;
+#[cfg(feature = "sciex")]
+use super::probe::{self, Step};
+use super::reader_extra::{dad_chrom, extra_of};
 use super::window::Window;
 use super::{losses::isolate, samples, scan, Record, Wiff, SAMPLES};
 use crate::error::{Error, Result};
@@ -192,20 +194,6 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
     Ok((p, r))
 }
 
-fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram> {
-    let dad = dad?;
-    if id == "DAD TWC" || id.eq_ignore_ascii_case("pda") {
-        return Some(dad.twc_chromatogram(0));
-    }
-    let nm: f64 = id
-        .strip_prefix("DAD ")?
-        .strip_suffix(" nm")?
-        .trim()
-        .parse()
-        .ok()?;
-    dad.wavelength_chromatogram(nm, None, 0)
-}
-
 #[rustfmt::skip] impl Reader for WiffReader { #[cfg(feature = "sciex")] fn variant(&mut self, c: usize) -> bool { variant_of(&self.parts, c) } fn extra_mzml(&self, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { extra_of(self, s) } fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { self.losses_of(c) } fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { self.watch(c, k, s); extra_of(self, s) } #[cfg(feature = "mappa-dad")] fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { Ok(self.dad_part(c)?.w.dad.as_ref().and_then(|d| super::dad_uv::dad_propose_json(d, rt0, rt1))) }
     fn format(&self) -> Format { Format::SciexWiff }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
@@ -337,6 +325,8 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_only(fs, limits, None)
 }
 
+#[cfg(feature = "sciex")]
+pub use super::open_modes::open_probe;
 use super::open_modes::Pick;
 pub use super::open_modes::{open_listing, open_only, open_only_id};
 
@@ -358,7 +348,7 @@ pub(super) fn open_with(
     let ids = samples(&ole);
     let only = match pick {
         Pick::Pos(p) => p,
-        Pick::Id(None) => Some(0),
+        Pick::Id(None) | Pick::Probe => Some(0),
         Pick::Id(Some(id)) => ids.iter().position(|&s| s == id),
     };
     for (i, s) in ids.into_iter().enumerate() {
@@ -368,7 +358,11 @@ pub(super) fn open_with(
         let mut part = Part::new(w);
         // a sample the engine cannot read is left unbuilt: `pronta` refuses it when it is asked for, the others open
         if !listing && only.is_none_or(|c| c == i) && part.w.readable().is_ok() {
-            build(&mut part, &mut scan, scan_len, membro)?;
+            let whole = !matches!(pick, Pick::Probe);
+            isolate(
+                blocks(&mut part, &mut scan, scan_len, membro, whole),
+                &mut part.w.failure,
+            )?;
         }
         let (scans, size) = super::listing::counts_of(listing, &part);
         raw_names.push((
@@ -426,10 +420,17 @@ pub(super) fn build(
     scan_len: u64,
     member: u16,
 ) -> Result<()> {
-    isolate(blocks(p, scan, scan_len, member), &mut p.w.failure)
+    isolate(blocks(p, scan, scan_len, member, true), &mut p.w.failure)
 }
 
-fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) -> Result<()> {
+/// Not `whole`: only what `variant` needs is read (`probe::step`), and the index stops there.
+fn blocks(
+    p: &mut Part,
+    scan: &mut Box<dyn ReadAt>,
+    scan_len: u64,
+    member: u16,
+    #[cfg_attr(not(feature = "sciex"), allow(unused_variables))] whole: bool,
+) -> Result<()> {
     let w = &p.w;
     // each block is read whole, its points checked against its bytes: the window stops where the last block's own length ends (the last block of the file
     // runs to its end, a window there would read 1 MB per injection)
@@ -440,6 +441,14 @@ fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) 
     #[cfg(feature = "sciex")]
     let (mut other, mut mrm_seen) = (false, vec![false; w.experiments.len().max(1)]);
     for (i, r) in w.records.iter().enumerate() {
+        #[cfg(feature = "sciex")]
+        if !whole && !r.cut(scan_len) {
+            match probe::step(w, (&mut win, scan_len), r, (&tally, other), &mrm_seen)? {
+                Step::Read => {}
+                Step::Skip => continue,
+                Step::Stop => break,
+            }
+        }
         // a block cut by the end of the file is counted by `missing`, never read short
         let points = if r.cut(scan_len) {
             None

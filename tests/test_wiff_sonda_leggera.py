@@ -26,11 +26,11 @@ PROBE = ("const fs=require('fs'),path=require('path'),w=require(process.argv[1]+
 POINTS = [(2 * k + 1, 100 + k) for k in range(3000)]
 
 
-def full_scan(out, stem, samples):
+def full_scan(out, stem, samples, code=15, scans=40):
     w = Writer()
     for s in range(1, samples + 1):
-        w.sample(s, [("scan", POINTS, 1000.0 * (k + 1), 1.0e5) for k in range(40)],
-                 {"Experiment0/ExperimentHeader": header(15, 30.0), "Experiment0/IonSourceParamsTable/Parameter0/ParameterData": ion_spray(5500.0)})
+        w.sample(s, [("scan", POINTS, 1000.0 * (k + 1), 1.0e5) for k in range(scans)],
+                 {"Experiment0/ExperimentHeader": header(code, 30.0), "Experiment0/IonSourceParamsTable/Parameter0/ParameterData": ion_spray(5500.0)})
     w.save(out, stem)
 
 
@@ -40,6 +40,7 @@ def work(tmp_path_factory):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     full_scan(d, "uno", 1)
     full_scan(d, "sei", 6)
+    full_scan(d, "pis", 1, code=5, scans=700)
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_mixed_pi.py"), str(d)], check=True, capture_output=True)
     return d
 
@@ -56,3 +57,11 @@ def test_the_probe_reads_the_blocks_of_sample_0_only(work):
 
 def test_a_variant_in_another_sample_is_still_said(work):
     assert "variant" in probe(work, "mistopi")["info"]["reasons"]
+
+
+def test_a_variant_by_its_method_reads_one_window(work):
+    """A scan type the engine does not read is known from the method: the first readable block ends the read, however long the run."""
+    size = (work / "pis.wiff.scan").stat().st_size
+    got = probe(work, "pis")
+    assert size > 2 << 20 and got["info"]["reasons"] == ["variant"], (size, got)
+    assert got["reads"][1] <= 1 << 20, (size, got["reads"])
