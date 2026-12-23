@@ -1,4 +1,20 @@
 {
+  "FLOW-LR-DDA": {
+    "branch": "claude/flow-lr-dda-1798053316",
+    "created": 1798053844,
+    "expires": 1798061044,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_edge_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_tests.rs",
+      "crates/mzlab-core/data/flow-presets-1.json",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-steps.js",
+      "mzlab/web/lang/en/flow-button.js"
+    ],
+    "seen": 1798053844
+  },
   "KETCHER-OFFLINE-CHUNK": {
     "branch": "ag/ketcher-offline-quota",
     "created": 1798053382,
