@@ -90,32 +90,6 @@
     ],
     "seen": 1798008010
   },
-  "THERMO-MZML-REST": {
-    "branch": "claude/mzml-extra-arrays-4774",
-    "checkout": "7dd6a3c1815e4cbe871ae19d69ee163b",
-    "created": 1798007802,
-    "expires": 1798036602,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw.rs",
-      "crates/mzlab-core/src/method_raw/fields.rs",
-      "crates/mzlab-core/src/method_raw/fields/tune.rs",
-      "crates/mzlab-core/src/method_raw/fields/tune/tests.rs",
-      "crates/mzlab-core/src/mzmlwrite/encoding.rs",
-      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
-      "crates/mzlab-core/tests/mzml_extra_arrays.rs",
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "crates/mzlab-lettori/tests/thermo_tune.rs",
-      "docs/agenti/method.md",
-      "docs/agenti/raw-not-extracted.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/generic_data.rs",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/tune.rs"
-    ],
-    "seen": 1798007802
-  },
   "WIFF-DAMAGED-METHOD": {
     "branch": "claude/wiff-broken-method-17979736854188",
     "checkout": "fae9e09df88b4516852ba51b5d49a122",
