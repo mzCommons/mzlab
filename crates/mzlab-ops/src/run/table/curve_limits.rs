@@ -1,8 +1,47 @@
-//! The calibrated range and the LOD/LOQ of one analyte of `quant.curve@1` (methods of `Run`, split from `curve.rs` for its size).
+//! The calibrated range and the LOD/LOQ of one analyte of `quant.curve@1`, what the log says of the peaks and the warnings of a run (split from
+//! `curve.rs` for its size).
 
 use super::*;
 
 impl Run<'_> {
+    /// The peaks that give no number, or give one with a doubt.
+    pub(super) fn note_peaks(&mut self) {
+        for r in self.resp {
+            if r.several > 0 {
+                let n = r.several.to_string();
+                self.note(
+                    &r.analyte,
+                    &r.sample,
+                    "treated_as_no_response",
+                    "several_peaks",
+                    &n,
+                );
+            }
+            match r.peak.as_deref() {
+                Some("edge") => {
+                    self.note(&r.analyte, &r.sample, "kept", "peak_at_window_edge", "edge")
+                }
+                Some(p) => self.note(
+                    &r.analyte,
+                    &r.sample,
+                    "treated_as_no_response",
+                    "peak_status",
+                    p,
+                ),
+                None => {}
+            }
+            if let Some(v) = r.bad_snr {
+                self.note(
+                    &r.analyte,
+                    &r.sample,
+                    "snr_not_used",
+                    "snr_not_positive",
+                    &format!("{v}"),
+                );
+            }
+        }
+    }
+
     /// An internal standard is not fitted; the peaks of it the user left out are logged too (the analytes then get no ratio there).
     pub(super) fn log_is(&mut self, a: &str) {
         self.note(a, "", "not_fitted", "internal_standard", "");
@@ -44,4 +83,46 @@ impl Run<'_> {
         limits(o, "lod", ich(LOD_K), sn(LOD_SN), ["3.3", "3"]);
         limits(o, "loq", ich(LOQ_K), sn(LOQ_SN), ["10", "10"]);
     }
+}
+
+/// The `warn.flow.curve.*` keys of the conditions met.
+pub(super) fn warnings(run: &Run<'_>) -> Vec<String> {
+    let excluded = run.log.iter().any(|l| l.choice == "excluded");
+    let unlisted = run.log.iter().any(|l| l.reason == "not_in_standards");
+    let reason = |r: &str| run.log.iter().any(|l| l.reason == r);
+    let not_positive = reason("response_not_positive");
+    let (edge, unit) = (reason("peak_at_window_edge"), reason("unit_differs"));
+    let keys = [
+        "warn.flow.curve.failed",
+        "warn.flow.curve.excluded",
+        "warn.flow.curve.range",
+        "warn.flow.curve.noResponse",
+        "warn.flow.curve.unlisted",
+        "warn.flow.curve.missingConcentration",
+        "warn.flow.curve.notPositive",
+        "warn.flow.curve.edge",
+        "warn.flow.curve.unit",
+        "warn.flow.curve.ambiguous",
+        "warn.flow.curve.unmatched",
+        "warn.flow.curve.several",
+    ];
+    let on = [
+        run.warn[0],
+        excluded,
+        run.warn[1],
+        run.warn[2],
+        unlisted,
+        reason("missing_concentration"),
+        not_positive,
+        edge,
+        unit,
+        reason("ambiguous_root"),
+        reason("unmatched_peak"),
+        reason("several_peaks"),
+    ];
+    keys.iter()
+        .zip(on)
+        .filter(|(_, on)| *on)
+        .map(|(k, _)| k.to_string())
+        .collect()
 }

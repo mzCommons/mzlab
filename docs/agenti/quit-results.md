@@ -23,6 +23,12 @@ and which already keep it safe. The shared registry of unsaved areas (next PR) s
 - The question lists the dirty areas with Save, Do not save, Cancel. Draw goes first; the other areas follow in registration order.
 - The site arms one `beforeunload` from the same registry. The browser words that prompt, so it cannot list areas.
 
+## Ways a quit arrives (app)
+
+- Close button, and «Quit» of the Mac menu (`menu.rs` closes the window): the page answers `onCloseRequested`. `mountQuit` must be called by every module that registers an area.
+- macOS, Dock, AppleEvent and log out: `quit_mac.rs` adds `applicationShouldTerminate:` to the delegate of tao, which lacks it. With something to lose the quit is refused and the page asks.
+- Real window check on every system: `crates/mzlab-desktop/tests/e2e_quit.py` with `smoke_quit.rs` (`MZLAB_SMOKE_QUIT`): «Cancel» keeps the app, «Don't save» ends it.
+
 ## Not verified
 
 - The dialog and integration rows come from reading the code. A real window check (Mac, Windows, Linux) is listed in APP-REAL-WINDOW-CHECKS.

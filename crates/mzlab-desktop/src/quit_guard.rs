@@ -1,6 +1,7 @@
 //! Quit guard: Cmd+Q and the app menu (`menu.rs` closes the window) and a last window close all end in `RunEvent::ExitRequested`, which never reaches the page's
 //! `onCloseRequested`. While the page holds unsaved work (`quit_guard(true)`) the exit is held and the page is asked (`quit-requested`);
 //! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
+//! macOS: a quit from the Dock or at log out comes through `quit_mac.rs`, with the same questions.
 //! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as
 //! `quit-jobs`, also by the close button, while the window is still there (`WindowEvent::CloseRequested`); «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
 use mzlab_desktop::busy::quit_hold::{close_asks, must_hold, Hold};
@@ -74,11 +75,26 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) -> bool {
     let RunEvent::ExitRequested { code, api, .. } = event else {
         return false;
     };
+    let held = ask(app, code.is_none());
+    if held {
+        api.prevent_exit();
+    }
+    held
+}
+
+/// A quit that the system asks for (`quit_mac.rs`): true = the page asks, the app stays.
+#[cfg(target_os = "macos")]
+pub fn ask_on_quit(app: &AppHandle) -> bool {
+    ask(app, true)
+}
+
+/// Sends the question that this exit needs, if any; true = asked.
+fn ask(app: &AppHandle, user_quit: bool) -> bool {
     let jobs = jobs_now(app);
     let held = must_hold(
         GUARD.load(Ordering::SeqCst),
         CONFIRMED.load(Ordering::SeqCst),
-        code.is_none(),
+        user_quit,
         app.webview_windows().len(),
         jobs.total(),
         JOBS_OK.load(Ordering::SeqCst),
@@ -86,11 +102,9 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) -> bool {
     match held {
         Hold::No => return false,
         Hold::Jobs => {
-            api.prevent_exit();
             let _ = app.emit("quit-jobs", jobs.json());
         }
         Hold::Drawing => {
-            api.prevent_exit();
             let _ = app.emit("quit-requested", ());
         }
     }

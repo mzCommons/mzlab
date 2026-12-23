@@ -1,8 +1,0 @@
-uscita = "wasm-feat/ion"
-pacchetto = "mzlab-ion-wasm"
-chiavi = { ion = 61 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 311296
-misura = 292727
-nota = "the SMILES and free-adduct answers of the search box (`C9H8O4 [2M+Na]+`, `[M+2H]2+`, a SMILES to its formula, SEARCH-ION-ANSWERS): the full `search_box::route`; lazy, loaded by rust-worker.js when the light `search` module answers {delegate: ion}; a module of its own because linked into `calc` the extended ion grammar and the SMILES reader took it 285,696 -> 299,464 B (4.4 % over its cap)"
