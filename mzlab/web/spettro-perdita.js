@@ -131,7 +131,7 @@ async function specRelated(p, m) {
 /** the traces of the ion and of the candidates over the same file, for the apex difference and the shape; null when the page has no trace route or no file @param {any} p @param {number} m @param {any[]} rows @param {boolean} hr */
 async function traceEvidence(p, m, rows, hr) {
   const f = p._a.data[0].f; if (!f || f.k == null || typeof getXic !== "function") return null;
-  const half = (/** @type {number} */ v) => (hr ? v * (((/** @type {any} */ (window)).UIP || {}).hrPpm || 5) * 1e-6 : 0.5), lv = p.level || 1;
+  const half = (/** @type {number} */ v) => (hr ? v * (UIP.hrPpm || 5) * 1e-6 : 0.5), lv = p.level || 1;
   try {
     const sel = await getXic(f.k, +m.toFixed(5), half(m), lv);
     const ions = await Promise.all(rows.slice(0, 8).map(async r => ({ id: r.id, kind: r.kind, y: (await getXic(f.k, +r.expected_mz.toFixed(5), half(r.expected_mz), lv)).y })));
