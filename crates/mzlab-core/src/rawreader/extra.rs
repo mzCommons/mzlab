@@ -4,6 +4,7 @@ use opentfraw::extra::scan_extras_with;
 use opentfraw::mzml::scan_metadata_with;
 use opentfraw::{Activation, ExtraFields, ScanParams};
 
+use super::damage::{damaged_known, empty_fields, screen, DAMAGED_HEADER};
 use super::{header_fields, raw_error, Field, RawReader, Stream};
 use crate::error::Result;
 use crate::mzml::{Extra, Spectrum};
@@ -199,93 +200,6 @@ fn user_params(
         !k.strip_prefix("opentfraw.")
             .is_some_and(|n| empty.iter().any(|e| e == n))
     }))
-}
-
-/// Name of the userParam that lists the fields of a scan whose trailer value no instrument writes (`SILENT-DAMAGE-CHECKS`).
-pub(super) const DAMAGED_HEADER: &str = "mzLab damaged header";
-
-/// Smallest nonzero magnitude a trailer value can have. A real Orbitrap, ion trap or TSQ trailer gave 4e-6 at the lowest over 54 files from every
-/// family; junk bytes read as a 4-byte float give 1e-12 (a repeated 0xAB) or a power of two anywhere in the range, so this one limit finds about
-/// half of the junk floats of a record, and a record has dozens (`SILENT-DAMAGE-CHECKS`, `tools/recovery_cases.py` case J1).
-const TRAILER_MIN: f64 = 1e-9;
-
-/// The step of a 64-bit `(a / b - 1) * 1e6` around zero. A Fusion trailer holds such a rounding residue in a ppm correction that is zero.
-const PPM_STEP: f64 = f64::EPSILON / 2.0 * 1e6;
-
-/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN` and no whole number of `PPM_STEP`.
-fn impossible_number(v: f64) -> bool {
-    !v.is_finite()
-        || v.abs() > 1e30
-        || (v != 0.0 && v.abs() < TRAILER_MIN && (v / PPM_STEP).fract() != 0.0)
-}
-
-/// `impossible_number` of a trailer value written as text (text that is no number is not judged).
-pub(super) fn impossible(text: &str) -> bool {
-    text.parse::<f64>().is_ok_and(impossible_number)
-}
-
-/// The NaN a processor makes for a division that has no result, of either sign. An Astral Zoom writes it in `Pre-Accumulation Time (ms)` of a scan that has none:
-/// the field is empty, not damaged. Junk bytes give another of the 16 million NaN.
-fn is_empty(v: &opentfraw::generic_data::GenericValue) -> bool {
-    use opentfraw::generic_data::GenericValue::{Float32, Float64};
-    match v {
-        Float32(x) => x.to_bits() << 1 == f32::NAN.to_bits() << 1,
-        Float64(x) => x.to_bits() << 1 == f64::NAN.to_bits() << 1,
-        _ => false,
-    }
-}
-
-/// The name a trailer field has among the userParams (`trailer_extras_of`), without `opentfraw.`.
-fn param_name(label: &str) -> String {
-    let words: Vec<&str> = label
-        .trim()
-        .trim_end_matches(':')
-        .split_whitespace()
-        .collect();
-    format!("trailer.{}", words.join("_"))
-}
-
-/// The names of the trailer fields the instrument left empty (`is_empty`): they say nothing, so the scan does without them.
-fn empty_fields(p: &ScanParams<'_>) -> Vec<String> {
-    p.record()
-        .values
-        .iter()
-        .filter(|(_, v)| is_empty(v))
-        .map(|(label, _)| param_name(label))
-        .collect()
-}
-
-/// The labels, in file order, of the float fields of the trailer fields a row reads (`scan_params_known`) that hold a value no instrument writes.
-fn damaged_known(p: &ScanParams<'_>) -> Vec<String> {
-    use opentfraw::generic_data::GenericValue::{Float32, Float64};
-    p.record()
-        .values
-        .iter()
-        .filter(|(_, v)| !is_empty(v))
-        .filter(|(_, v)| match v {
-            Float32(x) => impossible_number(f64::from(*x)),
-            Float64(x) => impossible_number(*x),
-            _ => false,
-        })
-        .map(|(label, _)| param_name(label))
-        .collect()
-}
-
-/// The userParams of a scan without the values that cannot be real: each such field is left out and the scan carries `mzLab damaged header` with
-/// the names of the fields (in the key order of the map they come from, `opentfraw.` removed), so a damaged trailer is no longer read as true.
-fn screen(all: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
-    let (mut kept, mut bad) = (Vec::new(), Vec::new());
-    for (k, v) in all {
-        if impossible(&v) {
-            bad.push(k.trim_start_matches("opentfraw.").to_string());
-        } else {
-            kept.push((k, v));
-        }
-    }
-    if !bad.is_empty() {
-        kept.push((DAMAGED_HEADER.to_string(), bad.join(",")));
-    }
-    kept
 }
 
 /// The row of the parent of every row: the last row before it whose level is one below (none for level 1 or when no such row came before). One pass,
