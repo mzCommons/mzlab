@@ -1,1 +1,13 @@
-{}
+{
+  "FLOW-IMPORT-TABLE-ORDER": {
+    "branch": "claude/flow-import-table-order",
+    "created": 1798054726,
+    "expires": 1798065526,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_import_table.py"
+    ],
+    "seen": 1798054726
+  }
+}
