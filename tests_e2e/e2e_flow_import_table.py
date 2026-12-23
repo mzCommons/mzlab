@@ -71,13 +71,13 @@ try:
             text = review.inner_text()
             for l in doc["loss"]: assert l["code"] == "polarity" or f"{l['count']} {l['text']}" in text, l
             assert "--" not in text, "an option of the CLI on the page"
-            review.get_by_role("button", name="Cancel").click(); expect(go).to_have_count(0); expect(pg.locator("#flow-page")).to_contain_text("No file is selected"); pick(*MZMINE)
+            review.get_by_role("button", name="Cancel").click(); expect(go).to_have_count(0); expect(pg.locator("#flow-page")).to_contain_text("No file is open"); pick(*MZMINE)
         step("the report says what the table holds and what it loses, before anything is made", reported)
 
         def opened():
             mode = pg.get_by_label("Ion mode"); expect(mode).to_be_visible(); mode.select_option("positive"); go.press("Enter")
             before = table(); doc, members = package(MZMINE, "--polarity", "positive"); assert len(before) == doc["features"]
-            expect(review).to_contain_text("Table from mzMine"); assert all(r[2] == "—" for r in before), "a name of another program has a level"
+            expect(review).to_contain_text("Table from mzMine"); expect(review.locator(".flow-table thead")).not_to_contain_text("Level")   # a name of another program has no level
             ids = {r["id"]: r["external_id"] for r in json.loads(members["outputs/import.json"])["rows"]}
             attrib = json.loads(next(v for n, v in members.items() if n.startswith("attrib/")))
             first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter")
