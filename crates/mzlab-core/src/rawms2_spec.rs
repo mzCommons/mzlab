@@ -272,13 +272,12 @@ impl<R: ReadAt> Routes<R> {
         })
     }
 
-    /// The summed intensity within `win` Da of each mass of `mzs`, per scan of `pos` (positions of section `si`, in rt order).
+    /// The summed intensity inside each window (mass, half width in Da) of `mzs`, per scan of `pos` (positions of section `si`, in rt order).
     pub(crate) fn traces(
         &mut self,
         si: usize,
         pos: &[usize],
-        mzs: &[f64],
-        win: f64,
+        mzs: &[(f64, f64)],
     ) -> Result<Vec<Vec<f64>>> {
         let mut lut = vec![u32::MAX; self.idx.arrays(si)?.rt.len()];
         for (n, &j) in pos.iter().enumerate() {
@@ -287,8 +286,8 @@ impl<R: ReadAt> Routes<R> {
         let mut y = vec![vec![0.0; pos.len()]; mzs.len()];
         if !pos.is_empty() {
             self.idx.each_peak_for(si, &lut, |c, mz, v| {
-                for (k, m) in mzs.iter().enumerate() {
-                    if (mz - m).abs() <= win {
+                for (k, (m, win)) in mzs.iter().enumerate() {
+                    if (mz - m).abs() <= *win {
                         y[k][c] += v;
                     }
                 }
@@ -316,7 +315,7 @@ impl<R: ReadAt> Routes<R> {
                 .map(|(j, &t)| (round(t, 4), j))
                 .unzip()
         };
-        let y1 = self.traces(s1, &pos1, &[mz], da)?.remove(0);
+        let y1 = self.traces(s1, &pos1, &[(mz, da)])?.remove(0);
         Ok(Some((t1, y1)))
     }
 }

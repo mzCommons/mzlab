@@ -72,7 +72,7 @@ LANES = {
               "mzlab-zip-wasm"),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "valida"), ("agilent", "waters", "shimadzu", "wiffwrite"), ("sciex", "thermo"))],
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "wiffwrite"), ("sciex", "thermo"))],
 }
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {
@@ -170,6 +170,9 @@ def build(group: str, out: Path) -> int:
     """Runs the lanes of the group side by side and stores every file under OUT with one manifest; non-zero if any build fails."""
     lanes = range(len(LANES[group]))
     out.mkdir(parents=True, exist_ok=True)
+    # The lanes start together and each cargo creates the directories of its own CARGO_TARGET_DIR: made here, because two of them creating `target/fam`
+    # at the same moment end with «failed to create directory target/fam: File exists» (a cold cache, where the restore has not made it already).
+    lane_dir(group, 0).parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
         done = list(pool.map(lambda i: build_lane(group, i, out), lanes))
     mapa = {k: v for m, _ in done for k, v in m.items()}
