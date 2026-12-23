@@ -1,6 +1,7 @@
 {
   "FLOW-IMPORT-TABLE-ORDER": {
     "branch": "claude/flow-import-table-order",
+    "checkout": "7615ee136ac5494a849d9accfc68364e",
     "created": 1798054726,
     "expires": 1798065526,
     "lease": 10800,
