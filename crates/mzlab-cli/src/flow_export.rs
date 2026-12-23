@@ -4,15 +4,17 @@
 
 use std::path::PathBuf;
 
-use crate::flow::{read_one, FileRunner};
+use crate::flow::{read_all, read_one, FileRunner};
 use crate::flow_base::open;
 use crate::flow_hash::Discard;
 use mzlab_core::budget::{sha256_hex, Hashing, WriteAt};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
+use mzlab_feat::export_mztab_evidence::Files;
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core::{table_file_to, view_origin};
+use mzlab_ops::run::table::mztab::mztab_file_to;
 use mzlab_ops::run::table::pol;
 
 /// A view read by a step that wants a `.mzfeat` (every step but these exports): the table it stands for.
@@ -57,6 +59,19 @@ pub(crate) fn export_file(
     spec: &str,
     out: &std::path::Path,
 ) -> Result<(u64, String)> {
+    export_with(table, samples, kind, files, spec, None, out)
+}
+
+/// `export_file`; with `evidence` the file is the mzTab-M with the library hits and the levels of the plan.
+fn export_with(
+    table: &[u8],
+    samples: &[u8],
+    kind: &str,
+    files: &[PathBuf],
+    spec: &str,
+    evidence: Option<&Files>,
+    out: &std::path::Path,
+) -> Result<(u64, String)> {
     use std::io::Write;
     let samples = crate::flow_table::samples_text(samples)?;
     let sha = sha256_hex(table);
@@ -64,29 +79,34 @@ pub(crate) fn export_file(
     let mut f = std::io::BufWriter::new(std::fs::File::create(out).map_err(crate::flow::io)?);
     let mut h = Hashing::new(Discard);
     let (mut failed, mut pos) = (None, 0u64);
-    table_file_to(
-        &mut Slice(table),
-        table.len() as u64,
-        &samples,
-        spec,
-        &sha,
-        pol,
-        kind,
-        &mut |p| {
-            if failed.is_none() {
-                failed = f.write_all(p.as_bytes()).err();
-                // in order by construction: `Hashing` refuses only a write that is not at the end
-                let _ = h.write_at(pos, p.as_bytes());
-                pos += p.len() as u64;
-            }
-        },
-    )?;
+    let mut emit = |p: &str| {
+        if failed.is_none() {
+            failed = f.write_all(p.as_bytes()).err();
+            // in order by construction: `Hashing` refuses only a write that is not at the end
+            let _ = h.write_at(pos, p.as_bytes());
+            pos += p.len() as u64;
+        }
+    };
+    let (r, size) = (&mut Slice(table), table.len() as u64);
+    match evidence {
+        Some(e) => mztab_file_to(r, size, &samples, spec, &sha, pol, kind, e, &mut emit)?,
+        None => table_file_to(r, size, &samples, spec, &sha, pol, kind, &mut emit)?,
+    }
     if let Some(e) = failed {
         return Err(crate::flow::io(e));
     }
     f.flush().map_err(crate::flow::io)?;
     let (_, bytes, sha) = h.finish();
     Ok((bytes, sha))
+}
+
+/// The files of an optional port (none when it is not wired).
+fn port(r: &FileRunner, job: &Job, name: &str) -> Result<Vec<Vec<u8>>> {
+    if job.inputs.iter().any(|(p, v)| p == name && !v.is_empty()) {
+        Ok(read_all(r, job, name)?.into_iter().map(|f| f.1).collect())
+    } else {
+        Ok(Vec::new())
+    }
 }
 
 fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifact> {
@@ -118,7 +138,14 @@ fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifa
     let out = r.work.join(format!("{}.{ext}", job.instance.id));
     // under a temporary name until whole, as `lock::put` did: a run that dies leaves the old file or none
     let part = crate::flow_out::lock::part_of(&out);
-    let made = export_file(&table, &samples.1, kind, &files, &spec, &part);
+    let (annot, hits) = (port(r, job, "annot")?, port(r, job, "candidates")?);
+    let hits: Vec<&[u8]> = hits.iter().map(Vec::as_slice).collect();
+    let evidence = Files {
+        annot: annot.first().map(Vec::as_slice),
+        candidates: &hits,
+    };
+    let evidence = (ext == "mzTab").then_some(&evidence);
+    let made = export_with(&table, &samples.1, kind, &files, &spec, evidence, &part);
     let (bytes, sha) = crate::flow_out::lock::finish_part(&part, &out, made)?;
     Ok(r.keep_known(out, DataType::Report, bytes, sha))
 }

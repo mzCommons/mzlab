@@ -201,6 +201,8 @@ mod flow_tablecmp;
 mod flow_tablematch;
 #[cfg(test)]
 mod flow_tablematch_tests;
+#[cfg(test)]
+mod flow_mztab_evidence_tests;
 mod flow_template;
 mod flow_transitions;
 mod flow_union;

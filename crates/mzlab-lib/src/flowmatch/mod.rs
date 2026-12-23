@@ -471,10 +471,13 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                 o.raw(",");
             }
             first = false;
+            // the title of a row of `table.match` is the scans of its spectrum
+            let spectrum = Some(&spectra[h.query])
+                .filter(|s| job.step == "table.match" && !s.meta.name.is_empty());
             json::write_cand(
                 &mut o,
                 &lib,
-                &qid,
+                (&qid, spectrum),
                 &alg,
                 h,
                 fdr.as_ref().map(|f| &f[h.query]),

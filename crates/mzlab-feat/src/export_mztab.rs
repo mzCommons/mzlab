@@ -1,19 +1,24 @@
 //! The feature table as mzTab-M 2.0 (tab separated; sections MTD, SMH/SML, SFH/SMF), written from the public specification of the format
 //! (Hoffmann et al., Anal. Chem. 2019, 91, 3302; https://github.com/HUPO-PSI/mzTab). One small molecule and one feature per row of the view. It adds
-//! no identity and raises no level: every row is level 4 (unknown compound), and a row that names a hypothesis only carries its adduct. The evidence
-//! section is not written: it needs the reference of a source spectrum, which the table does not keep. Used by the `export.mztab` step.
+//! no identity and raises no level: without the library hits and the levels of the plan every row is level 4 (unknown compound), and a row that names a hypothesis
+//! only carries its adduct. With them (`export_mztab_evidence`) the rows take the names and the levels of `annot.level` and the file has the evidence section
+//! (SEH/SME), one row per library hit with the reference of its spectrum. Used by the `export.mztab` step.
 
 use crate::export::Ctx;
+use crate::export_mztab_evidence::{
+    comments, databases, file_format, named, or_null, section, Evidence, Files,
+};
 use crate::export_write::{collect, flush, write_fix, write_sig8};
 use crate::rowident::adduct_names;
 use crate::value_state::cell_state;
+use mzlab_core::error::Result;
 use std::fmt::Write;
 
 /// `null`: the value does not apply; `NaN`: it applies but was not measured.
-const NULL: &str = "null";
+pub(crate) const NULL: &str = "null";
 const NAN: &str = "NaN";
 /// The comment line that opens the file: the identification columns carry no score.
-const COMMENT: &str =
+pub(crate) const COMMENT: &str =
     "This file carries quantification only; identification columns are not scored.";
 /// Reliability of every small molecule in the default scheme of the format (1-4): unknown compound.
 const RELIABILITY: &str = "4";
@@ -45,7 +50,7 @@ fn location(name: &str) -> String {
     out
 }
 
-fn line(out: &mut String, cells: &[String]) {
+pub(crate) fn line(out: &mut String, cells: &[String]) {
     out.push_str(
         &cells
             .iter()
@@ -73,7 +78,7 @@ fn study_variables(c: &Ctx) -> Vec<(String, Vec<usize>)> {
     v
 }
 
-fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)]) {
+fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)], e: Option<&Evidence>) {
     let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
     m("mzTab-version", "2.0.0-M".into());
     m(
@@ -100,10 +105,14 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)]) {
         "small_molecule-identification_reliability",
         "[MS, MS:1002896, compound identification confidence level, ]".into(),
     );
-    m("database[1]", "[,, no database, null]".into());
-    m("database[1]-prefix", NULL.into());
-    m("database[1]-version", "Unknown".into());
-    m("database[1]-uri", NULL.into());
+    databases(e, &mut m);
+    let measures = e.map(|e| e.measures.as_slice()).unwrap_or_default();
+    for (i, name) in measures.iter().enumerate() {
+        m(
+            &format!("id_confidence_measure[{}]", i + 1),
+            named(&format!("mzLab {} score", name.replace('_', " "))),
+        );
+    }
     let polarity = if c.polarity < 0 {
         "[MS, MS:1000129, negative scan, ]"
     } else {
@@ -112,6 +121,12 @@ fn metadata(out: &mut String, c: &Ctx, svs: &[(String, Vec<usize>)]) {
     for (i, s) in c.samples.iter().enumerate() {
         let n = i + 1;
         m(&format!("ms_run[{n}]-location"), location(&s.file));
+        if let Some(id) = e.and_then(|e| e.id_formats[i]) {
+            if let Some(f) = file_format(&s.file) {
+                m(&format!("ms_run[{n}]-format"), f.into());
+            }
+            m(&format!("ms_run[{n}]-id_format"), id.into());
+        }
         m(&format!("ms_run[{n}]-scan_polarity[1]"), polarity.into());
         m(&format!("assay[{n}]"), format!("assay_{n}"));
         m(&format!("assay[{n}]-ms_run_ref"), format!("ms_run[{n}]"));
@@ -163,11 +178,13 @@ struct Body<'a> {
     adducts: [&'static str; 7],
     /// Opt-in: one `opt_assay[n]_cell_state` column per assay after the abundances (the value-state word of each cell).
     states: bool,
+    evidence: Option<Evidence>,
 }
 
 impl<'a> Body<'a> {
-    fn new(c: &'a Ctx<'a>, states: bool) -> Self {
+    fn new(c: &'a Ctx<'a>, states: bool, evidence: Option<Evidence>) -> Self {
         Body {
+            evidence,
             states,
             c,
             rows: c.rows(),
@@ -185,6 +202,41 @@ impl<'a> Body<'a> {
         self.adducts
             .get(usize::from(id.ion[r]).wrapping_sub(1))
             .copied()
+    }
+
+    /// The identification cells of a small molecule, `database_identifier` to `best_id_confidence_value`.
+    fn identity(&self, r: usize) -> [String; 11] {
+        let mut v = [NULL; 11].map(String::from);
+        v[7] = self.adduct(r).unwrap_or(NULL).into();
+        v[8] = RELIABILITY.into();
+        let e = self.evidence.as_ref();
+        if let Some((h, reliability)) = e.and_then(|e| e.identity(r)) {
+            v[0] = or_null(&h.database_id);
+            v[1] = or_null(&h.formula);
+            v[2] = or_null(&h.smiles);
+            v[4] = or_null(&h.name);
+            v[7] = or_null(&h.adduct);
+            v[8] = reliability.into();
+            v[9] = format!("id_confidence_measure[{}]", h.measure + 1);
+            v[10] = h.score.to_string();
+        }
+        v.map(|c| clean(&c))
+    }
+
+    /// The evidence of a feature: its `SME_ID`s and the ambiguity code.
+    fn refs(&self, r: usize) -> (String, String) {
+        let null = || String::from(NULL);
+        match self.evidence.as_ref().and_then(|e| e.refs(r)) {
+            Some((ids, code)) => (ids, code.map_or_else(null, |c| c.to_string())),
+            None => (null(), null()),
+        }
+    }
+
+    /// The charge of a feature: a positive integer in both polarities (the scan polarity is in the metadata).
+    fn charge(&self, r: usize) -> u32 {
+        let t = self.c.table;
+        let z = (!t.meta.is_empty()).then(|| t.meta.get(r).charge.unsigned_abs());
+        z.map(u32::from).filter(|&z| z != 0).unwrap_or(1)
     }
 
     fn area(&self, r: usize, k: usize) -> Option<f64> {
@@ -252,7 +304,7 @@ fn small_molecules(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let (mut v, mut pres, mut sums) = (Vec::new(), Vec::new(), Vec::new());
     for (i, &r) in body.rows.iter().enumerate() {
         let n = i + 1;
-        let _ = write!(out, "SML\t{n}\t{n}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{}\t{RELIABILITY}\t{NULL}\t{NULL}", body.adduct(r).unwrap_or(NULL));
+        let _ = write!(out, "SML\t{n}\t{n}\t{}", body.identity(r).join("\t"));
         body.fill(r, &mut v);
         write_areas(out, &v);
         sums.clear();
@@ -306,14 +358,11 @@ fn features(body: &Body, out: &mut String, emit: &mut dyn FnMut(&str)) {
     let mut v = Vec::new();
     for (i, &r) in body.rows.iter().enumerate() {
         let q = (!t.meta.is_empty()).then(|| t.meta.get(r));
-        let charge = q
-            .map(|q| q.charge.unsigned_abs())
-            .filter(|&z| z != 0)
-            // mzTab-M 2.0: a positive integer in both polarities (the scan polarity is in the metadata)
-            .unwrap_or(1);
+        let charge = body.charge(r);
+        let (ids, code) = body.refs(r);
         let _ = write!(
             out,
-            "SMF\t{}\t{NULL}\t{NULL}\t{}\t{NULL}\t",
+            "SMF\t{}\t{ids}\t{code}\t{}\t{NULL}\t",
             i + 1,
             body.adduct(r).unwrap_or(NULL)
         );
@@ -347,13 +396,31 @@ pub fn mztab_with(c: &Ctx, states: bool) -> String {
 
 /// `mztab_with` in pieces through `emit`.
 pub fn mztab_to(c: &Ctx, states: bool, emit: &mut dyn FnMut(&str)) {
-    let body = Body::new(c, states);
+    write(&Body::new(c, states, None), emit);
+}
+
+/// `mztab_to` with the names, the levels and the evidence of the files of the plan; without files the bytes are the ones of `mztab_to`.
+pub fn mztab_evidence_to(
+    c: &Ctx,
+    states: bool,
+    files: &Files,
+    emit: &mut dyn FnMut(&str),
+) -> Result<()> {
+    write(&Body::new(c, states, Evidence::read(c, files)?), emit);
+    Ok(())
+}
+
+fn write(body: &Body, emit: &mut dyn FnMut(&str)) {
     let mut out = String::new();
-    line(&mut out, &["COM".into(), COMMENT.into()]);
-    metadata(&mut out, c, &body.svs);
+    let e = body.evidence.as_ref();
+    comments(e, &mut out);
+    metadata(&mut out, body.c, &body.svs, e);
     out.push('\n');
-    small_molecules(&body, &mut out, emit);
+    small_molecules(body, &mut out, emit);
     out.push('\n');
-    features(&body, &mut out, emit);
+    features(body, &mut out, emit);
+    if let Some(e) = e {
+        section(e, &body.rows, &|r| body.charge(r), &mut out, emit);
+    }
     emit(&out);
 }
