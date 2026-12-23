@@ -1,6 +1,6 @@
 uscita = "wasm-feat/mobility"
 pacchetto = "mzlab-mobility-wasm"
-chiavi = { mobility = 75 }
+chiavi = { mobility = 49 }
 wasm_opt = "@estesi"
 parte = "a"
 tetto = 282624

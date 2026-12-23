@@ -37,7 +37,7 @@ document.head.appendChild(style);
 let serial = 0;
 const column = (key, title, size, format) => ({key, title, size, format});
 const fields = [
-  column("no", "N", 4, v => v), column("rt", "RT (min)", 5.5, v => (+v).toFixed(3)),
+  column("no", "N", 4, v => v), column("rt", "RT (min)", 5.5, v => v == null ? "" : (+v).toFixed(3)),
   column("prec", I18N.t("bn.l.prec") + " m/z", 7, v => v == null ? "" : (+v).toFixed(3)),
   column("tic", "TIC", 6, v => (+v).toExponential(2)),
   column("bpmz", I18N.t("bn.l.bp") + " m/z", 9, v => (+v).toFixed(4)),
@@ -60,7 +60,7 @@ function render(b, t, rt, stand, select) {
   const L = b.querySelector(".hri-list"), grid = L.querySelector("table"), body = grid.tBodies[0], head = grid.tHead;
   const foot = L.nextElementSibling, details = foot.querySelector("details"), options = [...details.querySelectorAll("input")];
   const prefix = "scan-row-" + (++serial) + "-", order = t.sid.map((_, i) => i);
-  const selected = rt == null ? -1 : t.rt.findIndex(v => Math.abs(v - rt) < 1e-4);
+  const selected = rt == null ? -1 : t.rt.findIndex(v => v != null && Math.abs(v - rt) < 1e-4);
   const state = { active: Math.max(0, selected), selected, height: matchMedia("(pointer:coarse)").matches ? 44 : 30 };
   L.style.setProperty("--scan-row", state.height + "px");
   body.style.height = t.n * state.height + "px";

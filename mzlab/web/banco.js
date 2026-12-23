@@ -115,7 +115,7 @@ const BANCO = (() => {
     const L = /** @type {HTMLElement} */ (pop.querySelector(".lst")), N = /** @type {HTMLElement} */ (pop.querySelector('[data-sp="n"]')), tp = /** @type {HTMLSelectElement} */ (pop.querySelector('[data-sp="type"]')), wh = /** @type {HTMLSelectElement} */ (pop.querySelector('[data-sp="where"]'));
     const H = 22; /** @type {any[]} */ let rows = []; let cur = 0;
     const cur0 = () => { const c = p.link != null ? E.panels.find(q => q.id === p.link) : null; return c && c.cur != null ? c.cur : p.r0 != null && p.r1 != null ? (p.r0 + p.r1) / 2 : null; };
-    const txt = (/** @type {any} */ s) => `${s.no} · ${s.rt.toFixed(3)} min · MS${s.level}${s.prec != null ? " → " + s.prec.toFixed(2) : ""}`;
+    const txt = (/** @type {any} */ s) => `${s.no} · ${s.rt == null ? "" : s.rt.toFixed(3) + " min · "}MS${s.level}${s.prec != null ? " → " + s.prec.toFixed(2) : ""}`;
     let pk = "", pr = rows;                 // what is on the screen: rebuilt only when the interval, the selected row or the list changes
     const paint = () => {
       const a = Math.max(0, Math.floor(L.scrollTop / H) - 2), z = Math.min(rows.length, a + Math.ceil(L.clientHeight / H) + 5), k = a + "|" + z + "|" + cur;

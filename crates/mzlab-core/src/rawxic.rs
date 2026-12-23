@@ -1,7 +1,7 @@
 //! `raw xic` (`/api/rawxic`, `docs/agenti/raw-access.md`): at this mass and time, is there a peak? Per m/z the trace of the window goes through the
 //! `quant targets` integrator (`tallest`: the same area, height, S/N, shape), then through the ion counts of the file (`ionstat::quantum`, Currie
 //! levels, the one-ion floor) to a verdict `peak`, `trace`, `nothing` or `no_data` that carries its rule. The verdict never changes a number.
-//! The CLI, the app (`Routes::raw_xic_route`) and the site (the lazy `.wasm` `rawxic`) answer through here, so the bytes are one.
+//! The CLI, the app (`Routes::raw_xic_route`) and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;

@@ -1,6 +1,6 @@
 uscita = "wasm-feat/reflist"
 pacchetto = "mzlab-reflist-wasm"
-chiavi = { reflist = 76 }
+chiavi = { reflist = 60 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 155648

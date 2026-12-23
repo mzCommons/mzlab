@@ -1,8 +1,0 @@
-uscita = "wasm-feat/rawprofile"
-pacchetto = "mzlab-rawprofile-wasm"
-chiavi = { rawprofile = 48 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 122880
-misura = 115498
-nota = "raw profile (`rawprofile::route_json`: the api/rawxic answers of a series ordered by the samples/1 times, with the shape class of each series); lazy, loaded by rust-raw.js at the first rawprofile request; a module of its own so that rawxic keeps its size (RAW-PROFILE queue prompt: new lazy module); NEW module: 115,253 B after wasm-opt (CI line `rawprofile .wasm (optimised): 115253 bytes`, no base), cap 122,880 = measurement x 1.05 rounded up to 4 KiB"
