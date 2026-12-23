@@ -87,9 +87,13 @@ fn a_hit_says_what_the_retention_index_did() {
     );
     let alone = near["ri"]["spectrum_score"].as_f64().unwrap();
     let score = near["score"].as_f64().unwrap();
-    assert!((alone - 1.0).abs() < 1e-9 && (score - alone * (-0.5f64).exp()).abs() < 1e-12);
+    assert!(
+        (alone - 1.0).abs() < 1e-9
+            && (score - alone * (1.0 + (-0.005f64).exp()) / 2.0).abs() < 1e-12
+    );
     assert!(none["ri"]["library"].is_null() && none["ri"]["delta"].is_null());
-    assert_eq!(none["ri"]["spectrum_score"], none["score"]);
+    let kept = none["ri"]["spectrum_score"].as_f64().unwrap() * 0.75;
+    assert!((none["score"].as_f64().unwrap() - kept).abs() < 1e-12);
     let c = search(&s, "");
     assert!(c.iter().all(|x| x["spectra"][0]["ri"]["delta"].is_null()));
 }

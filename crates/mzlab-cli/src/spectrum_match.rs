@@ -30,8 +30,9 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
                 ei (true: a spectrum with no precursor, electron ionization: it is matched by its fragments against the library entries that have none, with the Stein
-                composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
-                Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+                composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum: it multiplies the score by 1 for
+                an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
+                about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
@@ -48,7 +49,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 21] = [
+const NAMES: [&str; 22] = [
     "ms1_mz",
     "mode",
     "adduct",
@@ -63,6 +64,7 @@ const NAMES: [&str; 21] = [
     "chrom",
     "ei",
     "ri",
+    "ri_sigma",
     "ri_window",
     "contaminant_entropy_min",
     "contaminant_peaks_min",
