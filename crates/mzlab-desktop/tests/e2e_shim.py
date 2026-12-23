@@ -148,7 +148,10 @@ try:
                     f"api/chrom?k={mrm}", f"api/chrom?k={mrm}&kind=bpc", f"api/chrom?k={mrm}&kind=srm", f"api/xic?k={mrm}&mz=200&tol=0.35", f"api/filters?k={mrm}", f"api/scanlist?k={mrm}"]
             bad = []
             for u in urls:
-                a = pg.evaluate(JSON, u); b2 = ref["py"].get(u)
+                a = pg.evaluate(JSON, u)
+                # QA/QC: the limits of a peak are the engine's, the reference measures between them
+                lines = "&lines=" + ";".join(",".join(map(repr, x["line"])) if x and x["limits"] == "peak" else "" for x in a["j"]["rows"]) if u.startswith("api/qaqc") else ""
+                b2 = ref["py"].get(u + lines)
                 if a["status"] != b2["status"]: bad.append((u, a["status"], b2["status"], str(a["j"])[:120])); continue
                 if a["status"] == 200:
                     for r in (a["j"], b2["j"]):
