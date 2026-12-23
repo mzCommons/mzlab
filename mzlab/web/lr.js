@@ -127,7 +127,7 @@ const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
     async load() { try { from = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "sources" })).info).value || "{}"); } catch (_) { from = {}; } },
     /** `src`: how the module wrote `n` (conversione.js `CONV.sources`), nothing for a file opened as it is */
     async note(/** @type {string} */ n, /** @type {any} */ src) {
-      const name = src ? String((src.gz || src.mem?.[0])?.name || "").split("/")[0] : "";
+      const name = src ? String(src.mem?.[0]?.name || "").split("/")[0] : "";
       if (name === (from[n] || "")) return;
       if (name) from[n] = name; else delete from[n];
       await save();

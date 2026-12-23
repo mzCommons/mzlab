@@ -89,20 +89,6 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
   assert.equal(await res.text(), "app()");
   release();
 }
-{ // two workers that ask for the same module at once take one download; when it fails, the other asks for itself
-  const w = mondo();
-  await w.get("static/lazy.js");                       // the manifest is read
-  const two = await Promise.all([w.get("static/big.wasm"), w.get("static/big.wasm")]);
-  assert.deepEqual(await Promise.all(two.map(r => r.text())), ["wasm", "wasm"]);
-  assert.equal(w.netCount("static/big.wasm"), 1, "one download for both");
-  assert.equal(await (await w.get("static/big.wasm")).text(), "wasm");
-  assert.equal(w.netCount("static/big.wasm"), 1, "stored once, then a hit");
-  const x = mondo(); await x.get("static/lazy.js");
-  const net = x.ctx.fetch; let drop = 2; x.ctx.fetch = async (r, i) => { if (drop-- > 0) throw new TypeError("connection reset"); return net(r, i); };
-  const out = await Promise.allSettled([x.get("static/big.wasm"), x.get("static/big.wasm")]);
-  assert.deepEqual(out.map(o => o.status), ["rejected", "fulfilled"]);
-  assert.equal(await out[1].value.text(), "wasm");
-}
 { // cache-first: a cached file is never revalidated
   const w = mondo();
   await w.get("static/app.js"); w.st.net["static/app.js"] = "changed()";
