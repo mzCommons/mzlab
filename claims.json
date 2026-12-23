@@ -178,6 +178,30 @@
     ],
     "seen": 1798003447
   },
+  "MOBILITY-WASM-PASSES": {
+    "branch": "claude/mobility-wasm-passes-1797999964",
+    "created": 1798003512,
+    "expires": 1798010712,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-fast.md",
+      "mzlab/web/amdis-azione.js",
+      "tests/node_i18n.js",
+      "tests/test_ci_pytest_hang.py",
+      "tests/test_e2e_copie.py",
+      "tests_e2e/e2e_amdis_export.py",
+      "tests_e2e/e2e_draw_palette_live.py",
+      "tests_e2e/e2e_flow_web_tabella.py",
+      "tests_e2e/e2e_identita.py",
+      "tests_e2e/e2e_untarget.py",
+      "tests_e2e/e2e_untarget_ecosar.py",
+      "tests_e2e/lib.py",
+      "tests_e2e/lib_copie.py",
+      "tools/moduli/mobility.toml"
+    ],
+    "seen": 1798003512
+  },
   "NOISE-BY-SCAN": {
     "branch": "claude/noise-by-scan",
     "checkout": "85b4cc955aa540b9b4ff59a9f5e6ddb6",
