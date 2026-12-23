@@ -34,22 +34,6 @@
     ],
     "seen": 1798062724
   },
-  "FILELIST-ON2": {
-    "branch": "claude/filelist-on2-7661",
-    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
-    "created": 1798061550,
-    "expires": 1798075950,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/open-now.js",
-      "tests_e2e/e2e_filelist_scale.py"
-    ],
-    "seen": 1798061550
-  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
