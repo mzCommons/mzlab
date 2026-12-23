@@ -185,6 +185,10 @@
     const base = (/** @type {string} */ f) => f.split(":")[0], fits = (/** @type {string} */ w, /** @type {string} */ r) => w === r || (!w.includes(":") && w === base(r)) || (!r.includes(":") && r === base(w));
     return s.format && reads.length && !reads.some((/** @type {string} */ r) => fits(s.format, r)) ? { ref: s.text, writes: s.format, reads: reads.join(" / ") } : null;
   };
+  /** may the page wire the output `out` to the port by itself? Not when the format is one the port does not read, nor when a report taken in place of the type of the port does not say what it holds,
+   * nor when a document of the TP steps has another name (`transform` is the type of the hypotheses, the sites, the network and the review)
+   * @param {FlowPort} out @param {FlowPort} port */
+  F.wireable = (out, port) => !formatMiss(port, { ty: out.type, format: out.format || F.defaultFormat(out.type), text: "" }) && (out.type === port.type || !!out.format || !port.formats.length || out.type !== "report") && (port.type !== "transform" || out.name === port.name);
   /** check.rs aligned_here: whether the table of `r` was aligned in this plan, an output flagged lineage whose table inputs were too; a file never is, a source the check cannot follow is left to its own problems
    * @param {any} plan @param {Function} stepOf @param {any} r @param {number} depth */
   const alignedHere = (plan, stepOf, r, depth) => {

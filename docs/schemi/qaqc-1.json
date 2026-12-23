@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "qaqc/1",
   "title": "qaqc/1: one control ion along a series of files, `mzlab-cli peak qc`",
-  "description": "The measures of the QA/QC panel for one ion: numbers only, no verdict. `files` says the entries of the series in order with the role used; every other member is what `api/qaqc` answers in the site and in the app, byte for byte. Retention times in min, areas in intensity x min above the straight line between the edges of the window. Code: crates/mzlab-core/src/qaqc.rs, crates/mzlab-cli/src/peak_qc_cmd.rs.",
+  "description": "The measures of the QA/QC panel for one ion: numbers only, no verdict. `files` says the entries of the series in order with the role used; every other member is what `api/qaqc` answers in the site and in the app, byte for byte. Retention times in min, areas in counts x s above `line`, the baseline of the chromatogram's own peak detection. Code: crates/mzlab-core/src/qaqc.rs, crates/mzlab-cli/src/peak_qc_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -47,28 +47,31 @@
           {"type": "null"},
           {
             "type": "object",
-            "required": ["k", "rt", "area", "height", "mz_obs", "dppm", "drt", "rel"],
+            "required": ["k", "rt", "area", "height", "mz_obs", "dppm", "drt", "rel", "limits", "line"],
             "additionalProperties": false,
             "properties": {
               "k": {"type": "integer", "minimum": 0, "description": "Position in `files`."},
               "rt": {"type": "number", "description": "RT of the highest point, min."},
-              "area": {"type": "number"},
+              "area": {"type": "number", "description": "Counts x s above `line`."},
               "height": {"type": "number"},
-              "mz_obs": {"type": ["number", "null"], "description": "Intensity-weighted m/z over the window of time."},
+              "mz_obs": {"type": ["number", "null"], "description": "Intensity-weighted m/z between the limits."},
               "dppm": {"type": ["number", "null"], "description": "Error in ppm; null with a window in Da."},
               "drt": {"type": "number", "description": "RT minus the expected RT, min."},
-              "rel": {"type": ["number", "null"], "description": "Area over `median_area`."}
+              "rel": {"type": ["number", "null"], "description": "Area over `median_area`."},
+              "limits": {"enum": ["peak", "window"], "description": "`peak`: the area is that between the limits of the peak. `window`: no peak with limits was found there (few scans, a signal near the noise), so the whole RT window was measured."},
+              "line": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "[t0, y0, t1, y1]: the two limits (min) and the baseline there (counts)."}
             }
           }
         ]
       }
     },
     "median_area": {"type": ["number", "null"], "description": "Median area of the entries that are neither blank nor dark."},
-    "rt_drift_per_file": {"type": ["number", "null"], "description": "Least-squares slope of the RT along the series, min per file; null below three values."},
+    "rt_drift_per_file": {"type": ["number", "null"], "description": "Least-squares slope of the RT along the series, min per file, over the entries with `limits` \"peak\"; null below three."},
     "area_drift_per_file": {"type": ["number", "null"]},
     "cv_area": {"type": ["number", "null"], "description": "Relative standard deviation (n - 1) of the areas, %, without blanks and dark controls."},
     "cv_area_qc": {"type": ["number", "null"], "description": "The same over the QC files alone."},
     "mass_accuracy": {
+      "description": "Error of the m/z in ppm over the entries with `limits` \"peak\".",
       "oneOf": [
         {"type": "null"},
         {

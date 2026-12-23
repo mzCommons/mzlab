@@ -12,6 +12,8 @@ Each open file has a type: sample, blank, QC, standard or dark control. mzLab pr
 2. Type its expected retention time. The peak is the highest point within ± 0.5 min of it; "± RT (min)" changes this window.
 3. Press "Add".
 
+The area is that of the peak alone, in counts × s, with the same limits and baseline as "Integrate" on the chromatogram. A star marks a file where no limits were found, because the peak is close to the noise or has few scans: there the area is that of the whole RT window.
+
 The table gives the RT of each file, its shift from the expected one (ΔRT), the area, and the area divided by the median of the files that are neither blank nor dark. High-resolution files also have the m/z error in ppm. A dash means that the ion was not found in that file. Two small plots show the shift and the relative area along the series.
 
 Above the table you find:

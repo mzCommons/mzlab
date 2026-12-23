@@ -289,6 +289,8 @@ fn instance(
             Some((port, s)) if port == p.name => Some(s.clone()),
             // an optional rule file is not a hypotheses file: left unwired unless the pair is about that port
             _ if p.optional && p.name == "rules" => None,
+            // nor is any report the one report an optional port names by its format
+            _ if p.optional && p.ty == DataType::Report && !p.formats.is_empty() => None,
             _ => pick(p.ty),
         };
         match s {
