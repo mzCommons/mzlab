@@ -84,6 +84,37 @@
     ],
     "seen": 1798048353
   },
+  "NOVELTY-ONE": {
+    "branch": "claude/version-guess-7590",
+    "created": 1798048374,
+    "expires": 1798062774,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_dry_tests.rs",
+      "crates/mzlab-cli/src/convert_read_report.rs",
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-cli/src/convert_tests.rs",
+      "crates/mzlab-cli/src/file_info_cmd.rs",
+      "crates/mzlab-cli/tests/version_guess_cli.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/method_raw/warnings.rs",
+      "crates/mzlab-core/src/method_wiff.rs",
+      "crates/mzlab-core/src/readers/report.rs",
+      "crates/mzlab-core/src/readers/report_tests.rs",
+      "crates/mzlab-core/src/version_guess.rs",
+      "crates/mzlab-core/tests/wiff_newer_block_version.rs",
+      "crates/mzlab-lettori-wasm/src/reading/convert.rs",
+      "crates/mzlab-lettori-wasm/src/reading/session.rs",
+      "crates/mzlab-lettori/src/bruker/guess.rs",
+      "crates/mzlab-lettori/src/bruker/header.rs",
+      "crates/mzlab-lettori/tests/known_formats.rs",
+      "docs/agenti/known-formats.md",
+      "docs/schemi/convert-1.json",
+      "docs/schemi/file_info-1.json"
+    ],
+    "seen": 1798048374
+  },
   "PAGES-CHOICES-23": {
     "branch": "claude/pages-review-choices",
     "checkout": "033e682d38d54d419658e8a7df7d765b",
