@@ -1,5 +1,5 @@
 # Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal: Apple silicon and Intel), Windows (x64 and ARM64) and Linux x86_64 (AppImage, deb) and keeps them as artifacts of the run.
-# The installers are never committed and never published in the site. No certificate signs them; the Mac app has the free ad-hoc signature (tauri.conf.json).
+# The installers are never committed and never published in the site. They are not code-signed.
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
 # Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate, this workflow or a page script its tests read changed
