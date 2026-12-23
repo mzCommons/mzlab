@@ -86,6 +86,25 @@
     ],
     "seen": 1797988129
   },
+  "FLOW-EMERGING-MAP": {
+    "branch": "claude/flow-emerging-view",
+    "created": 1797989767,
+    "expires": 1798011367,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_report.rs",
+      "crates/mzlab-desktop/src/flow_progress.rs",
+      "crates/mzlab-desktop/tests/parity_flow_reports.rs",
+      "crates/mzlab-feat-wasm/src/run_reports.rs",
+      "crates/mzlab-feat/src/flow_reports/emerging_map.rs",
+      "crates/mzlab-feat/src/flow_reports/emerging_map_tests.rs",
+      "crates/mzlab-feat/src/flow_reports/mod.rs",
+      "docs/agenti/flow-emerging.md",
+      "docs/agenti/index/flow-emerging.md"
+    ],
+    "seen": 1797989767
+  },
   "FLOW-RPT-11": {
     "branch": "claude/flow-library-revision-1797986123",
     "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
