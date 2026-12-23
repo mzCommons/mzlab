@@ -89,6 +89,7 @@
   },
   "WIFF-PAIR-SCANS": {
     "branch": "claude/sciex-public-files-1798030556",
+    "checkout": "ee13d82a6fd74d7488e018cf9fc192b7",
     "created": 1798043720,
     "expires": 1798050920,
     "lease": 7200,
