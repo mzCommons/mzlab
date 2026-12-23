@@ -3,71 +3,11 @@
 //! precursor is the channel named `quant...`, else the one with the lowest Q3, among the channels of the same compound (`compound.rs`). A pass over the whole table, since the reference needs the standards.
 
 use super::{key_of, Channel, Row, Sample};
-use crate::json::round;
+pub use crate::ion_judge::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
+use crate::ion_judge::{median, Judged, APEX_TOL};
 
-/// The header cells of the group.
-pub const IONRATIO_HEAD: &str = ",ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40";
-/// How far apart (min) the apexes of a qualifier and its quantifier may be for the two windows to be one peak.
-const APEX_TOL: f64 = 0.25;
-
-/// The +-40 % relative deviation of Regulation (EU) 2021/808, Annex I, point 1.2.4.1, against the ratio of the standards. One band for every intensity; it alone does not show compliance.
-pub const TOL_2021_808: f64 = 0.40;
-
-/// Relative tolerance of a qualifier ratio by relative ion intensity (qualifier over the most intense ion): above 50 % +-20 %, above 20-50 % +-25 %,
-/// above 10-20 % +-30 %, 10 % or less +-50 %.
-pub fn eu_tol(relative: f64) -> f64 {
-    match relative {
-        r if r > 0.5 => 0.20,
-        r if r > 0.2 => 0.25,
-        r if r > 0.1 => 0.30,
-        _ => 0.50,
-    }
-}
-
-/// What a row says of its ion ratio: none of it for a quantifier, for a channel alone at its precursor or for a qualifier with no quantifier peak.
-#[derive(Clone, Copy, Default)]
-pub(super) struct Ion {
-    ratio: Option<f64>,
-    reference: Option<f64>,
-    tol: Option<f64>,
-    pass: Option<bool>,
-    pass40: Option<bool>,
-}
-
-impl Ion {
-    /// The five cells with the leading commas.
-    pub(super) fn cells(&self) -> String {
-        let n = |v: Option<f64>, d: usize| v.map_or(String::new(), |x| format!("{}", round(x, d)));
-        let w = match self.pass {
-            Some(true) => "pass",
-            Some(false) => "fail",
-            None => "",
-        };
-        let w40 = match self.pass40 {
-            Some(true) => "pass",
-            Some(false) => "fail",
-            None => "",
-        };
-        format!(
-            ",{},{},{},{w},{w40}",
-            n(self.ratio, 4),
-            n(self.reference, 4),
-            n(self.tol, 2)
-        )
-    }
-}
-
-fn median(v: &mut [f64]) -> Option<f64> {
-    crate::sortc::by(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    (n > 0).then(|| {
-        if n % 2 == 1 {
-            v[n / 2]
-        } else {
-            (v[n / 2 - 1] + v[n / 2]) / 2.0
-        }
-    })
-}
+/// The group of a row.
+pub(super) type Ion = Judged;
 
 /// Whether two channels are transitions of one compound: the same Q1 (0.01), names that do not say two compounds and no opposite polarity.
 fn together(keys: &[Channel], pol: &[i8], a: usize, b: usize) -> bool {
@@ -139,23 +79,11 @@ pub(super) fn fill(rows: &mut [(usize, Row)], samples: &[Sample], keys: &[Channe
     let refs: Vec<Option<f64>> = (0..keys.len()).map(reference).collect();
     for (i, (ch, r)) in rows.iter_mut().enumerate() {
         let Some(v) = ratio[i] else { continue };
-        let reference = refs[*ch];
         // relative to the most intense ion of the precursor: a qualifier above the quantifier counts as the top
         let top = (0..keys.len())
             .filter(|&o| quant[o] == quant[*ch])
             .filter_map(|o| refs[o])
             .fold(1.0f64, f64::max);
-        let tol = reference.map(|m| eu_tol(m / top));
-        let pass = reference
-            .zip(tol)
-            .map(|(m, t)| (v - m).abs() / m <= t + 1e-12);
-        let pass40 = reference.map(|m| (v - m).abs() / m <= TOL_2021_808 + 1e-12);
-        r.ion = Ion {
-            ratio: Some(v),
-            reference,
-            tol,
-            pass,
-            pass40,
-        };
+        r.ion = Judged::of(v, refs[*ch], top);
     }
 }
