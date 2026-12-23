@@ -110,6 +110,9 @@ pub(super) fn read(toks: &[String], optional: bool, u: &mut Usage) {
         i += 1;
         if let Some(inner) = t.strip_prefix('[').and_then(|x| x.strip_suffix(']')) {
             read(&tokens(inner), true, u);
+        } else if let Some(inner) = t.strip_prefix('[').and_then(|x| x.strip_suffix("]...")) {
+            // `[--plan GROUP=FILE]...` of a help text is `[--plan GROUP=FILE...]` of a table line: the flag can be given again
+            read(&tokens(&format!("{inner}...")), true, u);
         } else if t.starts_with('(') {
             // `(--ppm P | --da D)`: alternatives, one of which is needed (the synopsis says so); none is required by itself
             let end = toks[i - 1..]

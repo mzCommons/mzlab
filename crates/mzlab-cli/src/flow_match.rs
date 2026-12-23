@@ -23,15 +23,6 @@ pub(crate) fn match_job(r: &crate::flow::FileRunner, job: &Job) -> Result<Artifa
     write_made(r, job, text, DataType::Candidates)
 }
 
-pub(crate) fn num(job: &Job, name: &str) -> f64 {
-    job.resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == name)
-        .and_then(|(_, v)| v.f64())
-        .unwrap_or(0.0)
-}
-
 /// Runs the step of `job` on the query and library files (one or several: `spectra.match`, `table.match`) and returns the text of the `candidates` file: one object per
 /// candidate, queries in file order, each query's candidates best score first, at most `top_n` of them. The `tree` algorithm takes one library.
 pub fn match_text_set(job: &Job, query: Named, libraries: &[Named]) -> Result<String> {
