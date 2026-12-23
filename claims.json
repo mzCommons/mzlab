@@ -90,6 +90,26 @@
     ],
     "seen": 1798025863
   },
+  "SHIMADZU-PROFILE-CAUSE": {
+    "branch": "claude/shimadzu-profile-cause-1798025000",
+    "created": 1798026392,
+    "expires": 1798033592,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
+      "docs/agenti/shimadzu.md",
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/lr.js"
+    ],
+    "seen": 1798026392
+  },
   "THERMO-E2E-REDS": {
     "branch": "claude/thermo-e2e-reds-179802612031343",
     "checkout": "25b90eeaabdf4b76912b5257a7a170ae",
