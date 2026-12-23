@@ -105,6 +105,7 @@
   },
   "KETCHER-OFFLINE-CHUNK": {
     "branch": "claude/ketcher-offline-7651",
+    "checkout": "356c887ad94349f3af6a7745fcdaa960",
     "created": 1798061060,
     "expires": 1798075460,
     "lease": 14400,
