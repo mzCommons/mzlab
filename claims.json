@@ -153,5 +153,23 @@
       "vendor/opentfraw/src/status_log.rs"
     ],
     "seen": 1797999741
+  },
+  "READ-STRAY-NAMES": {
+    "branch": "claude/read-stray-names",
+    "created": 1797999948,
+    "expires": 1798028748,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_mzml_tests.rs",
+      "crates/mzlab-cli/src/convert_scan.rs",
+      "crates/mzlab-cli/src/flow_set.rs",
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-lettori/src/folder.rs",
+      "crates/mzlab-lettori/tests/stray_names.rs",
+      "docs/agenti/extending.md"
+    ],
+    "seen": 1797999948
   }
 }
