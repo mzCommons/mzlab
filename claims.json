@@ -1,6 +1,7 @@
 {
   "MRM-METHOD-NAMES": {
     "branch": "claude/tsq-names",
+    "checkout": "b13bf62f121f44db8d26e04651be4a11",
     "created": 1798025120,
     "expires": 1798028720,
     "lease": 3600,
