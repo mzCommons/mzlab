@@ -121,3 +121,21 @@ builds with these three engines enabled.
 The injections table of the evidence list shows these buttons for each injection. A file that is not open, or open twice, offers nothing: it is never guessed. Without an m/z only the QC trace is offered.
 
 The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).
+
+## The tables of the blank and quality reports
+
+`flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality`; the other reports still show the fields of the engine.
+It loads when one of the two is in a result. It computes nothing: every number and every reason code is the engine's, and
+`flow.report.why.<code>` gives the words of a code (a code without words is shown as it is).
+
+- Blanks: one line per signal, group and blank type with usable injections, then one line per blank for the carry-over.
+- Quality: the signals by group of controls, the controls, the intervals between controls, the injections without group or order.
+- Run chart: response, RT, mass error or calibration residual against the injection order. The corrected response is a series of its own.
+  A control without a value breaks the line and leaves a cross. The band covers the samples of an interval with a reason.
+- An injection opens its XIC, or its QC trace when the row has no m/z, with `flow-evidence.js`. A file that is not open is plain text.
+
+The JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
+A new reason code in `blank.rs` or `quality.rs` needs its words in `mzlab/web/lang/en/flow-button.js`.
+Tests: `tests_e2e/e2e_flow_report_tables.py` draws `tests/data/flow_reports/result.json`, which
+`crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
+`mzlab-cli flow report --inputs tests/data/flow_reports/request.json`.

@@ -17,4 +17,12 @@ Start with the attribution table. Check roles, units, method versions and exclus
 | Library revisions | Scores 0.8 and 0.6 become tied at 0.8. | Use the same spectrum and settings. Keep both revision IDs. |
 | Method agreement | Paired results 6 versus 5 and 8 versus 7 give mean difference +1. | Check calibration and units. Two pairs give little evidence about variability. |
 
+## Read the blank and quality tables
+
+Blank and carry-over opens two tables. The first compares the sample area with each blank type. The second lists each blank after a loaded injection and the residual signal in percent. A dash means no value. The note says why.
+
+Batch quality opens a run chart and three tables. The chart shows one signal against the injection order. A ring marks a control with a reason. A cross marks a control without a value. The shaded band covers the samples between two controls with a reason. Select a signal in a table to draw it. Limits apply only when you supply them.
+
+Select an injection to open its trace. The file must be open in Data.
+
 Keep the plan, settings, file and row IDs. Review exclusions for partial results. See [Export and report](export.md) and [Quantify with MRM](quantify-mrm.md).
