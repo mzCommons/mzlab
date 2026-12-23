@@ -34,18 +34,5 @@
       "tools/agilent_sintetico.py"
     ],
     "seen": 1798022918
-  },
-  "NIGHT-0851-WIN": {
-    "branch": "claude/win-mzrun-path-1798021682",
-    "checkout": "b373ee5567ed427787dc86b569fc482c",
-    "created": 1798021710,
-    "expires": 1798028910,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_mzrun_tests.rs",
-      "tests/test_cli_json.py"
-    ],
-    "seen": 1798021710
   }
 }
