@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
-  const { node, button, save } = U;
+  const { node, chem, button, save } = U;
   /** the presets of unit-resolution files: their m/z has one decimal */
   const UNIT = ["q1", "mrm"];
   /** @type {Record<string, string>} */
@@ -46,10 +46,12 @@
       default: return "";
     }
   }
+  /** an organic formula, not the name of a product as TP171 */
+  const FORMULA = /^C\d*([A-Z][a-z]?\d*)+$/;
   /** @param {HTMLElement} cell @param {any} row @param {string} status @param {any[]} rivals */
   function detail(cell, row, status, rivals) {
     if (row.proposal?.change) cell.append(node("p", row.proposal.change));
-    if (row.proposal?.others.length) cell.append(node("p", I18N.t("flow.start.alternatives") + row.proposal.others.join(", ")));
+    if (row.proposal?.others.length) cell.append(chem(node("p"), I18N.t("flow.start.alternatives") + row.proposal.others.join(", "), { formulas: row.proposal.others.map((/** @type {string} */ o) => o.split(" ")[0]).filter(FORMULA.test, FORMULA) }));
     if (status) cell.append(node("strong", status));
     if (rivals.length) {
       cell.append(node("div", I18N.t("flow.start.otherCandidates")));
@@ -67,8 +69,8 @@
     const others = (row.alternatives || []).filter((/** @type {string} */ name) => !rivals.some(v => v.name === name));
     if (others.length) cell.append(node("p", I18N.t("flow.start.alternatives") + others.join(", ")));
   }
-  /** an area as a table shows it; the full value is the title of the cell @param {number | null} [v] */
-  const short = v => v == null ? null : Math.abs(v) >= 1000 ? String(Math.round(v)) : String(Number(v.toPrecision(4)));
+  /** an area as the tables of Data show it; the full value is the title of the cell @param {number | null} [v] */
+  const short = v => v == null ? null : Math.abs(v) >= 1000 ? I18N.sciE(v) : String(Number(v.toPrecision(4)));
   /** m/z of a row with the digits its resolution supports, Q1 → Q3 for a transition @param {any} row @param {number} digits */
   const massOf = (row, digits) => row.mz == null ? null : [row.mz, row.q3].filter(v => v).map(v => v.toFixed(digits)).join(" → ");
   /** The largest area of a row and its file: the first file is often a control, where a product is absent. @param {any[]} files @param {any[]} [cells] */
@@ -77,10 +79,15 @@
     for (const [i, c] of cells.entries()) if (c.area != null && (!top || c.area > top.area)) top = { area: c.area, file: files[i].file };
     return top;
   }
-  /** the area of a row in each file @param {HTMLElement} cell @param {any} row @param {any[]} files @param {any[]} [cells] */
-  function measured(cell, row, files, cells = []) {
+  /** The places of the files in the order of the series: by time, then by name with its numbers in order. @param {any[]} files @param {string} samples the text of samples/1 */
+  function inTime(files, samples) {
+    const times = new Map((samples && JSON.parse(samples).samples || []).map((/** @type {any} */ s) => [s.file, s.time_min ?? s.time])), at = (/** @type {number} */ i) => times.get(files[i].file) ?? Infinity;
+    return files.map((_, i) => i).sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)) || files[a].file.localeCompare(files[b].file, "en", { numeric: true }));
+  }
+  /** the area of a row in each file @param {HTMLElement} cell @param {any} row @param {any[]} files @param {number[]} order @param {any[]} [cells] */
+  function measured(cell, row, files, order, cells = []) {
     cell.append(node("p", I18N.t("flow.start.blank.ratio") + (short(row.blank_ratio) ?? "—")));
-    for (const [i, c] of cells.entries()) cell.append(node("div", [files[i].file, c.state, short(c.area) ?? "—"].join(" · ")));
+    for (const i of order) if (cells[i]) cell.append(node("div", [files[i].file, cells[i].state, short(cells[i].area) ?? "—"].join(" · ")));
     cell.append(node("p", I18N.t("flow.start.row") + row.row_uid));
   }
   /** @param {string} tag @param {string} text */
@@ -186,7 +193,7 @@
     return byId;
   }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
-   * @param {any} find the search by mass in the table @param {(cell: HTMLElement, row: any, rivals: any[]) => void} evidence draws the signal and the spectrum of an open row */
+   * @param {any} find the search by mass in the table @param {(cell: HTMLElement, row: any, rivals: any[], cells: any[]) => void} evidence draws the signal and the spectrum of an open row, and its area in each file */
   function table(host, doc, annot, digits, other, find, evidence) {
     const byId = matches(doc, annot);
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
@@ -225,13 +232,13 @@
             show.setAttribute("aria-expanded", "true");
             expanded = body.insertRow(tr.sectionRowIndex + 1);
             const cell = wideCell(expanded, head.cells.length);
-            cell.append(node("p", ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(", ")));
+            cell.append(chem(node("p"), ["m/z " + (massOf(r, digits) ?? "—"), r.adduct].filter(Boolean).join(", "), { ions: [r.adduct] }));
             if (decision) cell.append(node("p", [I18N.t("flow.start.decision") + decision.decided, decision.reason, decision.date].filter(Boolean).join(" · ")));
             detail(cell, r, status, info?.rivals || []);
             if (said) U.programs.detail(cell, said);
-            evidence(cell, r, info?.rivals || []);
-            measured(cell, r, doc.files, measures.get(r.id));
+            evidence(cell, r, info?.rivals || [], measures.get(r.id));
           });
+          chem(show, show.textContent || "", { formulas: [r.proposal?.formula] });
           show.setAttribute("aria-expanded", "false");
           const name = tr.insertCell();
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
@@ -316,10 +323,12 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals */
-    async function evidence(cell, r, rivals) {
+    const order = inTime(doc.files, samples);
+    /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
+    async function evidence(cell, r, rivals, cells) {
       const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
       cell.append(place);
+      measured(cell, r, doc.files, order, cells);
       await G.TPLAZY.load("flow-button-traces.js");
       await U.traces(place, F, { files, samples, unit, table: bytes, row, libraries, search: searched }, r, names);
     }
@@ -345,12 +354,17 @@
   }
   /** The polarity a plan detects with: the answer of the user for files that declare none. @param {any} plan @returns {number | undefined} */
   const polarityOf = plan => plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("features.detect@"))?.params?.polarity;
-  /** The outputs of a group: a button for each table, and the files that only record a step together. @param {any[]} all @param {string} prefix */
-  function outcomes(all, prefix) {
+  /** The outputs of a group: a button for each table, and the files that only record a step together. @param {any[]} all @param {string} prefix @param {any} F @param {any[]} steps of the plan */
+  function outcomes(all, prefix, F, steps) {
     const one = (/** @type {any} */ f, /** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
     const tables = all.filter(f => /\.(csv|mzTab)$/i.test(f.name)), rest = all.filter(f => !tables.includes(f)), more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map(f => one(f, I18N.t("flow.start.save") + f.name)));
-    return [...tables.map(f => one(f, I18N.t("flow.outputs.table", { name: f.name }))), ...(rest.length ? [more] : [])];
+    /** the main table by its kind, another one by the step that wrote it @param {any} f */
+    const title = f => {
+      const [stem, end] = f.name.split("."), step = steps.find(s => s.id === stem)?.step.split("@")[0], kind = end === "csv" ? "CSV" : "mzTab";
+      return !step || step.startsWith("export.") ? I18N.t("flow.outputs.table", { name: kind }) : I18N.t("flow.outputs.step", { step: F.nameOf(step)[0], name: kind });
+    };
+    return [...tables.map(f => one(f, title(f))), ...(rest.length ? [more] : [])];
   }
   /** `group.attrib` is the table of a saved result: it is shown as it is.
    * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
@@ -392,13 +406,13 @@
       const group = result.groups.find((/** @type {any} */ x) => x.group === g.group);
       outputs += (group?.files || []).length + (group?.record ? 1 : 0);
       out.append(saver(F, g, group, prefix));
-      out.append(...outcomes(group?.files || [], prefix));
+      out.append(...outcomes(group?.files || [], prefix, F, plans.find(p => p.id === g.group)?.plan.steps || []));
       if (!g.table) continue;
       try {
         const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
-        U.programs.mztab(out, F, { name: g.group, files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
+        U.programs.mztab(out, F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json, F, digits: group?.unit || UNIT.includes(g.preset) ? 1 : 4, saved: () => packed(F, g, group) });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
