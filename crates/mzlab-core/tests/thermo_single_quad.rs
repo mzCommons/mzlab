@@ -3,19 +3,13 @@
 //! the model named by the instrument's own strings (InstID). Invented numbers.
 
 use mzlab_core::readers::{self, FileSet, Limits, Member};
-use mzlab_rawsynth::checksum::{seal, Checksum};
 use mzlab_rawsynth::tsq::Raw;
 
-/// A flat run whose InstID block (after the run header, the end of the file) names `model`.
+/// A flat run whose instrument strings name `model`.
 fn run(model: &str) -> Vec<u8> {
-    let mut b = Raw::tsq(57, 6).bytes();
-    b.extend([0u8; 12]);
-    for text in [model, model, "", "", "", "", "", "", ""] {
-        b.extend((text.encode_utf16().count() as u32).to_le_bytes());
-        b.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-    }
-    seal(&mut b, Checksum::Right);
-    b
+    let mut raw = Raw::tsq(57, 6);
+    raw.model = model.into();
+    raw.bytes()
 }
 
 fn set(bytes: &[u8]) -> FileSet {
