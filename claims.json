@@ -40,22 +40,6 @@
     ],
     "seen": 1798039663
   },
-  "LIB-PICK-ALLION": {
-    "branch": "claude/lib-pick-allion",
-    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
-    "created": 1798042276,
-    "expires": 1798056676,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/lib_default_cmd.rs",
-      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
-      "docs/agenti/lib-default.md",
-      "mzlab/web/libreria-pick.js",
-      "tests/test_libreria_scarica.py"
-    ],
-    "seen": 1798042276
-  },
   "MOBILITY-NO-MZML": {
     "branch": "claude/mobility-no-mzml-7551",
     "checkout": "c33ceba8053f4b009262f098dea63724",
