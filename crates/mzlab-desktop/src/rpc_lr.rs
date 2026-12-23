@@ -135,7 +135,7 @@ impl State {
                 let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
                 let entry = mzlab_core::lr::file_entry(&mut r.idx, &mut m, name, size)?;
                 match self.store.lock().unwrap_or_else(|e| e.into_inner()).get(name) {
-                    Some(e) if e.nat.is_some() => text(native_entry(&entry, e)),             // the size of a sample of a maker's file is the one of its members
+                    Some(e) if e.nat.is_some() => text(native_entry(&entry, &e)),             // the size of a sample of a maker's file is the one of its members
                     _ => text(entry),
                 }
             }
