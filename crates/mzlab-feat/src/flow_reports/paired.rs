@@ -88,14 +88,14 @@ fn with_time_zero(files: &[Value], groups: [&str; 2]) -> Vec<Value> {
         x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)).then(x.2.cmp(y.2))
     });
     for i in zero {
-        if seen.insert(tag(&files[i], "sample")) {
-            if let Value::Obj(fields) = &mut out[i] {
-                for (name, v) in fields.iter_mut() {
-                    match name.as_str() {
-                        "role" => *v = text("sample"),
-                        "sample_exclusion" => *v = text(""),
-                        _ => (),
-                    }
+        if seen.insert(tag(&files[i], "sample"))
+            && let Value::Obj(fields) = &mut out[i]
+        {
+            for (name, v) in fields.iter_mut() {
+                match name.as_str() {
+                    "role" => *v = text("sample"),
+                    "sample_exclusion" => *v = text(""),
+                    _ => (),
                 }
             }
         }
