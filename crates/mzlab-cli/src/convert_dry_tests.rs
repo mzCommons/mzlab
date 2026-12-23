@@ -146,7 +146,7 @@ fn a_note_that_every_sample_repeats_is_said_once() {
         seconds: 0.0,
         skipped: false,
         conv: None,
-        notes: vec![("meta.missing".into(), "Log".into())],
+        notes: vec![mzlab_core::json::parse(br#"{"key":"meta.missing","place":"Log"}"#).unwrap()],
         flagged: None,
         lost: None,
         spectrum_type: None,

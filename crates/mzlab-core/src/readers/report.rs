@@ -7,9 +7,25 @@ use crate::json::Value;
 /// The format version a reader found in the file, the one it read the file as, and whether that one is a version it was checked against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Version<'a> {
+    /// The format and the mark of the version, as `known-formats.json` names them.
+    pub format: &'a str,
+    pub mark: &'a str,
     pub found: &'a str,
     pub read_as: &'a str,
     pub verified: bool,
+}
+
+/// The version of the first entry of `method/1.warnings` that has one (`version_guess::Guess::note`): not verified. `None`: every version is a known one.
+pub fn version_in(warnings: &[Value]) -> Option<Version<'_>> {
+    let v = warnings.iter().find_map(|w| w.get("version"))?;
+    let t = |k: &str| v.get(k).and_then(|x| x.str()).unwrap_or_default();
+    Some(Version {
+        format: t("format"),
+        mark: t("mark"),
+        found: t("found"),
+        read_as: t("read_as"),
+        verified: false,
+    })
 }
 
 /// The state of a part in the report.
@@ -115,6 +131,10 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
         ) else {
             continue;
         };
+        // the version has its own part above
+        if version.is_some() && key == crate::version_guess::KEY {
+            continue;
+        }
         parts.push(part(text, state_of(key), text, key));
     }
     let mut o = vec![
@@ -134,6 +154,8 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
         "version".into(),
         match version {
             Some(v) => Value::Obj(vec![
+                ("format".into(), s(v.format)),
+                ("mark".into(), s(v.mark)),
                 ("found".into(), s(v.found)),
                 ("read_as".into(), s(v.read_as)),
                 ("verified".into(), Value::Bool(v.verified)),
@@ -144,6 +166,21 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
     o.push(("parts".into(), Value::Arr(parts)));
     o.push(("losses".into(), losses.note()));
     Value::Obj(o)
+}
+
+/// The report of sample `c` of an open reader, as text: its `losses`, and the version its method document says was guessed.
+pub fn of_reader(l: &mut dyn super::Reader, c: usize, losses: &Losses) -> String {
+    // the document can hold 2 MB: read as JSON only when it names a guess
+    let doc = l
+        .method(c)
+        .ok()
+        .filter(|d| d.contains(crate::version_guess::KEY))
+        .and_then(|d| crate::json::parse(d.as_bytes()).ok());
+    let warnings = doc.as_ref().and_then(|d| d.get("warnings"));
+    let version = warnings.and_then(|w| version_in(w.arr()));
+    let mut o = crate::json::Out::default();
+    crate::json::write_value(&mut o, &build(losses, &[], version));
+    o.0
 }
 
 #[cfg(test)]

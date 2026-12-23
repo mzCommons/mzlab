@@ -4,8 +4,9 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Result;
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 use mzlab_core::lr::Sample as LrSample;
+use mzlab_core::readers::report;
 
 use crate::extract::{self, Parsed};
 use crate::Outcome;
@@ -35,18 +36,21 @@ type SampleDoc = (
     String,
 );
 
-/// `"acquired":..,"source_path":..,` of the `method/1` the sample carries: ISO 8601 as the file states it and the path it had where it was acquired; `null` when the file has none.
-fn origin_members<R: mzlab_core::idxread::ReadAt>(
+/// The `method/1` the sample carries.
+fn method_doc<R: mzlab_core::idxread::ReadAt>(
     m: &mut mzlab_core::mzmlhead::Mzml<R>,
     name: &str,
-) -> String {
-    let doc = m
-        .method(name, mzlab_core::method_fit::DOC_MAX as u64)
+) -> Option<Value> {
+    m.method(name, mzlab_core::method_fit::DOC_MAX as u64)
         .ok()
         .flatten()
-        .and_then(|d| mzlab_core::json::parse(d.as_bytes()).ok());
+        .and_then(|d| mzlab_core::json::parse(d.as_bytes()).ok())
+}
+
+/// `"acquired":..,"source_path":..,` of that document: ISO 8601 as the file states it and the path it had where it was acquired; `null` when the file has none.
+fn origin_members(doc: Option<&Value>) -> String {
     let at = |k: &str| {
-        let o = doc.as_ref().and_then(|d| d.get("origin"));
+        let o = doc.and_then(|d| d.get("origin"));
         o.and_then(|o| o.get(k))
             .and_then(|v| v.str())
             .map(String::from)
@@ -72,23 +76,23 @@ fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
             &LrSample::default(),
         )?;
         let kind = s.routes.canali().experiment.clone();
-        let origin = origin_members(&mut s.mzml, &s.name);
+        let method = method_doc(&mut s.mzml, &s.name);
+        let origin = origin_members(method.as_ref());
+        let warnings = method.as_ref().and_then(|d| d.get("warnings"));
+        let version = warnings.and_then(|w| report::version_in(w.arr()));
         let first = crate::partial_read::since(seen).into_iter().next();
         let losses = first.as_ref().map_or(
             mzlab_core::readers::Losses::complete(s.routes.idx.scans.len()),
             |p| p.losses,
         );
         let mut rep = Out::default();
-        mzlab_core::json::write_value(
-            &mut rep,
-            &mzlab_core::readers::report::build(&losses, &[], None),
-        );
-        let report = rep.0;
+        mzlab_core::json::write_value(&mut rep, &report::build(&losses, &[], version));
+        let read_report = rep.0;
         let lost = first.map_or(String::new(), |p| {
             format!(",{}", crate::partial_read::json(&p))
         });
         let doc = format!(
-                "{origin}\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{report}{lost}",
+                "{origin}\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{read_report}{lost}",
                 crate::items_cmd::document(&items, false)?,
                 s.routes.canali().json(),
                 extract::jstr(kind.proposed),
