@@ -74,6 +74,7 @@
   },
   "THERMO-LEADING-EMPTY": {
     "branch": "claude/thermo-leading-empty",
+    "checkout": "633fa7245e164a94995a6935ef89692e",
     "created": 1798043229,
     "expires": 1798054029,
     "lease": 10800,
