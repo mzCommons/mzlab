@@ -234,7 +234,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   }
   // the catalog of the packages: from the site (only when the user asks) or handed over by the app; kept in the folder for the states of the next visit
   async function catalogCmd(/** @type {LibMsg} */ m) {
-    if (!FOLD.dir) throw Object.assign(new Error("no folder"), { key: "lib.dl.err.io", params: { detail: "folder" } });
+    if (!FOLD.dir) throw Object.assign(new Error("no folder"), { key: "lib.dl.err.noStore" });
     if (!(m.cached && FOLD.cat)) {
       let text;
       if (m.cat) text = JSON.stringify(m.cat);
@@ -255,7 +255,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the packages the user ticked, one after the other; a failure of one does not stop the others (a cancel does)
   async function downloadCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     if (!FOLD.dir || !FOLD.cat) throw Object.assign(new Error("no catalog"), { key: "lib.dl.err.nocatalog" });
-    DL.abort = new AbortController(); const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
+    DL.abort = new AbortController(); try { await catalogCmd({}); } catch (e) { /* no connection: the list of the window */ }      // as the app: a site published again meanwhile has other pieces than the list of an open window
+    const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
     try {
       for (const id of m.ids) {
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
