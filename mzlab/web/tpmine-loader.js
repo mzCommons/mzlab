@@ -224,7 +224,7 @@
 
     let shown = false, overlay = false, opened = false;
     const at = (/** @type {string} */ event, /** @type {(ev: any) => void} */ run) => document.addEventListener(event, run);
-    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said, head, bar);
+    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said, titles(head, bar));
     at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
@@ -248,11 +248,17 @@
     for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { at(event, refresh); at(event, offer); }
     if (atFlow()) openView("flow");                               // its own address: the section did not exist when the shell read it
   }
+  /** One title in view: the open settings or results have theirs, and the buttons of the page stand in that row.
+   * @param {HTMLElement} head the title of the page @param {HTMLElement} bar its buttons @returns {(dialog: Element | null) => void} */
+  const titles = (head, bar) => dialog => {
+    head.hidden = !!dialog;
+    if (!dialog) { if (bar.parentElement !== head) head.append(bar); } else if (bar.parentElement !== dialog) dialog.querySelector("h2")?.after(bar);
+  };
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
    * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
    * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason
-   * @param {HTMLElement} head the title of the page @param {HTMLElement} bar its buttons */
-  function flowGuide(host, none, visible, show, buttons, said, head, bar) {
+   * @param {(dialog: Element | null) => void} headed */
+  function flowGuide(host, none, visible, show, buttons, said, headed) {
     // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
     const open = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
     const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || open().some(f => f?._pre);
@@ -285,11 +291,6 @@
       host, visible, show, headed, ensure: ensureLoaded, cancel: null,
       /** @param {string} p */ phase(p) { phase = p; look(); },
     };
-    /** One title in view: the open settings or results have theirs, and the buttons of the page stand in that row. @param {Element | null} dialog */
-    function headed(dialog) {
-      head.hidden = !!dialog;
-      if (!dialog) { if (bar.parentElement !== head) head.append(bar); } else if (bar.parentElement !== dialog) dialog.querySelector("h2")?.after(bar);
-    }
     // a run in progress keeps the page; the last batch is offered while its results are not in view
     function look() {
       headed(host.querySelector("#flow-review[open]"));
@@ -318,8 +319,7 @@
       reason();
       if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
       if (held() || (phase === "failed" && key === asked)) return;
-      headed(null);
-      host.replaceChildren();
+      headed(null); host.replaceChildren();
       asked = key; phase = "";
       if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
       else if (selected.length) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
@@ -334,8 +334,7 @@
         await run();
         phase = "";
       } catch (error) {
-        headed(null);
-        host.textContent = String(error);
+        headed(null); host.textContent = String(error);
         phase = "failed";
       }
       refresh();
