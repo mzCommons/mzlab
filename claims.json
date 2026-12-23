@@ -32,6 +32,7 @@
   },
   "FLOW-BUTTON-APP-MOCK": {
     "branch": "claude/flow-button-app-table",
+    "checkout": "6738644004234b2c8f74fe7343456eeb",
     "created": 1798055931,
     "expires": 1798066731,
     "lease": 10800,
