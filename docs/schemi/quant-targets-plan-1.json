@@ -35,6 +35,10 @@
           },
           "blank": {
             "type": "boolean"
+          },
+          "standard": {
+            "type": "boolean",
+            "description": "Only with standards: the file is a standard of the ion ratios."
           }
         }
       }
@@ -73,6 +77,17 @@
               "target",
               "reference"
             ]
+          },
+          "compound": {
+            "type": "string",
+            "description": "Only on a quantifier or qualifier row: the compound its ion belongs to."
+          },
+          "ion": {
+            "enum": [
+              "quantifier",
+              "qualifier"
+            ],
+            "description": "Only on a quantifier or qualifier row."
           }
         }
       }

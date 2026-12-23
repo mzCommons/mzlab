@@ -139,6 +139,45 @@ fn the_series_gives_back_the_shift_the_error_and_the_ratio_put_in_and_the_roles_
 }
 
 #[test]
+fn the_area_is_the_one_the_chromatogram_gives_for_the_same_peak() {
+    let d = tempfile::tempdir().unwrap();
+    let files = series(d.path());
+    let csv = d.path().join("trace.csv").display().to_string();
+    for (window, peaks) in [
+        (["--ppm", "10"], ["auto", "--set", "click=1"]),
+        (["--da", "0.3"], ["auto-lr", "--set", "sn=5"]),
+    ] {
+        let mut xic = vec![
+            "trace",
+            "xic",
+            &files[1],
+            "--mz",
+            "301.2",
+            "--ms-level",
+            "1",
+        ];
+        xic.extend(window.iter().chain(&["--format", "csv", "--out", &csv]));
+        assert_eq!(run(&xic).0, 0);
+        let mut ask_peaks = vec!["peak", peaks[0], csv.as_str()];
+        ask_peaks.extend(&peaks[1..]);
+        let (code, out, err) = run(&ask_peaks);
+        assert_eq!(code, 0, "{err}");
+        let v = parse(out.as_bytes()).unwrap();
+        let there = v.get("peaks").unwrap().arr();
+        assert_eq!(there.len(), 1, "{out}");
+        let want = there[0].get("area").and_then(Value::f64).unwrap();
+        let (_, out, _) = ask(&files, &window);
+        let answer = parse(out.as_bytes()).unwrap();
+        let row = &answer.get("rows").unwrap().arr()[1];
+        let got = row.get("area").and_then(Value::f64).unwrap();
+        assert!((got / want - 1.0).abs() < 1e-9, "{window:?}: {got}, {want}");
+        assert_eq!(row.get("limits").and_then(Value::str), Some("peak"));
+        // 1000 counts, sigma 0.05 min
+        assert!((got / 7519.9 - 1.0).abs() < 0.02, "{got}");
+    }
+}
+
+#[test]
 fn a_question_that_cannot_be_read_is_a_usage_error_before_any_file_is_opened() {
     let absent = ["absent.mzML".to_string()];
     for (flags, word) in [
