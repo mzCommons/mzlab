@@ -249,7 +249,7 @@ impl Rows {
             res: r.res,
             profile: r.profile,
             lock: r.kind == Some(crate::idxread::LOCK),
-            sim: crate::ionscale::has_sim(&r.filter),
+            sim: crate::ionscale::has_sim(&r.filter) || r.kind == Some("ER"),
         })
     }
 }

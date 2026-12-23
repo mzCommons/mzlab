@@ -77,7 +77,7 @@ def prepare(site: Path = SITE, dist: Path = DIST, require_modules: bool = False)
     shutil.copy(HERE / "shim" / "desktop-titlebar.css", static / "desktop-titlebar.css")
     for pack in static.glob("startup-pack-*.json"):   # the app's loader never reads them (no `__TAURI__` pack path) and its update manifest leaves them out
         pack.unlink()
-    (static / "sw.js").unlink(missing_ok=True)   # the app is on disk: no service worker (it cannot register on a custom scheme)
+    (dist / "sw.js").unlink(missing_ok=True)   # the app is on disk: no service worker (build_site.py writes it at the root, which is the path browser.js registers)
     print(f"desktop dist ready: {dist}")
 
 

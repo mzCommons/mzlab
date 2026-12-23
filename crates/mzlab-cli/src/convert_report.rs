@@ -9,7 +9,7 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::Outcome;
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 
 /// What every item of `convert/1` says of its sample, in a real run and in a dry run alike.
 #[derive(Clone)]
@@ -62,8 +62,8 @@ pub(crate) enum Item {
         seconds: f64,
         skipped: bool,
         conv: Option<String>,
-        /// `method/1.warnings`: key and place of what the reader could not read.
-        notes: Vec<(String, String)>,
+        /// `method/1.warnings`: what the reader could not read, or read as another version.
+        notes: Vec<Value>,
         /// With `--peaks mzlab`: the centroids flagged (merged, saturated).
         flagged: Option<(usize, usize)>,
         /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header, lost detectors).
@@ -135,7 +135,7 @@ const CHUNK: u64 = 1 << 20;
 
 /// Number of spectra, the `conversion/1` document and the `method/1.warnings` entries of the mzML at `path`. Both sit in the header before the first spectrum, after the `method/1`
 /// document, which can be many MiB: the head is read until the `spectrumList` opening (or the `chromatogramList`, or the end), not a fixed size.
-pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<(String, String)>) {
+pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<Value>) {
     let mut bytes = Vec::new();
     if let Ok(mut f) = File::open(path) {
         loop {
@@ -169,8 +169,13 @@ pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<(String, Strin
     (spectra, conv, notes_of(&text))
 }
 
-/// The `warnings` of the `method/1` document in the head `text` of an mzML, as (key, place).
-fn notes_of(text: &str) -> Vec<(String, String)> {
+/// The text `k` of an entry of `method/1.warnings`, empty when it has none.
+pub(crate) fn note_text<'a>(note: &'a Value, k: &str) -> &'a str {
+    note.get(k).and_then(|v| v.str()).unwrap_or_default()
+}
+
+/// The `warnings` of the `method/1` document in the head `text` of an mzML.
+fn notes_of(text: &str) -> Vec<Value> {
     let Some(doc) = text
         .split_once("name=\"mzLab method/1\" value=\"")
         .and_then(|(_, r)| r.split_once('"'))
@@ -179,18 +184,12 @@ fn notes_of(text: &str) -> Vec<(String, String)> {
     else {
         return Vec::new();
     };
-    let s = |a: &mzlab_core::json::Value, k: &str| {
-        a.get(k)
-            .and_then(|v| v.str())
-            .unwrap_or_default()
-            .to_string()
-    };
     doc.get("warnings")
         .map(|a| a.arr())
         .unwrap_or_default()
         .iter()
-        .map(|a| (s(a, "key"), s(a, "place")))
-        .filter(|(k, _)| !k.is_empty())
+        .filter(|a| !note_text(a, "key").is_empty())
+        .cloned()
         .collect()
 }
 
@@ -272,7 +271,7 @@ pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
 /// The keys of a written file read back from its mzML: `conversion`, `warnings`, `centroids`, `spectrum_type`.
 fn done_tail(
     o: &mut Out,
-    (conv, notes): (Option<&str>, &[(String, String)]),
+    (conv, notes): (Option<&str>, &[Value]),
     flagged: Option<(usize, usize)>,
     (spectrum_type, dad_delay): (Option<&str>, Option<&str>),
 ) {
@@ -280,9 +279,15 @@ fn done_tail(
         o.raw(",\"conversion\":").raw(c);
     }
     o.raw(",\"warnings\":[");
-    for (i, (k, d)) in notes.iter().enumerate() {
+    for (i, n) in notes.iter().enumerate() {
         o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" });
-        o.str(k).raw(",\"place\":").str(d).raw("}");
+        o.str(note_text(n, "key"));
+        o.raw(",\"place\":").str(note_text(n, "place"));
+        if let Some(v) = n.get("version") {
+            o.raw(",\"version\":");
+            mzlab_core::json::write_value(o, v);
+        }
+        o.raw("}");
     }
     o.raw("]");
     if let Some((m, s)) = flagged {
@@ -400,8 +405,10 @@ fn note_lines(items: &[Item]) -> String {
     let mut lines: Vec<String> = Vec::new();
     for i in items {
         if let Item::Done { input, notes, .. } = i {
-            for (k, d) in notes {
-                let line = format!("note: {input}: {}\n", crate::error_text::method_note(k, d));
+            for n in notes {
+                let text =
+                    crate::error_text::method_note(note_text(n, "key"), note_text(n, "place"));
+                let line = format!("note: {input}: {text}\n");
                 if !lines.contains(&line) {
                     lines.push(line);
                 }
