@@ -99,10 +99,57 @@ pub(super) fn pol_label(pol: i8) -> &'static str {
     }
 }
 
-/// The group a first scan opens.
-pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
-    let (act, ce) = activation_of(s);
-    let ce_int = ce.map(|c| c.round() as i64);
+/// More distinct energies than this in the MS2 scans with no precursor: a ramp, one channel.
+const MAX_ENERGIES: usize = 8;
+
+/// How the MS2 scans with no precursor (MSe, all-ion) are split: nothing else tells the functions of such a file apart.
+#[derive(Clone, Copy, PartialEq)]
+enum Energies {
+    One,
+    /// A few, in turn: a channel each.
+    Turns,
+    /// The energy changes from scan to scan: no channel is named after one of them.
+    Ramp,
+}
+
+fn open_ms2(s: &Scan, path: &[i64]) -> bool {
+    s.level == 2 && path.is_empty() && !wiff::dipendente(s)
+}
+
+fn energy_of(s: &Scan) -> Option<i64> {
+    activation_of(s).1.map(|c| c.round() as i64)
+}
+
+fn energies(scans: &[Scan]) -> Energies {
+    let mut seen: Vec<Option<i64>> = Vec::new();
+    for s in scans.iter().filter(|s| s.level == 2) {
+        if !open_ms2(s, &path_of(s)) {
+            continue;
+        }
+        let e = energy_of(s);
+        if !seen.contains(&e) {
+            seen.push(e);
+            if seen.len() > MAX_ENERGIES {
+                return Energies::Ramp;
+            }
+        }
+    }
+    if seen.len() > 1 {
+        Energies::Turns
+    } else {
+        Energies::One
+    }
+}
+
+/// `ms:ms2 @hcd` and 40 eV: `ms:ms2 @hcd40`, as an MS3 key writes it.
+fn with_energy(id: &str, ce: i64) -> String {
+    let named = id.rsplit(' ').next().is_some_and(|w| w.starts_with('@'));
+    format!("{id}{}{ce}", if named { "" } else { " @" })
+}
+
+/// The group a first scan opens; `ce_int` is the energy its label and its group name.
+fn new_group(id: String, s: &Scan, path: Vec<i64>, ce_int: Option<i64>) -> Group {
+    let act = activation_of(s).0;
     let sigla = code_of(s);
     if id == wiff::ID_IDA {
         return Group {
@@ -138,6 +185,10 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
             act.to_uppercase(),
             ce_int.map(|c| c.to_string()).unwrap_or_default()
         );
+    }
+    // a file with no activation: the energy alone tells the split channels apart
+    if let Some(c) = ce_int.filter(|c| act.is_empty() && id.ends_with(&format!(" @{c}"))) {
+        label += &format!(" @{c}");
     }
     let cv = crate::idxscan::faims_cv(&s.filter);
     if let Some(v) = cv {
@@ -176,12 +227,19 @@ pub(super) fn group(scans: &[Scan]) -> (Vec<Group>, Vec<u32>) {
     let mut groups: Vec<Group> = Vec::new();
     let mut per_id: HashMap<String, u32> = HashMap::new();
     let mut di: Vec<u32> = Vec::with_capacity(scans.len());
+    let split = energies(scans);
     for s in scans {
         let path = if s.level >= 2 { path_of(s) } else { Vec::new() };
-        let id = id_ms(s, &path);
+        let (mut id, mut ce) = (id_ms(s, &path), energy_of(s));
+        if split != Energies::One && open_ms2(s, &path) {
+            match (split, ce) {
+                (Energies::Turns, Some(c)) => id = with_energy(&id, c),
+                _ => ce = None,
+            }
+        }
         let key = format!("{id}\u{1}{}", s.polarity);
         let g = *per_id.entry(key).or_insert_with(|| {
-            groups.push(new_group(id, s, path));
+            groups.push(new_group(id, s, path, ce));
             (groups.len() - 1) as u32
         });
         let x = &mut groups[g as usize];

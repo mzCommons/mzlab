@@ -442,9 +442,8 @@ impl<R: ReadAt> Routes<R> {
         let q = quant.filter(|q| q.accepted).map(|q| q.q);
         let scale = self.ion_scale(ask, q)?;
         // trap scans filled for different times count with a quantum and a weight of their own
-        let filled = self.filled(ask.level)?;
-        let q = filled.as_ref().map_or(q, |f| f.quantum.map(|q| q.q));
-        let own = filled.as_ref().and_then(|f| f.weights.as_deref());
+        let counting = self.counting(&probe, PROBE)?;
+        let q = counting.q;
         let factor = scale.as_ref().and_then(|s| s.0.as_ref());
         let seconds = factor.map(|f| f.seconds);
         let weights = self.weights_of(ask.level, factor)?;
@@ -479,7 +478,7 @@ impl<R: ReadAt> Routes<R> {
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {
-                    judge_filled(&rt, &y, ask.rt, (q, own), &ask.t)
+                    judge_filled(&rt, &y, ask.rt, counting.by(), &ask.t)
                 };
                 let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
@@ -498,7 +497,7 @@ impl<R: ReadAt> Routes<R> {
                 ask,
                 n,
                 dt_s,
-                (&probe, filled.as_ref()),
+                &counting.json,
                 off.as_ref(),
                 scale.as_ref().map(|s| (s.0.as_ref(), s.1, s.2)),
             ),

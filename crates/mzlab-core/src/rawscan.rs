@@ -7,8 +7,10 @@ use std::collections::BTreeMap;
 use crate::channels::Famiglia;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::ionfill::Counting;
 use crate::json::{round, Out};
 use crate::mzcal::Spec;
+use crate::rawscan_json::{members_json, summary_json};
 use crate::rawxic::{z_of, PROBE};
 use crate::routes::{Query, Routes};
 
@@ -172,6 +174,9 @@ pub struct ScanOut {
 struct Sums {
     window: f64,
     side: f64,
+    /// The same with each scan times its weight (`Counting`).
+    held: f64,
+    held_side: f64,
 }
 
 /// One bin judged: the means, the net, and with an ion quantum the net counts, their z and the verdict.
@@ -185,7 +190,15 @@ struct Cell {
     verdict: Option<&'static str>,
 }
 
-fn judge(k: i64, s: Sums, n_p: f64, n_b: f64, q: Option<f64>, t: &Thresholds) -> Cell {
+/// `held`: the scans of the window and of the sides, each as many times as its weight.
+fn judge(
+    k: i64,
+    s: Sums,
+    (n_p, n_b): (f64, f64),
+    held: (f64, f64),
+    q: Option<f64>,
+    t: &Thresholds,
+) -> Cell {
     let mean = s.window / n_p;
     let background = if n_b > 0.0 { s.side / n_b } else { 0.0 };
     let mut c = Cell {
@@ -199,12 +212,17 @@ fn judge(k: i64, s: Sums, n_p: f64, n_b: f64, q: Option<f64>, t: &Thresholds) ->
     };
     if let Some(q) = q {
         // the counts of `raw xic`: gross over the window, the side mean per scan times the window's scans, variance with the one-ion floor
-        let gross = s.window / q;
-        let lambda = if n_b > 0.0 { s.side / q / n_b } else { 0.0 };
-        let net = gross - lambda * n_p;
+        let (h_p, h_b) = held;
+        let gross = s.held / q;
+        let lambda = if n_b > 0.0 {
+            s.held_side / q / h_b
+        } else {
+            0.0
+        };
+        let net = gross - lambda * h_p;
         let var = gross
             + if n_b > 0.0 {
-                lambda * n_p * n_p / n_b
+                lambda * h_p * h_p / h_b
             } else {
                 0.0
             };
@@ -304,9 +322,7 @@ impl<R: ReadAt> Routes<R> {
         let off_da = off.as_ref().map_or(0.0, |o| o.da);
         let (level, mask) = self.scan_channel(ask)?;
         let probe = self.probe(level, PROBE)?;
-        let q = crate::rawinfo::quantum_of(Some(&probe))
-            .filter(|q| q.accepted)
-            .map(|q| q.q);
+        let counting = self.counting(&probe, PROBE)?;
         let mut sums: BTreeMap<i64, Sums> = BTreeMap::new();
         let mut sc = Scans::default();
         let mut n_level = 0;
@@ -317,7 +333,7 @@ impl<R: ReadAt> Routes<R> {
         if let Some(si) = si {
             let arr = self.idx.arrays(si)?.clone();
             n_level = arr.rt.len();
-            sc = Scans::of(&arr, mask.as_deref(), ask);
+            sc = Scans::of(&arr, mask.as_deref(), ask, &counting);
             if sc.n_win > 0 {
                 let (lo, hi) = ask.range.unwrap_or((f64::MIN, f64::MAX));
                 self.idx.each_peak_for(si, &sc.lut, |c, mz, y| {
@@ -326,10 +342,13 @@ impl<R: ReadAt> Routes<R> {
                         return;
                     }
                     let e = sums.entry(ask.bin.of(m)).or_default();
-                    if c == 0 {
+                    let i = c / 2;
+                    if c % 2 == 0 {
                         e.window += y;
+                        e.held += y * counting.weight(i);
                     } else {
                         e.side += y;
+                        e.held_side += y * counting.weight(i);
                     }
                 })?;
             }
@@ -340,7 +359,7 @@ impl<R: ReadAt> Routes<R> {
         let mut cells: Vec<Cell> = sums
             .into_iter()
             .filter(|(_, s)| s.window > 0.0 || s.side > 0.0)
-            .map(|(k, s)| judge(k, s, n_p as f64, n_b, q, &ask.t))
+            .map(|(k, s)| judge(k, s, (n_p as f64, n_b), sc.held, counting.q, &ask.t))
             .collect();
         // highest net first; equal nets in mass order, so the answer is one
         crate::sortc::slice_by(&mut cells, |x, y| {
@@ -356,7 +375,7 @@ impl<R: ReadAt> Routes<R> {
         };
         let rows = cells[..keep].iter().map(|c| row_json(c, ask.bin)).collect();
         Ok(ScanOut {
-            members: members_json(ask, level, n_level, &probe, off.as_ref(), q.is_some()),
+            members: members_json(ask, level, n_level, &counting, off.as_ref()),
             summary: summary_json(
                 [n_p, n_left, n_right],
                 [mean_of(&tic_win), mean_of(&tic_side)],
@@ -368,7 +387,7 @@ impl<R: ReadAt> Routes<R> {
     }
 }
 
-/// The scans of one section sorted into the window (class 0), the sides (class 1) and the rest (not read), with their TICs.
+/// The scans of one section sorted into the window (2 x scan), the sides (2 x scan + 1) and the rest (not read), with their TICs.
 #[derive(Default)]
 struct Scans {
     lut: Vec<u32>,
@@ -377,11 +396,18 @@ struct Scans {
     n_right: usize,
     tic_win: Vec<f64>,
     tic_side: Vec<f64>,
+    /// The scans of the window and of the sides, each as many times as its weight.
+    held: (f64, f64),
 }
 
 impl Scans {
     /// The sides are as wide as the window, at least `side_min`, and end `gap_min` away from it (as in `raw xic`).
-    fn of(arr: &crate::idxread::ScanArrays, mask: Option<&[bool]>, ask: &Ask) -> Scans {
+    fn of(
+        arr: &crate::idxread::ScanArrays,
+        mask: Option<&[bool]>,
+        ask: &Ask,
+        counting: &Counting,
+    ) -> Scans {
         let (a, b) = ask.rt;
         let w = (b - a).max(ask.t.side_min);
         let g = ask.t.gap_min;
@@ -402,102 +428,21 @@ impl Scans {
             }
             let y = arr.sumint.get(i).copied().unwrap_or(0.0);
             if t >= a && t <= b {
-                (s.lut[i], s.n_win) = (0, s.n_win + 1);
+                (s.lut[i], s.n_win) = (2 * i as u32, s.n_win + 1);
+                s.held.0 += counting.weight(i);
                 s.tic_win.push(y);
             } else if t >= a - w && t <= a - g {
-                (s.lut[i], s.n_left) = (1, s.n_left + 1);
+                (s.lut[i], s.n_left) = (2 * i as u32 + 1, s.n_left + 1);
+                s.held.1 += counting.weight(i);
                 s.tic_side.push(y);
             } else if t >= b + g && t <= b + w {
-                (s.lut[i], s.n_right) = (1, s.n_right + 1);
+                (s.lut[i], s.n_right) = (2 * i as u32 + 1, s.n_right + 1);
+                s.held.1 += counting.weight(i);
                 s.tic_side.push(y);
             }
         }
         s
     }
-}
-
-fn summary_json(n: [usize; 3], tic: [Option<f64>; 2], bins: [usize; 3]) -> String {
-    let mut o = Out::default();
-    o.raw("{\"n_scans\":")
-        .int(n[0] as i64)
-        .raw(",\"n_side_scans\":")
-        .int((n[1] + n[2]) as i64);
-    o.raw(",\"n_left_scans\":")
-        .int(n[1] as i64)
-        .raw(",\"n_right_scans\":")
-        .int(n[2] as i64);
-    o.raw(",\"tic_mean\":")
-        .opt(tic[0])
-        .raw(",\"tic_side\":")
-        .opt(tic[1]);
-    o.raw(",\"n_bins\":")
-        .int(bins[0] as i64)
-        .raw(",\"bins_with_peak\":")
-        .int(bins[1] as i64)
-        .raw(",\"bins_with_trace\":")
-        .int(bins[2] as i64)
-        .raw("}");
-    o.0
-}
-
-/// The members of one sample: the level and its scans, the ion quantum, the m/z offset with its evidence and the thresholds in force.
-fn members_json(
-    ask: &Ask,
-    level: u8,
-    n: usize,
-    probe: &crate::rawinfo::Probe,
-    off: Option<&crate::mzcal::Offset>,
-    counts: bool,
-) -> String {
-    let mut o = Out::default();
-    o.raw("\"ms_level\":")
-        .int(i64::from(level))
-        .raw(",\"n_level_scans\":")
-        .int(n as i64);
-    o.raw(",\"channel\":");
-    match &ask.channel {
-        Some(c) => o.str(c),
-        None => o.raw("null"),
-    };
-    o.raw(",\"bin\":").str(ask.bin.name());
-    o.raw(",\"mz_range\":");
-    match ask.range {
-        Some((lo, hi)) => o.floats(&[lo, hi]),
-        None => o.raw("null"),
-    };
-    o.raw(",\"ion_quantum\":")
-        .raw(&crate::rawinfo::quantum_json(Some(probe)))
-        .raw(",\"counts\":")
-        .raw(if counts { "true" } else { "false" });
-    o.raw(",\"mz_offset\":");
-    match (&ask.offset, off) {
-        (Some(s), Some(of)) => o
-            .raw("{\"spec\":")
-            .str(&s.to_string())
-            .raw(",\"da\":")
-            .num(of.da)
-            .raw(",\"evidence\":")
-            .raw(&of.evidence_json())
-            .raw("}"),
-        _ => o.raw("null"),
-    };
-    let t = &ask.t;
-    o.raw(",\"thresholds\":{\"min_z\":")
-        .num(t.min_z)
-        .raw(",\"min_net\":")
-        .num(t.min_net)
-        .raw(",\"alpha\":")
-        .num(t.alpha)
-        .raw(",\"z_alpha\":")
-        .num(round(z_of(t.alpha), 4));
-    o.raw(",\"side_min\":")
-        .num(t.side_min)
-        .raw(",\"gap_min\":")
-        .num(t.gap_min)
-        .raw(",\"top\":")
-        .int(ask.top as i64)
-        .raw("}");
-    o.0
 }
 
 #[cfg(test)]

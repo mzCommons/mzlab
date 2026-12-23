@@ -24,6 +24,7 @@ pub(crate) struct RowIons {
     pub kind: ScanKind,
     /// `method`, `data`, or empty when the file gave no factor.
     pub source: &'static str,
+    /// The factor of the scan of the apex (the one of the file unless the fill time changes from scan to scan).
     pub seconds: Option<f64>,
     pub peak: Option<PeakIons>,
 }
@@ -77,10 +78,14 @@ pub(crate) fn members(_: &FileScale) -> String {
 #[cfg(feature = "ions")]
 pub(crate) fn of_hit(scale: &FileScale, hit: Option<&Hit>, rt: &[f64], y: &[f64]) -> RowIons {
     let f = scale.factor.as_ref();
-    let seconds = f.map(|f| f.seconds);
-    let peak = seconds
-        .zip(hit)
-        .map(|(s, h)| peak_ions(rt, y, (h.start_rt, h.end_rt), h.area, h.height, s));
+    let mut seconds = f.map(|f| f.seconds);
+    let peak = f.zip(hit).map(|(f, h)| {
+        let span = (h.start_rt, h.end_rt);
+        let (over, apex) = (scale.exposure.as_ref()).map_or((1.0, 1.0), |e| e.of_peak(rt, y, span));
+        let s = (f.seconds * over, f.seconds * apex);
+        seconds = Some(s.1);
+        peak_ions(rt, y, span, h.area, h.height, s)
+    });
     RowIons {
         kind: scale.kind,
         source: match f.map(|f| f.source) {

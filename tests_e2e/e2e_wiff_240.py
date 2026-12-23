@@ -93,8 +93,8 @@ try:
             assert pg.locator("#flist .cvsum").count() == 0 and pg.evaluate("CONVROWS.rows.filter(r => r.state === 'done').length") == 24 * (len(SAMPLES) // len(NAMES)), "not all from the cache"
         step("the same pairs again enter without duplicates", again)
         FRESH = f"http://127.0.0.1:{PORT}/?riparti=1"      # an empty storage
-        def reopen():                                   # the page opened again with everything stored: the limit of the reopening grows with the files, so the list comes back
-            t0 = time.time(); pg.reload(); pg.wait_for_selector("#drop"); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=300000)
+        def reopen():                                   # the page opened again with everything stored: the limit of the reopening grows with the files, so the list comes back (and hides the empty drop area)
+            t0 = time.time(); pg.reload(); pg.wait_for_selector("#drop", state="attached"); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=300000)
             print(f"   measure: reload with {len(SAMPLES)} samples stored {time.time() - t0:.1f} s")
             pg.wait_for_function(f"ST.files.length >= {len(SAMPLES)}", timeout=60000)
         step("the page opened again brings back all the samples", reopen)

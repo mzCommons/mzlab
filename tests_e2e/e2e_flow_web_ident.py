@@ -48,14 +48,8 @@ def msp(name, prec, peaks):
 tmp = Path(tempfile.mkdtemp(prefix="flow_web_ident_"))
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
-from lib_sito import add_wasm; add_wasm(site)
+from lib_sito import add_lib, add_wasm; add_wasm(site); add_lib(site)
 from lib import build_feat; build_feat(site / "static", env)
-if not (site / "static" / "wasm-lib" / "mzlab_lib_wasm.js").exists():
-    ready = ROOT / "site" / "static" / "wasm-lib"
-    if (ready / "mzlab_lib_wasm.js").exists(): shutil.copytree(ready, site / "static" / "wasm-lib")
-    else:
-        subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-lib-wasm"], cwd=ROOT, check=True, capture_output=True)
-        subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(site / "static" / "wasm-lib"), "target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm"], cwd=ROOT, check=True)
 ser = tmp / "ser"
 subprocess.run([sys.executable, "tools/feat_synthetic.py", str(ser), "--only", "identita"], cwd=ROOT, check=True, capture_output=True)
 run = tmp / "run"; run.mkdir()

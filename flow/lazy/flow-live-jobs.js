@@ -142,7 +142,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk }], recipe, raise ? high : undefined))[0];
+      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk, original: await k.originalOf(it, src) }], recipe, raise ? high : undefined))[0];
       // the weak candidates of the detection, kept beside it as the app keeps its `.weak`: the alignment (and the record of the run) reads them and does not detect the file again
       const weak = p.weak.take(out);
       if (weak) await p.fs.write(DIR + spec.key + ".weak", weak).catch(() => {});      // no room: the alignment detects them

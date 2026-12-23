@@ -27,7 +27,7 @@ fn a_peak_of_known_ions_gives_its_ions_height_and_a_poisson_s_n() {
     // one point accumulates ions for 5 ms: 400 cps are 2 ions a point, four points inside [1.0, 1.15]
     let seconds = 0.005;
     let area_cps_s = 4.0 * 400.0 * 3.0;
-    let p = peak_ions(&rt, &y, (1.0, 1.15), area_cps_s, 400.0, seconds);
+    let p = peak_ions(&rt, &y, (1.0, 1.15), area_cps_s, 400.0, (seconds, seconds));
     assert_eq!(p.height, 2.0);
     assert_eq!(p.area, Some(8.0));
     assert!(p.sn.unwrap() > 0.0);
