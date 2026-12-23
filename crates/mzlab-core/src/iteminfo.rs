@@ -667,6 +667,13 @@ pub(crate) fn facts_with<M: ReadAt>(
     }
     f.lc = crate::infusion::raw_lc(m)?;
     f.ims = crate::mzmlhead::mobility_kind(m)?;
+    // an open format read as it is has no mzML text for its arrays: its first scan says it
+    #[cfg(feature = "mobility")]
+    if let Some((l, c)) = m.r.reader()
+        && matches!(l.format().id(), "mzpeak" | "mzml-numpress" | "mzmlb")
+    {
+        f.ims = crate::source::point_mobility(l, c).unwrap_or(None);
+    }
     if need_mrm {
         add_mrm(m, chroms, scans_end, &mut f)?;
     }
