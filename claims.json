@@ -35,6 +35,19 @@
     ],
     "seen": 1798022918
   },
+  "FLOW-FILE-OPENING": {
+    "branch": "claude/flow-file-opening",
+    "created": 1798023385,
+    "expires": 1798037785,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_plain_words.py"
+    ],
+    "seen": 1798023385
+  },
   "NIGHT-0851-WIN": {
     "branch": "claude/win-mzrun-path-1798021682",
     "checkout": "b373ee5567ed427787dc86b569fc482c",
