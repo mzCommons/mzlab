@@ -16,6 +16,7 @@
   },
   "SCAN-NO-TIME-PICK": {
     "branch": "claude/scan-no-time-pick",
+    "checkout": "a77043a888d746ff85b0759d2b9cf94a",
     "created": 1798056445,
     "expires": 1798060045,
     "lease": 3600,
