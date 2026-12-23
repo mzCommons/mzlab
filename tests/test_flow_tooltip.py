@@ -62,6 +62,9 @@ def test_labels_and_tips_are_short():
 REWORDED = {
     "features.detect.centroid": "auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; "
     "on does it for every file with profile scans; off detects the profile points as they are",
+    # the adduct is now applied to a neutral formula too, not only to the formula of a molecule of the list (MSN-ROOT-ADDUCT)
+    "spectra.msn_graph.formula": 'A neutral formula (C13H24N4O3S) takes `adduct`; an ion (C13H25N4O3S+, C13H24N4O3S+H or "C13H24N4O3S [M+H]+") is used as written; empty = masses only, no sub-formulas',
+    "spectra.msn_graph.adduct": 'Adduct written after a neutral `formula` or the formula of `molecule`, e.g. [M+H]+ or [M-H]-; an ion keeps its own; empty = `formula` is the ion as written. One the graph cannot read gives the warning `warn.msngrafo.badFormula`',
 }
 
 
