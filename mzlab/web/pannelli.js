@@ -898,7 +898,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
         if (ed !== r.edits) return;
         Object.assign(r, x);
         r.sum.innerHTML = x.note + sumText(r);
-      } catch (e) {if (ed === r.edits) r.sum.innerHTML = `<span class="fail">${/** @type {any} */ (e).message}</span>`}
+      } catch (e) {if (ed === r.edits) r.sum.innerHTML = `<span class="fail">${EH(/** @type {any} */ (e).message)}</span>`}
     })();
   };
   const addRow = (/** @type {Bag} */ init = {}) => {

@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/hdf5"
-pacchetto = "mzlab-lettori-wasm"
-feature = "hdf5"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 614400
-misura = 583993
-nota = "mzMLb and mz5 on the minimal HDF5 reader (docs/agenti/readers-hdf5.md): the mzML reader and the indexed-mzML writer of the family `aperti` (measured 583,993 B local, binaryen 132), measured plus 5 %, rounded up to 4 KiB."
