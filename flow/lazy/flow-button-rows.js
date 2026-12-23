@@ -77,7 +77,7 @@
   function fits(cell, found) {
     const all = found?.result?.candidates || [], list = node("ul");
     if (!found) return;
-    cell.append(node("strong", I18N.t(all.length ? "flow.formulas.title" : "flow.formulas.empty", { ion: found.ion })));
+    cell.append(U.chem(node("strong"), I18N.t(all.length ? "flow.formulas.title" : "flow.formulas.empty", { ion: found.ion }), { ions: [found.ion] }));
     for (const c of all.slice(0, 5)) list.append(U.chem(node("li"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: (c.error_ppm > 0 ? "+" : "") + c.error_ppm.toFixed(1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] }));
     if (all.length) cell.append(list);
     if (all.length && !found.result.observed.length) cell.append(node("p", I18N.t("flow.formulas.mass")));
