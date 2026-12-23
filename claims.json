@@ -58,32 +58,5 @@
       "tools/requirements-libraries.txt"
     ],
     "seen": 1798011619
-  },
-  "LIB-ZSTD-DELIVERY": {
-    "branch": "claude/lib-delivery-checks",
-    "checkout": "e72ae680bce1425d931f247ba0a3d0de",
-    "created": 1798011466,
-    "expires": 1798015066,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/cloud-environment.md",
-      "docs/agenti/index/library-install.md",
-      "docs/agenti/libraries.md",
-      "docs/agenti/library-install.md",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-pick.js",
-      "mzlab/web/libreria-scarica.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_ci_inputs.py",
-      "tests_e2e/e2e_library_coverage.py",
-      "tests_e2e/e2e_library_transport.py",
-      "tests_e2e/e2e_libreria_scarica.py",
-      "tests_e2e/lib_faults.py",
-      "tools/verifica.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798011466
   }
 }
