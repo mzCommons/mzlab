@@ -222,6 +222,18 @@
     ],
     "seen": 1797988378
   },
+  "ROW-TRACES-OTHER-ROW": {
+    "branch": "claude/row-traces-row",
+    "created": 1797988997,
+    "expires": 1798017797,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "tests/test_feat_pool_row.py"
+    ],
+    "seen": 1797988997
+  },
   "SESSION-GIVEN-AGAIN": {
     "branch": "claude/session-panels-content-7236",
     "checkout": "d39d1abbfa77454f9ba51597a4981115",
