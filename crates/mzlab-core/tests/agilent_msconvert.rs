@@ -140,7 +140,7 @@ fn qtof_profile_run_matches_msconvert() {
         let files = Files {
             ms_scan: &scan,
             ms_scan_xsd: xsd.as_deref(),
-            ms_peak_len: peak.len() as u64,
+            ms_profile_len: peak.len() as u64,
             ms_ts: ts.as_deref(),
             ..Default::default()
         };

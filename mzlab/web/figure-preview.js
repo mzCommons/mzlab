@@ -326,8 +326,9 @@ export function openSpectrumFigure(p, saveBlob, step) {
     if (p.level > 1) {
       const prec = tracePrecursor(traces[0]);
       const win = d.scan ? scan : p._win;
-      if (prec !== null) parts.push(I18N.t("dda.kid.prec", { prec }));
-      if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
+      const product = window.TITOLI?.fixedScan(traces[0].f) === "PREC";
+      if (prec !== null) parts.push(product ? I18N.t("spec.scanLine.prod1", { prec }) : I18N.t("dda.kid.prec", { prec }));
+      if (!product && d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
         parts.push(I18N.t("spec.scanLine.win", { lo: win.lo, hi: win.hi }));
       }
     }

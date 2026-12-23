@@ -122,9 +122,16 @@ fn unit(a: &Attrs, acc: &str, cvs: &HashSet<String>, path: &str, out: &mut Vec<P
     }
     let allowed = cv.units(acc);
     if !allowed.is_empty() && !allowed.iter().any(|u| u == ua) {
+        // A chromatogram that is not of ions (pressure, absorbance, flow) carries its own unit on the intensity array: that is how ProteoWizard writes it, so it is only a warning.
+        let other_chrom =
+            acc == "MS:1000515" && ua.starts_with("UO:") && path.contains("/chromatogram");
         push(
             out,
-            Severity::Error,
+            if other_chrom {
+                Severity::Warning
+            } else {
+                Severity::Error
+            },
             path,
             "unit.notAllowed",
             format!("{acc} does not take the unit {ua}"),

@@ -361,8 +361,9 @@ fn each_sample_of_a_wiff_keeps_its_role_through_the_cli_and_mcp() {
     assert_eq!(roles_in(&r.stdout), want);
     let mut s = mcp::server("mzrun_wiff2", Share::Summary);
     s.root = dir.canonicalize().unwrap();
-    // full paths: the server program moves to its root, this test cannot
-    let at = |n: &str| s.root.join(n).to_string_lossy().replace('\\', "/");
+    // full paths: the server program moves to its root, this test cannot. From `dir`, because on Windows the resolved root starts with `\\?\`, which the server
+    // refuses in an argument
+    let at = |n: &str| dir.join(n).to_string_lossy().replace('\\', "/");
     let args = format!(
         r#"{{"args":["{}"],"flags":{{"roles":"{}","out":"{}"}}}}"#,
         at("out"),

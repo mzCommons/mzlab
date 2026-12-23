@@ -372,13 +372,12 @@ pub fn item_info<R: ReadAt>(
         rt_min = 0.0;
         rt_max = 0.0;
     }
-    let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
-    crate::sortc::slice_ord(&mut pols);
-    pols.dedup();
-    let mut polarity = match pols.as_slice() {
-        [1] => "positive",
-        [-1] => "negative",
-        [] => "unknown",
+    let of_sign = |sign: i8| sc.iter().filter(|s| s.polarity == sign).count() as i64;
+    let sides = (of_sign(1), of_sign(-1));
+    let mut polarity = match sides {
+        (0, 0) => "unknown",
+        (_, 0) => "positive",
+        (0, _) => "negative",
         _ => "mixed",
     }
     .to_string();
@@ -479,9 +478,12 @@ pub fn item_info<R: ReadAt>(
         .opt(r2.map(|r| r.0))
         .raw(",\"mz2_max\":")
         .opt(r2.map(|r| r.1));
-    o.raw(",\"polarity\":")
-        .str(&polarity)
-        .raw(",\"precursors\":")
+    o.raw(",\"polarity\":").str(&polarity);
+    if sides.0 > 0 && sides.1 > 0 {
+        o.raw(",\"polarity_scans\":{\"positive\":").int(sides.0);
+        o.raw(",\"negative\":").int(sides.1).raw("}");
+    }
+    o.raw(",\"precursors\":")
         .floats(&precs)
         .raw(",\"spectrum_mode\":")
         .str(mode)

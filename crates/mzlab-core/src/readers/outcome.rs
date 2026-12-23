@@ -257,6 +257,10 @@ impl Losses {
     pub fn report(&self, file: &std::path::Path) -> Option<String> {
         let end = if self.cause == TRUNCATED {
             ", the file ends before the rest"
+        } else if self.cause == AGILENT_NO_PEAKS {
+            ", AcqData/MSPeak.bin is missing or empty"
+        } else if self.cause == AGILENT_NO_PROFILE {
+            ", AcqData/MSProfile.bin is missing or empty"
         } else {
             ""
         };
@@ -373,6 +377,12 @@ pub const DETECTOR_LOST: &str = "warn.raw.detectorLost";
 /// left out of the index, the others are read.
 pub const AGILENT_DAMAGED: &str = "warn.agilent.damaged";
 
+/// Cause of the scans and MRM visits of an Agilent `.D` that has only `MSProfile.bin`: their points are in the missing `MSPeak.bin`.
+pub const AGILENT_NO_PEAKS: &str = "warn.agilent.noPeaks";
+
+/// Cause of the profile scans of an Agilent `.D` that has only `MSPeak.bin`: their points are in the missing `MSProfile.bin`.
+pub const AGILENT_NO_PROFILE: &str = "warn.agilent.noProfile";
+
 /// Cause of the spectra of a Bruker `.d` whose frames lie past the end of a `*_bin` cut short.
 pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
 
@@ -416,6 +426,8 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         RECORD_WIDTH,
         WATERS_DAMAGED,
         AGILENT_DAMAGED,
+        AGILENT_NO_PEAKS,
+        AGILENT_NO_PROFILE,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         BRUKER_RECALIBRATION,

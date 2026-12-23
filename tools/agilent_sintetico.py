@@ -100,23 +100,26 @@ def lzf_literal(b: bytes) -> bytes:
 
 def write_lcms(root: Path, name: str, kind: str, n: int = 40) -> Path:
     """An LC/MS run with the layout of the Q-TOF/QqQ xsd. kind "mrm": one MRM visit per cycle, two transitions of the precursor 301.1 (Q3 150.05 and 200.05), negative polarity;
-    kind "profile": MS1 profile scans (MSProfile.bin, LZF, calibration of DefaultMassCal.xml) with a peak at m/z 297.6 and a centroided MS2 scan every 10 cycles."""
+    kind "profile": MS1 profile scans (MSProfile.bin, LZF, calibration of DefaultMassCal.xml) with a peak at m/z 297.6 and a centroided MS2 scan every 10 cycles;
+    kind "mixed": the visits of "mrm" in MSPeak.bin and, every other cycle, the profile scans of "profile" in MSProfile.bin."""
     d = root / name
     (d / "AcqData").mkdir(parents=True, exist_ok=True)
     data, head, recs = bytearray(), bytearray(160), bytearray()
+    peak = bytearray(68) if kind == "mixed" else data
     head[0:2] = b"\x01\x01"
     head[88:92] = struct.pack("<i", 160)
     a, x0, dx, npts = 0.1, 170.0, 0.05, 100
     for k in range(n):
         t = 1.0 + 0.05 * k
         g = math.exp(-(((t - 2.0) / 0.2) ** 2))
-        off = len(data)
-        if kind == "mrm":
+        visit = kind == "mrm" or (kind == "mixed" and k % 2 == 0)
+        off = len(peak if visit else data)
+        if visit:
             mz, ys = [150.05, 200.05], [100.0 + 4000.0 * g, 60.0 + 2500.0 * g]
-            data += b"".join(struct.pack("<d", m) for m in mz) + b"".join(struct.pack("<f", y) for y in ys)
+            peak += b"".join(struct.pack("<d", m) for m in mz) + b"".join(struct.pack("<f", y) for y in ys)
             recs += LREC.pack(k + 1, 1, 1, t, 2, 256, sum(ys), mz[0], ys[0], 1, k + 1, 0, 1, 120.0, 20.0, 301.1, 0.0, 0.0, 0.0, 0, 1.0, 0, 0, 0, 0, 0.0,
                               3, off, 24, 2, 24, mz[0], mz[1], min(ys), max(ys), 0.0)
-        elif k % 10 == 9:
+        elif kind == "profile" and k % 10 == 9:
             mz, ys = [105.07, 150.1], [80.0, 900.0 * (1 + g)]
             data += b"".join(struct.pack("<d", m) for m in mz) + b"".join(struct.pack("<f", y) for y in ys)
             recs += LREC.pack(k + 1, 2, 1, t, 2, 512, sum(ys), mz[1], ys[1], 1, k + 1, 1, 0, 175.0, 20.0, 297.6, 0.0, 0.0, 0.0, 0, 1.0, 0, 0, 0, 0, 297.6,
@@ -131,12 +134,12 @@ def write_lcms(root: Path, name: str, kind: str, n: int = 40) -> Path:
     (d / "AcqData/MSScan.bin").write_bytes(bytes(head + recs))
     (d / "AcqData" / ("MSPeak.bin" if kind == "mrm" else "MSProfile.bin")).write_bytes(bytes(data))
     if kind != "mrm":
-        (d / "AcqData" / "MSPeak.bin").write_bytes(b"")   # a profile-only run keeps an empty MSPeak.bin
+        (d / "AcqData" / "MSPeak.bin").write_bytes(bytes(peak) if kind == "mixed" else b"")   # a profile-only run keeps an empty MSPeak.bin
     (d / "AcqData/MSScan.xsd").write_text(XSD, encoding="utf-8")
     (d / "AcqData/MSTS.xml").write_text(f'<?xml version="1.0"?><TimeSegments><Version>3</Version><TimeSegment TimeSegmentID="1"><StartTime>1</StartTime><EndTime>{1 + 0.05 * n}</EndTime><NumOfScans>{n}</NumOfScans></TimeSegment></TimeSegments>', encoding="utf-8")
     (d / "AcqData/Devices.xml").write_text('<Devices><Device DeviceID="1"><Name>QTOF</Name><ModelNumber>G6550A</ModelNumber><SerialNumber>SYNTH0002</SerialNumber></Device></Devices>', encoding="utf-8")
     (d / "AcqData/Contents.xml").write_text("<Contents><AcquiredTime>2025-02-03T09:10:11.5+01:00</AcquiredTime><SeparationTechnique>1</SeparationTechnique></Contents>", encoding="utf-8")
-    if kind == "profile":
+    if kind != "mrm":
         (d / "AcqData/DefaultMassCal.xml").write_text(
             f'<?xml version="1.0"?><DefaultMassCal><DefaultCalibration DefaultCalibrationID="1"><Step StepNumber="1"><CalibrationFormula>Traditional</CalibrationFormula><Value Number="1">{a}</Value><Value Number="2">0</Value></Step></DefaultCalibration></DefaultMassCal>',
             encoding="utf-8",

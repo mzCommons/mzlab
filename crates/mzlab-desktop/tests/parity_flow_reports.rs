@@ -111,3 +111,65 @@ fn full_and_partial_match_cli() {
         }
     }
 }
+
+// The tracks of the emerging-signals report: the same bytes from the library, the CLI and the desktop route.
+fn history() -> Vec<u8> {
+    let cell = |state: &str| {
+        if state == "absent" {
+            json!(null)
+        } else {
+            json!(5)
+        }
+    };
+    let row = |id: u32, uid: &str, a: &str, b: &str| {
+        json!({"id":id,"row_uid":uid,"evidence":"proof","level":null,"mz":300.1,"rt":5.0,"polarity":"+","adduct":"[M+H]+",
+               "cells":[{"state":a,"area":cell(a),"apex":5.0},{"state":b,"area":cell(b),"apex":5.1}]})
+    };
+    let (r1, r2) = (
+        row(1, "x1", "detected", "absent"),
+        row(2, "x2", "absent", "detected"),
+    );
+    let measure = |r: &serde_json::Value| json!({"id":r["id"],"cells":r["cells"]});
+    serde_json::to_vec(&json!({
+        "files":[
+            {"file_uid":"2e730cdb1b58629f74ae","campaign":"a","role":"sample","sample_exclusion":""},
+            {"file_uid":"977593d903f5cef7db13","campaign":"b","role":"sample","sample_exclusion":""}],
+        "settings":{"campaigns":["a","b"]},
+        "attrib":{"schema":"attrib/1","files":[
+            {"file":"run-1","file_uid":"2e730cdb1b58629f74ae"},
+            {"file":"run-10","file_uid":"977593d903f5cef7db13"}],
+            "rows":[r1,r2],"measures":[measure(&r1),measure(&r2)]}
+    }))
+    .unwrap()
+}
+
+#[test]
+fn emerging_map_matches_cli_and_desktop() {
+    let input = history();
+    let expected = mzlab_feat::flow_reports::emerging_map(&input).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&expected).unwrap();
+    assert_eq!(doc["tracks"].as_array().unwrap().len(), 1, "{expected}");
+    let tmp = tempfile::tempdir().unwrap();
+    let (path, out) = (tmp.path().join("in.json"), tmp.path().join("out.json"));
+    std::fs::write(&path, &input).unwrap();
+    let args = [
+        "flow",
+        "report",
+        "--inputs",
+        path.to_str().unwrap(),
+        "--map",
+        "--out",
+        out.to_str().unwrap(),
+    ]
+    .map(String::from);
+    let cli = mzlab_cli::execute(&args);
+    assert_eq!(cli.code, 0, "{}", cli.stderr);
+    assert_eq!(std::fs::read_to_string(out).unwrap(), expected);
+    let Answer::Text(rpc) = State::new()
+        .rpc("flow/reports", &json!({"op":"map"}), &input)
+        .unwrap()
+    else {
+        panic!("expected the tracks");
+    };
+    assert_eq!(rpc, expected);
+}
