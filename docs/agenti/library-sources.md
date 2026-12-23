@@ -49,7 +49,7 @@ What this check corrected (23 December 2026):
 The GNPS libraries are not equal:
 - About 40 % of the new structures are products of combinatorial synthesis measured in mixtures (alkylamines, acyl amides and esters). `GNPS-ION-MOBILITY-LIBRARY` was measured in mixtures too, and `MCE-DRUG` holds pseudo-MS2.
 - The two PNNL lipid libraries (46,724 spectra) have names and no structure. `GNPS-NIST14-MATCHES` comes from NIST: never.
-- About 50,000 of the 207,000 records have a SMILES and no InChI. mzLab cannot make a key from a SMILES, so without a key made at build time these compounds stand twice in the results.
+- About 50,000 of the 207,000 records have a SMILES and no InChI: they need a key made at build time (next section).
 
 Effect on the search. Held out: Athens Univ., LCSB, RIKEN and BGC Munich (9,188 positive and 3,828 negative queries). Keys calculated from the SMILES in every build. "Right" and "wrong": best candidate with a score of 0.7 or more, compound in the library.
 
@@ -60,7 +60,27 @@ Effect on the search. Held out: Athens Univ., LCSB, RIKEN and BGC Munich (9,188 
 | With all 60 | 6,688 / 2,384 | 5,136 / 1,865 | 453 / 157 | 2.5 / 1.3 |
 
 - More compounds are found, but in ESI+ the wrong best candidates almost double. These libraries do not belong in the default packages.
-- A key from the SMILES helps today's packages by itself: compound first 6,625 to 6,757 in ESI+, "unknown" 140 to 25.
+- The decision on an optional package is in #7390.
+
+## Keys from the SMILES
+`tools/library_smiles_keys.py` gives an InChIKey to the GNPS records that have a SMILES and no usable key or InChI (6,314 of 14,911 in ESI+, 335 of 2,346 in ESI−). The reader of mzLab makes a key from an InChI only.
+- RDKit does it when the packages are built. It is not part of the program. The version is pinned with hashes in `tools/requirements-libraries.txt` and named in the attribution of the package. A new version renews the packages.
+- What the source says is never changed. Where a record has both a SMILES and a key or an InChI, the two keys have the same first block in 6,761 of 6,791 records.
+- The filtered downloads in the cache are not touched. Without RDKit a local build works and warns. The build stops when RDKit gives another key for a few known structures.
+- MassBank has 74 records with only a SMILES. They stay without a key.
+
+Effect, one query at a time (same held-out laboratories, 8,733 positive and 3,497 negative queries with a key, best candidate with a score of 0.7 or more):
+
+| Best candidate before and after | ESI+ | ESI− |
+|---|---|---|
+| right, still right | 4,888 | 1,830 |
+| without a key but right, now right | 104 | 2 |
+| without a key but wrong, now wrong with its key | 22 | 0 |
+| without a key but right, now below the limit or behind another compound | 3 | 0 |
+| wrong, still wrong | 300 | 240 |
+
+- Wrong candidates do not grow: the counter goes from 300 to 323 because 22 candidates that were wrong before can now be recognised, and one is new. With a key the builder sees the near-repeats of one compound (1,084 spectra fewer in `mzlab-pos`, 2 in `mzlab-neg`), and the spectrum that stays can be a little less similar to a query. That explains the three losses.
+- The download does not grow: ESI+ 23.98 to 23.91 MB before compression, ESI− 11.15 to 11.16 MB.
 
 ## Completed MassBank records
 `tools/librerie_recupero.py` adds 5,319 ESI MS2 records (2,993 positive, 2,326 negative) to `mzlab-pos` and `mzlab-neg`, after the other sources. The builder keeps 3,623 of them (1,893 and 1,730): the others repeat spectra that are already there.

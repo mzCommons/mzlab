@@ -5,7 +5,7 @@ Open files in Data. Check the files to include in the Data table. With no file o
 The page shows the run as five steps: Files, Find signals, Align, Identify and Export. Select a step to see its settings below. Each step also says what it will do.
 
 1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
-2. Keep Automatic or choose a preset. Check the groups and the role of each file. A file that cannot run is named with the reason. Start is off while no file can run.
+2. Keep Automatic or choose a preset. Check the groups and the role of each file. A file that cannot run is named with the reason. Start is off while no file can run. A GC-MS file with electron ionization often does not say its ion mode: Flow runs it as positive and says so. If another file does not say it, the page asks, and the answer stays in the record of the run.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
    An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
 4. Open **Identify** to choose the libraries. Without a library the signals get no name: the page says so, before and after the run, and **Choose a library** opens this step. **Installed libraries** lists the ones on your computer that fit the ion mode of the files, with their size. All of them are searched: clear a box to leave one out.

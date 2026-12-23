@@ -315,9 +315,11 @@
     draw();
     host.append(box);
     // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
-    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
+    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, pol: polarityOf(plan), engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples, files, bytes };
   }
+  /** The polarity a plan detects with: the answer of the user for files that declare none. @param {any} plan @returns {number | undefined} */
+  const polarityOf = plan => plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("features.detect@"))?.params?.polarity;
   /** The outputs of a group: a button for each table, and the files that only record a step together. @param {any[]} all @param {string} prefix */
   function outcomes(all, prefix) {
     const one = (/** @type {any} */ f, /** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
@@ -363,10 +365,10 @@
       out.append(...outcomes(group?.files || [], prefix));
       if (!g.table) continue;
       try {
-        const { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plans.find(p => p.id === g.group), prefix, found, result.libraries);
+        const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
-        U.programs.mztab(out, F, { name: g.group, files: names, samples, prefix, table: bytes });
+        U.programs.mztab(out, F, { name: g.group, files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }

@@ -54,12 +54,13 @@
   }
   const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {any} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
 
-  /** What a file made from the scans needs: the indexes of the table's files and their polarity. A raw file that is not open stops the work, by its name. @param {any} F @param {string[]} files */
-  async function raw(F, files) {
+  /** What a file made from the scans needs: the indexes of the table's files and their polarity. A raw file that is not open stops the work, by its name. @param {any} F @param {string[]} files
+   * @param {number} [used] the polarity of the plan, for files that declare none */
+  async function raw(F, files, used) {
     const { paths, away } = await indexes(F, files), [facts] = (await F.batch.fromData(files)).files;      // the files of a group have one polarity
     if (!facts) away.push(...files);
     if (away.length) throw new Error(t("away", { files: [...new Set(away)].join(", ") }));
-    return { paths, pol: facts.polarity[0] ?? 1 };
+    return { paths, pol: facts.polarity[0] ?? used ?? 1 };
   }
   /** @param {string | Blob} file */
   const words = async file => (typeof file === "string" ? file : file.text());
@@ -81,7 +82,7 @@
   function mztab(host, F, o) {
     const box = node("div"), { said, work } = bench(box);
     box.append(button(t("mztab", { name: o.name }), () => work(async () => {
-      const { paths, pol } = await raw(F, o.files), table = await o.table(), { pool } = await F.batch.tables();
+      const { paths, pol } = await raw(F, o.files, o.pol), table = await o.table(), { pool } = await F.batch.tables();
       save(o.prefix + o.name + ".mzTab", await words(await pool.tableFile({ table, samples: o.samples, sha: await hex(table), pol, kind: "mztab", paths })));
     })), said);
     host.append(box);
@@ -95,7 +96,7 @@
     label.append(input);
     /** The MS2 spectra of the rows, in the format of one program. @param {string} kind @param {string} suffix @param {string} mark a word that every spectrum has */
     const spectra = (kind, suffix, mark) => button(t(kind), () => work(async () => {
-      const { paths, pol } = await raw(F, o.files), table = await o.table(), { pool } = await F.batch.tables();
+      const { paths, pol } = await raw(F, o.files, o.pol), table = await o.table(), { pool } = await F.batch.tables();
       const text = await words(await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol, kind, paths }));
       if (!text.includes(mark)) return t("none");
       save(o.prefix + o.name + suffix, text);
