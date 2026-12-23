@@ -60,6 +60,7 @@
   },
   "MAP-TABLE-ROW-CHARTS": {
     "branch": "claude/feature-table-row-charts",
+    "checkout": "5a83e5cacd2b46a19c1e8e57845c8ef3",
     "created": 1798004021,
     "expires": 1798032821,
     "lease": 28800,
