@@ -81,6 +81,7 @@ mod idxcheck;
 pub mod idxread;
 mod idxrows;
 mod idxsample;
+pub mod idxcycle;
 mod idxscan;
 mod readat;
 pub mod idxsearch;

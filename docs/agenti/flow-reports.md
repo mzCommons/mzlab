@@ -128,6 +128,13 @@ The injections table of the evidence list shows these buttons for each injection
 
 The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).
 
+## A saved report, a stopped run, a slow network
+
+- "Full report JSON" is the engine's answer plus `places` (`row_uid`, `mz`, `q3`, `rt`, `adduct`), so the evidence opens from the file too. "Open a saved report (JSON)" shows it without a worker. A file without `places` offers only the QC trace.
+- Cancel terminates the worker, in the site and in the app (same page, same worker). The last report stays.
+- A new order or filter goes to the page of the open row.
+- A part whose script did not load says so and offers "Try again". A run that the engine refuses shows the words of its error.
+
 ## The tables and charts of the reports
 
 `flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality` and holds the table; `flow/lazy/flow-report-studies.js` draws
@@ -153,7 +160,7 @@ A report gets a view of its own in two steps: one line in `VIEWS` of `flow-butto
 A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
 (explicit aliquot and method) it counts as the sample it is.
 
-The JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
+Except for `places`, the JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
 A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js`.
 Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
