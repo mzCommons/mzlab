@@ -37,8 +37,22 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 - One rule for which files go in and what comes back: `flowpkg/folder.rs` (`gather`, `save`, `unfold`). The caller only reads the files and builds the attribution (`Build`). The attribution of the final table also gets the names of the run (its one `annot/1` output); it is made without them when that sets fewer decisions aside.
 - `flowpkg-info/1` says what to open first: `shown` (the attribution of the final table) and `problem` (the first step that failed).
 
+## A table of another program
+`crates/mzlab-feat/src/import/flow.rs` (run folder), `import/loss.rs` (loss report); the readers are the ones of `import::build`. #6275.
+- `flow import FILE... --out FILE.flowpkg [--polarity P] [--dry-run] [--force] [--json]`: an mzMine full table, an FBMN quant table, an MS-DIAL alignment or an mzTab-M 2 file, with its MGF, annotations, IIN edges and GNPS2 files, told by their columns. The files in any order give the same bytes.
+- The result is a run folder: a plan with no step, a record with one activity `table.import@1`, `import.mzfeat`, `samples.json`, `import.identities.json` and `import.json`; `flowpkg` packs it like any other.
+- Row ids follow the order of every table (m/z, RT). `import.json` (`flow-import/1`) has the external id of each row (`rows`) and all that the reader took (`table`): MS2, scores, structures, edges, groups.
+- Nothing is made up: height, width and apex time stay empty, a name has no level, an analogue is never the name. mzMine states give detected or filled; MS-DIAL and FBMN do not say it, so an area is `detected` and the report says so (`cell_state`). MS-DIAL gives the roles, the class and the injection order.
+- **mzTab-M 2** (`import/mztab.rs`; other versions are refused), the subset read: a feature per `SMF` row (id, m/z, RT, `abundance_assay`, adduct, `opt_assay[n]_cell_state` of mzLab); a file with no `SMF` is refused. Names: the ones of the `SML` first (each item of a `|` list), then the ones only its `SME` rows have, by rank, with score, ppm and `spectra_ref`. `MTD`: run (the sample name), assay, polarity, study variable (the group, when there is more than one), unit. A unit that is not an area is said (`unit`), the other metadata are counted (`metadata`).
+- A name MS-DIAL gives without an MS2 (`w/o MS2`, `Low score`) is not taken (`no_ms2_names`).
+- Checked on the 17 examples of version 2 in the repository of the format: every m/z, RT and abundance equal to a reader written apart.
+- `loss` is shown before saving (`--dry-run`, `report` of the route). Each item: `code` (stable), `count`, `kept` (true = in `import.json`, no column for it in the table; false = lost), `names` (the columns not read, the files not used).
+- Raw files have no SHA-256 in these tables: the traces do not open.
+- Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Page: `flow-button-import.js`, below. mzLab does not write the SME yet.
+
 ## In the page
 `flow/lazy/flow-button-package.js`, on demand; the work is in `worker-flow-package.js`. The app shows the same page with the same `.wasm`.
+- **A table of another program** (`flow-button-import.js`): "Open a result…" takes all its files at once. The report comes first (`op: "import"`, `what: "report"`), with the ion mode when the table does not state it. Then `what: "result"` gives the package, which opens like a saved one. An open row shows the external ID. The SIRIUS and GNPS2 block and the traces need raw files, so an imported table has neither. e2e: `e2e_flow_import_table.py`.
 - **Save result** (Export, one per group with a record) reads the run folder of the group in OPFS and calls `flow_package_save`, which asks the `table` `.wasm` for the attribution: the bytes are those of `flow save` on that folder.
 - **Open a result…** (`#flow-open`, also a `.flowpkg` dropped on the site: `drop-unico.js` sends the event `flowpkg`) shows the packaged `attrib/1` as it is. Nothing is computed again, and saving it gives the same file. The search by mass reads the packaged table of the same stem. `info` gets the SHA-256 of the files in Data; the inputs that are not there are named.
 - **Last results** (`#flow-last`) reads `mzlab/flow/batch/` as the last batch left it. It is offered when `batch.json` is there and no results are in view.
