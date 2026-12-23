@@ -46,6 +46,7 @@
   },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
+    "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
     "created": 1798057987,
     "expires": 1798068787,
     "lease": 10800,
