@@ -6,17 +6,20 @@
 mod gates;
 mod ions;
 mod offsets;
+mod outcome;
 mod params;
+mod ratio;
 mod rtref;
 mod run;
 mod targets;
 mod text;
 
 pub use ions::HEADER_IONS;
+pub use outcome::{IonRatio, Outcome};
 pub use params::{OffsetMode, Params, RtRef};
 pub use rtref::Hint;
-pub use run::{plan, prepare, run, FilePass, Job, Outcome, MAX_WORKERS};
-pub use targets::{parse, Role, Target};
+pub use run::{plan, prepare, run, FilePass, Job, MAX_WORKERS};
+pub use targets::{parse, Ion, Role, Target};
 pub use text::HEADER;
 
 #[cfg(test)]

@@ -250,6 +250,8 @@ pub struct SpectrumExtra {
     pub combination: Option<u16>,
     /// Start time (minutes) of the last scan of a combined spectrum: the end of its time range, written as a second `<scan>`. `Spectrum::rt` is the start.
     pub rt_end: Option<f64>,
+    /// The file states no retention time in any scan: no scan start time is written (the `rt` of the spectrum is a 0 that stands for "not stated").
+    pub untimed: bool,
     /// cvParams of `<scan>` (ion injection time, FAIMS voltage, ...) and of `<spectrum>` (any other term with an accession).
     #[cfg(feature = "precursori")]
     pub scan_params: Vec<CvPar>,

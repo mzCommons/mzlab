@@ -145,7 +145,7 @@ fn lc_profile_cases() -> Vec<(&'static str, Members<'static>)> {
     let mut rl = Vec::new();
     rl.extend_from_slice(&170.0f64.to_le_bytes());
     rl.extend_from_slice(&0.05f64.to_le_bytes());
-    rl.extend_from_slice(&[0x00, 0xff, 0x02, 0x90]);
+    rl.extend_from_slice(&[10, 0, 0, 0x90]);
     rl.extend_from_slice(&(-1_000_000i32).to_le_bytes());
     rl.extend_from_slice(&[5, 0, 0, 0, 6, 0, 0, 0]);
     let mut v = vec![
