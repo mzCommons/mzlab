@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use mzlab_core::centroids::{centroid_index, Over};
+use mzlab_core::centroids::{centroid_index, joined, Over};
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 pub use mzlab_core::rawinfo::LabelCheck;
@@ -316,24 +316,41 @@ fn probed<R: ReadAt>(index: &mut Index<R>, profile: usize, scans: usize) -> Opti
     })
 }
 
+/// The bin of the detector the MS1 points of this file are on (`mzlab_core::centroids::bin_of`), looked for once per index.
+pub fn bin_of<R: ReadAt>(index: &mut Index<R>) -> Option<f64> {
+    // a lean index has no scan table to say that its scans are profile: the answer waits for it
+    if index.scans.is_empty() {
+        return None;
+    }
+    if let Some(done) = index.bin {
+        return done;
+    }
+    let got = mzlab_core::centroids::bin_of(index);
+    index.bin = Some(got);
+    got
+}
+
 /// Whether `r` centroids this file before detecting, at either resolution: `on`, or `auto` with at least half of the MS1 scans labelled profile whose
-/// points are not sparse ion counts (the label alone never decides: centroiding counts that are centroids already costs time and counts).
+/// points are not sparse ion counts (the label alone never decides: centroiding counts that are centroids already costs time and counts), or with one
+/// point per bin of a time-of-flight detector under a centroid label (a timsTOF frame).
 pub fn centroid_wanted<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> bool {
     match r.screen.centroid {
         Switch::Off => false,
         Switch::On => true,
-        Switch::Auto => label_check(index).is_some_and(|c| !c.sparse),
+        Switch::Auto => label_check(index).is_some_and(|c| !c.sparse) || bin_of(index).is_some(),
     }
 }
 
-/// The centroids of a file with profile scans, read like any index (`None`: the recipe does not centroid it, or it has no profile scan). The reader is
+/// The centroids of a file, read like any index (`None`: the recipe does not centroid it, or its scans are peak lists). The reader is
 /// the boxed one the `.wasm` opens every index with, so the detection of a file and of its centroids is one compiled copy there.
-pub struct Centroids {
-    pub index: Index<Box<dyn ReadAt>>,
-    pub fwhm: f64,
+pub struct Centroids<'a> {
+    pub index: Index<Box<dyn ReadAt + 'a>>,
 }
 
-pub fn centroids_of<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Option<Centroids>> {
+pub fn centroids_of<'a, R: ReadAt>(
+    index: &'a mut Index<R>,
+    r: &Recipe,
+) -> Result<Option<Centroids<'a>>> {
     if !centroid_wanted(index, r) {
         return Ok(None);
     }
@@ -342,11 +359,11 @@ pub fn centroids_of<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Optio
 
 /// `centroids_of` for file `k` of a series: the decision kept in `Screen::centroid_files` when there is one (so an index opened lean, with no scan table
 /// to decide on, gets the answer of the whole one), and the scan table loaded now for the file that is centroided.
-pub fn centroids_of_file<R: ReadAt>(
-    index: &mut Index<R>,
+pub fn centroids_of_file<'a, R: ReadAt>(
+    index: &'a mut Index<R>,
     r: &Recipe,
     k: usize,
-) -> Result<Option<Centroids>> {
+) -> Result<Option<Centroids<'a>>> {
     let Some(&wanted) = r.screen.centroid_files.get(k) else {
         return centroids_of(index, r);
     };
@@ -357,14 +374,18 @@ pub fn centroids_of_file<R: ReadAt>(
     centroids_built(index)
 }
 
-fn centroids_built<R: ReadAt>(index: &mut Index<R>) -> Result<Option<Centroids>> {
+fn centroids_built<R: ReadAt>(index: &mut Index<R>) -> Result<Option<Centroids<'_>>> {
+    if let Some(bin) = bin_of(index) {
+        return Ok(Some(Centroids {
+            index: joined(index, bin)?,
+        }));
+    }
     let Some(c) = centroid_index(index, Over::default())? else {
         return Ok(None);
     };
     let size = c.bytes.len() as u64;
     Ok(Some(Centroids {
         index: Index::open(Box::new(c.bytes) as Box<dyn ReadAt>, size)?,
-        fwhm: c.estimate.params.w,
     }))
 }
 
@@ -376,25 +397,32 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
     {
         choose(&r, "centroid", "off", label_reason(&c));
     }
-    let Some(c) = centroids_of(index, &r)? else {
+    if !centroid_wanted(index, &r) {
+        return Ok(r);
+    }
+    let was = own_levels(index, &r)?;
+    let Some(mut c) = centroids_of(index, &r)? else {
         return Ok(r);
     };
     r.screen.centroided = true;
-    let mut c = c.index;
-    let (pol, was_fill) = (r.detect.polarity, r.fill.floor);
-    // a recipe with measured levels is compared with the measured ones of the file and of its centroids; the Dig keeps the constants
+    moved(&mut c.index, r, &was)
+}
+
+/// The recipe the file itself suggests, to tell a value of its own in `r` from a suggested one. A recipe with measured levels is compared with the
+/// measured ones of the file and of its centroids; the Dig keeps the constants.
+fn own_levels<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Recipe> {
     let measured = r.is_lr() && (r.floor_basis.is_some() || r.min_height_basis.is_some());
-    let (was, now) = if measured {
-        (
-            Recipe::for_index_measured_in(index, pol)?,
-            Recipe::for_index_measured_in(&mut c, pol)?,
-        )
+    if measured {
+        Recipe::for_index_measured_in(index, r.detect.polarity)
     } else {
-        (
-            Recipe::for_index_in(index, pol)?,
-            Recipe::for_index_in(&mut c, pol)?,
-        )
-    };
+        Recipe::for_index_in(index, r.detect.polarity)
+    }
+}
+
+/// `r` with the values it shares with `was` (those of the file) taken from its centroids `c` instead.
+fn moved<R: ReadAt>(c: &mut Index<R>, mut r: Recipe, was: &Recipe) -> Result<Recipe> {
+    let now = own_levels(c, &r)?;
+    let was_fill = r.fill.floor;
     if r.detect.axis == was.detect.axis {
         r.detect.axis = now.detect.axis;
     }
@@ -410,7 +438,7 @@ pub fn adjusted<R: ReadAt>(index: &mut Index<R>, mut r: Recipe) -> Result<Recipe
         r.fill.floor = now.fill.floor;
     }
     if !r.is_lr() {
-        again_on_centroids(&mut r, &mut c, was_fill)?;
+        again_on_centroids(&mut r, c, was_fill)?;
     }
     Ok(r)
 }
