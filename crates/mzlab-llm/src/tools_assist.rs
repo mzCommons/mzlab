@@ -40,17 +40,6 @@ fn filter() -> String {
     object(&props, &["column", "op", "value"])
 }
 
-/// The arguments of `code_export`.
-pub(crate) fn code_schema() -> String {
-    object(
-        &[
-            ("language", "{\"enum\":[\"python\",\"r\",\"shell\"]}".into()),
-            ("goal", s("What the script is for.")),
-        ],
-        &["language", "goal"],
-    )
-}
-
 /// The five tools, in catalog order; `steps` is sorted by id.
 pub fn tools(steps: &[&Step]) -> Vec<Tool> {
     let alias = list(&s("Alias of an open file."), 50);
