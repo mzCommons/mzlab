@@ -119,13 +119,13 @@ fn time_of(f: &Value, name: &str) -> Option<f64> {
     }
 }
 
-/// Minutes as written in the table: three decimals at most, no trailing zeros (`90`, `1.5`), empty when unknown.
 /// What the `file` column says of the file `f`: its `source` (the file or folder the user opened, when `name` is the mzML name its sample is listed under), else `name`.
 pub(crate) fn source_of<'a>(f: &'a Value, name: &'a str) -> &'a str {
     let given = f.get("source").and_then(Value::str);
     given.filter(|s| !s.is_empty()).unwrap_or(name)
 }
 
+/// Minutes as written in the table: three decimals at most, no trailing zeros (`90`, `1.5`), empty when unknown.
 fn minutes_text(m: Option<f64>) -> String {
     m.map_or(String::new(), |v| {
         let t = format!("{v:.3}");
