@@ -7,7 +7,7 @@ import shutil, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT, mz
-from golden_ref import PyRef
+from golden_ref import PyRef, with_lines
 
 from lib import free_port; PORT = free_port()
 errs = []
@@ -268,9 +268,7 @@ try:
             for u in ["api/qaqc?k=0,1&roles=sample,blank&mz=364.4&rt=14.3&ratio=1", "api/qaqc?k=1,0&roles=qc,qc&mz=194.2&rt=14.3&unit=ppm&tol=700&win=1",
                       "api/qaqc?k=0,1&roles=sample&mz=364.4&rt=14.3", "api/qaqc?k=0,1&roles=sample,dark&mz=305.3&rt=14.7&thr=10&ratio=1"]:
                 a = pg3.evaluate(JSON, u)
-                # the limits of a peak are the engine's: the reference measures between them
-                lines = ";".join(",".join(map(repr, x["line"])) if x and x["limits"] == "peak" else "" for x in a["j"].get("rows", []))
-                b2 = ref.evaluate(JSON, u + (f"&lines={lines}" if "rows" in a["j"] else ""))
+                b2 = ref.evaluate(JSON, with_lines(u, a["j"]))
                 assert a["status"] == b2["status"] and a["eng"] == "rust", (u, a["status"], b2["status"], a["eng"], why(pg3))
                 json_close(a["j"], b2["j"], 1e-9, u)
             assert not pyodide(reqs3), (pyodide(reqs3)[:3], why(pg3))

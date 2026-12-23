@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
-from pyref import PyRef  # noqa: E402
+from pyref import PyRef; from golden_ref import with_lines  # noqa: E402,E702
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 EX = ROOT / "mzlab" / "web" / "esempi"
 LR_FILES = [EX / "FullScan-10min.mzML", EX / "FullScan-30min.mzML", EX / "MS2-15min.mzML", EX / "MRM-Std-2.4ppm.mzML"]
@@ -150,9 +150,7 @@ try:
                     f"api/chrom?k={mrm}", f"api/chrom?k={mrm}&kind=bpc", f"api/chrom?k={mrm}&kind=srm", f"api/xic?k={mrm}&mz=200&tol=0.35", f"api/filters?k={mrm}", f"api/scanlist?k={mrm}"]
             bad = []
             for u in urls:
-                a = pg.evaluate(JSON, u)
-                lines = "&lines=" + ";".join(",".join(map(repr, x["line"])) if x and x["limits"] == "peak" else "" for x in a["j"]["rows"]) if u.startswith("api/qaqc") else ""      # the limits of a peak are the engine's: the reference measures between them
-                b2 = ref["py"].get(u + lines)
+                a = pg.evaluate(JSON, u); b2 = ref["py"].get(with_lines(u, a["j"]))
                 if a["status"] != b2["status"]: bad.append((u, a["status"], b2["status"], str(a["j"])[:120])); continue
                 if a["status"] == 200:
                     for r in (a["j"], b2["j"]):
