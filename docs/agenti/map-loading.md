@@ -34,9 +34,9 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | SCIEX `.wiff` + `.wiff.scan` | pair | engine (3200 QTRAP) as native sample; variants → `sciex` module | `build_nat` | WHOLE `.wiff` in a `Vec` (cap `Limiti`), `.wiff.scan` never whole (in blocks); `open_solo`: one sample |
 | Agilent `.D` | folder | base engine; variants (QqQ MRM, Q-TOF, compressed) → `agilent` module | native | whole `MSScan.bin` (with cap), `MSPeak.bin` by offset. `.D` folders on the desktop: no opening path found (`folder.rs`, `opening.rs` exclude them) |
 | Bruker `.d` TDF/TSF | folder | `bruker` module | native | SQLite tables, frames by offset |
-| Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `brukerbaf` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
-| Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `brukerflex` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`) |
-| Bruker YEP (ion traps) | `analysis.yep` | `brukeryep` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
+| Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `bruker` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
+| Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`) |
+| Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
 | Shimadzu | `.qgd`, `.lcd` | native sample through the `shimadzu` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |
 | ANDI/netCDF | `.cdf`, `.nc` | native sample through the `aperti` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | whole columns of the scan variables |
 | mzPeak | `.mzpeak` | native sample through the `aperti` module and the `zstd` decoder (`SITE_NAT`); with UV spectra it is converted (`NATIVO.optical`): the session has no optical matrix | native (`moduliToNat`) | metadata tables; one row group of peaks at a time |

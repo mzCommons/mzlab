@@ -1,6 +1,6 @@
 # Bruker BAF reader (`.d` with `analysis.baf`)
 
-`crates/mzlab-lettori/src/brukerbaf/` (feature and `.wasm` module `brukerbaf`, loaded at the first such folder). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `Calibrator.ami`; nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
+`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `Calibrator.ami`; nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
 
 The layout and the calibration rules follow an open description (OpenReadout, corrected in rawbridge; `LICENSE-OPENREADOUT`). Do not take code from `rtms` (GPL-3) or from readers without a license.
 
