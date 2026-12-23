@@ -103,7 +103,12 @@ fn msp_blocks_fields_and_discarded() {
             no_prec: 2,
             no_peaks: 1,
             broken: 0,
-            cut: 0
+            cut: 0,
+            comma_ambig: 0,
+            comma_mixed: false,
+            count_mismatch: 0,
+            half_peak: 0,
+            charge_conflict: 0,
         }
     );
 }

@@ -260,8 +260,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); box.innerHTML = h`<p class="err">${e.message}</p>`; }
   }
   const CARTELLA_stem = (/** @type {string} */ n) => String(n).replace(/\.(msp|msl|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
-  // the result of an import: spectra, those discarded, and those kept with only the first peaks (the engine's cap, lib.cutN)
-  const doneLine = (/** @type {string} */ name, /** @type {Bag} */ i) => `<div class="sm">${EHt(name)}: ${I18N.t("lib.doneN", { n: fmtN(i.n) })}${i.dropped ? ", " + I18N.t("lib.droppedN", { n: fmtN(i.dropped) }) : ""}.${i.cut ? " " + I18N.t("lib.cutN", { n: fmtN(i.cut), max: fmtN(i.cutAt) }) : ""}</div>`;
+  // the result of an import: spectra, those discarded, cut peaks (lib.cutN) and parser anomalies (comma, count, charge, half-peak, broken)
+  const doneNotes = (/** @type {Bag} */ i) => [i.commaMixed ? I18N.t("lib.commaMixed") : i.commaAmbig ? I18N.t("lib.commaAmbigN", { n: fmtN(i.commaAmbig), first: i.commaFirst || "?" }) : "", i.chargeConflict ? I18N.t("lib.chargeConflictN", { n: fmtN(i.chargeConflict) }) : "", i.countMismatch ? I18N.t("lib.countMismatchN", { n: fmtN(i.countMismatch) }) : "", i.halfPeak ? I18N.t("lib.halfPeakN", { n: fmtN(i.halfPeak) }) : "", i.broken ? I18N.t("lib.brokenN", { n: fmtN(i.broken) }) : ""].filter(Boolean).join(" ");
+  const doneLine = (/** @type {string} */ name, /** @type {Bag} */ i) => { const note = doneNotes(i); return `<div class="sm">${EHt(name)}: ${I18N.t("lib.doneN", { n: fmtN(i.n) })}${i.dropped ? ", " + I18N.t("lib.droppedN", { n: fmtN(i.dropped) }) : ""}.${i.cut ? " " + I18N.t("lib.cutN", { n: fmtN(i.cut), max: fmtN(i.cutAt) }) : ""}${note ? " " + EHt(note) : ""}</div>`; };
   async function indexOne(/** @type {string} */ name) {
     const st = document.querySelector("#libdlg #lib-st");
     st.innerHTML = h`<div class="sm">${name}: ${raw(I18N.t("lib.reading"))}</div><progress max="1" value="0"></progress>`;

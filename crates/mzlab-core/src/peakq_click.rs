@@ -156,14 +156,14 @@ fn nearest_apex(xs: &[f64], ys: &[f64], x: f64, reach: f64, pk: &LrParams) -> Op
     best.map(|(_, i)| i)
 }
 
-/// Points, area (counts x s), height over the edge line and S/N of the window [e0, e1]: the line joins the means of 3 points at each end (never below zero),
-/// as `integ()` of the page.
+/// Points, area (counts x s), height over the edge line and S/N of the window [e0, e1]: the line joins the means of 3 points at each end
+/// (`manint::edge3`).
 fn measure(xs: &[f64], ys: &[f64], e0: f64, e1: f64, noise: f64) -> (usize, f64, f64, f64) {
     let n = xs.len();
     let (i0, i1) = (near_idx(xs, e0), near_idx(xs, e1));
     let end = |i: usize| {
         let (lo, hi) = (i.saturating_sub(1), (i + 1).min(n - 1));
-        (ys[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64).max(0.0)
+        ys[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64
     };
     let (ya, yb) = (end(i0), end(i1));
     let span = (xs[i1] - xs[i0]).max(1e-12);

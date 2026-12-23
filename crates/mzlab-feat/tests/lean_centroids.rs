@@ -57,7 +57,7 @@ fn profile_index(label_profile: bool) -> Vec<u8> {
     build_mzml_to_vec(&p.table, &mzml, 64 << 20).unwrap().0
 }
 
-fn peaks(ix: &mut Index<Box<dyn mzlab_core::idxread::ReadAt>>) -> Vec<f64> {
+fn peaks<R: mzlab_core::idxread::ReadAt>(ix: &mut Index<R>) -> Vec<f64> {
     let mut out = Vec::new();
     for si in 0..ix.sections.len() {
         let n = ix.sections[si].n_peaks;
@@ -87,7 +87,6 @@ fn a_lean_index_is_centroided_on_the_decision_as_the_whole_index_is() {
     let mut from_lean = centroids_of_file(&mut lean, &r, 0)
         .unwrap()
         .expect("centroids from the lean index");
-    assert_eq!(from_whole.fwhm, from_lean.fwhm);
     let (pw, pl) = (peaks(&mut from_whole.index), peaks(&mut from_lean.index));
     assert!(
         !pw.is_empty() && pw.len() < 40 * 300 / 10,

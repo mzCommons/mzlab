@@ -176,14 +176,15 @@ impl Ctx<'_> {
         if hi < lo + 2 {
             return None;
         }
+        let floor = crate::baseline::floor(self.y);
         let end = |i: usize, on_bg: bool| {
-            // never below the zero line of the trace
+            // never below the zero line, or the lowest point of a trace that goes under it
             (if on_bg {
                 self.b[i]
             } else {
                 self.b[i] + self.sc[i]
             })
-            .max(0.0)
+            .max(floor)
         };
         let (base_lo, base_hi) = (end(lo, lo_bg), end(hi, hi_bg));
         let raw: f64 = (lo + 1..=hi)

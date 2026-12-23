@@ -83,7 +83,7 @@ impl AgilentD {
         Ok(raw)
     }
 
-    fn to_mz(&self, r: &ScanRec, times: &[f64]) -> Result<Vec<f64>> {
+    pub(super) fn to_mz(&self, r: &ScanRec, times: &[f64]) -> Result<Vec<f64>> {
         if self.calibration.is_empty() {
             return Err(bad(format!(
                 "scan {}: flight times and no mass calibration (DefaultMassCal.xml)",
