@@ -282,6 +282,13 @@
     "created": 1797987611,
     "expires": 1798016411,
     "lease": 28800,
+    "notes": [
+      {
+        "at": 1797988246,
+        "by": "unknown",
+        "text": "MSN-ROOT-ADDUCT (branch claude/project-thread-zffu2s) waits for docs/schemi/steps-cli-1.json: please release right after your push, I regenerate it on top"
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "crates/mzlab-cli/src/flow_quant_targets.rs",
