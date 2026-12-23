@@ -50,6 +50,7 @@
   },
   "FLOW-RPT-CORE": {
     "branch": "claude/flow-report-join-179798771410614",
+    "checkout": "e78192880f1f40e7a799f6b159d889fd",
     "created": 1797995815,
     "expires": 1798039015,
     "lease": 43200,
