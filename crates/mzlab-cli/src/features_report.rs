@@ -345,7 +345,7 @@ fn measured_levels(
     }
     if let Some((mode, _)) = recipe.min_height_basis {
         let why = format!(
-            "measured: {} times the mode of the noise lump ({mode:.0}), to two figures, never below {}; set min_height in --params to choose",
+            "measured: {} times the mode of the noise lump ({mode:.0}), to two figures, never below {} (a thousandth of the highest intensity when that is less); set min_height in --params to choose",
             mzlab_feat::params_height::UNIT_HEIGHT_FACTOR,
             mzlab_feat::recipe_lr::LR_MIN_HEIGHT
         );

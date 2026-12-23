@@ -6,7 +6,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 
 use crate::known;
-use crate::params::{intensity_hist, noise_from_hist, Hist, Noise};
+use crate::params::{intensity_hist, noise_from_hist, section_top, Hist, Noise};
 use crate::trace_base::filled;
 
 /// The minimum height of a feature is this many times the mode of the noise lump (the weak tier goes down to 3 times, `recipe::WEAK_RATIO`).
@@ -35,13 +35,25 @@ pub fn floor_from_noise(n: &Noise) -> (f64, f64) {
     (four_figures(top), libm::round(sigmas * 100.0) / 100.0)
 }
 
-/// The minimum height of a unit-resolution file: `UNIT_HEIGHT_FACTOR` times the mode of its noise lump, never below the default (`LR_MIN_HEIGHT`).
-pub fn unit_min_height(n: &Noise) -> f64 {
-    two_figures(UNIT_HEIGHT_FACTOR * n.mode).max(crate::recipe_lr::LR_MIN_HEIGHT)
+/// The part of the highest intensity of a file that its minimum height never has to pass, where that is less than the default.
+const LEAST_SHARE: f64 = 1e-3;
+
+/// The lowest minimum height of a unit-resolution file whose highest intensity is `top`: the default (`LR_MIN_HEIGHT`), or a thousandth of `top` when that is
+/// less. A file with small numbers (weak counts, intensities scaled to 1) would have no feature over the default.
+pub fn unit_least_height(top: f64) -> f64 {
+    two_figures(LEAST_SHARE * top).min(crate::recipe_lr::LR_MIN_HEIGHT)
+}
+
+/// The minimum height of a unit-resolution file: `UNIT_HEIGHT_FACTOR` times the mode of its noise lump, never below `unit_least_height`.
+pub fn unit_min_height(n: &Noise, top: f64) -> f64 {
+    two_figures(UNIT_HEIGHT_FACTOR * n.mode).max(unit_least_height(top))
 }
 
 fn two_figures(raw: f64) -> f64 {
-    let unit = libm::pow(10.0, libm::floor(libm::log10(raw.max(1.0))) - 1.0);
+    if !(raw > 0.0 && raw.is_finite()) {
+        return raw;
+    }
+    let unit = libm::pow(10.0, libm::floor(libm::log10(raw)) - 1.0);
     libm::round(raw / unit) * unit
 }
 
@@ -150,7 +162,7 @@ pub struct UnitLevels {
 
 /// `x` to four significant figures, as `estimate` proposes its medians.
 fn four_figures(x: f64) -> f64 {
-    let unit = libm::pow(10.0, libm::floor(libm::log10(x.abs().max(1e-9))) - 3.0);
+    let unit = libm::pow(10.0, libm::floor(libm::log10(x.abs().max(1e-30))) - 3.0);
     libm::round(x / unit) * unit
 }
 
@@ -160,6 +172,7 @@ pub fn unit_levels<R: ReadAt>(
     si: usize,
     profile: bool,
 ) -> Result<Option<UnitLevels>> {
+    let top = section_top(index, si)?;
     Ok(lump(index, si)?.map(|noise| {
         // a centroid floor above the minimum height would cut every weak product: capped as at high resolution
         let (floor, sigmas) = if profile {
@@ -169,7 +182,7 @@ pub fn unit_levels<R: ReadAt>(
         };
         UnitLevels {
             floor,
-            min_height: unit_min_height(&noise),
+            min_height: unit_min_height(&noise, top),
             noise,
             sigmas,
         }
@@ -189,13 +202,13 @@ pub fn high_levels<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<
     }))
 }
 
-/// The `min_height` member of the preview: `{value, factor, mode}`, `null` without a noise lump.
-pub fn min_height_json(o: &mut Out, noise: Option<&Noise>, unit: bool) {
+/// The `min_height` member of the preview: `{value, factor, mode}`, `null` without a noise lump. `unit`: the highest intensity of a unit-resolution file.
+pub fn min_height_json(o: &mut Out, noise: Option<&Noise>, unit: Option<f64>) {
     o.raw(",\"min_height\":");
     match noise {
         Some(n) => {
-            let (value, factor) = if unit {
-                (unit_min_height(n), UNIT_HEIGHT_FACTOR)
+            let (value, factor) = if let Some(top) = unit {
+                (unit_min_height(n, top), UNIT_HEIGHT_FACTOR)
             } else {
                 (min_height_from_noise(n), MIN_HEIGHT_FACTOR)
             };

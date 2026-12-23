@@ -193,7 +193,7 @@ pub fn pda_trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String>
         None => (vec![], vec![]),
     };
     let mut o = Out::default();
-    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, 1).raw("}");
+    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").levels(&y).raw("}");
     Ok(o.0)
 }
 
@@ -332,7 +332,7 @@ pub fn mrm_chrom<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], kind: &str) -> Re
         None => (vec![], vec![]),
     };
     let mut o = Out::default();
-    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, 1).raw("}");
+    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").levels(&y).raw("}");
     Ok(o.0)
 }
 

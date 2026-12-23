@@ -162,7 +162,7 @@ fn row_of(
             ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
         };
     };
-    let y: Vec<f64> = col.iter().map(|&v| round(v, 1)).collect();
+    let y = mzlab_core::smallint::rounded(&col);
     let (hit, peaks, half, edge) = integrate(rt, &y, target, p, rt_shift);
     let window = (target.rt_min + rt_shift, target.rt_max + rt_shift);
     let flags = if hit.is_none() && !measured(rt, window) {

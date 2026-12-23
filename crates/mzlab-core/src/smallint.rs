@@ -1,0 +1,81 @@
+//! Small intensities: a file scaled to 1 or to 100, or written in volts or absorbance units, has values that one decimal rounds to nothing and that are far
+//! below one count. The digits and the least noise of a trace follow its highest point there; from 100 up they are the ones of a file of counts.
+
+use crate::json::round;
+
+/// The highest point from which a trace is rounded and judged as counts.
+const COUNTS: f64 = 100.0;
+
+/// The highest magnitude of `y` (0 without a finite value).
+fn top(y: &[f64]) -> f64 {
+    y.iter()
+        .filter(|v| v.is_finite())
+        .fold(0.0, |m, v| v.abs().max(m))
+}
+
+/// Decimals that keep `t` to `figures`: 1 from 100 up.
+fn figures(t: f64, figures: f64) -> usize {
+    if t >= COUNTS || t <= 0.0 {
+        return 1;
+    }
+    (figures - 1.0 - libm::floor(libm::log10(t))).clamp(1.0, 15.0) as usize
+}
+
+/// Decimals of the intensities of one trace or spectrum: 1 from a highest point of 100 up, else as many as keep that point to nine figures. The noise under a
+/// tall peak needs them: with six it is a few steps of the last digit, which reads as the counts of single ions.
+pub fn decimals(y: &[f64]) -> usize {
+    figures(top(y), 9.0)
+}
+
+/// Decimals of a value that is read and not computed on (a height, an area, a mean spectrum): 1 from 100 up, else as many as keep it to six figures.
+pub fn shown_decimals(y: &[f64]) -> usize {
+    figures(top(y), 6.0)
+}
+
+/// The intensities of a trace or spectrum rounded to its `decimals`.
+pub fn rounded(y: &[f64]) -> Vec<f64> {
+    let d = decimals(y);
+    y.iter().map(|&v| round(v, d)).collect()
+}
+
+/// One intensity (a height, an area) rounded to its `shown_decimals`.
+pub fn rounded_one(v: f64) -> f64 {
+    round(v, shown_decimals(&[v]))
+}
+
+/// One mean intensity: three decimals, or those of `rounded_one` when they are more.
+pub fn rounded_mean(v: f64) -> f64 {
+    round(v, shown_decimals(&[v]).max(3))
+}
+
+/// The noise of a trace that shows none: one count, or a hundredth of its highest point when that is less.
+pub fn least_noise(y: &[f64]) -> f64 {
+    let t = top(y);
+    if t > 0.0 {
+        (t / COUNTS).min(1.0)
+    } else {
+        1.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_keep_one_decimal_and_one_count_of_noise() {
+        assert_eq!(rounded(&[0.04, 51.617, 1234.56]), [0.0, 51.6, 1234.6]);
+        assert_eq!(least_noise(&[0.0, 100.0]), 1.0);
+        assert_eq!((decimals(&[]), least_noise(&[0.0])), (1, 1.0));
+    }
+
+    #[test]
+    fn small_values_keep_their_figures_and_a_noise_of_their_size() {
+        let y = [0.012345678912, 1.0];
+        assert_eq!(rounded(&y), [0.01234568, 1.0]);
+        assert_eq!((decimals(&y), shown_decimals(&y)), (8, 5));
+        assert_eq!(rounded_one(-0.1234567), -0.123457);
+        assert_eq!(least_noise(&[0.0, 2.0]), 0.02);
+        assert_eq!(decimals(&[1e-300]), 15);
+    }
+}

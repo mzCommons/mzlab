@@ -60,7 +60,7 @@ fn rounded_trace(t: &[f64], y: &[f64]) -> String {
     o.raw("{\"rt\":")
         .rounded(t, 4)
         .raw(",\"y\":")
-        .rounded(y, 1)
+        .levels(y)
         .raw("}");
     o.0
 }

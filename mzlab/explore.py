@@ -14,7 +14,7 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_spectrum, whole_ions
 from .i18n import UserError
-from .peaks import join_lines, mean_digits, precursor_tol
+from .peaks import join_lines, levels, means, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, is_ei, mass_profile
@@ -285,7 +285,7 @@ class Item:
         return {"level": level, "n": int(n), "sid": [int(i) for i in ids], "no": [self._no(sc[int(i)]) for i in ids],
                 "rt": [round(float(sc[int(i)].rt), 4) for i in ids], "tic": [float(sc[int(i)].tic) for i in ids],
                 "prec": [None if pr(sc[int(i)]) is None else round(pr(sc[int(i)]), 5) for i in ids],
-                "bpmz": [round(float(v), 5) for v in bpm], "bpint": [round(float(v), 1) for v in bpi]}
+                "bpmz": [round(float(v), 5) for v in bpm], "bpint": levels(bpi)}
 
     def file_info(self) -> dict:
         """What the mzML says about the file and the instrument (not the status log nor the method of Xcalibur: they are not in an mzML)."""
@@ -443,7 +443,7 @@ class Item:
             unit = self.run.chromatogram_unit(c["index"])
             out.append({"id": c["index"], "q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""),
                         "dwell": c.get("dwell"), **({"polarity": p[0]} if (p := re.findall(r"\bpolarity=(positive|negative)\b", c["id"]) or [{"- S": "negative", "+ S": "positive"}[s] for s in (c["id"][:3],) if s in ("- S", "+ S")]) else {}), **({"intensity_unit": unit} if unit else {}),
-                        "rt": [round(float(v), 4) for v in t], "y": [round(float(v), 1) for v in y]})
+                        "rt": [round(float(v), 4) for v in t], "y": levels(y)})
         return out
 
     def method(self) -> dict:
@@ -556,7 +556,7 @@ class Item:
         for q1 in np.unique(u[:, 0]):
             ix = np.flatnonzero(u[:, 0] == q1)
             ix = ix[np.argsort(-tot[ix], kind="stable")][:top]
-            out += [{"q1": float(q1), "q3": float(u[i, 1]), "y": round(float(tot[i]), 1)} for i in sorted(ix, key=lambda i: u[i, 1])]
+            out += [{"q1": float(q1), "q3": float(u[i, 1]), "y": shown(tot[i])} for i in sorted(ix, key=lambda i: u[i, 1])]
         return out
 
     def _total(self, kind: str, level: int, mz0, mz1):
@@ -829,7 +829,7 @@ class Item:
         mz, y = r.read(sid)
         d = self.profile(s.level, hr)["dec"] + 1
         return {"sid": sid, "no": self._no(s), "parent_no": self._no(r.scans[s.parent]) if s.parent is not None else None,
-                "rt": round(float(s.rt), 4), "level": s.level, "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y],
+                "rt": round(float(s.rt), 4), "level": s.level, "mz": [round(float(v), d) for v in mz], "y": levels(y),
                 "prec": round(float(s.precursor), d) if s.precursor else round(float(sum(s.iso) / 2), d) if s.iso else None, "lo": round(float(s.iso[0]), d) if s.iso else None, "hi": round(float(s.iso[1]), d) if s.iso else None,
                 "act": s.act, "ce": s.collision_energy, "nce": bool(r.nce), "res": s.res, "an": s.an, "parent": s.parent, "filter": s.filter,
                 "profile": bool(s.profile)}
@@ -853,7 +853,7 @@ class Item:
             mz, y = join_lines(inv, np.repeat(np.arange(len(parts)), [len(p[0]) for p in parts]), mz, y, prof["tol"]) if prof["hr"] and len(sids) > 1 else (mz, y)
         d = prof["dec"] + 1
         return {"sids": sids, "level": level, "n": len(sids), "rt": round(float(np.mean([r.scans[i].rt for i in sids])), 4),
-                "mz": [round(float(v), d) for v in mz], "y": [mean_digits(v) for v in y]}
+                "mz": [round(float(v), d) for v in mz], "y": means(y)}
 
     def scan_count(self, level: int = 1, precursor: float | None = None, prec_tol: float = 0.6, filt: str | None = None) -> int:
         """Number of scans of that level (and precursor) = the length of the chromatogram of the same selection."""

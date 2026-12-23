@@ -87,7 +87,7 @@ pub fn analog_json(i: i64, kind: &str, id: &str, unit: &str, t: &[f64], y: &[f64
         }
     let (t, y) = reduce_minmax(t, &y, n);
     let mut o = Out::default();
-    o.raw("{\"i\":").int(i).raw(",\"kind\":").str(kind).raw(",\"id\":").str(id).raw(",\"unit\":").str(&unit).raw(",\"t\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, 3);
+    o.raw("{\"i\":").int(i).raw(",\"kind\":").str(kind).raw(",\"id\":").str(id).raw(",\"unit\":").str(&unit).raw(",\"t\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, crate::smallint::shown_decimals(&y).max(3));
     o.raw("}");
     o.0
 }

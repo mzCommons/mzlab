@@ -14,6 +14,7 @@ use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 use crate::scanturn::Turn;
+use crate::smallint::rounded_one;
 
 use crate::rawxic_judge::{judge_filled, step_seconds};
 
@@ -111,8 +112,8 @@ pub fn hit_of(rt: &[f64], y: &[f64], pk: &LrAutoPeak, noise: f64) -> Hit {
     let q = quality(rt, y, pk.lo, pk.hi, noise);
     let (half_pts, fwhm) = half_width(rt, y, pk.lo, pk.hi);
     Hit {
-        area: round(pk.area * SECONDS, 1),
-        height: round(pk.height, 1),
+        area: rounded_one(pk.area * SECONDS),
+        height: rounded_one(pk.height),
         sn: round(pk.sn, 2),
         rt: rt[pk.apex],
         points: pk.hi - pk.lo + 1,
@@ -480,9 +481,9 @@ impl<R: ReadAt> Routes<R> {
                 dt_s = step_seconds(&rt);
             }
             for (c, &i) in chunk.iter().enumerate() {
-                let y: Vec<f64> = m.as_ref().map_or(Vec::new(), |m| {
-                    m.y[c].iter().map(|&v| round(v, 1)).collect()
-                });
+                let y = m
+                    .as_ref()
+                    .map_or(Vec::new(), |m| crate::smallint::rounded(&m.y[c]));
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {

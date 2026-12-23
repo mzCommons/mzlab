@@ -339,7 +339,7 @@ impl Trace {
     pub fn rounded(&self, w: usize) -> Vec<f64> {
         let (rt, y) = self.one(w);
         let mut out: Vec<f64> = rt.iter().map(|&x| crate::json::round(x, 4)).collect();
-        out.extend(y.iter().map(|&v| crate::json::round(v, 1)));
+        out.extend(crate::smallint::rounded(&y));
         out
     }
 
