@@ -1,21 +1,4 @@
 {
-  "DIA-PEAK-CLICK": {
-    "branch": "claude/dia-peak-click",
-    "checkout": "a865437f73c94c3591a57754a6e66b1f",
-    "created": 1798022094,
-    "expires": 1798036494,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/dda-marcatori.js",
-      "mzlab/web/dda.js",
-      "mzlab/web/lang/contesto/more-a11y-fair.json",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "mzlab/web/libreria.js",
-      "tests_e2e/e2e_dda_dia.py"
-    ],
-    "seen": 1798022094
-  },
   "NIGHT-0851-WIN": {
     "branch": "claude/win-mzrun-path-1798021682",
     "checkout": "b373ee5567ed427787dc86b569fc482c",
