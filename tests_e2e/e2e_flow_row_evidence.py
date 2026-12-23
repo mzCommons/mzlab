@@ -82,7 +82,7 @@ try:
             start(ran); more = ran.locator("#flow-review").get_by_role("button", name="Show more", exact=True)
             while more.is_visible(): more.click()   # the first rows of the table can stand below: the best ones come first
             for k in range(6):
-                cells, place = open_row(ran, name=f"Signal {k}"); apex, lo, hi = edges(place)
+                cells, place = open_row(ran, name=f"Signal {k + 1}"); apex, lo, hi = edges(place)
                 assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
                 assert place.locator("svg .band").count() == 1 and place.locator(".flow-mirror").count() == 0
             ran.get_by_role("tab", name="Identify").click()
@@ -97,7 +97,7 @@ try:
                 picks = place.get_by_role("group", name="Library spectrum to compare with").get_by_role("button"); names = picks.all_inner_texts()
                 assert name in names and picks.nth(names.index(name)).get_attribute("aria-pressed") == "true", (name, names)
                 lines = canvas.evaluate("c => JSON.parse(c.dataset.lines).length"); assert lines >= 6, lines
-                other = next(i for i, n in enumerate(names) if n != name); picks.nth(other).click()
+                other = names.index(name.replace(" all", " half")); picks.nth(other).click()   # the same spectrum with half of its peaks
                 fewer = place.locator("canvas.flow-mirror").evaluate("c => JSON.parse(c.dataset.lines).length"); assert 0 < fewer < lines, (lines, fewer)
                 assert place.locator("svg").count() == 1, "the MS2 spectrum is drawn twice"
         step("with a library: the spectrum of the row against its name and against the next candidate", against)
