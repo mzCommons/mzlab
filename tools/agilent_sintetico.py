@@ -153,6 +153,39 @@ if __name__ == "__main__":
     print(write(out, sys.argv[2] if len(sys.argv) > 2 else "synt.D", int(sys.argv[3]) if len(sys.argv) > 3 else 120))
 
 
+def _packed(path: Path, start: int, at: int, of: str, fields: dict, rows: list) -> None:
+    """A file of packed records and the xsd that lays them out: `fields` name -> xs type, `rows` dicts by name (0 for the others); the place of the first record is the i32 at `at`."""
+    code = {"short": "h", "int": "i", "long": "q", "double": "d"}
+    st = struct.Struct("<" + "".join(code[t] for t in fields.values()))
+    head = bytearray(start)
+    head[at:at + 4] = struct.pack("<i", start)
+    path.write_bytes(bytes(head) + b"".join(st.pack(*(r.get(n, 0) for n in fields)) for r in rows))
+    els = "".join(f'<xs:element name="{n}" type="xs:{t}"/>' for n, t in fields.items())
+    path.with_suffix(".xsd").write_text(f'<xs:schema><xs:complexType name="{of}"><xs:sequence>{els}</xs:sequence></xs:complexType></xs:schema>', encoding="utf-8")
+
+
+def write_ims(root: Path, name: str = "ims.d", frames: int = 3) -> Path:
+    """An ion-mobility run (docs/agenti/agilent-ims.md): `frames` frames of four drift bins of 0.25 ms, a peak of 60 + 100 + 40 counts in the bins 2 and 3 of each."""
+    d = root / name / "AcqData"
+    d.mkdir(parents=True)
+    n, scans, rows, prof = 500, [], [], bytearray(68)
+    for f in range(1, frames + 1):
+        for b, k in enumerate((2, 0, 1, 1, 0)):        # the stored sum, then the bins
+            ys = [60 * k, 100 * k, 40 * k] if k else []
+            blk = struct.pack("<ddI", 30000.0, 2.0, n | 0x90000000)
+            blk += struct.pack("<ii3i", -200, -3, *ys) if k else b""
+            scans.append({"ScanID": len(scans), "FrameID": f, "DriftBin": b, "TIC": sum(ys), "BaseAbund": max(ys, default=0),
+                          "MsProfByteCount": len(blk), "MsProfOffset": len(prof), "MsProfPointCount": n})
+            prof += blk
+        rows.append({"FrameId": f, "FrameMethodId": 1, "TimeSegmentId": 1, "FragClass": 1, "FrameScanTime": 0.5 * f, "FrameTic": 400})
+    _packed(d / "MSScan.bin", 296, 88, "ScanRecordType", {"ScanID": "int", "FrameID": "short", "DriftBin": "short", "TIC": "double", "BaseAbund": "int", "MsProfByteCount": "int", "MsProfOffset": "long", "MsProfPointCount": "int"}, scans)
+    _packed(d / "IMSFrame.bin", 100, 72, "FrameRecordType", {"FrameId": "short", "FrameMethodId": "short", "TimeSegmentId": "short", "FragClass": "short", "FrameScanTime": "double", "FrameTic": "double"}, rows)
+    (d / "MSProfile.bin").write_bytes(bytes(prof))
+    (d / "IMSFrameMeth.xml").write_text('<FrameMethods><FrameMethod FrameMethId="1"><DefMassCalId>1</DefMassCalId><FrameDtPeriod>0.25</FrameDtPeriod><IonPolarity>0</IonPolarity></FrameMethod></FrameMethods>', encoding="utf-8")
+    (d / "DefaultMassCal.xml").write_text('<DefaultMassCal><DefaultCalibration DefaultCalibrationID="1"><Step StepNumber="1"><CalibrationFormula>Traditional</CalibrationFormula><Value Number="1">0.0008</Value><Value Number="2">0</Value></Step></DefaultCalibration></DefaultMassCal>', encoding="utf-8")
+    return d.parent
+
+
 def write_method_m(root: Path, name: str = "metodo prova.m") -> Path:
     """A method folder *.m outside any run: only DaMethod/Quant/quantitative.xml with two made-up compounds (a target without m/z, qualifier ions, calibration levels)."""
     d = root / name / "DaMethod" / "Quant"

@@ -193,3 +193,7 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 ## 19. `mzlab-core` at `s` in the HDF5 reader (WASM-CAPS-ROUND, 23 Dec 2026)
 - `lettori-hdf5` passed its tolerance on `main` by 351 B after three merges of one day. Local builds of one commit, 3 -> `s`: 645,471 -> 609,005 B (cap 614,400). No cap is changed.
 - Same mzML from six synthetic files and two public examples (mzMLb and mz5). Conversion in Node, best of 5 rounds of 60: not slower on any of them.
+
+## 20. `mzlab-core` at `s` in the Agilent reader (READ-AGILENT-IMS, 23 Dec 2026)
+- With the ion-mobility runs the module passed its tolerance. Local builds of one commit, 3 -> `s`: 643,545 -> 590,655 B (cap 606,208). No cap is changed.
+- Same mzML from two ion-mobility test runs and a public DDA run. Conversion in Node, best of 5: 40 -> 42 ms, 50 -> 54 ms, 1,572 -> 1,571 ms.

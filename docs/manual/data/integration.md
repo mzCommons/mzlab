@@ -12,6 +12,12 @@ Click the automatic integration icon in the panel bar, or right click and choose
 
 Choose the manual integration icon and drag over the interval. In MRM panels no icon is needed: a drag integrates one transition in every visible file, in the same window ([MRM transitions](mrm.md)).
 
+## Where the area starts
+
+A UV (DAD) peak is measured from its base: the straight line between its two edges. The solvent moves the whole absorbance, sometimes below zero, and that is no part of the peak. A mass peak that you click is measured from zero.
+
+To change it for one peak, press B on it, or right click and choose "Baseline…": the line between the edges, zero, or a line you set.
+
 ## Signal-to-noise
 
 The table always has an "S/N" column, with the noise measured on the whole trace. To measure it on a stretch you choose:

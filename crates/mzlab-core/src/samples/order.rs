@@ -11,9 +11,9 @@ pub(super) fn base(path: &str) -> &str {
 }
 
 /// The extensions of the files a series is read from (raw, converted, indexed): `T5`, `T5.mzML` and `T5.mzML.mzidx` name one file.
-const EXT: [&str; 14] = [
+const EXT: [&str; 15] = [
     "mzidx", "mzml", "mzxml", "mzdata", "mgf", "raw", "wiff", "wiff2", "d", "cdf", "dam", "gz",
-    "mzfeatf", "mzpeak",
+    "mzfeatf", "mzpeak", "uimf",
 ];
 
 pub(super) fn stem(name: &str) -> &str {

@@ -41,6 +41,8 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 
 ## Spectra
 - `MsMsType` 0 (MS1): one frame is one spectrum, summed over the mobility ramp.
+  It keeps one point per TOF bin, so a peak is 3 to 5 points under a centroid label. The reader leaves them (the views and the mzML are the file).
+  The detection of features joins them: `centroids/bins.rs` finds the bin (`distance / sqrt(m/z)` is one number) and `centroids/bins_index.rs` gives an index of the joined peaks, made a block at a time. Nothing the size of the run is held: the table takes longer (three times on a 240 MB folder), not more memory.
 - 8 (DDA-PASEF): one spectrum per (frame, precursor), rows of the same pair merged, scans summed, with isolation (`IsolationMz`, `IsolationWidth`) and CE; order: first scan of the window (like msconvert). In the `<precursor>` of the mzML the selected ion is `MonoisotopicMz` (or `LargestPeakMz`), the window center `IsolationMz` and the charge `Charge` of `Precursors` (a charge of 0 or empty is not written); test `tests/bruker_precursor.rs`.
 - 9 (diaPASEF): one spectrum per window of the group (`DiaFrameMsMsInfo` → `DiaFrameMsMsWindows`) and per cycle.
   A quadrupole that moves while the ramp runs (synchro-PASEF) has a window per mobility scan: hundreds of MS2 spectra a frame, of a few points each. The list, the mzML and the index keep them.

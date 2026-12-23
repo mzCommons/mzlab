@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|uimf|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;

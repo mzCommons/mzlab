@@ -25,6 +25,8 @@ NEEDS: dict[str, set[str]] = {
     "e2e_bruker_flex": {"sito"},
     "e2e_bruker_native": {"sito"},
     "e2e_bruker_yep": {"sito"},
+    "e2e_agilent_ims": {"sito"},
+    "e2e_uimf": {"sito"},
     "e2e_budget_avvio": {"sito"},
     "e2e_carico_stabile": {"sito"},
     "e2e_chem_tempo": {"wasm"},  # times the built chem module; without it and without cargo it only skips

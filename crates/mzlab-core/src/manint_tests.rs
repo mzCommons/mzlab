@@ -268,16 +268,17 @@ fn a_window_split_at_its_valley_gives_a_row_per_part_that_add_up() {
             lo,
             hi,
         );
-        let whole =
-            crate::baseline::integrate(&t0.t, &t0.y, lo, hi, |x| line.at(x).unwrap()).area * 60.0;
+        let whole = crate::baseline::integrate(&t0.t, &t0.y, lo, hi, |x| line.at(x, 0.0).unwrap())
+            .area
+            * 60.0;
         let sum: f64 = valley::parts(
             &t0.t,
             &t0.y,
             lo,
             hi,
             &[near_idx(&t0.t, at)],
-            |x| line.at(x).unwrap(),
-            line.corner(),
+            |x| line.at(x, 0.0).unwrap(),
+            line.corner(0.0),
         )
         .iter()
         .map(|p| p.area * 60.0)

@@ -66,6 +66,26 @@ try:
             tip = pg.evaluate(f"(() => {{ const l = ({XWCS}[0]._a.lbls || []).find(l => l.int); return l ? (l.tip || '') : null; }})()")
             assert tip == "" or tip is None, tip      # the area label has no hover text: the area is on the label itself
         step("an XWC integrates like an XIC: no question, the peak of compound A has its area in mAU·s on the Integrations card and a label without hover text", integrate)
+        def base():
+            P = f"{XWCS}[0]"
+            assert pg.evaluate(f"{P}.ints[0].bm") == "edges", "a UV peak is measured from its base"
+            # a manual window is measured from its base too, on a trace moved 20 mAU under zero as a gradient does: the area it has above zero
+            got = pg.evaluate(f"""(async () => {{ const p = {P}, s = p._a.sr[0], a = {TRUE['a']['rt']} - 0.15, b = {TRUE['a']['rt']} + 0.15;
+              await loadScript('integra-base.js');
+              const run = async d => {{ const t = {{ ...s, y: Array.from(s.y, v => v + d) }}, it = intRec(p, t, a, b, null, true), low = INTBASE.lineAt({{ bm: 'line', bl: [a, -1e4, b, -1e4] }}, a, t);
+                return {{ bm: it.bm, zero: !!it.zero, low, min: Math.min(0, ...t.y), m: await edgesOf(t, a, b), l: JSON.parse(await QUALITA.peakArea(t.x, t.y, a, b, 2, (await edgesOf(t, a, b)).line)) }}; }};
+              return [await run(0), await run(-20)]; }})()""")
+            up, down = got
+            assert all(g["bm"] == "edges" and not g["zero"] and g["low"] == g["min"] for g in got) and down["min"] < -10, got
+            for k in ("m", "l"):
+                assert down[k]["area"] > 0 and abs(up[k]["area"] - down[k]["area"]) < 1e-6 * up[k]["area"], (k, got)
+        step("a UV peak starts from its base, by click and by hand, and keeps its area on a baseline below zero", base)
+        def zero():
+            P = f"{XWCS}[0]"; before = pg.evaluate(f"{P}.ints[0].area")
+            pg.evaluate(f"(() => {{ const p = {P}; p.isel = p.ints[0].id; setActive(p); INTBASE.open(p, p.ints[0]); }})()"); pg.wait_for_selector("#bigdlg[open] input[name=ib-m]")
+            assert pg.is_checked("#bigdlg input[name=ib-m][value=edges]")
+            pg.check("#bigdlg input[name=ib-m][value=zero]"); pg.click("#ib-ok"); wait_for_js(pg, f"{P}.ints[0].bm === 'zero' && {P}.ints[0].area !== {before!r}", timeout=30000)
+        step("«From zero» stays a choice of the dialog", zero)
         def unit():
             t = pg.evaluate(f"JSON.stringify(plotSheets({XWCS}[0]))")
             assert pg.evaluate("I18N.t('export.col.pdaSignal')") in t and "mAU" in t and "PDA" not in t, t[max(0, t.find("PDA") - 300):t.find("PDA") + 100]

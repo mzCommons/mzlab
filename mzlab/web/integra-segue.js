@@ -41,7 +41,7 @@ function sgAll(p, sr) {
 }
 // the two anchors of a follower: dashed rings on its baseline (not buttons: a follower is committed by drawing it)
 function sgDots(g, X, Y, U, s, it) {
-  const y = t => it.bm === "zero" || it.zero ? 0 : it.bm === "line" && it.bl ? INTBASE.lineAt(it, t) : INTBASE.endAt(s, t) ?? 0;
+  const y = t => it.bm === "zero" || it.zero ? 0 : it.bm === "line" && it.bl ? INTBASE.lineAt(it, t, s) : INTBASE.endAt(s, t) ?? 0;
   g.save(); g.strokeStyle = s.color; g.lineWidth = 1.5;
   for (const t of [it.a, it.b]) { g.beginPath(); g.arc(X(t), Y(U(s, y(t))), 5, 0, 2 * Math.PI); g.stroke(); }
   g.restore();

@@ -75,7 +75,7 @@
   // only a hint: if it cannot be added, the engine still starts and fetches the .wasm itself
   const wasmEarly = () => { try { const l = document.createElement("link"); l.rel = "preload"; l.as = "fetch"; l.crossOrigin = "anonymous"; l.href = new URL("wasm/mzlab_wasm_bg.wasm", SRC).href; document.head.appendChild(l); } catch (_) { /* no preload */ } };
   const rustReady = modern && !window.MZLAB_PHONE && !window.QQ_RESETTING
-    ? parsed().then(() => { wasmEarly(); return import(new URL("rust-bridge.js", SRC).href); }).then(m => { const b = m.createBridge({ workerUrl: new URL("rust-worker.js", SRC), notify: notice, onBlocked: () => phase({ key: "load.blocked", pct: null }) }); b.start(); window.MZLAB_RUST = b; return b; })
+    ? parsed().then(() => { if (!window.MZLAB_DESKTOP) wasmEarly(); return import(new URL("rust-bridge.js", SRC).href); }).then(m => { const b = m.createBridge({ workerUrl: new URL("rust-worker.js", SRC), notify: notice, onBlocked: () => phase({ key: "load.blocked", pct: null }) }); b.start(); window.MZLAB_RUST = b; return b; })
         .catch(e => { window.MZLAB_RUST_ERR = String(e && e.message || e); console.debug("[mzLab] Rust engine not available", e); return null; })
     : Promise.resolve(null);
   // for a diagnosis: which version of the site this page is

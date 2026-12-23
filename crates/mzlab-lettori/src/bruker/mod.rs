@@ -1,15 +1,27 @@
 //! Bruker timsTOF `.d` folders (`analysis.tdf` + `analysis.tdf_bin`, `analysis.tsf` + `analysis.tsf_bin`): docs/agenti/bruker.md.
+//! `sqlite_min` and its two parts are also the SQLite reader of `uimf`.
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod block;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod calib;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 mod guess;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod header;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod mobility;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod spectra;
 pub mod sqlite_min;
 pub mod sqlite_schema;
 pub mod sqlite_wal;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod sweep;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tables;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tdf;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 mod tdf_helpers;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tsf;
