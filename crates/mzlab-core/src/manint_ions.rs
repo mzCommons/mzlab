@@ -28,6 +28,8 @@ struct SampleIons {
     from: String,
     facts: Facts,
     traces: Vec<Option<Given>>,
+    /// The scans behind the traces were filled for different times (`ionscale::VARIES`): no single factor counts their ions.
+    varies: bool,
 }
 
 /// The ion-scale request of a table: one entry per sample, in the order of the files.
@@ -41,7 +43,7 @@ fn pos(v: &Value, k: &str) -> Option<f64> {
 
 impl Ions {
     /// `{"samples":[{"scan_type"?, "scan_from"?, "fill_ms"?, "dwell_ms"?, "scan_s"?, "step_da"?, "mass_lo"?, "mass_hi"?,
-    /// "traces"?: [{"ions_per_cps"} | {"dwell_ms"} | null, ...]}]}`; an unknown scan type is an error, never ignored.
+    /// "traces"?: [{"ions_per_cps"} | {"dwell_ms"} | null, ...], "varies"?: true}]}`; an unknown scan type is an error, never ignored.
     pub(super) fn parse(text: &str) -> Result<Ions> {
         let doc = parse(text.as_bytes())?;
         let mut out = Vec::new();
@@ -79,6 +81,7 @@ impl Ions {
                     mass_hi: pos(s, "mass_hi"),
                 },
                 traces,
+                varies: matches!(s.get("varies"), Some(Value::Bool(true))),
             });
         }
         Ok(Ions(out))
@@ -113,6 +116,9 @@ impl Ions {
         };
         let given = s.traces.get(r.tr).copied().flatten();
         let kind = s.kind.unwrap_or(ScanKind::Other);
+        if s.varies {
+            return At { kind, ..none };
+        }
         if let Some(Given::Seconds(sec)) = given {
             let p = FloorParams {
                 one_ion: OneIon::Cps(1.0 / sec),
@@ -273,6 +279,9 @@ pub fn choices_text(files: &str, ions: &str) -> Result<String> {
         });
         o.raw("},\"trace_factors\":").int(own as i64);
         o.raw(",\"needs\":").str(kind.needs());
+        if s.is_some_and(|s| s.varies) {
+            o.raw(",\"no_ions\":").str(crate::ionscale::VARIES);
+        }
         o.raw("}");
     }
     o.raw("]");

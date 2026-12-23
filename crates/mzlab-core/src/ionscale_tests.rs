@@ -5,16 +5,31 @@ fn near(a: f64, b: f64) -> bool {
 }
 
 #[test]
-fn a_trap_scan_takes_the_fill_time() {
-    let f = Facts {
+fn a_trap_scan_counts_over_a_mass_step_never_over_the_fill_time() {
+    let mut f = Facts {
         fill_ms: Some(20.0),
         ..Facts::default()
     };
     for k in [ScanKind::Ems, ScanKind::Epi] {
-        let x = factor(k, &f, None).unwrap();
-        assert!(near(x.seconds, 0.02) && x.source == Source::Method && x.field == "fill_ms");
-        assert!(near(x.cps_per_ion(), 50.0));
+        assert!(factor(k, &f, None).is_none());
+        let x = factor(k, &f, Some(200.0)).unwrap();
+        assert!(near(x.seconds, 0.005) && x.source == Source::Data);
+        assert_eq!(factor(k, &Facts::default(), Some(200.0)).unwrap(), x);
+        for g in [Some(&x), None] {
+            let j = choice_json(g, k, "scan_type given", "nothing");
+            assert!(
+                j.contains("a fill_ms given does not change the ions"),
+                "{j}"
+            );
+        }
     }
+    // 500 Da in 0.5 s with steps of 0.08 Da: 0.08 ms a step
+    f.scan_s = Some(0.5);
+    f.step_da = Some(0.08);
+    f.mass_lo = Some(100.0);
+    f.mass_hi = Some(600.0);
+    let x = factor(ScanKind::Ems, &f, None).unwrap();
+    assert!(near(x.seconds, 8e-5) && x.source == Source::Method);
 }
 
 #[test]
@@ -39,12 +54,12 @@ fn sim_takes_the_dwell_and_a_q1_scan_the_time_per_step() {
 #[test]
 fn without_the_method_the_data_estimate_is_used_and_says_why() {
     let x = factor(ScanKind::Ems, &Facts::default(), Some(200.0)).unwrap();
-    assert!(x.source == Source::Data && near(x.seconds, 0.005) && x.missing == Some("fill_ms"));
+    assert!(x.source == Source::Data && near(x.seconds, 0.005) && x.missing == Some("scan_s"));
     assert!(x.ratio().is_none());
     let j = x.json();
     assert!(
         j.contains("\"source\":\"data\"")
-            && j.contains("\"missing\":\"fill_ms\"")
+            && j.contains("\"missing\":\"scan_s\"")
             && j.contains("\"agree\":null"),
         "{j}"
     );

@@ -32,13 +32,13 @@ fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(b).into_owned()
 }
 
-const EMS: [&str; 5] = ["--ions", "--scan-type", "ems", "--set", "fill_ms=5"];
+const SIM: [&str; 5] = ["--ions", "--scan-type", "sim", "--set", "dwell_ms=5"];
 
 #[test]
 fn the_ion_columns_come_last_and_the_old_bytes_are_kept() {
     let d = dir("columns");
     let off = cli(&d, &[]);
-    let on = cli(&d, &EMS);
+    let on = cli(&d, &SIM);
     assert_eq!(on.status.code(), Some(0), "{}", text(&on.stderr));
     let (off, on) = (text(&off.stdout), text(&on.stdout));
     let head = format!(
@@ -52,7 +52,7 @@ fn the_ion_columns_come_last_and_the_old_bytes_are_kept() {
     }
     // every row carries the factor of its file (5 ms a point) and the scan type
     for l in on.lines().skip(1) {
-        assert!(l.ends_with(",0.005,method,ems"), "{l}");
+        assert!(l.ends_with(",0.005,method,sim"), "{l}");
     }
     let clean = on
         .lines()
@@ -69,12 +69,12 @@ fn the_ion_columns_come_last_and_the_old_bytes_are_kept() {
 fn json_and_the_log_carry_the_factor_of_each_file_and_its_evidence() {
     let d = dir("json");
     let mut a = vec!["--json", "--log", "log.json"];
-    a.extend(EMS);
+    a.extend(SIM);
     let o = cli(&d, &a);
     assert_eq!(o.status.code(), Some(0), "{}", text(&o.stderr));
     let doc: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     let row = &doc["rows"][0];
-    assert_eq!(row["ion_scan_type"], "ems");
+    assert_eq!(row["ion_scan_type"], "sim");
     assert_eq!(row["ions_per_cps"], 0.005);
     let log = std::fs::read_to_string(d.join("log.json")).unwrap();
     let l: serde_json::Value = serde_json::from_str(&log).unwrap();
@@ -82,9 +82,9 @@ fn json_and_the_log_carry_the_factor_of_each_file_and_its_evidence() {
     let g = &l["files"][0]["ion_scale"][0];
     assert_eq!(g["polarity"], "+");
     assert_eq!(g["ion_scale"]["source"], "method");
-    assert_eq!(g["ion_scale"]["field"], "fill_ms");
+    assert_eq!(g["ion_scale"]["field"], "dwell_ms");
     assert_eq!(g["ion_scale_choice"]["scan_type_from"], "scan_type given");
-    assert_eq!(l["params"]["fill_ms"], 5.0);
+    assert_eq!(l["params"]["dwell_ms"], 5.0);
     assert!(l["choices"]
         .as_array()
         .unwrap()
@@ -92,10 +92,11 @@ fn json_and_the_log_carry_the_factor_of_each_file_and_its_evidence() {
         .any(|c| c["key"] == "ion_scale"));
     // the plan prints the same parameters and reads no data
     let mut p = vec!["--dry-run"];
-    p.extend(EMS);
+    p.extend(SIM);
     let plan = cli(&d, &p);
     assert_eq!(plan.status.code(), Some(0));
-    assert!(text(&plan.stdout).contains("\"ions\":true,\"scan_type\":\"ems\",\"fill_ms\":5"));
+    assert!(text(&plan.stdout)
+        .contains("\"ions\":true,\"scan_type\":\"sim\",\"fill_ms\":null,\"dwell_ms\":5"));
     let _ = std::fs::remove_dir_all(&d);
 }
 

@@ -18,8 +18,8 @@ usage: mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions
   --set        from, to (min: the stretch whose points are background, default the whole trace), one_ion (cps of one ion; auto = the quantum
                of the trace, the smallest positive value or step between values, when >= 90 % of the values are its multiples; 0 = off),
                sd_weight (0.5), min_sn (5)
-  --ions       opt-in: both scales. The cps-to-ions factor is the seconds one point accumulates ions (fill_ms for ems and epi, dwell_ms for sim,
-               scan_s * step_da / (mass_hi - mass_lo) for q1: --set values in the method's units), else 1 / the ion quantum of the trace; the trace is measured
+  --ions       opt-in: both scales. The cps-to-ions factor is the seconds one point accumulates ions (dwell_ms for sim, scan_s * step_da /
+               (mass_hi - mass_lo) for q1, ems and epi, never fill_ms: --set values in the method's units), else 1 / the ion quantum of the trace; the trace is measured
                again with one ion = 1 / that factor cps. --scan-type names the scan type (default other: only the data estimate can say)
   rule         noise = max(1.4826 MAD, sd_weight x SD, one_ion x sqrt(max(lambda, 1))), lambda = mean background counts per point; check pass
                (S/N >= min_sn), fail, or warn (no ion term, or noise 0)

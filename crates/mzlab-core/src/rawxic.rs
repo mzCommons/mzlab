@@ -5,6 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::ionfill::Fills;
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
@@ -334,20 +335,36 @@ impl<R: ReadAt> Routes<R> {
         &mut self,
         ask: &Ask,
         q: Option<f64>,
-    ) -> Option<(Option<ionscale::Factor>, ScanKind, bool)> {
-        Some(self.ion_scale_of(ask.ions.as_ref()?, ask.level, q))
+    ) -> Result<Option<(Option<ionscale::Factor>, ScanKind, bool)>> {
+        let Some(ions) = ask.ions.as_ref() else {
+            return Ok(None);
+        };
+        self.ion_scale_of(ions, ask.level, q).map(Some)
     }
 
-    /// The factor of the opt-in `ions` of a question at `level` (`q`: the accepted ion quantum), the scan type used and whether it was named.
+    /// The factor of the opt-in `ions` of a question at `level` (`q`: the accepted ion quantum), the scan type used and whether it was named. Trap scans filled for
+    /// different times have the factor of one of them (`Factor::fill_ref_ms`): the caller weighs each scan (`fill_weights`) or gives no ions.
     pub(crate) fn ion_scale_of(
         &mut self,
         ions: &(Option<ScanKind>, Facts),
         level: u8,
         q: Option<f64>,
-    ) -> (Option<ionscale::Factor>, ScanKind, bool) {
+    ) -> Result<(Option<ionscale::Factor>, ScanKind, bool)> {
         let (named, facts) = ions;
         let kind = named.unwrap_or_else(|| self.scan_kind(level));
-        (ionscale::factor(kind, facts, q), kind, named.is_some())
+        let fills = if kind.trap() {
+            self.fills(level)?
+        } else {
+            Fills::One
+        };
+        let f = match fills {
+            Fills::One => ionscale::factor(kind, facts, q),
+            Fills::PerScan(t) => self
+                .quantum_at(level, t, PROBE)?
+                .map(|q| ionscale::Factor::per_scan(kind, q, t)),
+            Fills::Partial => None,
+        };
+        Ok((f, kind, named.is_some()))
     }
 
     /// The factor of `ions` for the scans of `level` as `trace xic --ions` works it out (the accepted ion quantum of the level probe behind it), the scan
@@ -359,7 +376,7 @@ impl<R: ReadAt> Routes<R> {
     ) -> Result<(Option<ionscale::Factor>, ScanKind, bool)> {
         let probe = self.probe(level, PROBE)?;
         let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        Ok(self.ion_scale_of(ions, level, quant.map(|q| q.q)))
+        self.ion_scale_of(ions, level, quant.map(|q| q.q))
     }
 
     /// Whether the sample has scans at `level` (a file of SIM / MRM chromatograms alone has none).
@@ -380,7 +397,11 @@ impl<R: ReadAt> Routes<R> {
         let probe = self.probe(ask.level, PROBE)?;
         let quant = crate::rawinfo::quantum_of(Some(&probe));
         let q = quant.filter(|q| q.accepted).map(|q| q.q);
-        let scale = self.ion_scale(ask, q);
+        let scale = self.ion_scale(ask, q)?;
+        let reference = (scale.as_ref()).and_then(|s| s.0.as_ref()?.fill_ref_ms);
+        let weights = reference
+            .map(|t| self.fill_weights(ask.level, t))
+            .transpose()?;
         let seconds = scale.as_ref().and_then(|s| s.0.as_ref()).map(|f| f.seconds);
         let n = self.xic_len(ask.level);
         let g = &ask.t.gates;
@@ -419,6 +440,10 @@ impl<R: ReadAt> Routes<R> {
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();
+                    let y = match &weights {
+                        Some(w) => y.iter().zip(w).map(|(y, w)| y * w).collect(),
+                        None => y,
+                    };
                     row += &ions_row_json(&judge(&rt, &y, ask.rt, Some(1.0 / sec), &ask.t), sec);
                 }
                 rows[i] = Some(row);

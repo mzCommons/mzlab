@@ -16,6 +16,8 @@ pub struct FileScale {
     pub factor: Option<ionscale::Factor>,
     pub kind: ScanKind,
     pub named: bool,
+    /// Trap scans filled for different times: one factor cannot count the ions, so there is none.
+    pub varies: bool,
 }
 
 impl FileScale {
@@ -27,16 +29,17 @@ impl FileScale {
             None => o += "null",
         }
         o += ",\"ion_scale_choice\":";
-        o += &ionscale::choice_json(
-            self.factor.as_ref(),
-            self.kind,
-            if self.named {
-                "scan_type given"
-            } else {
-                "the scans of the level"
-            },
-            "the ions columns are empty",
-        );
+        let from = if self.named {
+            "scan_type given"
+        } else {
+            "the scans of the level"
+        };
+        let absent = "the ions columns are empty";
+        o += &if self.varies {
+            ionscale::varies_json(self.kind, from, absent)
+        } else {
+            ionscale::choice_json(self.factor.as_ref(), self.kind, from, absent)
+        };
         o
     }
 }
@@ -53,11 +56,13 @@ impl<R: ReadAt> Routes<R> {
         let q = crate::rawinfo::quantum_of(Some(&probe))
             .filter(|q| q.accepted)
             .map(|q| q.q);
-        let (factor, kind, named) = self.ion_scale_of(ions, level, q);
+        let (factor, kind, named) = self.ion_scale_of(ions, level, q)?;
+        let varies = factor.as_ref().is_some_and(|f| f.fill_ref_ms.is_some());
         Ok(FileScale {
-            factor,
+            factor: factor.filter(|_| !varies),
             kind,
             named,
+            varies,
         })
     }
 }

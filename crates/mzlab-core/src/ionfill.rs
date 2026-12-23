@@ -1,0 +1,105 @@
+//! The fill times of the trap scans of a level (EMS, EPI of a SCIEX QTRAP) and what they do to the ion scale. The instrument stores counts over the
+//! time of a mass step; with a dynamic fill time it also divides each scan by its fill time, so one ion is worth `reference / fill` times more in one
+//! scan than in another. The count of a scan is then its intensity x its fill time / a reference, over the ion quantum at that reference.
+
+use crate::error::Result;
+use crate::idxread::ReadAt;
+use crate::ionstat::{quantum, QUANTUM_MAX_IONS, QUANTUM_MIN_N, QUANTUM_SUPPORT, QUANTUM_TOL};
+use crate::routes::Routes;
+
+/// Relative gap below which two fill times are one (the file states them to 4 decimals of a ms).
+const SAME: f64 = 1e-2;
+
+/// How the scans of a level were filled.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Fills {
+    /// One time for every scan, or no time in the file: one factor holds for the level.
+    One,
+    /// A time per scan; the longest is the reference (ms).
+    PerScan(f64),
+    /// Times that change, and scans without one: no count can be given.
+    Partial,
+}
+
+impl<R: ReadAt> Routes<R> {
+    /// The fill time (ms) of each scan of `level`, in the order of its traces.
+    fn fill_times(&mut self, level: u8) -> Result<Vec<Option<f64>>> {
+        let Some(si) = self.idx.section_of(level, self.pol) else {
+            return Ok(Vec::new());
+        };
+        let ids = self.idx.arrays(si)?.scan_ids.clone();
+        let of = |&k: &i64| self.idx.scans.get(k as usize).and_then(|s| s.fill_ms());
+        Ok(ids.iter().map(of).collect())
+    }
+
+    pub(crate) fn fills(&mut self, level: u8) -> Result<Fills> {
+        let t = self.fill_times(level)?;
+        let (lo, hi) =
+            (t.iter().flatten()).fold((f64::INFINITY, 0.0f64), |(a, b), &x| (a.min(x), b.max(x)));
+        Ok(if hi - lo <= SAME * hi || hi == 0.0 {
+            Fills::One
+        } else if t.iter().all(Option::is_some) {
+            Fills::PerScan(hi)
+        } else {
+            Fills::Partial
+        })
+    }
+
+    /// What the intensity of each scan of `level` is multiplied by to be that of a scan filled for `reference` ms.
+    pub(crate) fn fill_weights(&mut self, level: u8, reference: f64) -> Result<Vec<f64>> {
+        let t = self.fill_times(level)?;
+        Ok(t.iter()
+            .map(|x| x.map_or(f64::NAN, |x| x / reference))
+            .collect())
+    }
+
+    /// The accepted ion quantum (cps per ion) of `level` at the fill time `reference`, from at most `n` scans equally spaced. The quantum of each scan
+    /// is looked for in the scan alone, where the intensities are exact multiples of it; the times are rounded, so the one of the longest fill counts.
+    pub(crate) fn quantum_at(
+        &mut self,
+        level: u8,
+        reference: f64,
+        n: usize,
+    ) -> Result<Option<f64>> {
+        let Some(si) = self.idx.section_of(level, self.pol) else {
+            return Ok(None);
+        };
+        let w = self.fill_weights(level, reference)?;
+        let count = n.min(w.len());
+        let mut lut = vec![u32::MAX; w.len()];
+        let mut scans: Vec<(f64, Vec<f64>)> = Vec::with_capacity(count);
+        for j in 0..count {
+            let k = j * (w.len() - 1) / (count - 1).max(1);
+            lut[k] = j as u32;
+            scans.push((w[k], Vec::new()));
+        }
+        self.idx
+            .each_peak_for(si, &lut, |j, _, y| scans[j].1.push(y))?;
+        let each: Vec<(f64, f64)> = scans
+            .iter()
+            .filter_map(|(w, y)| quantum(y).map(|q| (*w, q.q * w)))
+            .collect();
+        let least = each.iter().fold(f64::INFINITY, |a, x| a.min(x.1));
+        let q = each
+            .iter()
+            .filter(|x| x.1 <= least * (1.0 + SAME))
+            .fold((0.0, 0.0), |a, x| if x.0 > a.0 { *x } else { a })
+            .1;
+        let mut ions: Vec<f64> = scans
+            .iter()
+            .flat_map(|(w, y)| y.iter().map(move |v| v * w / q))
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .collect();
+        let on = |v: &&f64| (**v - v.round()).abs() <= QUANTUM_TOL;
+        let support = ions.iter().filter(on).count() as f64;
+        crate::sortc::by(&mut ions, |a, b| a.total_cmp(b));
+        let ok = ions.len() >= QUANTUM_MIN_N
+            && support >= QUANTUM_SUPPORT * ions.len() as f64
+            && ions[ions.len() / 2] <= QUANTUM_MAX_IONS;
+        Ok(ok.then_some(q))
+    }
+}
+
+#[cfg(test)]
+#[path = "ionfill_tests.rs"]
+mod tests;

@@ -1,6 +1,6 @@
 //! `/api/xicions` (`mzlab-cli trace xic --ions`, `docs/agenti/raw-access.md`): the ion-scale companion of `/api/xic`. For a list of ions it answers the
 //! cps-to-ions factor of the level (`ionscale::factor`, with its evidence and the log of the choice) and, per ion, the trace of `/api/xic` in ions: the
-//! intensity as `/api/xic` rounds it times the seconds one point accumulates ions. The CLI, the app and the site (the lazy `.wasm` `rawxic`) answer
+//! intensity as `/api/xic` rounds it times the seconds one point accumulates ions (of its own scan when the fill time changes, `ionfill.rs`). The CLI, the app and the site (the lazy `.wasm` `rawxic`) answer
 //! through here, so the bytes are one.
 
 use crate::error::{Error, Result};
@@ -105,16 +105,32 @@ impl<R: ReadAt> Routes<R> {
         o.raw(",\"traces\":[");
         // without a factor there is nothing to scale: the ions stay null and the question still has one entry per ion
         let m = match &factor {
-            Some(_) if self.xic_len(level) > 0 => Some(self.sweep_by_type(mz, tol, level, smooth)?),
+            // scans filled for different times are weighed before the filter runs along them
+            Some(f) if self.xic_len(level) > 0 => Some(self.sweep_by_type(
+                mz,
+                tol,
+                level,
+                smooth.filter(|_| f.fill_ref_ms.is_none()),
+            )?),
             _ => None,
         };
+        let weights = (factor.as_ref().and_then(|f| f.fill_ref_ms))
+            .map(|t| self.fill_weights(level, t))
+            .transpose()?;
         for (i, &x) in mz.iter().enumerate() {
             o.raw(if i > 0 { ",{\"mz\":" } else { "{\"mz\":" })
                 .num(x)
                 .raw(",\"ions\":");
             match (&factor, &m) {
                 (Some(f), Some(m)) => {
-                    let v: Vec<f64> = (m.column(i).1)
+                    let mut y = m.column(i).1;
+                    if let Some(w) = &weights {
+                        let at: Vec<f64> = y.iter().zip(w).map(|(y, w)| y * w).collect();
+                        y = smooth
+                            .map_or(at.clone(), |k| crate::peak1d::smooth(&at, k))
+                            .into();
+                    }
+                    let v: Vec<f64> = y
                         .iter()
                         .map(|&y| round(round(y, 1) * f.seconds, 3))
                         .collect();

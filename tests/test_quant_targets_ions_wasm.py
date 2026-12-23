@@ -79,17 +79,17 @@ def same_three(work, tag, params, *flags):
 
 
 def test_the_method_values_give_the_same_ion_columns_and_log_in_the_wasm_the_cli_and_flow_run(work):
-    got = same_three(work, "method", {"ions": True, "scan_type": "ems", "fill_ms": 5}, "--ions", "--scan-type", "ems", "--set", "fill_ms=5")
+    got = same_three(work, "method", {"ions": True, "scan_type": "sim", "dwell_ms": 5}, "--ions", "--scan-type", "sim", "--set", "dwell_ms=5")
     lines = got["csv"].splitlines()
     assert lines[0].endswith(ION_COLUMNS), lines[0]
     cells = [l.split(",")[-6:] for l in lines[1:]]
     # a detected row has its ions and the factor 0.005 ions per cps (5 ms) from the method; an absent row has empty ion cells
-    assert any(c[3] == "0.005" and c[4] == "method" and c[5] == "ems" and c[0] for c in cells), cells[:5]
+    assert any(c[3] == "0.005" and c[4] == "method" and c[5] == "sim" and c[0] for c in cells), cells[:5]
     assert any(l.split(",")[7] == "absent" and not l.split(",")[-6] for l in lines[1:])
     log = json.loads(got["log"])
     assert all(f["ion_scale"] and f["ion_scale"][0]["ion_scale_choice"] for f in log["files"]), log["files"]
     assert any(c["key"] == "ion_scale" for c in log["choices"]), log["choices"]
-    assert log["params"]["ions"] is True and log["params"]["scan_type"] == "ems" and log["params"]["fill_ms"] == 5
+    assert log["params"]["ions"] is True and log["params"]["scan_type"] == "sim" and log["params"]["dwell_ms"] == 5
 
 
 def test_the_factor_read_from_the_data_gives_the_same_bytes_in_the_wasm_the_cli_and_flow_run(work):

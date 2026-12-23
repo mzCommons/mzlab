@@ -1,4 +1,4 @@
-//! Tests of `raw xic` with `ions=1` (`ionscale`): synthetic files whose ion quantum is known for each scan type (a dwell, a fill time or a time
+//! Tests of `raw xic` with `ions=1` (`ionscale`): synthetic files whose ion quantum is known for each scan type (a dwell or a time
 //! per step of 1 / q seconds), the method factor against the data estimate, the Poisson S/N on the ion scale, and the bytes without the opt-in.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
@@ -72,8 +72,8 @@ fn f(v: &Value, k: &str) -> f64 {
 #[test]
 fn each_scan_type_gives_the_factor_of_its_method_fields() {
     let cases = [
-        ("ems", "fill_ms=5"),
-        ("epi", "fill_ms=5"),
+        ("ems", "scan_s=5&step_da=0.1&mass_lo=100&mass_hi=200"),
+        ("epi", "scan_s=5&step_da=0.1&mass_lo=100&mass_hi=200"),
         ("sim", "dwell_ms=5"),
         // 100 Da in 0.5 s with 0.1 Da steps: 1000 steps of 0.5 ms; 10 Da in 0.05 s... 5 ms a step needs 5 s for the range
         ("q1", "scan_s=5&step_da=0.1&mass_lo=100&mass_hi=200"),
@@ -139,7 +139,7 @@ fn without_the_method_the_data_estimate_is_used_and_logged() {
 fn a_method_time_twice_the_data_one_doubles_the_ions_and_says_it_disagrees() {
     let v = ask(
         mzidx("", peak),
-        &format!("{Q_RT}&ions=1&scan_type=ems&fill_ms=10"),
+        &format!("{Q_RT}&ions=1&scan_type=sim&dwell_ms=10"),
     );
     let s = v.get("ion_scale").unwrap();
     assert_eq!(

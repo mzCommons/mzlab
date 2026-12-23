@@ -29,7 +29,7 @@ usage: mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--p
   --set       shape gates, all 0 = off: min_half (scans at or over half height), max_fwhm (s), max_asym (at 10 % of the height; 0 or >= 1); a `peak` that misses one is a `trace` (forced, flag `bad_shape`), its numbers and `shape_checks` kept
   --ions      opt-in: both scales, cps and ions. Each row gains `ions_*`, `cps_net`, `sn_ions`, `verdict_ions`, each sample an `ion_scale` (ions per cps and where it
               comes from: the method values given with --set, else those the file's method names (dwell of a SIM/MRM transition), else 1 / ion quantum) and its `ion_scale_choice`. --scan-type names the scan type (default: read from the scans)
-  --set       (with --ions) fill_ms (ems, epi), dwell_ms (sim), scan_s + step_da + mass_lo + mass_hi (q1): the method values of the scan type; a value given wins over the file's method; without any the data estimate is used
+  --set       (with --ions) dwell_ms (sim), scan_s + step_da + mass_lo + mass_hi (q1, ems, epi; fill_ms is accepted and never changes the ions): the method values of the scan type; a value given wins over the file's method; without any the data estimate is used
   --limit N   most rows printed (default 50); `n_total` and `truncated` say what was cut, `summary` is always whole
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
 exit 0 answered (any verdict, `nothing` too), 1 a file could not be read or its rows are inconsistent (its entry has `error`), 2 usage, 4 a file is missing, 5 unknown sample, 6 --out not writable";
