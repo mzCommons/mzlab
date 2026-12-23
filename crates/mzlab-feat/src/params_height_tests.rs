@@ -19,7 +19,13 @@ fn file(an: &str, level: impl Fn(usize) -> f64) -> Index<Vec<u8>> {
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     w.open_spectra(120).unwrap();
     for s in 0..120 {
-        let decades = |k: usize, u: f64| if k % 4 == 0 { 0.11 * u } else { 1.5 * u };
+        let decades = |k: usize, u: f64| {
+            if k.is_multiple_of(4) {
+                0.11 * u
+            } else {
+                1.5 * u
+            }
+        };
         let intensity = (0..400)
             .map(|k| (level(s) * 10f64.powf(decades(k, unit()))) as f32)
             .collect();
