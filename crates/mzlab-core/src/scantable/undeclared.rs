@@ -66,13 +66,13 @@ pub(super) fn name_functions(rows: &mut [Row]) {
     if !mixed {
         return;
     }
-    let names: BTreeMap<String, Arc<str>> = spans
+    let names: Vec<(String, Arc<str>)> = spans
         .keys()
         .map(|(f, _)| (f.to_string(), Arc::from(format!("function {f} MS"))))
         .collect();
     for r in rows.iter_mut().filter(|r| r.level == 1) {
-        if let Some(n) = function(&r.native).and_then(|f| names.get(f)) {
-            r.filter = n.clone();
+        if let Some(n) = function(&r.native).and_then(|f| names.iter().find(|n| n.0 == f)) {
+            r.filter = n.1.clone();
         }
     }
 }

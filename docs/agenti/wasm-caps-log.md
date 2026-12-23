@@ -76,7 +76,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - New module: `functions` (#6737, 22 Dec 2026): 102,697 B local, cap 110,592 (x 1.05).
 - `specions` (#7166): 146,919 B, cap 155,648 (x 1.05).
 - Modules joined: `thermo-cold` into `lettori-thermo`, `sciex-cold` and `sciexmetodo` into `lettori-sciex` (WASM-JOIN-READERS, 23 Dec 2026), at the owner's request (fewer modules). Each split repeated the whole reader: whoever opened a file and then saved its mzML downloaded it twice. Local builds of one commit, binaryen as CI:
-  - `lettori-thermo` 734,553 + 856,470 -> 857,945 B (gzip 327,218 + 383,943 -> 384,428 B), cap 741,376 + 876,544 -> 901,120 (x 1.05, 4 KiB; `[exception]` in its toml, since one cap replaces two).
-  - `lettori-sciex` 531,747 + 581,002 + 190,474 -> 610,359 B (gzip 250,584 + 275,500 + 97,653 -> 288,550 B), cap 512,000 + 573,440 + 221,184 -> 643,072 (same rule).
+  - `lettori-thermo` 734,553 + 856,470 -> 857,945 B (gzip 327,218 + 383,943 -> 384,428 B), cap 741,376 + 876,544 -> 921,600 (876,892 B with RAW-MULTI-DETECTOR, x 1.05, 4 KiB; `[exception]` in its toml, since one cap replaces two).
+  - `lettori-sciex` 531,747 + 581,002 + 190,474 -> 610,359 B (gzip 250,584 + 275,500 + 97,653 -> 288,550 B), cap 512,000 + 573,440 + 221,184 -> 647,168 (614,478 B with it, same rule).
 - Modules joined: `rawxic`, `rawscan`, `rawms2`, `rawiso`, `rawchecks`, `rawcomp`, `rawprofile`, `specpeak`, `specions` and `manions` into `raw` (WASM-JOIN-RAW, 23 Dec 2026), at the owner's request (fewer modules).
   Eleven modules of 2,402,750 B -> 704,420 B, caps 2,543,066 -> 741,376 (x 1.05, 4 KiB; `[exception]` in its toml). `mzlab-core` at `s` and two codegen units: 814,865 B without the two. Local builds (`wasm-join.md`).

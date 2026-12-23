@@ -11,6 +11,7 @@ use crate::aligned::{
     no_peak, Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
 };
 use crate::hypo::{SRC_CLEAVAGE, SRC_FAMILY, SRC_IMPORTED, SRC_NETWORK, SRC_RULE, SRC_SUSPECT};
+use crate::ms2isomer::Isomers;
 use crate::ms2own::Ms2Scans;
 use crate::ms2spec::read_peaks;
 use crate::norm::measured;
@@ -378,11 +379,13 @@ fn ms2_of<R: ReadAt>(
 ) -> Result<Option<RowMs2>> {
     let home = t.meta.ms2_file[r] as usize;
     let ion = crate::ms2spec::ion_of(t, r, pol);
+    let isomers = Isomers::of_row(t, r);
     let mut best: Option<(usize, u32, bool, f64)> = None;
     let others =
         (0..t.n_files).filter(|&k| k != home && measured(t, r, k).is_some_and(|a| a > 0.0));
     for k in std::iter::once(home).chain(others) {
         let found = Ms2Scans::of(&idx[k]).of_ion(&idx[k], &ion);
+        let found = isomers.own(&idx[k], r, k, found);
         let Some(g) = found.best(&idx[k]).filter(|_| found.own || k == home) else {
             continue;
         };

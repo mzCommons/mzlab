@@ -93,6 +93,8 @@ const NOTE_KEYS = {
   "warn.file.memberMissing": "conv.row.memberMissing",
   "warn.file.checksum": "conv.row.checksum",
   "warn.agilent.damaged": "conv.row.leftOut",
+  "warn.agilent.noPeaks": "conv.row.noPeaks",
+  "warn.agilent.noProfile": "conv.row.noProfile",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
   "warn.bruker.recalibration": "conv.row.recalibration",
 };

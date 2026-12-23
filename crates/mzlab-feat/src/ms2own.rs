@@ -27,7 +27,7 @@ pub(crate) fn time_of_flight<R: ReadAt>(index: &Index<R>) -> bool {
 }
 
 /// Two rows of one ion (isomers) differ by the noise of their m/z only, under this share of it.
-const ONE_ION: f64 = 3e-6;
+pub(crate) const ONE_ION: f64 = 3e-6;
 
 /// A row an MS2 scan can belong to: its number, its m/z, whether its peak holds the scan and how far its apex is, min.
 #[derive(Clone, Copy, Debug)]

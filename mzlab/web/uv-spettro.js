@@ -1,7 +1,8 @@
 // @ts-strict
 // UV spectrum of the DAD / PDA (absorbance against wavelength), opened by a double click on the PDA map (mappa.js) or on the PDA trace (eventi.js).
 // A "spec" panel with `uv: true`: the matrix of each file (api/map?kind=pda, read once and held in MAT) is sliced in memory at r0..r1, one line per
-// PDA sample shown in the source chromatogram; /api/uvspec only when a reader gives the spectrum without the matrix. Same axes machinery as the other graphs.
+// PDA sample shown in the source chromatogram; /api/uvspec when a reader gives the spectrum without the matrix, or when the map's matrix is a mean over blocks
+// of rows (a long run): the spectrum is the one of the row asked for. Same axes machinery as the other graphs.
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 /** @type {Map<string, Promise<any>>} */
 const memo = new Map();
@@ -12,6 +13,7 @@ function load(k, r0, r1) {
   if (!memo.has(key)) {
     const q = fetch(`api/uvspec?k=${k}&rt0=${r0}&rt1=${r1}`).then(async r => { const j = await r.json(); if (j.error) throw j; return j; });
     q.catch(() => memo.delete(key));
+    if (memo.size > 300) memo.clear();
     memo.set(key, q);
   }
   return memo.get(key);
@@ -123,6 +125,19 @@ export async function openWl(from, nm0, nm1, k) {
 }
 
 /** @param {any} p */
+const sourceOf = p => (p.link != null ? E.panels.find((/** @type {any} */ q) => q.id === p.link) : null);
+/** The delay of «Align DAD and mass» moves the DAD trace under the cursor line of the chromatogram `src`: its live UV spectra go to the DAD time that is now under the line.
+ * `_dly` = the delay a spectrum was asked with (unknown after a reload until the engine has measured it: then the saved time is right). @param {any} src */
+export function follow(src) {
+  if (!src || src.type === "spec" || !window.DISP || DISP.pdaPending(src)) return;
+  const sh = DISP.pdaShift(src);
+  for (const s of E.panels) if (s.uv && s.link === src.id && s.r0 != null) {
+    const d = (s._dly ?? sh) - sh; s._dly = sh;
+    if (d) { s.r0 += d; s.r1 += d; drawSoon(s); }
+  }
+}
+
+/** @param {any} p */
 export async function draw(p) {
   const tok = p._tok = (p._tok || 0) + 1;
   const { g, W, H } = setup(p.cv);
@@ -131,10 +146,18 @@ export async function draw(p) {
   const f = E.files[p.k];
   import("./xwc.js").then(m => (/** @type {any} */ (window).XWC = m).dressSpec(p));      // the XWC split button of the spectrum
   if (!f || p.r0 == null) return say(T("spec.pickRange"), true);
+  const r0 = p.r0, r1 = p.r1;      // the time this drawing is for: the panel can be sent elsewhere while the engine answers
   /** @param {number} k @returns {Promise<any>} the slice of file k at r0..r1, or the answer of api/uvspec, or the error */
   const one = async k => {
-    if (MAT[k] || await ensureMat(k)) return sliceUv(MAT[k], p.r0, p.r1);
-    try { return await load(k, p.r0, p.r1); } catch (e) { return { err: e }; }
+    if (MAT[k] || await ensureMat(k)) {
+      if (MAT[k].agg !== "mean") return sliceUv(MAT[k], r0, r1);
+      // the mean of a block of rows is only a stand-in while the engine is slow to give the row (the first read of a long run)
+      const q = /** @type {Promise<any>} */ (load(k, r0, r1)).catch(() => null), d = await Promise.race([q, new Promise(r => setTimeout(r, 150))]);
+      if (d) return d;
+      q.then(x => { if (x && tok === p._tok) drawSoon(p); });
+      return { ...sliceUv(MAT[k], r0, r1), rough: true };
+    }
+    try { return await load(k, r0, r1); } catch (e) { return { err: e }; }
   };
   const ks = filesOf(p), got = await Promise.all(ks.map(one));
   if (tok !== p._tok) return false;
@@ -177,5 +200,6 @@ export async function draw(p) {
   g.save(); g.font = fpx(12); const tw = g.measureText(T("uv.axis.x")).width; g.restore();      // the legend on the title row stays right of the x title; what does not fit is cut, the file names first
   p.leg.style.maxWidth = Math.max(0, W - M.r - 6 - ((M.l + W - M.r) / 2 + tw / 2 + 8)) + "px"; p.leg.classList.remove("uvnarrow");
   if ([...p.leg.children].some(c => c.scrollWidth > c.clientWidth + 1)) p.leg.classList.add("uvnarrow");
-  p.r0 = d.rt0; p.r1 = d.rt1;
+  if (!d.rough && p.r0 === r0 && p.r1 === r1) { p.r0 = d.rt0; p.r1 = d.rt1; }
+  if (p._dly === undefined) follow(sourceOf(p));
 }

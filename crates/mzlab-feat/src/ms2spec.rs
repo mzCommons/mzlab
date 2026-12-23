@@ -16,6 +16,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use crate::aligned::{Aligned, NO_FILE};
 use crate::export::Ctx;
 use crate::export_ms::Ms2;
+use crate::ms2isomer::Isomers;
 use crate::ms2own::{Ion, Ms2Scans};
 
 /// The peaks of the scans `wanted` (indices into `Index::scans`) of the MS2 section of a polarity, by scan.
@@ -162,6 +163,7 @@ fn best_spectra<R: ReadAt>(
     rows: &[usize],
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
+    let isomers = Isomers::of(t);
     let mut out: Vec<Option<Ms2>> = vec![None; rows.len()];
     for home in [true, false] {
         let left: Vec<usize> = (0..rows.len()).filter(|&i| out[i].is_none()).collect();
@@ -180,6 +182,7 @@ fn best_spectra<R: ReadAt>(
             let mut chosen: Vec<(usize, u32)> = Vec::new();
             for i in mine {
                 let found = scans.of_ion(&index, &ion_of(t, rows[i], c.polarity));
+                let found = isomers.own(&index, rows[i], k, found);
                 let Some(g) = found.of_the_row().and_then(|f| f.best(&index)) else {
                     continue;
                 };
@@ -237,6 +240,7 @@ fn consensus_spectra<R: ReadAt>(
     rows: &[usize],
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
+    let isomers = Isomers::of(t);
     let mut per_row: Vec<Vec<(Vec<f64>, Vec<f64>)>> = vec![Vec::new(); rows.len()];
     let mut charges: Vec<Vec<u64>> = vec![Vec::new(); rows.len()];
     let mut from: Vec<Vec<(u32, String)>> = vec![Vec::new(); rows.len()];
@@ -256,6 +260,7 @@ fn consensus_spectra<R: ReadAt>(
             .into_iter()
             .filter_map(|i| {
                 let found = scans.of_ion(&index, &ion_of(t, rows[i], c.polarity));
+                let found = isomers.own(&index, rows[i], k, found);
                 Some((i, found.of_the_row()?.scans))
             })
             .collect();

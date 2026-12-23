@@ -108,6 +108,7 @@ I18N.add("en", {
   "ibk.leg.title": "Click to choose another stretch of the blank",
   "ibk.leg.off": "Remove blank subtraction",
   "leg.note.mz": "only ions with m/z {lo}-{hi}. ",
+  "leg.note.prod": "Only precursors of {prec}. ",
   "leg.note.prec": "MS2: only precursor {prec}. ",
   "leg.note.corr": "corrected traces: {corr}. ",
   "leg.note.rowNorm": "each row is normalized to its own maximum",

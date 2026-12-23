@@ -121,6 +121,7 @@ pub mod methods;
 pub mod mrm;
 pub mod ms2links;
 pub mod ms2;
+mod ms2isomer;
 mod ms2own;
 pub mod ms2spec;
 mod mzscatter;

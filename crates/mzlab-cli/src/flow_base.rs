@@ -271,9 +271,6 @@ fn align_lineage(r: &FileRunner, job: &Job) -> Result<Lineage> {
 pub(crate) fn align_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let lin = align_lineage(r, job)?;
     let mut indexes = Indexes::open(&lin.index)?;
-    // one table holds one polarity and one resolution, as in the browser (`align_series_to`)
-    mzlab_feat::nature::one_kind_of(indexes.all())?;
-    indexes.keep(flow_indexes::KEEP_BYTES);
     let first = lin
         .first
         .as_ref()
@@ -285,6 +282,9 @@ pub(crate) fn align_job(r: &FileRunner, job: &Job) -> Result<Made> {
     .map_err(|e| e.with("step", job.step.id))?;
     let (recipe, estimates) = align_recipe(job, &lin, &mut first, Some(&indexes))?;
     drop(first);
+    // one table holds one polarity and one resolution, as in the browser (`align_series_to`)
+    mzlab_feat::nature::one_kind_of(indexes.all(), recipe.detect.polarity)?;
+    indexes.keep(flow_indexes::KEEP_BYTES);
     let peaks = lin.peaks.clone();
     let mut made = table(r, job, &recipe, lin, &indexes)?;
     made.estimates = estimates;
