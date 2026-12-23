@@ -6,7 +6,7 @@
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::json::{round, Out};
-use crate::rawms2::{Ask, Tol, TolUsed, HR_WORDS, TOL_DA};
+use crate::rawms2::{high_resolution, Ask, Tol, TolUsed, TOL_DA};
 use crate::rawscan::ScanOut;
 use crate::routes::Routes;
 
@@ -17,10 +17,7 @@ pub const NOISE_FACTOR: f64 = 3.0;
 
 /// The tolerance of the question, else 5 ppm for a high-resolution analyzer, else 0.5 Da.
 fn tolerance(ask: &Ask, analyzer: Option<String>) -> TolUsed {
-    let hr = analyzer.as_deref().is_some_and(|a| {
-        let a = a.to_ascii_lowercase();
-        HR_WORDS.iter().any(|w| a.contains(w))
-    });
+    let hr = high_resolution(analyzer.as_deref());
     let (tol, source) = match (ask.tol, hr) {
         (Some(t), _) => (t, "user"),
         (None, true) => (Tol::Ppm(WHERE_PPM), "analyzer"),

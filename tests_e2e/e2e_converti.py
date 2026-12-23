@@ -76,15 +76,15 @@ try:
             pg.keyboard.press("Escape"); assert pg.locator("#unopen").is_hidden(), "Esc closes"
         step("mixed .wiff/.d/.lcd and unknown formats: one notice, one line per kind; Esc closes", wiff_mixed)
         def known_vs_unknown():
-            pg.set_input_files("#pick", [blob("k1.wiff2"), blob("k2.lcdx"), blob("k3.yep"), blob("u1.xyz"), blob("u2.docx"), blob("s_t0.mzML", mzbuf)])
+            pg.set_input_files("#pick", [blob("k1.wiff2"), blob("k2.lcdx"), blob("k3.peg"), blob("u1.xyz"), blob("u2.docx"), blob("s_t0.mzML", mzbuf)])
             pg.wait_for_function("!document.querySelector('#unopen').hidden", timeout=10000)
             ps = pg.locator("#unopen p").all_inner_texts()
             known = [x for x in ps if "recognized" in x]
-            assert len(known) == 3 and any("SCIEX .wiff2" in x for x in known) and any("Shimadzu .lcdx" in x for x in known) and any("Bruker .yep" in x for x in known), ps
+            assert len(known) == 3 and any("SCIEX .wiff2" in x for x in known) and any("Shimadzu .lcdx" in x for x in known) and any("LECO .peg" in x for x in known), ps
             unk = [x for x in ps if "ignored" in x]
             assert len(unk) == 1 and "2 files" in unk[0] and "u1.xyz" in unk[0] and "k1.wiff2" not in unk[0] and "recognized" not in unk[0], ps
             assert pg.locator("#unopen[aria-live=polite]").count() == 1 and pg.locator("#unopen [data-help=convert]").count() == 1
-        step("mixed drop: wiff2 + lcdx + yep named by vendor and format, unknown files in their own line, one notice", known_vs_unknown)
+        step("mixed drop: wiff2 + lcdx + peg named by vendor and format, unknown files in their own line, one notice", known_vs_unknown)
         def more():
             pg.set_input_files("#pick", [blob(f"m{i}.lcdx") for i in range(8)])
             pg.wait_for_function("!document.querySelector('#unopen').hidden", timeout=10000)
