@@ -109,6 +109,7 @@ def page_html(page: str, title: str, body: str, heads, sections, order: list[tup
 <link rel="canonical" href="{canonical(page)}">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{html.escape(head_title)}</title>
+<script src="{rel(page, 'framed.js')}" data-root="{rel(page, '')}"></script>
 <link rel="stylesheet" href="{rel(page, 'manual.css')}">
 <link rel="icon" href="{rel(page, '../static/app-icon.svg')}">
 <script src="{rel(page, 'search-data.js')}" defer></script>
@@ -195,8 +196,8 @@ def build(out: Path | None) -> list[str]:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    shutil.copyfile(SRC / "manual.css", out / "manual.css")
-    shutil.copyfile(SRC / "search.js", out / "search.js")
+    for name in ("manual.css", "framed.js", "search.js"):
+        shutil.copyfile(SRC / name, out / name)
     entries = [e for p in sorted(rendered) for e in manual_search.sections(p, (SRC / p).read_text(encoding="utf-8"))]
     (out / "search-data.js").write_text(manual_search.data_js(entries), encoding="utf-8")
     if (SRC / "img").is_dir():

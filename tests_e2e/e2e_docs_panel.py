@@ -60,12 +60,21 @@ if __name__ == "__main__":
     try:
         with sync_playwright() as p, tempfile.TemporaryDirectory() as dest:
             assert not build_manual.build(Path(dest))
-            page = server.page(p)
+            page = server.page(p, service_workers="block")   # the requests of a service worker pass by page.route: the panel would show the 404 of a site without docs/
             home = f"http://127.0.0.1:{server.port}/"
             page.route(home + "docs/**", lambda route: route.fulfill(path=Path(dest) / route.request.url.split("/docs/")[1]))
             page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
             expect(page.locator("#docslink")).to_be_visible()
             expect(page.locator("#docs-panel")).to_have_count(0)
+            held = []
+            page.route("**/search-data.js*", lambda r: held.append(r))   # no answer yet: the short header does not wait for the search index
+            page.locator("#docslink").click()
+            expect(page.frame_locator("#docs-panel iframe").locator("h1").first).to_be_visible()
+            assert page.frame_locator("#docs-panel iframe").locator("html").evaluate("e => e.className") == "framed"
+            assert held
+            held[0].abort()
+            page.keyboard.press("Escape")
+            page.unroute("**/search-data.js*")
             for size in [(1280, 800), (1440, 900), (820, 1180), (1180, 820)]:
                 check(page, home, *size)
             page.emulate_media(color_scheme="dark")
