@@ -81,6 +81,7 @@
   },
   "WASM-JOIN-BRUKER": {
     "branch": "claude/wasm-join-bruker-1798035000",
+    "checkout": "3ef99f428ea84e7fb83e573265e37ab1",
     "created": 1798055563,
     "expires": 1798084363,
     "lease": 28800,
