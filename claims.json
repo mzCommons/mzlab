@@ -199,6 +199,7 @@
   },
   "WASM-ONE-DOWNLOAD": {
     "branch": "claude/wasm-one-download-1798036000",
+    "checkout": "85466ffeb07548daaa08948e8ed4226d",
     "created": 1798038694,
     "expires": 1798067494,
     "lease": 28800,
