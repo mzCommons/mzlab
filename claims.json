@@ -1,6 +1,7 @@
 {
   "APP-WIN-CAPTION-NATIVE": {
     "branch": "claude/win-caption-6938",
+    "checkout": "05da2b8736214ef587c59d604a0b72be",
     "created": 1797993139,
     "expires": 1798021939,
     "lease": 28800,
