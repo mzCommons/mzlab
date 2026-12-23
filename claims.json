@@ -72,6 +72,7 @@
   },
   "DRAW-LOGP-TWO-METHODS": {
     "branch": "claude/draw-logp-one-method-7260",
+    "checkout": "e134b811c681413e859a9c23f53101bc",
     "created": 1797992321,
     "expires": 1798021121,
     "lease": 28800,
