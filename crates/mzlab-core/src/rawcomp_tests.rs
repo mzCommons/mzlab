@@ -268,7 +268,7 @@ fn the_relations_are_those_of_the_ions_of_the_file() {
     assert_eq!((pol.as_str(), ion.as_str()), ("-", ""));
     assert!(table.contains("adduct_formate") && !table.contains("adduct_na"));
     // both polarities, or none stated: the ESI+ table, as before
-    for p in [|i: usize| if i % 2 == 0 { 1 } else { -1 }, |_| 0] {
+    for p in [|i: usize| if i.is_multiple_of(2) { 1 } else { -1 }, |_| 0] {
         let (pol, _, table, _) = ask(mzidx_of(50.0, "", p), Q);
         assert!(pol == "+" && table.contains("adduct_na") && table.contains("dimer_2m_h"));
     }
