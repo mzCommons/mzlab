@@ -290,21 +290,23 @@ fn the_plan_of_the_route_has_the_hash_the_record_names() {
 
 #[test]
 fn a_link_without_t0_says_so() {
-    let ask = |first: &str| {
+    let ask = |first: &str, time: Option<f64>| {
         let mut rows = vec![
             crate::samples::Sample::new("a.mzML", "", 1),
             crate::samples::Sample::new("b.mzML", "", 2),
         ];
         rows[0].kind = first.into();
-        rows[1].set_time(Some(10.0), "min");
+        rows[1].set_time(time, "min");
         let samples = crate::samples::to_json(&rows);
         let mut body = Out::default();
         body.raw("{\"samples\":").str(&samples);
         body.raw(",\"names\":[\"a.mzML\",\"b.mzML\"]}");
         route("link_warnings", &body.0, &agent()).unwrap()
     };
-    assert_eq!(ask("t0"), "[]");
-    assert_eq!(ask("blank"), "[\"warn.flow.link.noT0\"]");
+    assert_eq!(ask("t0", Some(10.0)), "[]");
+    assert_eq!(ask("blank", Some(10.0)), "[\"warn.flow.link.noT0\"]");
+    let both = "[\"warn.flow.link.noT0\",\"warn.flow.link.noTimes\"]";
+    assert_eq!(ask("blank", None), both);
 }
 
 #[test]
