@@ -106,6 +106,7 @@
   },
   "LIB-ZSTD-DELIVERY": {
     "branch": "claude/lib-delivery-checks",
+    "checkout": "e72ae680bce1425d931f247ba0a3d0de",
     "created": 1798011466,
     "expires": 1798015066,
     "lease": 3600,
