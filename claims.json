@@ -41,6 +41,7 @@
   },
   "PAGES-CHOICES-23": {
     "branch": "claude/pages-review-choices",
+    "checkout": "033e682d38d54d419658e8a7df7d765b",
     "created": 1798047655,
     "expires": 1798054855,
     "lease": 7200,
