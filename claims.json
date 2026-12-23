@@ -1,6 +1,7 @@
 {
   "APP-NIGHT-1053": {
     "branch": "claude/app-night-disk-1798028518",
+    "checkout": "019a9e240c714de282486d41f0713b87",
     "created": 1798028558,
     "expires": 1798035758,
     "lease": 7200,
