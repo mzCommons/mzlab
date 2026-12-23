@@ -59,6 +59,7 @@
   "warn.file.truncated": "Calm partial-read warning (conversion/1.loss, CLI): the file is cut off, the declared scans beyond the end are missing.",
   "warn.file.arrayWidth": "Calm notice (CLI, stream): the array label says 32 or 64 bit but the bytes hold the other width; the spectra were read at the width the bytes prove, nothing lost.",
   "warn.file.damaged": "Calm partial-read warning (CLI, stream): some spectra have damaged data, they are left out without points and counted; the rest of the file is read.",
+  "warn.file.noTimes": "Notice of the read report (site, app, CLI): no scan of the file carries a retention time, which mzML does not require. Nothing is lost or damaged. Do not say that the time is zero.",
   "warn.file.brukerCutBin": "Calm partial-read warning (conversion/1.loss, CLI) for a .d folder: the *_bin file is cut off, the spectra of the frames beyond the end are missing.",
   "warn.file.memberMissing": "Calm partial-read warning (conversion/1.loss, CLI): a member of a folder or archive is missing (Waters _FUNCnnn.DAT, a table of an mzPeak), what it holds is missing.",
   "warn.file.checksum": "Partial-read warning (conversion/1.loss, CLI): a member of an archive (mzPeak) does not match the CRC-32 of the ZIP; the file is opened, some values may be wrong.",

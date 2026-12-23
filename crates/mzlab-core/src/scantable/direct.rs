@@ -77,7 +77,7 @@ impl Rows {
             rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
-        self.untimed.0 += usize::from(extra.untimed);
+        self.timed += usize::from(!extra.untimed);
         self.rows.push(row);
         true
     }

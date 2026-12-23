@@ -293,3 +293,41 @@ fn a_sim_scan_without_a_filter_is_named_sim_in_the_table() {
     assert_eq!(table_filter("EI SIM 91.0", None, true), "EI SIM 91.0");
     assert_eq!(table_filter("", None, false), "");
 }
+
+/// mzML does not require a time: a file that states none is whole and says `no_times`; a time that only some scans lack is a gap, and those are damaged.
+#[test]
+fn a_file_without_times_is_told_from_a_gap() {
+    let read = |times: [Option<&str>; 3]| {
+        let level = r#"<cvParam accession="MS:1000511" value="1"/>"#;
+        let bodies = times.map(|t| {
+            let time = t.map_or(String::new(), |v| rt(v, r#"unitName="minute""#));
+            format!(r#"<spectrum id="s" defaultArrayLength="0">{level}{time}</spectrum>"#)
+        });
+        let mut data = format!(
+            r#"{HEAD}<run id="r"><spectrumList count="3">{}</spectrumList></run></mzML>"#,
+            bodies.concat()
+        )
+        .into_bytes();
+        let n = data.len() as u64;
+        let (t, losses) = read_counted(&mut data, n, None).unwrap();
+        // the parser that builds the index counts the same
+        let parsed = crate::mzml::parse_counted(&data[..], |_| ()).unwrap();
+        assert_eq!(losses.damaged(), parsed.damaged(), "{times:?}");
+        let rts: Vec<f64> = t.rows.iter().map(|r| r.rt).collect();
+        (
+            t.no_times,
+            t.run_json().contains(r#""no_times":true"#),
+            losses,
+            rts,
+        )
+    };
+    let (none, said, losses, rts) = read([None; 3]);
+    assert!(none && said && losses.no_times && !losses.partial());
+    assert_eq!(rts, [0.0; 3]);
+    let (none, said, losses, rts) = read([Some("1"), None, Some("2")]);
+    assert!(!none && !said && !losses.no_times);
+    assert_eq!((losses.damaged(), rts), (1, vec![1.0, 0.0, 2.0]));
+    // a stated 0 is a measured time
+    let (none, said, losses, _) = read([Some("0"); 3]);
+    assert!(!none && !said && !losses.no_times && !losses.partial());
+}

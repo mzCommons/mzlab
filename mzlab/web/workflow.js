@@ -23,7 +23,7 @@ async function scanRecord(p, item, data) {
   const on = d.sid != null ? [t.sid.indexOf(d.sid)].filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
   if (!on.length || d.sid == null && on.length !== d.scans) return data;          // another file of the overlay gave its nearest scan
   const a = on[0], b = on[on.length - 1], q = lv > 1 ? t.prec[a] : null;
-  data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = (t.rt[a] + t.rt[b]) / 2;
+  data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = t.rt[a] == null ? null : (t.rt[a] + t.rt[b]) / 2;
   if (q != null && on.every(j => Math.abs(t.prec[j] - q) <= precTol(data.isLr))) data.spec.prec = q;          // the mass the scans state, not the rounded one of the menu
   if (lv > 1 && !data.isLr) {          // the charge they share, as the CLI writes it
     const D = await J(`api/dda?k=${item.f?.k ?? p.k}`).catch(() => null), z = D && D.sid ? on.map(j => D.z[D.sid.indexOf(t.sid[j])]) : [];

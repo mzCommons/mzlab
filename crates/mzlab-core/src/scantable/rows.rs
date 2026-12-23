@@ -153,8 +153,9 @@ pub(crate) struct Rows {
     optical: Vec<(u64, u64)>,
     /// Rows whose header states a value that is no number (`spechead::Head::odd`), beside the ones `finished` finds by their NaN.
     odd: usize,
-    /// Rows whose header states no retention time (their `rt` is NaN until `finish`), and how many of them are odd too.
-    untimed: (usize, usize),
+    /// Rows whose header states a retention time, and rows that lack one (their `rt` is NaN until `finish`) and are odd too.
+    timed: usize,
+    odd_untimed: usize,
 }
 
 impl Rows {
@@ -163,7 +164,8 @@ impl Rows {
             window: Default::default(),
             optical: Vec::new(),
             odd: 0,
-            untimed: (0, 0),
+            timed: 0,
+            odd_untimed: 0,
             head,
             rows: Vec::new(),
             refs: Vec::new(),
@@ -175,7 +177,7 @@ impl Rows {
     /// Whether no scan states a retention time (mzML does not require one): the file has none, so no row is damaged for it. A time missing only in
     /// some scans is a gap, and their NaN counts them as damaged (`finished`).
     pub(super) fn no_times(&self) -> bool {
-        !self.rows.is_empty() && self.untimed.0 == self.rows.len()
+        !self.rows.is_empty() && self.timed == 0
     }
 
     /// `no_times`, with the times of such a file set to a 0 that stands for "not stated": `Table::no_times` tells it from a measured 0.
@@ -189,7 +191,7 @@ impl Rows {
 
     /// The rows with a header value that is no number, which their NaN does not count.
     pub(super) fn odd_rows(&self) -> usize {
-        self.odd + if self.no_times() { self.untimed.1 } else { 0 }
+        self.odd + if self.no_times() { self.odd_untimed } else { 0 }
     }
 
     /// The rows kept so far.
@@ -269,8 +271,7 @@ impl Rows {
             pool,
             window,
             optical,
-            odd: _,
-            untimed: _,
+            ..
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
         drop((level_of, pool));
@@ -398,7 +399,11 @@ impl Rows {
             end: b,
             at: None,
             level,
-            rt: sh.rt().map_or(f64::NAN, |(v, u)| v * u.minutes()),
+            rt: if sh.lacks_time() {
+                f64::NAN
+            } else {
+                sh.rt_minutes()
+            },
             polarity: sh.polarity(),
             tic: t.float("MS:1000285").filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, sh.ic_ref.as_deref()),
@@ -416,11 +421,10 @@ impl Rows {
             native,
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
-        let untimed = sh.rt().is_none();
         let odd = sh.odd() && row.tic.is_finite();
         self.odd += usize::from(odd && row.rt.is_finite());
-        self.untimed.0 += usize::from(untimed);
-        self.untimed.1 += usize::from(untimed && odd);
+        self.odd_untimed += usize::from(odd && sh.lacks_time());
+        self.timed += usize::from(sh.states_time());
         self.rows.push(row);
     }
 }

@@ -229,8 +229,11 @@ impl<R: ReadAt> Routes<R> {
                 _ => "both",
             });
             o.raw(",\"n_scans\":").int(i64::from(ch.n));
-            o.raw(",\"rt_min\":").num(round(self.idx.stated(ch.rt.0), 4));
-            o.raw(",\"rt_max\":").num(round(self.idx.stated(ch.rt.1), 4)).raw("}");
+            o.raw(",\"rt_min\":")
+                .num(round(self.idx.stated(ch.rt.0), 4));
+            o.raw(",\"rt_max\":")
+                .num(round(self.idx.stated(ch.rt.1), 4))
+                .raw("}");
         }
         o.raw("]");
         o.0

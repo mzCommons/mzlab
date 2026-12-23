@@ -176,7 +176,7 @@ impl Table {
             format!(",\"scan_window\":[{a:?},{b:?}]")
         });
         let list = crate::chromlist::run_part(self.chromatograms.as_deref());
-        let untimed = if self.no_times { ",\"no_times\":true" } else { "" };
+        let untimed = ["", ",\"no_times\":true"][usize::from(self.no_times)];
         format!(
             "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}}}",
             self.nce, self.hr1, self.n_chromatograms
@@ -667,8 +667,7 @@ pub fn read<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
     read_in(r, size, None)
 }
 
-/// `read` as the headers are written, without the two looks at the peaks (`undeclared`): for a reader that only takes the spans and the header fields.
-/// With what the read lost, as `read_counted`.
+/// `read` as the headers are written, without the two looks at the peaks (`undeclared`): for a reader that only takes the spans and the header fields; with what it lost.
 pub fn read_written<R: ReadAt>(r: &mut R, size: u64) -> Result<Counted> {
     let mut src = Source {
         r,
@@ -684,7 +683,6 @@ pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> R
     Ok(read_counted(r, size, budget)?.0)
 }
 
-/// A table and what its read lost.
 pub type Counted = (Table, crate::readers::Losses);
 
 /// Preserve the reason for a short count for both immediate and deferred upload metadata.
@@ -743,8 +741,9 @@ fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Re
     } else {
         crate::readers::TRUNCATED
     };
-    let losses =
-        crate::readers::Losses::of(table.declared, read, cause).with_damaged(damaged + odd, 0).with_no_times(table.no_times);
+    let losses = crate::readers::Losses::of(table.declared, read, cause)
+        .with_damaged(damaged + odd, 0)
+        .with_no_times(table.no_times);
     Ok((table, losses))
 }
 
