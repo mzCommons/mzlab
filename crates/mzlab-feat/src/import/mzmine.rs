@@ -282,7 +282,13 @@ pub fn check_structures(t: &mut Table) {
 
 /// The columns nobody read; some are asked for only where the main table has no value.
 fn unread_annotations(c: &Cols, h: &[String]) -> Vec<String> {
-    for name in ["smiles", "isomeric_smiles", "mol_formula", "adduct", "precursor_mz"] {
+    for name in [
+        "smiles",
+        "isomeric_smiles",
+        "mol_formula",
+        "adduct",
+        "precursor_mz",
+    ] {
         c.pick(&[name]);
     }
     c.unread(h, &[])

@@ -197,7 +197,7 @@
     title.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
     advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
-    pick.type = "file"; pick.accept = ".flowpkg,.csv,.tsv,.txt,.mgf"; pick.multiple = true; pick.hidden = last.hidden = true;
+    pick.type = "file"; pick.accept = ".flowpkg,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
     // one saved result, or the tables of another program: they are read together
     pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.flowpkg$/i.test(f.name)) || all); };
     head.className = "fp-hd"; none.className = "fp-none";

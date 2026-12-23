@@ -16,6 +16,7 @@ CASES = {
     "msdial": (["msdial/allineamento.txt"], "negative"),
     "mzmine": (["mzmine/tabella_pos.csv", "mzmine/annotazioni_pos.csv"], "positive"),
     "gnps2": (["mzmine/fbmn_quant.csv", "mzmine/fbmn.mgf", "mzmine/fbmn_edges.csv", "gnps/biblioteca.tsv", "gnps/rete.tsv"], ""),
+    "mztab": (["mztab/invented.mztab"], ""),
 }
 
 

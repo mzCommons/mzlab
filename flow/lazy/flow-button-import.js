@@ -7,7 +7,7 @@
   const { node, button } = U;
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.import.${key}`, params);
   /** the programs of the main table, as they write their names @type {Record<string, string>} */
-  const PROGRAMS = { mzmine: "mzMine", msdial: "MS-DIAL" };
+  const PROGRAMS = { mzmine: "mzMine", msdial: "MS-DIAL", mztab: "mzTab-M" };
 
   /** A list with a title; the names of an item open under it. @param {string} title @param {{ line: string, names?: string[] }[]} items */
   function list(title, items) {
@@ -45,7 +45,7 @@
   async function ask(dialog, body, files) {
     const packed = U.package.pack(await Promise.all(files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())])));
     const engine = (/** @type {string} */ what, /** @type {string} */ polarity) => U.package.ask({ op: "import", what, polarity, body: packed.slice() });
-    const doc = JSON.parse((await engine("report", "")).info), main = doc.files.find((/** @type {any} */ f) => /^(mzmine-full|mzmine-quant|msdial)$/.test(f.kind)), view = node("div"), said = node("p");
+    const doc = JSON.parse((await engine("report", "")).info), main = doc.files.find((/** @type {any} */ f) => /^(mzmine-full|mzmine-quant|msdial|mztab)$/.test(f.kind)), view = node("div"), said = node("p");
     let polarity = "";
     if (!dialog.open) return null;
     report(view, doc);

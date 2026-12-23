@@ -2,7 +2,7 @@
 
 use super::delim::txt;
 use super::model::{key_of, Table};
-use super::{gnps, mgf, msdial, mzmine, ImportError};
+use super::{gnps, mgf, msdial, mzmine, mztab, ImportError};
 
 /// A file of the table: its name, its text and the SHA-256 the page computed (kept in the table).
 pub struct InFile {
@@ -48,7 +48,7 @@ fn scan_header(l: &str) -> bool {
 pub(super) const NO_POLARITY: &str = "Polarity not found in the files: choose it before matching.";
 
 /// The kind of a file from its name and the beginning of its text: «mgf», «msdial», «gnps-library», «gnps-network», «mzmine-edges», «mzmine-quant», «mzmine-annotations»,
-/// «mzmine-full» or «» (not recognised).
+/// «mzmine-full», «mztab» or «» (not recognised).
 pub fn detect(name: &str, head: &str) -> &'static str {
     let head = head.strip_prefix('\u{feff}').unwrap_or(head);
     let first: Vec<&str> = head
@@ -56,6 +56,9 @@ pub fn detect(name: &str, head: &str) -> &'static str {
         .take(40)
         .map(|l| l.strip_suffix('\r').unwrap_or(l))
         .collect();
+    if mztab::is_mztab(head) {
+        return "mztab";
+    }
     if head.to_lowercase().contains("begin ions") || name.to_lowercase().ends_with(".mgf") {
         return "mgf";
     }
@@ -123,12 +126,14 @@ pub fn build(files: &[InFile], pol: i32, max_features: usize) -> Result<Table, I
     let Some(mi) = find("mzmine-full")
         .or_else(|| find("mzmine-quant"))
         .or_else(|| find("msdial"))
+        .or_else(|| find("mztab"))
     else {
-        return Err(ImportError::new("noTable", "No feature table found: expected an mzMine table (id, mz, rt), an FBMN quant table or an MS-DIAL alignment"));
+        return Err(ImportError::new("noTable", "No feature table found: expected an mzMine table (id, mz, rt), an FBMN quant table, an MS-DIAL alignment or an mzTab-M file"));
     };
     let main = &files[mi];
     let mut t = match kinds[mi] {
         "msdial" => msdial::read_msdial(&main.text, &main.name, pol)?,
+        "mztab" => mztab::read_mztab(&main.text, &main.name, pol)?,
         "mzmine-quant" => mzmine::read_quant(&main.text, &main.name, pol)?,
         _ => mzmine::read_full(&main.text, &main.name, pol, max_features)?,
     };

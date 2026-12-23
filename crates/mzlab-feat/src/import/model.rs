@@ -127,7 +127,7 @@ pub struct Table {
     pub ignored: Vec<String>,
     /// What the readers saw and did not take, for the loss report (`flow`); not in the JSON of the page.
     pub left: Left,
-    /// The samples as the program describes them (MS-DIAL), by name.
+    /// The samples as the program describes them (MS-DIAL, mzTab-M), by name.
     pub about: Vec<(String, SampleInfo)>,
 }
 
@@ -138,6 +138,12 @@ pub struct Left {
     pub columns: Vec<(String, Vec<String>)>,
     /// Lines of the main table without an id, an m/z or a retention time.
     pub lines: usize,
+    /// Names the program gives without an MS2 that supports them (MS-DIAL).
+    pub unproven: usize,
+    /// The unit of the abundances, when it is not a peak area (mzTab-M).
+    pub unit: Option<String>,
+    /// The metadata lines not read: how many, and their names (mzTab-M).
+    pub metadata: (usize, Vec<String>),
 }
 
 /// A sample as MS-DIAL describes it above the header.

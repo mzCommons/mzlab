@@ -27,6 +27,7 @@ DATA = ROOT / "tests" / "data" / "untargeted"
 MZMINE = [DATA / "mzmine" / n for n in ("tabella_pos.csv", "annotazioni_pos.csv")]
 GNPS2 = [DATA / "mzmine" / n for n in ("fbmn_quant.csv", "fbmn.mgf", "fbmn_edges.csv")] + [DATA / "gnps" / n for n in ("biblioteca.tsv", "rete.tsv")]
 MSDIAL = [DATA / "msdial" / "allineamento.txt"]
+MZTAB = [DATA / "mztab" / "invented.mztab"]
 
 def cli(*args): return subprocess.run([*cli_command(), *map(str, args)], cwd=ROOT, capture_output=True, encoding="utf-8")
 
@@ -87,11 +88,11 @@ try:
         step("the rows are the ones of `flow import`, with the ID of the other program; the saved file opens again", opened)
 
         def together():
-            for files, name in ((GNPS2, "mzMine"), (MSDIAL, "MS-DIAL")):
+            for files, name in ((GNPS2, "mzMine"), (MSDIAL, "MS-DIAL"), (MZTAB, "mzTab-M")):
                 pick(*files); expect(go).to_be_enabled(); doc, members = package(files); expect(review).to_contain_text(f"{name}: {doc['features']} rows")
                 expect(pg.get_by_label("Ion mode")).to_have_count(0 if doc["polarity"] else 1)
                 go.click(); assert len(table()) == doc["features"]; same(saved()[1], members)
-        step("an FBMN table with its GNPS2 files, and an MS-DIAL alignment", together)
+        step("an FBMN table with its GNPS2 files, an MS-DIAL alignment and an mzTab-M file", together)
 
         def missing():
             pick(GNPS2[3]); expect(review).to_contain_text("The table could not be imported."); expect(go).to_have_count(0)
