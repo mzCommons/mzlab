@@ -22,4 +22,4 @@ def test_every_view_draws_a_report_and_its_file_exists():
     assert views and set(views) <= set(registry())
     for report, file in views.items():
         source = (ROOT / "flow/lazy" / files[file]).read_text(encoding="utf-8")
-        assert re.search(rf"\b{report}\b.*\}}\);", source[source.index("U.reportViews"):]), report
+        assert re.search(rf"U\.reportViews(\.{report} =|\b.*\b{report}\b.*\}}\);)", source), report
