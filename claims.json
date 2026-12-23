@@ -45,5 +45,16 @@
       "tools/updater_manifest.py"
     ],
     "seen": 1798030332
+  },
+  "MAIN-IDXREAD-SIZE": {
+    "branch": "claude/idxread-size-1798030377",
+    "created": 1798030388,
+    "expires": 1798037588,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/idxread.rs"
+    ],
+    "seen": 1798030388
   }
 }
