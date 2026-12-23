@@ -7,8 +7,13 @@ use mzlab_core::idxread::ReadAt;
 
 use crate::align::AreaMean;
 use crate::aligned::CELL_DETECTED;
-use crate::finder_base::sample::stem;
+use crate::export::stem;
 use crate::store::{f64_column_span, origin_from_meta, read_table_from};
+
+/// The name of a file without its folder and its extension.
+fn sample(name: &str) -> &str {
+    stem(name.rsplit(['/', '\\']).next().unwrap_or(name))
+}
 
 use super::analyse::FileResult;
 
@@ -30,7 +35,7 @@ fn by_column(
         let of_other = |r: &FileResult| {
             !r.sha256.is_empty() && (0..).zip(inputs).any(|(j, c)| j != k && c.1 == r.sha256)
         };
-        let named = |r: &FileResult| stem(&r.name) == stem(name) && !of_other(r);
+        let named = |r: &FileResult| sample(&r.name) == sample(name) && !of_other(r);
         let placed = || {
             let r = results.get(k).filter(|_| inputs.len() == results.len())?;
             ((sha.is_empty() || r.sha256.is_empty()) && right(r)).then_some(k)
