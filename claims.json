@@ -16,6 +16,7 @@
   },
   "FUZZ-READER-SEEDS": {
     "branch": "claude/fuzz-reader-seeds",
+    "checkout": "2c7cb9f6ed454f98937344065988cf51",
     "created": 1798054727,
     "expires": 1798083527,
     "lease": 28800,
