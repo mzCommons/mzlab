@@ -11,6 +11,22 @@
     ],
     "seen": 1797992398
   },
+  "FLOW-LIBRARY-UNUSED-NOTE": {
+    "branch": "claude/flow-library-note",
+    "created": 1797992720,
+    "expires": 1797996320,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_auto_edge_tests.rs",
+      "crates/mzlab-core/src/flow/auto_plan.rs",
+      "crates/mzlab-core/src/flow/batch_json.rs",
+      "docs/schemi/flowbatch-1.json",
+      "flow/lazy/flow-button-dialog.js"
+    ],
+    "seen": 1797992720
+  },
   "READ-BRUKER-YEP": {
     "branch": "claude/bruker-yep",
     "checkout": "3b8a0b2d1f0440cb82a0519bd2c79ba0",
