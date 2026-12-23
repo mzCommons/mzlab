@@ -143,6 +143,34 @@ fn bad_inputs_are_refused() {
 }
 
 #[test]
+fn unit_limit_counts_characters_and_preserves_the_label() {
+    let t = table(&rows(&[1.0; 6]));
+    for unit in ["abcdefghijklmnop", "abcdefghijklmµ/L", "µg/L"] {
+        let params = format!(r#"{{"unit":"{unit}"}}"#);
+        let m = estimate(&t, STDS.as_bytes(), &params).unwrap();
+        assert!(m
+            .csv
+            .lines()
+            .skip(1)
+            .all(|line| line.rsplit(',').next() == Some(unit)));
+        let model = json::parse(m.model.as_bytes()).unwrap();
+        assert_eq!(model.get("unit").and_then(Value::str), Some(unit));
+    }
+    for unit in [
+        "abcdefghijklmnopq",
+        "abcdefghijklmnµ/L",
+        "",
+        "a,b",
+        "a\\\"b",
+        "a\\nb",
+        "a\\rb",
+    ] {
+        let params = format!(r#"{{"unit":"{unit}"}}"#);
+        assert_eq!(unit_of(&params).unwrap_err().key, ERR_PARAMS);
+    }
+}
+
+#[test]
 fn the_json_of_the_page_is_the_native_result() {
     let t = table(&rows(&[1.0; 6]));
     let m = estimate(&t, STDS.as_bytes(), "").unwrap();
