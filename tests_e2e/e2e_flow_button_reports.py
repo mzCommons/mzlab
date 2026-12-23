@@ -143,13 +143,8 @@ self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
     page.context.route("**/*", serve)
 
 
-def run(browser, width, height, touch, theme, contrast, evidence, heading):
-    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
-                            color_scheme=theme, forced_colors=contrast)
-    errors, requests, unexpected = [], [], []
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    serve_reports(page, requests, unexpected, evidence)
-    page.goto("https://example.test/?flow=1")
+def stub_page(page):
+    """One open file, and the calls the page makes to Data kept in window.calls and window.selectedView."""
     page.evaluate("""() => { E.files=[{file:"a",k:3,vis:true}]; E.panels=[]; window.calls=[];
       window.soloFile = f => window.calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { window.calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a:true}); };
@@ -162,6 +157,16 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
       window.selectedView = v;
       document.getElementById("v-flow").hidden = v !== "flow";
       document.dispatchEvent(new CustomEvent("tpview", {detail: {view: v}})); }; }""")
+
+
+def run(browser, width, height, touch, theme, contrast, evidence, heading):
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
+                            color_scheme=theme, forced_colors=contrast)
+    errors, requests, unexpected = [], [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    serve_reports(page, requests, unexpected, evidence)
+    page.goto("https://example.test/?flow=1")
+    stub_page(page)
     page.locator("#flow-start").click()
     dialog = page.locator("#flow-review")
     dialog.get_by_role("tab", name="Export").click()
