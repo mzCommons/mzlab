@@ -68,31 +68,6 @@
     ],
     "seen": 1798047517
   },
-  "SHIMADZU-ITTOF": {
-    "branch": "claude/shimadzu-ittof-1798048942",
-    "created": 1798049000,
-    "expires": 1798059800,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/not_carried.rs",
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/src/shimadzu/meta.rs",
-      "crates/mzlab-lettori/src/shimadzu/mod.rs",
-      "crates/mzlab-lettori/src/shimadzu/prop.rs",
-      "crates/mzlab-lettori/tests/common/mod.rs",
-      "crates/mzlab-lettori/tests/external_parity_shimadzu.rs",
-      "crates/mzlab-lettori/tests/robustness_shimadzu.rs",
-      "docs/agenti/reader-coverage.md",
-      "docs/agenti/readers-module.md",
-      "docs/agenti/shimadzu-qtof.md",
-      "docs/agenti/shimadzu.md",
-      "docs/reader-coverage.md",
-      "tools/shimadzu_sintetico.py"
-    ],
-    "seen": 1798049000
-  },
   "STARTUP-WEIGHT-3": {
     "branch": "claude/startup-weight-3",
     "checkout": "a77043a888d746ff85b0759d2b9cf94a",
