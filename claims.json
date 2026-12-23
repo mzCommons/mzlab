@@ -44,6 +44,26 @@
     ],
     "seen": 1798039663
   },
+  "FLOW-WEB-RECORD-COST": {
+    "branch": "claude/flow-web-record-cost-1798036290",
+    "created": 1798040198,
+    "expires": 1798054598,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/flow-web.md",
+      "flow/lazy/flow-live-jobs.js",
+      "flow/lazy/flow-web-batch.js",
+      "flow/lazy/flow-web-prov.js",
+      "flow/lazy/flow-web-run.js",
+      "flow/lazy/worker-flow-web.js",
+      "tests/test_feat_pool_budget.py",
+      "tests/test_flow_facts_workers.py"
+    ],
+    "seen": 1798040198
+  },
   "MASS-AREA-FROM-BASE": {
     "branch": "claude/mass-peak-base",
     "created": 1798034831,
