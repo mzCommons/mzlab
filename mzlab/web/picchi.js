@@ -66,7 +66,7 @@ function intTargets(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {nu
 const intfOn = (/** @type {Bag} */ p) => (p.imode === "auto" || p.imode === "man") && p.type !== "chrom" && !p.intfFixed && !!p._a && !!p._a.sr && p._a.sr.length > 1;
 const intfOpts = (/** @type {Bag} */ p) => intfOn(p) ? [["", I18N.t("int.target.clicked")], ["all", I18N.t("int.target.all")], ...p._a.sr.map((/** @type {Bag} */ s) => [s.key, s.name])].map(o => h`<option value="${o[0]}">${o[1]}</option>`).join("") : "";
 // a total trace (TIC, TWC) sums every ion or λ: no compound's area
-const canInt = (/** @type {Bag} */ p) => p.type !== "chrom" || ms2Chrom(p) || p.kind === "pda" && p.mz0 != null;
+const canInt = (/** @type {Bag} */ p) => p.type !== "chrom" || ms2Chrom(p) || p.kind === "pda" && p.mz0 != null || CANALI.isSignal(p);
 // integration needs the traces on one axis: a stacked or cascade panel goes back to overlaid first (existing integrations stay in p.ints and are drawn as before)
 function toOverlaid(/** @type {Bag} */ p) {
   if (p.mode !== "stk" && p.mode !== "cas") return;
@@ -75,7 +75,7 @@ function toOverlaid(/** @type {Bag} */ p) {
 }
 function guardInt(/** @type {Bag} */ p) {
   if (canInt(p)) { toOverlaid(p); return true; }
-  const uv = p.kind === "pda"; yesno(I18N.t(uv ? "int.guard.uv" : "int.guard")).then((/** @type {boolean} */ v) => { if (v) uv ? xwc().then((/** @type {any} */ m) => m.press(p, false)) : openXic(null); });
+  const uv = p.kind === "pda"; if (isAnalog(p.kind)) info(I18N.t("int.guard.device")); else yesno(I18N.t(uv ? "int.guard.uv" : "int.guard")).then((/** @type {boolean} */ v) => { if (v) uv ? xwc().then((/** @type {any} */ m) => m.press(p, false)) : openXic(null); });
   return false;
 }
 // integrations never overlap (same trace and file): at most two peaks touch and share the border (drop line)
@@ -241,7 +241,7 @@ async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** 
   // inside its original interval, even if a previous cursor request finishes late.
   const { r0, r1 } = p;
   const selected = () => p.averageWindow?.[0] === r0 && p.averageWindow?.[1] === r1;
-  if (selected()) return false;
+  if (selected() || !stillOpen(f)) return false;
   try {
     const pr = p.prec != null && p.prec !== "" ? `&precursor=${p.prec}` : "", ft = p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "";
     const n = await J(`api/nearest_scan?k=${f.k}&rt=${(p.r0 + p.r1) / 2}&level=${p.level || 1}${pr}${ft}`);

@@ -44,7 +44,7 @@ const DISP = (() => {
     set: (p, v) => { p.nrm = v === "auto" ? null : v; redraw(p); } });
   // ---- chromatogram and XIC
   register("chrom", { id: "norm100", label: "disp.norm100", title: "disp.norm100.title", kind: "check", get: p => !!p.norm100, set: (p, v) => { p.norm100 = !!v; redraw(p); } });
-  register("chrom", { id: "etpk", label: "ctx.chrom.etpk", title: "ctx.chrom.etpk.aria", kind: "check", when: p => !isAnalog(p.kind) && !!window.ETPK, get: p => ETPK.on(p, p._a && p._a.sr ? p._a.sr.length : 1), set: (p, v) => { p.etpk = !!v; redraw(p); } });
+  register("chrom", { id: "etpk", label: "ctx.chrom.etpk", title: "ctx.chrom.etpk.aria", kind: "check", when: p => (!isAnalog(p.kind) || CANALI.isSignal(p)) && !!window.ETPK, get: p => ETPK.on(p, p._a && p._a.sr ? p._a.sr.length : 1), set: (p, v) => { p.etpk = !!v; redraw(p); } });
   // ---- PDA in series before the mass spectrometer: the engine measures the delay, the user can correct it; «Align DAD and mass» only moves the optical traces on the screen
   const pdel = new Map();
   const dfile = p => (typeof shownFor === "function" ? shownFor(p).find(f => f.pda) : null) || null;

@@ -4,8 +4,8 @@
 //! the source's (`Found::shape`), so an interference that keeps the apex in place still shows.
 
 use super::{
-    channel_of, key_of, parse, samples_and_keys, Error, Item, Key, Result, Sample, Trace, Value,
-    FOLLOW_SN, SN_POINTS, SN_SMOOTH,
+    channel_of, edges_area, key_of, parse, peak_area, samples_and_keys, Baseline, Error, Item, Key,
+    Result, Sample, Trace, Value, FOLLOW_SN, SN_POINTS, SN_SMOOTH,
 };
 use crate::json::{each_element, Out};
 use crate::peak1d::find_peak;
@@ -116,6 +116,35 @@ fn follow(
             }
         }
     }
+}
+
+/// The part of the area a window of another sample leaves out from which it counts as cut.
+const CUT_MIN: f64 = 0.10;
+
+/// The part (0..1) of the peak that the window `it`, applied to another sample with its edges kept, leaves out there: against the same window moved by
+/// the shift the search found, from `CUT_MIN` on. A wide window holds the same area in both places, and a window that already cuts the peak it was
+/// drawn on loses nothing more.
+pub(super) fn cut_of(it: &Item, tr: &Trace, base: Baseline) -> Option<f64> {
+    let d = it.found?.shift;
+    if d == 0.0 || it.origin == "shifted" {
+        return None;
+    }
+    let area = |d: f64| {
+        let (a, b) = (it.a + d, it.b + d);
+        let base = match base {
+            Baseline::Line { t0, y0, t1, y1 } => {
+                let (t0, t1) = (t0 + d, t1 + d);
+                Baseline::Line { t0, y0, t1, y1 }
+            }
+            b => b,
+        };
+        peak_area(&tr.t, &tr.y, a, b, base)
+            .map_or_else(|| edges_area(&tr.t, &tr.y, a, b)[0], |v| v[0])
+    };
+    let moved = area(d);
+    (moved > 0.0)
+        .then(|| (1.0 - area(0.0) / moved).min(1.0))
+        .filter(|&c| c >= CUT_MIN)
 }
 
 /// The `max_shift` of a window or of the windows document (min, a number ≥ 0): absent = a window moves as far as its apex is.

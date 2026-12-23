@@ -118,7 +118,7 @@ if F:
                 assert len(opts) >= 18, len(opts)
                 key = [o[0] for o in opts if "317 \u2192 261 \u2192 244" in o[1] and "CE 35" in o[1]][0]
                 n = int(opts[[o[0] for o in opts].index(key)][1].split("×")[1].replace(" ", ""))
-                pg.select_option("[data-tt=ms2c] .bfw select[data-bf=filt]", key); wait_for_js(pg, "(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='infusion');return !!(c&&c.flv===4&&c._a&&c._a.sr)})()")
+                pg.select_option("[data-tt=ms2c] .bfw select[data-bf=filt]", key); wait_for_js(pg, "(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='infusion');return !!(c&&c.flv===4&&c._a&&c._a.sr&&c._a.sr.reduce((a,s)=>a+s.x.length,0)===%d)})()" % n)      # the trace of the filter before stays until the new one is read
                 got = pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='infusion');return {flv:c.flv,n:c._a&&c._a.sr?c._a.sr.reduce((a,s)=>a+s.x.length,0):-1}})()")
                 assert got["flv"] == 4 and got["n"] == n, (got, n)
             step("MSn infusion: one filter per node of the tree; ms4 317 > 261 > 244 shows its own scans", paths)

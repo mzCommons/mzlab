@@ -31,12 +31,14 @@
     return { btn, note };
   };
 
+  /** a value of a parameter in words @param {string} name @param {any} v @returns {string} */
+  F.wordOf = (name, v) => (WORDS[name] || {})[String(v)] || String(v);
   /** @param {any} p @param {string} name @param {any} cur @param {(v: any) => void} set @param {string} id */
   const control = (p, name, cur, set, id) => {
     const { el } = F;
     if (p.enum) {
       return el("select", { id, "data-fk": id, onchange: (/** @type {any} */ e) => set(p.enum[+e.target.value]) },
-        ...p.enum.map((/** @type {any} */ v, /** @type {number} */ k) => el("option", { value: k, selected: v === cur, text: (WORDS[name] || {})[String(v)] || String(v) })));
+        ...p.enum.map((/** @type {any} */ v, /** @type {number} */ k) => el("option", { value: k, selected: v === cur, text: F.wordOf(name, v) })));
     }
     if (p.type === "boolean") return el("input", { type: "checkbox", id, "data-fk": id, checked: !!cur, onchange: (/** @type {any} */ e) => set(e.target.checked) });
     if (p.type === "array") {

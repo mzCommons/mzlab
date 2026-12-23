@@ -62,13 +62,15 @@ g = F.goal(plan, reg);
 eq([g.reached, g.canReach], [false, true]);
 for (const s of ["index.mzidx", "features.detect", "features.align", "formula.ms1", "spectra.match", "annot.level"]) F.addStep(plan, reg, s);
 assert.strictEqual(F.goal(plan, reg).reached, true);
-// the canvas: the base alone is complete and valid; every template is valid and shows as nodes, in Simple mode the base folds into two
+// the canvas: the base alone is complete and valid; every template is valid, and each of its steps is a card in one of the five columns
 eq(F.check(F.normalize(F.exportPlan(F.basePlan(regAll))), regAll, "native").map(F.problemLine), []);
 eq(F.basePlan(regAll).steps.map(s => s.id), ["centroid", "index", "detect", "align", "gapfill"]);
 for (const t of F.TEMPLATES) {
   const p = F.templatePlan(regAll, t);
   eq(F.check(F.normalize(F.exportPlan(p)), regAll, "native").map(F.problemLine), []);
-  assert.ok(F.canvasModel({ plan: p, reg: regAll }, true).nodes.length < F.canvasModel({ plan: p, reg: regAll }, false).nodes.length || p.steps.length <= 4, t.id);
+  const { nodes } = F.canvasModel({ plan: p, reg: regAll }), cards = nodes.filter(n => n.kind === "step");
+  eq(cards.flatMap(n => n.ids).sort(), p.steps.map(s => s.id).sort());
+  for (const n of nodes) assert.ok(F.COLUMNS.some(([key]) => key === n.col), `${t.id} ${n.key} ${n.col}`);
 }
 // the CSV of a result: quotes, doubled quotes, CRLF, a tab-separated file, a missing last newline
 eq(F.parseCsv('a,b\r\n"x,1","say ""hi"""\r\n3,4'), [["a", "b"], ["x,1", 'say "hi"'], ["3", "4"]]);

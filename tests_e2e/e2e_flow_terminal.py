@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js; PORT = free_port()
+from lib_flow import more
 subprocess.run([sys.executable, str(ROOT / "tools" / "prepara_sito.py")], check=True)
 site = ROOT / "site"
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -20,8 +21,8 @@ try:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1400, "height": 1000}); ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{PORT}")
         pg = ctx.new_page(); pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
-        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
-        pg.click('#flx-cli-show'); wait_for_js(pg, "!!document.querySelector('.fl-term .fl-line') && document.querySelector('.fl-term .fl-line').value.length > 0")
+        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
+        more(pg, "Terminal command"); wait_for_js(pg, "!!document.querySelector('.fl-term .fl-line') && document.querySelector('.fl-term .fl-line').value.length > 0")
         line = pg.locator(".fl-term .fl-line").input_value()
         check("line", line.startswith("mzlab-cli flow run plan.json --in ") and " --out " in line, line)
         wait_for_js(pg, "document.querySelector('.fl-term .fl-copied').textContent === 'Copied ✓'")
@@ -58,7 +59,7 @@ try:
         small = pg.evaluate("[...document.querySelectorAll('.fl-term button, .fl-term input')].filter(e => !e.hidden && (e.getBoundingClientRect().height < 24 || e.getBoundingClientRect().width < 24)).map(e => e.outerHTML.slice(0, 60))")
         check("targets", not small, str(small))
         check("labels", pg.evaluate("[...document.querySelectorAll('.fl-term button')].every(b => b.getAttribute('aria-label') || b.textContent.trim())"))      # the name is the aria-label or, when that went (Label in Name), the text
-        pg.click('#flx-cli-show'); check("closes", pg.locator(".fl-term").count() == 0)
+        more(pg, "Terminal command"); check("closes", pg.locator(".fl-term").count() == 0)
         b.close()
 finally:
     srv.terminate()

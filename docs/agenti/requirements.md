@@ -49,7 +49,7 @@ Machine: cloud container, 4 CPUs, 15 GB, release build; `--size lab` (7 LR Full 
 
 ## Measurement of the desktop app (Linux)
 Tool: `python3 tools/measure_old_pc_app.py --md OUT.md [--json OUT.json] [--size small|lab] [--memory cgroup|rlimit] [--configs ...]` (report, not a gate).
-It drives the real window under `xvfb-run` through WebDriver (`tauri-driver` + WebKitWebDriver, package `webkit2gtk-driver`), as a user would, from an empty profile per session: LR session = start, open the 7 LR files (`register_paths`, as a drop), one XIC of three ions over all of them (the XIC dialog); HR session = start, open the 6 HR files, run the default Flow (Import data, Build feature table).
+It drives the real window under `xvfb-run` through WebDriver (`tauri-driver` + WebKitWebDriver, package `webkit2gtk-driver`), as a user would, from an empty profile per session: LR session = start, open the 7 LR files (`register_paths`, as a drop), one XIC of three ions over all of them (the XIC dialog); HR session = start, open the 6 HR files, run the default Flow (Import data, Find features).
 Same data and limits as above, except memory: a memory cgroup (the RAM the app and its WebKit processes really charge, no swap), because WebKit reserves tens of GB of address space it never touches. Peak = PSS summed over the app and its WebKit processes, sampled every 0.25 s.
 
 Machine: the same container, WebKitGTK 2.52.6, app built with `--profile desktop`; `--size lab`. Cells: wall s / peak MB.
