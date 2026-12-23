@@ -39,11 +39,11 @@ def mount(page):
 
 
 def check_plan(area):
-    plan = box(area, "Recommended actions · 2")
+    plan = box(area, "Actions in the plan · 2")
     plan.locator("summary").click()
     expect(plan.get_by_role("row").nth(1)).to_contain_text("msmsTargeted MS2vial 12Signal A: spectrum; Signal B: spectrum1")
     expect(plan.get_by_role("row").nth(2)).to_contain_text("solventBlankvial 11Signal A: blank0")
-    left = box(area, "Actions not recommended · 2")
+    left = box(area, "Actions left out · 2")
     left.locator("summary").click()
     expect(left.get_by_role("row").nth(1)).to_contain_text("swathanother acquisition mode")
     expect(left.get_by_role("row").nth(2)).to_contain_text("againits questions are already covered")

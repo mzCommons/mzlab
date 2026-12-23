@@ -1,6 +1,7 @@
 //! The row and the header of the inclusion list of mzFinder (m/z, charge, RT window, note), with the numbers printed as `str(float)` of Python.
 //! Written by the list of the Dig (`legacy::out`), by the step `export.inclusion` (`export_inclusion`) and by the follow-up report (`flow_reports::follow_list`).
 
+use mzlab_core::csv_safe::text_cell;
 use mzlab_core::json::round;
 
 /// Header of the inclusion list.
@@ -19,7 +20,7 @@ pub fn list_row(mz: f64, charge: u32, rt_start: f64, rt_end: f64, note: &str) ->
         num(round(mz, 4)),
         num(round(rt_start, 2)),
         num(round(rt_end, 2)),
-        note.replace('"', "\"\"")
+        text_cell(note).replace('"', "\"\"")
     )
 }
 

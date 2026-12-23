@@ -3,7 +3,7 @@ I18N.add("en", {
   "err.flow.report.unknown": "Unknown report “{report}”. Choose an id from the report registry.",
   "err.flow.report.setting": "Unknown setting “{setting}” for report “{report}”. Valid settings are {valid}.",
   "err.flow.followUp.missing": "This file has no calculated follow-up report. Select Follow-up and run the reports first.",
-  "err.flow.followUp.action": "The plan does not recommend an action named “{action}”. Only a recommended action has an inclusion list.",
+  "err.flow.followUp.action": "No action named “{action}” is in the plan. Only an action of the plan has an inclusion list.",
   "err.flow.followUp.ms2": "Action “{action}” is not an MS2 injection. It has no targets for an inclusion list.",
   "err.flow.compare.few": "Compare algorithms needs at least two variants to compare.",
   "err.flow.compare.sameVariant": "Two variants have the same algorithm, preset and parameters: change one of them.",
