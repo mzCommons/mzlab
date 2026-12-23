@@ -98,7 +98,7 @@
       if (!cell.isConnected) return;
       const model = G.PIPEQC.traceModel(doc, facts.cells, row.mz);
       box.append(xic, spectrum);
-      G.TPRIGA.parts.xic(xic, { xic: model.xic, lo: facts.rt_lo, hi: facts.rt_hi, apexRt: facts.rt });
+      G.TPRIGA.parts.xic(xic, { xic: model.xic, ...G.PIPEQC.peakOf(facts) });
       if (model.spectrum2) G.TPRIGA.parts.spec(spectrum, { spectrum2: { ...model.spectrum2, prec: doc.ms2.prec } }, true);
       else spectrum.append(node("p", t("noMs2")));
       if (model.spectrum2 && doc.ms2.own !== false) await compared(spectrum, F, o, doc, names).catch(error => spectrum.append(node("p", U.reason(error))));
