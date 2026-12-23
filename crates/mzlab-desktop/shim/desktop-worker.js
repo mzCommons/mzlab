@@ -71,7 +71,9 @@ let line = Promise.resolve(), session = line, turn = Date.now();   // later than
 const loose = new Set(), places = new Map();
 onmessage = ev => {
   const m = ev.data;
-  if (m.op === "recycle") return;
+  // Nothing of the WASM worker's memory protocol applies here: there is no module to compile and the native engine keeps its own memory, so the four messages
+  // `ordered()` sends first (rust-supervisor.js) are taken and dropped; forwarded, the engine would refuse each one as an operation it has not (#7642).
+  if (m.op === "recycle" || m.op === "module" || m.op === "policy" || m.op === "budget" || m.op === "down") return;
   if (FREE.has(m.op)) { handle(m); return; }
   if (SESSION.has(m.op)) { places.clear(); session = line = Promise.all([line, ...loose]).then(() => handle(m)); return; }
   if (!LOOSE.has(m.op)) { line = line.then(() => handle(m)); return; }
