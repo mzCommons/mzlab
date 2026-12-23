@@ -200,7 +200,11 @@ pub(super) fn split_by_polarity(groups: &mut [Group]) {
     }
     for g in groups.iter_mut() {
         if doppi[&g.id] > 1 {
-            g.id += if g.pol < 0 { "#-" } else { "#+" };
+            g.id += match g.pol {
+                p if p > 0 => "#+",
+                p if p < 0 => "#-",
+                _ => "#?",
+            };
         }
     }
 }
