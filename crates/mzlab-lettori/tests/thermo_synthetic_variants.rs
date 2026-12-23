@@ -127,8 +127,17 @@ fn file_of(scans: &[(FtPacket, Event)], instrument: Instrument<'_>) -> Vec<u8> {
         times: (0.0, 0.04),
         mass: (LOW, HIGH),
     };
-    ms.finish(&tail, |k| scans[k].1.v66(), |_| Vec::new())
-        .unwrap();
+    // a trap scan is in the layout of a hybrid, never in the fixed one of an Exploris
+    let hybrid = scans.iter().any(|(_, e)| e.analyzer == 0);
+    let event = |k: usize| {
+        let e = &scans[k].1;
+        if hybrid {
+            e.v66_counted()
+        } else {
+            e.v66()
+        }
+    };
+    ms.finish(&tail, event, |_| Vec::new()).unwrap();
     f.bytes_with(None, Checksum::Right)
 }
 
