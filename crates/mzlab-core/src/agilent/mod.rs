@@ -7,6 +7,7 @@ mod allions;
 mod audit;
 mod datams;
 mod doc;
+mod ims;
 pub mod info;
 mod lccal;
 mod lcdoc;
@@ -209,16 +210,29 @@ impl AgilentD {
                 Error::new("err.file.agilent").with("detail", "no scans")
             });
         }
-        Ok(AgilentD {
+        let layout = (layout.extra_names(), notes);
+        let mut d = Self::of(name, f, (records, missing, damaged), layout);
+        d.no_file = no_file;
+        Ok(d.find_all_ions())
+    }
+
+    /// The run of the records already read (they, the ones missing and the damaged ones), with the names of their extra fields and the notes on their layout.
+    fn of(
+        name: &str,
+        f: &Files,
+        (records, missing, damaged): (Vec<ScanRec>, usize, usize),
+        (extra_names, notes): (Vec<String>, Vec<String>),
+    ) -> AgilentD {
+        AgilentD {
             name: name.to_string(),
             records,
-            segments,
+            segments: f.ms_ts.map(info::segments).unwrap_or_default(),
             device: f.devices.and_then(|d| info::devices(d).into_iter().next()),
             contents: f.contents.and_then(info::contents),
             tree: f.ms_tree.and_then(info::tree),
             method: f.acqmeth.map(method::parse),
             metadata: metadata(f),
-            extra_names: layout.extra_names(),
+            extra_names,
             file_sha1: hashes(f),
             inline: None,
             missing,
@@ -229,13 +243,12 @@ impl AgilentD {
             devices_all: Vec::new(),
             data_file: "AcqData/MSPeak.bin",
             visits_lost: 0,
-            no_file,
+            no_file: None,
             two_files: f.ms_peak_len > 0 && f.ms_profile_len > 0,
             all_ions: None,
             notes,
             rules: Vec::new(),
         }
-        .find_all_ions())
     }
 
     /// The scans of sample `c` declared and read, with `n` rows in the index: damaged records name their cause, a cut copy alone is a file that ends early.

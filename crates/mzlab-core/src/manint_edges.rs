@@ -1,13 +1,12 @@
-//! The line between the edges of a window, the one definition the Data view, `peak table` and `mzlab-cli peak area` share: the 3-point end means held
-//! at or above zero, the area and height against that line, the line itself (`EdgesMeasure`) and the line the parts of a split window share.
+//! The line between the edges of a window, the one definition the Data view, `peak table` and `mzlab-cli peak area` share: the 3-point end means, the area and height against that line, the line itself (`EdgesMeasure`) and the line the parts of a split window share.
 
 use super::*;
 
-/// The end point of the line between the edges: the mean of the point and its two neighbours, never below the zero line (a trace under zero, such as a
-/// background-corrected one, gets a line at 0 there, as every other baseline does: `Baseline::at`).
+/// The end point of the line between the edges: the mean of the point and its two neighbours, below zero too where the trace is (an absorbance under its own
+/// zero, a trace less its background): held at 0, the line would cut the foot of the peak off.
 pub fn edge3(y: &[f64], i: usize) -> f64 {
     let (lo, hi) = (i.saturating_sub(1), (i + 1).min(y.len() - 1));
-    (y[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64).max(0.0)
+    y[lo..=hi].iter().sum::<f64>() / (hi - lo + 1) as f64
 }
 
 /// What an `edges` window measures: area (counts × s), height (counts), apex RT (min) and the line itself as `[t0, y0, t1, y1]` (min, counts).

@@ -3,7 +3,7 @@
 
 use crate::error::Result;
 use crate::idxread::{Index, ReadAt};
-use crate::iteminfo::{file_parts, item_info, Facts, Meta};
+use crate::iteminfo::{file_parts, item_of, Facts, Meta, Whole};
 use crate::json::{self, Out};
 use crate::mzmlhead::Mzml;
 use crate::source::Scansioni;
@@ -94,7 +94,8 @@ pub fn sniff<R: ReadAt, M: ReadAt>(
     facts: &Facts,
     file_name: &str,
 ) -> Result<String> {
-    let info = item_info(
+    let whole = Whole::of(&idx.scans, facts, file_name);
+    let info = item_of(
         idx,
         facts,
         &Meta {
@@ -103,6 +104,7 @@ pub fn sniff<R: ReadAt, M: ReadAt>(
             ..Default::default()
         },
         None,
+        &whole,
     )?;
     let v = json::parse(info.as_bytes())?;
     let kind = v.get("kind").and_then(|x| x.str()).unwrap_or("");
@@ -111,15 +113,13 @@ pub fn sniff<R: ReadAt, M: ReadAt>(
     } else {
         file_parts(&idx.scans, facts.srm > 0)
     };
-    let mut prec: Vec<i64> = idx
-        .scans
-        .iter()
-        .filter(|s| s.level >= 2)
-        .filter_map(|s| s.precursor.filter(|p| *p != 0.0))
-        .map(|p| to_i64(p.round_ties_even()))
-        .collect();
-    crate::sortc::slice_ord(&mut prec);
-    prec.dedup();
+    let nominal = crate::acquisition::distinct(
+        idx.scans
+            .iter()
+            .filter(|s| s.level >= 2)
+            .filter_map(|s| s.precursor.filter(|p| *p != 0.0))
+            .map(f64::round_ties_even),
+    );
     let hrp = hr_profile(idx, &mut m.r, &facts.instrument)?;
     let hr = is_hr(&v);
     let mut o = Out::default();
@@ -142,8 +142,8 @@ pub fn sniff<R: ReadAt, M: ReadAt>(
             None => o.raw("null"),
         };
         o.raw(",\"nprec\":");
-        if p.mode == "ms2" && !prec.is_empty() {
-            o.int(prec.len() as i64);
+        if p.mode == "ms2" && !nominal.is_empty() {
+            o.int(nominal.len() as i64);
         } else {
             o.raw("null");
         }
@@ -159,8 +159,7 @@ pub fn sniff<R: ReadAt, M: ReadAt>(
         Some(h) => o.str(h),
         None => o.raw("null"),
     };
-    let msn = crate::infusion::infusione(&idx.scans, facts.lc, file_name);
-    crate::infusion::json(&mut o, msn.as_ref());
+    crate::infusion::json(&mut o, whole.msn.as_ref());
     o.raw("}");
     Ok(o.0)
 }

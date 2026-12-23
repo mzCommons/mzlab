@@ -48,6 +48,7 @@
   "cursor.handle.value": "Value read by a screen reader on the dot of the chromatogram cursor; {rt} = retention time in minutes.",
   "disp.gdelay": "Row of the Display options; {input} = numeric field of the delay in minutes.",
   "disp.pdaDelay": "Row of the Display options; {input} = field of the delay in minutes.",
+  "disp.pdaDelay.weak": "Outcome of a delay measurement that is not trusted; {delay} = minutes, {corr} = correlation 0-1.",
   "disp.pdaDelay.found": "Outcome of the delay measurement; {delay} = minutes, {n} = paired peaks, {corr} = correlation 0-1.",
   "a11y.line": "Description read by screen readers; {title} title, {n} traces, {a}-{b} time, {y} maximum, {p} integrated peaks.",
   "a11y.spec": "Description read by screen readers; {title} title, {a}-{b} m/z, {n} peaks.",

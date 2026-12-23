@@ -6,8 +6,14 @@ From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the 
 - Pure functions on slices (`DiaScan`, `Prec`, `DiaParams`), no files or threads, sums in a fixed order: native and WASM give the same bits. `pseudo_ms2(scans, precs, params) -> Vec<Pseudo>`; peaks `(m/z, intensity at the apex, correlation)` in m/z order. Scans must have their peaks in m/z order.
 - Per precursor: window = the MS2 window that contains its m/z (the one with the nearest centre; `iso` absent = all ions, MSE); cycles = MS2 scans of that window with RT in the interval (fewer than `min_points`: no pseudo-spectrum); precursor trace = maximum of the MS1 scans within `frag_ppm`, interpolated onto the cycles; candidates = peaks of the cycle at the apex >= `min_rel` x base peak; kept if Pearson >= `min_corr` and apex within `max_shift` cycles (defaults 0.9; 5; 1; 10 ppm; 0.01).
 - Of the kept peaks within `frag_ppm` of each other only the highest stays: a Bruker frame lists the bins beside a peak as peaks, and each repeats the fragment.
-
+- Saturation (`fragment_trace`): a strong ion saturates the detector of a TOF and is written tens of ppm too heavy at the top of its peak only. A fragment of at least 10 % of
+  the base peak that does not follow the precursor is read again from `3 x frag_ppm` below to `frag_ppm` above. Without this the base peak of the best spectra of a SWATH run is
+  lost while its 13C peak stays. A wider window for every fragment gives the same strong ones and more false ones.
 - No fragment is heavier than its precursor: the peaks above `charge x m/z` + 4.5 Da (the isotopes of the precursor) are left out, by mass and not by m/z: a fragment of a doubly charged ion can lie above its m/z. A row of unknown charge counts as charge 1 when under a quarter of the known charges of the table are 2 or more; else, and when no charge is known, nothing is cut. Without this an MSe spectrum fills with the ions that elute at the same time. The record has the charge of the row in `CHARGE`.
+- Several energies (`energies`, Agilent All Ions at 10, 20 and 40 eV): the scans of one window at different energies in turn are one cycle, and each fragment is read at the energy
+  that gives it the most. Without this the trace jumps at every scan and nearly no fragment follows the precursor. A window with one energy, or that changes it once, is read as before.
+- Sliding windows (Bruker Synchro-PASEF): each mobility scan of a frame has its own window, so tens of them hold one precursor. When a frame has more than two, `Lane::sliding` sums all the windows on the precursor between two MS1 scans, over all the frames: the file does not say which frame isolates it at its own mobility.
+  Taking only the frame with the most signal was tried and discarded: more fragments, but far more false ones with the MS2 scans moved in time.
 - Polarity: windows, cycles and the MS1 trace are read in one polarity (`DiaScan.pol`); in a run that switches, a precursor takes the polarity where its MS1 trace is the highest (test `windows_are_grouped_per_polarity`).
 
 ## CLI: `spectra.ms2@1`
@@ -22,7 +28,7 @@ recall 0.981 (true fragments with apex intensity >= 3x noise), precision 0.995, 
 
 ## Limits
 - Isomers that elute together (apex delta 0): the fragments end up in both (asserted by the test).
-- Overlapping windows: the window with the nearest centre wins, they are not merged.
-- Unit resolution not tested. Real files tried: Waters MSe (all ions), Thermo Astral and Bruker diaPASEF windows.
+- Overlapping fixed windows: the window with the nearest centre wins, they are not merged.
+- Unit resolution not tested. Real files tried: Waters MSe (all ions), SCIEX SWATH, Thermo Astral and Bruker diaPASEF windows.
 
 A DIA run with a gradient is an infusion only if its name says so without doubt (`infus`, `syringe`): `direct` or `fia` in the name of the file is not enough (`words_of` in `infusion.rs`).

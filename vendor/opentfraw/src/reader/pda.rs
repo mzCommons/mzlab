@@ -15,6 +15,9 @@ const MAX_VALUES: u64 = 64_000_000;
 const MAX_WAVELENGTHS: u32 = 8192;
 const MAX_CHANNELS: u32 = 26;
 
+/// Longer than any run (about two months): a later time is a damaged index.
+const MAX_MINUTES: f64 = 1e5;
+
 /// What the index and the first packet of a diode-array controller say, without the absorbances ([`RawFileReader::pda_field`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PdaField {
@@ -69,6 +72,19 @@ impl Rows {
     }
 }
 
+/// The unit in the label of a trace, which can start with the trace's name: the text in the closing brackets (`Pump 1 Pressure (bar)`), else what follows
+/// the name (`Pump_Pressure bar`).
+pub(super) fn label_unit<'a>(label: &'a str, name: &str) -> &'a str {
+    let label = label.trim();
+    let after = label.strip_prefix(name);
+    let bracket = after
+        .unwrap_or(label)
+        .strip_suffix(')')
+        .and_then(|t| t.rsplit_once('('))
+        .map(|(_, unit)| unit);
+    bracket.or(after).unwrap_or_default().trim()
+}
+
 fn u32_at(b: &[u8], at: usize) -> u32 {
     let mut w = [0u8; 4];
     if let Some(s) = b.get(at..at + 4) {
@@ -83,6 +99,27 @@ fn u64_at(b: &[u8], at: usize) -> u64 {
 
 fn f64_at(b: &[u8], at: usize) -> f64 {
     f64::from_bits(u64_at(b, at))
+}
+
+/// The times of the samples of a multi-channel detector. Its index holds the time at which each block of samples was handed over, so those times come in bunches;
+/// the samples themselves are spaced by the sampling rate of the index (Hz), the first one interval after the start, as msconvert gives them. A rate that does
+/// not cover the run (within 5%) is not used: even spacing between the start and the end, or the index times when the run header has none.
+fn channel_times(rows: &Rows, rh: &RunHeader) -> Vec<f64> {
+    let times = || rows.rows().map(|b| f64_at(b, 32));
+    let n = times().count();
+    let (t0, t1) = (rh.sample_info.start_time, rh.sample_info.end_time);
+    let span = t1 - t0;
+    if n < 2 || !(t0.is_finite() && span.is_finite() && span > 0.0) {
+        return times().collect();
+    }
+    let rate = rows.rows().next().map_or(0.0, |b| f64_at(b, 24));
+    let step = 1.0 / (rate * 60.0);
+    let even = span / (n - 1) as f64;
+    if (step / even - 1.0).abs() <= 0.05 {
+        (1..=n).map(|i| t0 + i as f64 * step).collect()
+    } else {
+        (0..n).map(|i| t0 + i as f64 * even).collect()
+    }
 }
 
 /// Samples of a controller with data and no scan events; `None` for the MS controller, an empty one or one without an index after its run header.
@@ -245,10 +282,7 @@ impl RawFileReader {
                 .map(|t| t.trim().to_string())
                 .unwrap_or_default()
         };
-        let time_min: Vec<f64> = Rows::read(r, &rh, n, self.version)?
-            .rows()
-            .map(|b| f64_at(b, 32))
-            .collect();
+        let time_min = channel_times(&Rows::read(r, &rh, n, self.version)?, &rh);
         if !time_min.iter().all(|t| t.is_finite()) {
             return Err(DAMAGED);
         }
@@ -270,6 +304,23 @@ impl RawFileReader {
                     .collect(),
             })
             .collect())
+    }
+
+    /// The time of each sample of a plain trace, from the controller's index: a device that writes a value when something happens (an autosampler) has uneven
+    /// times, and some pumps leave the times of the run header at zero. `None` without an index, or when its times are not in order (a damaged or cut one).
+    pub(super) fn sample_times<R: Read + Seek>(
+        &self,
+        r: &mut BinaryReader<R>,
+        rh: &RunHeader,
+        n: u64,
+    ) -> Option<Vec<f64>> {
+        samples(rh)?;
+        let rows = Rows::read(r, rh, n, self.version).ok()?;
+        let times: Vec<f64> = rows.rows().map(|b| f64_at(b, 32)).collect();
+        let (first, last) = (*times.first()?, *times.last()?);
+        let sound =
+            times.is_sorted() && first >= 0.0 && last <= MAX_MINUTES && (last > first || n == 1);
+        sound.then_some(times)
     }
 
     /// Whether the index of the controller at `addr` can be reached; `Ok` for one that has none (the MS controller, an empty one).

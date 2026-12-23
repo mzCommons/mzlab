@@ -6,10 +6,12 @@
 // On WebKit (Safari, every browser of iPadOS) nothing is shared: always null, so each worker compiles its own module. Workers on one module share its compiled functions, and WebKit
 // sometimes ends the page while it installs the faster version of one (#6893).
 export const SHARES_MODULE = !/AppleWebKit(?!.*Chrom)/.test((typeof navigator !== "undefined" && navigator.userAgent) || "");
+const DESKTOP = /** @type {any} */ (globalThis).MZLAB_DESKTOP === true;      // the app (desktop-shim.js) has no static/wasm/
 const compiled = /** @type {Map<string, Promise<WebAssembly.Module | null>>} */ (new Map());
 export function compileOnce(/** @type {URL} */ url) {
   const key = url.href;
-  if (!SHARES_MODULE) return () => Promise.resolve(null);
+  // the app has no static/wasm/ (its engine is the native one of desktop-worker.js): without this every caller would fetch a file that is not there and get index.html (#7557)
+  if (!SHARES_MODULE || DESKTOP) return () => Promise.resolve(null);
   return () => {
     let p = compiled.get(key);
     if (!p) {

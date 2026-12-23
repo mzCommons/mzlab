@@ -2,7 +2,7 @@
 //! function behind the one-click integration of the page (`QUALITA.autoIntegrate`). The `--set` names are the snake_case of the page settings (`PK`).
 
 use mzlab_core::area_unit::AreaUnit;
-use mzlab_core::baseline::{integrate_held, Baseline};
+use mzlab_core::baseline::{floor, integrate_held, Baseline};
 use mzlab_core::peakq_auto::{auto_integrate, AutoParams, AutoPeak};
 use mzlab_core::peakq_auto_click::hr_click;
 use mzlab_core::peakq_click::ClickGuard;
@@ -60,7 +60,7 @@ fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
 
 /// One peak as JSON: edges keep the detection baseline ends; zero omits b0/b1 (logged in `choices`); a line writes its own ends.
 fn peak_json(x: &[f64], y: &[f64], k: &AutoPeak, base: &Baseline, f: f64) -> String {
-    if base.at(0.0).is_none() {
+    if base.line_at(0.0).is_none() {
         return format!(
             "{{\"t0\":{},\"t1\":{},\"b0\":{},\"b1\":{},\"area\":{},\"baseline\":\"edges\"}}",
             x[k.lo],
@@ -70,8 +70,9 @@ fn peak_json(x: &[f64], y: &[f64], k: &AutoPeak, base: &Baseline, f: f64) -> Str
             k.area * f
         );
     }
-    let at = |t: f64| base.at(t).unwrap_or(0.0);
-    let r = integrate_held(x, y, k.lo, k.hi, at, base.corner());
+    let z = floor(y);
+    let at = |t: f64| base.at(t, z).unwrap_or(0.0);
+    let r = integrate_held(x, y, k.lo, k.hi, at, base.corner(z));
     let ends = if base.name() == "zero" {
         String::new()
     } else {

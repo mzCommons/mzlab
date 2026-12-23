@@ -1,4 +1,4 @@
-"""A SCIEX .wiff dropped without its .scan: the `method/1` of a sample on the site (the `sciexmetodo` module, `wiff_metodo`) is the one `mzlab-cli file convert` writes into the mzML of
+"""A SCIEX .wiff dropped without its .scan: the `method/1` of a sample on the site (the `sciex` module, `wiff_metodo`) is the one `mzlab-cli file convert` writes into the mzML of
 that sample, byte for byte, apart from `origine` (the site lists the .wiff only, the CLI the .wiff and its .scan). The file is synthetic (`metodocond` of tools/wiff_metodo_condiviso.py):
 three samples that share `Method1` (a scheduled MRM experiment, its GLPTables) and a DAD on sample 2, so the extended metadata (`campi`, feature `estesi`) must be there.
 The engine .wasm is built without `estesi` (its cap has no room): serving the call from it left `campi` out, which this test would catch. Skipped without cargo, wasm-bindgen or node."""
@@ -19,7 +19,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 @pytest.fixture(scope="module")
 def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("metodocond")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciexmetodo")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     build("-p", "mzlab-cli")
     (d / "ref").mkdir()
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_metodo_condiviso.py"), str(d / "ref")], check=True, capture_output=True)
@@ -37,7 +37,7 @@ def doc_of_site(work, sample):
 
 
 def doc_of_site_pair(work, sample):
-    """The `.wiff` with its `.scan`: what the page asks after the `sciex` module answered `{"defer":"sciexmetodo",...}` (lettore-esterno.js)."""
+    """The `.wiff` with its `.scan`: the document the session of the `sciex` module gives the engine (lettore-esterno.js)."""
     return run("node", str(ROOT / "tests" / "wiff_metodo_node.js"), str(work / "mod"), "pair", str(work / "ref" / "metodocond.wiff"), str(sample)).stdout
 
 

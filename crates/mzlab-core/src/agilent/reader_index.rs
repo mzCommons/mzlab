@@ -94,3 +94,34 @@ pub(super) fn build_index(
         })
         .collect()
 }
+
+/// The `method/1` document; `MSPeak.bin` is listed without a SHA-1 (hashing it would read the whole file).
+pub(super) fn document(l: &AgilentReader) -> String {
+    let mut files: Vec<SrcFile> =
+        l.d.file_sha1
+            .iter()
+            .map(|(name, sha1)| SrcFile {
+                name: name.clone(),
+                sha1: Some(sha1.clone()),
+                bytes: 0,
+            })
+            .collect();
+    if l.d.inline.is_none() {
+        let member = l.d.data_file;
+        files.push(SrcFile {
+            name: member.into(),
+            sha1: None,
+            bytes: l.peak_len,
+        });
+        files.extend(l.profile.as_ref().map(|p| SrcFile {
+            name: PROFILE.into(),
+            sha1: None,
+            bytes: p.len,
+        }));
+    }
+    l.d.method(&Source {
+        format: "agilent-d",
+        files,
+        sample: None,
+    })
+}

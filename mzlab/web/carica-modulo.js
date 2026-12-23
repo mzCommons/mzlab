@@ -4,8 +4,6 @@
 
 /** @type {Map<string, Promise<any>>} the modules already asked for, by family */
 const mods = new Map();
-/** @type {Map<string, any>} the modules whose load has finished, for the calls that cannot wait (`readyModulo`) */
-const ready = new Map();
 /** fresh glue imports after a trap, by family: the wasm-bindgen glue keeps its instance per URL, so a reload needs a URL it has not seen */
 const gens = new Map();
 
@@ -24,17 +22,14 @@ export function loadModulo(fam) {
     return m;
   })();
   mods.set(fam, p);
-  p.then(m => { if (mods.get(fam) === p) ready.set(fam, m); }, () => { mods.delete(fam); });
+  p.catch(() => { mods.delete(fam); });
   return p;
 }
-
-/** the module of `fam` when its load has finished, else undefined: for a synchronous call that asks a module the page has loaded before (`sciexmetodo` in lettore-esterno.js) */
-export function readyModulo(/** @type {string} */ fam) { return ready.get(fam); }
 
 /** after a call that failed: a wasm trap (RuntimeError) leaves the instance broken (memory, allocator), so the family is forgotten and the next request loads a fresh one; other errors keep it. @returns {boolean} whether it was forgotten */
 export function forgetIfTrapped(/** @type {string} */ fam, /** @type {any} */ e) {
   if (!(e instanceof WebAssembly.RuntimeError)) return false;
-  mods.delete(fam); ready.delete(fam); gens.set(fam, (gens.get(fam) || 0) + 1);
+  mods.delete(fam); gens.set(fam, (gens.get(fam) || 0) + 1);
   return true;
 }
 /** `f` (a call into the module of `fam`) that forgets the family when it traps, so the next `loadModulo` gives a fresh instance (`onTrap` drops the caller's own copy); the error goes on as it was */

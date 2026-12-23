@@ -493,8 +493,8 @@ def state_counts(path):
 
 # 339 until the fill gave each row its own peak (#6553): 232 of those cells held an area already written in other rows of the same file (the whole trace of a
 # constant background ion, up to 11 times). 163 until two files kept two compounds 0.13 min apart in one row (#6582). 162 until an ion that
-# only elutes with another one kept its own row (#7371). The .wasm once filled 58 (a lean index without the scan table).
-FILLED_CELLS = 161
+# only elutes with another one kept its own row (#7371). 161 until the rows that noise makes left the table (#7512). The .wasm once filled 58 (a lean index without the scan table).
+FILLED_CELLS = 33
 
 
 def test_the_gap_fill_of_a_centroiding_series_fills_as_many_cells_in_node_as_natively(built, lr_replicates):

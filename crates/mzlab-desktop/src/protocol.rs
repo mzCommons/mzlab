@@ -165,6 +165,15 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             let step = decode(q.get("step").unwrap_or(&""));
             raw(state.library_rows(&step, body).map(String::into_bytes))
         }
+        // the package of a run and the search of a saved one with a new library: the same two routes of `rpc`, with the packed files as the body of the POST,
+        // because `rpc` reads its whole body as JSON and these carry bytes (the page of the app: flow-button-package.js)
+        "flow/package" => raw(mzlab_ops::flowpkg::native(
+            &decode(q.get("op").unwrap_or(&"")),
+            &decode(q.get("params").unwrap_or(&"{}")),
+            body,
+        )),
+        "flow/library-revision" => raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes)),
+        "flow/library-needs" => raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes)),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
         r if r.starts_with("lib/") => lib_route(state, &r[4..], &q, body),
         r if r.starts_with("normative/") => normative_route(state, &r[10..], &q, body),
