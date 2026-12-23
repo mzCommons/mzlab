@@ -125,38 +125,5 @@
       "tools/tipi/manuale.d.ts"
     ],
     "seen": 1798023797
-  },
-  "ROW-RANGE-RT-FRAME": {
-    "branch": "claude/row-range-rt-frame",
-    "checkout": "2faae1b1305140619891aa96d280e3f6",
-    "created": 1798023424,
-    "expires": 1798034224,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/36_feature_qc.js",
-      "TP_Mine/js/37_feature_table.js",
-      "crates/mzlab-feat/src/aligned.rs",
-      "crates/mzlab-feat/src/aligned_meta.rs",
-      "crates/mzlab-feat/src/legacy/dig.rs",
-      "crates/mzlab-feat/src/ms2links/apply.rs",
-      "crates/mzlab-feat/src/ms2links/json.rs",
-      "crates/mzlab-feat/src/ms2links/mod.rs",
-      "crates/mzlab-feat/src/ms2spec.rs",
-      "crates/mzlab-feat/src/row.rs",
-      "crates/mzlab-feat/src/row_mobility.rs",
-      "crates/mzlab-feat/src/rowmeta.rs",
-      "crates/mzlab-feat/src/rtref_align.rs",
-      "crates/mzlab-feat/src/series.rs",
-      "crates/mzlab-feat/src/slabs.rs",
-      "crates/mzlab-feat/tests/drift_ranges.rs",
-      "docs/agenti/mzfeat-broad.md",
-      "docs/agenti/mzfeat-table-view.md",
-      "docs/agenti/mzfeat-table.md",
-      "flow/lazy/flow-button-traces.js",
-      "mzlab/web/telefono-tabelle.js",
-      "tests/test_row_chart_peak.py"
-    ],
-    "seen": 1798023424
   }
 }
