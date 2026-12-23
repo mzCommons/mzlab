@@ -81,7 +81,7 @@
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
       const why = U.words.reason(g);
       status.append(node("h3", U.words.group(g, preview.doc.groups)), ...(why ? [node("p", why)] : []));
-      for (const n of g.notes || []) if (!SAID.test(n)) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
+      for (const n of g.notes || []) if (!SAID.test(n) && !U.rows.skipped(n)) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
       if (estimate) status.append(node("p", I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb })));
       const most = estimate?.detect;
       // the app answers `detect: null`: only a browser has a limit to name. Start stays on, the other files may still give a result
@@ -164,6 +164,8 @@
       });
       const installed = U.libraries(() => update());
       view.panel("identify").append(installed.box, label);
+      const rules = U.rows.switches(sets, () => update());
+      view.panel("align").append(rules.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       const notice = node("div");
@@ -196,6 +198,7 @@
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
           list.show(preview.doc);
+          rules.show(preview.doc);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
