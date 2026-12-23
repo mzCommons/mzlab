@@ -15,9 +15,6 @@ const NOT_ASSOCIATED: [&str; 1] = [".nc"];
 const WIFF_SCAN: &str = ".wiff.scan";
 /// The drawing file of the editor (Ketcher JSON): not data, it goes to the drawing editor and is not in the readers' registry.
 pub const DRAWING: &str = ".ket";
-/// Folder datasets the system can hand over (macOS «Open with», drag onto the icon, command line); no OS associates a folder, so they are not in `associated_extensions`.
-/// Waters `.raw` is a folder, Thermo `.raw` a file: the same name, told apart by what is on the disk (the readers also decide by content).
-const FOLDER_DATASETS: [&str; 2] = [".d", ".raw"];
 
 /// ONE source: the extensions of the readers' registry (`mzlab_lettori::estensioni()`, the same list the site's pickers get), without the folder-only ones.
 /// Lower case with the dot; a companion such as `.wiff.scan` is kept whole.
@@ -77,10 +74,9 @@ pub fn is_drawing(p: &Path) -> bool {
     lower_name(p).ends_with(DRAWING) && p.is_file()
 }
 
-/// Is it a folder dataset (Waters `.raw`, Agilent `.D`, Bruker `.d`)?
+/// Is it a folder dataset (Waters `.raw`, Agilent `.D`, Bruker `.d`, a sample of the Bruker flex series)?
 pub fn is_folder_dataset(p: &Path) -> bool {
-    let name = lower_name(p);
-    p.is_dir() && FOLDER_DATASETS.iter().any(|e| name.ends_with(e))
+    mzlab_lettori::folder::is_run(p)
 }
 
 /// Does the path name something the app opens: a file whose name ends with an extension of the readers' registry, a folder dataset or a drawing?

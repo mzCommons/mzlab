@@ -1,6 +1,6 @@
 //! `mzlab-cli file list DIR --json`: what «Open folder» lists in a pointed folder (`folder/1`). ONE scan for the CLI and the desktop app (the site's twin is
 //! `CartPP.collect` in `mzlab/web/cartella-puntata.js`, proved equal on a synthetic tree by `tests/test_cartella_puntata.py`): the compatible files, plus the
-//! directory-based formats the drop path reads (`CartCarica.load`): Agilent `.D` / Bruker `.d` folders and Waters `.raw` folders (with `_FUNC001.DAT`).
+//! directory-based formats the drop path reads (`CartCarica.load`): Agilent `.D` / Bruker `.d` folders Waters `.raw` folders (with `_FUNC001.DAT`) and Bruker flex samples.
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -23,7 +23,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
 items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
 scan (a .wiff.scan, listed beside its .wiff). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
-loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT; members = files inside a bundle (null for a file); size = bytes of
+loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
 A bundle is one row and is not entered. Exit codes: 0 done; 2 usage; 4 DIR missing or not a folder.";
 
@@ -36,7 +36,7 @@ pub struct Item {
     /// folder of the item relative to the root, empty or ending with `/`
     pub dir: String,
     pub kind: &'static str,
-    /// `Some("d")` or `Some("waters-raw")` for a directory-based format
+    /// `Some("d")`, `Some("waters-raw")` or `Some("bruker-flex")` for a directory-based format
     pub bundle: Option<&'static str>,
     pub members: Option<u64>,
     pub size: u64,
@@ -111,7 +111,7 @@ fn mtime_ms(m: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside.
+/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside; a Bruker flex sample by its spots.
 fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     let n = name.to_lowercase();
     if n.ends_with(".d") && n.len() > 2 {
@@ -125,7 +125,7 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
         });
         return has.then_some("waters-raw");
     }
-    None
+    mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
 }
 
 /// Number of files, bytes and latest date of everything inside a bundle (hidden names skipped, as the loader does).

@@ -158,6 +158,14 @@ pub fn abandon(dir: &Path) {
     let _ = fs::remove_dir_all(dir.join(PREV));
 }
 
+/// Removes a copy that no trial needs any more. On Windows the watcher runs from the copy, so it cannot delete it when it ends, and after a return
+/// to the previous version it stays on every system: the next start of the app does it, or the copy would keep the size of the app until the next update.
+pub fn sweep(dir: &Path) {
+    if trial(dir).is_none() {
+        let _ = fs::remove_dir_all(dir.join(PREV));
+    }
+}
+
 /// Puts the copy back in place of the unit: the unit is first moved aside (`<name>.bad`, removed at the end), so a failed copy can be undone.
 pub fn restore(t: &Trial) -> io::Result<()> {
     // a `.app`: exchange only `Contents/`, so the folder the Dock follows stays (any failure leaves the unit as it was, then the general way runs)
