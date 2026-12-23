@@ -92,6 +92,7 @@
     if (early === null) return;
     if (shellReady()) { const id = early; early = null; setView(id); } else setTimeout(syncView, 50);
   }
+  const atFlow = () => /^#\/flow(\/|$)/.test(location.hash);
   /** @param {string} id */
   function openView(id) {
     if (shellReady()) { setView(id); return; }
@@ -231,6 +232,7 @@
     function closeCanvas() { overlay = false; layout(); refresh(); advanced.focus(); }
     document.addEventListener("tpview", ev => { shown = /** @type {CustomEvent} */ (ev).detail.view === "flow"; layout(); });
     for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
+    if (atFlow()) openView("flow");                               // its own address: the section did not exist when the shell read it
   }
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
    * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
@@ -324,8 +326,9 @@
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);
   }
   const start = () => {
-    if (window.MZLAB_BROWSER || window.MZLAB_DESKTOP) { if (!on) turnOn(); }
-    else dropTabs();
+    if (window.MZLAB_BROWSER || window.MZLAB_DESKTOP) { if (!on) turnOn(); return; }
+    dropTabs();
+    if (atFlow()) { history.replaceState(null, "", "#/data"); openView("data"); }
   };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), unless explicitly disabled
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

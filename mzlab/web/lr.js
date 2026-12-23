@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { inOrder, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -31,8 +31,9 @@ import { retryLost } from "./engine-recupera.js";
 /** @type {Map<string, any>} */
 const earlyTics = new Map();
 async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
-  const apex = earlyTics.get(name)?.apex;
-  if (apex) return q.k == null && q.parent == null && q.rt === apex.rt ? apex.buf : null;
+  const apex = earlyTics.get(name)?.apex;      // read with the TIC: its scan and, from the table of an mzML (`k`), the first MS2 of it
+  if (apex && q.k == null && (q.parent == null ? q.rt === apex.rt : q.parent === apex.k)) return (q.parent == null ? apex.buf : apex.child) || null;
+  if (apex && apex.k == null) return null;
   return rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null);
 }
 
@@ -73,6 +74,8 @@ const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type 
 function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
   try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
 }
+/** The causes that count although every scan was read: an archive with a member missing or damaged. */
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
 const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
@@ -82,6 +85,8 @@ const NOTE_KEYS = {
   "warn.file.arrayWidth": "conv.row.arrayWidth",
   "warn.raw.headerRebuilt": "conv.row.headerRebuilt",
   "warn.raw.detectorLost": "conv.row.detectorLost",
+  "warn.file.memberMissing": "conv.row.memberMissing",
+  "warn.file.checksum": "conv.row.checksum",
   "warn.agilent.damaged": "conv.row.leftOut",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
   "warn.bruker.recalibration": "conv.row.recalibration",
@@ -95,7 +100,7 @@ const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<s
     } catch (_) { /* no record: the files open as they are */ }
   },
   async save() {
-    const v = JSON.stringify(Object.fromEntries([...missing].filter(([, miss]) => miss).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
+    const v = JSON.stringify(Object.fromEntries([...missing].filter(([n, miss]) => miss || BROKEN.has(causes.get(n) || "")).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
     try { await rpc({ op: "lr_kv_set", key: "partial", value: v }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
   },
 });
@@ -105,7 +110,7 @@ export function createLr({ rb, notify = () => {} }) {
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
   const mr = createMethodRoutes({ rpc: m => rpc(m), json: (o, st) => json(o, st), items: () => items });      // the methods (.dam) and how the items were acquired
   const missing = new Map(), causes = new Map();      // name -> scans its index lacks (a truncated data file, `build_mzidx_native`) and why (`Losses::cause`: a .raw may hold them without their event; noteKey = the row text then, not a cut file): for the row of the loading, not part of the row of App.files()
-  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => NOTE_KEYS[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
+  const api = { files, missing, causes, broken: (/** @type {string} */ n) => BROKEN.has(causes.get(n) || ""), noteKey: (/** @type {string} */ n) => NOTE_KEYS[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
   const rpc = async (msg, onp) => {
     const tr = /** @type {any} */ (window).MZLAB_TRACE, t0 = tr ? performance.now() : 0;      // tests: where the time goes
     const r = await rb.rpc(msg, onp);
@@ -162,7 +167,7 @@ export function createLr({ rb, notify = () => {} }) {
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
       if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
       else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const made = hit || await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p)), ix = hit || JSON.parse(made.info || "{}"); for (const [nm, file] of made.files || []) rb.noteUpload(nm, file);      /* files: the index did not fit beside the copy, the file is read in place */
-        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (had || missing.get(n)) await losses.save(); }
+        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || ""); if (had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)
@@ -179,14 +184,14 @@ export function createLr({ rb, notify = () => {} }) {
       const n = safeName(s.file);
       if (!n) return fail("err.file.notAccepted", { name: s.file }, `file type not accepted: ${s.file}`);
       if (!files.has(n)) return fail("err.session.fileNotFound", { name: n }, `file not found: ${n}`);
-      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null });
+      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null, sha256: s.sha256 || "" });
     }
     if (!rows.length) return fail("err.session.noFiles", {}, "add at least one file");
     if (Array.isArray(body.all) && body.all.length > rows.length && !body.append && await mixesResolutions(rpc, body.all.map(safeName), n => n && files.has(n), n => files.get(n))) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
     const add = [], appended = !!(body.append && items);
     let h = appended ? hr : false, l = appended ? lr : false;
     for (const r of rows) {
-      const out = JSON.parse((await rpc({ op: "lr_items", name: r.file, sample: { label: r.label, type: r.type, time: r.time, conc: r.conc, cunit: r.cunit, rep: r.rep } })).info);
+      const out = await itemsOf(rpc, r);
       for (const it of out) add.push(it.info);
       if (out.some(it => it.hr)) h = true; else l = true;
       if (h && l) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");

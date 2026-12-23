@@ -10,6 +10,7 @@ use crate::filters::{self, Rule};
 use crate::filters_blank::{self, BlankOpts, Labels, Subtraction};
 use crate::norm::{self, Method};
 use crate::samples::Sample;
+use crate::row_mobility::Mobility;
 use crate::tags::Tags;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -40,6 +41,8 @@ pub struct View {
     pub istd_evidence: Option<String>,
     /// The user tags of the rows (`tags`), read by `Rule::Tag` and written by the table export; empty on most views.
     pub tags: Tags,
+    /// The ion mobility and the CCS of the rows (`mobility`), written by the table export; empty on most views.
+    pub mobility: Mobility,
     pub order: Order,
 }
 
@@ -114,7 +117,7 @@ pub fn build_tagged(t: &Aligned, samples: &[Sample], method: &Method, rules: &[R
         _ => nearest.as_ref().map(|n| n.evidence_json(t, samples)),
     };
     let blank_evidence = blank_evidence(t, samples, rules, &factors, &why, &labels)?;
-    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags, nearest, istd_evidence, order: Order::Table })
+    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags, mobility: Mobility::default(), nearest, istd_evidence, order: Order::Table })
 }
 
 /// The first blank rule with the index it has in `rules`, the fold it applies and its options.
@@ -240,8 +243,9 @@ impl View {
         // written only when it is not the default, so the digest of every existing view stays the same
         let ddof = if self.cv_ddof == 1 { String::new() } else { format!(",\"cv_ddof\":{}", self.cv_ddof) };
         let tags = if self.tags.is_empty() { String::new() } else { format!(",\"tags\":{}", self.tags.to_json()) };
+        let mob = if self.mobility.is_empty() { String::new() } else { format!(",\"mobility\":{}", self.mobility.to_json()) };
         let order = if self.order == Order::Table { "" } else { ",\"order\":\"evidence\"" };
-        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}{tags}{order}}}", self.method.to_json(), filters::to_json(&self.rules))
+        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}{tags}{mob}{order}}}", self.method.to_json(), filters::to_json(&self.rules))
     }
 
     /// SHA-256 of the parameters and of the ids of the rows kept: two equal views have the same digest.
@@ -311,6 +315,9 @@ pub fn from_spec(t: &Aligned, samples: &[Sample], spec: &[u8]) -> Result<View> {
             Some(1.0) => 1,
             _ => return Err(norm::bad()),
         };
+    }
+    if let Some(m) = v.get("mobility") {
+        view.mobility = Mobility::from_value(m)?;
     }
     view.order = match v.get("order").map(|o| o.str()) {
         None | Some(Some("table")) => Order::Table,
