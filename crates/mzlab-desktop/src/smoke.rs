@@ -220,8 +220,14 @@ fn probe() -> String {
     PROBE
         .replace("FILES", &files_wanted().to_string())
         .replace("LINKS", &links.to_string())
-        .replace("/*FLOW-RUN*/", if flow { super::smoke_flow::RUN } else { "" })
-        .replace("/*FLOW-STATE*/", if flow { super::smoke_flow::STATE } else { "" })
+        .replace(
+            "/*FLOW-RUN*/",
+            if flow { super::smoke_flow::RUN } else { "" },
+        )
+        .replace(
+            "/*FLOW-STATE*/",
+            if flow { super::smoke_flow::STATE } else { "" },
+        )
 }
 
 /// Polls the page ten times a second (the times are read at that grain); a page that never answers is reported by the app itself.

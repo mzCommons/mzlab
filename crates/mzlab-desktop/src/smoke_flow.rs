@@ -36,4 +36,5 @@ pub const RUN: &str = r#"
 "#;
 
 /// The answer of the batch in the report.
-pub const STATE: &str = r#"state.flow = window.__smokeFlowOut || { error: "err.flow.run" };"#;
+pub const STATE: &str =
+    r#"state.flow = window.__smokeFlowOut || { error: "the batch did not finish in time" };"#;

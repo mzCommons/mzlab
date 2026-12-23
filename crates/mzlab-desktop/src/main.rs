@@ -27,6 +27,7 @@ mod selfupdate_try;
 mod selfupdate_wait;
 mod smoke;
 mod smoke_flow;
+mod smoke_flow;
 mod startup;
 mod update_watch;
 mod zoom_app;
