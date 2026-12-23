@@ -3,7 +3,7 @@
 //! Columns are matched to the samples file by SHA-256, else by name (`samples::columns`).
 
 use crate::aligned::{Aligned, CELL_NA};
-use crate::samples::{columns, samples_of, taken_by_name, with_by_name, Sample};
+use crate::samples::{columns, inputs_in, samples_of, taken_by_name, with_by_name, Sample};
 use crate::stat::{
     compare, comparisons_from_design, fold_reinjections, kmd_json, layout_with, leave_unscaled,
     mixed_times, pca_json, reinjection_bases, sample_injections, write_stats, StatsOpts, Warning,
@@ -65,7 +65,7 @@ pub fn stats_text(
     design: &[u8],
 ) -> Result<String> {
     let (t, meta) = read_table(table)?;
-    let inputs = origin_from_meta(&meta).inputs;
+    let inputs = inputs_in(origin_from_meta(&meta), samples);
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badStatInput"));
     }
@@ -229,7 +229,7 @@ fn name_unscaled(mut text: String, unscaled: &[bool], features: i64) -> String {
 /// some of the others is not used; both are named (`unscaled`, `unscaled_features`) when there are any.
 pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Result<String> {
     let (t, meta) = read_table(table)?;
-    let inputs = origin_from_meta(&meta).inputs;
+    let inputs = inputs_in(origin_from_meta(&meta), samples);
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badStatInput"));
     }

@@ -34,6 +34,12 @@ impl FileRunner {
         l.unwrap_or_else(|| self.column_of(&a.label.clone().unwrap_or_default()))
     }
 
+    /// The SHA-256 of the file `a`, or the file its index was made from, is a copy of (`Lineage::original`); `None` when it is no copy.
+    pub(crate) fn original_of(&self, a: &Artifact) -> Option<String> {
+        let l = self.lineage(a)?;
+        (!l.original.is_empty()).then_some(l.original)
+    }
+
     /// Fixes the column of every `NAME@ID` input of `plan` that is a sample of a file with several (`sample_label`, over all of them at once so that a tie is
     /// broken as in `features --sample`). Called once, before the first job; any other input keeps its own name.
     pub(crate) fn name_columns(&self, plan: &mzlab_core::flow::Plan) -> &Self {

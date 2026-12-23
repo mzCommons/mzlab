@@ -1,0 +1,70 @@
+//! The self-update driven by the app itself, for the installed app on CI (tests/e2e_selfupdate.py): no WebDriver reaches the window of macOS.
+//! Works only with the local test endpoint of the updater (plain http on 127.0.0.1) and does what the page does on a click: the check, then
+//! `install` («Install and relaunch») or `close` (the background download, then the window closes and `selfupdate_quit` installs).
+//! The signature is checked as always. The answers go one per line to the file of MZLAB_SELFUPDATE_TEST_RUN; a start that finds the file does
+//! nothing, so the new version, which inherits the variables, does not install itself again.
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use super::selfupdate_app as app_update;
+use tauri::{AppHandle, WebviewWindow};
+
+const RUN: &str = "MZLAB_SELFUPDATE_TEST_RUN";
+const ACT: &str = "MZLAB_SELFUPDATE_TEST_ACT";
+
+static READY: AtomicBool = AtomicBool::new(false);
+
+/// The page's engine is up (`selfupdate_ok`).
+pub fn ready() {
+    READY.store(true, Ordering::SeqCst);
+}
+
+fn answers() -> Option<PathBuf> {
+    let local =
+        std::env::var(app_update::TEST_ENDPOINT).is_ok_and(|u| u.starts_with("http://127.0.0.1:"));
+    let file = std::env::var_os(RUN).map(PathBuf::from)?;
+    (local && !file.exists()).then_some(file)
+}
+
+pub fn start(app: &AppHandle, win: &WebviewWindow) {
+    let Some(file) = answers() else { return };
+    let close = std::env::var(ACT).is_ok_and(|a| a == "close");
+    let (app, win) = (app.clone(), win.clone());
+    std::thread::spawn(move || {
+        for _ in 0..180 {
+            if READY.load(Ordering::SeqCst) {
+                break;
+            }
+            let _ = win.eval(app_update::ASK_READY);
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        let say = |line: &str| {
+            let f = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&file);
+            if let Ok(mut f) = f {
+                let _ = writeln!(f, "{line}");
+            }
+        };
+        use tauri::async_runtime::block_on;
+        say(&block_on(app_update::selfupdate_check(app.clone(), false)));
+        if !close {
+            say(&block_on(app_update::selfupdate_install(app)));
+            return;
+        }
+        // the page asks for the same download at its start: wait for that one, then find the kept file
+        let kept = loop {
+            let r = block_on(app_update::selfupdate_prefetch(app.clone()));
+            if !r.contains("\"busy\"") {
+                break r;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        };
+        say(&kept);
+        let _ = win.close();
+    });
+}
