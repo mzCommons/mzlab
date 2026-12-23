@@ -201,7 +201,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.innerHTML = dlgHtml();
       bindTabs(d);
       d.querySelector("#lib-x").onclick = () => d.close();
-      d.addEventListener("close", () => { if (!busy) /** @type {Bag} */ (window).LIB.pending = null; });      // closed without a download: the waiting search is dropped
+      d.addEventListener("close", () => { if (!busy) { queuedDone = false; /** @type {Bag} */ (window).LIB.pending = null; } });      // closed without a download: the waiting search is dropped
       const input = d.querySelector("#lib-file"), dirin = d.querySelector("#lib-dirin"), drop = d.querySelector("#lib-drop");
       d.querySelector("#lib-pick").onclick = () => input.click();
       d.querySelector("#lib-pickdir").onclick = () => dirin.click();
@@ -274,7 +274,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
 
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
-  let /** @type {any} */ avail = null, busy = false;
+  let /** @type {any} */ avail = null, busy = false, queuedDone = false;
   const active = new Set(), pending = new Set();   // ids being downloaded now / waiting for their turn   // the catalog from the worker: null until first loaded
   const mb = (/** @type {number} */ n) => fmtN(Math.round(n / 1e5) / 10);
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), local: I18N.t("lib.avail.st.local"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
@@ -388,8 +388,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
     if (pending.size) { const next = [...pending]; pending.clear(); const known = (/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id) || isExt(id); const run = next.filter(known); if (run.length) downloadTicked(run); }
     await refresh();
-    // the search that found no library waits here: once something is installed it runs again on the same spectrum
-    const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (done && again) { L.pending = null; d.close(); again(); }
+    // the search that found no library waits here: once something is installed and no queued download is running, it closes and runs again
+    const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (!again) queuedDone = false; else if (done) queuedDone = true;
+    if (queuedDone && again && !busy && !pending.size) { queuedDone = false; L.pending = null; d.close(); again(); }
   }
   /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
   async function addFiles(/** @type {File[]} */ files) {

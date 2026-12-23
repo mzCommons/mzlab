@@ -106,6 +106,9 @@ fn text_of(a: &Auto) -> String {
                 "  (the plan fails the check)"
             }
         );
+        for n in &g.notes {
+            t += &format!("  note: {n}\n");
+        }
     }
     if let Some(p) = &a.tp {
         t += &format!("tp  {}\n", p.key());

@@ -136,7 +136,7 @@ def test_a_late_scan_and_a_cancelled_file():
     drive(r"""
 const held = {}; let apexBuf = null;
 window.MZLAB_LR = {earlyTic: n => n === "m.mzML" ? {apex: apexBuf} : undefined,
-  earlyScan: (n, q) => q.rt == null || n === "m.mzML" ? null : new Promise(r => { (held[n] ||= []).push(() => r(packet(q.rt - 1))); })};
+  earlyScan: async (n, q) => n === "m.mzML" ? q.parent != null ? kid(q.parent) : q.rt === apexBuf?.rt ? apexBuf.buf : null : q.rt == null ? null : new Promise(r => { (held[n] ||= []).push(() => r(packet(q.rt - 1))); })};
 // a slow disk: the TIC does not wait for the scan more than PATIENCE
 load("a.raw", "b.raw"); onIndex(tic("a.raw")); await tick(50);
 assert.equal(E.panels.length, 0);
@@ -149,13 +149,15 @@ assert.equal(survey, null); assert.equal(E.panels.length, 2);
 const mine = get("spectrum", {k: 0, level: 1, rt0: 0.9, rt1: 1.1}); await tick(1); held["b.raw"].forEach(f => f());
 assert.equal((await mine).sid, 0); assert.equal(survey.h.k, 0);
 CONVROWS.rows[1].state = "fail"; sync(); assert.equal(pre, null); assert.equal(E.panels.length, 0); assert.equal(E.files.length, 0);
-// an mzML: the trace first, the scan at its apex when the first pass reaches it, no other scan
+// the trace first, the scan at its apex when the first pass reaches it, no other scan: the MS² of the scan shown before leaves
 load("m.mzML"); onIndex(tic("m.mzML")); await tick(10);
 assert.equal((await get("spectrum", {k: 0, level: 1, rt0: 2.9, rt1: 3.1})).scans, 0);
 assert.equal(sp._waits, "load.sprov.pending 3.00");
 apexBuf = {rt: 3, buf: packet(2)}; onIndex({name: "m.mzML"}); assert.equal(sp._waits, "");
-assert.equal((await get("spectrum", {k: 0, level: 1, rt0: 2.9, rt1: 3.1})).sid, 2);
+assert.equal((await get("spectrum", {k: 0, level: 1, rt0: 2.9, rt1: 3.1})).sid, 2); await tick(5);
+assert.equal(child.h.parent, 2); assert.equal(s2.sid, child.h.k);
 assert.equal((await get("spectrum", {k: 0, level: 1, rt0: 0.9, rt1: 1.1})).scans, 0);
+assert.equal(survey, null); assert.equal(child, null); assert.equal(s2.sid, null);
 for (const t of [{rt:[1,2],y:[0,0]},{rt:[1,2],y:[NaN,Infinity]},{rt:[1,2],tic:[1]}]) assert.equal(usableTic(t), false);
 assert.equal(usableTic({rt:[1,2],tic:new Float64Array([0,5])}), true);
 """)

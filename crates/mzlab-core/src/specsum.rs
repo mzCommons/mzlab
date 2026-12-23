@@ -133,7 +133,11 @@ impl<R: ReadAt> Routes<R> {
             fills: (f64::INFINITY, 0.0, 0.0),
             ..Tally::default()
         };
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let si = match mask {
+            Some(_) => self.idx.section_of(level, self.pol),
+            None => self.idx.trace_section(level, self.pol),
+        };
+        let Some(si) = si else {
             return Ok(t);
         };
         let want = if level > 1 { precursor } else { None };

@@ -103,6 +103,43 @@ const FILEIDX = (() => {
   return { follow, load, forget, markOld };
 })();
 
+/** The saved work names its files by name. Before it opens, each name becomes the one its content has now (matchSavedSamples: SHA-256 first), and a name taken by another content becomes
+ * "name?hash", which no file can have (lr.js safeName): that part waits as for a missing file (session-away.js), and finds its file by content when it is opened. */
+const SAVEDNAMES = (() => {
+  const TEXT = new Set(["to", "label", "title", "note", "text", "anns"]), base = (/** @type {string} */ n) => n.split("#")[0];
+  /** @param {any[]} files the open ones @param {any[]} session the entries with their SHA-256 @returns {Map<string, string>} saved name -> name now, only the ones that differ */
+  function moves(files, session) {
+    const { pairs, refused } = matchSavedSamples(files, session), to = new Map();
+    const put = (/** @type {string} */ from, /** @type {string} */ now) => { to.set(from, now); to.set(base(from), base(now)); };
+    for (const e of refused) if (e.sha256 && !e.file.includes("?")) { const [n, part] = e.file.split("#"); put(e.file, `${n}?${e.sha256.slice(0, 16)}${part ? "#" + part : ""}`); }
+    for (const [f, e] of pairs) put(e.file, f.file);
+    for (const [a, b] of to) if (a === b) to.delete(a);
+    return to;
+  }
+  /** Every name in a JSON value, in place: the values, and the keys (`a|b` names two files). @param {any} v @param {Map<string, string>} to @returns {any} */
+  function rename(v, to) {
+    if (typeof v === "string") return to.get(v) ?? v;
+    if (Array.isArray(v)) { v.forEach((x, i) => { v[i] = rename(x, to); }); return v; }
+    if (!v || typeof v !== "object") return v;
+    const all = Object.entries(v); for (const [k] of all) delete v[k];
+    for (const [k, x] of all) v[k.split("|").map(n => to.get(n) ?? n).join("|")] = TEXT.has(k) ? x : rename(x, to);
+    return v;
+  }
+  /** @param {any[]} files the open ones, or the new ones when others open @param {any[]} session @param {any[]} parts what holds the names */
+  function follow(files, session, parts) {
+    const to = moves(files, session); if (!to.size) return;
+    for (const p of [session, ...parts, NB.sampleEx, NB.mappaPunti]) rename(p, to);
+  }
+  /** The notebook just read. One without `ui` has only roles, which SAMPLES.restore places and names. @param {any[]} files */
+  function load(files) {
+    const u = NB.ui, session = [...(NB.session || []), ...(u?.away?.session || [])]; if (!u || !session.length) return;
+    const live = new Set(session.map(e => e.file)); follow(files, session, [u]);
+    // the record of a removed file does not take the name a file has now
+    if (u.files) { const now = new Set(session.map(e => e.file)); u.files = u.files.map((/** @type {any} */ f) => f.gone && now.has(f.file) && !live.has(f.file) ? { ...f, file: f.file + "?gone" } : f); }
+  }
+  return { load, follow, shown: (/** @type {string} */ n) => n.includes("?") ? I18N.t("session.away.other", { file: n.replace(/\?[^#]*/, "") }) : n };
+})();
+
 /** Moves the file at `fromK` before / after the one at `toK`: the engine session takes the same order. */
 function reorderFilesRaw(/** @type {number} */ fromK, /** @type {number} */ toK, /** @type {boolean | undefined} */ isBefore) {
   if (fromK == null || toK == null || fromK === toK) return;

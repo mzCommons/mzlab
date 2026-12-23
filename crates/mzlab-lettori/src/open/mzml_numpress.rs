@@ -328,7 +328,8 @@ impl Reader for NumpressReader {
     }
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        losses_if_cut(self.cut, self, c)
+        let (members, cause) = self.external.as_ref().map_or((0, ""), |e| e.damaged());
+        Ok(losses_if_cut(self.cut, self, c)?.with_members(members, cause))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
