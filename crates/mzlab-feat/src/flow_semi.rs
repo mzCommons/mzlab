@@ -188,7 +188,9 @@ fn unit_of(params: &str) -> Result<String> {
         None => Ok("ng/mL".to_string()),
         Some(u) => u
             .str()
-            .filter(|s| !s.is_empty() && s.len() <= 16 && !s.contains(['\n', '\r', ',', '"']))
+            .filter(|s| {
+                !s.is_empty() && s.chars().nth(16).is_none() && !s.contains(['\n', '\r', ',', '"'])
+            })
             .map(String::from)
             .ok_or_else(|| Error::new(ERR_PARAMS)),
     }

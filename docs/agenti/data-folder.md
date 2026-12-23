@@ -35,7 +35,7 @@ After the pointed folder (`CartPunt`, `CartPuntDesk`) is listed, the mzML files 
 ### Warm-up tests
 `tests/test_riscalda.py` (queue, order, pauses, limits, errors), `e2e_riscalda` (order, hidden after reload, hit with no load phase, same index SHA-256 and same TIC cold and warm), `cargo test -p mzlab-desktop --test rpc`.
 Known limits: work in progress on another file is not cancelled (it finishes silently); the warm files of a forgotten folder stay hidden and evictable.
-- **Folder datasets in «Open folder»** (English, new): `collect` lists a `*.d`/`*.D` folder (Agilent, Bruker) and a `*.raw` folder holding `_FUNC001.DAT` (Waters) as ONE data row each (`bundle`: `d` / `waters-raw`), never entered; a `*.raw` folder without `_FUNC001.DAT` is only a folder.
+- **Folder datasets in «Open folder»** (English, new): `collect` lists a `*.d`/`*.D` folder (Agilent, Bruker) and a `*.raw` folder holding `_FUNC001.DAT` (Waters) and a Bruker flex sample (a folder of spots) as ONE data row each (`bundle`: `d` / `waters-raw` / `bruker-flex`), never entered; a `*.raw` folder without `_FUNC001.DAT` is only a folder.
   - A click walks the handle with `CartCarica.entryOfHandle` through the same `cartWalkEntries` and `CartCarica.load` as a dropped folder (`fromHandle`): grouping, Bruker, the incomplete-`.D` notice (files received) and naming are one code path; the row counts as loaded by its mzML name (`listName`).
   - Without the API (Safari, Firefox) the one-time `#pickdir` input already goes through `load`.
   - Desktop and CLI: the one scan `mzlab_cli::folder_cmd` (`mzlab-cli file list DIR --json`, `folder/1`, exit 4 if DIR is missing); the app opens a bundle row as a stub of the folder, like a dropped one.

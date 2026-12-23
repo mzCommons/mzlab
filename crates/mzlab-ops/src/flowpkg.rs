@@ -7,6 +7,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 use mzlab_core::zip::{unzip_stored, zip_stored};
 
+pub mod folder;
 pub mod long;
 
 pub const SCHEMA: &str = "flowpkg/1";
@@ -363,20 +364,20 @@ impl Package {
             o.raw(",\"linked\":")
                 .raw(if linked(i) { "true}" } else { "false}" });
         }
-        o.raw("],\"traces\":")
-            .str(match found {
-                0 => "none",
-                f if f == n => "all",
-                _ => "some",
-            })
-            .raw("}\n");
+        o.raw("],\"traces\":").str(match found {
+            0 => "none",
+            f if f == n => "all",
+            _ => "some",
+        });
+        folder::shown(&self.parts, &mut o);
+        o.raw("}\n");
         o.0
     }
 }
 
 /// The one route of the site and the app. `write`: `body` = the members packed as in `zip::unpack`, named by their path; answers the package. `read`: `body` =
 /// a package; answers its members packed. `info`: `body` = a package, `params` `{"have":[sha256]}`; answers `flowpkg-info/1`. `long`: `body` = an `attrib/1`,
-/// `params` `{"kind":...,"tab":bool}`; answers the CSV or TSV.
+/// `params` `{"kind":...,"tab":bool}`; answers the CSV or TSV. A run folder is packed by `folder::save`, which needs the table engine (`native`).
 pub fn route(op: &str, params: &str, body: &[u8]) -> Result<Vec<u8>> {
     let bad = |detail: &str| Error::new("err.run.input").with("detail", detail);
     let p = parse(params.as_bytes()).map_err(|_| bad("the parameters are not JSON"))?;
@@ -414,6 +415,23 @@ pub fn route(op: &str, params: &str, body: &[u8]) -> Result<Vec<u8>> {
         }
         _ => Err(bad("the operation is write, read, info or long")),
     }
+}
+
+/// `route` where the table engine is in the same program: also `save` (`body` = the packed files of a run folder; answers the package).
+#[cfg(feature = "table")]
+pub fn native(op: &str, params: &str, body: &[u8]) -> Result<Vec<u8>> {
+    if op != "save" {
+        return route(op, params, body);
+    }
+    folder::save(body, &mut |table, samples, request| {
+        let samples = samples.ok_or_else(|| missing(Role::Samples))?;
+        crate::run::table::core::attrib_json(
+            &mut table.to_vec(),
+            table.len() as u64,
+            samples,
+            request,
+        )
+    })
 }
 
 #[cfg(test)]

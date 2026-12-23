@@ -20,7 +20,7 @@ mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|lin
 |---|---|---|
 | `--from` | number | start, min |
 | `--to` | number | end, min |
-| `--baseline` | zero\|edges\|line | baseline mode |
+| `--baseline` | zero\|edges\|line | mode |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min (the old unit) |
 
@@ -46,7 +46,7 @@ mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [
 |---|---|---|
 | `--from` | number | start, min |
 | `--to` | number | end, min |
-| `--split` | drop\|valley | split rule |
+| `--split` | drop\|valley | rule |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min |
 
@@ -73,7 +73,7 @@ mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--sc
 | `--rt` | string | min: A,B or A |
 | `--set` | set | NAME=VALUE |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 
 Output: JSON, schema `noise-floor/1`.
 
@@ -105,7 +105,7 @@ See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
 ## `peak edges`
 
-Peak limits; click=1 guarded.
+Peak limits.
 
 ```
 mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]
@@ -118,7 +118,7 @@ mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=V
 | Flag | Type | Meaning |
 |---|---|---|
 | `--at` | number | RT, min |
-| `--noise` | mad\|rms\|manual | noise method |
+| `--noise` | mad\|rms\|manual | method |
 | `--set` | set | NAME=VALUE |
 | `--ref` | string | ref columns |
 | `--mrm` | bool | the trace is an MRM transition |
@@ -145,7 +145,7 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 |---|---|---|
 | `--from` | number | start, min |
 | `--to` | number | end, min |
-| `--baseline` | zero\|edges\|line | baseline mode |
+| `--baseline` | zero\|edges\|line | mode |
 | `--blank` | string | blank |
 | `--set` | set | NAME=VALUE |
 
@@ -197,8 +197,8 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--tr` | string | transition index |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
-| `--baseline` | zero\|edges\|line | baseline mode |
-| `--split` | string | split rule |
+| `--baseline` | zero\|edges\|line | mode |
+| `--split` | string | rule |
 | `--file` | string | file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | valley depth, fraction |
@@ -223,9 +223,9 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--traces` | path | traces JSON |
+| `--traces` | path | JSON |
 | `--auto` | bool | engine peaks |
-| `--windows` | path | windows JSON |
+| `--windows` | path | JSON |
 | `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
 | `--max-shift` | number | shift, min |
@@ -235,11 +235,11 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--roles` | path | JSON file roles |
 | `--background` | string | background SPEC |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
-| `--params` | path | Pipeline numbers |
+| `--params` | path | numbers |
 
 Output: Csv. With `--json`: JSON.
 

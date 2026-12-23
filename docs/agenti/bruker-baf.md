@@ -18,6 +18,7 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 - Kinds 3 (residual polynomial) and 10 are times of flight, solved for √(m/z); mode 4 is FT-ICR. Any other kind is `err.file.brukerDamaged`: no mass is guessed.
 - Temperature: `TOF_SwitchTempCompensation` says if the constants move with the two detector temperatures; the reference with the same `t0` in the header gives the drift. A file that does not say it is read without compensation and carries a warning (`meta.missing`).
 - `Calibrator.ami` replaces the constants of the acquisition when it holds one of the same kind, delay and step. When it holds a row of as many calibrations as spectra (a lock mass), each spectrum takes its own (`one_each`). Its container is not decoded: calibrations are found by their constants.
+- A `Calibrator.ami` that is there and cannot be used (empty, cut: bytes 8-11 are the length of what follows the 12 of the header; over 64 MB; no calibration like the first spectrum's) is never silent: nothing of it is applied, the m/z are those of the acquisition and the read is partial with cause `warn.bruker.recalibration` (`Losses::with_lost_recalibration`: exit 3, `read_report`, a note on the row of the page). No file at all, or an FT-ICR, says nothing.
 - The field `m/z calibration` of the method says which was used: `acquisition`, `Calibrator.ami`, or `Calibrator.ami, one for each spectrum`.
 - `libm::exp`, not the one of the system: the same bits in the site and in the app.
 

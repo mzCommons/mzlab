@@ -50,7 +50,7 @@ pub fn evaluate<R: ReadAt>(
     }
     let mut samples: Vec<IsfSample<R>> = Vec::new();
     for (k, idx) in idxs.iter_mut() {
-        if let Some(si) = idx.section_of(1, None) {
+        if let Some(si) = idx.survey_of(None) {
             let f = &d.lc[*k];
             samples.push(IsfSample {
                 label: f.label.clone(),

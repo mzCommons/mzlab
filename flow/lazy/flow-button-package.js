@@ -1,0 +1,104 @@
+// @ts-check
+// A result of the Flow page as one file (`flowpkg/1`), and the last results from the storage of the browser. The rules of the package are the engine's (worker-flow-package.js).
+(() => {
+  "use strict";
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
+  const DIR = "mzlab/flow/batch/";
+  const enc = new TextEncoder(), dec = new TextDecoder();
+
+  /** Files in one buffer, as `zip::unpack` reads them: u16 name length, u32 size, name, bytes. @param {[string, Uint8Array][]} files */
+  function pack(files) {
+    const names = files.map(([name]) => enc.encode(name));
+    const out = new Uint8Array(files.reduce((n, [, b], i) => n + 6 + names[i].length + b.length, 0)), view = new DataView(out.buffer);
+    let at = 0;
+    for (const [i, [, bytes]] of files.entries()) {
+      view.setUint16(at, names[i].length, true);
+      view.setUint32(at + 2, bytes.length, true);
+      out.set(names[i], at + 6);
+      out.set(bytes, at + 6 + names[i].length);
+      at += 6 + names[i].length + bytes.length;
+    }
+    return out;
+  }
+  /** @param {Uint8Array} body @returns {Map<string, Uint8Array>} */
+  function unpack(body) {
+    const files = new Map(), view = new DataView(body.buffer, body.byteOffset, body.length);
+    for (let at = 0; at < body.length;) {
+      const name = at + 6 + view.getUint16(at, true), end = name + view.getUint32(at + 2, true);
+      files.set(dec.decode(body.subarray(at + 6, name)), body.subarray(name, end));
+      at = end;
+    }
+    return files;
+  }
+
+  /** One job of the worker. An error of the engine comes back with its key. @param {any} job @returns {Promise<any>} */
+  const ask = job => new Promise((resolve, reject) => {
+    const w = new Worker(new URL("mzfinder/lazy/worker-flow-package.js", G.QTOOLS.ctx.base), { type: "module" });
+    const end = (/** @type {() => void} */ done) => { w.terminate(); done(); };
+    w.onerror = () => end(() => reject(Error(I18N.t("flow.package.failed"))));
+    w.onmessage = ({ data }) => end(() => {
+      if (!data.error) { resolve(data); return; }
+      let e = null;
+      try { e = JSON.parse(data.error); } catch (_) { /* not an error of the engine */ }
+      reject(Object.assign(Error(e?.error_key || data.error), { key: e?.error_key, params: e?.params }));
+    });
+    w.postMessage(job, [job.body.buffer]);
+  });
+
+  /** the names of what the steps wrote, as the record lists them @param {string} prov */
+  const written = prov => [...new Set(Object.entries(JSON.parse(prov).entity || {}).filter(([key]) => !key.startsWith("file:")).map(([, e]) => String(e.label)))]
+    .filter(name => name && !name.includes("/"));
+
+  /** The package of a group of the batch that is in the storage of the browser. @param {any} F @param {any} g the group in the batch @param {any} group its record and samples */
+  async function save(F, g, group) {
+    const { fs } = await F.runners.web.kit.getPool(), dir = DIR + g.run + "/", { plan, prov, run_report: report } = group.record;
+    /** @type {[string, Uint8Array][]} */
+    const files = [["plan.json", enc.encode(plan)], ["prov.json", enc.encode(prov)]];
+    if (report) files.push(["report.json", enc.encode(report)]);
+    if (group.samples) files.push(["../samples.json", enc.encode(group.samples)]);
+    for (const name of written(prov)) if (await fs.exists(dir + name)) files.push([name, await fs.read(dir + name)]);
+    return (await ask({ op: "save", body: pack(files) })).bytes;
+  }
+
+  /** the results of the last batch, from the files it left @param {any} F */
+  async function last(F) {
+    const { fs } = await F.runners.web.kit.getPool();
+    const text = async (/** @type {string} */ path) => await fs.exists(path) ? dec.decode(await fs.read(path)) : null;
+    const json = await text(DIR + "batch.json");
+    if (!json) throw Error(I18N.t("flow.package.no.last"));
+    const doc = JSON.parse(json), groups = [], plans = [];
+    for (const g of doc.groups) {
+      const dir = DIR + g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
+      const files = [];
+      for (const name of prov ? written(prov) : []) {
+        if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;
+        const body = await text(dir + "run/" + name);
+        if (body != null) files.push({ name, text: body });
+      }
+      groups.push({ group: g.group, samples, files, record: plan && prov ? { plan, prov, run_report: report } : null });
+      if (plan) plans.push({ id: g.group, plan: JSON.parse(plan), samples });
+    }
+    return { result: { doc, json, groups }, plans, note: "" };
+  }
+
+  /** A saved result: its own attribution table is shown, nothing is computed again. @param {any} F @param {File} file */
+  async function open(F, file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const have = await F.batch.fromData().then((/** @type {any} */ q) => q.files.map((/** @type {any} */ f) => f.sha256).filter(Boolean), () => []);
+    const got = await ask({ op: "open", body: bytes.slice(), have }), info = JSON.parse(got.info), members = unpack(got.bytes);
+    const text = (/** @type {string} */ path) => { const b = members.get(path); return b ? dec.decode(b) : null; };
+    if (!info.shown) throw Error(I18N.t("flow.package.no.table"));
+    const id = file.name.replace(/\.flowpkg$/i, ""), attrib = JSON.parse(text(info.shown) || ""), plan = JSON.parse(text("plan.json") || ""), samples = text("samples.json");
+    const kinds = new Map((samples ? JSON.parse(samples).samples : []).map((/** @type {any} */ s) => [s.file, s.kind]));
+    const group = {
+      group: id, samples, attrib, bytes, record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
+      files: info.files.filter((/** @type {any} */ f) => f.role === "output").map((/** @type {any} */ f) => ({ name: f.path.split("/").pop(), text: text(f.path) })),
+      // the steps of unit-resolution files have their own presets, and only they read transitions
+      unit: plan.steps.some((/** @type {any} */ s) => s.preset === "lr" || s.preset === "unit" || s.step.startsWith("features.mrm@")),
+    };
+    const doc = { groups: [{ group: id, state: info.problem ? "partial" : "complete", problem: info.problem, table: {}, files: attrib.files.map((/** @type {any} */ f) => ({ file: f.file, role: kinds.get(f.file), state: "done" })) }] };
+    const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
+    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
+  }
+  U.package = { save, open, last };
+})();
