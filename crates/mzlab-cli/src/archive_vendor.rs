@@ -23,6 +23,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
         "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
+        _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
@@ -34,7 +35,7 @@ impl Gather<'_> {
     /// The original files of the input `name` (a `.wiff` brings its `.wiff.scan`, a folder every file in it) under `inputs/vendor/`.
     pub(crate) fn originals(&mut self, name: &str, p: &Path) {
         let note = Some(format(p));
-        match crate::flow_set::members(p) {
+        match crate::flow_set::originals(p) {
             Ok(list) => {
                 for (leaf, q) in list {
                     self.members.push(Member {

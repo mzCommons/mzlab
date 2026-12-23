@@ -21,7 +21,7 @@ pub fn xic<R: ReadAt>(
     hi: f64,
     rt_min: f64,
 ) -> Res<(Vec<f64>, Vec<f64>)> {
-    let Some(si) = ix.section_of(1, None) else {
+    let Some(si) = ix.survey_of(None) else {
         return Ok((Vec::new(), Vec::new()));
     };
     let e = |e: mzlab_core::error::Error| e.to_string();

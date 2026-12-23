@@ -14,6 +14,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
 | Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
+| Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
 | Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, GCMS-QP2010, GCMS-TQ8040 |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak | any maker |
 

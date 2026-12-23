@@ -27,6 +27,8 @@ r = Run(port=8968, wd="/tmp/wd_plotnum")
 try:
     with sync_playwright() as p:
         pg = r.page(p); pg.add_init_script(TEXTS); pg.reload(); ready(pg)
+        # this reload can stop a request that is still on its way: a failure of the reload, not of the page
+        r.errs[:] = [e for e in r.errs if not (e[0] == "reqfail" and e[2] == "net::ERR_ABORTED")]
         pg.set_input_files("#pick", [str(tmp / "LONG.mzML"), str(tmp / "SHORT.mzML")]); loaded(pg); open_first(pg); ready(pg)
         def redraw(t, js):
             pg.evaluate(f"(async()=>{{const p={P(t)};{js};await draw(p)}})()"); ready(pg)

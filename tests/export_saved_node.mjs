@@ -10,5 +10,11 @@ listeners["export-saved"]({ payload: { ok: true, name: "fig.png", folder: "Downl
 listeners["export-saved"]({ payload: { ok: false, name: "t.csv", folder: "Downloads", id: 5 } });
 await new Promise(r => setTimeout(r, 0));
 E.mount(null);
-console.log(JSON.stringify({ shown, calls }));
+// the notice itself on a small page: a failure is an alert that stays 20 s and has no «Show in folder»
+const el = () => { const e = { style: {}, kids: [], attrs: {}, setAttribute: (k, v) => { e.attrs[k] = v; }, append: (...x) => { e.kids.push(...x); }, appendChild: x => { e.kids.push(x); } }; return e; };
+const host = el(), stays = [];
+globalThis.document = { createElement: el, getElementById: () => host };
+window.I18N = { t: k => k }; window.avvisoAuto = (b, o) => { stays.push([b.attrs.role, o.ms, b.kids.map(x => x.textContent).filter(Boolean)]); return () => {}; };
+E.notice({ ok: true, name: "a.png" }, () => {}); E.notice({ ok: false, name: "a.png" }, () => {});
+console.log(JSON.stringify({ shown, calls, stays }));
 process.exit(0);

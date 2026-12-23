@@ -211,7 +211,7 @@ fn step_methods(_: &Header) -> String {
 }
 
 /// What a spectrum has besides `Spectrum`: kept apart so that the readers that do not need it do not change.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SpectrumExtra {
     /// `MS:1000582` selected-ion-monitoring spectrum.
     pub sim: bool,
@@ -392,7 +392,7 @@ use encoding::{Encoding, Data};
 #[cfg(not(target_family = "wasm"))]
 mod pool;
 mod head;
-pub(crate) use head::{spectrum_head, spectrum_head_into};
+pub(crate) use head::{spectrum_head, spectrum_head_into, LEVEL_UNKNOWN};
 mod head_terms;
 pub(crate) use head_terms::spectrum_terms;
 #[cfg(feature = "precursori")]

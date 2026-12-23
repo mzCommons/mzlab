@@ -4,7 +4,7 @@
 
 use super::help::Decode;
 use super::mend::{Mend, TORN};
-use super::{attrs, build, get, xml_error, Item, FEWER};
+use super::{attrs, build, get, scan_extra, xml_error, Item, FEWER};
 use crate::error::{Error, Result};
 use crate::readers::Losses;
 use crate::spechead::{self, tags::local, Head};
@@ -46,6 +46,8 @@ struct Items<'a> {
     spec_declared: usize,
     opened: bool,
     in_analyzer: bool,
+    /// `Item::Header` before every spectrum.
+    whole: bool,
 }
 
 impl Items<'_> {
@@ -122,7 +124,11 @@ impl Items<'_> {
         }
         self.read += 1;
         let (id, level) = (h.id.clone(), h.level());
+        let extra = self.whole.then(|| Box::new(scan_extra::of(&h)));
         if let Some(mut s) = build::spectrum(h, self.spec, &self.levels)? {
+            if let Some(e) = extra {
+                self.out.item(Item::Header(e), self.f)?;
+            }
             s.unreadable |= broken;
             self.out.spectrum(s, self.f)?;
             self.spec += 1;
@@ -209,6 +215,7 @@ pub(super) fn parse_loop<R: Read>(
     reader: R,
     f: &mut dyn FnMut(Item),
     out: &mut dyn Decode,
+    whole: bool,
 ) -> Result<Losses> {
     let mut xml = Reader::from_reader(Mend::new(reader));
     let mut buf = Vec::new();
@@ -230,6 +237,7 @@ pub(super) fn parse_loop<R: Read>(
         spec_declared: 0,
         opened: false,
         in_analyzer: false,
+        whole,
     };
     it.rd.keep_binary = true;
     loop {

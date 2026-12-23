@@ -97,7 +97,7 @@ impl Recipe {
     pub fn for_index_in<R: ReadAt>(index: &mut Index<R>, polarity: Option<i8>) -> Result<Recipe> {
         let mut base = Recipe::default();
         base.detect.polarity = polarity;
-        let Some(si) = index.section_of(1, polarity) else {
+        let Some(si) = index.survey_of(polarity) else {
             return Ok(base);
         };
         if index.hr1() {
@@ -130,7 +130,7 @@ impl Recipe {
         if !self.detect.axis.is_da() {
             return Ok(());
         }
-        let Some(si) = index.section_of(1, self.detect.polarity) else {
+        let Some(si) = index.survey_of(self.detect.polarity) else {
             return Ok(());
         };
         let Some(l) = crate::params_height::unit_levels(index, si, is_profile(index, si))? else {
@@ -178,7 +178,7 @@ impl Recipe {
             return Ok(());
         }
         r.mz_auto = crate::mztol::Auto::ALL;
-        if let Some(si) = index.section_of(1, r.detect.polarity)
+        if let Some(si) = index.survey_of(r.detect.polarity)
             && let Some(l) = crate::params_height::high_levels(index, si)?
         {
             r.set_high_levels(&l);

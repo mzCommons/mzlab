@@ -202,7 +202,11 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         }
         let (tol, level) = (q.num("tol")?.unwrap_or(0.35), q.level());
-        let (mut rt, mut y) = self.xic_raw(mz, tol, level)?;
+        // a filter chooses its scans among all of the level
+        let (mut rt, mut y) = match filt {
+            Some(_) => self.xic_whole(mz, tol, level)?,
+            None => self.xic_raw(mz, tol, level)?,
+        };
         if let (Some(f), Some(si)) = (filt, self.idx.section_of(level, self.pol)) {
             let ids = self.idx.arrays(si)?.scan_ids.clone();
             let Some(fl) = self.filtro(Some(f))? else {

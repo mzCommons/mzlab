@@ -29,7 +29,7 @@
     if (!alKey || missing || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const parts = [];
     for (const f of files) parts.push(f.port + "\n" + f.name + "\n" + await J().sha(f.text));
-    const key = await J().sha(spec.key + "\n" + parts.join("\n") + "\n" + alKey), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + parts.join("\n") + "\n" + alKey), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });

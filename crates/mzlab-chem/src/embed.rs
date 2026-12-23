@@ -88,8 +88,7 @@ pub fn embed_stereo(m: &Mol3d, stereo: &Stereo, seed: u64, n: usize) -> Result<V
     let mut out = Vec::new();
     let mut last = String::from("no attempt");
     for k in 0..n.max(1) as u64 {
-        match sci_form_conformer::conformer::generate_3d_conformer(&sf, seed.wrapping_add(k * 997))
-        {
+        match sci_form_embed::generate_3d_conformer(&sf, seed.wrapping_add(k * 997)) {
             Ok(c) => {
                 let flat: Vec<f64> = (0..m.len())
                     .flat_map(|i| (0..3).map(move |j| (i, j)))

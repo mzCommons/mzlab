@@ -431,7 +431,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, menu::menu_keys, menu::help_keys,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
