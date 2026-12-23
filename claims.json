@@ -1,4 +1,16 @@
 {
+  "APP-NIGHT-1053": {
+    "branch": "claude/app-night-disk-1798028518",
+    "created": 1798028558,
+    "expires": 1798035758,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/tests/e2e_smoke.py"
+    ],
+    "seen": 1798028558
+  },
   "INFUSION-IONS": {
     "branch": "claude/infusion-ions",
     "checkout": "7391993bc6a24ea5b0d9df6ae6e78cb3",
