@@ -1,4 +1,15 @@
 {
+  "BATCH-ONE-BAD-FILE": {
+    "branch": "ag/batch-one-bad-file",
+    "created": 1798048952,
+    "expires": 1798063352,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt"
+    ],
+    "seen": 1798048952
+  },
   "FLOW-PRM-REFUSED": {
     "branch": "claude/flow-prm",
     "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
