@@ -11,6 +11,8 @@ From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the 
   lost while its 13C peak stays. A wider window for every fragment gives the same strong ones and more false ones.
 
 - No fragment is heavier than its precursor: the peaks above `charge x m/z` + 4.5 Da (the isotopes of the precursor) are left out, by mass and not by m/z: a fragment of a doubly charged ion can lie above its m/z. A row of unknown charge counts as charge 1 when under a quarter of the known charges of the table are 2 or more; else, and when no charge is known, nothing is cut. Without this an MSe spectrum fills with the ions that elute at the same time. The record has the charge of the row in `CHARGE`.
+- Several energies (`energies`, Agilent All Ions at 10, 20 and 40 eV): the scans of one window at different energies in turn are one cycle, and each fragment is read at the energy
+  that gives it the most. Without this the trace jumps at every scan and nearly no fragment follows the precursor. A window with one energy, or that changes it once, is read as before.
 - Sliding windows (Bruker Synchro-PASEF): each mobility scan of a frame has its own window, so tens of them hold one precursor. When a frame has more than two, `Lane::sliding` sums all the windows on the precursor between two MS1 scans, over all the frames: the file does not say which frame isolates it at its own mobility.
   Taking only the frame with the most signal was tried and discarded: more fragments, but far more false ones with the MS2 scans moved in time.
 - Polarity: windows, cycles and the MS1 trace are read in one polarity (`DiaScan.pol`); in a run that switches, a precursor takes the polarity where its MS1 trace is the highest (test `windows_are_grouped_per_polarity`).

@@ -4,12 +4,15 @@ use crate::sortc::SortC;
 use std::ops::Range;
 
 /// One scan of the run. `iso` is the isolation window `(low, high)` of an MS2; `None` on an MS2 means all ions (MSE). Peaks sorted by m/z.
+#[derive(Clone, Copy)]
 pub struct DiaScan<'a> {
     pub rt_s: f64,
     pub level: u8,
     /// 1, -1, or 0 when the scan does not say: a window and the MS1 trace are read in one polarity.
     pub pol: i8,
     pub iso: Option<(f64, f64)>,
+    /// The collision energy, when the scan says it: `energies` reads the turns of a window that changes it.
+    pub ce: Option<f64>,
     pub mz: &'a [f64],
     pub int: &'a [f64],
 }
@@ -208,10 +211,68 @@ impl Cycle {
             level: 2,
             pol: 0,
             iso: None,
+            ce: None,
             mz: &self.mz,
             int: &self.int,
         }
     }
+}
+
+/// The most energies a window can take in turn; more are the ramp of a run that sets one for each precursor.
+const MAX_ENERGIES: usize = 8;
+
+/// The turns of the windows scanned at several collision energies one after the other (All Ions at 10, 20 and 40 eV): the scans of one turn are one cycle, with
+/// each fragment at the energy that gives it the most. Read as they are, the trace of a fragment would jump at every scan. Returns the cycles of
+/// those windows with their polarity and window, and the other scans.
+type Turns<'a> = (Vec<(i8, Option<(f64, f64)>, Cycle)>, Vec<DiaScan<'a>>);
+
+fn energies<'a>(scans: &[DiaScan<'a>]) -> Turns<'a> {
+    let (mut turns, mut rest) = (Vec::new(), Vec::new());
+    let mut groups: Vec<Vec<&DiaScan<'a>>> = Vec::new();
+    // a run of thousands of windows (a frame each) states one energy: nothing to look for
+    let mut known: Vec<f64> = Vec::new();
+    for ce in scans.iter().filter(|s| s.level == 2).filter_map(|s| s.ce) {
+        if !known.contains(&ce) {
+            known.push(ce);
+        }
+        if known.len() > MAX_ENERGIES {
+            break;
+        }
+    }
+    if !(2..=MAX_ENERGIES).contains(&known.len()) {
+        return (turns, scans.to_vec());
+    }
+    for s in scans {
+        if s.level != 2 || s.ce.is_none() {
+            rest.push(*s);
+            continue;
+        }
+        let of = |g: &&mut Vec<&DiaScan>| g[0].iso == s.iso && g[0].pol == s.pol;
+        match groups.iter_mut().find(of) {
+            Some(g) => g.push(s),
+            None => groups.push(vec![s]),
+        }
+    }
+    for mut g in groups {
+        g.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
+        let mut cut = vec![0];
+        for k in 1..g.len() {
+            if g[cut[cut.len() - 1]..k].iter().any(|s| s.ce == g[k].ce) {
+                cut.push(k);
+            }
+        }
+        // the energy changes once in the run, or never
+        if 2 * g.len() < 3 * cut.len() {
+            rest.extend(g.into_iter().copied());
+            continue;
+        }
+        cut.push(g.len());
+        turns.extend(
+            cut.windows(2)
+                .map(|w| (g[0].pol, g[0].iso, Cycle::sum(&g[w[0]..w[1]]))),
+        );
+    }
+    (turns, rest)
 }
 
 /// The scans of one polarity in time order, sorted once for all the precursors of the run.
@@ -405,6 +466,13 @@ fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
 /// MS1 scans or no correlated fragment has none. Isomers that elute together share their fragments: the traces cannot tell them apart.
 /// Windows are grouped per polarity: in a run that switches, a precursor takes the polarity where its MS1 trace is the highest (the first on a tie).
 pub fn pseudo_ms2(scans: &[DiaScan], precs: &[Prec], p: &DiaParams) -> Vec<Pseudo> {
+    let (turns, mut all) = energies(scans);
+    all.extend(turns.iter().map(|(pol, iso, c)| DiaScan {
+        pol: *pol,
+        iso: *iso,
+        ..c.view()
+    }));
+    let scans = all.as_slice();
     let mut pols: Vec<i8> = Vec::new();
     for s in scans {
         if !pols.contains(&s.pol) {

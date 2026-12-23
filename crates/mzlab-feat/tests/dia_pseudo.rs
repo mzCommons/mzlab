@@ -155,6 +155,7 @@ fn view(run: &Run) -> Vec<DiaScan<'_>> {
             level: s.1,
             pol: 0,
             iso: s.2,
+            ce: None,
             mz: &s.3,
             int: &s.4,
         })
@@ -302,6 +303,7 @@ fn windows_are_grouped_per_polarity() {
             level: x.1,
             pol: 1,
             iso: x.2,
+            ce: None,
             mz: &x.3,
             int: &x.4,
         });
@@ -310,6 +312,7 @@ fn windows_are_grouped_per_polarity() {
             level: y.1,
             pol: -1,
             iso: y.2,
+            ce: None,
             mz: &y.3,
             int: &y.4,
         });
@@ -430,6 +433,49 @@ fn a_saturated_fragment_is_kept() {
     };
     assert_eq!(run(0.0), [120.0, 180.0]);
     assert_eq!(run(6e4), [120.0]);
+}
+
+/// All Ions at three energies in turn: each fragment is strongest at one of them, and the ion itself loses to them. The three scans are one cycle. Energies
+/// that change once in the run are no turn.
+#[test]
+fn the_energies_of_a_window_are_one_cycle() {
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 4.0,
+        h: 1e5,
+        frags: vec![(80.0, 1.0), (120.0, 1.0), (180.0, 1.0)],
+    };
+    let share = [[0.05, 0.3, 1.0], [0.2, 1.0, 0.3], [1.0, 0.4, 0.05]];
+    let mut scans: Vec<RawScan> = Vec::new();
+    for t in 0..200 {
+        let t = f64::from(t);
+        scans.push((t, 1, None, vec![ion.mz], vec![1e3 + ion.h * gauss(&ion, t)]));
+        for (k, part) in share.iter().enumerate() {
+            let rt = t + 0.25 * (k + 1) as f64;
+            let y = ion.h * gauss(&ion, rt);
+            // the calibration of each scan is a little off
+            let mz = ion.frags.iter().map(|f| f.0 * (1.0 + 1e-6 * k as f64));
+            let int = part.iter().map(|p| 50.0 + p * y);
+            scans.push((rt, 2, Some((50.0, 1200.0)), mz.collect(), int.collect()));
+        }
+    }
+    let run = Run { scans };
+    let with = |ce: &dyn Fn(f64) -> f64| {
+        let mut v = view(&run);
+        for s in v.iter_mut().filter(|s| s.level == 2) {
+            s.ce = Some(ce(s.rt_s));
+        }
+        let out = pseudo_ms2(&v, &[prec(0, &ion)], &DiaParams::default());
+        out.first().map_or(Vec::new(), |p| p.peaks.clone())
+    };
+    let got = with(&|t| 40.0 - 40.0 * t.fract());
+    let mz: Vec<f64> = got.iter().map(|k| k.0.round()).collect();
+    assert_eq!(mz, [80.0, 120.0, 180.0]);
+    assert!(got.iter().all(|k| k.1 > 0.9 * ion.h), "{got:?}");
+    let once = with(&|t| if t < 100.0 { 10.0 } else { 20.0 });
+    assert_ne!(once, got);
 }
 
 /// Windows that slide with the mobility (Synchro-PASEF): two frames a cycle, 60 mobility scans each, windows 25 wide that move by 1. The precursor lies in 26 windows
