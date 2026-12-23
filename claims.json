@@ -16,6 +16,7 @@
   },
   "DAD-DELAY-TRUST": {
     "branch": "claude/dad-delay-trust",
+    "checkout": "380dd84a27e442bf966a7e9095b09a6f",
     "created": 1798037208,
     "expires": 1798044408,
     "lease": 7200,
