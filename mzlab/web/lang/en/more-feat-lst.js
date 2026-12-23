@@ -37,6 +37,7 @@ I18N.add("en", {
   "files.ctx.validate": "Validate mzML",
   "files.fun.menu": "Scan functions",
   "files.fun.ms2": "MS2",
+  "files.fun.ms1": "MS1",
   "files.fun.lock": "lock mass",
   "files.fun.row": "Function {n}: {r}",
   "files.fun.auto": "Function {n}: {r} (automatic)",

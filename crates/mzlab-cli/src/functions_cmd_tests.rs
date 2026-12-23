@@ -23,7 +23,7 @@ fn the_automatic_reading_stays_beside_the_one_of_the_user() {
     let file = file.to_string_lossy();
     let (code, out, err) = cli(&["file", "functions", &file, "--json"]);
     assert_eq!(code, 0, "{err}");
-    assert_eq!(out, "{\"schema\":\"functions/1\",\"functions\":[{\"function\":\"2\",\"scans\":3,\"auto\":\"lock\",\"read\":\"lock\",\"by_user\":false}]}\n");
+    assert_eq!(out, "{\"schema\":\"functions/1\",\"functions\":[{\"function\":\"2\",\"scans\":3,\"level\":2,\"auto\":\"lock\",\"read\":\"lock\",\"by_user\":false}]}\n");
     let (code, out, _) = cli(&["file", "functions", &file, "--function", "2=ms2"]);
     assert_eq!(code, 0);
     assert!(

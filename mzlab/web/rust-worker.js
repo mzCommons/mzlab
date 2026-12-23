@@ -12,7 +12,7 @@ import { infoDi, nuovo } from "./manifesto.js";
 import { createPool, poolSize, makeGate, fitGate, builderBudget, aiutiPer } from "./idxpool.js";
 import { createBufPool } from "./bufpool.js";
 import { createLabOps } from "./rust-worker-lab.js";
-import { createNativo } from "./rust-nativo.js";
+import { createNativo, sourceOf } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
 import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
@@ -51,9 +51,25 @@ async function tilesSave(/** @type {{ slot: number, level: number, name: string 
   try {
     const bytes = engine.tiles_export(t.slot, t.level);
     if (!bytes.length) return;
-    const h = await (await tilesDir()).getFileHandle(tilesFile(t.name, t.level), { create: true }), ah = await h.createSyncAccessHandle();
-    try { ah.truncate(0); if (ah.write(bytes, { at: 0 }) < bytes.length) { ah.close(); await (await tilesDir()).removeEntry(tilesFile(t.name, t.level)); return; } ah.flush(); } finally { try { ah.close(); } catch (_) { /* closed */ } }
-  } catch (_) { /* no OPFS or no room: the pyramid is built again next time */ }
+    const dir = await tilesDir(), name = tilesFile(t.name, t.level);
+    const h = await dir.getFileHandle(name, { create: true }), ah = await h.createSyncAccessHandle();
+    let at = 0, complete = false;
+    try {
+      ah.truncate(0);
+      at = ARCH.writeFull(ah, bytes, 0);
+      ah.flush();
+      complete = at === bytes.length && ah.getSize() === bytes.length;
+    } catch (e) {
+      if (/** @type {Lanciato} */ (e).name !== "QuotaExceededError") throw e;
+    } finally {
+      try { ah.close(); } catch (_) { complete = false; }
+      if (!complete) await dir.removeEntry(name).catch(() => {});
+    }
+    if (!complete) {
+      const err = JSON.parse(await ARCH.quotaError(bytes.length, at));
+      postMessage({ op: "notice", key: err.error_key, params: err.params });
+    }
+  } catch (_) { /* no OPFS: keep the map in memory */ }
 }
 async function mapOp(/** @type {any} */ m) {                                                // the map routes of the session; maptiles loads its saved pyramid first and saves a new one after
   const tl = m.path === "/api/maptiles" ? await tilesEnsure(m.query) : null;
@@ -334,7 +350,7 @@ async function lrOp(m) {
     case "lr_entry": {
       const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name });
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);
-      return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true }) : info };
+      return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true, source: sourceOf(st) }) : info };
     }
     case "lr_items": { const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name }); return { info: engine.lr_items(slotOf(m.name), m.name, f.size, readerFor(f), JSON.stringify(m.sample || {})) }; }
     case "lr_isotope_fine": return { info: isotope_fine(m.query || "") };                  // an engine error is thrown as JSON with a key

@@ -1,6 +1,6 @@
 """An infusion with MS1 scans only: the file is a direct infusion (no XIC, no precursor tree), it opens on the mean spectrum of the whole file, and the peak table says of
 each ion in how many scans it is, how much it moves, its charge and its isotopes. An ordinary name keeps "Full Scan". Invented numbers."""
-# covers: mzlab/web/spectrum-ions.js mzlab/web/infusione.js
+# covers: mzlab/web/spectrum-ions.js, mzlab/web/infusione.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from lib import *

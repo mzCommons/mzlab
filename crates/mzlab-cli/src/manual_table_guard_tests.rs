@@ -68,13 +68,13 @@ fn every_row_says_which_sample_it_is_even_with_a_blank_before_it() {
     assert_eq!(
         got,
         [
-            ("Sample_A", "1", "Sample_A.mzML"),
-            ("Sample_C", "3", "Sample_C.mzML")
+            ("Sample_A", "1", "sim3.wiff"),
+            ("Sample_C", "3", "sim3.wiff")
         ]
     );
     let j = String::from_utf8(run(&[&wiff, "--windows", &wp, "--json"]).stdout).unwrap();
     assert!(
-        j.contains("\"sample_id\":\"3\",\"file\":\"Sample_C.mzML\""),
+        j.contains("\"sample_id\":\"3\",\"file\":\"sim3.wiff\""),
         "{j}"
     );
     let _ = std::fs::remove_dir_all(&d);
