@@ -1,16 +1,4 @@
 {
-  "DAD-DELAY-TRUST": {
-    "branch": "claude/dad-delay-trust",
-    "checkout": "380dd84a27e442bf966a7e9095b09a6f",
-    "created": 1798040415,
-    "expires": 1798044015,
-    "lease": 3600,
-    "owner": "claude",
-    "paths": [
-      "tests/golden/e2e/e2e_lr.json.gz"
-    ],
-    "seen": 1798040415
-  },
   "FEATURES-NO-POLARITY": {
     "branch": "claude/features-no-polarity",
     "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
