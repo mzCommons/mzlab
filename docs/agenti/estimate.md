@@ -55,13 +55,13 @@ What ships: the aggregator in the lazy `estimate` `.wasm` (`estimate_set`) and t
 
 ## `--optimize` (PARAM-OPTIMIZE): try variants, score the tables
 `mzlab-cli estimate FILE...
---optimize [--files N] [--budget TIME] [--weights NAME=N,...] [--json]` (`estimate_opt.rs`, `estimate_opt_score.rs`, `estimate_opt_out.rs`; schema `estimate-opt/1`): detection and alignment on a subset (`--files`, default 4: the first blank, the first QC, the rest evenly spread, the rule and the files are in the answer) for a grid around the measured values: the measured ones, floor x0.5/1/2 times min_height x0.25/0.5/1/2, then one at a time the tolerance (ppm axis only, x0.5 and x2) and `min_points` 3 and 8.
+--optimize [--files N] [--budget TIME] [--weights NAME=N,...] [--json]` (`crates/mzlab-feat/src/estimate_opt/`: `mod.rs`, `score.rs`, `out.rs`; schema `estimate-opt/1`): detection and alignment on a subset (`--files`, default 4: the first blank, the first QC, the rest evenly spread, the rule and the files are in the answer) for a grid around the measured values: the measured ones, floor x0.5/1/2 times min_height x0.25/0.5/1/2, then one at a time the tolerance (ppm axis only, x0.5 and x2) and `min_points` 3 and 8.
 Every trial is printed, ranked, with its components: rows (over the most rows of any trial), share of rows with good shape (the S/N, shape and points gates), share in an isotope group, share found in a blank, median QC RSD; the score is their weighted sum (blank and QC CV take away; weights `rows shape iso blank cv`, all 1, printed).
 A component that does not exist (no blank, no QC pair) is `null`.
 The best trial is given as `--set` lines; nothing is applied.
 The files of a trial run in parallel and the trials one after the other, so the answer is the same for any number of workers.
 `--budget` stops between trials (the measured trial always runs): exit 9, the answer under `report` of the `error/1`.
-Tests: `estimate_opt_tests.rs`, `tests/test_estimate_optimize.py`.
+Tests: `estimate_opt/tests.rs`, `tests/test_estimate_optimize.py`.
 The grid, the subset, the components and the answer live in `mzlab_feat::estimate_opt` (`plan_text`, `parts_text`, `render_text`); the CLI only reads the files and runs the trials. The site runs them from «Variants» of the map's feature table panel (`data-map-feature-table.md`).
 
 ## Not in this slice (follow-ups)
