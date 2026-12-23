@@ -99,7 +99,7 @@ fn a_cut_file_is_named_and_its_missing_windows_are_not_absent() {
 }
 
 #[test]
-fn a_whole_file_has_no_partial_and_a_text_that_is_no_mzml_stops_the_run() {
+fn a_whole_file_has_no_partial_and_a_text_that_is_no_mzml_is_named() {
     let d = dir("whole");
     let o = cli(
         &[
@@ -126,6 +126,12 @@ fn a_whole_file_has_no_partial_and_a_text_that_is_no_mzml_stops_the_run() {
         ],
         &d,
     );
+    // the other file is still measured (exit 1, quant_targets_bad_file.rs); alone, the text stops the run
+    assert_eq!(o.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("note.mzML"));
+    let rows = String::from_utf8_lossy(&o.stdout).into_owned();
+    assert!(rows.contains("whole.mzML") && !rows.contains("note.mzML"));
+    let o = cli(&["quant", "targets", "--targets", "t.csv", "note.mzML"], &d);
     assert_eq!(o.status.code(), Some(4));
     assert!(String::from_utf8_lossy(&o.stderr).contains("note.mzML"));
 }
