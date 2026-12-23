@@ -159,3 +159,7 @@ pub(crate) fn notes_path(idx: &Path) -> PathBuf {
 #[cfg(test)]
 #[path = "features_note_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "features_note_levels_tests.rs"]
+mod levels_tests;
