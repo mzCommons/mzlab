@@ -1,4 +1,15 @@
 {
+  "FLEX-MODEL-NAMES": {
+    "branch": "claude/flex-model-names",
+    "created": 1798053192,
+    "expires": 1798063992,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerflex/header.rs"
+    ],
+    "seen": 1798053192
+  },
   "FLOW-CENTROID-RACE": {
     "branch": "claude/flow-centroid-race-1798045432",
     "checkout": "7c4f7813b9914efe82d38bdbdad942e2",
