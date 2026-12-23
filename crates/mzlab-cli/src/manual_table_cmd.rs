@@ -38,7 +38,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
   FILE        an mzML, or a vendor file the app reads (a .wiff with its .wiff.scan gives one sample per sample of the file), in the order of the page
-  --windows PATH  a JSON list of windows [{{\"file\": I, \"tr\": J, \"a\": MIN, \"b\": MIN, \"baseline\": \"zero\"|\"edges\"|\"line\", \"line\": [t0, y0, t1, y1], \"label\": NAME,
+  --windows PATH  a JSON list of windows [{{\"file\": I, \"tr\": J, \"a\": MIN, \"b\": MIN, \"baseline\": \"zero\"|\"edges\"|\"line\", \"line\": [t0, y0, t1, y1] (without one: edges), \"label\": NAME,
                   \"follow\": true, \"names\": {{\"I\": NAME}}}}], or the object {{\"windows\": [...]}} that --auto writes (--columns and --max-shift go into it); no window = error:
                   I = the sample (from 0, in the order above), J = its transition in the list of the file, a and b the edges in min,
                   NAME the name given to the window (at most 40 characters, optional). follow: apply the window to the same channel of every

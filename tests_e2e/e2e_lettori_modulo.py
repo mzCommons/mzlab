@@ -181,7 +181,7 @@ try:
             y = r["tic"].get("y"); assert y and len(y) == 40 and all(abs(a - b) <= 1e-4 * b for a, b in zip(y, XTIC)), (y and y[:3], XTIC[:3])
             assert r["miss"] == 0, r["miss"]
             ks = [k for k in r["sp"] if isinstance(r["sp"][k], list) and len(r["sp"][k]) > 5]; assert ks and all(len(r["sp"][k]) == 30 for k in ks), list(r["sp"])
-        step("an mzXML opens in the Data view (through the «mzxml» module) with its TIC and a spectrum", mzxml_opens)
+        step("an mzXML opens in the Data view (through the «aperti» module) with its TIC and a spectrum", mzxml_opens)
         def mzxml_truncated():
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "xmlt"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
@@ -223,7 +223,7 @@ try:
             y = r["tic"].get("y"); assert y and len(y) == 40 and all(abs(a - b) <= 1e-4 * b for a, b in zip(y, CTIC)), (y and y[:3], CTIC[:3])
             assert r["miss"] == 0, r["miss"]
             ks = [k for k in r["sp"] if isinstance(r["sp"][k], list) and len(r["sp"][k]) > 5]; assert ks and all(len(r["sp"][k]) == 30 for k in ks), list(r["sp"])
-        step("an ANDI-MS .cdf opens in the Data view (through the «andi» module) with its TIC and a spectrum", cdf_opens)
+        step("an ANDI-MS .cdf opens in the Data view (through the «aperti» module) with its TIC and a spectrum", cdf_opens)
         def open_formats_as_they_are():
             data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
             # read through the module with no mzML in between; the mzPeak with UV spectra alone is converted, so its spectrum of the detector stays
@@ -256,14 +256,10 @@ try:
                     assert pg.evaluate(names) == first, (path.name, pg.evaluate(names))
                 pg.context.close()
         step("a file or folder given again is not listed twice, and one just removed opens again", given_again)
-        def andi_module():
-            fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
-            assert "andi" in fams, asked
-        step("the «andi» module was downloaded", andi_module)
         def open_formats_module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
-            assert {"aperti", "mzxml"} <= fams, asked
-        step("the «aperti» and «mzxml» modules were downloaded", open_formats_module)
+            assert "aperti" in fams, asked
+        step("the «aperti» module was downloaded", open_formats_module)
         b.close()
 finally:
     srv.terminate()
