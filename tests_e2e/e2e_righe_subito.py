@@ -86,6 +86,7 @@ try:
             pg.wait_for_function("document.querySelectorAll('#fl-up .fl.err').length === 2", timeout=10000)
             rows = pg.evaluate(ROWS)
             assert [r["n"] for r in rows] == NAMES and all(r["err"] for r in rows), (rows, reason)
+            for r in held: r.abort()      # a request still held when the context closes prints a traceback
             ctx.close()
         step("a failing engine turns the rows into failed rows", engine_fails)
         b.close()

@@ -9,7 +9,7 @@ const cache = new Map();
 const pending = new Map(), claimed = new Set();
 
 /** Labels are on by default for one visible trace, off in MRM panels (jagged transitions pile up times); a student's choice (p.etpk) wins. @param {any} p @param {number} n visible traces */
-const on = (p, n) => !isAnalog(p.kind) && (typeof p.etpk === "boolean" ? p.etpk : !ESP.mrm(p) && n <= 1);
+const on = (p, n) => (!isAnalog(p.kind) || CANALI.isSignal(p)) && (typeof p.etpk === "boolean" ? p.etpk : !ESP.mrm(p) && n <= 1);
 
 /** @param {any} s */
 const keyOf = (p, s) => { let sum = 0; for (let i = 0; i < s.y.length; i++) sum += s.y[i]; return [p.type, p.kind, s.key, s.x.length, +sum.toFixed(1), p.flv, p.mz0, p.mz1, p.prec, p.filt, p.pdaAlign ? DISP.pdaShift(p) : 0].join("|"); };
@@ -157,7 +157,7 @@ function rows(p, s) {
 }
 
 if (typeof AZIONI !== "undefined") {
-  AZIONI.register({ id: "chrom.etpk", group: "view", scope: "panel", views: ["chrom", "xic", "mrm", "spec"], visible: (/** @type {any} */ c) => c.view !== "spec" ? !isAnalog(c.p.kind) : !!c.p.uv, checked: (/** @type {any} */ c) => on(c.p, c.p._a && c.p._a.sr ? c.p._a.sr.length : 1),
+  AZIONI.register({ id: "chrom.etpk", group: "view", scope: "panel", views: ["chrom", "xic", "mrm", "spec"], visible: (/** @type {any} */ c) => c.view !== "spec" ? !isAnalog(c.p.kind) || CANALI.isSignal(c.p) : !!c.p.uv, checked: (/** @type {any} */ c) => on(c.p, c.p._a && c.p._a.sr ? c.p._a.sr.length : 1),
     name: () => T("ctx.chrom.etpk"), aria: () => T("ctx.chrom.etpk.aria"), run: (/** @type {any} */ c) => toggle(c.p) });
 }
 window.ETPK = { on, draw, drawUv, labelsOf, ready, rows, toggle, hit };

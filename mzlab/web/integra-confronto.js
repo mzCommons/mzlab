@@ -6,7 +6,7 @@ const MEAS = ["area", "height", "rt"];                       // the numbers draw
 const KEYS = ["a", "b", "base", "bl", "bm", "snap", "my", "zero", "lvl", "st", "splits"];
 const G = window;
 const T = (k, v = {}) => I18N.t(k, v);
-const unit = p => (p.kind === "pda" ? "mAU·s" : "counts x s");
+const unit = p => CANALI.areaUnitOf(p);
 const src = it => E.files[it.k]?.sha256 || "";
 const live = (p, it) => {
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key); if (!s) return null;

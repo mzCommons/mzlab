@@ -4,7 +4,7 @@
 //! run header, instrument strings, status-log fields and records, error log, for an MS run also the method events, the trailer fields and the tune
 //! fields and values, then the index, the scan events and the trailer records.
 use crate::bytes::{pascal, put_u32};
-use crate::channel::{uv_channels, Analog, Channel, Pda};
+use crate::channel::{analog_inputs, uv_channels, Analog, Channel, Pda};
 use crate::checksum::{seal_stream, Checksum};
 use crate::head::{file_info, header, Controller, Device, HEADER_LEN};
 use crate::index::{index_entry, run_header, Addresses, PacketKind, RunFacts};
@@ -218,6 +218,11 @@ impl<W: Read + Write + Seek> RawWriter<W> {
     /// Writes a UV detector that puts several channels in one sample: `points` are a time and one value (millionths of an absorbance unit) per channel.
     pub fn uv_channels(&mut self, points: &[(f64, Vec<f64>)]) -> std::io::Result<u64> {
         self.channel(&uv_channels(points))
+    }
+
+    /// Writes the A/D converter of the mass spectrometer: `points` are a time and the volts of each input.
+    pub fn analog_inputs(&mut self, points: &[(f64, Vec<f64>)]) -> std::io::Result<u64> {
+        self.channel(&analog_inputs(points))
     }
 
     fn channel(&mut self, c: &Channel<'_>) -> std::io::Result<u64> {
