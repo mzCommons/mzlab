@@ -7,10 +7,10 @@ use mzlab_lib::spec::{Meta, Spectrum};
 use super::compare_tests::mzml;
 use crate::extract::tests::run;
 
-const MZ: [f64; 6] = [60.0, 80.0, 100.0, 120.0, 150.0, 170.0];
-const IT: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
+pub(super) const MZ: [f64; 6] = [60.0, 80.0, 100.0, 120.0, 150.0, 170.0];
+pub(super) const IT: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
 
-fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
+pub(super) fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
     let s = Spectrum {
         prec: 200.0,
         pol: 1,
@@ -519,4 +519,12 @@ fn a_spectrum_without_a_peak_to_compare_says_so() {
     ]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(o.stderr.contains("no peak to compare"), "{}", o.stderr);
+}
+
+#[test]
+fn match_request_keeps_declared_precursor_charge() {
+    let doc = r#"{"mz":[50,60],"it":[1,2],"prec":300,"polarity":-1,"charge":2}"#;
+    let req = super::match_cmd::request(doc, &[]).unwrap();
+    let v = parse(req.as_bytes()).unwrap();
+    assert_eq!(v.get("charge").and_then(Value::f64), Some(2.0));
 }

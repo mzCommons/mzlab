@@ -141,3 +141,56 @@ fn the_adduct_of_the_request_states_the_polarity() {
         assert_eq!(items, [(label, other)], "{adduct}");
     }
 }
+
+#[test]
+fn precursor_charge_qualifies_the_lead_without_changing_scores() {
+    for pol in [1, -1] {
+        let mz = vec![70.1, 110.3, 130.4, 150.5, 200.6];
+        // ion label known, charge stored with the spectrum, charge of the query
+        for (known, stored, z, status) in [
+            (true, 0, 1, "mismatch"),
+            (true, 0, 0, "unknown"),
+            (false, 0, 1, "unknown"),
+            (false, 2, 1, "mismatch"),
+            (true, 1, 1, "unknown"),
+        ] {
+            let mut entries = [spec("Alpha", mz.clone()), spec("Beta", mz.clone())];
+            for e in &mut entries {
+                e.pol = pol;
+            }
+            entries[1].meta.charge = stored * pol;
+            entries[0].meta.adduct = if pol > 0 { "[M+H]+" } else { "[M-H]-" }.into();
+            entries[1].meta.adduct = if !known {
+                ""
+            } else if pol > 0 {
+                "[M+2H]2+"
+            } else {
+                "[M-2H]2-"
+            }
+            .into();
+            let (b, _) = build_in_memory(&entries, BuildOpts::default()).unwrap();
+            let lib = LibSet::new(vec![Library::open(b, CACHE_BYTES).unwrap()]).unwrap();
+            let req = json!({"prec":300.2,"pol":pol,"charge":z,"mz":mz,"it":entries[0].it,"flags":true,"mask":1});
+            let doc: Value =
+                serde_json::from_str(&match_text(&lib, &req.to_string()).unwrap()).unwrap();
+            let cs = doc["compounds"].as_array().unwrap();
+            assert_eq!(cs.len(), 2);
+            let hit = |name: &str| &cs.iter().find(|c| c["name"] == name).unwrap()["spectra"][0];
+            assert_eq!(hit("Alpha")["score"], hit("Beta")["score"]);
+            assert_eq!(hit("Beta")["charge_check"], status);
+            if status == "mismatch" {
+                assert_eq!(hit("Alpha")["charge_check"], "same");
+                assert_eq!(hit("Beta")["query_charge"], pol);
+                assert_eq!(hit("Beta")["library_charge"], 2 * pol);
+            }
+            assert_eq!(
+                doc["flags"]["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|i| i["kind"] == "lead"),
+                status == "unknown"
+            );
+        }
+    }
+}

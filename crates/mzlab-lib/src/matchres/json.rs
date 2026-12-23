@@ -201,6 +201,17 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     flt(o, "delta_mz", m.delta_mz);
     txt(o, "delta_formula", &m.delta_formula);
     txt(o, "adduct", &m.adduct);
+    for (key, z) in [
+        ("query_charge", m.charge.query),
+        ("library_charge", m.charge.reference),
+    ] {
+        if let Some(z) = z {
+            int(o, key, z);
+        } else {
+            opt(o, key, None);
+        }
+    }
+    txt(o, "charge_check", m.charge.status());
     txt(o, "ce", &m.ce);
     txt(o, "instrument", &m.instrument);
     txt(o, "licence", &m.licence);
