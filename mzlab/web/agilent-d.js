@@ -143,8 +143,7 @@ const AgilentD = (() => {
         // the folder is read as it is: its files are the members; a run is one sample, an LC/MSD one has a sample for each signal
         const mem = Object.entries(r.files).map(([k, f]) => ({ name: r.name + "/" + relOf(k), blob: f }));
         try {
-          const listed = async () => await rb.nativeSamples(mem);
-          if (await NATIVO.cachedOne(rb, mem, ST.files || [], r.files.msd2 ? listed : undefined)) continue;      // the same .D again (same members, its copy and index stored): its sample stays the one of the list, no second row
+          const listed = async () => await rb.nativeSamples(mem); if (await NATIVO.cachedOne(rb, mem, ST.files || [], r.files.msd2 ? listed : undefined)) continue;      // the same .D again (same members, its copy and index stored): its sample stays the one of the list, no second row
           const s = (await listed()).samples, key = NATIVO.key(r.name), named = (/** @type {any} */ x) => mzmlName(s.length > 1 ? { name: x.name, root: r.root } : r, [...taken, ...out.files.map(f => f.name)]);
           (s.length ? s : [{ id: 1 }]).forEach((/** @type {any} */ x, /** @type {number} */ c) => out.files.push(NATIVO.sample(named(x), key, mem, c, x.id, false, s.length > 1 ? x.size : undefined)));
         } catch (e_) { const e = /** @type {Lanciato} */ (e_); const M = window.LETTORI_MOD, fam = M && e.json ? M.retriable(e.json.error || e.json.error_key) : ""; if (fam) { if (!NATIVO.cachedModulo(mem, ST.files || [])) out.files.push(M.stand(mzmlName(r, [...taken, ...out.files.map(f => f.name)]), mem, 0, fam)); } else out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }   // a variant the engine refuses: the readers module tries it (shell.js moduloToMzml)

@@ -14,6 +14,15 @@ pub(super) fn has_index(fs: &FileSet, name: &str) -> Result<()> {
     }
 }
 
+/// The members of `OTHERS` among them.
+pub(super) fn others<'a>(small: &'a [(&'static str, Vec<u8>)]) -> Vec<(&'a str, &'a [u8])> {
+    small
+        .iter()
+        .filter(|(k, _)| OTHERS.contains(k))
+        .map(|(k, b)| (*k, b.as_slice()))
+        .collect()
+}
+
 /// `scans`: whether the index of the scans is among them; the one of an ion-mobility run is not (`take_ims`).
 pub(super) fn read_small(
     fs: &mut FileSet,

@@ -288,16 +288,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let profile = Second::take(&mut fs, data_file);
-    let others: Vec<(&str, &[u8])> = small
-        .iter()
-        .filter(|(k, _)| OTHERS.contains(k))
-        .map(|(k, b)| (*k, b.as_slice()))
-        .collect();
-    // an LC/MSD run writes a file for each signal, read as `data.ms` when that is missing
-    let signals: Vec<(&'static str, &[u8])> = match get(DATA_MS) {
-        None => MSD.iter().filter_map(|n| Some((*n, get(n)?))).collect(),
-        Some(_) => Vec::new(),
-    };
+    let others = small::others(&small);
+    let signals = signals::found(&small);
     let files = Files {
         ms_scan: get(SCAN).unwrap_or(&[]),
         data_ms: get(DATA_MS).or(signals.first().map(|s| s.1)),
@@ -316,8 +308,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     };
     limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
     if signals.len() > 1 && files.ms_scan.is_empty() {
-        let ready = |d| lc.apply(d, None, data_file);
-        return signals::open(&name, &files, &signals, ready);
+        return signals::open(&name, &files, &signals, |d| lc.apply(d, None, data_file));
     }
     let (d, ims) = match frames {
         Some(scan) => {

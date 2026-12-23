@@ -8,6 +8,16 @@ pub(super) struct Signals {
     samples: Vec<Sample>,
 }
 
+/// The files of the signals among the small files of the folder. None when it has a `data.ms`: that one is the run.
+pub(super) fn found<'a>(small: &'a [(&'static str, Vec<u8>)]) -> Vec<(&'static str, &'a [u8])> {
+    let get = |n: &str| small.iter().find(|(k, _)| *k == n);
+    if get(DATA_MS).is_some() {
+        return Vec::new();
+    }
+    let all = MSD.iter().filter_map(|n| get(n));
+    all.map(|(n, b)| (*n, b.as_slice())).collect()
+}
+
 /// The reader of the files `found` (name and bytes) of one folder. A file that does not read is named in the first one that does, which counts its scans as lost.
 pub(super) fn open(
     name: &str,
