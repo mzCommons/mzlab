@@ -210,7 +210,7 @@
     });
     const said = mk("p", "", "flow.page.none");
     said.setAttribute("role", "status");
-    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.data", () => openView("data")), " ", examples);
+    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvas);
@@ -254,7 +254,7 @@
     function reason() {
       clearTimeout(waits);
       if (none.hidden || !visible()) return;
-      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : "flow.page.none");
+      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : typeof E !== "undefined" && E.files?.length ? "flow.page.unused" : "flow.page.none");
       if (said.textContent !== text) said.textContent = text;
       if (busy) waits = window.setTimeout(reason, 500);
     }
@@ -345,7 +345,7 @@
     if (pending) openView(pending);
     if (!canvasEnabled) return;                                   // no download before Flow is used
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
-    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
+    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ (window.requestIdleCallback || (f => setTimeout(f, 1000)))(run, { timeout: 3000 }); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay
     const t0 = Date.now();
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);

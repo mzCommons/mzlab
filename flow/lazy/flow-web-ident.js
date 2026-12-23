@@ -217,28 +217,54 @@
     });
   };
 
-  /** formula.ms1: the candidate formulas of each feature of the CSV of a table export of this plan (or a file of the plan) from the MS1 scan at its apex, in the mzML where the feature is largest.
-   * The `formula` .wasm is loaded here only; one mzML per call to `flow_ms1_rows`, then `flow_ms1_join` in the order of the table @param {any} x @param {any} spec @param {any} inst */
+  /** the table a step reads, as bytes: the .mzfeat an alignment or a gap filling of this plan keeps in OPFS, else the text of a table export or of a file of the plan @param {any} x @param {any} p @param {any} inst
+   * @returns {Promise<{ bytes: Uint8Array, sha: string } | null>} */
+  const tableOf = async (x, p, inst) => {
+    const key = x.tableKey(x.inst(String(F.refs(inst, "features")[0] || "").split(".")[0])), path = key && J().DIR + key + ".mzfeat";
+    if (path) { if (!await J().has(p, path)) return null; const bytes = await p.fs.read(path); return { bytes, sha: await hexOf(bytes) }; }
+    const t = await textOf(x, p, inst, "features");
+    return t ? { bytes: enc(t.text), sha: await J().sha(t.text) } : null;
+  };
+  /** the files the port `index` reads, named by the file they come from: the indexes the page holds when the plan wires its index step (as `flow run` reads them), or the mzML open in Data. Null when the page does not hold them
+   * @param {any} x @param {any} inst @returns {Promise<{ name: string, blob: Blob }[] | null>} */
+  const scansOf = async (x, inst) => {
+    const refs = F.refs(inst, "index").map(String), blobOf = G.MZLAB_RUST && G.MZLAB_RUST.blobOf;
+    if (refs.length && refs.every((/** @type {string} */ r) => { const up = !r.startsWith("file:") && x.inst(r.split(".")[0]); return up && base(up) === "index.mzidx"; })) {
+      const out = [];
+      for (const it of x.items) { const src = x.source(it); if (!src) return null; out.push({ name: it.input, blob: await fileAt(src.path) }); }
+      return out.length ? out : null;
+    }
+    const out = refs.map((/** @type {string} */ r) => ({ name: r.slice(5), blob: r.startsWith("file:") && blobOf ? blobOf(r.slice(5)) : null }));
+    return out.length && out.every((/** @type {any} */ f) => f.blob) && out.reduce((/** @type {number} */ n, /** @type {any} */ f) => n + f.blob.size, 0) <= MAX_MZML ? out : null;
+  };
+  /** a file of OPFS by its path @param {string} path @returns {Promise<Blob>} */
+  const fileAt = async path => {
+    const parts = path.split("/"), name = /** @type {string} */ (parts.pop());
+    let d = await navigator.storage.getDirectory();
+    for (const s of parts) d = await d.getDirectoryHandle(s);
+    return (await d.getFileHandle(name)).getFile();
+  };
+
+  /** formula.ms1: the candidate formulas of each feature of a table of this plan (the alignment, the gap filling or the CSV of a table export) or of a file of the plan, from the MS1 scan at its apex, in the file where the
+   * feature is largest. The `formula` .wasm is loaded here only; one file per call to `flow_ms1_rows`, then `flow_ms1_join` in the order of the table @param {any} x @param {any} spec @param {any} inst */
   const ms1Formula = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), feat = await textOf(x, p, inst, "features");
-    const names = F.refs(inst, "index").map(String), blobOf = G.MZLAB_RUST && G.MZLAB_RUST.blobOf;
-    const blobs = blobOf && names.length && names.every((/** @type {string} */ r) => r.startsWith("file:")) ? names.map((/** @type {string} */ r) => blobOf(r.slice(5))) : [];
-    if (!feat || !blobs.length || blobs.some((/** @type {any} */ b) => !b) || blobs.reduce((/** @type {number} */ n, /** @type {any} */ b) => n + b.size, 0) > MAX_MZML) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(feat.text)), hit = await J().recall(p, key, inst.id);
+    const j = J().job(spec), p = await kit().getPool(), feat = await tableOf(x, p, inst), files = await scansOf(x, inst);
+    if (!feat || !files) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + "\n" + feat.sha), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     // an ion the plan does not write is left to each file (its MS1 polarity), as in `flow run`
     const own = JSON.parse(paramsOf(x, inst));
     if (!("ion" in (inst.params || {}))) delete own.ion;
-    const t0 = performance.now(), params = JSON.stringify(own), features = enc(feat.text), fileNames = JSON.stringify(names.map((/** @type {string} */ r) => r.slice(5)));
+    const t0 = performance.now(), params = JSON.stringify(own), features = feat.bytes, fileNames = JSON.stringify(files.map(f => f.name));
     return J().detached(x, spec, inst, async () => {
       /** @type {string[]} */ const rows = [];
       const budgetMb = budgetOf(x, spec);
-      for (let k = 0; k < blobs.length; k++) {
+      for (let k = 0; k < files.length; k++) {
         let part;
-        try { part = await p.ident("formula", "flow_ms1_rows", { params, features, names: fileNames, index: k, mzml: blobs[k], budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
+        try { part = await p.ident("formula", "flow_ms1_rows", { params, features, names: fileNames, index: k, mzml: files[k].blob, budgetMb }); } catch (e) { await holdRead(x, spec, e); return; }
         for (const line of part.split("\n")) { if (!line) continue; const t = line.indexOf("\t"); rows[Number(line.slice(0, t))] = line.slice(t + 1); }
-        x.call("progress", { job: j, frac: (k + 1) / blobs.length }).catch(() => {});
+        x.call("progress", { job: j, frac: (k + 1) / files.length }).catch(() => {});
       }
       let text;
       try { text = await p.ident("formula", "flow_ms1_join", { rows: Array.from(rows, r => r || "").join("\n") }); } catch (e) { throw asError(e); }

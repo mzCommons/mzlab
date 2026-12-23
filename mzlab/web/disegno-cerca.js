@@ -112,6 +112,7 @@ export function initCerca(t, note) {
     },
   });
   smi.addEventListener("focus", () => { ready().catch(() => { /* the search tries again when the user types */ }); }, { once: true });
+  smi.addEventListener("input", e => { if (e.isTrusted) note(""); });      // the message was about the text before
   smi.addEventListener("keydown", e => { if (e.key === "Enter" && !e.defaultPrevented) load.click(); });   // after the combobox's own handler; a name with no highlighted row is resolved by the button's handler (first suggestion)
 }
 

@@ -1,5 +1,5 @@
-//! The last steps of the detection: the two grids are merged, the Fourier-transform side lobes are marked (`_merge_grids`,
-//! `fourier_artefacts`).
+//! The last steps of the detection: the two grids are merged (`merge_grids`), the slopes of strong peaks left out (`drop_slopes`), the
+//! Fourier-transform side lobes marked (`fourier_artefacts`).
 
 use crate::quality::REASON_BROAD;
 use crate::sortc;
@@ -79,6 +79,41 @@ pub(crate) fn merge_grids(
         }
     }
     Ok(keep)
+}
+
+/// The slope of a strong peak that became a row of its own: on a Q-TOF the m/z of an ion drifts by a few ppm where its signal falls, so the end of
+/// the peak goes to the next channel, too weak beside the apex for `channels::link` to join it. Such a row has no top: its highest scan is its first
+/// one after the apex of a row `RATIO` times higher within 10 ppm (its last one before that apex), inside or beside the scans of that row.
+/// `keep` loses these rows.
+fn drop_slopes(f: &[Row], touch: f64, keep: &mut [bool]) -> Result<()> {
+    const RATIO: f64 = 10.0;
+    let mut o: Vec<u32> = Vec::new();
+    reserve(&mut o, f.len())?;
+    o.extend((0..f.len() as u32).filter(|&i| keep[i as usize]));
+    sortc::by(&mut o, |&a, &b| {
+        f[a as usize].mz.total_cmp(&f[b as usize].mz)
+    });
+    for &i in &o {
+        let r = &f[i as usize];
+        if r.long || r.broad || (r.apex != r.lo && r.apex != r.hi) {
+            continue;
+        }
+        let reach = r.mz * 1e-5 * touch;
+        let from = o.partition_point(|&j| f[j as usize].mz < r.mz - reach);
+        let near = o[from..].iter().map(|&j| &f[j as usize]);
+        let slope = near.take_while(|t| t.mz <= r.mz + reach).any(|t| {
+            let faces = if r.apex == r.lo {
+                r.apex > t.apex
+            } else {
+                r.apex < t.apex
+            };
+            faces && t.height >= RATIO * r.height && r.apex + 1 >= t.lo && r.apex <= t.hi + 1
+        });
+        if slope {
+            keep[i as usize] = false;
+        }
+    }
+    Ok(())
 }
 
 /// Side lobes of Fourier-transform spectra (`fourier_artefacts`): a feature whose apex is within one scan of that of a feature 50 times
@@ -183,7 +218,10 @@ pub(crate) fn finish(
     let mut f = r0;
     reserve(&mut f, r1.len())?;
     f.extend(r1);
-    let keep = merge_grids(&f, axis, overlap, touch)?;
+    let mut keep = merge_grids(&f, axis, overlap, touch)?;
+    if !axis.is_da() {
+        drop_slopes(&f, touch, &mut keep)?;
+    }
     let mut k = keep.iter();
     f.retain(|_| *k.next().unwrap());
     // side lobes only where a Fourier transform made the spectrum (`FTMS`): none at unit resolution, none on TOF or ion-trap files

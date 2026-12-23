@@ -114,7 +114,9 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         None => t.push(term("MS:1000795", "no combination", "", None)),
     }
     let minute = ("UO:0000031", "minute");
-    t.push(term("MS:1000016", "scan start time", sp.rt, Some(minute)));
+    if !extra.untimed {
+        t.push(term("MS:1000016", "scan start time", sp.rt, Some(minute)));
+    }
     if !sp.filter.is_empty() {
         t.push(term("MS:1000512", "filter string", &sp.filter, None));
     }

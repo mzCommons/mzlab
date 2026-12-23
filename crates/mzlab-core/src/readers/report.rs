@@ -100,6 +100,10 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
     parts.extend(headers(losses));
     parts.extend(detectors(losses));
     parts.extend(members(losses));
+    if losses.no_times {
+        let (text, key) = (super::outcome::NO_TIMES_TEXT, super::NO_TIMES);
+        parts.push(part("retention time", READ, text, key));
+    }
     if let Some(v) = version.filter(|v| !v.verified) {
         parts.push(part(
             "version",
