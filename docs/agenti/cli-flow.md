@@ -36,7 +36,7 @@ The `flow` commands of `crates/mzlab-cli` and the rules of `flow run` (inputs, o
   - `--tp-adduct` other than [M+H]+ or [M-H]-: `tp.generate` gets `adduct`, `tp.link` reads it from the hypotheses. Unit resolution: only the parent takes it (`parent.json`).
   - Unit resolution: `tp.dig_lr` apart, areas untouched. MRM: no chain (a transition not in the method is "not acquired").
   - The answer gives the expected m/z with the adduct per group; the search runs even if the parent is absent. `quant.kinetics` only with `--tp-confirmed` and more than one time.
-  - `file info` gives each file's acquisition, resolution and polarity. Files are split by instrument, polarity, resolution and acquisition and never aligned across groups.
+  - `file info` gives each file's acquisition, resolution and polarity. A PRM run with survey scans is `ms2-targeted` (preset `hrms`); without them it is left out. Files are split by instrument, polarity, resolution and acquisition and never aligned across groups.
   - No scan declares a polarity: electron ionization (`ei` of the item) means positive, noted as deduced; else `--polarity` (the question of the page) answers, noted as the user's; else the file is left out (`unknown_polarity`).
   - `mzlab_core::flow::auto` picks the preset of `crates/mzlab-core/data/flow-presets-1.json`: `q1`, `mrm`, `hrms`, `dia` (DIA only when its windows cycle, else MS1 only).
   - Roles come from the names; a name with no role word is a sample, marked `doubtful`. Every value is logged with its origin: `recipe`, `group`, `estimate`, `edit`. The high-resolution levels and tolerances come from the files at the run: `flow-hr-levels.md`.
