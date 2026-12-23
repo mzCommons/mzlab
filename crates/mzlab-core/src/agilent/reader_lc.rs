@@ -8,6 +8,7 @@ const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
 /// The method report of an LC/MS run.
 const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
+const UV_SPECTRA: &str = "dad1.uv";
 /// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals, spectra of the DAD…).
 const UNDECODED_MAX: u64 = 4 << 20;
 
@@ -188,7 +189,9 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
     );
     let method = side(fs, ACQ_METHOD, left, &mut unread, limits)?;
     let mut files = Vec::new();
-    let mut sizes = Vec::new();
+    // the UV spectra of a ChemStation run lie beside its data: not read, and said
+    let uv = find(fs, UV_SPECTRA).map(|i| (UV_SPECTRA.to_string(), fs.members[i].dim));
+    let mut sizes: Vec<(String, u64)> = uv.into_iter().collect();
     for (i, rel) in lc_extras(fs) {
         let dim = fs.members[i].dim;
         let trace = rel

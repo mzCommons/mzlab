@@ -450,3 +450,21 @@ fn a_document_without_the_molecules_list_is_a_bad_document() {
         (1, "error.molecules.badJson", 0)
     );
 }
+
+/// `to_csv` puts a `'` before a text that a spreadsheet would run as a formula; `from_csv` takes it off.
+#[test]
+fn a_text_that_starts_like_a_formula_survives_the_csv() {
+    let csv = "name;molecular_formula;notes\n=A1;C6H6;-20 C, dark\n'quoted';C7H8;+x\n";
+    let first = from_csv(csv, "user", None).unwrap();
+    let text = to_csv(&first);
+    assert!(
+        text.contains(";'=A1;") && text.contains(";'-20 C, dark;"),
+        "{text}"
+    );
+    let back = from_csv(&text, "user", None).unwrap();
+    let seen: Vec<_> = back
+        .iter()
+        .map(|m| (m.name.as_str(), m.notes.as_str()))
+        .collect();
+    assert_eq!(seen, [("=A1", "-20 C, dark"), ("'quoted'", "+x")]);
+}

@@ -236,3 +236,77 @@ fn a_data_ms_alone_is_an_ei_run_with_its_date() {
     let out = mzlab_core::readers_mzml::write(l.as_mut(), 0, Vec::new(), &mut |_, _| {}).unwrap();
     assert!(!String::from_utf8_lossy(&out).contains("startTimeStamp"));
 }
+
+/// An LC/MSD folder: two signals in turn, and the method that says the first is APCI+ and the second ESI-.
+fn two_signals(second: Vec<u8>) -> mzlab_core::readers::FileSet {
+    use mzlab_core::readers::{FileSet, Member};
+    let first = encode_data_ms(&[(60000, vec![(3000, 10)]), (60600, vec![(3020, 12)])]);
+    let acq = b"[General]\r\nSignal Summary=APos\r\nSignal Summary 2=ENeg\r\nPolarity=0\r\nPolarity 2=1\r\n";
+    let m = |n: &str, b: Vec<u8>| Member {
+        name: format!("lc.D/{n}"),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
+    };
+    FileSet {
+        members: vec![
+            m("MSD2.MS", second),
+            m("MSD1.MS", first),
+            m("ACQ.M/ACQ.MS", acq.to_vec()),
+            m("dad1.uv", vec![3, 0x31]),
+        ],
+    }
+}
+
+#[test]
+fn each_signal_of_an_lc_msd_run_is_a_sample_with_its_polarity() {
+    use mzlab_core::readers::{self, Limits};
+    let second = as_sim(
+        encode_data_ms(&[
+            (60300, vec![(4000, 7)]),
+            (60900, vec![(4000, 9)]),
+            (61500, vec![(4000, 8)]),
+        ]),
+        3,
+    );
+    let mut l = readers::open(two_signals(second), &Limits::sito()).unwrap();
+    let samples: Vec<(u32, &str, usize)> = l
+        .samples()
+        .iter()
+        .map(|s| (s.id, s.name.as_str(), s.scansioni))
+        .collect();
+    assert_eq!(
+        samples,
+        [(1, "lc signal 1 APCI+", 2), (2, "lc signal 2 ESI-", 3)]
+    );
+    let first = l.scan(0, 1).unwrap();
+    assert_eq!((first.mz, first.polarity), (vec![151.0], 1));
+    let second = l.scan(1, 2).unwrap();
+    assert_eq!((second.mz, second.polarity), (vec![200.0], -1));
+    // the scans of one signal only, each with its own type, and its own source file in the mzML
+    assert_eq!(l.index(0).unwrap()[0].filtro, "Scan");
+    assert!(l.index(1).unwrap()[0].filtro.starts_with("SIM"));
+    let mut out = Vec::new();
+    for c in 0..2 {
+        let b = mzlab_core::readers_mzml::write(l.as_mut(), c, Vec::new(), &mut |_, _| {}).unwrap();
+        out.push(String::from_utf8(b).unwrap());
+    }
+    assert!(out[0].contains("name=\"MSD1.MS\"") && !out[0].contains("name=\"MSD2.MS\""));
+    assert!(out[1].contains("name=\"MSD2.MS\"") && out[1].contains("MS:1000129"));
+    assert!(l.scan(2, 0).is_err());
+    // the UV spectra beside them are not read, and the method document says so
+    let doc = l.method(1).unwrap();
+    assert!(doc.contains("meta.notDecoded") && doc.contains("dad1.uv"));
+}
+
+#[test]
+fn a_damaged_signal_leaves_the_other_and_is_named() {
+    use mzlab_core::readers::{self, Limits};
+    let mut second = encode_data_ms(&[(60300, vec![(4000, 7)]), (60900, vec![(4000, 9)])]);
+    second[0x140..0x142].copy_from_slice(&999u16.to_be_bytes());
+    let mut l = readers::open(two_signals(second), &Limits::sito()).unwrap();
+    assert_eq!(l.samples().len(), 1);
+    assert_eq!(l.missing(0), 2);
+    let doc = l.method(0).unwrap();
+    assert!(doc.contains("MSD2.MS: could not be read"), "{doc}");
+}

@@ -57,9 +57,12 @@ const PROV = (() => {
       return { schema, version, line, rows: [[window.APP_NAME, version], ...parts.slice(1).map(x => [x.slice(0, x.indexOf("=")), x.slice(x.indexOf("=") + 1)])] };
     } catch (_) { if (window.toast) window.toast(I18N.t("prov.fail")); return null; }
   }
-  /** text of a table (rows separated by \n) with the provenance line first; unchanged when it already has it or the engine does not answer @param {string} text @param {any} [over] */
+  /** A text cell that a spreadsheet would run as a formula gets a leading ' (csv_safe in the engine); a number and a lone sign stay. @param {string} v */
+  const safe = v => /^[=+@-]./.test(v) && !/^[+-][\d.,]+(e[+-]?\d+)?%?$/i.test(v) ? "'" + v : v;
+  /** Text of a table (rows separated by \n) with the provenance line first, when the engine answers. The cells of a tab-separated one are made `safe`; the engine did it for its CSV. @param {string} text @param {any} [over] */
   async function tsv(text, over) {
     if (/^# mzLab /.test(text)) return text;
+    if (/^.*\t/.test(text)) text = text.replace(/[^\t\n]+/g, safe);
     const r = await get(over);
     return r ? r.line + "\n" + text : text;
   }
@@ -69,5 +72,5 @@ const PROV = (() => {
     if (!r) return sheets;
     return [...sheets, { name: I18N.t("prov.sheet"), head: [I18N.t("prov.field"), I18N.t("prov.value")], rows: [["schema", r.schema], ...r.rows], widths: [16, 70] }];
   }
-  return { ctx, get, tsv, sheets };
+  return { ctx, get, tsv, safe, sheets };
 })();

@@ -20,6 +20,7 @@ D = Path(tempfile.mkdtemp(prefix="wiffpair_e2e_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(D)], check=True, capture_output=True)
 for n in ("a1", "a2", "a3", "a4"):
     for x in ("wiff", "wiff.scan"): shutil.copy(D / f"one.{x}", D / f"{n}.{x}")
+subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_embedded.py"), str(D)], check=True, capture_output=True)
 b64 = lambda p: base64.b64encode(p.read_bytes()).decode()
 run = Run(); PORT = run.port; srv = run.srv
 STUB = """(() => {
@@ -82,6 +83,13 @@ try:
             assert pg.evaluate("window.__read") == [] and "a4" not in names(pg), names(pg)
             pg.click("#wiffpair button[data-wp=skip]"); assert pg.evaluate("document.getElementById('wiffpair').hidden")
         step("companion absent: the message names the file and the folder, nothing else is read, «Not now» closes it", missing)
+        def whole():
+            n = len(names(pg))
+            for f, more in (("inside.wiff", 2), ("tof.wiff", 1)):  # a scan of low resolution (the engine) and a TOF one (the module)
+                pg.set_input_files("#pick", [str(D / f)]); n += more; shown(pg, n)
+            got = names(pg); assert any(x.startswith("inside") for x in got) and any(x.startswith("tof") for x in got), got
+            assert pg.evaluate("document.getElementById('wiffpair').hidden"), pg.inner_text("#wiffpair")
+        step("an old .wiff that holds its own spectra opens alone, no folder asked", whole)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(D, ignore_errors=True)

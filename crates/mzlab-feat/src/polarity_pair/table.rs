@@ -3,24 +3,12 @@
 
 use mzlab_core::error::{Error, Result};
 
+use crate::lists::csv::split;
+
 pub struct Row {
     pub id: String,
     pub mz: f64,
     pub rt: f64,
-}
-
-/// The cells of a line cut at `d` (a double-quoted cell may hold `d`), trimmed.
-fn split(line: &str, d: char) -> Vec<String> {
-    let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-    for c in line.chars() {
-        match c {
-            '"' => quoted = !quoted,
-            c if c == d && !quoted => out.push(std::mem::take(&mut cur)),
-            c => cur.push(c),
-        }
-    }
-    out.push(cur);
-    out.iter().map(|c| c.trim().to_string()).collect()
 }
 
 fn number(t: &str) -> Option<f64> {
@@ -36,10 +24,7 @@ fn bad(table: &str, line: usize, detail: &str) -> Error {
 
 pub fn read(name: &str, text: &str) -> Result<Vec<Row>> {
     let text = text.trim_start_matches('\u{feff}');
-    let mut lines = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim_end_matches('\r')))
+    let mut lines = mzlab_core::csv_safe::records(text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(bad(name, 1, "empty"));

@@ -401,7 +401,9 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []);
+    doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
+    let all = !doc.leftOut;
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
     async function evidence(cell, r, rivals, cells) {
       if (group?.origin) {
@@ -418,7 +420,8 @@
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
-      table(box, best.order ? { ...doc, rows: best.order.map((/** @type {number} */ at) => doc.rows[at]) } : doc, annot, unit ? 1 : 4, other, find, evidence, samples);
+      const rows = best.order ? best.order.map((/** @type {number} */ at) => doc.rows[at]) : doc.rows;
+      table(box, { ...doc, rows: all ? rows : rows.filter((/** @type {any} */ r) => kept.has(r.id)) }, annot, unit ? 1 : 4, other, find, evidence, samples);
     };
     /** @param {string | null} text */
     async function keep(text) {
@@ -428,6 +431,7 @@
       draw();
       changed();
     }
+    if (doc.leftOut) host.append(U.rows.hidden(doc.leftOut, (/** @type {boolean} */ show) => { all = show; draw(); }));
     host.append(box);
     draw();
     // SIRIUS and GNPS2 need accurate masses and the raw files: an imported table has no block, a unit-resolution group has the block only to show what a saved result holds.

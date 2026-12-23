@@ -92,6 +92,10 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-files label:not(.flow-kind){padding-inline-start:1.5rem}
 #flow-review .flow-files small{margin:0}
 @media(pointer:coarse){#flow-review .flow-files :is(label,summary){min-height:44px}}
+#flow-review .flow-rows>div:not([role]){display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem}
+#flow-review .flow-rows label{flex:1 1 16rem}
+#flow-review .flow-rows span{flex:1 1 12rem;color:var(--muted)}
+#flow-review .flow-rows input[type=number]{width:5rem}
 #flow-page{padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
 #flow-page :is(.fp-hd,.fp-bar){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 #flow-page>.fp-hd{margin-bottom:.75rem}

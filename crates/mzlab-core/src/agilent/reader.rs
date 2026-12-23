@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::ims::Ims;
+use super::lcmsd::{self, FILES as MSD};
 use super::run::sha1_of;
 use super::scan::ScanRec;
 use super::{AgilentD, Files, SCAN_SIM};
@@ -25,6 +26,8 @@ pub use lc::variant;
 pub(crate) use lc::PROFILE;
 #[path = "reader_ims.rs"]
 mod mobility;
+#[path = "reader_signals.rs"]
+mod signals;
 #[path = "reader_small.rs"]
 mod small;
 use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
@@ -160,11 +163,10 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
-/// ChemStation files: the SIM half of a Scan/SIM run, and the file of an LC/MSD run («MSD Spectral File»), read as `data.ms` when that is missing.
+/// The SIM half of a ChemStation Scan/SIM run.
 const DATA_SIM: &str = "dataSim.ms";
-const MSD: &str = "MSD1.MS";
 /// The members read whole as the run, before `OTHERS`.
-const RUN: [&str; 13] = [
+const RUN: [&str; 16] = [
     SCAN,
     XSD,
     TS,
@@ -174,14 +176,17 @@ const RUN: [&str; 13] = [
     ACQMETH,
     DATA_MS,
     DATA_SIM,
-    MSD,
+    MSD[0],
+    MSD[1],
+    MSD[2],
+    MSD[3],
     FRAMES,
     FRAMES_XSD,
     FRAME_METHODS,
 ];
 /// The frames of an ion-mobility run (`ims.rs`).
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
-const OTHERS: [&str; 8] = [
+const OTHERS: [&str; 10] = [
     "AcqData/sample_info.xml",
     "AcqData/sequence.xml",
     "AcqData-CumulativeAuditTrail.xml",
@@ -190,6 +195,8 @@ const OTHERS: [&str; 8] = [
     "PRE_POST.INI",
     "runstart.txt",
     "IndexedDataConverter.log",
+    lcmsd::ACQ,
+    lcmsd::INFO,
 ];
 
 /// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
@@ -237,7 +244,7 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
             _ => Fiducia::No,
         };
     }
-    match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
+    match find(fs, DATA_MS).or_else(|| MSD.iter().find_map(|n| find(fs, n))) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
         // the points without their index: `open` names the missing file
         None if find(fs, PEAK).or_else(|| find(fs, PROFILE)).is_some() => Fiducia::Forse,
@@ -281,15 +288,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let profile = Second::take(&mut fs, data_file);
-    let others: Vec<(&str, &[u8])> = small
-        .iter()
-        .filter(|(k, _)| OTHERS.contains(k))
-        .map(|(k, b)| (*k, b.as_slice()))
-        .collect();
+    let others = small::others(&small);
+    let signals = signals::found(&small);
     let files = Files {
         ms_scan: get(SCAN).unwrap_or(&[]),
-        data_ms: get(DATA_MS).or(get(MSD)),
-        data_name: if get(DATA_MS).is_none() { MSD } else { "" },
+        data_ms: get(DATA_MS).or(signals.first().map(|s| s.1)),
+        data_name: signals.first().map_or("", |s| s.0),
         data_sim: get(DATA_SIM),
         ms_scan_xsd: get(XSD),
         ms_peak_len: on_peak.unwrap_or(0),
@@ -303,6 +307,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         others: &others,
     };
     limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
+    if signals.len() > 1 && files.ms_scan.is_empty() {
+        return signals::open(&name, &files, &signals, |d| lc.apply(d, None, data_file));
+    }
     let (d, ims) = match frames {
         Some(scan) => {
             let (d, i) = mobility::open_run(&name, scan, &fs, get, &files)?;
