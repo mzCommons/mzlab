@@ -108,7 +108,7 @@ try:
             hd = set(pg.evaluate("[...document.querySelectorAll('.pnl .hd [data-a],.pnl .hd [data-bf]')].map(b=>b.dataset.a||b.dataset.bf)")) | {"x"}
             assert not [k for k in same if k in bar and same[k] in hd], bar
             # the «Range» selector (its button, chips and popover with «Reset zoom») is the cell's own: it is not an action of the bar (docs/agenti/actions.md)
-            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].filter(b => !b.closest('.cpar,.cpop')).map(b => b.dataset.a).filter(a => !['more', 'dl', 'max', 'xicp', 'xicf', 'ms2mk'].includes(a))"), "the header of a cell holds only «⋯», download, expand and the XIC lens switches (owner, 11 Dec, #4653) and the DDA markers switch (owner, 15 Dec) of a spectrum besides its own marks"
+            assert not pg.evaluate("[...document.querySelectorAll('.pnl .hd .tbs [data-a]')].filter(b => !b.closest('.cpar,.cpop')).map(b => b.dataset.a).filter(a => !['more', 'dl', 'max', 'xicp', 'xicf', 'ms2mk', 'libid'].includes(a))"), "the header of a cell holds only «⋯», download, expand and the XIC lens switches (owner, 11 Dec, #4653), the DDA markers switch (owner, 15 Dec) of a spectrum and the library search of an MS2 (the file opens with one) besides its own marks"
         step("no action is both in the bar above and in the header of a cell", no_dup)
         def cross():
             c = "E.panels.find(p=>p.type==='chrom')"

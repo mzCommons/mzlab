@@ -71,15 +71,15 @@
   /** several samples drawn: the colour is the sample's, as in the file list, and the line width tells its ions apart. More ions than widths: the ion keeps the colour (style) @param {number} nCh @param {number} nFiles */
   const byFile = (nCh, nFiles) => nCh <= 1 || (nFiles > 1 && nCh <= WIDTHS.length);
   /** colour and line style of a trace of an MRM / SIM overlay (owner, 23 Dec). Several samples drawn: colour = sample, width = ion (byFile). One sample: every ion has ITS OWN colour, PAL[place % PAL.length],
-   * where the place is that of the ion among ALL ions of the panel (sortIons order), never among the ticked ones; the first takes the file colour. With more than WIDTHS.length ions the colour is always the ion's and the
-   * width the sample's; each round of the palette (ion 9, 10... take the colours again) shifts the factor by one, so (colour, width) stays distinct for 48 ions. Never a dash.
+   * where the place is that of the ion among ALL ions of the panel (sortIons order), never among the ticked ones; the first takes the file colour. With more than WIDTHS.length ions the colour is always the ion's (the file colour only when no
+   * other sample is open: showing a second one recolours nothing) and the width the sample's; each round of the palette (ion 9, 10... take the colours again) shifts the factor by one, so (colour, width) stays distinct for 48 ions. Never a dash.
    * @param {any} f the file @param {number} ci place of the ion among all of the panel @param {number} nCh ions of the panel @param {number} [rank] sample rank (0 = the plain line) @param {number} [nFiles] samples drawn in the panel */
   function style(f, ci, nCh, rank = rankOf(f), nFiles = 1) {
     if (nCh <= 1) return { color: f.color, dash: [], w: fwidth(f) };
     if (byFile(nCh, nFiles)) return { color: f.color, dash: [], w: WIDTHS[ci % WIDTHS.length] };
-    const col = PAL[ci % PAL.length], alone = nFiles <= 1;
+    const col = PAL[ci % PAL.length], alone = nFiles <= 1 && (nCh <= WIDTHS.length || E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).length === 1);
     // a single sample: its first ion takes the colour of the file; the ion whose palette slot is the file's colour takes the first slot instead
-    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: [], w: WIDTHS[((alone ? 0 : rank % 4) + Math.floor(ci / PAL.length)) % WIDTHS.length] };
+    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: [], w: WIDTHS[((nFiles <= 1 ? 0 : rank % 4) + Math.floor(ci / PAL.length)) % WIDTHS.length] };
   }
 
   /** the line of every channel of a panel as the drawing used it, key -> { c: colour or null (a lone ion of several samples), d: [], w: width factor }. The drawing writes it from the

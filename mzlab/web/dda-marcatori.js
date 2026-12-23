@@ -186,16 +186,17 @@ export function full(I, p, g, X, Y, W, c) {
   g.restore();
 }
 /** The MS2 panel follows the Full Scan like the other linked panels: when the scan shown changes it opens the MS2 of the first precursor of that scan (flag 1),
- * as long as the user has not picked something else (a flag, an arrow, an average, a followed ion: `s2.auto` is then false). A scan with no MS2 of its own opens
- * the MS2 of its tallest ion fragmented nearby (the ▽), the one nearest in time; with none nearby an automatic panel empties and says why.
+ * as long as the user has not picked something else (a flag, an arrow, an average, a followed ion: `s2.auto` is then false). A scan with no MS2 empties
+ * an automatic panel, so it says why instead of keeping the MS2 of another scan. Only the scan the file opens on takes, with no MS2 of its own, that of its tallest ion fragmented nearby (the ▽), the nearest in time.
  * @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids @param {Map<number, number[]>} near */
 function autoPick(I, p, s2, d0, kids, near) {
-  if (p._auto === d0.sid) return; p._auto = d0.sid;
+  if (p._auto === d0.sid) return;
+  const opening = p._auto == null; p._auto = d0.sid;
   const empty = s2.sid == null && !(s2.avg && s2.avg.length);
   if (s2.ion != null || !(empty || s2.auto)) return;
   const D = I.ready(p.k); if (!D) return;
   if (kids.length) { I.selectMs2(s2, D.sid[kids[0]], { parent: false, zoom: false, auto: true }); return; }
-  if (near.size) {
+  if (opening && near.size) {
     const top = [...near.keys()].reduce((a, b) => (d0.y[b] > d0.y[a] ? b : a)), rt = D.ms1.rt[D.ms1pos.get(d0.sid)];
     const j = /** @type {number[]} */ (near.get(top)).reduce((a, b) => (Math.abs(D.rt[b] - rt) < Math.abs(D.rt[a] - rt) ? b : a));
     I.selectMs2(s2, D.sid[j], { parent: false, zoom: false, auto: true }); return;
