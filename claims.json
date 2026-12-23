@@ -1,6 +1,7 @@
 {
   "FLOW-ATTRIB-ORDER": {
     "branch": "claude/flow-attrib-order",
+    "checkout": "28ad57ac82c64470b204ddf10f24936e",
     "created": 1798039020,
     "expires": 1798042620,
     "lease": 3600,
