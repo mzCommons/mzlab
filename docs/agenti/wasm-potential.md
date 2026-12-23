@@ -192,8 +192,8 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 
 ## 19. `mzlab-core` at `s` in twelve more modules (WASM-CAPS-ROUND, 23 Dec 2026)
 - All were over their cap and inside the tolerance. No cap is changed. Local builds, 3 -> `s`, with section 18 where the module holds that code:
-  readers `waters` 402,087 -> 382,267 B, `bruker` 545,457 -> 521,185, `hdf5` 636,378 -> 601,038, `mzpeak` 708,344 -> 676,340, `sciex-cold` 580,420 -> 549,379;
-  `hr` 1,964,774 -> 1,916,607, `flowtab` 599,391 -> 583,069, `flowstat` 529,546 -> 505,319, `formula` 530,018 -> 504,704, `mobility` 293,413 -> 281,753, `rolewords` 235,065 -> 214,873, `manions` 210,642 -> 194,974.
+  readers `waters` 402,087 -> 382,267 B, `bruker` 545,457 -> 515,782, `hdf5` 636,378 -> 601,038, `mzpeak` 708,344 -> 676,340, `sciex-cold` 580,420 -> 547,746;
+  `hr` 1,964,774 -> 1,916,607, `flowtab` 599,391 -> 583,069, `flowstat` 529,546 -> 506,259, `formula` 530,018 -> 504,704, `mobility` 293,413 -> 281,753, `rolewords` 235,065 -> 214,900, `manions` 210,642 -> 195,297.
 - `formula` also needed three maps of the isotope ladder built without `collect` (-7 kB): with `s` alone it stayed 40 B over.
 - Same answers in Node for every reader on private real files (index, scans, method, traces, mzML) and for the other modules on the calls below.
 - Time in Node, `s` over 3, best of 3 to 9: `waters` 1.04 (scans 1.13), `bruker` 1.03, `hdf5` and `mzpeak` 0.99, `sciex-cold` 1.03; `hr` detection 0.96 on two real files; a mobility map 1.06; the formulas of 120 ions 1.10 (0.83 -> 0.92 s with wide limits); mass defect of a table 0.93, pairs 1.05; 1,000 sample names 19 -> 23 ms. `manions` was not timed. No browser timing.
