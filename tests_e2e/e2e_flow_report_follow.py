@@ -26,21 +26,20 @@ def box(area, name):
     return area.locator("details").filter(has=area.page.locator("summary", has_text=re.compile("^" + name)))
 
 
-# the app: no worker at all, the native engine answers over the route `flow/report-inclusion` (#7518)
+# the app: no worker at all. The run of the report goes to `flow/reports` (flow-reports-desktop.js) and the list to `flow/report-inclusion` (#7518).
 DESKTOP = """
 window.asked = [];
 window.MZLAB_DESKTOP = true;
 window.FLOW = Object.assign(window.FLOW || {}, { desktopRaw: async (route, body) => {
+  if (window.broken) throw { key: "err.flow.followUp.action", params: {} };
+  const enc = new TextEncoder();
+  if (route.split("?")[0] === "flow/reports") return enc.encode(JSON.stringify(window.answer));
   const id = new URLSearchParams(route.split("?")[1]).get("id");
   window.asked.push({ id, payload: JSON.parse(new TextDecoder().decode(body)) });
-  if (window.broken) throw { key: "err.flow.followUp.action", params: {} };
-  return new TextEncoder().encode(window.list);
+  return enc.encode(window.list);
 } });
-window.Worker = class {            // the run of the report is another route of #7518: here only the list must not go through a worker
-  postMessage(m) {
-    if (m.inclusion) throw Error("the app asks no worker for the inclusion list");
-    setTimeout(() => this.onmessage({ data: { result: window.answer } }));
-  }
+window.Worker = class {            // neither the report nor the list may go through a worker in the app
+  postMessage() { throw Error("the app asks no worker: both the report and the inclusion list are native routes"); }
   terminate() {}
 };
 null;  // lib.py evaluates the script
