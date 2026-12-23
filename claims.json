@@ -1,14 +1,1 @@
-{
-  "E2E-CANARY-CLOSE": {
-    "branch": "claude/zero-egress-close",
-    "checkout": "1df8fd04aab543cb978f39a6c0535793",
-    "created": 1797996872,
-    "expires": 1798000472,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_zero_egress.py"
-    ],
-    "seen": 1797996872
-  }
-}
+{}
