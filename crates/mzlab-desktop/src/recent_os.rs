@@ -8,7 +8,12 @@ const MOST: usize = 10;
 
 /// What goes to the system, the first file last because the system puts the newest on top.
 fn chosen(paths: &[PathBuf]) -> Vec<&Path> {
-    paths.iter().take(MOST).rev().map(PathBuf::as_path).collect()
+    paths
+        .iter()
+        .take(MOST)
+        .rev()
+        .map(PathBuf::as_path)
+        .collect()
 }
 
 /// Adds the files. macOS: on the main thread.
