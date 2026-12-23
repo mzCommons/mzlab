@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
-use mzlab_feat::quant_targets::MAX_WORKERS;
+use mzlab_feat::quant_targets::{FilePass, MAX_WORKERS};
 
 use crate::extract;
 use crate::partial_read;
@@ -310,6 +310,26 @@ fn items(paths: &[PathBuf], sample: &Option<Vec<u32>>) -> Result<(Vec<Item>, Str
     Ok((items, o.0, notes))
 }
 
+/// The passes in file order, with what each read left out recorded for this thread (exit 3) and, when there is some, the member
+/// `"partial":[{"file","declared","read","cause"}]` of the answer.
+fn told(
+    passes: Vec<(Result<FilePass>, Vec<partial_read::Partial>)>,
+    names: &[String],
+) -> Result<(Vec<FilePass>, Option<String>)> {
+    let mut whole = Vec::with_capacity(passes.len());
+    let mut partial = Vec::new();
+    for ((made, lost), name) in passes.into_iter().zip(names) {
+        whole.push(made?);
+        partial.extend(lost.first().map(|p| {
+            let name = crate::extract::jstr(name);
+            format!("{{\"file\":{name},{}}}", partial_read::fields(p))
+        }));
+        partial_read::give(lost);
+    }
+    let member = (!partial.is_empty()).then(|| format!("\"partial\":[{}]", partial.join(",")));
+    Ok((whole, member))
+}
+
 fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
     let targets = if j.targets.as_os_str() == "-" {
         crate::argv::read_input("-").map_err(|e| input_error(Path::new("- (standard input)"), e))?
@@ -354,22 +374,13 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
             let _ = std::fs::remove_file(&idx);
             pass
         };
-        // what a read left out is recorded by its thread: taken here with the pass, told below in file order
+        // what a read left out is recorded by its thread: taken here with the pass, said in file order by `told`
         let passes = crate::par::par_map_with(workers, n, |k| {
             let seen = partial_read::count();
             let made = pass(k);
             (made, partial_read::take(seen))
         });
-        let mut whole = Vec::with_capacity(n);
-        let mut partial = Vec::new();
-        for (k, (made, lost)) in passes.into_iter().enumerate() {
-            whole.push(made?);
-            partial.extend(lost.first().map(|p| {
-                let name = crate::extract::jstr(&names[k]);
-                format!("{{\"file\":{name},{}}}", partial_read::fields(p))
-            }));
-            partial_read::give(lost);
-        }
+        let (whole, partial) = told(passes, &names)?;
         let out = job.finish(whole);
         for w in &out.warnings {
             crate::said::say(&format!(
@@ -386,8 +397,8 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
         if j.json && !members.is_empty() {
             table = with_key(table, &members);
         }
-        if j.json && !partial.is_empty() {
-            table = with_key(table, &format!("\"partial\":[{}]", partial.join(",")));
+        if let Some(p) = partial.filter(|_| j.json) {
+            table = with_key(table, &p);
         }
         Ok(match hints_json(&out.hints) {
             Some(h) if j.json => (with_key(table, &h), out.log),
