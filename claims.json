@@ -1,6 +1,7 @@
 {
   "APP-MAC-ADHOC-SIGN": {
     "branch": "claude/mac-adhoc-sign",
+    "checkout": "3619a577b92341719ccb771214747879",
     "created": 1798068930,
     "expires": 1798097730,
     "lease": 28800,
