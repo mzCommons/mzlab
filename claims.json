@@ -1,6 +1,7 @@
 {
   "LLM-TOOLS-NO-HANDLER": {
     "branch": "claude/assistant-tools-show-2",
+    "checkout": "aac9d7ea6b8b4ee5b3c2fdeb29c29542",
     "created": 1798005158,
     "expires": 1798019558,
     "lease": 14400,
