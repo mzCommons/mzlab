@@ -85,7 +85,7 @@ pub(super) fn id_ms(s: &Scan, path: &[i64]) -> String {
 }
 
 pub(super) fn code_of(s: &Scan) -> Option<&'static str> {
-    if s.level <= 1 && s.filter.to_ascii_lowercase().contains(" sim ") {
+    if s.level <= 1 && crate::ionscale::has_sim(&s.filter) {
         return Some("SIM");
     }
     s.kind_name().or_else(|| wiff::sigla(s))
@@ -200,7 +200,11 @@ pub(super) fn split_by_polarity(groups: &mut [Group]) {
     }
     for g in groups.iter_mut() {
         if doppi[&g.id] > 1 {
-            g.id += if g.pol < 0 { "#-" } else { "#+" };
+            g.id += match g.pol {
+                p if p > 0 => "#+",
+                p if p < 0 => "#-",
+                _ => "#?",
+            };
         }
     }
 }

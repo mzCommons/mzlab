@@ -202,15 +202,19 @@ impl Rows {
         self.rows.last().is_some_and(|r| super::is_hr(&[r]))
     }
 
-    /// Level, polarity, time, analyzer, resolving power and profile label of the row added last: what an XIC read straight from the scans needs (`readerxic`).
+    /// The facts of the row added last: what an XIC read straight from the scans needs (`readerxic`).
     pub(crate) fn last_facts(&self) -> Option<crate::readerxic::Facts> {
         let r = self.rows.last()?;
-        Some((r.level, r.polarity, r.rt, r.an, r.res, r.profile))
-    }
-
-    /// Whether the row added last is a SIM scan (`scanturn`).
-    pub(crate) fn last_is_sim(&self) -> bool {
-        (self.rows.last()).is_some_and(|r| crate::ionscale::has_sim(&r.filter))
+        Some(crate::readerxic::Facts {
+            level: r.level,
+            pol: r.polarity,
+            rt: r.rt,
+            an: r.an,
+            res: r.res,
+            profile: r.profile,
+            lock: r.kind == Some(crate::idxread::LOCK),
+            sim: crate::ionscale::has_sim(&r.filter),
+        })
     }
 }
 
@@ -361,13 +365,10 @@ impl Rows {
             polarity: sh.polarity(),
             tic: t.float("MS:1000285").filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, sh.ic_ref.as_deref()),
-            kind: (level > 1)
-                .then(|| super::kind_of(|acc| t.has(acc), filt))
-                .flatten()
-                .or_else(|| {
-                    t.user(crate::wiff::modes::SCAN_TYPE_PARAM)
-                        .and_then(crate::wiff::modes::scan_type_named)
-                }),
+            kind: direct::kind_at(level, |acc| t.has(acc), filt).or_else(|| {
+                t.user(crate::wiff::modes::SCAN_TYPE_PARAM)
+                    .and_then(crate::wiff::modes::scan_type_named)
+            }),
             mob: super::mobility_of_terms(t),
             fill: super::fill_of_terms(t),
             rt_end: sh.rt_end_minutes().filter(|_| sh.combination().is_some()),
@@ -496,31 +497,7 @@ impl Rows {
 
 #[path = "direct.rs"]
 mod direct;
+pub(super) use direct::table_filter;
 mod surveys;
 #[cfg(test)]
 mod tests_surveys;
-
-/// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
-/// scan range, so the scan key (and so the channel) tells the voltages apart. A `sim` scan (`MS:1000582`) with no filter text gets `SIM`, for the same reason
-/// (msconvert writes no filter for an Agilent run). Only the table sees it; the mzML a scan is written to keeps its own header.
-pub(super) fn table_filter(filter: &str, cv: Option<&str>, sim: bool) -> String {
-    let filter = match filter.trim_end() {
-        "" if sim => "SIM",
-        _ => filter,
-    };
-    // one text per voltage: `-45` and `-45.0` are the same channel
-    let v = cv
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .filter(|v| v.is_finite())
-        .map(|v| v.to_string());
-    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
-        return filter.to_string();
-    };
-    let t = filter.trim_end();
-    match t.rfind('[').filter(|_| t.ends_with(']')) {
-        Some(p) => format!("{} cv={v} {}", t[..p].trim_end(), &t[p..])
-            .trim_start()
-            .to_string(),
-        None => format!("{t} cv={v}").trim_start().to_string(),
-    }
-}

@@ -6,6 +6,14 @@ use super::*;
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::SpectrumExtra;
 
+/// `kind_of` for a row of `level`: an MS1 scan has none of its types, and the filter of a Waters folder names the lock mass at any level (`function 3 lock mass`).
+pub(crate) fn kind_at(level: u8, has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
+    if filter.starts_with("function ") && filter.ends_with(" lock mass") {
+        return Some(crate::idxread::LOCK);
+    }
+    (level > 1).then(|| super::kind_of(has, filter)).flatten()
+}
+
 impl Rows {
     /// One scan of a reader, as `spectrum` would read the header `mzmlwrite::spectrum_head(k, sp, extra)` writes for it, without writing it: the same
     /// fields from the same values (`sp` with its arrays cut to the shorter one, `tic` the total the writer writes: `extra.tic`, else the sum of the
@@ -21,7 +29,7 @@ impl Rows {
             .iter()
             .find(|(k, _)| k.starts_with("MS:1001581 ") || k == "cv:MS:1001581")
             .map(|(_, v)| v.as_str());
-        let filt = rows::table_filter(&esc(&sp.filter), cv, extra.sim && sp.level <= 1);
+        let filt = table_filter(&esc(&sp.filter), cv, extra.sim && sp.level <= 1);
         let filt = filt.as_str();
         let level = sp.level;
         let polarity = match sp.polarity {
@@ -57,9 +65,7 @@ impl Rows {
             polarity,
             tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, None),
-            kind: (level > 1)
-                .then(|| super::kind_of(|_| false, filt))
-                .flatten()
+            kind: kind_at(level, |_| false, filt)
                 .or_else(|| crate::wiff::modes::scan_type_param(&extra.params)),
             filter: self.intern(filt),
             profile: sp.profile,
@@ -117,4 +123,29 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
         };
     }
     m
+}
+
+/// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
+/// scan range, so the scan key (and so the channel) tells the voltages apart. A `sim` scan (`MS:1000582`) with no filter text gets `SIM`, for the same reason
+/// (msconvert writes no filter for an Agilent run). Only the table sees it; the mzML a scan is written to keeps its own header.
+pub(in crate::scantable) fn table_filter(filter: &str, cv: Option<&str>, sim: bool) -> String {
+    let filter = match filter.trim_end() {
+        "" if sim => "SIM",
+        _ => filter,
+    };
+    // one text per voltage: `-45` and `-45.0` are the same channel
+    let v = cv
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .map(|v| v.to_string());
+    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
+        return filter.to_string();
+    };
+    let t = filter.trim_end();
+    match t.rfind('[').filter(|_| t.ends_with(']')) {
+        Some(p) => format!("{} cv={v} {}", t[..p].trim_end(), &t[p..])
+            .trim_start()
+            .to_string(),
+        None => format!("{t} cv={v}").trim_start().to_string(),
+    }
 }
