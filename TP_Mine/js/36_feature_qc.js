@@ -132,6 +132,8 @@
       structure: async (/** @type {"structure_task" | "structure_proposals"} */ kind, /** @type {string} */ req) => { const mk = await engine(a.base, "molkit"); return run(() => mk[kind](req)); },
       tpTable: () => JSON.parse(run(() => m.tp_table(read, size, samples, ""))),
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
+      // the fifteen checks (`tabcheck/1`) the assistant of the Flow reads
+      check: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_check(read, size, samples, spec, a.pol, ""))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
@@ -191,6 +193,7 @@
       structure: (/** @type {string} */ kind, /** @type {string} */ request) => grafo(kind, request),
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
+      check: async (/** @type {string} */ spec) => JSON.parse(await V("check", spec, { options: "" })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: F,

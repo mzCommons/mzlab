@@ -1,0 +1,64 @@
+"""Every tool of the two catalogs of the assistant (docs/schemi/tools-1.json, tools-demo-1.json) has a handler on the Flow page and the page has no other; the tools that read the last run give
+at most 50 rows of the engine's table, refuse a column or a port that does not exist, and send no file name when the names are hidden (stub page, invented numbers). Fails in CI without node."""
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not shutil.which("node") and not os.environ.get("GITHUB_ACTIONS"), reason="node not available")
+
+
+def names(catalog):
+    return [t["name"] for t in json.loads((ROOT / "docs" / "schemi" / catalog).read_text("utf-8"))["tools"]]
+
+
+@pytest.fixture(scope="module")
+def page():
+    p = subprocess.run(["node", str(ROOT / "tests" / "llm_tool_handlers_node.js"), str(ROOT), json.dumps(sorted({*names("tools-1.json"), *names("tools-demo-1.json")}))],
+                       capture_output=True, encoding="utf-8", cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    return json.loads(p.stdout)
+
+
+def test_the_page_answers_every_tool_of_the_catalogs_and_no_other(page):
+    missing = {n: e for n, e in page["errors"].items() if e in ("err.llm.tool.unknown", "err.llm.tool.unavailable")}
+    assert not missing
+    assert sorted(page["names"]) == sorted(names("tools-1.json"))
+    assert set(names("tools-demo-1.json")) <= set(page["names"])
+
+
+def test_the_rows_of_the_last_table(page):
+    o = page["out"]
+    assert o["all"]["instance"] == "gap", "the table of the last step that made one"
+    assert [r["id"] for r in o["all"]["top"]] == [1, 3, 2], "from the largest area down"
+    assert o["all"]["top"][0] == {"id": 1, "mz": 210.1235, "rt": 4.568, "charge": 1, "files_with_peak": 1, "max_area": 81230, "areas": [None, 81230]}
+    assert o["all"]["files"] == [{"name": "blank run", "kind": "blank"}, {"name": "day 5", "kind": "sample"}]
+    assert [r["id"] for r in o["ids"]["top"]] == [3, 1]
+    assert (o["where"]["rows"], o["where"]["matching"], [r["id"] for r in o["where"]["top"]]) == (3, 2, [3])
+    assert o["wrong"]["bad"]["params"]["field"] == "where.column" and "max_area" in o["wrong"]["bad"]["params"]["columns"]
+    assert o["opened"] == 1, "the table is read once"
+
+
+def test_the_checks_of_the_last_table(page):
+    o = page["out"]
+    assert [c["id"] for c in o["checks"]["checks"]] == ["blank", "size"] and [c["id"] for c in o["one"]["checks"]] == ["size"]
+    assert o["source"]["resolution"] == "unit" and o["source"]["tabcheck/1"]["schema"] == "tabcheck/1"
+
+
+def test_a_result_is_read_by_its_port_within_the_rows_asked(page):
+    o = page["out"]
+    assert (o["read"]["port"], o["read"]["rows"], len(o["read"]["top"])) == ("table", 3, 2)
+    assert (o["csv"]["status"], o["csv"]["rows"], len(o["csv"]["top"])) == ("done", 80, 50)
+    assert o["log"]["rows"] is None and "not a table" in o["log"]["note"]
+    assert o["port"]["bad"]["params"] == {"field": "port", "ports": ["stats", "log"]}
+
+
+def test_hidden_names_never_leave_the_page(page):
+    text = json.dumps(page["out"]["hidden"])
+    assert "blank run" not in text and "day 5" not in text
+    assert page["out"]["hidden"][0]["files"][0]["name"] == "f1" and page["out"]["hidden"][1]["checks"][0]["files"] == ["f1"]
+    assert page["out"]["hidden"][2]["top"] == [{"a": "f2 row 0"}]
