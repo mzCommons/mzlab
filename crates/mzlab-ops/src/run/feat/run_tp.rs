@@ -410,6 +410,7 @@ pub fn link_evidence<I: ReadAt>(
     budget: &MemBudget,
     lap: &mut dyn FnMut(&str),
 ) -> Result<LinkRun> {
+    roles.check()?;
     // a plan that does not write the polarity over a detection that took both: the files decide (`mzlab_feat::nature`, as `flow run`)
     let open = mzlab_feat::nature::open_polarity(
         recipe.detect.polarity,

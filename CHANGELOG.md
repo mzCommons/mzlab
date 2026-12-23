@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- Transformation products (`tp.link`, Flow with a molecule): treated files without a time (a series by voltage, pH or dose) are compared with the blank, the t0 or the dark control and give their products, without kinetics; before, the step stopped with a message about a missing table. If no file is a treated one or a control, the error names the role to set.
 - **Areas and S/N change** in «Integrate every peak shown» and `peak auto-lr` (SIM/MRM). A tall peak no longer lifts the baseline under itself: its area is higher, by about 1 % on long quiet traces and up to about 20 % where the old baseline stood far above an empty background. A peak made of few ions is no longer cut into pieces, and a tall peak no longer hides or invents small ones. Traces whose background moves (UV, analog, pressure) keep the old rules. Integrate a whole series again with one version before you compare its areas.
 - S/N of a peak on a trace that is zero between its peaks no longer falls when a taller peak is in the same trace. `sn_zone` with the baseline at zero counts the height from the mean of the noise stretch, so a constant background is no longer read as signal.
 - Apex, width and plates on a sloped baseline: the apex is the highest point above the line, and a line under zero is held at zero.

@@ -45,6 +45,8 @@
   "err.flow.level.profile": "Engine error message; {profile} = profile.",
   "err.flow.level.standards": "Engine error message; {column} = column name.",
   "err.flow.link.hypotheses": "Engine error message; {parent} = precursor.",
+  "err.flow.link.noTreated": "Engine error message; the role names are the ones of the sample list.",
+  "err.flow.link.noControl": "Engine error message; the role names are the ones of the sample list.",
   "err.flow.link.parent": "Engine error message; {mz} = m/z.",
   "err.flow.massacc.references": "Engine error message; {line} = line number, {message} = message.",
   "err.flow.match.format": "Engine error message; {file} = file name.",
