@@ -305,3 +305,24 @@ fn the_name_of_a_dia_run_does_not_make_an_infusion_of_it() {
         assert_eq!(n.reason, "name");
     }
 }
+
+/// Each pair of precursors is measured in its own minute of the gradient, two scans after each survey.
+#[test]
+fn a_scheduled_prm_is_not_an_infusion_for_a_method_without_lc() {
+    let run = |turns: bool| -> Vec<Scan> {
+        let mut v = vec![];
+        for (k, m) in [301.1, 455.3, 512.8].into_iter().enumerate() {
+            for i in 0..40 {
+                let rt = 1.0 + 4.0 * k as f64 + 0.025 * f64::from(i);
+                v.push(ms1(rt));
+                v.push(msn(rt + 0.01, &[(m, 27.0)]));
+                v.push(msn(rt + 0.02, &[(m + if turns { 5.0 } else { 0.0 }, 27.0)]));
+            }
+        }
+        v
+    };
+    assert_eq!(infusione(&run(true), Some(false), "run_t10.raw"), None);
+    // one ion after the other, never in turns: the word of the method stands
+    let single = infusione(&run(false), Some(false), "run_t10.raw").unwrap();
+    assert_eq!(single.reason, "method_without_lc");
+}

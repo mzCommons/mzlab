@@ -188,7 +188,7 @@ fn a_window_without_a_peak_is_no_peak() {
     assert_eq!(get(&line(&text, "s1.mzML", "flat"), "state"), "absent");
     let wide = channels_text(&params("table"), t, &samples()).unwrap();
     assert!(
-        wide.lines().nth(1).unwrap().ends_with(",,,,,0,,,zero"),
+        wide.lines().nth(1).unwrap().ends_with(",,,,,0,,,edges"),
         "{wide}"
     );
 }
@@ -298,8 +298,8 @@ fn from_zero_the_area_is_the_trapezoid_of_the_trace_between_the_same_edges() {
     let mut p = params("peaks");
     p.push(("baseline".into(), Value::Str("zero".into())));
     let zero = channels_text(&p, TABLE, &s).unwrap();
-    // no baseline named = zero
-    assert_eq!(zero, channels_text(&params("peaks"), TABLE, &s).unwrap());
+    // no baseline named = edges
+    assert_eq!(edges, channels_text(&params("peaks"), TABLE, &s).unwrap());
     assert!(zero
         .lines()
         .next()

@@ -45,7 +45,7 @@ Use the same files and the same window. Each command writes data on stdout and p
    mzlab-cli peak table MRM-Std-0.6ppm.mzML MRM-Std-2.4ppm.mzML MRM-Std-7.2ppm.mzML MRM-Std-18ppm.mzML --auto --json
    ```
 
-3. Write your window to a file. `a` and `b` are the edges in minutes, `"baseline":"edges"` draws the baseline between them as the browser does (without it the area goes down to zero), `file` is the position of the file in the list above (0 is the first) and `tr` the transition (0 is the quantifier).
+3. Write your window to a file. `a` and `b` are the edges in minutes, `"baseline":"edges"` draws the baseline between them as the browser does (`"zero"` takes the area down to zero, background included), `file` is the position of the file in the list above (0 is the first) and `tr` the transition (0 is the quantifier).
 
    ```
    echo '{"windows":[{"file":0,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"},{"file":1,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"},{"file":2,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"},{"file":3,"tr":0,"a":14.2,"b":14.55,"baseline":"edges"}]}' > window.json

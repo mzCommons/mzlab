@@ -202,7 +202,7 @@ fn the_automatic_columns_and_their_summary() {
         "[{{\"name\":\"a.mzML\",\"transitions\":[{}]}}]",
         trace("XIC", "m/z 100.1")
     );
-    let windows = "{\"windows\":[{\"file\":0,\"tr\":0,\"a\":1.2,\"b\":1.5},{\"file\":0,\"tr\":0,\"a\":2.4,\"b\":2.8}],\"auto_params\":{\"sn\":3}}";
+    let windows = "{\"windows\":[{\"file\":0,\"tr\":0,\"a\":1.2,\"b\":1.5,\"baseline\":\"zero\"},{\"file\":0,\"tr\":0,\"a\":2.4,\"b\":2.8}],\"auto_params\":{\"sn\":3}}";
     let (tp, wp) = (d.join("traces.json"), d.join("windows.json"));
     std::fs::write(&tp, &files).unwrap();
     std::fs::write(&wp, windows).unwrap();

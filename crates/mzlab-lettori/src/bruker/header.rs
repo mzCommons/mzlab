@@ -142,13 +142,7 @@ impl BrukerHeader {
             .filter(|_| self.no_mobility > 0)
             .into_iter()
             .collect();
-        let guess = self.guesses.iter().filter_map(|g| {
-            obj(vec![
-                ("key", Some(V::s("meta.versionGuessed"))),
-                ("place", text(g)),
-            ])
-        });
-        out.extend(guess);
+        out.extend(self.guesses.iter().filter_map(|g| g.note()));
         let damaged = self.damaged.iter().map(|t| format!("{db}: table {t}"));
         let pages = self.left_out.iter().map(|(t, p, r)| {
             format!("{db}: table {t}, {p} damaged pages and {r} damaged records left out")
@@ -238,7 +232,7 @@ pub struct BrukerHeader {
     /// (table, pages, records) of the database left out because they are damaged (`Sqlite::left_out`): counted in `warnings` as `meta.damaged`.
     pub left_out: Vec<(String, usize, usize)>,
     /// A schema newer than the checked ones and the compression an unknown `TimsCompressionType` was read with (`guess.rs`): told as `meta.versionGuessed`.
-    pub guesses: Vec<String>,
+    pub guesses: Vec<mzlab_core::version_guess::Guess>,
 }
 
 fn identity(name: &str) -> bool {

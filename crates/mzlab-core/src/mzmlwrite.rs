@@ -442,6 +442,8 @@ pub mod reindex;
 #[cfg(feature = "mobility")]
 mod frame;
 #[cfg(feature = "mobility")]
+pub(crate) use frame::unit_of;
+#[cfg(feature = "mobility")]
 pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS, DRIFT as DRIFT_ARRAY};
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};

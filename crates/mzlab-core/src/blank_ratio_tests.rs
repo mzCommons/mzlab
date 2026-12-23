@@ -36,7 +36,7 @@ fn ratio_is_sample_over_blank_on_the_same_bounds() {
             y: &yb2,
         },
     ];
-    let v = j(&blank_ratio_json(&s, &b, 0.0, 2.0, Baseline::Zero).unwrap());
+    let v = j(&blank_ratio_json(&s, &b, 0.0, 2.0, Baseline::Zero, None).unwrap());
     assert!((v["blanks"][0]["ratio"].as_f64().unwrap() - 10.0).abs() < 1e-9);
     assert!((v["blanks"][1]["ratio"].as_f64().unwrap() - 2.0).abs() < 1e-9);
     assert!((v["sample"]["area"].as_f64().unwrap() - 60000.0).abs() < 1e-6);
@@ -69,7 +69,7 @@ fn a_blank_that_cannot_divide_says_why() {
             y: &[],
         },
     ];
-    let v = j(&blank_ratio_json(&s, &b, 0.0, 2.0, Baseline::Zero).unwrap());
+    let v = j(&blank_ratio_json(&s, &b, 0.0, 2.0, Baseline::Zero, None).unwrap());
     for (i, why) in [
         "blank area is zero or below",
         "blank invalid",
@@ -91,8 +91,42 @@ fn edges_and_bad_bounds_give_nothing_and_a_quote_in_a_name_is_escaped() {
         rt: &rt,
         y: &ys,
     };
-    assert!(blank_ratio_json(&s, &[], 0.0, 2.0, Baseline::Edges).is_none());
-    assert!(blank_ratio_json(&s, &[], f64::NAN, 2.0, Baseline::Zero).is_none());
-    let v = j(&blank_ratio_json(&s, &[], 0.0, 2.0, Baseline::Zero).unwrap());
+    assert!(blank_ratio_json(&s, &[], f64::NAN, 2.0, Baseline::Zero, None).is_none());
+    let v = j(&blank_ratio_json(&s, &[], 0.0, 2.0, Baseline::Zero, None).unwrap());
     assert_eq!(v["sample"]["name"], "S\"x");
+}
+
+#[test]
+fn with_edges_each_trace_loses_its_own_background() {
+    // the same peak, 1000 high in the sample on a background of 500 and 100 high in the blank on 20: the ratio is 10
+    let t: Vec<f64> = (0..200).map(|i| f64::from(i) * 0.01).collect();
+    let on = |h: f64, bg: f64| -> Vec<f64> {
+        let peak = |x: f64| h * (-0.5 * ((x - 1.0) / 0.05).powi(2)).exp();
+        t.iter().map(|&x| bg + peak(x)).collect()
+    };
+    let (ys, yb) = (on(1000.0, 500.0), on(100.0, 20.0));
+    let s = Named {
+        name: "s",
+        rt: &t,
+        y: &ys,
+    };
+    let b = [Named {
+        name: "b",
+        rt: &t,
+        y: &yb,
+    }];
+    let ratio = |own| {
+        let v = j(&blank_ratio_json(&s, &b, 0.6, 1.4, Baseline::Edges, own).unwrap());
+        assert_eq!(v["baseline"], "edges");
+        v["blanks"][0]["ratio"].as_f64().unwrap()
+    };
+    assert!((ratio(None) - 10.0).abs() < 1e-3, "{}", ratio(None));
+    // a high-resolution peak keeps the line its engine gave it, the blank its own edges
+    let line = Baseline::Line {
+        t0: 0.6,
+        y0: 500.0,
+        t1: 1.4,
+        y1: 500.0,
+    };
+    assert!((ratio(Some(line)) - 10.0).abs() < 1e-3);
 }

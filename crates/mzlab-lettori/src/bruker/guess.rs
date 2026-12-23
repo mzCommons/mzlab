@@ -6,6 +6,7 @@ use super::tables::{Data, Frame};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
+use mzlab_core::version_guess::Guess;
 
 /// Frames tried; one block that decodes by chance under a wrong layout is already unlikely, three are not.
 const PROBE: usize = 3;
@@ -16,13 +17,19 @@ const KNOWN: [u32; 2] = [2, 1];
 pub const NEWEST_SCHEMA: (u32, u32) = (3, 8);
 
 /// The note for `method/1.warnings` of a schema newer than `NEWEST_SCHEMA`; none for a missing or unreadable number.
-pub(super) fn schema(data: &Data) -> Option<String> {
+pub(super) fn schema(data: &Data) -> Option<Guess> {
     let n = |k: &str| data.meta.get(k).and_then(|v| v.trim().parse::<u32>().ok());
     let major = n("SchemaVersionMajor")?;
     let minor = n("SchemaVersionMinor").unwrap_or(0);
     let (a, b) = NEWEST_SCHEMA;
     ((major, minor) > NEWEST_SCHEMA).then(|| {
-        format!("analysis.tdf: schema {major}.{minor} is newer than {a}.{b}, the newest checked on a real file; its tables were read by name")
+        Guess {
+            format: "bruker-tdf",
+            mark: "schema",
+            found: format!("{major}.{minor}"),
+            read_as: format!("{a}.{b}"),
+            place: format!("analysis.tdf: schema {major}.{minor} is newer than {a}.{b}, the newest checked on a real file; its tables were read by name"),
+        }
     })
 }
 
@@ -33,7 +40,7 @@ pub(super) fn compression(
     dim: u64,
     cut: &[bool],
     limits: &Limits,
-) -> Result<(u32, Option<String>)> {
+) -> Result<(u32, Option<Guess>)> {
     let declared = data.meta.get("TimsCompressionType").map(|v| v.trim());
     match declared {
         None => return Ok((2, None)),
@@ -62,11 +69,18 @@ pub(super) fn compression(
                 .is_ok()
         });
         if all {
-            let note = format!(
+            let place = format!(
                 "analysis.tdf: TimsCompressionType {shown} is not known; the first {} frames read with the compression {kind} layout",
                 tried.len()
             );
-            return Ok((kind, Some(note)));
+            let guess = Guess {
+                format: "bruker-tdf",
+                mark: "compression",
+                found: shown,
+                read_as: kind.to_string(),
+                place,
+            };
+            return Ok((kind, Some(guess)));
         }
     }
     Err(Error::new("err.file.brukerDamaged").with(

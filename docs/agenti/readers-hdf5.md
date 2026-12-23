@@ -1,11 +1,11 @@
-# "hdf5" module: mzMLb (and mz5) on a minimal HDF5 reader
+# mzMLb (and mz5) on a minimal HDF5 reader
 
-Family `hdf5` (`crates/mzlab-lettori/src/hdf5/`, feature `hdf5`, cap in `tools/moduli/lettori-hdf5.toml`, `.wasm` in `wasm-lettori/hdf5/`). A module of its own because the site loads it only for an `.mzMLb` file, and because the readers of `aperti` are at their cap. App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`.
+Feature `hdf5` of `crates/mzlab-lettori` (`src/hdf5/`); the site has it in the module `aperti`, with every open format (`wasm-join.md`). App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`.
 
 ## The HDF5 reader (`hdf5/`)
 - Written from the HDF5 file format specification; no C library and no crate (the `hdf5-reader` crate brings `memmap2`, `ndarray` and `libc`, too heavy for the page). Read-only, by `ReadAt`, one range per structure; every size and address is checked against the file and `Limits` first (`error.memoryBudget` / `error.fixedLimit` for a request that does not fit, never an allocation from a number of the file).
 - Carried: superblock 0 to 3 (also after a user block), object headers 1 and 2 with continuation blocks, groups by symbol table (B-tree v1 + local heap) or by link messages, datatypes of class integer and float (either byte order; `read_le` returns little-endian bytes), datasets with the layouts compact, contiguous and chunked (layout message 3, one dimension, chunk index = B-tree v1). Filters: deflate, shuffle, Fletcher-32 (verified: a chunk that fails it is `err.file.zlib`) and zstd (id 32015, through `zstd_hook`). A chunk the writer never wrote reads as zeros.
-- zstd on the site: the `hdf5` module calls the module `zstd` through `globalThis.mzlabZstd`; the worker loads it on `error.zstdModule`, as for `aperti` and `mzpeak`.
+- zstd on the site: the `aperti` module calls the module `zstd` through `globalThis.mzlabZstd`; the worker loads it on `error.zstdModule`.
 - Not carried, each one an `err.file.notThisFormat` with a `detail` ("data layout version 4", "group with dense link storage", "filter 32001", ...): layout versions 1, 2 and 4 (the new chunk indexes: fixed and extensible array, B-tree v2), dense groups (fractal heap), chunked datasets of more than one dimension, other filters. They appear only in files written with the newest library format; the PSI samples and the h5py/libhdf5 default files do not use them.
 - Files: `mod.rs` (superblock, `File`), `object.rs` (headers and messages), `tree.rs` (groups, chunk index), `data.rs` (`Dataset`, `read_raw`, `read_le`), `filter.rs`, `value.rs` (compound rows with variable-length strings and lists, via the global heap).
 

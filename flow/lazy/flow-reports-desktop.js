@@ -4,8 +4,8 @@
 const G = /** @type {any} */ (globalThis);
 const enc = new TextEncoder(), dec = new TextDecoder();
 
-/** @param {string} json @returns {Promise<string>} the answer of the engine as text */
-const ask = async json => dec.decode(await G.FLOW.desktopRaw("flow/reports", enc.encode(json)));
+/** @param {string} json the body of the POST: the report input itself @param {string} [query] `op` and `run` of the route, which cannot travel in the body @returns {Promise<string>} */
+const ask = async (json, query = "") => dec.decode(await G.FLOW.desktopRaw("flow/reports" + (query && "?" + query), enc.encode(json)));
 
 /** The report input of one request, as worker-flow-reports.js builds it. @param {any} data @param {any} extra */
 function input(data, extra) {
@@ -26,8 +26,8 @@ export function createReportWorker() {
   let dropped = false;                 // the dialog closed or the page cancelled: the answer of a request already sent is dropped
   w.terminate = () => {
     dropped = true;
-    ask(JSON.stringify({ op: "progress" }))                    // the run number of the batch that runs, then its cancel
-      .then(s => { const o = JSON.parse(s); return o.running ? ask(JSON.stringify({ op: "cancel", run: o.run })) : null; })
+    ask("{}", "op=progress")                                   // the run number of the batch that runs, then its cancel
+      .then(s => { const o = JSON.parse(s); return o.running ? ask("{}", "op=cancel&run=" + o.run) : null; })
       .catch(() => { /* nothing runs any more */ });
   };
   w.postMessage = (/** @type {any} */ data) => {
@@ -37,7 +37,7 @@ export function createReportWorker() {
       let result = await ask(JSON.stringify(request)), map = null;
       // The emerging-signals report reads explicit tracks. Given the campaigns in time order, propose them and run the report again on them.
       if (asked) {
-        map = JSON.parse(await ask(JSON.stringify({ op: "map", attrib: data.attrib, files: JSON.parse(result).inputs.files, settings: asked })));
+        map = JSON.parse(await ask(JSON.stringify({ attrib: data.attrib, files: JSON.parse(result).inputs.files, settings: asked }), "op=map"));
         const sha = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify(map.mappings))));
         const history = "proposed:" + Array.from(sha, b => b.toString(16).padStart(2, "0")).join("");
         result = await ask(JSON.stringify({ ...request, reports: { ...reports, emerging: { campaigns: asked.campaigns, mappings: map.mappings, sources: { history } } } }));

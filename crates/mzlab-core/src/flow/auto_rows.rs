@@ -1,0 +1,96 @@
+//! The optional row filter of `flow auto` (`when: set` in the presets): two switches of the user, "drop what the blank shows" (`flt.blank_ratio`) and "keep the
+//! rows that repeat in the QC files" (`flt.qc_cv_max`), and the other rules of `table.filter`. A rule a group cannot judge (no blank, too few QC files)
+//! is left out of that group and said in a note: the step would stop and take the table export with it. Also what a step of a preset reads and when it is there.
+
+use super::auto::{Facts, Options};
+use super::{Plan, Ref};
+use crate::json::Value;
+use crate::samples::Sample;
+
+/// The instance of the filter in the presets.
+pub(super) const ID: &str = "flt";
+/// The QC files `table.filter` asks for when the plan writes no `qc_min_files`.
+const QC_MIN: f64 = 3.0;
+
+/// Do the edits name the filter?
+pub(super) fn asked(sets: &[String]) -> bool {
+    sets.iter()
+        .any(|s| s.split_once('.').is_some_and(|(id, _)| id == ID))
+}
+
+/// A reference of the preset: `@files`, `@samples`, `@libraries`, `inst.port`, or `flt.table|inst.port` (the filter when the edits ask for it).
+pub(super) fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
+    match r {
+        "@files" => members.iter().map(|f| format!("file:{}", f.name)).collect(),
+        "@samples" => vec!["file:samples.json".into()],
+        "@libraries" => opts
+            .libraries
+            .iter()
+            .map(|l| format!("file:{}", l.name))
+            .collect(),
+        other => match other.split_once('|') {
+            Some((first, _)) if asked(&opts.sets) => vec![first.into()],
+            Some((_, plain)) => vec![plain.into()],
+            None => vec![other.into()],
+        },
+    }
+}
+
+/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `set` = an edit names it)?
+pub(super) fn wanted(when: Option<&str>, acq: &str, has_library: bool, set: bool) -> bool {
+    let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
+    match when {
+        None => true,
+        Some("ms2") => ms2,
+        Some("ms2+library") => ms2 && has_library,
+        Some("set") => set,
+        Some(_) => false,
+    }
+}
+
+/// Takes out of the plan the rules this group cannot judge, then the filter itself when no rule is left. The notes say why.
+pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
+    let Some(at) = plan.steps.iter().position(|s| s.id == ID) else {
+        return Vec::new();
+    };
+    let count = |kind: &str| list.iter().filter(|s| s.kind == kind).count();
+    let params = &mut plan.steps[at].params;
+    let number = |params: &[(String, Value)], name: &str| {
+        params
+            .iter()
+            .find(|(k, _)| k == name)
+            .and_then(|(_, v)| v.f64())
+    };
+    let mut notes = Vec::new();
+    if number(params, "blank_ratio").is_some() && count("blank") == 0 {
+        notes.push("the blank rule is left out: no file of this group is a blank".to_string());
+        params.retain(|(k, _)| !k.starts_with("blank_"));
+    }
+    let need = number(params, "qc_min_files").unwrap_or(QC_MIN).max(2.0);
+    if number(params, "qc_cv_max").is_some() && (count("qc") as f64) < need {
+        notes.push(format!(
+            "the QC rule is left out: this group has {} QC files and the rule needs {need}",
+            count("qc")
+        ));
+        params.retain(|(k, _)| !k.starts_with("qc_"));
+    }
+    if !params.is_empty() {
+        return notes;
+    }
+    let table = plan
+        .steps
+        .remove(at)
+        .ins
+        .into_iter()
+        .find(|(p, _)| p == "table");
+    let table = table.and_then(|(_, r)| r.into_iter().next());
+    let refs = plan.steps.iter_mut().flat_map(|s| &mut s.ins);
+    for r in refs.flat_map(|(_, r)| r) {
+        if let (Ref::Out { instance, .. }, Some(t)) = (&*r, &table)
+            && instance == ID
+        {
+            *r = t.clone();
+        }
+    }
+    notes
+}

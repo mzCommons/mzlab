@@ -60,11 +60,11 @@ try:
         pg = r.page(p)
         load(pg, [LRF], 4000, 1)
         xic(pg, "194")
-        integrate(pg, 14.3)
+        pg.evaluate("PK.bmode=0"); integrate(pg, 14.3)      # «From zero»: the handles sit on the zero line
         tr = pg.evaluate(f"(()=>{{const s={PN}._a.sr[0];return {{x:Array.from(s.x),y:Array.from(s.y)}}}})()")
         csv = D / "trace.csv"; csv.write_text("".join(f"{a!r},{b!r}\n" for a, b in zip(tr["x"], tr["y"])))
         def on_baseline():
-            v = rec(pg); assert v["bm"] == "zero", v                             # the default baseline stays zero
+            v = rec(pg); assert v["bm"] == "zero", v                             # the baseline chosen
             for k, t in (("0", v["a"]), ("1", v["b"])):
                 x, y, b = handle(pg, k)
                 assert b["width"] >= 24 and b["height"] >= 24, b
@@ -129,7 +129,7 @@ try:
         def touch():
             tp = r.b.new_page(viewport={"width": 1024, "height": 768}, has_touch=True, reduced_motion="reduce"); tp.add_init_script(SKIP)
             tp.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(tp, "typeof E==='object' && !!document.querySelector('#pick')")
-            load(tp, [LRF], 4000, 1); xic(tp, "194"); integrate(tp, 14.3)
+            load(tp, [LRF], 4000, 1); xic(tp, "194"); tp.evaluate("PK.bmode=0"); integrate(tp, 14.3)
             tp.locator(".iep[data-e='0']").scroll_into_view_if_needed()
             v = rec(tp); x, y, b = handle(tp, "0"); assert b["width"] >= 24, b
             cdp = tp.context.new_cdp_session(tp)
