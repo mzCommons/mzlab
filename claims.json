@@ -84,6 +84,21 @@
     ],
     "seen": 1798016228
   },
+  "MS2-ISOMER-ROW": {
+    "branch": "claude/ms2-isomer-row",
+    "created": 1798017187,
+    "expires": 1798031587,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_ms2_index.rs",
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/src/ms2own.rs",
+      "crates/mzlab-feat/tests/ms2_feature_lookup.rs",
+      "crates/mzlab-feat/tests/ms2links_edges.rs"
+    ],
+    "seen": 1798017187
+  },
   "QAQC-ON": {
     "branch": "claude/project-thread-h1tztv",
     "checkout": "790c4088552b4711a8ef19d03e3a5c8a",
