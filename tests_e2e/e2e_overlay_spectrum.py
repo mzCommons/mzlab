@@ -1,5 +1,5 @@
 """«Overlay files» in the spectrum panel, high resolution: every ticked file gives the spectrum of its scan nearest to the click, not only the file clicked; a file whose run does not
-cover that time says so in the legend; an average chosen by the user keeps its own interval (#6649). Example files of the site."""
+cover that time says so in the legend; an average chosen by the user keeps its own interval (#6649). Files that leave the list while a spectrum is on its way are not asked for their nearest scan (#7684). Example files of the site."""
 # covers: mzlab/web/spettro.js, mzlab/web/picchi.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -47,6 +47,17 @@ try:
             got = pg.evaluate("async () => { const p = %s; p.averageWindow = [p.r0, p.r1]; await draw(p); const s = p._a.data.map(x => x.d.scans); p.averageWindow = null; return s; }" % SP)
             assert sorted(got) == [0, 1], got
         step("an average chosen by the user keeps its interval", average)
+        # an empty window makes the page ask for the nearest scan: here the list is emptied just before the answer that says so
+        def closed():
+            for several in (True, False):
+                asked = pg.evaluate("""async several => { const p = %s, files = E.files, real = window.fetch, asked = []; p.all = several; p.averageWindow = null;
+                  p.si = null; p.r0 = several ? 1e-5 : 3e-5; p.r1 = p.r0 + 1e-5; files.forEach(f => { f.__min = f.rt_min; f.rt_min = 0; });
+                  window.fetch = async (u, ...a) => { const s = String(u); if (s.startsWith("api/nearest_scan")) asked.push(s); const r = await real(u, ...a); if (s.startsWith("api/spectrum")) E.files = []; return r; };
+                  try { await draw(p); } finally { window.fetch = real; E.files = files; files.forEach(f => { f.rt_min = f.__min; delete f.__min; }); }
+                  return asked; }""" % SP, several)
+                assert not asked, (several, asked)
+            assert not pg.evaluate("window.MZLAB_LR_MISS?.length || 0"), pg.evaluate("window.MZLAB_LR_MISS")
+        step("files closed while their spectrum is read are asked nothing more", closed)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

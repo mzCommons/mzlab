@@ -106,8 +106,8 @@ try:
             pg.wait_for_function("window.QTOOLS", timeout=120000)
             open_flow(pg)
             titles = pg.evaluate("[...document.querySelectorAll('.fln-t')].map(e => e.textContent)")
-            assert "Build feature table" in titles, titles
-            pg.locator(".fln", has_text="Build feature table").first.click()
+            assert "Fill gaps" in titles, titles
+            pg.locator(".fln", has_text="Fill gaps").first.click()
             pg.wait_for_selector('.fl-results button:has(> span:text-is("series.mzfeat"))', timeout=30000)
             assert pg.locator('.fl-results button:has(> span:text-is("series.mzfeat"))').count(), (pg.evaluate("(async () => { const i = await FLOW.webTableItem(); return String(!!i) })()"), pg.evaluate("(document.querySelector('.fl-results') || {}).outerHTML"))
             pg.locator('.fl-results button:has(> span:text-is("series.mzfeat"))').click()

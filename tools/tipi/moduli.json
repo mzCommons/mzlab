@@ -250,6 +250,7 @@
     "../../mzlab/web/figure-preview.js",
     "../../mzlab/web/figure-scene.js",
     "../../mzlab/web/tabella-picchi.js",
+    "../../mzlab/web/peak-table.js",
     "../../mzlab/web/peak-info.js",
     "../../mzlab/web/area-copia.js",
     "../../mzlab/web/integra-batch-entry.js",
@@ -347,6 +348,9 @@
     "../../mzlab/web/toolbar-groups.js",
     "../../mzlab/web/transizioni.js",
     "../../mzlab/web/workflow.js",
+    "../../mzlab/web/workflow-files.js",
+    "../../mzlab/web/help-about.js",
+    "../../mzlab/web/samples-panel.js",
     "../../mzlab/web/xic-nativo.js",
     "../../mzlab/web/xic-provvisorio.js"
   ]

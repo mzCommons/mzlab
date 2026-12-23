@@ -1,5 +1,5 @@
-"""Flow first screen on a tablet (iPad 1024x768 landscape and 768x1024 portrait, touch) and on a desktop window: the template card leaves the view buttons of
-the canvas (zoom, fit, 100 %) free to tap, and the form of the selected step is two columns, every label in the first one (a hidden ⓘ note leaves no gap), its «More (N)» summary at least 24 px tall.
+"""Flow first screen on a tablet (iPad 1024x768 landscape and 768x1024 portrait, touch) and on a desktop window: the first and the last «Add step» of the
+canvas can be tapped once scrolled in view, and the form of the selected step is two columns, every label in the first one (a hidden ⓘ note leaves no gap), its «More (N)» summary at least 24 px tall.
 On a phone (390x844 portrait, forced workspace) no field of the form, the two boxes of a range included, is wider than the inspector.
 Run from the repo root: python3 tests_e2e/e2e_flow_tablet.py"""
 import socket, subprocess, sys, tempfile
@@ -13,8 +13,8 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
-# view buttons whose centre is under another element
-HIDDEN = """() => [...document.querySelectorAll('.fl-zoom button')].filter(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+# «Add step» buttons whose centre is under another element, each scrolled in view first
+HIDDEN = """() => [...document.querySelectorAll('.fl-add')].filter(b => { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return !h || !b.contains(h); }).map(b => b.getAttribute('aria-label'))"""
 # labels of the form that are not in its first column
 OFF = """() => [...document.querySelectorAll('.fl-insp .fl-form')].flatMap(f => { const x = f.getBoundingClientRect().left;
@@ -42,13 +42,13 @@ try:
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));sessionStorage.setItem('mzlab.coiReload','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/" + ("?telefono=0" if w < 600 else ""))
             pg.wait_for_selector("#drop", timeout=120000)
-            pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector(".flx-tpl.show", timeout=30000)
+            pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector(".fl-add", timeout=30000)
             wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form label').length >= 3")
             def free(pg=pg):
-                pg.locator(".fl-zoom").scroll_into_view_if_needed()      # on a phone the canvas starts low and its view buttons are under the fold
                 hidden = pg.evaluate(HIDDEN)
-                assert pg.locator(".fl-zoom button").count() == 4 and not hidden, f"view buttons under the template card: {hidden}"
-            step(f"{name}: the template card leaves the view buttons of the canvas free", free)
+                assert pg.locator(".fl-add").count() == 5 and not hidden, f"buttons under something else: {hidden}"
+                small = pg.evaluate("[...document.querySelectorAll('.fl-add, .fln')].filter(b => b.offsetHeight < 40 || b.offsetWidth < 120).length"); assert small == 0, small
+            step(f"{name}: every «Add step» can be tapped", free)
             def columns(pg=pg):
                 off = pg.evaluate(OFF)
                 assert not off, f"form labels out of the label column: {off}"
