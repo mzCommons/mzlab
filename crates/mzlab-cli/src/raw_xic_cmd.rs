@@ -22,7 +22,9 @@ floor, Currie levels, an upper limit for `nothing`); `provenance` names the file
 usage: mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--ions [--scan-type ems|epi|q1|sim|other]] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   FILE        an mzML, or any file the app reads; several files give one row per file and mass, in order
-  --mz LIST   masses, comma separated; each is the center of a window of +-D Da (default 0.5)
+  --mz LIST   masses, comma separated; each is the center of a window of +-D Da
+  --da D      half the window, Da; default 0.5, or 10 ppm when the analyzer of the scans is high resolution (`tolerance` of the sample says so), never
+              narrower than the digits given: 429.2 takes at least +-0.05
   --rt A,B    the retention-time window, min; the sides of it (the background) are read from the same trace
   --set       min_sn=3 (S/N on the one-ion floor), min_points=3 (scans in a row with an ion), alpha=0.05 (error of the Currie levels),
               side_min=0.3 (shortest side window, min), gap_min=0.05 (gap to a side, min); every value used is in `provenance.params`
@@ -269,16 +271,21 @@ fn summary(masses: &[f64], per_file: &[(String, Vec<Value>)]) -> String {
     out.join(",")
 }
 
+/// The other default of a question with no `--da`: the window of a file whose analyzer is high resolution.
+pub(crate) fn hr_param(o: &mut Out, k: &mzlab_core::rawxic::Ask) {
+    if !k.open.is_empty() {
+        o.raw(",\"ppm_high_resolution\":")
+            .num(mzlab_core::rawms2::TOL_PPM);
+    }
+}
+
 /// `provenance.params`: every value of the question with its default resolved.
 pub(crate) fn params_json(p: &Parsed, a: &XicAsk) -> String {
     let k = &a.ask;
     let mut o = Out::default();
-    o.raw("{\"mz\":")
-        .floats(&k.mz)
-        .raw(",\"da\":")
-        .num(k.da)
-        .raw(",\"rt\":")
-        .floats(&[k.rt.0, k.rt.1]);
+    o.raw("{\"mz\":").floats(&k.mz).raw(",\"da\":").num(k.da);
+    hr_param(&mut o, k);
+    o.raw(",\"rt\":").floats(&[k.rt.0, k.rt.1]);
     o.raw(",\"ms_level\":").int(i64::from(k.level));
     o.raw(",\"polarity\":").raw(
         &a.pol
