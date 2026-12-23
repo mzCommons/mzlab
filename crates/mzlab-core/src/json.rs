@@ -245,7 +245,7 @@ pub fn parse(b: &[u8]) -> Result<Value> {
     }
 }
 
-pub use crate::json_members::{count_elements, each_element, parse_members};
+pub use crate::json_members::{count_elements, count_rows, each_element, each_row, parse_members};
 
 /// JSON text builder: the routes write their answers straight into it.
 #[derive(Default)]

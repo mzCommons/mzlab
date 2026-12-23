@@ -30,6 +30,10 @@ pub struct ScanHead {
 /// The detail of the warning for a second MS controller: its run header is sound.
 pub(super) const SECOND_MS: &str = "a second MS controller; only the first MS controller is read";
 
+/// The detail of the warning for an MS run without scans in a file that has other traces.
+const NO_SCAN: &str =
+    "the MS run header declares no scan; only the traces of the other detectors are read";
+
 /// A run header with samples and no scan events.
 fn has_samples(rh: &RunHeader) -> bool {
     let info = &rh.sample_info;
@@ -110,7 +114,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
 
     // 6. Select the MS controller RunHeader, or fall back to an analog/UV controller on 0-MS files.
     // Multi-controller files (e.g. UV + MS) have one RunHeader per controller.
-    let (mut run_header, run_header_end, is_ms_run) = {
+    let (mut run_header, mut run_header_end, is_ms_run, spare) = {
         let addrs = &raw_file_info.preamble.run_header_addrs;
         let mut chosen = None;
         let mut second = None;
@@ -134,6 +138,9 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             if let (Some((_, _)), Ok(h)) = (&chosen, &read) {
                 if second.is_none() && !is_analog_run_header(h) && h.ntrailer > 0 {
                     second = Some(addr);
+                }
+                if analog_candidate.is_none() && is_analog_run_header(h) {
+                    analog_candidate = read.ok().map(|h| (h, r.position()));
                 }
                 continue;
             }
@@ -184,28 +191,66 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             r.seek_to(*pos)?;
         }
         match (chosen, analog_candidate, unread) {
-            (Some((rh, pos)), _, Some((addr, e))) => {
+            (Some((rh, pos)), spare, Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
-                (rh, pos, true)
+                (rh, pos, true, spare)
             }
-            (Some((rh, pos)), _, None) => (rh, pos, true),
+            (Some((rh, pos)), spare, None) => (rh, pos, true, spare),
             (None, Some((rh, pos)), Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
-                (rh, pos, false)
+                (rh, pos, false, None)
             }
-            (None, Some((rh, pos)), None) => (rh, pos, false),
+            (None, Some((rh, pos)), None) => (rh, pos, false, None),
             (None, None, Some((_, e))) => return Err(e),
             (None, None, None) => {
                 let addr = addrs.first().copied().unwrap_or(0);
                 cut_check("RunHeader", addr, file_len, SampleInfo::SIZE as u64, 0)?;
                 r.seek_to(addr)?;
                 let rh = RunHeader::read(r, version).map_err(|e| stage("RunHeader", e))?;
-                (rh, r.position(), true)
+                (rh, r.position(), true, None)
             }
         }
     };
 
-    if !is_ms_run {
+    let declared = |rh: &RunHeader| {
+        compute_num_scans(
+            rh.sample_info.first_scan_number,
+            rh.sample_info.last_scan_number,
+        )
+    };
+    let mut num_scans = 0;
+    if is_ms_run {
+        // a guessed layout is judged by its own checks below, never helped
+        if robust::is_verified(header.found_version, version) {
+            let said = declared(&run_header);
+            let addrs = &raw_file_info.preamble.run_header_addrs;
+            warnings.extend(super::run_check::rebuild(
+                r,
+                &mut run_header,
+                version,
+                addrs,
+                said,
+            )?);
+        }
+        num_scans = declared(&run_header);
+        if num_scans == 0 {
+            // an MS run without a scan beside a pump or UV trace: the trace is what the file holds
+            let Some(analog) = spare else {
+                return Err(Error::NoRun {
+                    reason: "the run header declares no scan",
+                    file_len,
+                });
+            };
+            warnings.push(Warning::Skipped {
+                stage: "MS run",
+                offset: run_header.own_addr,
+                detail: NO_SCAN.into(),
+            });
+            (run_header, run_header_end) = analog;
+        }
+    }
+
+    if num_scans == 0 {
         return Ok(ScanHead {
             warnings,
             header,
@@ -224,32 +269,6 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             scan_events: ScanEventTable::with_capacity(0),
             declared_events: 0,
             end_pos: run_header_end,
-        });
-    }
-
-    let declared = |rh: &RunHeader| {
-        compute_num_scans(
-            rh.sample_info.first_scan_number,
-            rh.sample_info.last_scan_number,
-        )
-    };
-    // a guessed layout is judged by its own checks below, never helped
-    if robust::is_verified(header.found_version, version) {
-        let said = declared(&run_header);
-        let addrs = &raw_file_info.preamble.run_header_addrs;
-        warnings.extend(super::run_check::rebuild(
-            r,
-            &mut run_header,
-            version,
-            addrs,
-            said,
-        )?);
-    }
-    let num_scans = declared(&run_header);
-    if num_scans == 0 {
-        return Err(Error::NoRun {
-            reason: "the run header declares no scan",
-            file_len,
         });
     }
     let declared_scans = num_scans;

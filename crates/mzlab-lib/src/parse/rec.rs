@@ -1,6 +1,6 @@
 //! The record being parsed (known fields in a fixed array, peaks) and its conversion to a `Spectrum`; used by `Parser` only.
 
-use super::ident::{accession_of, credits_of, energy_of, inchikey_of, smiles_of};
+use super::ident::build_meta;
 use super::*;
 
 /// Declares the record fields that are read (normalised keys, see `key_of`): `K`, its number and `slot_of`. Any other key of a record is not kept.
@@ -171,17 +171,19 @@ impl Rec {
                 continue;
             }
             self.further_pairs(seg);
-            // «100,5 10,2» or «100.5 1,234.5»: 2-token comma segments use CommaMode; «100.5,20» falls through to find_number twice.
-            if let Some(pair) = comma_peak_pair(seg, mode, ev, stats) {
-                if let Some((m, i)) = pair {
-                    self.pairs += 1;
-                    self.peak(m, i);
-                }
+            // «100,5 10,2» or «100.5 1,234.5»: clean 2-token comma segments use CommaMode; everything else falls back to main's reader.
+            if let Some((m, i)) = comma_peak_pair(seg, mode, ev, stats) {
+                self.pairs += 1;
+                self.peak(m, i);
                 continue;
             }
             let b = seg.as_bytes();
             let mut pos = 0;
-            match (find_number(b, &mut pos), find_number(b, &mut pos)) {
+            let comma = seg.split_whitespace().count() == 2 && decimal_comma(b);
+            match (
+                find_number_c(b, &mut pos, comma),
+                find_number_c(b, &mut pos, comma),
+            ) {
                 (Some((_, m)), Some((_, i))) => {
                     self.pairs += 1;
                     self.peak(m, i);
@@ -306,6 +308,13 @@ pub(super) fn ri_of(
     let chosen = of("SemiStdNP").or_else(|| of("StdNP")).unwrap_or(raw);
     let v = parse_float_noted(chosen, mode, ev, stats);
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
+}
+
+/// The record says its compound has no retention time (`RETENTIONTIME: -1`): an index next to it is an estimate, not a measure. Most records of the MS-DIAL
+/// GC-MS kit are so, and their n-alkanes, 100 times the carbon number by definition, are 150 to 310 units off (#7490).
+fn never_timed(c: &Rec, mode: CommaMode) -> bool {
+    c.get(&[K::RetentionTime, K::Rt, K::RtInMinutes, K::RetentionTimeMin])
+        .is_some_and(|v| parse_float_with(v, mode).0 < 0.0)
 }
 
 /// A GC column more polar than the 5 % phenyl ones, by its name: a wax, or the phase number that comes first («DB-17MS», «Rtx-1701», «HP-88»).
@@ -435,15 +444,19 @@ pub(super) fn finish(
 ) -> Option<Spectrum> {
     c.take_beside();
     let stated = precursor_of(c, mode, ev, stats);
-    let (ri, ei) = (
+    let (stated_ri, ei) = (
         ri_of(c, mode, ev, stats),
         is_ei(c) || (msp && is_plain_ei(c)),
     );
+    let ri = stated_ri.filter(|_| !never_timed(c, mode));
+    // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
+    let none_ok = ei || stated_ri.is_some();
+    // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
     let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
     } else if let Some(p) = stated {
         p
-    } else if ei || ri.is_some() {
+    } else if none_ok {
         0.0
     } else {
         stats.dropped += 1;
@@ -480,19 +493,7 @@ pub(super) fn finish(
     );
     stats.charge_conflict += u64::from(conflict);
     stats.count_mismatch += u64::from(!c.extra_peaks && c.stated > 0 && c.mz.len() != c.stated);
-    let meta = Meta {
-        charge,
-        name,
-        adduct: limit(&adduct),
-        ce: energy_of(c),
-        instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
-        formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
-        inchikey: inchikey_of(c),
-        smiles: smiles_of(c),
-        accession: accession_of(c),
-        authors: credits_of(c),
-        license: g(&[K::License, K::Licence]),
-    };
+    let meta = build_meta(c, name, &adduct, charge);
     let rt = rt_minutes(c, mode, ev, stats);
     stats.read += 1;
     stats.cut += c.extra_peaks as u64;
@@ -505,6 +506,6 @@ pub(super) fn finish(
         meta,
         rt,
         ri,
-        ei: ei || (prec == 0.0 && ri.is_some()),
+        ei: ei || (prec == 0.0 && stated_ri.is_some()),
     })
 }

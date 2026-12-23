@@ -22,7 +22,7 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
     return madeFrom(s, w.sha) && s.sample === w.sample ? w.doc : "";
   }
   async function register(m) {
-    // the document of a sample comes from the `sciexmetodo` module (the extended metadata, as the CLI writes it); the engine .wasm has no room for it
+    // the document of a sample comes from the `sciex` module (the extended metadata, as the CLI writes it); the engine .wasm has no room for it
     let sciex = null;                       // loaded when a sample matches, not before
     const e = engine(), f = m.blob, rd = readerFor(f), sha = e.sha1_file(f.size, rd), found = [];
     for (const x of (await ARCH.list("files")).filter(x => /\.mzml$/i.test(x.name) && !/\.part$/.test(x.name))) {
@@ -30,7 +30,7 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
       if (!g) continue;
       const s = JSON.parse(e.mzml_sources(g.size, readerFor(g)));
       if (!madeFrom(s, sha)) continue;
-      sciex ??= await loadModulo("sciexmetodo");
+      sciex ??= await loadModulo("sciex");
       wiffDocs.set(x.name, { sha, sample: s.sample, doc: sciex.wiff_metodo(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n), s.sample, sha) });
       found.push({ name: x.name, sample: s.sample });
     }
@@ -53,9 +53,7 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
         await sync();
         const o = await open(m), e = engine();
         // a sample of a maker's file: from its reader
-        let nat = e.native_metodo(o.slot);
-        // the `sciex` module answers for a `.wiff` pair that the document is written by `sciexmetodo` (lettore-esterno.js): loaded now, at the first request, then asked again
-        if (nat.startsWith('{"defer":"sciexmetodo"')) { await loadModulo("sciexmetodo"); nat = e.native_metodo(o.slot); }
+        const nat = e.native_metodo(o.slot);
         const emb = nat || e.mzml_metodo(o.f.size, o.rd);
         const wiff = emb ? "" : wiffDoc(o, base(m.name));
         let doc = emb || wiff || e.lab_metodo(o.slot, m.name, o.f.size, o.rd);

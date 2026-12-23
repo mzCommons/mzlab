@@ -7,15 +7,9 @@ use wasm_bindgen::prelude::*;
 
 mod dad;
 mod json_text;
-#[cfg(any(
-    all(feature = "sciex", not(feature = "sciex-cold")),
-    feature = "waters",
-    feature = "thermo"
-))]
+#[cfg(any(feature = "sciex", feature = "waters", feature = "thermo"))]
 pub use dad::*;
-#[cfg(any(not(feature = "thermo"), feature = "thermo-cold"))]
 mod convert;
-#[cfg(any(not(feature = "thermo"), feature = "thermo-cold"))]
 pub use convert::*;
 pub mod session;
 use session::Sessions;

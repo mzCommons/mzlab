@@ -103,8 +103,13 @@ fn thousands_and_ambiguous_commas_never_shift_by_1000x() {
         ),
         (
             Format::Msp,
-            "Name: A\nPrecursorMZ: 1.234,5\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            "Name: A\nPrecursorMZ: 1.234,5\nIon_mode: P\nNum Peaks: 1\n100,5 50\n",
             1234.5,
+        ),
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 1.234,5\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            1.234,
         ),
         (
             Format::Msp,
@@ -134,6 +139,10 @@ fn thousands_and_ambiguous_commas_never_shift_by_1000x() {
             s.prec
         );
     }
+}
+
+#[test]
+fn comma_evidence_from_later_records_resolves_ambiguous_tokens() {
     // File has unambiguous thousands comma: ambiguous 1,234 reads as 1234.0 (even when evidence is in a later record).
     let (out, st) = parse_all(
         Format::Msp,
@@ -155,16 +164,84 @@ fn thousands_and_ambiguous_commas_never_shift_by_1000x() {
             Format::Msp,
             "Name: B\nPrecursorMZ: 250,123\nIon_mode: P\nNum Peaks: 2\n0,123 2000\n150,500 1000\n",
         ),
-        (
-            Format::Msp,
-            "Name: C\nPrecursorMZ: 250,123\nIon_mode: P\nNum Peaks: 2\n1.234,5 2000\n150,500 1000\n",
-        ),
     ] {
         let (out, st) = parse_all(fmt, text.as_bytes());
         assert_eq!(out.len(), 1, "{text}");
-        assert!((out[0].prec - 250.123).abs() < 1e-9, "{text}: {}", out[0].prec);
-        assert_eq!((st.comma_ambig, st.comma_mixed), (0, false), "{text}: {st:?}");
+        assert!(
+            (out[0].prec - 250.123).abs() < 1e-9,
+            "{text}: {}",
+            out[0].prec
+        );
+        assert_eq!(
+            (st.comma_ambig, st.comma_mixed),
+            (0, false),
+            "{text}: {st:?}"
+        );
     }
+}
+
+#[test]
+fn main_peak_and_header_forms_stay_intact_in_msp_and_mgf() {
+    let cases: &[(&str, &str, f64, &[(f64, f64)])] = &[
+        ("200.5", "100.5, 20\n", 200.5, &[(100.5, 20.0)]),
+        ("200.5", "100.5, 50,\n", 200.5, &[(100.5, 50.0)]),
+        ("200.5", "[100.5, 50]\n", 200.5, &[(100.5, 50.0)]),
+        ("200.5", "100,025 50%\n", 200.5, &[(100.025, 50.0)]),
+        ("200.5", "100.5 <50,2>\n", 200.5, &[(100.5, 50.0)]),
+        (
+            "200.5",
+            "(100,5 10)(200,5 20)\n",
+            200.5,
+            &[(100.5, 10.0), (200.5, 20.0)],
+        ),
+        ("200.5", "100.5,50 200.5,60\n", 200.5, &[(100.5, 50.0)]),
+        (
+            "200.5",
+            "100.123,1000 200.123,2000\n",
+            200.5,
+            &[(100.123, 1000.0)],
+        ),
+        ("250.123, 99", "100.5 50\n", 250.123, &[(100.5, 50.0)]),
+    ];
+    for &(prec_raw, peaks, want_prec, want_peaks) in cases {
+        let msp = format!("Name: A\nPrecursorMZ: {prec_raw}\nIon_mode: P\nNum Peaks: 1\n{peaks}");
+        let mgf =
+            format!("BEGIN IONS\nTITLE=A\nPEPMASS={prec_raw}\nIONMODE=Positive\n{peaks}END IONS\n");
+        for (fmt, text) in [(Format::Msp, msp), (Format::Mgf, mgf)] {
+            let s = one(fmt, &text);
+            assert!((s.prec - want_prec).abs() < 1e-9, "{text}: got {}", s.prec);
+            let got: Vec<(f64, f64)> = s.mz.iter().copied().zip(s.it.iter().copied()).collect();
+            assert_eq!(got.len(), want_peaks.len(), "{text}: got {got:?}");
+            for ((gm, gi), &(wm, wi)) in got.iter().zip(want_peaks) {
+                assert!(
+                    (gm - wm).abs() < 1e-9 && (gi - wi).abs() < 1e-9,
+                    "{text}: {got:?}"
+                );
+            }
+        }
+    }
+
+    // Streaming pre-scan (`scan_chunk` + `finish_scan`) matches `parse_all` even when later records carry evidence.
+    let later = b"Name: First\nPrecursorMZ: 1,234\nIon_mode: P\nNum Peaks: 1\n100.5 50\n\nName: Second\nPrecursorMZ: 1,234.5\nIon_mode: P\nNum Peaks: 1\n100,25 1,234\n";
+    let (want, want_st) = parse_all(Format::Msp, later);
+    let mut got = Vec::new();
+    let mut p = mzlab_lib::parse::Parser::new(Format::Msp, |s| got.push(s));
+    for c in later.chunks(7) {
+        p.scan_chunk(c);
+    }
+    p.finish_scan();
+    for c in later.chunks(7) {
+        p.push(c);
+    }
+    p.end();
+    let got_st = p.stats;
+    assert_eq!(got.len(), want.len());
+    assert_eq!(got[0].prec, want[0].prec);
+    assert_eq!(got[1].prec, want[1].prec);
+    assert_eq!(got[1].mz, want[1].mz);
+    assert_eq!(got[1].it, want[1].it);
+    assert_eq!(got_st, want_st);
+    assert!(got_st.comma_mixed);
 }
 
 #[test]

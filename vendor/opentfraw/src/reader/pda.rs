@@ -15,6 +15,9 @@ const MAX_VALUES: u64 = 64_000_000;
 const MAX_WAVELENGTHS: u32 = 8192;
 const MAX_CHANNELS: u32 = 26;
 
+/// Longer than any run (about two months): a later time is a damaged index.
+const MAX_MINUTES: f64 = 1e5;
+
 /// What the index and the first packet of a diode-array controller say, without the absorbances ([`RawFileReader::pda_field`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PdaField {
@@ -67,6 +70,19 @@ impl Rows {
             u64::from(u32_at(row, 0))
         }
     }
+}
+
+/// The unit in the label of a trace, which can start with the trace's name: the text in the closing brackets (`Pump 1 Pressure (bar)`), else what follows
+/// the name (`Pump_Pressure bar`).
+pub(super) fn label_unit<'a>(label: &'a str, name: &str) -> &'a str {
+    let label = label.trim();
+    let after = label.strip_prefix(name);
+    let bracket = after
+        .unwrap_or(label)
+        .strip_suffix(')')
+        .and_then(|t| t.rsplit_once('('))
+        .map(|(_, unit)| unit);
+    bracket.or(after).unwrap_or_default().trim()
 }
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
@@ -270,6 +286,23 @@ impl RawFileReader {
                     .collect(),
             })
             .collect())
+    }
+
+    /// The time of each sample of a plain trace, from the controller's index: a device that writes a value when something happens (an autosampler) has uneven
+    /// times, and some pumps leave the times of the run header at zero. `None` without an index, or when its times are not in order (a damaged or cut one).
+    pub(super) fn sample_times<R: Read + Seek>(
+        &self,
+        r: &mut BinaryReader<R>,
+        rh: &RunHeader,
+        n: u64,
+    ) -> Option<Vec<f64>> {
+        samples(rh)?;
+        let rows = Rows::read(r, rh, n, self.version).ok()?;
+        let times: Vec<f64> = rows.rows().map(|b| f64_at(b, 32)).collect();
+        let (first, last) = (*times.first()?, *times.last()?);
+        let sound =
+            times.is_sorted() && first >= 0.0 && last <= MAX_MINUTES && (last > first || n == 1);
+        sound.then_some(times)
     }
 
     /// Whether the index of the controller at `addr` can be reached; `Ok` for one that has none (the MS controller, an empty one).

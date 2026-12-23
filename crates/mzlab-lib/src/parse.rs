@@ -149,13 +149,14 @@ mod ident;
 mod num;
 mod pol;
 mod rec;
+mod scan;
 mod text;
 use num::{
-    comma_peak_pair, find_number, next_number, parse_float_noted, parse_float_with,
-    scan_comma_evidence, CommaEvidence, CommaMode,
+    comma_peak_pair, decimal_comma, find_number_c, next_number, parse_float_noted,
+    parse_float_with, CommaEvidence, CommaMode,
 };
-use pol::pol_from;
 use rec::{finish, norm_key, Rec, K};
+use scan::{scan_comma_evidence, CommaScanner};
 
 // ---------------------------------------------------------------- the parser
 
@@ -164,6 +165,7 @@ pub struct Parser<F: FnMut(Spectrum)> {
     cb: F,
     pub stats: Stats,
     ev: CommaEvidence,
+    scanner: Option<CommaScanner>,
     forced_mode: Option<CommaMode>,
     line: Vec<u8>,
     skipping: bool,
@@ -186,6 +188,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             cb,
             stats: Stats::default(),
             ev: CommaEvidence::default(),
+            scanner: None,
             forced_mode: None,
             line: Vec::new(),
             skipping: false,
@@ -202,6 +205,23 @@ impl<F: FnMut(Spectrum)> Parser<F> {
 
     pub fn format(&self) -> Format {
         self.fmt
+    }
+
+    /// Feeds bytes to the optional file-wide comma pre-scan before the first `push`.
+    pub fn scan_chunk(&mut self, data: &[u8]) {
+        self.scanner
+            .get_or_insert_with(|| CommaScanner::new(self.fmt))
+            .push(data);
+    }
+
+    /// Locks file-wide comma interpretation from `scan_chunk` calls before `push`.
+    pub fn finish_scan(&mut self) {
+        if let Some(sc) = self.scanner.take() {
+            let ev = sc.finish();
+            self.forced_mode = Some(ev.resolve());
+            self.stats.comma_mixed = ev.saw_dec && ev.saw_thou;
+            self.ev = ev;
+        }
     }
 
     /// The first ambiguous single-comma value (`250,123`) seen when nothing in the file decided.

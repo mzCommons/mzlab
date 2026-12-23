@@ -334,21 +334,24 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
   // a restarted worker of an older version must not serve its old files to a newer page before it knows (one request, shared); on a hung network
   // the cache answers after NAV_MS, as for a page, and the manifest still sets `stale` for the requests after it
   // (not in nav=cache with a complete cache: the page and its files are then of this version by construction)
-  if (!visto && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
-  if (!stale) { const hit = await buscar(cache, req); if (hit) return isolata(hit); }
-  else {
+  const p = rel(new URL(req.url));
+  const freshReq = (req.cache === "no-cache" || req.cache === "reload") && (p.startsWith("static/wasm-feat/") || p.startsWith("static/wasm-lettori/"));
+  if (freshReq) { manP = null; await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]); }
+  else if (!visto && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
+  if (!stale && !freshReq) { const hit = await buscar(cache, req); if (hit) return isolata(hit); }
+  else if (stale) {
     // a deploy changes few files: the cached copy still answers when its bytes are the ones of the newer version (no mixed JS/wasm pair)
-    const want = nuevo[rel(new URL(req.url))], hit = want ? await buscar(cache, req) : undefined;
+    const want = nuevo[p], hit = want ? await buscar(cache, req) : undefined;
     if (hit && hit.status === 200 && await shaDe(hit) === String(want)) return isolata(hit);
   }
   try {
     const want = await expected(new URL(req.url));
-    const prev = stale ? null : await heredado(req, want);
+    const prev = stale || freshReq ? null : await heredado(req, want);
     if (prev) { later(guardar(cache, req, prev)); return isolata(prev); }
-    const { res, ok } = await primero(() => traer(req, want).catch(err => {
+    const { res, ok } = await primero(() => traer(req, want, freshReq).catch(err => {
       if (req.signal?.aborted) throw err;                            // the page left: nobody waits for it
-      console.warn("[mzLab] sw: asked again after", String(err), rel(new URL(req.url)));
-      return traer(req, want);                                       // one dropped connection must not take a script away from the page
+      console.warn("[mzLab] sw: asked again after", String(err), p);
+      return traer(req, want, freshReq);                             // one dropped connection must not take a script away from the page
     }));
     if (ok && !stale) later(guardar(cache, req, res));
     return isolata(res);

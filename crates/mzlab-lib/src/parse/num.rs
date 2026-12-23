@@ -1,8 +1,6 @@
 //! Numeric token parsing for library files (decimal commas and thousands grouping).
 //! Disambiguates `1,234` / `250,123` using file-wide evidence; when undecided, keeps decimal reading and counts it.
 
-use super::Format;
-
 /// File-wide interpretation of an ambiguous single-comma token (`1,234`, `250,123`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) enum CommaMode {
@@ -32,15 +30,16 @@ impl CommaEvidence {
     }
 
     pub(super) fn note_token(&mut self, tok: &str) {
-        match classify_comma_token(tok) {
+        let t = tok.trim().trim_end_matches(',');
+        match classify_comma_token(t) {
             TokenKind::Decimal => self.saw_dec = true,
             TokenKind::Thousands => self.saw_thou = true,
             TokenKind::Ambiguous => {
                 if self.first_ambig.is_none() {
-                    self.first_ambig = Some(tok.trim().to_string());
+                    self.first_ambig = Some(t.to_string());
                 }
             }
-            TokenKind::Plain | TokenKind::Invalid => {}
+            TokenKind::EuDecimal | TokenKind::Plain | TokenKind::Invalid => {}
         }
     }
 }
@@ -49,9 +48,17 @@ impl CommaEvidence {
 enum TokenKind {
     Plain,
     Decimal,
+    EuDecimal,
     Thousands,
     Ambiguous,
     Invalid,
+}
+
+/// Whether a text writes its decimals with a comma: it has a comma between digits and no point at all (`300,1 5000`, `100,5 10,2`).
+pub(super) fn decimal_comma(t: &[u8]) -> bool {
+    !t.contains(&b'.')
+        && t.windows(3)
+            .any(|w| matches!(w, [a, b',', c] if a.is_ascii_digit() && c.is_ascii_digit()))
 }
 
 /// The next number (the JS regex `[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?`) at or after `*pos`.
@@ -65,7 +72,7 @@ pub(super) fn find_number(s: &[u8], pos: &mut usize) -> Option<(usize, f64)> {
 }
 
 /// `find_number`; with `comma` a «,» counts as the decimal point (the text is read as if every comma were a point).
-fn find_number_c(s: &[u8], pos: &mut usize, comma: bool) -> Option<(usize, f64)> {
+pub(super) fn find_number_c(s: &[u8], pos: &mut usize, comma: bool) -> Option<(usize, f64)> {
     let at = |k: usize| match s.get(k).copied().unwrap_or(0) {
         b',' if comma => b'.',
         c => c,
@@ -173,7 +180,7 @@ fn classify_comma_token(s: &str) -> TokenKind {
             TokenKind::Thousands
         }
         (Some(c), Some(d)) if c > d && mant.get(..c).is_some_and(|p| thousands_grouped(p, '.')) => {
-            TokenKind::Decimal
+            TokenKind::EuDecimal
         }
         (Some(_), Some(_)) => TokenKind::Invalid,
         (Some(_), None) if mant.matches(',').count() > 1 => {
@@ -222,6 +229,28 @@ pub(super) fn parse_float_token_with(s: &str, mode: CommaMode) -> (f64, bool) {
                 false,
             )
         }
+        TokenKind::EuDecimal if mode == CommaMode::Decimal => {
+            let Some(c) = mant.rfind(',') else {
+                return (f64::NAN, false);
+            };
+            (
+                format!(
+                    "{}.{}",
+                    mant.get(..c).unwrap_or("").replace('.', ""),
+                    mant.get(c + 1..).unwrap_or("")
+                ),
+                false,
+            )
+        }
+        // Without a clear decimal-comma token elsewhere in the file, keep main's reading (`1.234,5` -> `1.234`).
+        TokenKind::EuDecimal => {
+            let v = mant
+                .split(',')
+                .next()
+                .and_then(|p| p.parse::<f64>().ok())
+                .map_or(f64::NAN, |x| sign * x);
+            return (v, false);
+        }
         TokenKind::Ambiguous => match mode {
             CommaMode::Thousands => (mant.replace(',', ""), false),
             CommaMode::Decimal => (mant.replace(',', "."), false),
@@ -236,7 +265,7 @@ pub(super) fn parse_float_token_with(s: &str, mode: CommaMode) -> (f64, bool) {
     (v, ambig)
 }
 
-/// Leading numeric prefix slice (matching JS `parseFloat` boundaries plus commas).
+/// Leading numeric prefix slice (matching JS `parseFloat` boundaries plus internal commas).
 pub(super) fn numeric_prefix(s: &str) -> Option<&str> {
     let t = s.trim_start();
     let b = t.as_bytes();
@@ -247,11 +276,14 @@ pub(super) fn numeric_prefix(s: &str) -> Option<&str> {
         return None;
     }
     let mut i = usize::from(b.first().is_some_and(|c| matches!(c, b'+' | b'-')));
-    while b
-        .get(i)
-        .is_some_and(|c| matches!(c, b'0'..=b'9' | b'.' | b','))
-    {
-        i += 1;
+    while let Some(&c) = b.get(i) {
+        if c.is_ascii_digit() || c == b'.' {
+            i += 1;
+        } else if c == b',' && b.get(i + 1).is_some_and(u8::is_ascii_digit) {
+            i += 1;
+        } else {
+            break;
+        }
     }
     if b.get(i).is_some_and(|c| matches!(c, b'e' | b'E')) {
         let mut k = i + 1;
@@ -294,14 +326,14 @@ pub(super) fn parse_float_noted(
     v
 }
 
-/// Parses a 2-token comma-containing peak segment, recording any ambiguous tokens.
-/// Returns `None` when `seg` is not exactly two whitespace-separated tokens with a comma.
+/// Parses a clean 2-token comma-containing peak segment according to `mode`.
+/// Returns `None` for anything ambiguous, decorated, or separator-only so `peaks_text` falls back to `main`'s reader.
 pub(super) fn comma_peak_pair(
     seg: &str,
     mode: CommaMode,
     ev: &mut CommaEvidence,
     stats: &mut super::Stats,
-) -> Option<Option<(f64, f64)>> {
+) -> Option<(f64, f64)> {
     if !seg.contains(',') {
         return None;
     }
@@ -309,123 +341,29 @@ pub(super) fn comma_peak_pair(
     let (Some(w0), Some(w1), None) = (ws.next(), ws.next(), ws.next()) else {
         return None;
     };
-    let (m, a0) = parse_float_token_with(w0, mode);
-    let (i, a1) = parse_float_token_with(w1, mode);
-    for (tok, ambig) in [(w0, a0), (w1, a1)] {
+    let (t0, t1) = (w0.trim_end_matches(','), w1.trim_end_matches(','));
+    if !t0.contains(',') && !t1.contains(',') {
+        return None;
+    }
+    let (k0, k1) = (classify_comma_token(t0), classify_comma_token(t1));
+    if matches!(k0, TokenKind::Invalid) || matches!(k1, TokenKind::Invalid) {
+        return None;
+    }
+    if mode != CommaMode::Decimal
+        && (matches!(k0, TokenKind::EuDecimal) || matches!(k1, TokenKind::EuDecimal))
+    {
+        return None;
+    }
+    let (m, a0) = parse_float_token_with(t0, mode);
+    let (i, a1) = parse_float_token_with(t1, mode);
+    if !m.is_finite() || !i.is_finite() {
+        return None;
+    }
+    for (tok, ambig) in [(t0, a0), (t1, a1)] {
         if ambig {
             ev.note_token(tok);
             stats.comma_ambig += 1;
         }
     }
-    Some((m.is_finite() && i.is_finite()).then_some((m, i)))
-}
-
-fn is_numeric_key(raw_key: &str) -> bool {
-    let mut k = String::with_capacity(raw_key.len());
-    for c in raw_key.chars() {
-        if !c.is_whitespace() && c != '_' && c != '-' {
-            k.push(c.to_ascii_lowercase());
-        }
-    }
-    matches!(
-        k.as_str(),
-        "precursormz"
-            | "precursor"
-            | "precursorslash"
-            | "pepmass"
-            | "precursorm/z"
-            | "rt"
-            | "rtinseconds"
-            | "rtinminutes"
-            | "retentiontime"
-            | "retentiontimemin"
-            | "ri"
-            | "kovats"
-            | "kovatsri"
-            | "retentionindex"
-    )
-}
-
-/// Scans numeric fields and peak lines across a whole text library to establish file-wide comma evidence.
-/// Names, titles, comments, and formulas are skipped so strings like `1,2-dichloroethane` never bias numbers.
-pub(super) fn scan_comma_evidence(fmt: Format, data: &[u8]) -> CommaEvidence {
-    let mut ev = CommaEvidence::default();
-    if fmt == Format::Json {
-        return ev;
-    }
-    let text = String::from_utf8_lossy(data);
-    let mut in_peaks = false;
-    for raw in text.lines() {
-        let t = raw.trim().trim_start_matches('\u{feff}');
-        if t.is_empty() {
-            in_peaks = false;
-            continue;
-        }
-        if fmt == Format::Mgf {
-            if super::starts_with_ci(t, "BEGIN IONS") || super::starts_with_ci(t, "END IONS") {
-                in_peaks = false;
-                continue;
-            }
-            if !super::starts_number(t)
-                && let Some((k, v)) = super::split_key(t, '=')
-            {
-                if is_numeric_key(k)
-                    && let Some(first) = v.split_whitespace().next()
-                    && let Some(p) = numeric_prefix(first)
-                {
-                    ev.note_token(p);
-                }
-                continue;
-            }
-        } else if fmt == Format::MassBank {
-            if t == "//" {
-                in_peaks = false;
-                continue;
-            }
-            let key_line = !raw.starts_with([' ', '\t']) && super::split_key_mb(t).is_some();
-            if key_line && let Some((k, v)) = super::split_key_mb(t) {
-                in_peaks = k == "PK$PEAK";
-                if let Some((sub, rest)) = v.trim().split_once(char::is_whitespace)
-                    && is_numeric_key(sub)
-                    && let Some(p) = numeric_prefix(rest)
-                {
-                    ev.note_token(p);
-                }
-                continue;
-            }
-            if !in_peaks {
-                continue;
-            }
-        } else if !super::starts_number(t)
-            && let Some((k, v)) = super::split_key(t, ':')
-        {
-            if k.eq_ignore_ascii_case("num peaks") || k.eq_ignore_ascii_case("numpeaks") {
-                in_peaks = true;
-            } else {
-                if k.eq_ignore_ascii_case("name") {
-                    in_peaks = false;
-                }
-                if is_numeric_key(k)
-                    && let Some(p) = numeric_prefix(v)
-                {
-                    ev.note_token(p);
-                }
-            }
-            continue;
-        }
-        // Peak line: inspect only 2-token comma segments (leave `100.5,20` alone).
-        if t.contains(',') {
-            for seg in t.split(';') {
-                if seg.contains(':') {
-                    continue;
-                }
-                let mut ws = seg.split_whitespace();
-                if let (Some(w0), Some(w1), None) = (ws.next(), ws.next(), ws.next()) {
-                    ev.note_token(w0);
-                    ev.note_token(w1);
-                }
-            }
-        }
-    }
-    ev
+    Some((m, i))
 }

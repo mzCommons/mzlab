@@ -174,7 +174,8 @@ fn rank(
         if let Some(n) = stock.get_mut(c.stock) {
             *n -= 1;
         }
-        let added: BTreeSet<_> = remaining.intersection(&c.covers).copied().collect();
+        let mut added = BTreeSet::new();
+        added.extend(remaining.intersection(&c.covers).copied());
         remaining.retain(|q| !added.contains(q));
         let mut o = Obj::new()
             .put("id", text(id))
@@ -247,10 +248,8 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
             covers.insert((key(q, "row_uid")?, key(q, "question")?));
         }
         if action == "ms2" {
-            let targets: BTreeSet<_> = many(c, "targets")
-                .iter()
-                .map(|t| label(t, "row_uid"))
-                .collect();
+            let mut targets = BTreeSet::new();
+            targets.extend(many(c, "targets").iter().map(|t| label(t, "row_uid")));
             if targets.iter().any(|r| !rows.contains_key(r))
                 || covers.iter().any(|(r, _)| !targets.contains(r))
             {

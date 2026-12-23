@@ -8,7 +8,7 @@ from e2e_flow_button_reports import ROOT, serve_reports, sync_playwright, expect
 DATA = ROOT / "tests/data/flow_reports"
 WORKER = """
 window.Worker = class {
-  postMessage() { setTimeout(() => this.onmessage({ data: { result: window.answer } })); }
+  postMessage() { setTimeout(() => this.onmessage({ data: { result: window.answer, places: window.places } })); }
   terminate() {}
 };
 null;  // tests_e2e/lib.py calls a script that ends with a class
@@ -23,7 +23,7 @@ def mount(page, prefix, files):
     request, result = (json.loads((DATA / f"{prefix}{name}.json").read_text()) for name in ("request", "result"))
     page.goto("https://example.test/?flow=1")
     page.add_script_tag(content=WORKER)
-    page.evaluate("""([answer, doc, files]) => { window.answer = answer; window.calls = []; QTOOLS.ctx ??= {base: location.href};
+    page.evaluate("""([answer, doc, files, places]) => { window.answer = answer; window.places = places; window.calls = []; QTOOLS.ctx ??= {base: location.href};
       E.files = files.map((file, i) => ({file, k: i + 1, vis: true})); E.panels = [];
       window.setView = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.file]); E.panels.push({_a: true}); };
@@ -31,7 +31,8 @@ def mount(page, prefix, files):
       const host = document.createElement("div"), area = document.createElement("div");
       host.id = "flow-review"; host.append(area); document.body.replaceChildren(host);
       window.mount = () => QTOOLS.guided.mountReports(area, new Set(answer.nodes.map(n => n.id)),
-        {group: {record: {prov: {schema: "prov/1"}}}, samples: "{}", doc, prefix: ""}); }""", [result, request["attrib"], files])
+        {group: {record: {prov: {schema: "prov/1"}}}, samples: "{}", doc, prefix: ""}); }""", [result, request["attrib"], files,
+      [row for extra in request.get("tables", {}).values() for row in extra["attrib"]["rows"]]])
     page.evaluate("""async () => { await TPLAZY.load("flow-button.js"); await TPLAZY.load("flow-button-reports.js"); window.mount(); }""")
     return page.locator("#flow-review")
 
@@ -130,6 +131,15 @@ def check_studies(area):
     expect(area.get_by_role("heading", name=re.compile("^Difference against mean · Analyte B"))).to_be_focused()
 
 
+def check_joined(area):
+    # the second method is in the table of the other instrument: its injection has a name and opens at the m/z of that table
+    members = table(area, "Pairs of aliquots")
+    expect(members.nth(5)).to_contain_text("aliquot 2v3.mzML12v4.mzML44——yes")
+    members.nth(5).get_by_role("button", name="v4.mzML").click()
+    area.page.wait_for_function("window.calls.length === 2")
+    assert area.page.evaluate("window.calls[0]") == ["xic", 300.1031, 4]
+
+
 def run(browser, width, height, theme, contrast):
     page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme, forced_colors=contrast)
     errors, unexpected = [], []
@@ -144,6 +154,9 @@ def run(browser, width, height, theme, contrast):
     expect(area.get_by_role("heading", name="Method agreement · Partial evidence")).to_be_visible()
     check_samples(area)
     check_studies(area)
+    area = mount(page, "joined_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
+    expect(area.get_by_role("heading", name="Method agreement · Partial evidence")).to_be_visible()
+    check_joined(area)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
