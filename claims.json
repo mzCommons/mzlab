@@ -46,6 +46,7 @@
   },
   "NIGHT-SCOUT-2312": {
     "branch": "claude/night-groups-bg",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798058166,
     "expires": 1798065366,
     "lease": 7200,
