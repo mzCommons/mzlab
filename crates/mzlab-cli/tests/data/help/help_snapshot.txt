@@ -18,7 +18,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2
        mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
-       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
+       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
        mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
@@ -32,7 +32,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
-       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
+       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -218,7 +218,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2
        mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
-       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
+       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
        mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
@@ -232,7 +232,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
-       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
+       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -418,7 +418,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
        mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2
        mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
-       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   a feature's HTML card
+       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
        mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
@@ -432,7 +432,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
-       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
+       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
