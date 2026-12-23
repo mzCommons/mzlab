@@ -12,7 +12,8 @@
   - `from_json` reads a `samples/1` (an infusion takes its name's type, the group is the type but for sample, std and calibration) and rejects another schema, a type outside the table's and bad numbers (`error.badSamples`); `to_tsv` writes the metadata table in the mzmine format.
   - Changing a metadatum does not change the detection.
 - **Row summaries** (`aligned_meta.rs`, `rowmeta.rs`; `Aligned::meta`): for each row, from the files that detected it.
-  - Median peak edges (`rt_lo`, `rt_hi`), charge, shape, median S/N and FWHM with the OR of the `qreason` bits.
+  - Peak edges (`rt_lo`, `rt_hi`): row RT plus the median distance of the edges from the apex, so they are in the common time of the row and hold its RT. A file keeps its own times: to compare them with its scans take `Aligned::range_in(row, file)`, never the row's edges.
+  - Charge, shape, median S/N and FWHM with the OR of the `qreason` bits.
   - Observed M+1/M (`iso_m1`, only in a family) and MS2 of highest purity (`ms2_file`, `ms2_purity`; `NO_FILE` = none).
   - `rowmeta::compute` computes them at the end of `align_and_fill` (in memory and in slabs, same bytes), reading the files in blocks of rows by m/z interval.
   - The rows added afterwards (targeted) have `RowQ::NONE`; the empty vector means not computed.
