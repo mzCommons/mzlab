@@ -143,6 +143,32 @@ impl State {
         text(page::run(request, page::Host { stop, tell })?)
     }
 
+    /// The spectra that the search `step` of a saved run read from the indexes (`body` is the packed run of `flow_library_needs`): from the folders of the last
+    /// batch, or from the files open in Data that the run names. Empty when one of them is not there.
+    pub(crate) fn library_rows(&self, step: &str, body: &[u8]) -> Result<String> {
+        let bad = || Error::new("err.flow.json");
+        let all = mzlab_core::zip::unpack(body).map_err(|_| bad())?;
+        let prov = all.iter().find(|f| f.0 == "prov.json").ok_or_else(bad)?;
+        let prov: Value = serde_json::from_slice(prov.1).map_err(|_| bad())?;
+        let list = |d: PathBuf| std::fs::read_dir(d).into_iter().flatten().flatten();
+        let runs = list(self.batch_root()).flat_map(|g| list(g.path().join("run")));
+        let mut near: Vec<PathBuf> = runs.map(|f| f.path()).filter(|p| p.is_file()).collect();
+        for key in prov["entity"]
+            .as_object()
+            .into_iter()
+            .flat_map(|e| e.keys())
+        {
+            let Some(name) = key.strip_prefix("file:") else {
+                continue;
+            };
+            let mut store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+            let held = store.get(name).map(|e| e.path);
+            drop(store);
+            near.extend(self.conv_ready(name).into_iter().chain(held));
+        }
+        page::library_rows(body, step, &near)
+    }
+
     /// The path of each file, waiting for the mzML of a maker's file; a file that is gone or was not converted is left out with the reason.
     fn held_files(
         &self,

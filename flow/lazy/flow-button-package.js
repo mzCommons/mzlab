@@ -112,5 +112,13 @@
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
     return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
   }
-  U.package = { save, open, last, put };
+  /** The members of a package by their path, and what the engine says of it. @param {Uint8Array} bytes */
+  async function members(bytes) {
+    const got = await ask({ op: "open", body: bytes.slice(), have: [] });
+    return { info: JSON.parse(got.info), files: unpack(got.bytes) };
+  }
+  /** One question on a saved run and its library (`needs`, `revise`): the text of the engine. @param {string} op @param {[string, Uint8Array][]} files @returns {Promise<string>} */
+  const library = async (op, files) => (await ask({ op, body: pack(files) })).text;
+
+  U.package = { save, open, last, put, members, pack, library };
 })();

@@ -62,6 +62,17 @@ console.log(JSON.stringify({ mid, mid2, end: h.log.fetches.length }));
 
 
 @pytest.mark.skipif(not NODE, reason="node not available")
+def test_a_load_that_says_nothing_yet_delays_the_warming():
+    """On a slow line the reader takes longer to download than the quiet time, and no mzlab-index comes meanwhile."""
+    out = run('''
+const h = make({}); h.ctx.UPBUSY = 0; h.at(0); h.fire("load"); h.at(1000); h.ctx.UPBUSY = 1;
+h.at(20000); const mid = h.log.fetches.length; h.ctx.UPBUSY = 0; h.at(26000);
+console.log(JSON.stringify({ mid, end: h.log.fetches.length }));
+''')
+    assert out == {"mid": 0, "end": 1}
+
+
+@pytest.mark.skipif(not NODE, reason="node not available")
 def test_skips_on_save_data_offline_phone_and_direct_draw_but_hover_works_otherwise():
     out = run('''
 const r = {};

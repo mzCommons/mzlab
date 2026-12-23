@@ -9,6 +9,9 @@ use mzlab_core::flow::auto::{Facts, Options, Skipped};
 use mzlab_core::flow::Room;
 use mzlab_core::{error::intern, Error, Result};
 
+/// The spectra of a saved run for a search with a new library (`flow report --lib`), made again from the indexes the app holds.
+pub use super::super::flow_report_libraries::packed_rows as library_rows;
+
 /// Told every `flowlive/1` event: the id of the group and the event as one line.
 pub type Tell = Box<dyn Fn(&str, &str) + Send + Sync>;
 

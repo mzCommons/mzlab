@@ -4,6 +4,7 @@ I18N.add("en", {
   "flow.report.observations": "What each campaign saw",
   "flow.report.reacquire": "To acquire again",
   "flow.report.spectrum": "Spectrum",
+  "flow.report.isotope": "Isotopes",
   "flow.report.firstDetected": "First detected in",
   "flow.report.campaignsSeen": "Detected in",
   "flow.report.correspondence": "Correspondence",
