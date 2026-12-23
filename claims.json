@@ -1,19 +1,4 @@
 {
-  "EARLY-FILES-LOST": {
-    "branch": "claude/early-files",
-    "created": 1798000165,
-    "expires": 1798007365,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/startup.md",
-      "mzlab/web/drop-unico.js",
-      "mzlab/web/first-paint.js",
-      "tests_e2e/e2e_early_files.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1798000165
-  },
   "FIRST-SPECTRUM-NOW": {
     "branch": "claude/first-spectrum-now-1797998519",
     "checkout": "cac9e5b71f7d424cb0c25636abb1b30a",
