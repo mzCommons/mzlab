@@ -1,1 +1,1 @@
-| library sources: records left out, completed MassBank records (default packages), loss per stage, search comparison of two builds | `docs/agenti/library-sources.md` |
+| library sources: records left out, completed MassBank records (default packages), loss per stage, what comes back from a package (round trip), withdrawn records, search comparison of two builds | `docs/agenti/library-sources.md` |

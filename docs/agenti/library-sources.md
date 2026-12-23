@@ -8,8 +8,25 @@ Measured on MassBank 2026.03 (SHA-256 pinned), MSnLib v8 (MD5 of the record) and
 - GNPS: 17,408 records in the two CC0 libraries, 17,257 kept, 151 filtered out by quality, spectrum type, precursor or peaks.
 - `cargo run --release -p mzlab-lib --example audit_losses -- FILE` counts spectra and peaks after each cleaning stage. Precursor removal and the noise threshold remove most of the peaks. The m/z grid removes none. The peak cap removes some only in GNPS.
 
+## What comes back from a package
+`cargo run --release -p mzlab-lib --example round_trip -- PACKAGE.mzlib RECORDS.txt RECORDS.mgf@30` finds the original of each spectrum by its identifier and compares the two. It reads the originals itself, not with the library parser. `@30` is the peak cap the package used for that file. Tests on invented records: `crates/mzlab-lib/tests/round_trip.rs`.
+
+Result on `mzlab-pos` and `mzlab-neg` (153,913 spectra, 153,225 of them lead to exactly one original):
+- **The same as the original**: name, adduct, collision energy, instrument type, formula, InChIKey, SMILES, licence, precursor m/z, authors, copyright notice, publication, and the group leader and operator of GNPS and MSnLib (in `authors`). No text is cut.
+- **Peaks**: a package holds the cleaned spectrum (precursor − 1.6 Da, 1 % noise, 0.05 Da merge, 30 peaks for GNPS), not the raw one. Every stored spectrum is the cleaned original: m/z within 5e-6 Da, intensity within 1/131,070 of the highest peak. One spectrum in eight keeps every original peak. The raw peaks come from the source, through the identifier.
+- **Not in a package**: further names, chromatography other than the retention time, fragmentation mode, resolution, data processing, comments, links to other databases (CAS, PubChem, …), peak annotations, SPLASH, MSnLib purity and quality values.
+- **Identifiers shared by several spectra** (330): MSnLib gives one scan to more than one compound, and the package keeps both.
+- **No identifier**: the 10,516 MS-DIAL spectra of `mzlab-ei`. Their file states none, and no contributor either.
+
+What this check corrected (23 December 2026):
+- The parser did not read the `COPYRIGHT` and `PUBLICATION` lines of MassBank, nor the `PI` and `DATACOLLECTOR` of GNPS and MSnLib. The licences ask for them. They are now in `authors`: `A B [Copyright (C) …] [Publication: …]`.
+- MSnLib numbers the spectra of each file from 1. The same number stood for several spectra. Such a number gives way to the USI of the record.
+- MassBank records with an InChI and no InChIKey get the first block of the key, and `ION_TYPE` gives the adduct where `PRECURSOR_TYPE` is missing.
+- MassBank keeps 230 withdrawn records with a free licence (`DEPRECATED:` with the reason: wrong measurement, wrong annotation, noise, mixture, duplicate). They stay out of every package (`withdrawn` in `librerie_pacchetti.py`).
+- Slim packages before and after: ESI+ 23.39 to 24.11 MB, ESI− 10.93 to 11.18 MB, GC-EI 3.00 to 3.01 MB.
+
 ## Completed MassBank records
-`tools/librerie_recupero.py` adds 5,320 ESI MS2 records (2,993 positive, 2,327 negative) to `mzlab-pos` and `mzlab-neg`, after the other sources. The builder keeps 3,685 of them (1,938 and 1,747): the others repeat spectra that are already there.
+`tools/librerie_recupero.py` adds 5,319 ESI MS2 records (2,993 positive, 2,326 negative) to `mzlab-pos` and `mzlab-neg`, after the other sources. The builder keeps 3,623 of them (1,893 and 1,730): the others repeat spectra that are already there.
 - 4,430 free records have no `IONIZATION` line, but their instrument type says ESI.
 - 2,770 free records have no precursor m/z (some have both gaps). It is calculated from the exact mass and the adduct. Records that state both agree within 0.005 Da in about 99 % of the cases. A record with a fragment more than 3 Da above the ion stays out.
 - The licence rule is the one of the other records: CC0, CC BY, CC BY-SA or DL-DE-BY-2.0.

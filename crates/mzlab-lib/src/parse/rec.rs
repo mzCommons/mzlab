@@ -24,7 +24,7 @@ keys! {
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
     InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", InchiAux = "inchiaux", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
     Accession = "accession", SpectrumId = "spectrumid", LibId = "libid", Usi = "usi", Db = "db#", Id = "id",
-    Authors = "authors", Author = "author", License = "license", Licence = "licence",
+    Authors = "authors", Author = "author", Pi = "pi", DataCollector = "datacollector", Copyright = "copyright", Publication = "publication", License = "license", Licence = "licence",
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
@@ -33,7 +33,7 @@ keys! {
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
-const _: () = assert!(N_KEYS <= 64);
+const _: () = assert!(N_KEYS <= 128);
 
 /// `key_of` into a stack buffer: no known key is longer than the buffer, so a longer one gives `""`, which is none of them.
 pub(super) fn norm_key<'a>(k: &str, buf: &'a mut [u8; 32]) -> &'a str {
@@ -73,7 +73,7 @@ impl Default for Rec {
 pub(super) struct Rec {
     /// The fields kept, by `K`; `set` tells which of them the record has (the first occurrence of a key wins).
     pub(super) vals: [String; N_KEYS],
-    pub(super) set: u64,
+    pub(super) set: u128,
     pub(super) mz: Vec<f64>,
     pub(super) it: Vec<f64>,
     pub(super) extra_peaks: bool,
@@ -105,7 +105,7 @@ impl Rec {
     }
 
     pub(super) fn field(&mut self, k: K, v: &str) {
-        let bit = 1u64 << (k as u32);
+        let bit = 1u128 << (k as u32);
         if self.set & bit == 0 {
             self.set |= bit;
             if let Some(slot) = self.vals.get_mut(k as usize) {
@@ -123,7 +123,7 @@ impl Rec {
     }
 
     pub(super) fn has(&self, k: K) -> bool {
-        self.set & (1u64 << (k as u32)) != 0
+        self.set & (1u128 << (k as u32)) != 0
     }
 
     pub(super) fn peak(&mut self, m: f64, i: f64) {
@@ -418,6 +418,48 @@ fn inchikey_of(c: &Rec) -> String {
         .unwrap_or_default()
 }
 
+/// Who made the record and the notices its licence asks to keep: the authors, or the group leader and the operator that GNPS and mzmine state in their
+/// place, then the copyright notice and the publication of a MassBank record.
+fn credits_of(c: &Rec) -> String {
+    let said = |k: K| c.get(&[k]).map(str::trim).filter(|v| !is_placeholder(v));
+    let mut out = String::from(c.get(&[K::Authors, K::Author]).unwrap_or(""));
+    if is_placeholder(&out) {
+        // a number is not a person: elsewhere `pI` is an isoelectric point
+        let named = |k: K| said(k).filter(|v| v.contains(char::is_alphabetic));
+        let (lead, by) = (named(K::Pi), named(K::DataCollector));
+        let by = by.filter(|b| lead.is_none_or(|l| !l.eq_ignore_ascii_case(b)));
+        let who: Vec<&str> = lead.into_iter().chain(by).collect();
+        if !who.is_empty() {
+            out = who.join("; ");
+        }
+    }
+    let mut note = |label: &str, text: &str| {
+        let gap = if out.is_empty() { "" } else { " " };
+        out.push_str(&format!("{gap}[{label}{text}]"));
+    };
+    if let Some(v) = said(K::Copyright) {
+        let named = v.contains('©') || v.to_ascii_lowercase().contains("copyright");
+        note(if named { "" } else { "Copyright: " }, v);
+    }
+    if let Some(v) = said(K::Publication) {
+        note(PUBLICATION_NOTE, v);
+    }
+    limit(&out)
+}
+
+/// The identifier of the record at its source. MSnLib and mzmine number the spectra of each file from 1: such a number says nothing without the file,
+/// so the USI stands in for it when the record has one.
+fn accession_of(c: &Rec) -> String {
+    let id = c
+        .get(&[K::Accession, K::SpectrumId, K::LibId, K::Usi, K::Db, K::Id])
+        .unwrap_or("");
+    let usi = c.get(&[K::Usi]).filter(|u| u.starts_with("mzspec:"));
+    limit(match usi {
+        Some(u) if id.bytes().all(|b| b.is_ascii_digit()) => u,
+        _ => id,
+    })
+}
+
 /// The adduct that ends a name («… M+H», «… [M-H]-», «… [M+Na]+»), or nothing: a real adduct starts with M, a sign and has an element letter («M-3» is not one).
 pub(super) fn adduct_in_name(name: &str) -> &str {
     let t = name.split_whitespace().next_back().unwrap_or("");
@@ -499,8 +541,8 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
         inchikey: inchikey_of(c),
         smiles: g(&[K::Smiles, K::IsomericSmiles]),
-        accession: g(&[K::Accession, K::SpectrumId, K::LibId, K::Usi, K::Db, K::Id]),
-        authors: g(&[K::Authors, K::Author]),
+        accession: accession_of(c),
+        authors: credits_of(c),
         license: g(&[K::License, K::Licence]),
     };
     let rt = rt_minutes(c);

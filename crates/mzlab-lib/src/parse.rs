@@ -3,7 +3,7 @@
 //! A record without a precursor or without peaks is counted and dropped, never an error; text fields are cut at `MAX_FIELD_BYTES`.
 
 use crate::error::{Error, Result};
-use crate::spec::{Meta, Spectrum, MAX_FIELD_BYTES, MAX_RAW_PEAKS};
+use crate::spec::{Meta, Spectrum, MAX_FIELD_BYTES, MAX_RAW_PEAKS, PUBLICATION_NOTE};
 use serde_json::Value;
 
 /// A text line longer than this is skipped (counted as broken); an unbounded line would eat the memory.
@@ -481,6 +481,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             "CH$NAME" => c.field(K::ChName, v),
             "CH$FORMULA" => c.field(K::Formula, v),
             "CH$SMILES" => c.field(K::Smiles, v),
+            "CH$IUPAC" => c.field(K::Inchi, v),
             "CH$LINK" => {
                 if let Some(x) = sub(v, "INCHIKEY") {
                     c.field(K::InchiKey, &x);
@@ -515,10 +516,15 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                     c.field(K::PrecursorMz, &x);
                 } else if let Some(x) = sub(v, "PRECURSOR_TYPE") {
                     c.field(K::PrecursorType, &x);
+                } else if let Some(x) = sub(v, "ION_TYPE") {
+                    // the older name of the same line; `PRECURSOR_TYPE` is read first
+                    c.field(K::Adduct, &x);
                 }
             }
             "LICENSE" => c.field(K::License, v),
             "AUTHORS" => c.field(K::Authors, v),
+            "COPYRIGHT" => c.field(K::Copyright, v),
+            "PUBLICATION" => c.field(K::Publication, v),
             "PK$PEAK" => self.in_peaks = true,
             _ => {}
         }
