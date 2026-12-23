@@ -82,6 +82,28 @@
     ],
     "seen": 1798011433
   },
+  "LIB-SMILES-KEY": {
+    "branch": "claude/library-smiles-keys-7389",
+    "created": 1798011619,
+    "expires": 1798040419,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      ".github/workflows/release.yml",
+      "docs/agenti/index/library-sources.md",
+      "docs/agenti/library-sources.md",
+      "docs/agenti/study-security.md",
+      "tests/test_controlla_pip.py",
+      "tests/test_library_smiles_keys.py",
+      "tools/controlla_pip.py",
+      "tools/library_smiles_keys.py",
+      "tools/librerie_pacchetti.py",
+      "tools/requirements-libraries.in",
+      "tools/requirements-libraries.txt"
+    ],
+    "seen": 1798011619
+  },
   "LIB-ZSTD-DELIVERY": {
     "branch": "claude/lib-delivery-checks",
     "checkout": "e72ae680bce1425d931f247ba0a3d0de",
