@@ -1,0 +1,27 @@
+# Scratch, never merged: what macOS says of a downloaded copy of the app, with and without an ad-hoc signature (issue 7752)
+name: mac-sign-probe
+on:
+  push:
+    branches: [claude/mac-sign-probe]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: gh run download 51442182117 -n mzlab-desktop-macOS -D bundle -R mzCommons/mzlab
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: bash probe.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots
