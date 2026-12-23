@@ -1,6 +1,7 @@
 {
   "CLI-CATALOG-SLIM-2": {
     "branch": "claude/cli-catalog-slim-2",
+    "checkout": "3550a3531e8449efad0a0b80975b0753",
     "created": 1797994400,
     "expires": 1798008800,
     "lease": 14400,
