@@ -2110,6 +2110,7 @@
                   "mass_lo",
                   "mass_hi",
                   "blank_pattern",
+                  "standards",
                   "ms_level",
                   "smooth_half",
                   "valley"
@@ -2223,6 +2224,11 @@
                     "type":"string",
                     "default":"",
                     "description":"Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Comma list of case-insensitive globs over the file names; with quantifier and qualifier rows in the targets, the median ion ratio of these files is the reference of the ion_ratio columns"
                   },
                   {"type":"integer","minimum":1,"maximum":10,"default":1,"description":"MS level"},
                   {

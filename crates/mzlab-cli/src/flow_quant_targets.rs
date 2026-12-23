@@ -48,7 +48,7 @@ pub fn quant_targets_step() -> Step {
     Step {
         ins: vec![
             Port::new("raw", DataType::Mzidx, "Scan index of each file (.mzidx)").many(),
-            Port::new("targets", DataType::Report, "Targets as CSV or JSON: id, mz, rt_min, rt_max, optional polarity (+ or -) and role (target, standard or parent)")
+            Port::new("targets", DataType::Report, "Targets as CSV or JSON: id, mz, rt_min, rt_max, optional polarity (+ or -), role (target, standard, parent, or quantifier and qualifier: the ions of one compound) and compound")
                 .formats(&["csv", "json"]),
         ],
         outs: vec![
@@ -84,6 +84,9 @@ pub fn quant_targets_step() -> Step {
                 .doc("The reference apex is looked for in its window widened by this on each side (rt_ref on)"),
             Param::text("blank_pattern", "Blank files").default_str("")
                 .doc("Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"),
+            Param::text("standards", "Standard files").default_str("")
+                .doc("Comma list of case-insensitive globs over the file names; with quantifier and qualifier rows in the targets, the median ion ratio of these files is the reference of the ion_ratio columns")
+                .tip("Files whose ion ratios are the reference for the quantifier and qualifier rows."),
             Param::integer("ms_level", "MS level").min(1.0).max(10.0).default_num(1.0).advanced(),
             Param::integer("smooth_half", "Smoothing half window").min(0.0).max(30.0).default_num(0.0).unit("points")
                 .doc("Savitzky-Golay half window of the detection copy (peak auto-lr); 0 = automatic per trace, written in the smooth_half column")

@@ -212,6 +212,7 @@ pub mod peakq_lr;
 pub mod area_unit;
 pub mod peakq_lrauto;
 pub mod value_word;
+pub mod ion_judge;
 pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
