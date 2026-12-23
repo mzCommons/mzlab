@@ -33,14 +33,14 @@ pub(crate) static TABLE: &[Entry] = &[
     .examples(&["mzlab-cli schema mzflow/2"]),
     Entry::new(
         "licenses",
-        "mzlab-cli licenses [--json]   crate licenses",
+        "mzlab-cli licenses   crate licenses",
         super::licenses::run,
     )
     .schema("licenses/1")
     .exits(&[0, 2]),
     Entry::new(
         "report",
-        "mzlab-cli report [--note TEXT] [--json]   anonymous error report",
+        "mzlab-cli report [--note TEXT]   anonymous error report",
         super::report::run,
     )
     .schema("report/1")

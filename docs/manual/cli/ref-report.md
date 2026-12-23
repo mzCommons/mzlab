@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json report`. Every command also has `--jso
 Anonymous error report.
 
 ```
-mzlab-cli report [--note TEXT] [--json]
+mzlab-cli report [--note TEXT]
 ```
 
 | Flag | Type | Meaning |

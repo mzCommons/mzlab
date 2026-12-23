@@ -12,7 +12,6 @@ use crate::Outcome;
 pub const HELP: &str = "mzlab-cli table row: everything one row of a feature table knows, for the page of one feature (row/2).
 
 usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P] [--dry-run] [--iso]] [--json] [--out PATH]
-
        mzlab-cli table row TABLE.mzfeat --mz VALUE [--ppm N] [--rt MIN] [--json] [--out PATH]
 
   --mz VALUE    search main and member ions (row-mass/1). Default 5 ppm. Optional --rt selects ions within 0.1 min.
