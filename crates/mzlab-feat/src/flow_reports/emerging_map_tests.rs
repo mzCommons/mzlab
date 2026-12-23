@@ -4,8 +4,11 @@ use super::*;
 use mzlab_core::json::Out;
 use mzlab_core::samples::{self, Cell, Sample, Table};
 
-/// One sample per campaign; rows are (uid, mz, adduct, [(state, apex) per campaign]).
-fn request(rows: &[(&str, f64, &str, [(&str, f64); 3])], reverse: bool) -> String {
+/// A row: (uid, mz, adduct, [(state, apex) per campaign]).
+type Row = (&'static str, f64, &'static str, [(&'static str, f64); 3]);
+
+/// One sample per campaign.
+fn request(rows: &[Row], reverse: bool) -> String {
     let mut samples = Vec::new();
     for (i, c) in ["a", "b", "c"].iter().enumerate() {
         let mut s = Sample::new(&format!("{c}.mzML"), "", i as u32 + 1);
@@ -69,7 +72,7 @@ fn request(rows: &[(&str, f64, &str, [(&str, f64); 3])], reverse: bool) -> Strin
 
 const D: &str = "detected";
 const A: &str = "absent";
-fn table() -> Vec<(&'static str, f64, &'static str, [(&'static str, f64); 3])> {
+fn table() -> Vec<Row> {
     vec![
         // the same ion in two rows because the retention time moved: joined, with evidence from the adduct
         ("x1", 300.1000, "[M+H]+", [(D, 5.0), (A, 0.), (A, 0.)]),
