@@ -29,9 +29,9 @@ const range = (/** @type {unknown} */ a) => (Array.isArray(a) && a.length === 2 
 /** keeps only the members that are set */
 const clean = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
-/** one panel of the page as a `layout/1` panel (a panel of another kind, or a UV or detector trace, is left out) */
+/** one panel of the page as a `layout/1` panel (a panel of another kind, a UV or detector trace, or a UV map is left out: `layout/1` holds mass spectra only) */
 function fromPanel(/** @type {any} */ p) {
-  if (!TYPES.includes(p.type) || p._pre || p.uv || /^(pda|press|reg|an:)/.test(String(p.kind || ""))) return null;
+  if (!TYPES.includes(p.type) || p._pre || p.uv || p.mapKind === "pda" || /^(pda|press|reg|an:)/.test(String(p.kind || ""))) return null;
   const row = p.full && Number.isInteger(p.riga) && p.riga >= 0 ? p.riga : undefined;
   const o = { type: p.type, title: typeof p.title === "string" ? p.title : undefined, row };
   switch (p.type) {
