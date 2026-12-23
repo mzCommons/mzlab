@@ -75,6 +75,7 @@
   },
   "WASM-JOIN-METHOD": {
     "branch": "claude/wasm-join-method-1798026625",
+    "checkout": "1541514deb7f420dae8fee31575d84e3",
     "created": 1798063908,
     "expires": 1798067508,
     "lease": 3600,
