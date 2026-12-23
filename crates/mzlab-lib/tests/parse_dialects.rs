@@ -87,3 +87,70 @@ fn json_peaks_come_as_text_or_as_two_lists() {
         assert_eq!(s.it, [10.0, 20.0], "{t}");
     }
 }
+
+#[test]
+fn thousands_and_ambiguous_commas_never_shift_by_1000x() {
+    for (fmt, text, want) in [
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 1,234.5\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            1234.5,
+        ),
+        (
+            Format::Mgf,
+            "BEGIN IONS\nPEPMASS=1,234.5 99\nIONMODE=Positive\n100.5 50\nEND IONS\n",
+            1234.5,
+        ),
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 1.234,5\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            1234.5,
+        ),
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 1,234,567\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            1234567.0,
+        ),
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 250,1\nIon_mode: P\nNum Peaks: 1\n100,5 10,2\n",
+            250.1,
+        ),
+        (
+            Format::Mgf,
+            "BEGIN IONS\nPEPMASS=250,1 50\nIONMODE=Positive\n100,5 10,2\nEND IONS\n",
+            250.1,
+        ),
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 0,123\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            0.123,
+        ),
+    ] {
+        let s = one(fmt, text);
+        assert!(
+            (s.prec - want).abs() < 1e-9,
+            "{text}: got {}, want {want}",
+            s.prec
+        );
+    }
+    for (fmt, text) in [
+        (
+            Format::Msp,
+            "Name: A\nPrecursorMZ: 1,234\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+        ),
+        (
+            Format::Mgf,
+            "BEGIN IONS\nPEPMASS=1,234\nIONMODE=Positive\n100.5 50\nEND IONS\n",
+        ),
+    ] {
+        let (out, st) = parse_all(fmt, text.as_bytes());
+        assert!(out.is_empty() && st.no_prec == 1, "{text}: {out:?} {st:?}");
+    }
+    let s = one(
+        Format::Msp,
+        "Name: A\nPrecursorMZ: 200.5\nIon_mode: P\nNum Peaks: 3\n100.5 1,234.5\n120.0 1,234\n150.2 50\n",
+    );
+    assert_eq!(s.mz, [100.5, 150.2]);
+    assert_eq!(s.it, [1234.5, 50.0]);
+}

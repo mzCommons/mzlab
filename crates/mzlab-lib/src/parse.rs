@@ -113,102 +113,6 @@ fn starts_with_ci(t: &str, p: &str) -> bool {
         .is_some_and(|h| h.eq_ignore_ascii_case(p.as_bytes()))
 }
 
-// ---------------------------------------------------------------- numbers
-
-/// The next number (the JS regex `[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?`) at or after `*pos`.
-fn next_number(s: &[u8], pos: &mut usize) -> Option<f64> {
-    find_number(s, pos).map(|(_, v)| v)
-}
-
-/// Like `next_number`, also giving the start of the match.
-fn find_number(s: &[u8], pos: &mut usize) -> Option<(usize, f64)> {
-    find_number_c(s, pos, false)
-}
-
-/// Whether a text writes its decimals with a comma: it has a comma between digits and no point at all (`300,1 5000`, `100,5 10,2`).
-pub(crate) fn decimal_comma(t: &[u8]) -> bool {
-    !t.contains(&b'.')
-        && t.windows(3)
-            .any(|w| matches!(w, [a, b',', c] if a.is_ascii_digit() && c.is_ascii_digit()))
-}
-
-/// `find_number`; with `comma` a «,» counts as the decimal point (the text is read as if every comma were a point).
-fn find_number_c(s: &[u8], pos: &mut usize, comma: bool) -> Option<(usize, f64)> {
-    // Out-of-range reads give 0, which matches none of the characters tested below.
-    let at = |k: usize| match s.get(k).copied().unwrap_or(0) {
-        b',' if comma => b'.',
-        c => c,
-    };
-    let n = s.len();
-    let mut i = *pos;
-    while i < n {
-        let start = i;
-        let mut j = i;
-        if at(j) == b'+' || at(j) == b'-' {
-            j += 1;
-        }
-        let d0 = j;
-        while at(j).is_ascii_digit() {
-            j += 1;
-        }
-        let mut ok = j > d0;
-        if ok {
-            if at(j) == b'.' {
-                j += 1;
-                while at(j).is_ascii_digit() {
-                    j += 1;
-                }
-            }
-        } else if at(j) == b'.' && at(j + 1).is_ascii_digit() {
-            j += 1;
-            while at(j).is_ascii_digit() {
-                j += 1;
-            }
-            ok = true;
-        }
-        if ok {
-            if at(j) == b'e' || at(j) == b'E' {
-                let mut k = j + 1;
-                if at(k) == b'+' || at(k) == b'-' {
-                    k += 1;
-                }
-                let e0 = k;
-                while at(k).is_ascii_digit() {
-                    k += 1;
-                }
-                if k > e0 {
-                    j = k;
-                }
-            }
-            *pos = j;
-            let text = s.get(start..j).and_then(|b| std::str::from_utf8(b).ok());
-            return match text {
-                Some(t) if comma && t.contains(',') => t.replace(',', ".").parse().ok(),
-                Some(t) => t.parse().ok(),
-                None => None,
-            }
-            .map(|v| (start, v));
-        }
-        i += 1;
-    }
-    None
-}
-
-/// JS `parseFloat` after turning a comma into a point: a numeric prefix, else NaN.
-fn parse_float(s: &str) -> f64 {
-    let b = s.trim_start().as_bytes();
-    let mut pos = 0;
-    match find_number_c(b, &mut pos, true) {
-        Some((_, v))
-            if b.first()
-                .is_some_and(|c| matches!(c, b'+' | b'-' | b'.' | b',' | b'0'..=b'9')) =>
-        {
-            v
-        }
-        _ => f64::NAN,
-    }
-}
-
 // ---------------------------------------------------------------- one record
 
 /// Normalised key: lower case without spaces, underscores and hyphens.
@@ -232,9 +136,11 @@ fn limit(s: &str) -> String {
 }
 
 mod ident;
+mod num;
 mod pol;
 mod rec;
 mod text;
+use num::{find_number, next_number, parse_float, parse_float_token};
 use pol::pol_from;
 use rec::{finish, norm_key, Rec, K};
 
@@ -456,14 +362,12 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             let mut kb = [0u8; 32];
             let key = norm_key(k, &mut kb);
             if key == "pepmass" {
-                // the first number only (the second is the intensity of the precursor)
+                // the first token only (the second is the intensity of the precursor)
                 let vt = v.trim();
-                let mut pos = 0;
-                let first = find_number_c(vt.as_bytes(), &mut pos, decimal_comma(vt.as_bytes()))
-                    .map(|(st, _)| &vt[st..pos])
-                    .unwrap_or(vt);
-                // «PEPMASS=0.0» states nothing: PRECURSOR_MZ may
-                if parse_float(first) != 0.0 {
+                let first = vt.split_whitespace().next().unwrap_or(vt);
+                // «PEPMASS=0.0» states nothing: PRECURSOR_MZ may; ambiguous «1,234» yields NaN
+                let p = parse_float(first);
+                if p.is_finite() && p != 0.0 {
                     c.field(K::PrecursorMz, first);
                 }
             } else {
