@@ -74,6 +74,8 @@ def test_a_test_that_calls_build_feat_never_runs_in_this_job():
     """Calling build_feat() compiles the mzFinder .wasm cold when the CI did not build it: silent, and past the 30 min of the job."""
     callers = [p.stem for p in (ROOT / "tests_e2e").glob("e2e*.py") if "build_feat(" in p.read_text(encoding="utf-8")]
     assert callers and all("wasm" in ci.needs(n) for n in callers)
+    builders = [f.stem for f in verifica.E2E.glob("e2e*.py") if "cargo_wasm.sh" in f.read_text(encoding="utf-8")]      # they build their module, or skip without cargo
+    assert builders and all("wasm" in ci.needs(n) for n in builders), builders
     for files in ({"mzlab/web/draw.js"}, {"tools/pre_pr.py"}):
         assert not set(ci.pick(files)[0]) & set(callers)
 
