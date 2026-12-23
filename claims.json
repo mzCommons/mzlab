@@ -1,4 +1,19 @@
 {
+  "FILELIST-ON2": {
+    "branch": "ag/filelist-on2",
+    "created": 1798057001,
+    "expires": 1798071401,
+    "lease": 14400,
+    "owner": "antigravity",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/open-now.js",
+      "tests_e2e/e2e_filelist_scale.py"
+    ],
+    "seen": 1798057001
+  },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
     "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
