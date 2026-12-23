@@ -45,10 +45,11 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 - Nothing is made up: height, width and apex time stay empty, a name has no level, an analogue is never the name. mzMine states give detected or filled; MS-DIAL and FBMN do not say it, so an area is `detected` and the report says so (`cell_state`). MS-DIAL gives the roles, the class and the injection order.
 - `loss` is shown before saving (`--dry-run`, `report` of the route). Each item: `code` (stable), `count`, `kept` (true = in `import.json`, no column for it in the table; false = lost), `names` (the columns not read, the files not used).
 - Raw files have no SHA-256 in these tables: the traces do not open.
-- Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Not in the page yet. Not read yet: mzTab-M; SME is not written.
+- Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Page: `flow-button-import.js`, below. Not read yet: mzTab-M; SME is not written.
 
 ## In the page
 `flow/lazy/flow-button-package.js`, on demand; the work is in `worker-flow-package.js`. The app shows the same page with the same `.wasm`.
+- **A table of another program** (`flow-button-import.js`): "Open a result…" takes all its files at once. The report comes first (`op: "import"`, `what: "report"`), with the ion mode when the table does not state it. Then `what: "result"` gives the package, which opens like a saved one. An open row shows the external ID. The SIRIUS and GNPS2 block and the traces need raw files, so an imported table has neither. e2e: `e2e_flow_import_table.py`.
 - **Save result** (Export, one per group with a record) reads the run folder of the group in OPFS and calls `flow_package_save`, which asks the `table` `.wasm` for the attribution: the bytes are those of `flow save` on that folder.
 - **Open a result…** (`#flow-open`, also a `.flowpkg` dropped on the site: `drop-unico.js` sends the event `flowpkg`) shows the packaged `attrib/1` as it is. Nothing is computed again, and saving it gives the same file. `info` gets the SHA-256 of the files in Data; the inputs that are not there are named.
 - **Last results** (`#flow-last`) reads `mzlab/flow/batch/` as the last batch left it. It is offered when `batch.json` is there and no results are in view.

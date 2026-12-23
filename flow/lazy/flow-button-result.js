@@ -224,6 +224,7 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals */
     async function evidence(cell, r, rivals) {
+      if (group?.origin) { cell.append(node("p", I18N.t("flow.import.id", { program: group.origin.program, id: group.origin.ids.get(r.id) ?? "—" }))); return; }
       const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
       cell.append(place);
       await G.TPLAZY.load("flow-button-traces.js");
@@ -245,8 +246,8 @@
     }
     draw();
     host.append(box);
-    // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
-    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
+    // SIRIUS and GNPS2 need accurate masses and the raw files: an imported table has no block, a unit-resolution group has the block only to show what a saved result holds.
+    if (!group?.origin && (!unit || hits)) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples };
   }
   /** `group.attrib` is the table of a saved result: it is shown as it is.
