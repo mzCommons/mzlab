@@ -1,4 +1,22 @@
 {
+  "NIGHT-0618-REDS": {
+    "branch": "claude/night-0618-reds-1798015920",
+    "created": 1798020840,
+    "expires": 1798028040,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/integra-base.js",
+      "mzlab/web/rust-sul-posto.js",
+      "tests/sul_posto_boot_node.mjs",
+      "tests/test_sul_posto_boot.py",
+      "tests_e2e/e2e_safari_canvas.py",
+      "tests_e2e/e2e_tabui_tags.py",
+      "tools/ci_night_plan.py"
+    ],
+    "seen": 1798020840
+  },
   "SCAN-SIM-REST": {
     "branch": "claude/scan-sim-rest",
     "checkout": "d6e0171b42c74015acb30fbf17562d08",
