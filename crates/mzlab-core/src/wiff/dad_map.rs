@@ -47,23 +47,6 @@ fn map_values(dad: &DadData) -> (std::borrow::Cow<'_, [f32]>, usize, usize, usiz
     }
 }
 
-/// Appends the values as little-endian `f32`, base64, to `out`: in pieces of a multiple of 3 bytes, so no padding falls inside and no copy of the
-/// whole array is made.
-fn encode_f32(vals: &[f32], out: &mut String) {
-    use base64::Engine;
-    // 3 values = 12 bytes, a multiple of 3
-    const PIECE: usize = 3 * 1024;
-    let mut bytes = Vec::with_capacity(PIECE * 4);
-    out.reserve(vals.len().saturating_mul(4).div_ceil(3) * 4);
-    for piece in vals.chunks(PIECE) {
-        bytes.clear();
-        for &val in piece {
-            bytes.extend_from_slice(&val.to_le_bytes());
-        }
-        base64::engine::general_purpose::STANDARD.encode_string(&bytes, out);
-    }
-}
-
 /// Encodes the 2D absorbance matrix of `dad` as JSON for `/api/map?kind=pda`; `agg` says whether it was reduced (`mean`) or sent as read (`none`).
 pub fn dad_to_map_json(dad: &DadData) -> String {
     use std::fmt::Write;
@@ -73,7 +56,7 @@ pub fn dad_to_map_json(dad: &DadData) -> String {
     );
     let (vals, nrt, nmz, fl, reduced) = map_values(dad);
     let mut out = String::from("{\"data\":\"");
-    encode_f32(&vals, &mut out);
+    crate::json::encode_f32(&vals, &mut out);
     let _ = write!(
         out,
         "\",\"rt0\":{rt0},\"rt1\":{rt1},\"nrt\":{nrt},\"mz0\":{},\"mz1\":{},\"nmz\":{nmz},\"dmz\":{},\"level\":1,\"region\":false,\"agg\":\"{}\",\"log\":false,\"bg\":false,\"hr\":false,\"kind\":\"pda\"}}",

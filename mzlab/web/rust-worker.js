@@ -19,7 +19,7 @@ import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { mobility } from "./rust-mobility.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -375,7 +375,7 @@ async function lrOp(m) {
 const memNow = () => { try { if (engine) engine.trim_cache(); } catch (_) { /* the answer goes out anyway */ } return wasmMem ? wasmMem.buffer.byteLength : 0; };
 let active = 0;                                                                   // requests in flight: the read handles are exclusive, so they are released when the worker is idle
 // A request the user waits for (map, route, xic) is served before the lab ops (the read-only per-item lr_* ops, background): those wait while one is in flight, at most LAB_WAIT_MS so a stream of them never starves the lab.
-const FG_OPS = new Set(["map", "route", "idxxic", "subxic", "ticbg", "specexact", "idxopen"]), LAB_WAIT_MS = 1500, LAB_BG = /^lr_(metodo|method|method_warnings|gradient|analog|pda\w*|delay)$/;
+const FG_OPS = new Set(["map", "route", "idxxic", "subxic", "ticbg", "mobility", "specexact", "idxopen"]), LAB_WAIT_MS = 1500, LAB_BG = /^lr_(metodo|method|method_warnings|gradient|analog|pda\w*|delay)$/;
 let fgActive = 0, fgIdle = /** @type {Array<() => void>} */ ([]);
 const fgDone = () => { if (--fgActive === 0) { const w = fgIdle; fgIdle = []; w.forEach(f => f()); } };
 const labTurn = () => fgActive === 0 ? null : new Promise(r => { const go = () => r(null); fgIdle.push(go); setTimeout(go, LAB_WAIT_MS); });
@@ -468,6 +468,7 @@ async function handle(ev) {
       }
       case "route": info = (m.path === "/api/rawinfo" || m.path === "/api/rawxic" || m.path === "/api/xicions" || m.path === "/api/mdf" || m.path === "/api/specsum" || m.path === "/api/rawscan" || m.path === "/api/rawms2" || m.path === "/api/rawiso" || m.path === "/api/rawchecks" || m.path === "/api/rawcomp" || m.path === "/api/specpeak") ? await rawInfo(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, methodOf: n => labOp({ op: "lr_metodo", name: n }), channelOf: (s, q) => engine.route(s, "/api/channel_scans", q) }) : engine.route(m.slot, m.path, m.query || ""); break;       // "" = not answered by the index; api/rawinfo, api/rawxic, api/specsum and api/rawscan and api/specpeak: the lazy modules `raw`, `rawxic` and `rawscan`
       case "scaninfo": info = engine.scaninfo(m.slot, m.sid, m.blob.size, readerFor(m.blob)); break;     // header of one scan: the index row + a slice of the mzML
+      case "mobility": info = await mobility(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor }); break;      // api/mobility: the lazy module `mobility` reads the index and the mzML itself
       case "mzmlroute": case "specbg": case "scanbin": return scanOp(m);                            // api/spectra, scan, scanavg, scanbin, spectrum with a background: see scanOp
       case "specexact": info = engine.spectrum_exact(m.slot, m.query || "", readerFor(m.blob)); break;   case "parentms2": info = m.members ? await nativo.parentMs2(m) : parent_ms2(m.blob.size, readerFor(m.blob), m.file, m.scan, m.sha || undefined); break;   // parentms2/1: the reference MS2 of the Flow parent card, read in blocks (a vendor file: its members)   // api/spectrum of ONE scan of a centroid HR file: exact peaks from the mzML
       case "mrm": info = engine.mrm(m.slot, m.blob.size, readerFor(m.blob)); break;                       // SRM transitions from the chromatograms of the mzML

@@ -151,6 +151,7 @@ const JSON_DEFAULT: &[&str] = &[
     "file inventory",
     "trace chrom",
     "trace xic",
+    "trace mobility",
     "spectrum get",
     "spectrum list",
     "spectrum header",
