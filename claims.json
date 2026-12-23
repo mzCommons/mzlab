@@ -48,6 +48,7 @@
   },
   "SPEC-MATCH-GET-DOC": {
     "branch": "claude/spectrum-match-get-doc",
+    "checkout": "9fb111e7853642d692114ec0cbf5c183",
     "created": 1798030470,
     "expires": 1798044870,
     "lease": 14400,
