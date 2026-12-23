@@ -330,12 +330,26 @@ fn told(
     Ok((whole, member))
 }
 
-fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
-    let targets = if j.targets.as_os_str() == "-" {
+fn read_targets(path: &Path) -> Result<Vec<u8>> {
+    let raw = if path.as_os_str() == "-" {
         crate::argv::read_input("-").map_err(|e| input_error(Path::new("- (standard input)"), e))?
     } else {
-        read(&j.targets)?
+        read(path)?
     };
+    if raw.starts_with(&[0xFF, 0xFE]) || raw.starts_with(&[0xFE, 0xFF]) {
+        return crate::samples_import::table_text::decode_text(&raw)
+            .map(String::into_bytes)
+            .map_err(|msg| {
+                Error::new("err.cli.file")
+                    .with("path", path.display().to_string())
+                    .with("detail", msg)
+            });
+    }
+    Ok(raw)
+}
+
+fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
+    let targets = read_targets(&j.targets)?;
     let found = files(&j.inputs)?;
     let (items, members, notes) = items(&found, &j.sample)?;
     *said = notes;
