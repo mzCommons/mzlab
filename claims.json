@@ -203,29 +203,6 @@
     ],
     "seen": 1797988231
   },
-  "KMD-UNKNOWN-UNIT": {
-    "branch": "claude/kmd-pca-inputs",
-    "checkout": "bc722da13e9c4e9bb8f85c4fbda539e3",
-    "created": 1797988307,
-    "expires": 1798009907,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/kendrick.rs",
-      "crates/mzlab-core/src/statroute.rs",
-      "crates/mzlab-core/tests/kmd_input.rs",
-      "crates/mzlab-core/tests/stat_filters.rs",
-      "crates/mzlab-feat/src/steps/stats.rs",
-      "docs/schemi/steps-1.json",
-      "docs/schemi/tools-1.json",
-      "docs/schemi/tools-demo-1.json",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "tests/data/assist/reg/fuori_tema.jsonl",
-      "tests/data/llm/demo/body.sha256"
-    ],
-    "seen": 1797988307
-  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
