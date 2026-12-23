@@ -28,6 +28,7 @@
   },
   "CLI-TABLE-MS2": {
     "branch": "claude/table-ms2-page-check",
+    "checkout": "b4fe96bd27674d29809fc57d97cb0912",
     "created": 1798017528,
     "expires": 1798028328,
     "lease": 10800,
