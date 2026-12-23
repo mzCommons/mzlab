@@ -173,6 +173,7 @@ I18N.add("en", {
   "canali.manint.auto.done": "{n} peaks in {f} files · {g} at the same time · {u} with no counterpart · apexes within {tol} min · smoothing {sm} · valley {v} % · S/N ≥ {sn} · {split}",
   "canali.manint.auto.sm": "{w} points",
   "canali.manint.auto.skip": "{n} left out: they overlap an integration already there",
+  "canali.manint.auto.partial": "Damaged or cut short, so peaks may be missing: {files}",
   "canali.manint.auto.few": "Show at least two files with the same ions to integrate them together",
   "canali.manint.log.h": "Peaks found per file",
   "canali.manint.log.line": "{f} · {c}: {n} at {rt} min",

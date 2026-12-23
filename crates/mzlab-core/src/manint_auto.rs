@@ -3,12 +3,41 @@
 //! `manint::table_text` reads, plus a log per file. A peak alone in its group, while another file holds the channel, is marked `unmatched`. The page's
 //! `api/manauto`, the app op `auto` and `mzlab-cli peak table --set auto=true` (plus `--set params=PATH`) are these bytes.
 
-use super::{key_of, parse, samples_and_keys, Error, Key, Result, Value};
+use super::{key_of, parse, samples_and_keys_of, Error, Key, Result, Value};
 use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams};
 use crate::shape_gates::{checks_json, Check, ShapeGates};
 
 /// Two peaks of one channel are the same peak when their apexes are this close (min).
 pub const RT_TOL: f64 = 0.10;
+
+/// The cause of a file with no channel and no spectrum: it holds nothing to integrate, which is not the same as no peak.
+pub const NO_CHANNEL: &str = "warn.file.noChannel";
+
+/// `,"partial":[{"file", "name", "cause", "channels"}]`: the files that were read only in part, or not at all (`channels` 0), so that no reader takes them
+/// for samples without peaks; nothing when every file is whole. A file says what was not read in its `read` member `{"scans": N, "cause": KEY}`.
+fn partial_json(list: &Value) -> String {
+    let mut out = Vec::new();
+    for (file, f) in list.arr().iter().enumerate() {
+        let Some(read) = f.get("read") else { continue };
+        let channels = f.get("transitions").map_or(0, |t| t.arr().len());
+        let cause = match read.get("cause").and_then(Value::str) {
+            Some(c) if !c.is_empty() => c,
+            _ if channels == 0 && read.get("scans").and_then(Value::f64) == Some(0.0) => NO_CHANNEL,
+            _ => continue,
+        };
+        let mut o = crate::json::Out::default();
+        o.raw(&format!("{{\"file\":{file},\"name\":"))
+            .str(f.get("name").and_then(Value::str).unwrap_or(""))
+            .raw(",\"cause\":")
+            .str(cause)
+            .raw(&format!(",\"channels\":{channels}}}"));
+        out.push(o.0);
+    }
+    if out.is_empty() {
+        return String::new();
+    }
+    format!(",\"partial\":[{}]", out.join(","))
+}
 
 /// One peak found in one file: where it is in the request and what the window needs.
 struct Found {
@@ -91,11 +120,12 @@ fn group(found: &mut [Found], tol: f64) -> Vec<f64> {
 
 /// The windows of every peak of every channel of every file, grouped, and the log of each file, as JSON:
 /// `{"tol", "windows": [{"file", "tr", "a", "b", "baseline": "line", "line": [t0, y0, t1, y1], "grp", "origin": "auto"|"unmatched", "sn", "state": "detected" (`forced` when a shape gate
-/// misses), "shape_checks" (only while a gate is on)}], "log": [{"file", "tr", "peaks": [apex...]}], "groups", "unmatched"}`.
+/// misses), "shape_checks" (only while a gate is on)}], "log": [{"file", "tr", "peaks": [apex...]}], "groups", "unmatched", "partial" (`partial_json`)}`.
 /// `grp` is the mean apex of the group (min): the table orders the rows of a channel by it.
 /// While a gate is on, the three limits follow `tol`.
 pub fn auto_text(files: &str, params: &str) -> Result<String> {
-    let (samples, keys) = samples_and_keys(files)?;
+    let list = parse(files.as_bytes())?;
+    let (samples, keys) = samples_and_keys_of(&list)?;
     let (lr, tol, gates) = params_of(&parse(
         if params.trim().is_empty() {
             "{}"
@@ -154,10 +184,11 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
         }
     }
     Ok(format!(
-        "{{\"schema\":\"peak-windows/1\",\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
+        "{{\"schema\":\"peak-windows/1\",\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}{}}}",
         gates.params_json(),
         out.join(","),
-        log.join(",")
+        log.join(","),
+        partial_json(&list)
     ))
 }
 

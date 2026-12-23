@@ -287,7 +287,7 @@ class Run:
             with open(self.path, "rb") as fh:
                 self._mm = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
         head = self._mm[:4096]
-        if b"mzML" not in head:
+        if b"mzML" not in head or b"<" not in head:
             raise UserError("err.file.notMzml", {"name": self.path.name}, f"{self.path.name} does not look like an mzML file")
         self.scans: list[Scan] = []
         self._read_header()

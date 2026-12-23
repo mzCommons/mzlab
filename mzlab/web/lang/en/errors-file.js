@@ -112,6 +112,7 @@ I18N.add("en", {
   "err.zip.bad": "This .zip cannot be read ({detail}): it is cut short or damaged. Copy or download it again.",
   "err.pack.growing": "The file {path} changed size while it was read, so it is probably still being written. Wait until it is complete, then pack again.",
   "warn.file.arrayWidth": "Some spectra of the file label their arrays as 32-bit or 64-bit, but the bytes hold the other width (old 0.99 drafts do this). They were read at the width the bytes prove, and nothing is lost.",
+  "warn.file.noChannel": "The file holds no spectrum and no SIM or MRM channel, so there is nothing to integrate. This is not a sample without peaks: check that it is the right file and that the copy is whole.",
   "warn.file.damaged": "Some spectra of the file do not decode (their data are damaged): they are left out with no points and counted, the rest is read and written. Check the copy of the file.",
   "warn.file.brukerCutBin": "The analysis.tdf_bin (or analysis.tsf_bin) file of this .d folder ends before some of the frames analysis.tdf lists: the spectra of the whole frames are read and written, those of the frames past its end are missing. Copy the whole .d folder again.",
   "warn.file.memberMissing": "A data file of the folder is missing (for example _FUNC002.DAT): the scans its index lists are not read, the rest is read and written. Check the copy of the folder.",
