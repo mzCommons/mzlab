@@ -1,4 +1,19 @@
 {
+  "AGILENT-RUN-METHOD": {
+    "branch": "claude/agilent-run-method",
+    "created": 1798031895,
+    "expires": 1798046295,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/tests/agilent_sim_ions.rs",
+      "docs/agenti/agilent.md",
+      "mzlab/web/agilent-d.js",
+      "tests/test_agilent_d.py"
+    ],
+    "seen": 1798031895
+  },
   "MASS-AREA-FROM-BASE": {
     "branch": "claude/mass-peak-base",
     "created": 1798031054,
