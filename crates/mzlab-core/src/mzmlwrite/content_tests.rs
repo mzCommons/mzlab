@@ -83,5 +83,7 @@ fn a_device_trace_has_the_term_its_name_or_unit_says() {
     assert_eq!(acc("Column Temperature", ""), "MS:1002715");
     assert_eq!(acc("Oven", "kelvin"), "MS:1002715");
     assert_eq!(acc("Pump A Flowrate", "mL/min"), "MS:1003020");
+    assert_eq!(acc("BinPump1 B: Flow", "mL/min"), "MS:1003020");
+    assert_eq!(acc("Flow cell", "V"), "MS:1000626");
     assert_eq!(acc("% B", "percent"), "MS:1000626");
 }

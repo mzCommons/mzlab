@@ -255,6 +255,21 @@ fn whole_analog_traces_say_nothing() {
     assert!(!method.contains("analog trace"), "{method}");
 }
 
+/// A pressure in psi is in pascal, as from the other makers: the mzML has a term for that unit only.
+#[test]
+fn a_pressure_is_in_pascal() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A"]);
+    let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+    let c = l.chromatogram(0, "Pressure A").unwrap();
+    assert_eq!(c.unit, "pascal");
+    assert!(
+        (c.intensity[0] - 689_475.729).abs() < 0.01,
+        "{}",
+        c.intensity[0]
+    );
+}
+
 #[test]
 fn a_missing_analog_trace_is_named() {
     let mut f = flags_folder(0x4C);
@@ -329,6 +344,8 @@ fn a_damaged_time_leaves_out_its_own_point_only() {
         let o = 128 + 8 * at;
         bytes(&mut f, "_CHRO002.DAT")[o..o + 4].copy_from_slice(&bad.to_le_bytes());
         let (t, v, method) = trace_of(f, "Pressure B");
+        // the file is in psi, the trace in pascal
+        let kept: Vec<f64> = kept.iter().map(|y| y * 6_894.757_293_168).collect();
         assert_eq!((t, v), (time, kept), "point {at} at {bad}");
         assert!(
             method.contains("analog trace 2 (Pressure B): 1 damaged points left out"),

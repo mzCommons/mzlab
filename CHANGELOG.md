@@ -24,6 +24,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - In a file without retention times a click in the scan list, or the arrow keys, open the chosen scan; before, every click showed the average of all the scans. In low-resolution files the header of the scan now follows the arrow keys.
 - Mass accuracy check: the area of an internal standard no longer counts the empty time between two signals, and its width no longer reaches for a signal far away. Areas change a little for every standard and much for one with stray signals.
 - Transformation products (`tp.link`, Flow with a molecule): treated files without a time (a series by voltage, pH or dose) are compared with the blank, the t0 or the dark control and give their products, without kinetics; before, the step stopped with a message about a missing table. If no file is a treated one or a control, the error names the role to set.
+- mzML files written by mzLab: a flow in µL/min, a temperature, a percentage and an absorbance in AU now have their unit on the values, so other programs read it. Before, all of them said "number of detector counts". A Waters pump pressure in psi is written in pascal, like the pressures of the other makers. The units shown on the page do not change.
 - Shimadzu `.qgd` files that do not hold the name of their instrument now say what is known, a single or a triple quadrupole GC-MS. Before, a newer single quadrupole could be called GCMS-QP2010, which is the name of its firmware, and a triple quadrupole only "Shimadzu".
 
 ### Changed
