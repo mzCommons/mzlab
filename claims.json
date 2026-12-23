@@ -58,35 +58,6 @@
     ],
     "seen": 1798021243
   },
-  "SCAN-SIM-REST": {
-    "branch": "claude/scan-sim-rest",
-    "checkout": "d6e0171b42c74015acb30fbf17562d08",
-    "created": 1798020135,
-    "expires": 1798034535,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/idxcycle.rs",
-      "crates/mzlab-core/src/idxcycle_tests.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxsample.rs",
-      "crates/mzlab-core/src/qaqc.rs",
-      "crates/mzlab-core/src/rawcomp.rs",
-      "crates/mzlab-core/src/rawiso.rs",
-      "crates/mzlab-core/src/rawscan.rs",
-      "crates/mzlab-core/src/rawxic.rs",
-      "crates/mzlab-core/src/rawxic_reader.rs",
-      "crates/mzlab-core/src/readerxic.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/scanturn.rs",
-      "crates/mzlab-core/src/scanturn_view.rs",
-      "crates/mzlab-core/src/spectrum.rs",
-      "crates/mzlab-core/tests/scan_sim_means.rs",
-      "docs/agenti/xic-before-index.md",
-      "docs/schemi/raw-xic-1.json"
-    ],
-    "seen": 1798020135
-  },
   "WASM-ENGINE-ROOM": {
     "branch": "claude/engine-size-room-1798021000",
     "checkout": "8a99ad22be864fd68a2d6d3f0d478858",
