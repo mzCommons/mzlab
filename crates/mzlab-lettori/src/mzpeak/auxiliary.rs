@@ -39,8 +39,8 @@ pub struct Aux {
 /// What an array is on the axis of its spectrum: two of one role cannot stand together.
 fn role(term: &str) -> &str {
     match term {
-        // the y values of a pressure trace
-        "MS:1000821" => INTENSITY,
+        // the y values of a flow, pressure or temperature trace
+        "MS:1000820" | "MS:1000821" | "MS:1000822" => INTENSITY,
         t if mobility_of(t).is_some() => "mobility",
         t => t,
     }

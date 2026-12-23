@@ -1,7 +1,7 @@
 //! A pump pressure of a `.raw` in psi, bar or Pa goes in the mzML in pascal as a `pressure array` (MS:1000821, UO:0000110): the file passes the strict
 //! check, reads back with the unit `pascal`, and the bar the page shows is the bar of the file (one conversion, never two).
 
-use super::chroms::{analog_kind, in_pascal};
+use super::chroms::{analog_kind, in_known_unit};
 use super::ChromKind;
 use crate::mzml;
 use crate::mzml::Chromatogram;
@@ -30,7 +30,7 @@ fn a_pressure_in_psi_bar_or_pa_round_trips_as_the_same_bar() {
         let t = trace(unit, v);
         let kind = analog_kind(&t);
         assert_eq!(kind, ChromKind::Pressure);
-        let t = in_pascal(kind, t);
+        let t = in_known_unit(kind, t);
         let h = Header {
             run: "x".into(),
             sources: vec!["x.raw".into()],
@@ -77,7 +77,7 @@ fn a_pressure_in_psi_bar_or_pa_round_trips_as_the_same_bar() {
 fn another_channel_keeps_the_unit_of_the_file() {
     let t = trace("°C", 40.0);
     let kind = analog_kind(&t);
-    let t = in_pascal(kind, t);
+    let t = in_known_unit(kind, t);
     assert_eq!((t.unit.as_str(), t.values[0]), ("°C", 40.0));
 }
 
@@ -86,7 +86,7 @@ fn the_picoamperes_of_a_charged_aerosol_detector_are_not_a_pressure() {
     let mut t = trace("pA", 12.5);
     t.name = "CAD_1".into();
     let kind = analog_kind(&t);
-    let t = in_pascal(kind, t);
+    let t = in_known_unit(kind, t);
     assert_eq!((t.unit.as_str(), t.values[0]), ("pA", 12.5));
     assert_ne!(kind, analog_kind(&trace("Pa", 12.5)));
 }

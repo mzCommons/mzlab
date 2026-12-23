@@ -626,7 +626,7 @@ class Run:
                 if acc == "MS:1000595":
                     time, minutes = block, _minutes(cv)
                     break
-                if acc in ("MS:1000515", "MS:1000821"):
+                if acc in ("MS:1000515", "MS:1000820", "MS:1000821", "MS:1000822"):
                     signal = (block, cv.get("unitName", ""))
                     break
                 if acc == "MS:1000514" or acc in _MOBILITY:
@@ -658,17 +658,15 @@ class Run:
         return t[:n], y[:n]
 
     def chromatogram_unit(self, i: int) -> str:
-        """Read the selected signal unit, preferring the writer's override for generic counts."""
+        """The unit of the selected signal: the writer's userParam (the unit as the instrument spells it), else the one of the array."""
         d = self.chromatograms()[i]
         chunk = bytes(self._mm[d["start"]:d["end"]])
         _, _, _, unit = self._trace_arrays(chunk)
-        if unit in ("", "number of detector counts"):
-            header = chunk.partition(b"<binaryDataArrayList")[0]
-            params = {}
-            for param in _params(header, b"userParam"):
-                params.setdefault(param.get("name"), param.get("value", ""))
-            return params.get("unit", params.get("unità", unit))
-        return unit
+        header = chunk.partition(b"<binaryDataArrayList")[0]
+        params = {}
+        for param in _params(header, b"userParam"):
+            params.setdefault(param.get("name"), param.get("value", ""))
+        return params.get("unit", params.get("unit\u00e0", "")) or unit
 
     def metadata(self) -> dict:
         """Instrument, software and source file names from the mzML header."""

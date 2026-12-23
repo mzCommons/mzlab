@@ -1,10 +1,11 @@
 """Flow, the input node (docs/agenti/flow-web.md): «Add files» and «Add folder» of the node open the files they read at once, without a visit to the Data tab (they used to wait unopened in the
-loading table, so the node stayed «Add a file» and spectra.msn_graph said the infusion was not open); the status line never writes «null»; the message of an infusion that is not open says what to do.
+loading table, so the node stayed «No data» and spectra.msn_graph said the infusion was not open); the status line never writes «null»; the message of an infusion that is not open says what to do.
 The file is the synthetic MSn one of TP_Mine/tests/msn_synth.py (an mzML: a Thermo .raw goes through the same loaders and the same opening). Needs the site (python3 tools/prepara_sito.py).
 Run from the repo root: python3 tests_e2e/e2e_flow_aggiungi_file.py"""
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
+from lib_flow import template
 from lib_hr import synth
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
@@ -32,11 +33,11 @@ def to_flow(pg):
     pg.evaluate("localStorage.setItem('mzlab.admin','1')"); pg.reload(); pg.wait_for_selector("#drop", timeout=120000)
     pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
     pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-    (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')); pg.click('.flx-tc[data-tpl="msn"]')
+    template(pg, "msn")
     wait_for_js(pg, "document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow && document.querySelector('.flx-list').__flow.plan.steps.length === 3")
 
 def open_input(pg):
-    pg.click('.fln[data-key^="file:"]'); wait_for_js(pg, "!!document.querySelector('.fl-insp .fl-data')")
+    pg.click('.fln[data-key="import"]'); wait_for_js(pg, "!!document.querySelector('.fl-insp .fl-data')")
 
 def add(pg, button, target):
     with pg.expect_file_chooser() as fc: pg.click(f".fl-insp button:has-text('{button}')")
@@ -60,8 +61,8 @@ try:
             assert pg.evaluate("FLOW.dataFiles()[0]") == "MSn_synth_t01.mzML", pg.evaluate("FLOW.dataFiles()")
         step("«Add files» of the input node opens the file (the node no longer waits for a file)", files)
         def node():
-            wait_for_js(pg, "!/Add a file/.test(document.querySelector('.fln[data-key^=\"file:\"]').textContent)", 30000)
-        step("the node does not say «Add a file» any more", node)
+            wait_for_js(pg, "!/No data/.test(document.querySelector('.fln[data-key=\"import\"]').textContent)", 30000)
+        step("the node does not say «No data» any more", node)
         def run():
             x = pg.evaluate(RUN)
             assert x["err"] is None, x["err"]

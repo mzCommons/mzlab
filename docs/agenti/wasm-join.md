@@ -53,3 +53,19 @@ One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysi
 - Size of the five modules: 2,035,757 -> 787,047 B, gzip 939,623 -> 338,121 B. `mzlab-core` at `s` takes 4 % off but converts timsTOF runs about 5 % slower, so it stays as it was.
 - Same answers on 12 runs and 11 synthetic ones (UIMF only synthetic), whole and cut at 60 %: 1,240 answers, 523 of them refusals. Same time, within the spread of the runs.
 - A timsTOF run downloads 101 kB more (gzip) at its first open: about 0.2 s at 4 Mbps.
+
+## Routes that read a short text or names (WASM-JOIN-TEXT)
+`search`, `calc`, `ion`, `cmdfuzzy`, `textread`, `reflist`, `rolewords`, `samplepair` and `sequence` are one module, `search`. No caller of the page changed its requests.
+- The search box had three builds of the same route: a light one that handed a calculation to `calc` and a SMILES to `ion`. Now there is one route, the one of the CLI and the app, and no hand-over.
+- Sizes (local builds of one commit): 1,648,171 -> 576,888 B, gzip 817,269 -> 260,031 B.
+- Same answers on 13,861 requests: every text of the tests of the search box, the reader and the commands, in six contexts, the lists, the sample names and invented `.sld` bytes.
+- Fetch, SHA-256 and compile, Chromium with a limited line, median of 9, ms:
+
+  | Network | `search` alone, before | then `calc` | all nine, one after the other | joined |
+  |---|---|---|---|---|
+  | 100 Mbps, 20 ms | 41 | 81 | 325 | 60 |
+  | 20 Mbps, 40 ms | 100 | 200 | 771 | 164 |
+  | 4 Mbps, 100 ms | 357 | 705 | 2,596 | 631 |
+
+  The first search waits longer (64 ms at 20 Mbps, 274 ms at 4 Mbps). Everything after it waits for nothing.
+- Levels of `mzlab-core`, two codegen units, bytes / gzip: `3` 576,888 / 260,031, `s` 525,394 / 241,277, `z` 440,942 / 211,343. In Node 1,000 sample names take 30 ms at `3`, 38 at `s`, 68 at `z` (one unit); 3,000 reference ions 9, 12 and 21 ms. `3` is kept. One codegen unit at `3` gives 607,499 B.

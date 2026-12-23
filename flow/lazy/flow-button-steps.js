@@ -53,11 +53,7 @@
   const count = (one, many, n) => I18N.t(n === 1 ? one : many, { n });
 
   /** the step of the page a step of the plan belongs to @param {string} id */
-  function stage(id) {
-    if (/^(spectra\.centroid|index\.|convert\.|features\.(estimate|detect|mrm))/.test(id)) return "find";
-    if (/^(features\.(align|gapfill|group|warp)|table\.(filter|merge))/.test(id)) return "align";
-    return id.startsWith("export.") ? "export" : "identify";
-  }
+  const stage = id => /** @type {any} */ (window).FLOW.stageOf(id);
 
   function row() {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map();

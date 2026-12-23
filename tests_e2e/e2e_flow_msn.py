@@ -6,6 +6,7 @@ Run from the repo root: python3 tests_e2e/e2e_flow_msn.py"""
 import json, re, shutil, subprocess, sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
+from lib_flow import template
 from lib_hr import synth, load
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
@@ -50,7 +51,7 @@ try:
         wait_for_js(pg, "E.panels.some(p=>p.type==='spec' && p._a && p._a.data && p.filt && p.filt.startsWith('msn:'))", 60000)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-        (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')); pg.click('.flx-tc[data-tpl="msn"]')   # the button toggles the cards: open on the first screen
+        template(pg, "msn")   # the button toggles the cards: open on the first screen
         wait_for_js(pg, "document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow && document.querySelector('.flx-list').__flow.plan.steps.length === 3")
         got = {}
         def runs():
@@ -158,14 +159,14 @@ try:
             pg.evaluate("document.querySelector('.flx-res').remove()")
         step("the graph view draws one box per ion and «Use» writes the choice in pick", graph_view)
         def cards():
-            # Raw files → Fragmentation graph → {Export, View graph}; no id on a card; the view card is on once the run made the graph
+            # Data files → Fragmentation graph → {Save as library, Save as tables, View graph}, each in its column; no id on a card; the view card is on once the run made the graph
             names = pg.evaluate("[...document.querySelectorAll('.fln .fln-t')].map(n => n.textContent).sort()")
-            assert {"Export", "Fragmentation graph", "Raw files", "View graph"} <= set(names), names
-            assert pg.locator(".fl-lines path").count() >= 3, "an arc from Raw files, one to Export, one to View graph"
+            assert {"Data files", "Fragmentation graph", "Save as library", "Save as tables", "View graph"} <= set(names), names
+            assert pg.locator(".fl-lines path").count() >= 3, "an arc from Data files, two to the exports, one to View graph"
             shown = pg.inner_text("#flx-root")
             assert not any(i in shown for i in ("spectra.msn_graph", "msn.library_export", "msn.table_export")), "no step id on the page"
             pos = pg.evaluate("Object.fromEntries([...document.querySelectorAll('.fln')].map(n => [n.querySelector('.fln-t').textContent, n.offsetLeft]))")
-            assert pos["Raw files"] < pos["Fragmentation graph"] < pos["Export"] == pos["View graph"], pos
+            assert pos["Data files"] < pos["Fragmentation graph"] < pos["Save as library"] == pos["Save as tables"] == pos["View graph"], pos
             assert pg.locator('.fln[data-key^="view:"]:not([aria-disabled])').count() == 1, "the view is on after the run"
             pg.locator('.fln[data-key^="view:"]').click()
             pg.wait_for_selector(".flx-res .ig-node", timeout=30000)

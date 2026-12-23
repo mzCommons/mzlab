@@ -152,13 +152,15 @@ try:
             pg.evaluate(f"(() => {{ const z = {FT}, c = z.F.findStep(z.S.plan, 'features.companions'); c.params = {{ ...(c.params || {{}}), min_corr_samples: 2 }}; document.querySelector('.pnl.map [data-ft=run]').click(); }})()")
             wait_for_js(pg, "/groups/.test((document.querySelector('.pnl.map #ft-n')||{}).textContent||'')")
             n_all = pg.evaluate("document.querySelector('.pnl.map #ft-n').textContent"); assert "groups" in n_all, n_all
-            assert pg.evaluate("FEATMAP.groups === true && FEATMAP.rows().some(r => r.grp === 1 && r.ghead)")
-            g1 = pg.evaluate("FEATMAP.rows().filter(r => r.grp === 1).length"); assert g1 >= 2, g1
+            assert pg.evaluate("FEATMAP.groups === true")
+            # the known background ions are hidden, so a group can miss some rows, its tallest ion too: the shown groups are read from the rows
+            full = pg.evaluate("FEATMAP.rows().filter(r => r.ghead && FEATMAP.rows().filter(x => x.grp === r.grp).length >= 2).length"); assert full >= 1, full
             wait_for_js(pg, f"(({M}._mz.fmc || {{}}).dots || []).some(d => ['square', 'circle', 'cross'].includes(d.s))")
             assert "RT group" in pg.evaluate(f"{M}._mz.fml"), pg.evaluate(f"{M}._mz.fml")
-            heads = pg.evaluate("FEATMAP.rows().filter(r => r.grp == null || r.ghead).length")
+            want = pg.evaluate("(R => R.filter(r => r.grp == null).length + new Set(R.filter(r => r.grp != null).map(r => r.grp)).size)(FEATMAP.rows())")
             pg.evaluate("document.querySelector('.pnl.map [data-fc=grp]').click()")
             wait_for_js(pg, f"document.querySelector('.pnl.map [data-fc=grp]').getAttribute('aria-pressed') === 'true'")
+            wait_for_js(pg, f"FEATMAP.rows().length === {want}")      # one row for each shown group, also when its tallest ion is a hidden background ion
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")

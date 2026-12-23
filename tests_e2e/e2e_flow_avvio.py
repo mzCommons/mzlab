@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js, axe_path; PORT = free_port()
+from lib_flow import add_step
 TAB = '#nav button[data-v="flow"]'
 steps = []
 def step(name, fn):
@@ -55,10 +56,9 @@ try:
             assert pg.locator("#flx-root").count() == 0
             assert pg.get_attribute("#flx-sk", "aria-busy") == "true"
             labels = pg.locator("#flx-sk button").all_inner_texts()
-            for want in ("Templates", "Add step", "Main steps", "All steps", "Undo", "Fit", "Auto-run", "Run", "Terminal", "Canvas", "List"): assert want in labels, (want, labels)
-            assert pg.locator("#flx-sk h2").inner_text() == "Flow"
+            for want in ("Undo", "Redo", "Open plan", "Save plan", "More", "Auto-run", "Run"): assert want in labels, (want, labels)
             assert pg.locator("#flx-sk .flx-sk-cv").count() == 1
-        step("the skeleton (bar, tabs, canvas) is there while NOTHING of CORE, the lists or the .wasm has arrived", skeleton)
+        step("the skeleton (bar, canvas) is there while NOTHING of CORE, the lists or the .wasm has arrived", skeleton)
         def nothing_heavy():
             wait_for_js(pg, "!!document.querySelector('#flx-sk')")      # a round trip to the page: the route handler has seen the requests by now
             done = pg.evaluate("[...performance.getEntriesByType('resource')].map(e => e.name).filter(n => /mzfinder\\/(lazy\\/flow-|steps-)/.test(n))")
@@ -70,14 +70,14 @@ try:
             release("lists"); release("core")
             pg.wait_for_selector("#flx-root", timeout=60000)
             assert pg.locator("#flx-sk").count() == 0
-            assert pg.locator("#flx-add").count() == 1 and pg.locator("#flx-run").count() == 1
+            assert pg.locator(".fl-add").count() == 5 and pg.locator("#flx-run").count() == 1
             assert pg.evaluate("typeof FLOW.resultsCard") == "undefined", "the late modules wait for the first draw and for their files"
         step("CORE and the lists let through: the real shell replaces the skeleton, the late modules are still absent", shell)
         def late_busy():
             pg.click("#flx-run")
             wait_for_js(pg, "document.querySelector('#flx-run').getAttribute('aria-busy') === 'true'")
-            assert pg.locator("#flx-add").is_enabled(), "the rest of the bar stays usable"
-            pg.click("#flx-add"); pg.wait_for_selector(".flx-pop button", timeout=10000); pg.keyboard.press("Escape")
+            assert pg.locator(".fl-add").first.is_enabled(), "the rest of the bar stays usable"
+            pg.click('.fl-add[data-add="identify"]'); pg.wait_for_selector(".flx-pop button", timeout=10000); pg.keyboard.press("Escape")
         step("a click that needs a late module waits on that button only (aria-busy), the rest stays usable", late_busy)
         def late_arrives():
             release("late"); release("wasm")
@@ -85,15 +85,15 @@ try:
             wait_for_js(pg, "document.querySelector('#flx-run').getAttribute('aria-busy') !== 'true' && !!document.querySelector('.fl-cli')", 30000)
         step("once the late modules arrive the waiting Run proceeds (the command box opens)", late_arrives)
         def works():
-            pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")')
+            add_step(pg, "Confidence level")
             pg.click('.fln:has-text("Confidence level")')
             wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Confidence level'")
             assert pg.locator('.fl-insp input[type=file][webkitdirectory]').count() == 1
         step("after everything arrived the shell works as before (add an analysis, open its inspector)", works)
         def measured():
             """The default of a measured value is not the value of the run: the field stays empty until the user writes a number, also the default itself."""
-            pg.click('.fln:has-text("Build feature table")')
-            wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Build feature table' && !!document.querySelector('.fl-insp .flx-est')")
+            pg.click('.fln:has-text("Find features")')
+            wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Find features' && !!document.querySelector('.fl-insp .flx-est')")
             for m in pg.locator('.fl-insp summary:has-text("More")').all(): m.click()
             fixed = pg.locator('.fl-insp .flx-est button:has-text("Use fixed")').first
             field = pg.locator('.fl-insp .fl-meta', has=pg.locator('.flx-est')).first.locator("input"); name = "#" + field.get_attribute("id"); value = fixed.inner_text().split()[-1]
@@ -115,7 +115,7 @@ try:
         step("a measured value shows an empty field, and the default typed by the user stays in the plan", measured)
         def shell_late():
             assert pg.evaluate("typeof setView") == "undefined", "the page shell must still be held at this point"
-            assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is True
+            assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is False, "Flow is inside the section of Data: the side panel serves both"
             release("shell")
             wait_for_js(pg, "typeof S !== 'undefined' && S.view === 'flow'", 60000)
             assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.locator("#flx-root").count() == 1

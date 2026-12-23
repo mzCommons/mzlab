@@ -171,7 +171,7 @@ fn the_app_gives_the_answer_of_the_core_and_the_same_error_keys() {
     }
 }
 
-/// The fixture the lazy `.wasm` `textread` is held to (`tests/test_text_read_wasm.py`): every request with the answer of the core. `MZLAB_BLESS_READ=1` rewrites it after an intended change.
+/// The fixture the lazy `.wasm` `search` is held to (`tests/test_text_read_wasm.py`): every request with the answer of the core. `MZLAB_BLESS_READ=1` rewrites it after an intended change.
 #[test]
 fn the_fixture_holds_the_answer_of_the_core_for_every_body() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/dati/text_read.json");

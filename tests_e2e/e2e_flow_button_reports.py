@@ -2,7 +2,7 @@
 # covers: flow/lazy/flow-evidence.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
 import hashlib
 import json
-from e2e_flow_button import BATCH, LABELS, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
+from e2e_flow_button import BATCH, LABELS, POOL, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
 
 MODULE = """
 export default async function init() {}
@@ -132,7 +132,7 @@ self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
             return route.fulfill(body=b"payload", content_type="application/wasm")
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
-        scripts = {"engine.js": batch, "table.js": table, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
+        scripts = {"engine.js": batch, "feat-desktop-pool.js": POOL, "table.js": table, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
         if name == "report.js" and requests.count("report.js") > 1:
             scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:

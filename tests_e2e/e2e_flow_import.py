@@ -1,4 +1,4 @@
-"""Flow, the «Import data» card (docs/agenti/flow-graphics.md): it says what the Data tab holds (no file / N files), shows no stray «null» and no «Ready.».
+"""Flow, the «Data files» card (docs/agenti/flow-graphics.md): it says what the Data tab holds (no file / N files), shows no stray «null» and no «Ready.».
 Run from the repo root: python3 tests_e2e/e2e_flow_import.py"""
 import subprocess, sys, tempfile, socket
 from pathlib import Path
@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js; PORT = free_port()
+from lib_flow import more
 subprocess.run([sys.executable, str(ROOT / "tools" / "prepara_sito.py")], check=True)      # the site with the Rust engine (the grid asks it for the CSV and the checks)
 site = ROOT / "site"
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -20,8 +21,8 @@ try:
         b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1400, "height": 1000}).new_page()
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
-        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
-        pg.click('.fln:has-text("Import data")'); wait_for_js(pg, "document.querySelector('.fl-insp h3') && document.querySelector('.fl-insp h3').textContent === 'Import data'")
+        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
+        pg.click('.fln:has-text("Data files")'); wait_for_js(pg, "document.querySelector('.fl-insp h3') && document.querySelector('.fl-insp h3').textContent === 'Data files'")
         t = pg.inner_text(".fl-insp")
         check("no file", "No file loaded" in t and pg.locator(".fl-insp button:has-text('Open Data')").count() == 1, t)
         check("no filler", "null" not in t.split() and "Ready." not in t and "What this step does" not in t and "Feeds into" not in t, t)
@@ -44,28 +45,25 @@ try:
         except TimeoutError: pass
         check("xlsx", cell(6, 1).inner_text() == "S9", pg.inner_text(".flx-imp"))
         pg.evaluate("E.files.push({file: 'a.mzML', name: 'a'}, {file: 'b.mzML', name: 'b'})")
-        pg.click('.fln:has-text("Build feature table")'); pg.click('.fln:has-text("Import data")')
+        pg.click('.fln:has-text("Find features")'); pg.click('.fln:has-text("Data files")')
         wait_for_js(pg, "!!document.querySelector('.fl-insp .fl-data') && /in Data/.test(document.querySelector('.fl-insp .fl-data').textContent)")
         t = pg.inner_text(".fl-insp")
         check("files", "2 files in Data: a.mzML, b.mzML" in t and "No file loaded" not in t, t)
-        # the card states: yellow without data, green with them; one views selector; the template toggle; the divider widens the settings
-        check("state", pg.locator(".fln:has-text('Import data') .fln-chip.ok").count() == 1 and "Runs" in pg.inner_text(".fln:has-text('Import data')"))
-        pg.evaluate("E.files.length = 0"); pg.click('.fln:has-text("Build feature table")'); pg.click('.fln:has-text("Import data")')
-        check("warn", pg.locator(".fln:has-text('Import data') .fln-chip.warn").count() == 1 and "No data" in pg.inner_text(".fln:has-text('Import data')"))
-        check("views", pg.locator(".flx-views button").count() == 2 and pg.locator(".flx-views [aria-pressed=true]").count() == 1)
-        wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")      # shown on the first screen: the button hides it, then shows it again
-        pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
-        pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")
-        pg.focus('.flx-tpl button:has-text("Start from scratch")'); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
-        check("focus kept", pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", pg.evaluate("document.activeElement.tagName"))     # the card hides its own button
+        # the card states: yellow without data, the number of files with them; the templates; the divider widens the settings
+        check("state", pg.locator(".fln .fln-chip.warn").count() == 0 and "2 files" in pg.inner_text(".fln:has-text('Data files')"))
+        pg.evaluate("E.files.length = 0"); pg.click('.fln:has-text("Find features")'); pg.click('.fln:has-text("Data files")')
+        check("warn", pg.locator(".fln:has-text('Data files') .fln-chip.warn").count() == 1, pg.inner_text(".fln:has-text('Data files')"))
+        more(pg, "Start from template"); wait_for_js(pg, "!!document.querySelector('.flx-tpl.show')")
+        pg.focus('.flx-tpl button:has-text("Close")'); pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.flx-tpl.show')")
+        check("focus kept", pg.evaluate("document.activeElement.id") == "flx-more", pg.evaluate("document.activeElement.tagName"))     # the card hides its own button
         w0 = pg.evaluate("document.querySelector('.flx-insp').getBoundingClientRect().width")
         pg.focus(".flx-split"); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
         check("split", pg.evaluate("document.querySelector('.flx-insp').getBoundingClientRect().width") > w0 + 50, str(w0))
-        pg.click('button[data-tab="list"]'); pg.click('button[data-tab="canvas"]')
-        pg.click('#flx-cli-show'); wait_for_js(pg, "!!document.querySelector('.fl-cli .fl-line') && document.querySelector('.fl-cli .fl-line').value.length > 0")
+        more(pg, "List of steps"); pg.click("#flx-steps")
+        more(pg, "Terminal command"); wait_for_js(pg, "!!document.querySelector('.fl-cli .fl-line') && document.querySelector('.fl-cli .fl-line').value.length > 0")
         check("cli box", pg.locator(".fl-cli .fl-line").input_value().startswith("mzlab-cli flow run"), pg.locator(".fl-cli .fl-line").input_value()[:80])
         pg.fill(".fl-cli .fl-line", "echo edited"); check("cli box editable", pg.locator(".fl-cli .fl-line").input_value() == "echo edited")
-        pg.click('#flx-cli-show'); check("arrow hides", pg.locator(".fl-cli").count() == 0)
+        more(pg, "Terminal command"); check("a second choice hides it", pg.locator(".fl-cli").count() == 0)
         check("no molecules button", pg.locator("#mol-btn").count() == 0)
         b.close()
 finally:
