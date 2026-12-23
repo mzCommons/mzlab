@@ -34,3 +34,19 @@ The question: 89 lazy modules beside the engine, or fewer that hold more functio
 - The first open downloads 57 kB more (Thermo) or 38 kB more (SCIEX), and nothing at the first conversion or Method view.
 - Two workers asked for the reader at the same moment and each downloaded it. `sw.js` now shares one download (`unaVez`).
 - Open of one Thermo file of about 10 MB on a first visit, Chromium, median of 9 (5 on the slowest line), before -> after: 100 Mbps 1,021 -> 1,020 ms, 20 Mbps 1,552 -> 1,453 ms, 4 Mbps 5,445 -> 5,048 ms. The runs spread by up to 45 % around the median, so read it as "not slower". On the slow line, without the shared download, the joined module was slower (4,139 -> 4,940 ms, median of 4).
+
+## Routes that read a short text or names (WASM-JOIN-TEXT)
+`search`, `calc`, `ion`, `cmdfuzzy`, `textread`, `reflist`, `rolewords`, `samplepair` and `sequence` are one module, `search`. No caller of the page changed its requests.
+- The search box had three builds of the same route: a light one that handed a calculation to `calc` and a SMILES to `ion`. Now there is one route, the one of the CLI and the app, and no hand-over.
+- Sizes (local builds of one commit): 1,648,171 -> 576,888 B, gzip 817,269 -> 260,031 B.
+- Same answers on 13,861 requests: every text of the tests of the search box, the reader and the commands, in six contexts, the lists, the sample names and invented `.sld` bytes.
+- Fetch, SHA-256 and compile, Chromium with a limited line, median of 9, ms:
+
+  | Network | `search` alone, before | then `calc` | all nine, one after the other | joined |
+  |---|---|---|---|---|
+  | 100 Mbps, 20 ms | 41 | 81 | 325 | 60 |
+  | 20 Mbps, 40 ms | 100 | 200 | 771 | 164 |
+  | 4 Mbps, 100 ms | 357 | 705 | 2,596 | 631 |
+
+  The first search waits longer (64 ms at 20 Mbps, 274 ms at 4 Mbps). Everything after it waits for nothing.
+- Levels of `mzlab-core`, two codegen units, bytes / gzip: `3` 576,888 / 260,031, `s` 525,394 / 241,277, `z` 440,942 / 211,343. In Node 1,000 sample names take 30 ms at `3`, 38 at `s`, 68 at `z` (one unit); 3,000 reference ions 9, 12 and 21 ms. `3` is kept. One codegen unit at `3` gives 607,499 B.
