@@ -27,3 +27,9 @@ pub fn flow_level(
 pub fn flow_library_revision(body: &[u8]) -> Result<String, JsValue> {
     mzlab_feat::flow_reports::search::revise_packed(body).map_err(js_err)
 }
+
+/// What the page must bring to `flow_library_revision` for the packed run (`mzlab_feat::flow_reports::search::needs_packed`).
+#[wasm_bindgen]
+pub fn flow_library_needs(body: &[u8]) -> Result<String, JsValue> {
+    mzlab_feat::flow_reports::search::needs_packed(body).map_err(js_err)
+}

@@ -165,7 +165,7 @@ A sample at 0 minutes has the role `t0`, a control for most reports. In `paired`
 (explicit aliquot and method) it counts as the sample it is.
 
 Except for `places`, the JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
-A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js`.
+A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js` (`flow-revision.js` for the library revision).
 Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json`, `studies_result.json` and `joined_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
 `mzlab-cli flow report --inputs`, from the `request.json` of the same prefix in that folder.
