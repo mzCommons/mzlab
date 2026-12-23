@@ -116,12 +116,12 @@
     return r;
   };
 
-  /** the working memory of the page in MB, which the pool gives whole to a detection (0 = the one of the .wasm) */
+  /** the working memory of the page in MB, which the pool gives whole to a detection and to an alignment (0 = the one of the .wasm) */
   const safeMb = () => { const r = G.MZLAB_RUST; return r ? Number(r.budgetMb || (r.choice && r.choice.mb)) || 0 : 0; };
   /** one answer of worker-flow-web.js: the message `m` with the `feat` .wasm and the budget of the page @param {any} m @param {Transferable[]} [move] */
   const ask = async (m, move = []) => {
     const p = await getPool();
-    return inTurn(m.paths || [], lane => send(lane, { wasm: p.featWasm, rotte: p.rotteWasm, budgetMb: Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, ...m }, move));
+    return inTurn(m.paths || [], lane => send(lane, { wasm: p.featWasm, rotte: p.rotteWasm, budgetMb: safeMb(), ...m }, move));
   };
 
   /** what aligning `stored` (.mzfeatf bytes) asks for: { mb, via, files, rows } from the Rust rule @param {Uint8Array[]} stored @param {string} recipe */

@@ -226,10 +226,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             return super::mzml_numpress::open(set, limits);
         }
     }
-    let need = m.dim.saturating_mul(8);
+    let (need, cap) = (m.dim.saturating_mul(8), mzlab_core::gunzip::most(m.dim));
     let r = peel(Box::new(Stream::new(m)))
         .map_err(|e| Error::new("err.file.zlib").with("detail", e))?;
-    let (data, dim) = spill::spill_in(&mut Box::new(r), need, &spill::dir())?;
+    let (data, dim) = spill::spill_in(&mut Box::new(r), need, cap, &spill::dir())?;
     let set = FileSet {
         members: vec![Member {
             name,
