@@ -365,7 +365,7 @@ class Left:
         fails = []
         if json.loads(_read(self.settings) or "{}").get("risposta") != "mai":
             fails.append("the settings of the old version were lost")
-        paths = json.loads(_read(self.data / "last-session.json") or "{}").get("paths", [])
+        paths = json.loads(_read(self.data / "sessione" / "last-session.json") or "{}").get("paths", [])
         if [Path(p).name for p in paths] != [self.file.name]:
             fails.append(f"«Reopen last session» would not offer the file of before the update: {paths}")
         return fails
@@ -374,7 +374,7 @@ class Left:
 def at_close(app, kind: str, first: subprocess.Popen, answers: Path, env: dict, timeout: float) -> list[str]:
     log, lines = app.state / "watch.log", lambda: _read(answers).splitlines()
     try:
-        first.wait(timeout)
+        first.wait(timeout + (90 if kind == "held" else 0))          # `held` itself waits 90 s
     except subprocess.TimeoutExpired:
         return [f"{kind}: the app did not close; answers {lines()}"]
     if not until(app.new, 120):
