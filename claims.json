@@ -1,6 +1,7 @@
 {
   "MAIN-RED-DATAMS": {
     "branch": "claude/main-red-datams-1798047676",
+    "checkout": "e78192880f1f40e7a799f6b159d889fd",
     "created": 1798047689,
     "expires": 1798054889,
     "lease": 7200,
