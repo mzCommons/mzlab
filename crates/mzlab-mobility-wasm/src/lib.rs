@@ -57,11 +57,9 @@ impl ReadAt for JsReader {
 }
 
 /// Scan `k` of a sample of a maker's file as its readers module packs it (`mobility_frames::pack`): `frame(k) -> Uint8Array`.
-fn packed(frame: &Function, k: usize) -> mzlab_core::Result<Vec<u8>> {
-    let v = frame
-        .call1(&JsValue::NULL, &(k as f64).into())
-        .map_err(|_| mzlab_core::Error::new("err.module.reply").with("detail", "frame"))?;
-    Ok(v.unchecked_into::<Uint8Array>().to_vec())
+fn packed(frame: &Function, k: usize) -> Option<Vec<u8>> {
+    let v = frame.call1(&JsValue::NULL, &(k as f64).into()).ok()?;
+    Some(v.unchecked_into::<Uint8Array>().to_vec())
 }
 
 /// `api/mobility` (`mobility_map::route`) over the `.mzidx` of a file (`size`, `read`) and its scans: `scans` reads the bytes of its mzML, or with

@@ -3,10 +3,10 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::Scan;
-use crate::mzmlwrite::{Column, Frame};
+use crate::mzmlwrite::{unit_of, Column, Frame};
 use crate::readers::{Field, Reader};
 use crate::source::{with_row, Scansioni, SpectrumPoints};
-use crate::transport::{decode_frame, encode_frame};
+use crate::transport::encode_frame;
 
 /// The first byte of a packed scan whose points have a mobility of their own, else 0.
 const OWN: u8 = 1;
@@ -26,19 +26,36 @@ pub fn pack(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     Ok(encode_frame(own, &f))
 }
 
-fn unpack(b: &[u8]) -> Result<SpectrumPoints> {
-    let (first, f) = decode_frame(b)?;
-    let (mob, unit) = if first == OWN {
-        let unit = f.unit();
-        (f.mobility.wide(), unit)
-    } else {
-        (Vec::new(), "")
+/// The next `n` numbers of `b`, 32-bit when `width` is 4 and 64-bit otherwise, as 64-bit ones.
+#[inline(never)]
+fn column(b: &mut &[u8], n: usize, width: u8) -> Option<Vec<f64>> {
+    let width = if width == 4 { 4 } else { 8 };
+    let (head, rest) = b.split_at_checked(n.checked_mul(width)?)?;
+    *b = rest;
+    let wide = |w: &[u8]| match *w {
+        [a, b, c, d] => f64::from(f32::from_le_bytes([a, b, c, d])),
+        _ => w.try_into().map_or(0.0, f64::from_le_bytes),
     };
-    Ok(SpectrumPoints {
-        mz: f.mz,
-        y: f.intensity.wide(),
+    Some(head.chunks_exact(width).map(wide).collect())
+}
+
+/// The points of a block of `pack`, all as 64-bit numbers: a decoder of its own, small, because the module that reads it is near its size cap.
+fn points(b: &[u8]) -> Option<SpectrumPoints> {
+    let (&[own, n0, n1, n2, n3], mut b) = b.split_first_chunk()?;
+    let n = u32::from_le_bytes([n0, n1, n2, n3]) as usize;
+    let mz = column(&mut b, n, 8)?;
+    let (&[array, width], mut b) = b.split_first_chunk()?;
+    let y = column(&mut b, n, width)?;
+    let (&[width], mut b) = b.split_first_chunk()?;
+    let mut mob = column(&mut b, n, width)?;
+    if own != OWN {
+        mob.clear();
+    }
+    Some(SpectrumPoints {
+        mz,
+        y,
         mob,
-        unit,
+        unit: unit_of(array),
     })
 }
 
@@ -49,10 +66,13 @@ fn unread<T>() -> Result<T> {
     Err(Error::new("err.route.unavailable"))
 }
 
-impl<F: FnMut(usize) -> Result<Vec<u8>>> Scansioni for Frames<F> {
+impl<F: FnMut(usize) -> Option<Vec<u8>>> Scansioni for Frames<F> {
     fn mobility_points(&mut self, sc: &Scan) -> Result<Option<SpectrumPoints>> {
-        let k = sc.k.ok_or_else(|| Error::new("err.scan.outside"))?;
-        Ok(with_row(unpack(&(self.0)(k)?)?, sc))
+        let block = sc.k.and_then(&mut self.0);
+        match block.as_deref().and_then(points) {
+            Some(p) => Ok(with_row(p, sc)),
+            None => Err(Error::new("err.module.reply").with("detail", "frame")),
+        }
     }
 
     fn spettro(&mut self, _sc: &Scan) -> Result<(Vec<f64>, Vec<f64>)> {
@@ -79,7 +99,7 @@ mod tests {
         let points = |first: u8, f: Frame| {
             let mut frames = Frames(|k| {
                 assert_eq!(k, 7);
-                Ok(encode_frame(first, &f))
+                Some(encode_frame(first, &f))
             });
             frames
                 .mobility_points(&row)
@@ -89,23 +109,28 @@ mod tests {
         let frame = || Frame {
             mz: vec![100.5, 200.5],
             intensity: vec![7.0, 8.0].into(),
-            mobility: Column::F64(vec![12.1, 13.1]),
+            mobility: vec![12.5, 13.5].into(),
             array: 1,
         };
         // each point with its own
         let own = points(OWN, frame());
         assert_eq!((own.mz, own.y), (vec![100.5, 200.5], vec![7.0, 8.0]));
-        assert_eq!((own.mob, own.unit), (vec![12.1, 13.1], frame().unit()));
+        assert_eq!((own.mob, own.unit), (vec![12.5, 13.5], frame().unit()));
+        let wide = Frame {
+            mobility: Column::F64(vec![12.1, 13.1]),
+            ..frame()
+        };
+        assert_eq!(points(OWN, wide).mob, vec![12.1, 13.1]);
         // the scan has one
         let one = points(0, frame());
         assert_eq!((one.mz, one.y), (vec![100.5, 200.5], vec![7.0, 8.0]));
         assert_eq!((one.mob, one.unit), (vec![0.75], "k0"));
         // a block cut short is an error
         let cut = encode_frame(OWN, &frame());
-        let mut short = Frames(|_| Ok(cut[..20].to_vec()));
+        let mut short = Frames(|_| Some(cut[..20].to_vec()));
         assert!(short.mobility_points(&row).is_err());
         // a row without a scan of the file
-        let mut none = Frames(|_| Ok(Vec::new()));
+        let mut none = Frames(|_| None);
         assert!(none.mobility_points(&Scan::default()).is_err());
     }
 }

@@ -130,14 +130,6 @@ pub(crate) fn encode_frame(first: u8, f: &Frame) -> Vec<u8> {
     o.0
 }
 
-/// The first byte and the points of a block written by `encode_frame`.
-#[cfg(feature = "mobility")]
-pub(crate) fn decode_frame(b: &[u8]) -> Result<(u8, Frame)> {
-    let mut i = In(b);
-    let first = i.take(1)?.first().copied().unwrap_or(0);
-    Ok((first, i.frame()?))
-}
-
 /// The extras of a scan as a block of bytes.
 pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     let mut o = Out::default();

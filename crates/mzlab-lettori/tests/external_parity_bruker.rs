@@ -97,7 +97,7 @@ fn the_mobility_of_each_scan_is_the_same_when_it_is_packed() {
     let mut direct = open();
     let mut packed = open();
     let n = direct.index(0).unwrap().len();
-    let mut frames = Frames(|k| pack(&mut *packed, 0, k));
+    let mut frames = Frames(|k| pack(&mut *packed, 0, k).ok());
     let mut of_reader = ReaderSource {
         l: &mut *direct,
         c: 0,
