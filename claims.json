@@ -97,6 +97,7 @@
   },
   "PRM-SCHEDULED": {
     "branch": "claude/scheduled-prm",
+    "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
     "created": 1798052811,
     "expires": 1798067211,
     "lease": 14400,
