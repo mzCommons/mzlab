@@ -31,6 +31,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 ei (true: a spectrum with no precursor, electron ionization: it is matched by its fragments against the library entries that have none, with the Stein
                 composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
                 Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+  --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
@@ -46,7 +47,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 20] = [
+const NAMES: [&str; 21] = [
+    "ms1_mz",
     "mode",
     "adduct",
     "tol",
@@ -159,6 +161,7 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
         } else {
             0.0
         });
+    acquisition_fields(&mut o, &v);
     o.raw(",\"mz\":")
         .floats(&nums("mz")?)
         .raw(",\"it\":")
@@ -396,4 +399,75 @@ pub fn run(args: Vec<String>) -> Outcome {
             o
         }
     }
+}
+
+fn acquisition_fields(o: &mut Out, v: &Value) {
+    if let Some(kind) = v.get("acquisition").and_then(Value::str) {
+        o.raw(",\"acquisition\":")
+            .str(kind)
+            .raw(",\"window_lo\":")
+            .opt(v.get("window_lo").and_then(Value::f64))
+            .raw(",\"window_hi\":")
+            .opt(v.get("window_hi").and_then(Value::f64));
+    }
+    if let Some(z) = v.get("charge").and_then(Value::f64) {
+        o.raw(",\"charge\":").num(z);
+    }
+}
+
+#[test]
+fn dia_window_search_is_not_a_selected_ion() {
+    use super::compare_tests::mzml;
+    use super::match_tests::{library, IT, MZ};
+    use crate::extract::tests::run;
+    let peaks = MZ.iter().zip(IT).map(|(m, i)| (*m, i as f32)).collect();
+    let (d, _) = mzml("window", "d.mzML", &[(1.0, 200.0, 25.0, peaks)]);
+    library(&d, "alpha.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    let doc = d.join("dia.json");
+    let search = |lo: f64, hi: f64, set: &str| {
+        std::fs::write(&doc, format!(r#"{{"mz":{MZ:?},"it":{IT:?},"prec":204,"polarity":1,"acquisition":"DIA","window_lo":{lo},"window_hi":{hi}}}"#)).unwrap();
+        run(&[
+            "spectrum",
+            "match",
+            "--json",
+            "--spectrum",
+            &doc.to_string_lossy(),
+            "--lib",
+            &d.join("alpha.mzlib").to_string_lossy(),
+            "--set",
+            set,
+        ])
+    };
+    for (lo, hi) in [(199., 209.), (198., 207.)] {
+        let o = search(lo, hi, "tol=1");
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let v = parse(&o.stdout).unwrap();
+        assert_eq!(v.get("compounds").unwrap().arr().len(), 1);
+        let iso = v.get("isolation").unwrap();
+        assert_eq!(
+            iso.get("source").and_then(Value::str),
+            Some("window_center")
+        );
+        assert_eq!(
+            iso.get("search_mz").and_then(Value::f64),
+            Some((lo + hi) / 2.)
+        );
+    }
+    let ion = search(199., 209., "ms1_mz=204");
+    assert!(String::from_utf8_lossy(&ion.stdout).contains("ms1_peak"));
+    assert!(parse(&ion.stdout)
+        .unwrap()
+        .get("compounds")
+        .unwrap()
+        .arr()
+        .is_empty());
+    assert_ne!(search(199., 209., "ms1_mz=215").code, 0);
+}
+
+#[test]
+fn match_request_keeps_declared_precursor_charge() {
+    let doc = r#"{"mz":[50,60],"it":[1,2],"prec":300,"polarity":-1,"charge":2}"#;
+    let req = request(doc, &[]).unwrap();
+    let v = parse(req.as_bytes()).unwrap();
+    assert_eq!(v.get("charge").and_then(Value::f64), Some(2.0));
 }

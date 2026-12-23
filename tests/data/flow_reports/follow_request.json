@@ -1,0 +1,494 @@
+{
+ "schema": "flow-report-input/1",
+ "reports": {
+  "follow_up": {
+   "mode": "dda",
+   "cycle_capacity": 2,
+   "questions": [
+    {
+     "row_uid": "ion-a",
+     "question": "spectrum"
+    },
+    {
+     "row_uid": "ion-b",
+     "question": "spectrum"
+    },
+    {
+     "row_uid": "ion-a",
+     "question": "blank"
+    }
+   ],
+   "aliquots": [
+    {
+     "id": "vial 1",
+     "count": 2
+    }
+   ],
+   "candidates": [
+    {
+     "id": "msms",
+     "action": "ms2",
+     "cost": 2,
+     "stock": "vial 1",
+     "mode": "dda",
+     "covers": [
+      {
+       "row_uid": "ion-a",
+       "question": "spectrum"
+      },
+      {
+       "row_uid": "ion-b",
+       "question": "spectrum"
+      }
+     ],
+     "targets": [
+      {
+       "row_uid": "ion-b",
+       "mz": 400.1,
+       "charge": 2,
+       "start_min": 2.6,
+       "end_min": 3.6
+      },
+      {
+       "row_uid": "ion-a",
+       "mz": 200.05,
+       "start_min": 2.6,
+       "end_min": 3.6
+      }
+     ]
+    },
+    {
+     "id": "solvent",
+     "action": "blank",
+     "cost": 1,
+     "stock": "vial 1",
+     "mode": "dda",
+     "covers": [
+      {
+       "row_uid": "ion-a",
+       "question": "blank"
+      }
+     ]
+    },
+    {
+     "id": "again",
+     "action": "repeat",
+     "cost": 4,
+     "stock": "vial 1",
+     "mode": "dda",
+     "covers": [
+      {
+       "row_uid": "ion-a",
+       "question": "spectrum"
+      }
+     ]
+    },
+    {
+     "id": "swath",
+     "action": "ms2",
+     "cost": 1,
+     "stock": "vial 1",
+     "mode": "dia",
+     "covers": [
+      {
+       "row_uid": "ion-a",
+       "question": "spectrum"
+      }
+     ],
+     "targets": [
+      {
+       "row_uid": "ion-a",
+       "mz": 200.05,
+       "start_min": 2.6,
+       "end_min": 3.6
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "attrib": {
+  "schema": "attrib/1",
+  "files": [
+   {
+    "file": "qc1.mzML",
+    "file_uid": "f6cadd3c0efd9cc0a515"
+   },
+   {
+    "file": "s1.mzML",
+    "file_uid": "288ffab8b4a1fe7eb299"
+   },
+   {
+    "file": "w1.mzML",
+    "file_uid": "2e410492199a9e85581e"
+   },
+   {
+    "file": "w2.mzML",
+    "file_uid": "a0b664c872e2d2f45241"
+   },
+   {
+    "file": "s2.mzML",
+    "file_uid": "91cc9ed740add9b7159c"
+   },
+   {
+    "file": "qc2.mzML",
+    "file_uid": "cde498eef886672b7dae"
+   },
+   {
+    "file": "s3.mzML",
+    "file_uid": "0bee05f094970da40663"
+   },
+   {
+    "file": "w3.mzML",
+    "file_uid": "5ab5d910334ce84e210b"
+   },
+   {
+    "file": "qc3.mzML",
+    "file_uid": "b5fb2872b3dabe1814f0"
+   },
+   {
+    "file": "s4.mzML",
+    "file_uid": "e94c13534ef73ea9d190"
+   }
+  ],
+  "rows": [
+   {
+    "id": 1,
+    "row_uid": "ion-a",
+    "name": "Signal A",
+    "level": "L1",
+    "evidence": "proof",
+    "mz": 200.05,
+    "rt": 3.1
+   },
+   {
+    "id": 2,
+    "row_uid": "ion-b",
+    "name": "Signal B",
+    "level": "L1",
+    "evidence": "proof",
+    "mz": 400.1,
+    "rt": 3.1
+   }
+  ],
+  "measures": [
+   {
+    "id": 1,
+    "cells": [
+     {
+      "state": "detected",
+      "area": 100
+     },
+     {
+      "state": "detected",
+      "area": 900
+     },
+     {
+      "state": "detected",
+      "area": 45
+     },
+     {
+      "state": "detected",
+      "area": 9
+     },
+     {
+      "state": "detected",
+      "area": 300
+     },
+     {
+      "state": "detected",
+      "area": 140
+     },
+     {
+      "state": "detected",
+      "area": 0
+     },
+     {
+      "state": "detected",
+      "area": 6
+     },
+     {
+      "state": "absent",
+      "area": null
+     },
+     {
+      "state": "detected",
+      "area": 410
+     }
+    ]
+   },
+   {
+    "id": 2,
+    "cells": [
+     {
+      "state": "detected",
+      "area": 2000
+     },
+     {
+      "state": "detected",
+      "area": 5000
+     },
+     {
+      "state": "absent",
+      "area": null
+     },
+     {
+      "state": "absent",
+      "area": null
+     },
+     {
+      "state": "detected",
+      "area": 5200
+     },
+     {
+      "state": "detected",
+      "area": 2050
+     },
+     {
+      "state": "detected",
+      "area": 5100
+     },
+     {
+      "state": "detected",
+      "area": 30
+     },
+     {
+      "state": "detected",
+      "area": 1980
+     },
+     {
+      "state": "detected",
+      "area": 5300
+     }
+    ]
+   }
+  ]
+ },
+ "known_background": {
+  "ion-b": {
+   "source": "invented list"
+  }
+ },
+ "provenance": {
+  "schema": "prov/1",
+  "plan_sha256": "synthetic"
+ },
+ "samples": {
+  "schema": "samples/1",
+  "samples": [
+   {
+    "file": "qc1.mzML",
+    "sha256": "",
+    "injection_order": 1,
+    "kind": "qc",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "qc1",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   },
+   {
+    "file": "s1.mzML",
+    "sha256": "",
+    "injection_order": 2,
+    "kind": "sample",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "s1",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   },
+   {
+    "file": "w1.mzML",
+    "sha256": "",
+    "injection_order": 3,
+    "kind": "blank",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "w1",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    },
+    "blank_kind": "solvent"
+   },
+   {
+    "file": "w2.mzML",
+    "sha256": "",
+    "injection_order": 4,
+    "kind": "blank",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "w2",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    },
+    "blank_kind": "solvent"
+   },
+   {
+    "file": "s2.mzML",
+    "sha256": "",
+    "injection_order": 5,
+    "kind": "sample",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "s2",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   },
+   {
+    "file": "qc2.mzML",
+    "sha256": "",
+    "injection_order": 6,
+    "kind": "qc",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "qc2",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   },
+   {
+    "file": "s3.mzML",
+    "sha256": "",
+    "injection_order": 7,
+    "kind": "sample",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "s3",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   },
+   {
+    "file": "w3.mzML",
+    "sha256": "",
+    "injection_order": 8,
+    "kind": "blank",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "w3",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    },
+    "blank_kind": "procedure"
+   },
+   {
+    "file": "qc3.mzML",
+    "sha256": "",
+    "injection_order": 9,
+    "kind": "qc",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "qc3",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   },
+   {
+    "file": "s4.mzML",
+    "sha256": "",
+    "injection_order": 10,
+    "kind": "sample",
+    "time_unit": "min",
+    "time_confirmed": false,
+    "series": "",
+    "replicate": 1,
+    "istd": false,
+    "note": "",
+    "compound": "",
+    "sample_id": "s4",
+    "matrix": "water",
+    "batch": "batch 1",
+    "reinjection": false,
+    "extra": {
+     "method": "A",
+     "instrument": "test"
+    }
+   }
+  ]
+ }
+}

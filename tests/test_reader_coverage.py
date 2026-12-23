@@ -37,7 +37,7 @@ def test_the_dataset_is_named_by_its_accession():
 def test_outcomes():
     assert rc.outcome(_rec()) == "reads"
     assert rc.outcome(_rec(3, [{"partial": True}])) == "partial"
-    assert rc.outcome(_rec(1, [{"error": "err.file.brukerYep"}])) == "refused"
+    assert rc.outcome(_rec(1, [{"error": "err.file.brukerFtms"}])) == "refused"
     assert rc.outcome(_rec(1, [{"error": "err.file.rawTruncated"}])) == "input not whole"
     assert rc.outcome(_rec(1, [{"error": "err.file.mzmlInvalid"}])) == "fails"
     assert rc.outcome(_rec(panic=True)) == "crash"
@@ -49,7 +49,7 @@ def test_a_refused_sciex_file_shows_the_scan_type_it_refuses():
     assert rc.acquisition([], tof) == "TOF MS (refused)"
     assert rc.acquisition([], [{"error": "err.file.wiffNeeds2", "cause": "err.file.wiffNeeds2"}]) == "needs .wiff2 (refused)"
     assert rc.acquisition([], [{"error": "err.file.wiffNoScan", "cause": "err.file.wiffNoScan"}]) == "no .wiff.scan"
-    assert rc.acquisition([], [{"error": "err.file.brukerYep"}]) == "?"
+    assert rc.acquisition([], [{"error": "err.file.brukerFtms"}]) == "?"
     assert rc.acquisition([{"kind": "full", "max_level": 1}], tof) == "full"
 
 

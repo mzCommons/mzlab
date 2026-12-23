@@ -33,7 +33,6 @@ const earlyTics = new Map();
 async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
   const apex = earlyTics.get(name)?.apex;      // read with the TIC: its scan and, from the table of an mzML (`k`), the first MS2 of it
   if (apex && q.k == null && (q.parent == null ? q.rt === apex.rt : q.parent === apex.k)) return (q.parent == null ? apex.buf : apex.child) || null;
-  if (apex && apex.k == null) return null;
   return rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null);
 }
 
