@@ -29,6 +29,9 @@ mod mobility;
 mod small;
 use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
 use small::{has_index, read_small};
+#[path = "reader_traces.rs"]
+mod traces;
+use traces::{listed, trace};
 #[path = "reader_index.rs"]
 mod scans;
 use scans::{build_index, document, header_fields, Second};
@@ -251,57 +254,6 @@ fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>)
     }
 }
 
-/// The chromatogram `id`: the TIC and the BPC from the records, a trace of an LC module as read, a SIC by reading the SIM scans.
-fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
-    let bad = || Error::new("err.channel.unknown").with("id", id);
-    if let Some(h) = l.d.survey_chromatograms().into_iter().find(|h| h.id == id) {
-        return Ok(h);
-    }
-    if let Some(k) = l.d.traces.iter().position(|h| h.id == id) {
-        let index = 2 + l.sim_ions().len() + l.srm()?.len() + k;
-        return l.d.module_trace(k, index).ok_or_else(bad);
-    }
-    if id.starts_with("SRM SIC ") {
-        return l
-            .srm()?
-            .iter()
-            .find(|c| c.id == id)
-            .cloned()
-            .ok_or_else(bad);
-    }
-    let mz: f64 = id
-        .strip_prefix("SIC ")
-        .and_then(|t| t.parse().ok())
-        .ok_or_else(bad)?;
-    let key = (mz * 100.0).round() as i64;
-    let index = 2 + l
-        .sim_ions()
-        .iter()
-        .position(|&k| k == key)
-        .ok_or_else(bad)?;
-    if l.sic.is_none() {
-        let mut sic = SicTraces::new();
-        for i in l.scans.clone() {
-            let r = l.d.records[i].clone();
-            // a SIM scan whose points do not decode adds nothing: its spectrum is counted where it is read (`readers::Skips`)
-            match (r.scan_type == SCAN_SIM).then(|| l.points(&r)) {
-                Some(Ok((m, y))) => super::run::add_sic(&mut sic, r.time_min, &m, &y),
-                Some(Err(e)) if !crate::readers::damages_one(&e) => return Err(e),
-                _ => {}
-            }
-        }
-        l.sic = Some(sic);
-    }
-    // an ion of the method that no scan carries (truncated run) is an empty trace
-    let (time, intensity) = l
-        .sic
-        .as_ref()
-        .and_then(|s| s.get(&key))
-        .cloned()
-        .unwrap_or_default();
-    Ok(super::run::sic_chromatogram(index, key, time, intensity))
-}
-
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
@@ -403,29 +355,6 @@ pub struct AgilentReader {
     srm: Option<Vec<Chromatogram>>,
     /// The SIC of every ion found in the SIM scans, built on the first request so the data are read once.
     sic: Option<SicTraces>,
-}
-
-#[inline(never)] // called three times: once in the module
-fn entries(to: &mut Vec<ChromatogramEntry>, of: &[Chromatogram]) {
-    to.extend(of.iter().map(|h| ChromatogramEntry {
-        id: h.id.clone(),
-        tipo: h.kind,
-        unita: h.unit.clone(),
-    }));
-}
-
-/// The chromatograms of the run without their points: the TIC, the BPC one SIC per ion of the SIM groups, the SRM ones and the traces of the LC modules.
-fn listed(l: &mut AgilentReader) -> Result<Vec<ChromatogramEntry>> {
-    let mut v = Vec::new();
-    entries(&mut v, &l.d.survey_chromatograms());
-    v.extend(l.sim_ions().into_iter().map(|key| ChromatogramEntry {
-        id: format!("SIC {:.2}", key as f64 / 100.0),
-        tipo: ChromKind::Sic,
-        unita: "number of detector counts".into(),
-    }));
-    entries(&mut v, l.srm()?);
-    entries(&mut v, &l.d.traces);
-    Ok(v)
 }
 
 impl Reader for AgilentReader {
