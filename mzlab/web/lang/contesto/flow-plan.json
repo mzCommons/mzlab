@@ -1,0 +1,6 @@
+{
+  "flow.plan.opened": "Flow page, above the steps, after a saved plan was opened; {name} = the name of the plan file.",
+  "flow.plan.other": "Flow page, above the steps: the saved plan reads files that are not open, so only its parameters are taken; {name} = the name of the plan file.",
+  "flow.plan.left": "After flow.plan.other: the steps of the plan that this automatic plan does not have; {steps} = their names in the plan, with commas.",
+  "flow.plan.waits": "Flow page with no file open, after a saved plan was opened; {name} = the name of the plan file."
+}

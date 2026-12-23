@@ -1,4 +1,4 @@
-"""The CSV and copy buttons of the card «Manual integrations», and «Copy peak list» of a chart, give every row the card shows: only traces (TIC, XIC), traces with
+"""The CSV and copy buttons of the card «Integrations», and «Copy peak list» of a chart, give every row the card shows: only traces (TIC, XIC), traces with
 transitions (one table, joined), only transitions (the engine's bytes). Synthetic files. Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/integrazioni-manuali, mzlab/web/integrazioni-campione, mzlab/web/integrazioni-tracce
 import csv, io, os, sys, tempfile
@@ -42,6 +42,7 @@ try:
             assert d.value.suggested_filename == "manual-integrations.csv"
             text = Path(d.value.path()).read_text(encoding="utf-8"); rows = table(text)
             assert text.startswith("# mzLab ") and len(rows) == n, (n, text[:300])
+            pg.evaluate("navigator.clipboard.writeText('x')")      # the table of the step before is still there, and the wait below would accept it
             pg.click("#manint [data-copy]"); wait_for_js(pg, "navigator.clipboard.readText().then(s => s.includes('apex_rt_min'))")
             copied = table(pg.evaluate("navigator.clipboard.readText()"), "\t")
             assert [(c["channel"], c["sample"], c["area"]) for c in copied] == [(c["channel"], c["sample"], c["area"]) for c in rows], copied

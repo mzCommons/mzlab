@@ -46,7 +46,7 @@ try:
         pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
         pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True)
-        find = pg.get_by_role("tab", name="Find signals"); custom = review.get_by_text("custom plan. It runs as you built it")
+        find = pg.get_by_role("tab", name="Find signals"); custom = review.get_by_text("custom plan. It runs as it is")
         def ready(): expect(start).to_be_enabled(timeout=120000)
         def advanced():
             pg.locator("#flow-advanced").click(); pg.wait_for_function(CANVAS)
@@ -60,6 +60,21 @@ try:
             assert pg.evaluate("FLOW.current.problems.length") == 0, pg.evaluate("FLOW.current.problems")
             back(); expect(find).to_contain_text("Automatic"); expect(custom).to_have_count(0)
         step("Advanced shows the plan of the page, and going back without a change leaves it automatic", seen)
+
+        def early():
+            page_plan = pg.evaluate("FLOW.current.plan.steps.map(s => s.id)"); assert len(page_plan) > 5, page_plan
+            q = pg.context.new_page(); q.goto(URL); q.wait_for_selector("#drop", state="attached")
+            q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
+            expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
+            q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
+            q.evaluate("() => { document.querySelector('#flow-start').click(); document.querySelector('#flow-advanced').click(); }")      # the page has no plan yet
+            q.wait_for_function("ids => FLOW.current && JSON.stringify(FLOW.current.plan.steps.map(s => s.id)) === JSON.stringify(ids)", arg=page_plan)
+            expect(q.locator("#flow-review")).to_contain_text("The settings of early.json are in the steps below.")      # opened before its files
+            # a DDA file is open as two parts, and it is one sample
+            assert q.evaluate("FLOW.samplesFromData().samples.map(s => s.file)") == [f.name for f in RAW]
+            assert q.evaluate("FLOW.message({ key: 'error.filterNoBlank', params: {} })") == q.evaluate("I18N.t('error.filterNoBlank')")
+            q.close()
+        step("Advanced opened before the page has its plan takes the plan of the page; its samples are the files; its errors are sentences", early)
 
         def value():
             advanced(); edit("const d = S.plan.steps.find(s => s.id === 'det'); d.params = { ...d.params, min_height: 12345 };"); back()
@@ -92,6 +107,21 @@ try:
             review.get_by_role("button", name="Use the automatic plan").press("Enter")
             expect(custom).to_have_count(0); ready(); expect(find).to_contain_text("Automatic")
         step("a new run starts from the custom plan, and one button goes back to the automatic one", again)
+
+        def opened():
+            """A saved plan (Open…): of these files, as settings or as a custom plan; of other files, only its settings; and a file that is no plan."""
+            def give(name, plan): pg.locator("#flow-open-file").set_input_files({"name": name, "mimeType": "application/json", "buffer": (plan if isinstance(plan, str) else json.dumps(plan)).encode()})
+            advanced(); auto = json.loads(pg.evaluate("FLOW.exportText(FLOW.current.plan)")); back()
+            mine = json.loads(json.dumps(auto)); next(s for s in mine["steps"] if s["id"] == "det").setdefault("params", {})["min_height"] = 23456
+            give("mine.json", mine); expect(review).to_contain_text("The settings of mine.json are in the steps below."); expect(find).to_contain_text("1 setting changed"); expect(custom).to_have_count(0); ready()
+            review.get_by_role("button", name="Reset").click(); expect(find).to_contain_text("Automatic"); expect(review).not_to_contain_text("mine.json"); ready()
+            other = json.loads(json.dumps(mine).replace("HRMS-", "Other-")); other["steps"][-1]["id"] = "last"
+            give("other.json", other); expect(review).to_contain_text("other.json was made for other files. Its settings are in the steps below. Steps not used here: last."); expect(find).to_contain_text("1 setting changed"); ready()
+            give("built.json", (tmp / "mine" / "mzflow.json").read_text(encoding="utf-8")); expect(custom).to_have_count(1); expect(find).to_contain_text("Custom plan"); ready()
+            review.get_by_role("button", name="Reset").click(); expect(custom).to_have_count(0); ready()
+            give("list.json", '{"format":"mzflow/1"}'); expect(review).to_contain_text("list.json: "); ready()
+            review.get_by_role("button", name="Reset").click(); ready()
+        step("a saved plan opens on the page: its settings, or a custom plan", opened)
 
         def groups():
             """Two groups (the second file of the series with its scans marked negative): each has its plan on the canvas, and a sample list changed there stays with its group."""

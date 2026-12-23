@@ -240,11 +240,14 @@ fn judge<T: ReadAt>(
     }
     let batch = batch_of(&mut results, refs, p);
     let has_table = table.is_some();
-    let corrected = match (table, p.model) {
-        (Some((t, size)), m) if m != Model::None => Some(correct::correct(t, size, &results)?),
-        _ => None,
+    let (corrected, used) = match (table, p.model) {
+        (Some((t, size)), m) if m != Model::None => {
+            let (bytes, used) = correct::correct(t, size, &results)?;
+            (Some(bytes), used)
+        }
+        _ => (None, vec![false; results.len()]),
     };
-    let json = report::write(p, refs, &results, &batch, has_table, corrected.is_some());
+    let json = report::write(p, refs, &results, &batch, has_table, &used);
     let mut warnings: Vec<&'static str> = results
         .iter()
         .flat_map(|r| r.warnings.iter().copied())

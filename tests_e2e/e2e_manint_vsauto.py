@@ -1,4 +1,4 @@
-"""The «Auto» switch of «Manual integrations» (MANINT-VS-AUTO): beside every window drawn by hand the engine writes what its automatic integration
+"""The «Auto» switch of «Integrations» (MANINT-VS-AUTO): beside every window drawn by hand the engine writes what its automatic integration
 finds there (auto_area, edges, the difference in %, the state), and one summary line gives the median and largest difference, the numbers of
 `manint::auto_summary` (api/mansummary), as `peak table --columns auto` prints them. Off by default; the export carries the columns only when shown.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
@@ -35,7 +35,8 @@ try:
         pg.wait_for_function(f"{XP} && {XP}._a && {XP}._a.sr && {XP}._a.sr.length === 1", timeout=60000)
         # two windows by hand: the whole peak, and the left half of it (cut at the apex); one where there is no peak
         apex = pg.evaluate(f"(()=>{{const s={XP}._a.sr[0];let k=0;s.y.forEach((v,i)=>{{if(v>s.y[k])k=i}});return s.x[k]}})()")
-        pg.evaluate(f"(()=>{{const p={XP},s=p._a.sr[0];addInt(p,s,{apex}-0.3,{apex});addInt(p,s,2.0,2.4)}})()")
+        # baseline zero, a choice of the user: the default line between the edges would climb to the apex and leave no area to compare
+        pg.evaluate(f"(()=>{{PK.bmode=0;const p={XP},s=p._a.sr[0];addInt(p,s,{apex}-0.3,{apex});addInt(p,s,2.0,2.4)}})()")
         pg.wait_for_function("window.MANTR && MANTR.count() === 2", timeout=60000)
         def off():
             assert "auto_area" not in pg.evaluate(CSV)[0]

@@ -1,5 +1,5 @@
 // @ts-check
-// The card «Manual integrations» of the Data view (#manint, under the panels): every window drawn by hand on an ion or transition trace (the `p.ints`
+// The card «Integrations» of the Data view (#manint, under the panels): every window drawn by hand on an ion or transition trace (the `p.ints`
 // of the transition panels, kept in the session), measured again by the engine (`api/manint`, mzlab_core::manint) as one row per window grouped by
 // channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table` (one joined table when both are there). Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
@@ -13,12 +13,12 @@ const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) =
 const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.manint.h.channel"), sample: t("canali.manint.h.sample"), time_min: t("canali.manint.h.time"), conc: t("canali.manint.h.conc"),
   start_min: t("canali.manint.h.start"), end_min: t("canali.manint.h.end"), apex_rt_min: t("canali.manint.h.apex"), area: t("canali.manint.h.area"),
   height: t("canali.manint.h.height"), snr: t("canali.manint.h.snr"), baseline: t("canali.manint.h.base"), overlap: t("canali.manint.h.overlap"),
-  pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
+  pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), cut_pct: t("canali.manint.h.cut"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
   gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), noise_scans: t("noise.h.scans"), noise_sd: t("noise.h.sd"), noise_flag: t("noise.h.flag"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
   auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState"), ...irHeads(t) });
 /** The tooltips of the columns of a split window. */
-const TIPS = () => /** @type {Record<string, string>} */ ({ shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
+const TIPS = () => /** @type {Record<string, string>} */ ({ cut_pct: t("canali.manint.h.cut.tip"), shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
   area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip"), ...irTips(t) });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
 /** Any window of any panel names a noise region (the engine then says what it holds: `noise` column group). */
@@ -194,7 +194,7 @@ const qcalOpen = () => loadScript("m:quancurve.js").then(async () => openReport(
 /** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
 function qcalBtn() {
   const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
-  return h`<button type="button" class="manint-ic manint-xl" data-qcal aria-label="${t("qcal.open")}" title="${n < 2 ? t("qcal.need") : t("qcal.open")}"${raw(n < 2 ? " disabled" : "")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 13.5l11-10"/><circle cx="4.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.2" r="1.2" fill="currentColor"/><circle cx="11.5" cy="4.6" r="1.2" fill="currentColor"/></svg></button>`;
+  return h`<button type="button" class="manint-ic manint-xl" data-qcal title="${n < 2 ? t("qcal.need") : t("qcal.open")}"${raw(n < 2 ? " disabled" : "")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 13.5l11-10"/><circle cx="4.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.2" r="1.2" fill="currentColor"/><circle cx="11.5" cy="4.6" r="1.2" fill="currentColor"/></svg><span>${t("qcal.title")}</span></button>`;
 }
 /** Puts the Calibration button after the Excel one, wired (each draw and each change of the sample table). @param {Element | null} el */
 const qcalPut = el => { const x = el && el.querySelector(".manint-head [data-xlsx]"); if (!x) return; el.querySelector("[data-qcal]")?.remove(); x.insertAdjacentHTML("afterend", qcalBtn()); el.querySelector("[data-qcal]")?.addEventListener("click", qcalOpen); };
@@ -238,6 +238,11 @@ function downloadBatch() {
   if (!json) return G.toast(t("canali.manint.batchUnavailable"));
   G.dl("integration-batch.json", json, "application/json");
 }
+/** The first integration (just made by hand, not one that a reload brings back) opens the card under the panels, often below the window: the page moves up just enough to show its first rows, and never so far that more than half of the integrated chart goes under the bar. @param {HTMLElement} el */
+function bringUp(el) {
+  const p = E.active?.el, bar = document.getElementById("pbar"), need = el.getBoundingClientRect().top + Math.min(el.offsetHeight, 150) - innerHeight, room = p?.isConnected ? p.getBoundingClientRect().top + p.offsetHeight / 2 - Math.max(0, bar?.getBoundingClientRect().bottom || 0) : need;
+  if (need > 0 && room > 0) window.scrollBy({ top: Math.min(need, room) });
+}
 function draw() {
   const el = card(); if (!el) return;
   const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = ordered(all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""), head);
@@ -247,7 +252,7 @@ function draw() {
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
   const csv = cardCsv();      // what the buttons give is what this draw shows
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
-  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu", "ion_ratio_40"];
+  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "cut_pct", "shape", "shape_points", ...IR_COLS].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state", "ion_ratio_eu", "ion_ratio_40"];
   if (iC > 0) { cols.pop(); cols.splice(cols.indexOf(col(head, "time_min")) + 1, 0, iC); }      // after the time, as in the table of the traces
   const cls = (/** @type {string} */ c) => [plain.includes(c) ? "" : "num", KEY.includes(c) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = (/** @type {string} */ c) => cls(c) ? ` class="${cls(c)}"` : "";
   // the shape column sorts (a native button in its header, the order in aria-sort): the samples where an interference changed the peak come first
@@ -271,6 +276,7 @@ function draw() {
   const reach = new Set(body.filter(r => r[col(head, "origin")] !== "manual").map(r => r[iS])).size, lv = el.querySelector("#manint-live");
   if (lv && reach > st.reach) lv.textContent = t("canali.manint.applied", { n: reach });
   st.reach = reach;
+  if ((had === 0 || (had === null && navigator.userActivation?.isActive)) && !el.hidden) FRAME.next(() => bringUp(el));
   if (lv && st.say) { lv.textContent = st.say; st.say = ""; }
   const tg = /** @type {HTMLElement} */ (el.querySelector(".manint-tg")), bx = /** @type {HTMLElement} */ (el.querySelector("#manint-b"));
   qcalPut(el);

@@ -192,7 +192,8 @@ pub fn apply_web(app: &AppHandle) {
     let Some(base) = web_base() else { return };
     let run = || -> Result<String, update::UpdateError> {
         let data = super::data_dir(app)?;
-        let local = update::local_manifest(&data, &super::embedded_manifest(app))?;
+        let mut local = update::local_manifest(&data, &super::embedded_manifest(app))?;
+        local.built = None; // the gate tries any site in any binary, an older one too
         let src = Http::with_base(&base);
         let remote = update::sign::fetch(&src)?;
         update::apply(&data, &local, &remote, super::NATIVE, &src, |_| {})?;
@@ -267,7 +268,7 @@ pub async fn smoke_report(app: AppHandle, ok: bool, mut state: serde_json::Value
         if mzlab_desktop::msstore::store_install() {
             state["updates"] = serde_json::json!([
                 super::update_check(app.clone()).await,
-                super::selfupdate_app::selfupdate_check(app.clone(), false).await
+                super::selfupdate_app::selfupdate_check(app.clone(), false, None).await
             ]);
         }
         finish(&app, ok, state);

@@ -18,31 +18,31 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "fill_time",
         0,
         false,
-        "9f021164f9ea735cca7e6138b58c1638624885e0d4a598b91b7942b2a5a79942",
+        "75f93c193bbf3a8c2f124caf0881b03b4dc6a1effbf1e85f33f4dff27ff70da9",
     ),
     (
         "one",
         0,
         false,
-        "5026073037a98481b6dbe901d6af6c002046cbff52a2d89bbee622c966a92d96",
+        "a7d53433b94f9201bc45738305e0c6bf38a0bfaad8dee328e1c11569593d8426",
     ),
     (
         "ida",
         0,
         false,
-        "655be001d4da0cd68a19262ccd31f9d7f63227efbf5ab6ffd6fd27c513508fc2",
+        "af8ff1b6f2a5edba7c07a4f9cb8c6d7d7ef47bdae0ddd2c4fc04b38e559cafed",
     ),
     (
         "energia",
         0,
         false,
-        "e0a25055d8f5b6474db0756a993d8dacac72a3c02f23682fa099200bcb830a8c",
+        "e1ed2b200d2f8b969e5b5477e1c64e6c9c30ddac60f4e42960109cc618ed9d45",
     ),
     (
         "serie",
         0,
         false,
-        "606bb341b43fa1965557afde98a7161f59d21c1a8706e3137ba067495bda6b9d",
+        "85fb0369e81e9c8d03e74e5e5b7c0a8853e08d89a32a7c2a994ca4b307dc533d",
     ),
     (
         "two",
@@ -54,7 +54,7 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "two",
         0,
         true,
-        "83c5f3d5e4c86687c864fab88d814c63426814adc98e01113db9a624f6d9e567",
+        "befcc4b39400623f3331d2282ee62fd3ce1c9a8d37fe5f2879f4c31dbd4f6656",
     ),
 ];
 

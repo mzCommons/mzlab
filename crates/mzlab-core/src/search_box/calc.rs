@@ -171,44 +171,6 @@ fn resolution(a: f64, b: f64) -> Option<String> {
     ))
 }
 
-/// Whether a text has the shape of a calculation (two numbers, a number with a unit, «… in …», «… series …»): the light module of the
-/// search box (without the calculations) hands such a text to the `calc` module. A superset of what `answer` accepts: the `calc` module
-/// then gives the ordinary answer to a text that turns out to be none.
-pub(super) fn looks_like(q: &str) -> bool {
-    use Tok::{Num, Word};
-    let t = tokens(q);
-    if super::cmdargs::looks_like(&t) {
-        return true;
-    }
-    let n = |i: usize| matches!(t.get(i), Some(Num(..)));
-    let w = |i: usize| match t.get(i) {
-        Some(Word(s)) => s.as_str(),
-        _ => "",
-    };
-    let is = |i: usize, x: &str| w(i).eq_ignore_ascii_case(x);
-    let via = |i: usize| is(i, "in") || is(i, "to");
-    let len = t.len();
-    match len {
-        0 | 1 => false,
-        2 => (n(0) && n(1)) || (n(0) && w(1).len() > 1 && w(1).starts_with('+')) || is(1, "series"),
-        3 => {
-            (n(1) && n(2) && (is(0, "ppm") || is(0, "r")))
-                || (n(0) && n(2) && (w(1) == "-" || is_unit(w(1))))
-                || (n(0) && n(1) && is_unit(w(2)))
-                || (is(1, "series") && n(2))
-                || (is(0, "kmd") && n(2))
-                || (via(1) && !n(0) && !n(2))
-        }
-        _ => {
-            (len == 4 && is(0, "xic") && n(1) && n(2) && is_unit(w(3)))
-                || is(0, "dilute")
-                || is(0, "mdf")
-                || via(len - 2)
-                || (len == 4 && n(0) && n(2) && is(3, "mm"))
-        }
-    }
-}
-
 /// The calculation a text asks for, if it asks for one: `true` when the answer is in `out` (or the lists it needs are asked for).
 #[inline(never)]
 pub(super) fn answer(q: &Req, out: &mut Answer) -> Result<bool> {

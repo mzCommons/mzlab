@@ -2,6 +2,7 @@
 
 pub mod core;
 pub mod curve;
+mod curve_params;
 mod curve_read;
 pub mod curve_route;
 #[cfg(test)]

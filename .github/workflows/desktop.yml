@@ -12,9 +12,16 @@ name: desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      main_build:                     # by hand: the same numbering as app-main.yml, with every check of the night
+        type: boolean
+        default: false
   workflow_call:                      # release.yml builds the installers of a tag by calling this workflow
     inputs:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
+        type: boolean
+        default: false
+      main_build:                     # app-main.yml: the installers are numbered as a build of main (tools/note_app_main.py), so the app can install one over the other
         type: boolean
         default: false
       store:                          # release.yml: keeps the Windows mzlab.exe as artifact mzlab-store-exe-X.Y.Z for store.yml (Microsoft Store package)
@@ -316,6 +323,11 @@ jobs:
       - name: Remove stale bundles
         shell: bash
         run: rm -rf target/desktop/bundle target/universal-apple-darwin/desktop/bundle
+      # before the build: the signatures carry this number too. Only the package takes it; the engine and its results keep the version of the code
+      - name: Number of a build of main
+        if: ${{ inputs.main_build }}
+        shell: bash
+        run: python tools/note_app_main.py --stamp
       # The updater key (docs/agenti/rust-desktop-selfupdate.md): the owner's (secrets TAURI_SIGNING_PRIVATE_KEY and _PASSWORD, variable
       # TAURI_UPDATER_PUBKEY) signs the update artifacts and its public key is compiled in. Without it, installers that users get (release,
       # app-prebuilt) carry no key and keep the «new version» notice; every other build makes a throwaway key, so the self-update is still tested.
@@ -390,7 +402,7 @@ jobs:
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y webkit2gtk-driver xvfb openbox
+          sudo apt-get install -y webkit2gtk-driver xvfb openbox wmctrl
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
@@ -408,6 +420,8 @@ jobs:
           # macOS: the app ended by itself at some starts only (an exception of the system while the page reloads), so one good start proves little
           [ "$RUNNER_OS" = macOS ] && starts=6 || starts=1
           for i in $(seq "$starts"); do python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app" || exit 1; done
+          # a quit with unsaved work asks first, also when the system asks for it (the Dock)
+          python crates/mzlab-desktop/tests/e2e_quit.py --app "$app"
       # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
       - name: App as command line (mzlab cli, every system)
         shell: bash

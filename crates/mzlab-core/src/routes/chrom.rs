@@ -49,7 +49,7 @@ impl<R: ReadAt> Routes<R> {
         let filt = q.some("filt");
         let si = match filt {
             Some(_) => self.idx.section_of(level, self.pol),
-            None => self.idx.trace_section(level, self.pol),
+            None => self.idx.trace_cycles(level, self.pol),
         };
         let Some(si) = si else {
             return Ok(Some((Vec::new(), Vec::new(), Vec::new())));

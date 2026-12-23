@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Carry-over of the card «Manual integrations»: for each integrated window, how much is left in the blanks injected after a loaded file, in a dialog.
+// Carry-over of the card «Integrations»: for each integrated window, how much is left in the blanks injected after a loaded file, in a dialog.
 // The order is the order of the open files, the roles those of the sample table (SAMPLES_DOC); the numbers are the Rust's (POST api/samples/carryover,
 // mzlab_core::samples::carryover, the same bytes as `mzlab-cli quant carryover`). Loaded by integrazioni-manuali.js on the first click.
 const G = window;

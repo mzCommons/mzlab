@@ -1,11 +1,10 @@
 // @ts-nocheck
-// The rows of the card «Manual integrations» for the windows drawn on the traces the page makes itself (chromatogram, XIC, DAD): the panels that are not
+// The rows of the card «Integrations» for the windows drawn on the traces the page makes itself (chromatogram, XIC, DAD): the panels that are not
 // transition panels. The engine measures them (POST api/mantraces, mzlab_core::manint::table_text, the same bytes as `mzlab-cli peak table --set traces=`),
 // with the panel, the concentration of the sample, the correction note and what lies under the baseline. Loaded by integrazioni-manuali.js, which draws the card.
 const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
 const st = { sig: "", recs: [], ks: [], csv: "", busy: 0 };
-const UV = "mAU·s";
 const isXr = p => p && p.ints && p.ints.length && !ESP.mrm(p) && p._a && p._a.sr;
 /** The window of a record as the engine reads it: the baseline it was drawn with (older records: its zero window or its two-point line, else the edges). */
 const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl } : it.bm === "edges" && it.base ? { baseline: "line", line: it.base }
@@ -35,7 +34,7 @@ function build() {
       if (!e) { e = { i: files.size, name: f.file || "", source: G.MZLAB_LR?.sourceOf?.(f.file || "") || "", time: f.time ?? null, conc: conc ? f.conc : null, cunit: conc ? f.cunit || "" : "", trs: [], idx: new Map() }; files.set(it.k, e); }
       const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
       let ti = e.idx.get(tk);
-      if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: p.kind === "pda" ? UV : "", s }); }
+      if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: CANALI.areaUnitOf(p, s) === "counts x s" ? "" : CANALI.areaUnitOf(p, s), s }); }
       wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}) });
       recs.push({ p, it, panel, label, rt: s.x, sample: sampleOf(e.name) });
     }
@@ -124,7 +123,7 @@ const TIP = { auto_area: "canali.manint.h.autoArea.tip", auto_diff_pct: "canali.
 const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */
-function cell(r, c, col, uv) {
+function cell(r, c, col) {
   if (col === "sn_zone" && r[c(col)] === "") { const rec = recOf(r, c); if (rec && (rec.it.nz || noiseOf(rec.p, rec.it).noise)) return h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`; }
   if (col === "sn_zone" && r[c(col)] === "") return h`<button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`;
   const v = col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
@@ -136,12 +135,12 @@ function cell(r, c, col, uv) {
 function html() {
   if (!st.csv) return "";
   const { head, body, c } = parsed(); if (!body.length) return "";
-  const uv = body.every(r => r[c("area_unit")] === UV), mix = !uv && body.some(r => r[c("area_unit")] === UV);
-  const area = t(uv ? "canali.manint.h.areaUv" : mix ? "canali.manint.h.areaMix" : "canali.manint.h.area");
+  const units = [...new Set(body.map(r => (r[c("area_unit")] || "").replace(/·s$/, "").replace(/^counts?\b.*$/, "") || "counts"))].sort((a, b) => +(b === "counts") - +(a === "counts"));
+  const area = units.join() === "counts" ? t("canali.manint.h.area") : units.join() === "mAU" ? t("canali.manint.h.areaUv") : t("canali.manint.h.areaMix", { u: units.join(" or ") });
   const ths = cols().map(k => h`<th scope="col"${raw(clsAttr(k))}${raw(TIP[k] ? h` title="${t(TIP[k])}"` : "")}>${k === "area" ? area : t(HEAD[k])}</th>`).join("");
   const trs = body.map((r, i) => {
     const rec = recOf(r, c), who = { ch: r[0], s: r[c("sample")] };
-    const tds = cols().map(k => h`<td${raw(clsAttr(k))}>${raw(cell(r, c, k, uv))}</td>`).join("");
+    const tds = cols().map(k => h`<td${raw(clsAttr(k))}>${raw(cell(r, c, k))}</td>`).join("");
     const act = rec ? h`<button type="button" class="manint-x" data-xdel="${i}" aria-label="${t("canali.manint.del.aria", who)}" title="${t("canali.manint.del")}">×</button>` : "";
     return h`<tr class="manint-go" data-xgo="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}">${raw(tds)}<td>${raw(act)}</td></tr>`;
   }).join("");

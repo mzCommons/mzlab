@@ -108,7 +108,7 @@
       const name = v === "press" ? T("ctl.kind.press") : anName(a.id);
       if (!name) return;
       const source = a.id && a.id !== name ? a.id : "";
-      det.push([v, name, a.id || "", [source, a.unit].filter(Boolean).join(" · ")]);
+      (a.kind === "pda" ? uv : det).push([v, name, a.id || "", [source, a.kind === "pressure" && a.unit ? pressUnit(a.unit) : unit(a.unit)].filter(Boolean).join(" · ")]);
     });
     // the temperatures the status log holds, as rows of their own under Instrument (value "reg:<series id>"); where they come from stays in the detail
     (cx.regTemps || []).forEach(v => det.push(["reg:" + v.id, v.name, [v.group, v.name].filter(Boolean).join(" · "), T("canali.det.log", { group: v.group || T("reg.group.none"), unit: v.unit || "" })]));
@@ -119,8 +119,15 @@
   };
   /** readable name of a detector trace the vendor names in code (CC_Temp = column compartment temperature); the original name stays in the hover text @param {string} id */
   // the short symbol of a unit an mzML names in full (`degree Celsius`), so an axis title is not cut
-  const SYMBOL = /** @type {Record<string, string>} */ ({ "degree Celsius": "°C", "absorbance unit": "AU", "milliabsorbance unit": "mAU", "milliliter per minute": "mL/min", "microliter per minute": "µL/min", "percent": "%" });
-  const unit = (/** @type {string | undefined} */ u) => SYMBOL[u || ""] || u || "";
+  const SYMBOL = /** @type {Record<string, string>} */ ({ "degree Celsius": "°C", "absorbance unit": "AU", "milliabsorbance unit": "mAU", "milliliter per minute": "mL/min", "microliter per minute": "µL/min", "percent": "%", "number of detector counts": "" });      // an mzML must name a unit: counts say that the file has none
+  const unit = (/** @type {string | undefined} */ u) => SYMBOL[u || ""] ?? (u || "");
+  /** a pressure is drawn in bar whatever pressure unit the file declares (`pressure_to_bar` of the engine) @param {string} u */
+  const pressUnit = u => /^\s*((mega|kilo)?pascal|[mk]?pa|psi|pounds? per square inch|millibar|mbar|bar)\s*$/i.test(u) ? "bar" : unit(u);
+  // a channel whose peaks have an area (UV, CAD, fluorescence...): every analog trace that is not a reading of a device (pressure, temperature, flow, composition)
+  const READING = /^(degree.*|°c|kelvin|percent|%|bar|(milli|micro)?bar|psi|pounds? per.*|.*pascal|[mk]pa|.*per minute|.*\/min)$/i;
+  const isSignal = (/** @type {any} */ p) => isAnalog(p.kind) && p.kind !== "press" && p.kind !== "reg" && E.files.some(f => { const a = analogOf(f, p.kind); return a && a.kind !== "pressure" && (a.kind === "pda" || !READING.test(a.unit || "") && !/temp|press|flow/i.test(a.id)); });
+  /** the unit of the area of a trace of a panel (an analog channel has its own) @param {any} p @param {any} [s] */
+  const areaUnitOf = (p, s) => p.kind === "pda" ? "mAU·s" : isAnalog(p.kind) ? `${unit((s || p._a?.sr?.[0] || {}).unit) || "counts"}·s` : "counts x s";
   const anName = id => /^cc_temp$/i.test(id) ? I18N.t("ctl.an.cc_temp") : String(id || "");
   /** a panel that plots a kind that is not a channel of scans (PDA, pressure, log of the instrument) @param {any} p */
   const isOther = p => ["pda", "press", "reg"].includes(p.kind) || (typeof p.kind === "string" && p.kind.startsWith("an:"));
@@ -368,12 +375,12 @@
     const list = chosen(p).filter((/** @type {string} */ o) => !(p.kind === "bpc" && o === "tic")), miss = [];
     await Promise.all(files.map((/** @type {any} */ f) => canali(f.k).catch(() => null)));
     const one = list.length === 1, out = [], sims = window.SIMUI ? SIMUI : null, tr = albero(files).filter(isTr), grpKey = new Map(tr.map(n => [n.group, nodeKey(n)])), allSr = tr.map(nodeKey);
-    // SIM / SRM: the colour is that of the ion, by its place among ALL the ions of the panel (SIMUI.style); the other channels keep a slot of the panel (the first ticked takes the first colour)
+    // SIM / SRM: the line comes from SIMUI.style with the place of the ion among ALL the ions of the panel (one sample: colour = ion; several: colour = sample); the other channels keep a slot of the panel (the first ticked takes the first colour)
     const ions = sims ? sims.ions(p).map((/** @type {any} */ x) => x.key) : [], keys = ions.length && allSr.every(k => ions.includes(k)) ? ions : allSr;
     const slots = /** @type {Map<string, number>} */ (p._slot ||= new Map()), slot = (/** @type {string} */ g) => { if (!slots.has(g)) slots.set(g, slots.size); return /** @type {number} */ (slots.get(g)); };
     const sty = (/** @type {any} */ f, /** @type {number} */ fi, /** @type {string} */ g, /** @type {number | undefined} */ rank = undefined) => {
       const k = grpKey.get(g);
-      if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank);
+      if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank, files.length);
       return { color: one ? f.color : PAL[slot(g) % PAL.length], dash: [], w: one ? fwidth(f) : !sims ? 1 : sims.WIDTHS[fi % 4] };
     };
     // the line of every row of the picker, written once here from the same call as the traces (the swatches of the rows read it)
@@ -420,5 +427,5 @@
   }
   /** the id of the channel with this group in file f (null: none, or no group; the scans of a precursor, "ms2:229.1", are the same words in every file) @param {any} f @param {string | null | undefined} group */
   const idOf = (f, group) => { if (group && group.startsWith("ms2:")) return group; const c = group && f ? find(f.k, group) : null; return c ? c.id : null; };
-  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit };
+  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit, isSignal, areaUnitOf };
 })();

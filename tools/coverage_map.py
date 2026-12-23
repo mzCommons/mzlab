@@ -24,7 +24,7 @@ AREAS = [
     ("Libraries and identification", r"crates/mzlab-(lib|lib-wasm|msn\w*-wasm|ms2annot-wasm|querychk-wasm|normative-wasm|parent-wasm)/|crates/mzlab-feat/src/(attrib|interp|ident|insilico|msn|lib)"),
     ("Molecules", r"crates/mzlab-(mol|chem|calc|ion)[-/]|crates/mzlab-feat/src/chem"),
     ("Assistant", r"crates/mzlab-llm"),
-    ("Features, statistics, Flow", r"crates/mzlab-(feat|target|finder|flow|attributio|picchi|isofit|specdeconv|samplepair)"),
+    ("Features, statistics, Flow", r"crates/mzlab-(feat|target|finder|flow|attributio|picchi|isofit|specdeconv)"),
     ("Engine: spectra, peaks, figures", r"crates/"),
     ("Page: workers and engine calls", r".*(worker|/rust-|/sw\.js|opfs|archivio)"),
     ("Page: Draw", r"mzlab/web/(disegno|draw|ketcher|mol)"),

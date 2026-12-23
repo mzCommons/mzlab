@@ -19,7 +19,7 @@ WATCH = """(id) => new Promise(done => {
 r = Run(port=8884, wd="/tmp/wd_panel_shift")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, qaqc=True)
         pg.set_input_files("#pick", [mz("B_FullMass-t0")])
         pg.click("text=Load data"); ready(pg); wait_for_js(pg, "!!S.sess && document.querySelector('#sb-panel-adducts').children.length > 0")      # the page of Adducts & losses is drawn in the background after the start
         def check(pid):

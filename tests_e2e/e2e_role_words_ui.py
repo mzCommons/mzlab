@@ -1,5 +1,5 @@
 """Role words of a lab in the sample metadata table: the words typed per role are posted as `roles` of the samples `model` op (the lazy .wasm
-`rolewords`), the matched files take the role, the evidence marks the word in each name, a bad word shows the engine's error, and the words are
+`search`), the matched files take the role, the evidence marks the word in each name, a bad word shows the engine's error, and the words are
 kept in the notebook across a reload. Synthetic files with invented names."""
 # covers: mzlab/web/samples-table.js, mzlab/web/samples-words.js, mzlab/web/rust-rolewords.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +20,7 @@ KINDS = "Object.fromEntries(E.files.filter(f=>!f.gone).map(f=>[f.file, SAMPLES.k
 r = Run(port=8987, wd="/tmp/wd_role_words_ui")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, qaqc=True)
         pg.wait_for_selector("#start:not([hidden])", timeout=60000)
         stage(pg, paths)
         pg.click("#opbtn"); ready(pg)

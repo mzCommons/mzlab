@@ -1,12 +1,10 @@
 //! The two CSV inputs of `quant.curve@1`: the integrated peaks (`chrom.transitions`, the manual integrations or one written by hand) and the
-//! standards table `sample;level;concentration;unit;role`, and the parameters of the step. A cell that is not a number is an error with its line; nothing is guessed.
+//! standards table `sample;level;concentration;unit;role`, with the parameters of the step in `curve_params.rs`. A cell that is not a number is an error with its line; nothing is guessed.
 
-use mzlab_core::calib::{Model, Weight};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::states;
-use mzlab_core::json::Value;
 
-use super::quant::{fields, param};
+use super::quant::fields;
 
 /// The state of a `peak` cell (`chrom.transitions`): `ok` and `edge` (cut at the edge of the window) were found (`detected`), `no_peak` is `absent`, any
 /// other value `na`. A response is a number only in a state the `states` parameter accepts (default `detected`: `ok` and `edge`, `edge` logged, and the
@@ -109,8 +107,28 @@ pub(super) struct Resp {
     pub(super) peak: Option<String>,
     /// an S/N ≤ 0 of a peak, left out of the S/N limits
     pub(super) bad_snr: Option<f64>,
+    /// the peaks of this analyte in this sample when they are more than one: there is then no `signal`, since nothing says which one is the analyte
+    pub(super) several: usize,
     /// the S/N as the file gives it, for any row (also one that is not a peak or has S/N ≤ 0): evidence of the state, never used in a limit
     pub(super) seen_snr: Option<f64>,
+}
+
+impl Resp {
+    /// `n` integrated peaks of one analyte in one sample.
+    fn several(analyte: String, sample: String, n: usize) -> Resp {
+        Resp {
+            ratio: Default::default(),
+            precursor: None,
+            analyte,
+            sample,
+            signal: None,
+            snr: None,
+            peak: None,
+            bad_snr: None,
+            several: n,
+            seen_snr: None,
+        }
+    }
 }
 
 /// A row of the responses that is not used: (analyte or empty, sample or empty, line, reason).
@@ -132,6 +150,7 @@ fn grouped<'a>(
 
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
 /// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
+/// Several integrated peaks of one analyte in one sample are one `Resp` without a signal (`several`).
 /// `auto_area`: the signal is the `auto_area` column of `peak table --columns auto` (a row the engine made itself, `origin` auto or unmatched, keeps its `area`).
 pub(super) fn parse_responses(
     bytes: &[u8],
@@ -174,7 +193,15 @@ pub(super) fn parse_responses(
             skipped.push((analyte, s, *n, "unmatched_peak"));
             continue;
         }
-        if out.iter().any(|r| r.analyte == analyte && r.sample == s) {
+        let twin = out
+            .iter_mut()
+            .find(|r| r.analyte == analyte && r.sample == s);
+        if let Some(r) = twin {
+            // a table of integrations (it has bounds) holds every peak of a channel, an isomer too; a table written by hand has one row each
+            if bounds[0].is_some() {
+                *r = Resp::several(analyte, s, r.several.max(1) + 1);
+                continue;
+            }
             return Err(Error::new("err.flow.curve.duplicate")
                 .with("analyte", analyte)
                 .with("sample", s));
@@ -197,6 +224,7 @@ pub(super) fn parse_responses(
             snr: sn.filter(|v| *v > 0.0 && is_peak),
             peak: (peak.is_some() && status != "ok").then(|| status.to_string()),
             bad_snr: sn.filter(|v| *v <= 0.0 && is_peak),
+            several: 0,
             seen_snr: sn,
         });
     }
@@ -301,224 +329,10 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
     Ok(out)
 }
 
-/// The resolved parameters.
-pub(super) struct Settings {
-    pub(super) by_height: bool,
-    /// The signal is the automatic area beside the manual one (`area=auto`).
-    pub(super) auto_area: bool,
-    pub(super) model: Model,
-    pub(super) weight: Weight,
-    pub(super) zero: bool,
-    /// (analyte or empty = every analyte, internal standard)
-    pub(super) istd: Vec<(String, String)>,
-    /// (analyte or `*`, sample, the user's reason)
-    pub(super) exclude: Vec<(String, String, String)>,
-    /// The value states a response may have to be used (`mzlab_core::flow::states`).
-    pub(super) states: u8,
-}
-
-pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
-    Error::new("err.flow.curve.param")
-        .with("name", name)
-        .with("value", value)
-}
-
-// Text-only Flow parameters also represent labels containing the legacy delimiters.
-fn alternative<'a>(
-    params: &'a [(String, Value)],
-    old: &'static str,
-    key: &'static str,
-) -> Result<Option<&'a str>> {
-    match param(params, key) {
-        None => Ok(None),
-        Some(Value::Str(s)) if s.is_empty() => Ok(None),
-        Some(Value::Str(s)) if !s.trim().is_empty() => {
-            if param(params, old).is_some_and(|v| v.str() != Some("")) {
-                return Err(bad_param(key, "conflicting parameters"));
-            }
-            Ok(Some(s))
-        }
-        _ => Err(bad_param(key, "expected nonblank text")),
-    }
-}
-
-fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)>> {
-    let mut exclude = Vec::new();
-    // The Data view supplies triples so delimiters in labels and reasons stay literal.
-    // Keep the command line's text syntax for existing plans.
-    let literal = alternative(params, "exclude", "exclude_json")?
-        .map(|s| match mzlab_core::json::parse(s.as_bytes()) {
-            Ok(v @ Value::Arr(_)) => Ok(v),
-            _ => Err(bad_param("exclude_json", "expected an array of triples")),
-        })
-        .transpose()?;
-    if let Some(value) = literal.as_ref().or_else(|| param(params, "exclude")) {
-        match value {
-            Value::Arr(rows) => {
-                for row in rows {
-                    match row.arr() {
-                        [Value::Str(a), Value::Str(s), Value::Str(why)]
-                            if !a.trim().is_empty() && !s.trim().is_empty() =>
-                        {
-                            exclude.push((a.trim().to_string(), s.clone(), why.clone()));
-                        }
-                        _ => return Err(bad_param("exclude", "expected three strings")),
-                    }
-                }
-            }
-            Value::Str(_) => {}
-            _ => return Err(bad_param("exclude", "expected text or triples")),
-        }
-    }
-    for item in param(params, "exclude")
-        .and_then(Value::str)
-        .unwrap_or("")
-        .split(';')
-        .filter(|p| !p.trim().is_empty())
-    {
-        let mut parts = item.splitn(3, '|');
-        match (parts.next(), parts.next(), parts.next()) {
-            (Some(a), Some(s), why) if !a.trim().is_empty() && !s.trim().is_empty() => {
-                let reason = why.unwrap_or("").trim();
-                exclude.push((a.trim().into(), s.into(), reason.into()))
-            }
-            _ => return Err(bad_param("exclude", item)),
-        }
-    }
-    Ok(exclude)
-}
-
-pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
-    let text = |n: &str, d: &'static str| {
-        param(params, n)
-            .and_then(|v| v.str())
-            .unwrap_or(d)
-            .trim()
-            .to_string()
-    };
-    let signal = text("signal", "area");
-    if signal != "area" && signal != "height" {
-        return Err(bad_param("signal", &signal));
-    }
-    // which area: the one of the table (manual, the default) or the automatic one beside it (`peak table --columns auto`)
-    let area = text("area", "manual");
-    if !(area == "manual" || area == "auto" && signal == "area") {
-        return Err(bad_param("area", &area));
-    }
-    let model = match text("model", "linear").as_str() {
-        "linear" => Model::Linear,
-        "quadratic" => Model::Quadratic,
-        m => return Err(bad_param("model", m)),
-    };
-    let w = text("weight", "1/x");
-    let weight = Weight::parse(&w).ok_or_else(|| bad_param("weight", &w))?;
-    let zero = match param(params, "zero").map(|v| (v.bool(), v.str().map(str::trim))) {
-        None => false,
-        Some((Some(b), _)) => b,
-        Some((_, Some("true"))) => true,
-        Some((_, Some("false"))) => false,
-        Some((_, s)) => return Err(bad_param("zero", s.unwrap_or("not a boolean"))),
-    };
-    let is = text("istd", "");
-    // The browser selects one literal label. CLI strings retain their A|B;C|D syntax.
-    let istd = if let Some(label) = alternative(params, "istd", "istd_literal")? {
-        vec![(String::new(), label.trim().to_string())]
-    } else if let Some(Value::Obj(fields)) = param(params, "istd") {
-        match fields.as_slice() {
-            [(key, Value::Str(name))] if key == "literal" && !name.trim().is_empty() => {
-                vec![(String::new(), name.trim().to_string())]
-            }
-            _ => return Err(bad_param("istd", "expected a literal name")),
-        }
-    } else if is.is_empty() {
-        Vec::new()
-    } else if is.contains('|') {
-        let mut v = Vec::new();
-        for pair in is.split(';').map(str::trim).filter(|p| !p.is_empty()) {
-            match pair.split_once('|') {
-                Some((a, s)) if !a.trim().is_empty() && !s.trim().is_empty() => {
-                    v.push((a.trim().to_string(), s.trim().to_string()))
-                }
-                _ => return Err(bad_param("istd", pair)),
-            }
-        }
-        v
-    } else {
-        vec![(String::new(), is)]
-    };
-    let exclude = exclusions(params)?;
-    let states = match param(params, "states").and_then(|v| v.str()) {
-        None => states::accepted("quant.curve", &[]),
-        Some(list) => states::parse(list).map_err(|w| bad_param("states", w))?,
-    };
-    Ok(Settings {
-        by_height: signal == "height",
-        auto_area: area == "auto",
-        model,
-        weight,
-        zero,
-        istd,
-        exclude,
-        states,
-    })
-}
-
-impl Settings {
-    /// The start of `calibration/1`: the format and the signal, and `"area": "auto"` when the line is fitted on the automatic areas.
-    pub(super) fn head_json(&self) -> String {
-        let signal = if self.by_height { "height" } else { "area" };
-        let area = if self.auto_area {
-            ",\"area\":\"auto\""
-        } else {
-            ""
-        };
-        format!("{{\"format\":\"calibration/1\",\"signal\":\"{signal}\"{area}")
-    }
-    /// The user's reason for leaving this analyte in this sample out (`*` = every analyte), when they did.
-    pub(super) fn user_excluded(&self, a: &str, s: &str) -> Option<String> {
-        let hit = self
-            .exclude
-            .iter()
-            .find(|(ea, es, _)| (ea == a || ea == "*") && es == s);
-        hit.map(|(_, _, why)| why.clone())
-    }
-
-    /// The samples the user left out for exactly this analyte, with their reasons (for an analyte that is not fitted).
-    pub(super) fn exclusions_of(&self, a: &str) -> Vec<(String, String)> {
-        let hits = self.exclude.iter().filter(|(ea, _, _)| ea == a);
-        hits.map(|(_, s, why)| (s.clone(), why.clone())).collect()
-    }
-}
-
-#[test]
-fn exclusion_triples_keep_literal_separators() {
-    let raw = r#"[[" A|B "," std;1 "," a; b|c "]]"#;
-    let v = mzlab_core::json::parse(raw.as_bytes()).unwrap();
-    for (key, value) in [("exclude", v), ("exclude_json", Value::Str(raw.into()))] {
-        let cfg = settings(&[(key.into(), value)]).unwrap();
-        let expected: (String, String, String) =
-            ("A|B".into(), " std;1 ".into(), " a; b|c ".into());
-        assert_eq!(cfg.exclude, vec![expected]);
-    }
-}
-
 #[test]
 fn standards_preserve_multiline_units() {
     let csv = b"sample,concentration,unit,role\ns,1,\"ng\n#m\"\"L\",standard\nu,,,sample\n";
     let rows = parse_standards(csv).unwrap();
     assert_eq!(rows.len(), 2);
     assert_eq!(rows.first().unwrap().unit, "ng\n#m\"L");
-}
-
-#[test]
-fn literal_standard_is_distinct_from_analyte_mapping() {
-    let v = mzlab_core::json::parse(br#"{"literal":" A|B;C "}"#).unwrap();
-    for (key, value) in [("istd", v), ("istd_literal", Value::Str(" A|B;C ".into()))] {
-        let cfg = settings(&[(key.into(), value)]).unwrap();
-        assert_eq!(cfg.istd, vec![(String::new(), "A|B;C".into())]);
-    }
-    let legacy = settings(&[("istd".into(), Value::Str("A|B".into()))]).unwrap();
-    assert_eq!(legacy.istd, vec![("A".into(), "B".into())]);
-    let empty = mzlab_core::json::parse(br#"{"literal":" "}"#).unwrap();
-    assert!(settings(&[("istd".into(), empty)]).is_err());
 }

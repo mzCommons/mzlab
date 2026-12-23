@@ -58,16 +58,6 @@ fn matches<'a>(q: &'a Req, piece: &str, max: usize) -> Vec<(i64, &'a str)> {
         .collect()
 }
 
-/// The light search module leaves these answers to `calc`: a scan jump, or a word asked with files open (it may be a piece of a file name).
-pub(super) fn wanted(q: &Req) -> bool {
-    scan_ref(&q.text).is_some()
-        || (q.files.is_some_and(|f| !f.is_empty())
-            && matches!(
-                super::read::classify(&q.text),
-                super::Kind::Word | super::Kind::Formula
-            ))
-}
-
 /// The answer of a scan jump; `true` when the text was one (the rest of the search box then stays out of it).
 pub(super) fn scan_rows(q: &Req, out: &mut Answer) -> bool {
     let Some(r) = scan_ref(&q.text) else {

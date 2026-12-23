@@ -120,7 +120,7 @@ impl Loading<'_> {
             side_cut(c, &f, &p, &ee, names.len())
                 .map(|e| format!("function {n}: {}", e.replace('#', &name(""))))
         };
-        let (ext, polarita) = self.ext_of(n);
+        let (ext, polarita) = self.ext_of(&f);
         let fun = Fun {
             f,
             ext,
@@ -143,10 +143,16 @@ impl Loading<'_> {
         Ok((fun, warning))
     }
 
-    /// The `_extern.inf` section of function `n` and its polarity.
-    fn ext_of(&self, n: u32) -> (FunctionExt, i8) {
-        let x = self.ext.funzioni.get(&n).cloned().unwrap_or_default();
-        let polarity = x.polarita.or(self.ext.polarita).unwrap_or(0);
+    /// The `_extern.inf` section of function `f` and its polarity: the text's, else the one of the function record (UNIFI writes no polarity line).
+    fn ext_of(&self, f: &Function) -> (FunctionExt, i8) {
+        let x = self
+            .ext
+            .funzioni
+            .get(&f.indice)
+            .cloned()
+            .unwrap_or_default();
+        let text = x.polarita.or(self.ext.polarita);
+        let polarity = text.or_else(|| f.polarity()).unwrap_or(0);
         (x, polarity)
     }
 
@@ -166,7 +172,7 @@ impl Loading<'_> {
             rows.to_string()
         };
         let note = format!("function {}: {why}, {told} scans left out", f.indice);
-        let (ext, polarita) = self.ext_of(f.indice);
+        let (ext, polarita) = self.ext_of(&f);
         let fun = Fun {
             f,
             ext,

@@ -214,7 +214,11 @@
   }
 
   function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids, /** @type {((r: FtRow) => boolean) | null} */ hide = null) {
-    const base = (grouped ? rows.filter(x => x.grp == null || x.ghead) : rows).filter(x => !(hide && hide(x)));
+    const kept = hide ? rows.filter(x => !hide(x)) : rows, top = (/** @type {FtRow} */ x) => Math.max(0, ...x.areas);
+    // one row per group: its tallest ion, or the tallest one left when that ion is hidden (a background ion must not take the rest of its group away)
+    /** @type {Map<number, FtRow>} */ const lead = new Map();
+    if (grouped) for (const x of kept) { const l = x.grp == null ? null : lead.get(x.grp); if (x.grp != null && (!l || x.ghead || (!l.ghead && top(x) > top(l)))) lead.set(x.grp, x); }
+    const base = grouped ? kept.filter(x => x.grp == null || lead.get(x.grp) === x) : kept;
     return ids ? base.filter(r => ids.has(r.id)) : base;
   }
 

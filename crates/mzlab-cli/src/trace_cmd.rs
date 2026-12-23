@@ -73,8 +73,8 @@ fn family_ev(source: &str, id: &str, extra: &str) -> String {
     )
 }
 
-/// A UV or analog channel (`uv:*`, `an:*`): its trace from the mzML, or the band `uv:auto` proposes.
-fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Result<Answer> {
+/// A UV or analog channel (`uv:*`, `an:*`): its trace from the mzML, or the band `uv:auto` proposes. Every point: the cap `thin` comes after `--rt`.
+fn uv_answer(s: &mut Sample, id: &str, thin: Cap, win: Option<(f64, f64)>) -> Result<Answer> {
     // Only matrix reads use the original file. TWC and analog offsets address the shell.
     use mzlab_core::channels_uv::{read_id, Reading};
     let m = match read_id(id) {
@@ -84,7 +84,7 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
     if id == "uv:auto" {
         let text = match win {
             Some((a, b)) => mzlab_core::channels_uv::spettro(m, id, a, b)?,
-            None => mzlab_core::channels_uv::trace(m, &s.chroms, id, n)?,
+            None => mzlab_core::channels_uv::trace(m, &s.chroms, id, 0)?,
         };
         return Ok(Answer {
             text,
@@ -93,7 +93,7 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
             schema: "uvband/1",
         });
     }
-    let text = mzlab_core::channels_uv::trace(m, &s.chroms, id, n)?;
+    let text = mzlab_core::channels_uv::trace(m, &s.chroms, id, 0)?;
     // the analog route names its unit (bar, psi, ...); a UV trace is in mAU
     let y_unit = mzlab_core::json::parse(text.as_bytes())
         .ok()
@@ -105,14 +105,14 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
                 "mAU".into()
             }
         });
+    let cap = thin
+        .n()
+        .map(|n| format!(",\"max_points_per_extreme\":{n}"))
+        .unwrap_or_default();
     Ok(Answer {
         text,
         y_unit,
-        evidence: family_ev(
-            "mzml:uv-analog",
-            id,
-            &format!(",\"max_points_per_extreme\":{n}"),
-        ),
+        evidence: family_ev("mzml:uv-analog", id, &cap),
         schema: "trace/1",
     })
 }
@@ -150,12 +150,12 @@ fn base_peak_mz(a: &Answer) -> Result<Vec<String>> {
 fn chrom_answer(
     s: &mut Sample,
     id: &str,
-    n: i64,
+    thin: Cap,
     win: Option<(f64, f64)>,
     with_mz: bool,
 ) -> Result<Answer> {
     if mzlab_core::channels_uv::read_id(id).is_some() {
-        return uv_answer(s, id, n, win);
+        return uv_answer(s, id, thin, win);
     }
     let channels = s.routes.canali();
     let unknown = || channels.unknown(id);
@@ -310,7 +310,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
-            let a = chrom_answer(&mut s, &id, thin.analog(), win, with_mz)?;
+            let a = chrom_answer(&mut s, &id, thin, win, with_mz)?;
             // the m/z array of the route, read before the background rewrites the trace (same length as `y`)
             let mz = if with_mz {
                 base_peak_mz(&a)?
@@ -418,7 +418,7 @@ pub(crate) fn xic_answers(
 }
 
 fn xic_wrap(
-    s: &Sample,
+    s: &mut Sample,
     text: String,
     mz: f64,
     tol: f64,
@@ -436,7 +436,7 @@ fn xic_wrap(
     let ev = match smooth {
         Some(k) => format!("{ev},\"smooth\":{k}"),
         None => ev,
-    };
+    } + &s.routes.idx.trace_adds(level, pol);
     Answer {
         text,
         y_unit: "counts".into(),

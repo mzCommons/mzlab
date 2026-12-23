@@ -1,6 +1,6 @@
 """An integration drawn on one sample is applied to the same peak of the other samples shown (synthetic SIM .wiff of tools/wiff_sim.py, `sim3`: a blank and
 three samples whose peaks drift 0.04 min from one to the next; no laboratory data): the area label «A = …» above the peak of each sample, one row of the card
-«Manual integrations» per sample (columns Channel, Sample, Name, Area, Start, End, Apex, Height, S/N, Baseline, Origin), the engine's decision per sample
+«Integrations» per sample (columns Channel, Sample, Name, Area, Start, End, Apex, Height, S/N, Baseline, Origin), the engine's decision per sample
 (applied inside the window, shifted to the apex that drifted out of it, no peak) in the Origin column, a name typed on one row for the whole group (Enter) or
 for that sample alone (Alt+Enter), a live status line «Integration applied to N files», no notice about a cap of files; the card is the bytes of `mzlab-cli
 peak table` for the same windows (`follow`, `names`), and the shift of a window is `mzlab-cli peak table --shifts`. Needs the site and the .wasm
@@ -123,7 +123,7 @@ try:
             # the applied rows say how much their peak looks like the source's; a click on Shape puts the lowest first, a second click restores the order
             h, *b = pg.evaluate("MANINT.rows(MANINT.state().csv)")
             sh = {r[h.index("sample")]: r[h.index("shape")] for r in b}
-            need(h[-2:] == ["shape", "shape_points"] and sh["Sample_A"] == "" and all(0 <= float(sh[s]) <= 1 for s in ("Sample_B", "Sample_C")), sh)
+            need(h[-3:] == ["cut_pct", "shape", "shape_points"] and sh["Sample_A"] == "" and all(0 <= float(sh[s]) <= 1 for s in ("Sample_B", "Sample_C")), sh)
             order = lambda: [x[1] for x in pg.evaluate(ROWS)]
             before = order()
             pg.click("#manint [data-shsort]")

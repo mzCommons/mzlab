@@ -1,6 +1,6 @@
 """Statistics panel: sample metadata (low and high resolution), time profile, blank subtraction, exploratory PCA (high resolution only)."""
 # covers: mzlab/web/profilo.js, mzlab/web/profilo-corpo.js, mzlab/web/tabella.js, mzlab/web/bianco.js, mzlab/web/pca.js, mzlab/statistica.py, tools/dati_sintetici.py
-# covers: mzlab/web/stat.js, mzlab/web/samples.js, mzlab/web/samples-doc.js, mzlab/web/samples-table.js
+# covers: mzlab/web/stat.js, mzlab/web/samples.js, mzlab/web/samples-doc.js, mzlab/web/samples-table.js, mzlab/web/samples-panel.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
@@ -48,7 +48,7 @@ def sections(pg):
 r = Run(port=8932, wd="/tmp/wdstat")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, qaqc=True)
         load(pg, [D / "S_t0.mzML", D / "S_t30.mzML", D / "S_t60.mzML", D / "Blank_1.mzML"], 4)
         def lr_sections():
             assert pg.locator("#stbar [data-cmd=stat]").count() == 0 and pg.locator("#np-stat").count() == 0, "no button for it"
@@ -134,7 +134,7 @@ finally:
 r2 = Run(port=8933, wd="/tmp/wdstathr")
 try:
     with sync_playwright() as p:
-        pg = r2.page(p)
+        pg = r2.page(p, qaqc=True)
         load(pg, sorted(HRD.glob("*.mzML")), 4)
         def hr_profile():
             assert pg.evaluate("BANCO.on()"), "high resolution"
@@ -191,7 +191,7 @@ finally:
 r3 = Run(port=8934, wd="/tmp/wdstatpca")
 try:
     with sync_playwright() as p:
-        pg = r3.page(p)
+        pg = r3.page(p, qaqc=True)
         load(pg, sorted(PCD.glob("*.mzML")), 9)
         drawer(pg, "stat"); pg.wait_for_selector("#feat-list")
         def pca_table():

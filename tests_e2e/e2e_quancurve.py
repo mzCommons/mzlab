@@ -1,4 +1,4 @@
-"""Calibration view of the card «Manual integrations»: with three standards and one sample of the sample table integrated on the same window, the line
+"""Calibration view of the card «Integrations»: with three standards and one sample of the sample table integrated on the same window, the line
 button opens a dialog with the line of the engine (POST api/curve, the bytes of `flow run` with quant.curve@1) and the amount of the sample; a choice
 (model) asks the engine again; a sample's name opens its chromatogram; with fewer than two standards the button is grey and says why.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
@@ -134,6 +134,9 @@ try:
             ask("#qcal-dlg [data-k=model]", "linear"); ask("#qcal-dlg [data-k=weight]", "1"); ask("#qcal-dlg [data-k=signal]", "height")
             pg.fill("#qcal-dlg [data-k=why]", "bad vial"); pg.evaluate("window.__body = document.querySelector('.qcal-body')")
             pg.locator("#qcal-dlg [data-use='cal_b']").click(); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            # the reason in the user's words, on the hollow point and on the note of the row
+            assert "bad vial" in pg.locator("#qcal-dlg .qcal-pt[data-go=cal_b] title").text_content()
+            assert pg.locator("#qcal-dlg .qcal-tab tr", has_text="cal_b").locator("td").last.evaluate("e => e.title || e.dataset.tip") == "bad vial"
             pg.keyboard.press("Escape"); before = pg.evaluate("MANTR.csv()")
             pg.evaluate(f"(() => {{ const p = {XP}; pushIh(p); p.ints[3].b += 0.1; draw(p); uiSave(); }})()")
             pg.wait_for_function("old => MANTR.csv() && MANTR.csv() !== old", arg=before, timeout=60000)
@@ -157,6 +160,30 @@ try:
             dot.press("Enter")
             pg.wait_for_function("s => !document.querySelector('#qcal-dlg[open]') && E.files[E.cur].file === s + '.mzML'", arg=sample)
         step("Enter on a calibration point opens its sample", point)
+        def several():
+            """A second peak of the channel in one file: no amount there, with the note, and the line of the other files stays."""
+            before = pg.evaluate("MANTR.csv()")
+            pg.evaluate(f"(() => {{ const p = {XP}, i = p.ints[3], w = i.b - i.a; pushIh(p); p.ints.push({{ ...i, id: E.seq++, a: i.b + w, b: i.b + 2 * w }}); draw(p); }})()")
+            pg.wait_for_function("old => MANTR.csv() && MANTR.csv() !== old", arg=before, timeout=60000)
+            pg.locator("#manint [data-qcal]").click(timeout=60000)
+            pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+            row = pg.locator("#qcal-dlg .qcal-tab tr", has_text="unknown_1").locator("td").all_inner_texts()
+            assert row[-1] == "more than one peak" and row[4].startswith("–"), row
+            assert "R²" in pg.locator("#qcal-dlg .qcal-cap").inner_text() and "more than one peak" in pg.locator("#qcal-dlg .qcal-warn").inner_text()
+        step("two peaks of one channel in a file leave only that file without an amount", several)
+        def digits():
+            """A limit of 0.0014 keeps three digits and a negative term has one sign."""
+            got = pg.evaluate(r"""async () => {
+                const original = window.fetch, c = { analyte: 'A', a: 2, b: -3, c: 0, n: 3, r2: 1, range: [0.00123, 4], lod: [{ method: 'sn_3', value: 0.0014118 }], loq: [], points: [] };
+                try {
+                    window.fetch = async (url, ...args) => url === 'api/curve' ? new Response(JSON.stringify({ calibration: JSON.stringify({ curves: [c] }), concentrations: 'sample,analyte,role\ns,A,sample' })) : original(url, ...args);
+                    document.querySelector('#qcal-dlg').close();
+                    await QUANCURVE.open(['sample,label,start_min,end_min\ns,A,1,2']);
+                    return document.querySelector('#qcal-dlg .qcal-cap').textContent;
+                } finally { window.fetch = original; }
+            }""")
+            assert "0.00141" in got and "0.00123–4" in got and "2 − 3·x" in got, got
+        step("small limits keep their digits", digits)
         def vertex():
             pg.evaluate(r"""async () => {
                 const original = window.fetch;
