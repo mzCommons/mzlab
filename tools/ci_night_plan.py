@@ -11,7 +11,7 @@ import urllib.request
 
 from verifica import NEEDS
 
-PARTS = {"ubuntu-latest": 2, "macos-latest": 3, "windows-latest": 3}          # of the unit tests: each job well inside its limit (tools/ci_pytest_meta.py)
+PARTS = {"ubuntu-latest": 2, "macos-latest": 4, "windows-latest": 4}          # of the unit tests: each job well inside its limit (tools/ci_pytest_meta.py)
 PYTEST = [("macos-latest", "3.11"), ("macos-latest", "3.14"), ("windows-latest", "3.11"), ("windows-latest", "3.14"), ("ubuntu-latest", "3.14")]      # Linux 3.11 runs in test.yml
 BROWSER = [("ubuntu-latest", "firefox"), ("macos-latest", "webkit"), ("windows-latest", "chromium")]
 E2E_PARTS = 5

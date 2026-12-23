@@ -78,6 +78,7 @@ try:
         step("right-click opens the menu; a new tag closes it and shows the filter", menu)
         def column():
             lib.wait_for_js(pg, "[...document.querySelectorAll('#tg-host #ft-t thead th')].some(t => t.textContent.trim().startsWith('Tags'))")
+            lib.wait_for_js(pg, "[...document.querySelectorAll('#tg-host #ft-t tbody tr.clk')].some(tr => tr.lastElementChild.textContent.trim())")      # the column comes first, its words with the answer of the engine
             cells = pg.evaluate("[...document.querySelectorAll('#tg-host #ft-t tbody tr.clk')].map(tr => tr.lastElementChild.textContent.trim())")
             assert cells == ["", "check", ""], cells
             spec = json.loads(pg.evaluate("window.__specs[window.__specs.length - 1]")); assert spec["tags"] == {"2": ["check"]}, spec
