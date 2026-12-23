@@ -60,7 +60,7 @@ fn a_negative_function_says_so_and_the_targets_are_the_label_decimals() {
 }
 
 #[test]
-fn a_positive_or_unknown_polarity_adds_no_word() {
+fn an_unknown_polarity_adds_no_word() {
     let mut l = open(folder_file());
     let ids: Vec<String> = l
         .chromatograms(0)
@@ -185,17 +185,21 @@ fn a_function_of_extern_inf_past_the_function_table_is_named() {
 
 #[test]
 fn an_ion_mode_ending_in_the_sign_gives_the_polarity() {
-    let mut f = folder_file();
-    let t = "Function Parameters - Function 2 - MRM of 2 channels\r\nPolarity\t\t\tESCi-\r\n";
-    f.push(("_extern.inf".into(), t.as_bytes().to_vec()));
-    let mut l = open(f);
-    let ids: Vec<String> = l
-        .chromatograms(0)
-        .unwrap()
-        .into_iter()
-        .map(|c| c.id)
-        .collect();
-    assert!(ids[1].contains(" polarity=negative "), "{ids:?}");
+    for (sign, word) in [('-', "negative"), ('+', "positive")] {
+        let mut f = folder_file();
+        let t = format!(
+            "Function Parameters - Function 2 - MRM of 2 channels\r\nPolarity\t\t\tESCi{sign}\r\n"
+        );
+        f.push(("_extern.inf".into(), t.into_bytes()));
+        let mut l = open(f);
+        let ids: Vec<String> = l
+            .chromatograms(0)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        assert!(ids[1].contains(&format!(" polarity={word} ")), "{ids:?}");
+    }
 }
 
 #[test]

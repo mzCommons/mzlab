@@ -29,12 +29,12 @@ async function diffTrace(p, s, o0) {
       () => J(`api/chrom?k=${s.k}&kind=${p.kind}&level=${lv}` + (p.mz0 != null ? `&mz0=${p.mz0}` : "") + (p.mz1 != null ? `&mz1=${p.mz1}` : "") + (prec ? `&prec=${prec}` : "") + FT(p.filt) + SUBREF.qs(o)));
   }
   const j = await memo(`dm${s.k}${SUBREF.qs(o)}`, () => J(`api/mrm?k=${s.k}${SUBREF.qs(o)}`));
-  const t = j.files[0].transitions.map((q, i) => ({ ...q, idx: i })).find(q => trKey(q) === s.ion);
+  const t = SIMUI.numbered(j.files[0].transitions).find(q => trKey(q) === s.ion);
   return t && !t.nodiff ? t : null;
 }
-// The key of a transition: «Q1>Q3», or Q1 alone for a SIM ion (no Q3)
-/** @param {{q1?: any, q3?: any, idx?: number}} t */
-const trKey = t => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}`;
+// The key of a transition: «Q1>Q3» («Q1>Q3 #2» for the second channel of a file with those masses: another time window, energy or polarity), or Q1 alone for a SIM ion (no Q3)
+/** @param {{q1?: any, q3?: any, idx?: number, dup?: number}} t */
+const trKey = t => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}${t.dup ? ` #${t.dup}` : ""}`;
 async function corrected(p, all) {
   const so = window.SUBREF && p.type !== "spec" && p.type !== "map" ? SUBREF.eff(p) : null, fo = p.fondo;
   if (!so && (!fo || fo.mode === "none")) return all;
