@@ -135,7 +135,10 @@ fn minutes_text(m: Option<f64>) -> String {
 
 /// The samples of `files` (name without `.mzML`, channels) and the channels in the order they first appear, with their label and name.
 fn samples_and_keys(files: &str) -> Result<(Vec<Sample>, Vec<Channel>)> {
-    let list = parse(files.as_bytes())?;
+    samples_and_keys_of(&parse(files.as_bytes())?)
+}
+
+fn samples_and_keys_of(list: &Value) -> Result<(Vec<Sample>, Vec<Channel>)> {
     let mut samples = Vec::with_capacity(list.arr().len());
     for (file, f) in list.arr().iter().enumerate() {
         let name = f.get("name").and_then(Value::str).unwrap_or("");
@@ -450,7 +453,7 @@ mod follow;
 pub use follow::follow_text;
 #[path = "manint_auto.rs"]
 mod auto;
-pub use auto::auto_text;
+pub use auto::{auto_text, NO_CHANNEL};
 #[cfg(test)]
 #[path = "manint_auto_tests.rs"]
 mod auto_tests;

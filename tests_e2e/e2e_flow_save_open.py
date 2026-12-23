@@ -1,5 +1,5 @@
 """A result of the Flow page as one file (`flowpkg/1`; flow/lazy/flow-button-package.js, worker-flow-package.js). A high-resolution run of two demo files with a library: Save result gives the bytes of `mzlab-cli flow save` on
-the same run folder; Last results after a reload and Open a result in a browser that never ran it show the same rows and keys; without the raw files the page says so; a decision of `table attrib` comes back; a damaged file and one dropped on Data. The spectra for SIRIUS and GNPS2 carry the row IDs of the table, and their result tables (invented) come back on those rows, in the saved file too.
+the same run folder; Last results after a reload and Open a result in a browser that never ran it show the same rows and keys; without the raw files the page says so; a decision of `table attrib` comes back; a damaged file and one dropped on Data. The spectra for SIRIUS and GNPS2 carry the row IDs of the table and are the files of `mzlab-cli table spectra`, and their result tables (invented) come back on those rows, in the saved file too.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_save_open.py"""
 # covers: flow/lazy/flow-button-package.js, flow/lazy/flow-button-programs.js, flow/lazy/worker-flow-package.js, flow/lazy/worker-flow-wasm.js, flow/lazy/flow-button-result.js, mzlab/web/tpmine-loader.js
 import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -125,6 +125,7 @@ try:
                 expect(pg.locator("#flow-review")).to_contain_text(f"Matching rows: {len(want)}")
                 assert first["row_uid"] in [r[0] for r in rows(pg)]
             other.context.close()
+            ran.get_by_role("button", name="New run").click()                    # Last results is hidden while a result is open: the steps below start from it
         step("a search by mass finds the same rows in the run, in its saved file and in the CLI", by_mass)
 
         def decided():
@@ -149,12 +150,18 @@ try:
             ran.get_by_role("button", name="Last results").click(); before = rows(ran)
             ran.get_by_role("tab", name="Identify").click(); panel = ran.locator("#flow-panel-identify")
             with ran.expect_download() as d: panel.get_by_role("button", name="Save MS2 spectra (.mgf)").click()
-            mgf = Path(d.value.path()).read_text(); ids = re.findall(r"^FEATURE_ID=(\d+)$", mgf, re.M); mz = re.findall(r"^PEPMASS=([\d.]+)", mgf, re.M)
+            mgf = Path(d.value.path()).read_bytes().decode(); ids = re.findall(r"^FEATURE_ID=(\d+)$", mgf, re.M); mz = re.findall(r"^PEPMASS=([\d.]+)", mgf, re.M)
             assert d.value.suggested_filename == "g1.mgf" and len(ids) >= 2, mgf[:400]
             with ran.expect_download() as d: panel.get_by_role("button", name="Save areas for GNPS2 (.csv)").click()
             quant = Path(d.value.path()).read_text(); assert quant.startswith("row ID,") and len(quant.splitlines()) == len(before) + 1, quant[:300]
             with ran.expect_download() as d: panel.get_by_role("button", name="Save for SIRIUS (.ms)").click()
-            ms = Path(d.value.path()).read_text(); assert d.value.suggested_filename == "g1.ms" and ms.count(">compound ") == len(ids), ms[:400]
+            ms = Path(d.value.path()).read_bytes().decode(); assert d.value.suggested_filename == "g1.ms" and ms.count(">compound ") == len(ids), ms[:400]
+            # both are the files of `table spectra` on the table of the run
+            named = tmp / "named"; named.mkdir(); o = cli("--cache", tmp / "cache", "file", "index", *RAW); assert o.returncode == 0, o.stderr[-900:]
+            for raw, one in zip(RAW, json.loads(o.stdout)["files"]): shutil.copy2(tmp / "cache" / one["key"], named / f"{raw.stem}.mzidx")
+            for kind, page_file in (("mgf", mgf), ("sirius", ms)):
+                to = tmp / f"cli.{kind}"; o = cli("table", "spectra", tmp / "g1" / "run" / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--index", named, "--format", kind, "--out", to); assert o.returncode == 0, o.stderr[-900:]
+                assert page_file.encode() == to.read_bytes(), f"the {kind} file of the page is not the one of table spectra"
             sirius = "mappingFeatureId\tname\tmolecularFormula\tsmiles\tInChIkey2D\tConfidenceScoreExact\tConfidenceScoreApproximate\n" + f"{ids[0]}\tInvented S\tC9H9\tC\tAAAAAAAAAAAAAA\t-Infinity\t0.71\n999999\tNobody\tC\tC\tB\t0.1\t0.1\n"
             gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n" + f"{ids[1]}\tInvented G\t0.93\t8\t0.0001\t{mz[1]}\n"
             files = [{"name": n, "mimeType": "text/plain", "buffer": t.encode()} for n, t in (("structure_identifications.tsv", sirius), ("merged_results_with_gnps.tsv", gnps))]

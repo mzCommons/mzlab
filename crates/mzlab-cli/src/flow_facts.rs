@@ -131,6 +131,23 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
     }
 }
 
+/// The word of `--polarity`.
+pub(crate) fn polarity_word(word: &str) -> Result<i8, String> {
+    match word {
+        "pos" => Ok(1),
+        "neg" => Ok(-1),
+        _ => Err(format!("--polarity {word}: pos or neg")),
+    }
+}
+
+/// Gives the answer of `--polarity` to the files that declare none.
+pub(crate) fn answer(facts: &mut [(PathBuf, Facts)], polarity: Option<i8>) {
+    let Some(p) = polarity else { return };
+    for (_, f) in facts {
+        f.answer_polarity(p);
+    }
+}
+
 pub(crate) fn library_of(path: &Path) -> Result<Library, Outcome> {
     let sha = std::fs::File::open(path)
         .and_then(mzlab_core::budget::sha256_hex_read)

@@ -21,7 +21,7 @@ import external_reference as er  # noqa: E402
 
 INPUTS, REFS = "dati/formati", "dati/riferimenti_msconvert/formati"
 # The checks on what was measured; the others compare what the header of a spectrum or of a trace says about it.
-DATA = ("count", "level", "rt", "points", "mz", "intensity", "chrom_count", "chrom_paired")
+DATA = ("count", "level", "rt", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_length", "chrom_intensity")
 SRM_ONLY = "msconvert writes the scans of an SRM or SIM run as chromatograms only; here they are spectra too"
 
 

@@ -37,11 +37,11 @@ function paint() {
   u.replaceChildren(...DADST.log.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
 }
 
-/** the evidence of a written file: the app hands it with the file (`mzlabDad`), on the site it is the run's userParam of the mzML */
+/** the evidence of a written file: the app hands it with the file (`mzlabDad`), on the site it is the run's userParam of the mzML, after the method document (up to 2 MB) */
 async function evidence(/** @type {any} */ blob) {
   if (blob.mzlabDad !== undefined) return blob.mzlabDad || null;
   if (!blob.size) return null;
-  const m = /name="mzLab dad delay" value="([^"]*)"/.exec(await blob.slice(0, 1 << 20).text());
+  const m = /name="mzLab dad delay" value="([^"]*)"/.exec(await blob.slice(0, 3 << 20).text());
   return m ? JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : null;
 }
 
