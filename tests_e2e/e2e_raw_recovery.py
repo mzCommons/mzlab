@@ -67,13 +67,18 @@ def no_room():
         try:
             cdp = pg.context.new_cdp_session(pg); one = FILES[0]; size = os.path.getsize(one); ups = 0
             pg.evaluate("() => { const u = window.upload; window.__ups = 0; window.upload = async (...a) => { try { return await u(...a); } finally { window.__ups++; } }; }")
+            # the engine's own words for every error, printed when a check fails
+            pg.evaluate("async () => { const rb = await window.MZLAB_RUST_READY, ask = rb.rpc; window.__said = []; rb.rpc = async (...a) => { const r = await ask(...a); if (r.error || r.dead) window.__said.push([a[0].op, r.error || 'engine lost']); return r; }; }")
             def give(extra):      # the .raw given with `extra` bytes free: rows, notice, OPFS
                 nonlocal ups
                 cdp.send("Storage.overrideQuotaForOrigin", {"origin": f"http://127.0.0.1:{r.port}", "quotaSize": pg.evaluate("navigator.storage.estimate().then(e => e.usage)") + extra})
                 pg.set_input_files("#pick", one); ups += 1; wait_for_js(pg, f"window.__ups >= {ups} && {IDLE}", 240000)
                 return pg.evaluate("ST.files.map(f => f.name)"), " ".join(pg.evaluate("document.getElementById('unopen').innerText").split()), pg.evaluate(f"({WALK})()")
-            rows, said, o = give(size // 20)
-            assert not rows and "Not enough space" in said, ("no room for the index either: refused, and the message says why", rows, said, pg.evaluate("CONVROWS.rows.map(r => [r.state, r.msg])"))
+            for extra in (0, 0, size // 20):      # with no byte left the browser refuses to create the first file: twice in a minute switched the engine off (#7197)
+                rows, said, o = give(extra)
+                why = (extra, rows, said, pg.evaluate("CONVROWS.rows.map(r => [r.state, r.msg])"), pg.evaluate("window.__said"))
+                assert not rows and "Not enough space" in said, ("no room for the index either: refused, and the message says why", why)
+                assert pg.evaluate("window.MZLAB_RUST_READY.then(rb => !rb.disabled && rb.stats.restarts === 0)"), ("a full storage stopped the engine", why)
             try: wait_for_js(pg, f"({WALK})().then(o => !Object.keys(o).length)", 12000)
             except TimeoutError: pass
             o = pg.evaluate(f"({WALK})()"); assert not o, ("a refused file leaves nothing", sorted(o))

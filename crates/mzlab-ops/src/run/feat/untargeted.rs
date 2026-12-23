@@ -102,9 +102,7 @@ pub fn align_to<R: ReadAt, W: WriteAt>(
         if !budget.in_memory(held) {
             return Err(budget.refuse("align", held * 2));
         }
-        origin
-            .inputs
-            .extend(mzlab_feat::store::origin_from_meta(&meta).inputs);
+        origin.add_inputs(mzlab_feat::store::origin_from_meta(&meta));
         lists.push(from_file_features(&f));
     }
     let mut ixs = (0..n).map(&mut open).collect::<Result<Vec<_>>>()?;
