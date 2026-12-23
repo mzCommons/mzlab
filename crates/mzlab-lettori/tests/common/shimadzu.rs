@@ -293,6 +293,41 @@ pub fn lcd_tlm_marked() -> Vec<u8> {
 /// A triple-quadrupole `.lcd` of `n` cycles of three events that measure one transition (300.1 > 150.2): events 1 and 2 positive (event 1 has it twice, at two
 /// collision energies), event 3 negative.
 pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
+    lcd_tlm_with(n, None)
+}
+
+/// The run of `lcd_tlm_events` with the method it was acquired with: the compound of each event, and of each transition (Q3 in ten-thousandths, energy in mV); every dwell time is 12.5 ms.
+pub fn lcd_tlm_method(n: usize, events: &[(&str, &[(u32, i32)])]) -> Vec<u8> {
+    let block = |size: usize, fields: &[(usize, &[u8])]| {
+        let mut b = vec![0u8; size];
+        b[..4].copy_from_slice(&(size as u32).to_le_bytes());
+        for (at, v) in fields {
+            b[*at..*at + v.len()].copy_from_slice(v);
+        }
+        b
+    };
+    let mut part = vec![0u8; 260];
+    part[254] = events.len() as u8;
+    for (name, rows) in events {
+        part.extend(block(156, &[(12, name.as_bytes()), (148, &[15])]));
+        for (q3, ce) in *rows {
+            let ions = u32s(&[3_001_000, *q3]);
+            let (dwell, ce) = (u32s(&[125]), ce.to_le_bytes());
+            part.extend(block(110, &[(6, &ions), (18, &dwell), (98, &ce)]));
+        }
+        part.extend(block(16, &[]));
+    }
+    // the last event leaves out the end of its closing block
+    part.truncate(part.len() - 12);
+    let hex: String = part.iter().map(|b| format!("{b:02X}")).collect();
+    let xml = format!("<UPD ID=\"Mass\"><Val>{}\t1\t{hex}</Val></UPD>", part.len());
+    lcd_tlm_with(
+        n,
+        Some(xml.encode_utf16().flat_map(u16::to_le_bytes).collect()),
+    )
+}
+
+fn lcd_tlm_with(n: usize, method: Option<Vec<u8>>) -> Vec<u8> {
     let mut raw = Vec::new();
     let mut idx = Vec::new();
     for i in 0..n as u32 {
@@ -309,7 +344,7 @@ pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
         }
     }
     let m = 3 * n;
-    ole(&[
+    let mut members = vec![
         ("TLM Raw Data/MS Raw Data", raw),
         ("TLM Raw Data/Spectrum Index", idx),
         (
@@ -317,7 +352,11 @@ pub fn lcd_tlm_events(n: usize) -> Vec<u8> {
             u32s(&(0..m as u32).map(|i| 200 * i).collect::<Vec<_>>()),
         ),
         ("TLM Raw Data/TIC Data", u64s(&vec![9u64; m])),
-    ])
+    ];
+    if let Some(m) = method {
+        members.push(("GUMM_Information/ShimadzuLCMS3030.1/GUM.METHOD", m));
+    }
+    ole(&members)
 }
 
 /// An LCMS-2020 `.lcd` of four records: a positive scan, a negative one, one whose intensities need 4 bytes (width code 1), and a profile scan.

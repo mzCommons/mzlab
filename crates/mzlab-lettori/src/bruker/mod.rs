@@ -16,6 +16,8 @@ pub mod sqlite_min;
 pub mod sqlite_schema;
 pub mod sqlite_wal;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
+pub mod sweep;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tables;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tdf;

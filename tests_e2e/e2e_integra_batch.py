@@ -73,9 +73,10 @@ def check_identity(page, folder):
         dict(polarity="positive", transitions=[ion, sim]),
         dict(polarity="positive", transitions=[sim, dict(ion, id=8, name="renamed")]),
         dict(polarity="negative", transitions=[dict(ion, ce=11)]),
+        dict(polarity="mixed", transitions=[dict(ion, polarity="+")]),      # the channel of a run that switches polarity tells its own
         dict(polarity="positive", transitions=[ion, dict(ion, id=8, polarity="unknown")]),
         dict(polarity="positive", transitions=[ion, dict(sim, id=7)]),
-        dict(polarity="mixed", transitions=[dict(ion, polarity="+")]),
+        dict(polarity="mixed", transitions=[ion]),
         dict(transitions=[ion]),
     ]
     for patch in [dict(q1=0), dict(q3=-1), dict(polarity="-"), dict(dwell="3"),
@@ -98,9 +99,9 @@ def check_identity(page, folder):
     rows = json.loads(wasm)
     assert [(r["file"], r["tr"]) for r in rows] == [
         (i, j) for i, f in enumerate(files) for j in range(len(f["transitions"]))]
-    mrm, single, moved, renamed, changed, *invalid = [r["identity"] for r in rows]
-    assert mrm == renamed == dict(channel="MRM", transition='["121>80",10,3]',
-                                  polarity="+", unit="counts per second")
+    mrm, single, moved, renamed, changed, switched, *invalid = [r["identity"] for r in rows]
+    assert mrm == renamed == switched == dict(channel="MRM", transition='["121>80",10,3]',
+                                              polarity="+", unit="counts per second")
     assert single == moved == dict(channel="SIM", transition='["121",null,null]',
                                    polarity="+", unit="number of detector counts")
     assert changed == dict(mrm, polarity="-", transition='["121>80",11,3]')

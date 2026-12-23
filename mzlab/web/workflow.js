@@ -12,6 +12,26 @@
 //   - from spectrum context menu (MS2)
 //   - from «Identifica all le MS2» (HR)
 // In LR, only spectra with precursor, charge, RT, file name (no candidate annotations or names: principle 1).
+/** The precursor window (Da) of a request: unit resolution, or a high-resolution file; a value written with one decimal stands for every precursor that rounds to it (`hrroutes::precursor_tol`). */
+const precTol = (lr, q) => (lr ? 0.6 : q != null && Math.abs(q * 10 - Math.round(q * 10)) < 1e-6 ? 0.0501 : 0.02);
+/** The record of a drawn spectrum with what the scan table says of it: the scan number (`first-last` for the mean of a window), its time and the precursor its scans share, as `spectrum export --rt A,B` does. */
+async function scanRecord(p, item, data) {
+  const d = item && item.d;
+  if (!data || d.scan || (d.prec ?? d.ion) != null || d.sid == null && (!(d.scans > 0) || p.r0 == null)) return data;
+  const lv = p.level || 1, ask = item.prec ?? p.prec, want = ask == null || ask === "" ? null : +ask, tol = precTol(data.isLr, want), lo = Math.min(p.r0, p.r1), hi = Math.max(p.r0, p.r1);
+  const t = await J(`api/scanlist?k=${item.f?.k ?? p.k}&level=${lv}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`);
+  const on = d.sid != null ? [t.sid.indexOf(d.sid)].filter(j => j >= 0) : t.rt.flatMap((r, j) => (r >= lo - 5e-5 && r <= hi + 5e-5 && (want == null || lv < 2 || Math.abs(t.prec[j] - want) <= tol) ? [j] : []));
+  if (!on.length || d.sid == null && on.length !== d.scans) return data;          // another file of the overlay gave its nearest scan
+  const a = on[0], b = on[on.length - 1], q = lv > 1 ? t.prec[a] : null;
+  data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = (t.rt[a] + t.rt[b]) / 2;
+  if (q != null && on.every(j => Math.abs(t.prec[j] - q) <= precTol(data.isLr))) data.spec.prec = q;          // the mass the scans state, not the rounded one of the menu
+  if (lv > 1 && !data.isLr) {          // the charge they share, as the CLI writes it
+    const D = await J(`api/dda?k=${item.f?.k ?? p.k}`).catch(() => null), z = D && D.sid ? on.map(j => D.z[D.sid.indexOf(t.sid[j])]) : [];
+    if (z.length && z[0] && z.every(c => c === z[0])) data.spec.charge = z[0];
+  }
+  return data;
+}
+
 const WORKFLOW = (() => {
   const FORMAT = "mzflow/1";
   const KNOWN_OPS = ["feature_pipeline", "samples", "export_all_ms2_mgf", "export_all_ms2_msp", "export_massbank_record", "export_sirius_ms", "export_mgf_spectrum", "export_msp_spectrum", "export_report", "export_workflow", "qaqc_measure", "qaqc_ratio", "stat_profile", "stat_blank", "stat_reference", "stat_pca", "attributio", "workflow_applied", "flow_edit", "flow_undo"];
@@ -325,9 +345,11 @@ const WORKFLOW = (() => {
     };
   }
 
+  const windowSpecData = (p, i = 0) => scanRecord(p, p?._a?.data?.[i], extractSpecData(p, i));
+
   /** Writes the spectra drawn in the panel (one for each precursor of a low-resolution file, one for each file of an overlay) as one file: a block each, those without peaks left out. */
   async function exportSpectra(p, format) {
-    const all = ((p && p._a && p._a.data) || []).map((_, i) => extractSpecData(p, i)).filter(Boolean), drawn = all.filter(x => x.spec.peaks.length), out = drawn.length ? drawn : all.slice(0, 1);
+    const all = (await Promise.all(((p && p._a && p._a.data) || []).map((_, i) => windowSpecData(p, i)))).filter(Boolean), drawn = all.filter(x => x.spec.peaks.length), out = drawn.length ? drawn : all.slice(0, 1);
     if (!out.length) return;
     const texts = [];
     for (const lr of [true, false]) {          // low and high resolution are written with different fields
@@ -399,6 +421,7 @@ const WORKFLOW = (() => {
     exportQueriesMgf,
     exportQueriesMsp,
     extractSpecData,
+    windowSpecData,
   };
 })();
 window.WORKFLOW = WORKFLOW;

@@ -160,6 +160,7 @@ fn flag_warnings(file: &str, sample: Option<u32>, result: &str) -> Vec<String> {
         .unwrap_or_default();
     let key = |fl: &str| match fl {
         "no_peak_region" => Some("warn.raw.companions.noPeak"),
+        "continuous_signal" => Some("warn.raw.companions.continuous"),
         "m_outside_range" => Some("warn.raw.companions.mOutside"),
         _ => None,
     };

@@ -44,15 +44,16 @@ const FAIR = (() => {
 
   /** MS1 peaks (parent scan of the MS2, from the file) around the precursor for SIRIUS: the isotope pattern; {} if the file does not say which scan it was */
   async function ms1Of(spec) {
-    if (spec.parent == null || spec.k == null || !window.J) return null;
+    if (spec.parent == null || spec.k == null) return null;
     try { const r = await J(`api/scan?k=${spec.k}&sid=${spec.parent}` + (window.HR ? HR.q() : "")); const lo = spec.prec - 1.5, hi = spec.prec + 7, mz = [], it = [];
       r.mz.forEach((m, i) => { if (m >= lo && m <= hi && r.y[i] > 0) { mz.push(m); it.push(r.y[i]); } }); return mz.length ? { mz, it } : null; } catch (_) { return null; }
   }
 
   async function openDialog(p, kind) {
     const spec = specOf(p); if (!spec) return;
+    const w = await WORKFLOW.windowSpecData(p); spec.sid = w.sid; spec.rt = w.spec.rt; spec.prec = w.spec.prec;
     const mem0 = mem.get(); let info = {};
-    try { if (spec.k != null && window.J) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
+    try { if (spec.k != null) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
     // the adducts and the instrument type the analyzers suggest come from the engine's tables (spectrum-export-options/1)
     const opt = await WORKFLOW.engineExportOptions(info.analyzers);
     const mb = kind === "massbank";
