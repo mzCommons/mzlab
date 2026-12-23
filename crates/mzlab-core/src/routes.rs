@@ -156,7 +156,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// `/api/scaninfo` for scan `sid`, reading the header of that scan from the mzML.
     pub fn scaninfo<M: ReadAt>(&self, sid: usize, mzml: &mut M) -> Result<String> {
-        crate::scaninfo::scaninfo(&self.idx.scans, sid, mzml)
+        crate::scaninfo::scaninfo(&self.idx.scans, !self.idx.no_times(), sid, mzml)
     }
 
     /// The trace of one file: `{"rt":[...],"y":[...]}` (the multi-file wrapper of `api/xic` is the page's job).
@@ -241,9 +241,9 @@ impl<R: ReadAt> Routes<R> {
                 .raw(",\"n\":")
                 .int(x.n as i64);
             o.raw(",\"rt0\":")
-                .num(crate::json::round(x.rt0, 4))
+                .num(crate::json::round(self.idx.stated(x.rt0), 4))
                 .raw(",\"rt1\":")
-                .num(crate::json::round(x.rt1, 4));
+                .num(crate::json::round(self.idx.stated(x.rt1), 4));
             o.raw(",\"pol\":").int(x.pol as i64).raw("}");
         }
         o.raw("]}");
@@ -260,6 +260,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(Some(o.0));
         };
         let fl = self.filtro(filt)?;
+        let untimed = self.idx.no_times();
         let (ar, scans) = self.idx.arrays_scans(si)?;
         let sel: Vec<usize> = (0..ar.scan_ids.len())
             .filter(|&j| {
@@ -283,7 +284,8 @@ impl<R: ReadAt> Routes<R> {
                 .int(sc(j).number(ar.scan_ids[j] as usize));
         }
         o.raw("],\"rt\":");
-        o.rounded(&sel.iter().map(|&j| sc(j).rt).collect::<Vec<_>>(), 4);
+        let rt = |j: usize| if untimed { f64::NAN } else { sc(j).rt };
+        o.rounded(&sel.iter().map(|&j| rt(j)).collect::<Vec<_>>(), 4);
         o.raw(",\"tic\":");
         // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
         o.floats(

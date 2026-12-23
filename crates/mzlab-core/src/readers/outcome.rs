@@ -26,6 +26,8 @@ pub struct Losses {
     pub members: usize,
     /// Detectors of a Thermo `.raw` (UV, diode array, pressure) the file declares and does not give (`warn.raw.detectorLost`): the scans are read.
     pub detectors: usize,
+    /// No scan of the file states a retention time (`warn.file.noTimes`): mzML does not require one, so the read is complete and the times are not shown.
+    pub no_times: bool,
 }
 
 impl Losses {
@@ -41,6 +43,7 @@ impl Losses {
             headers: 0,
             members: 0,
             detectors: 0,
+            no_times: false,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -56,6 +59,7 @@ impl Losses {
             headers: 0,
             members: 0,
             detectors: 0,
+            no_times: false,
         }
     }
     /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
@@ -174,6 +178,10 @@ impl Losses {
     pub fn with_rewidth(self, n: usize) -> Losses {
         Losses { rewidth: n, ..self }
     }
+    /// The same read of a file whose scans state no retention time.
+    pub fn with_no_times(self, no_times: bool) -> Losses {
+        Losses { no_times, ..self }
+    }
     /// Spectra whose own data were damaged (`with_damaged`): 0 when the read lost items for another cause.
     pub fn damaged(&self) -> usize {
         if self.cause == super::SPECTRUM_DAMAGED {
@@ -253,6 +261,11 @@ impl Losses {
             )
         })
     }
+    /// The stderr line of a file whose scans state no retention time, none for any other.
+    pub fn times_notice(&self, file: &std::path::Path) -> Option<String> {
+        self.no_times
+            .then(|| format!("{NO_TIMES}: {}: {NO_TIMES_TEXT}", file.display()))
+    }
     /// The stderr line of a partial read of `file` (cause, file, spectra read of declared), none for a complete one.
     pub fn report(&self, file: &std::path::Path) -> Option<String> {
         let end = if self.cause == TRUNCATED {
@@ -289,7 +302,6 @@ impl Losses {
         } else {
             String::new()
         };
-        let width = self.width_notice(file);
         let partial = self.partial().then(|| {
             format!(
                 "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}{members}",
@@ -300,10 +312,11 @@ impl Losses {
                 self.unit_word()
             )
         });
-        match (partial, width) {
-            (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
-            (a, b) => a.or(b),
-        }
+        let lines: Vec<String> = [partial, self.width_notice(file), self.times_notice(file)]
+            .into_iter()
+            .flatten()
+            .collect();
+        (!lines.is_empty()).then(|| lines.join("\n"))
     }
     /// `{declared, read, cause}`: what the `source` of an index (`lost`) and the note of a file in the record of a run (`files`) say.
     pub fn note(&self) -> Value {
@@ -327,6 +340,9 @@ impl Losses {
         if self.detectors > 0 {
             v.push(("detectors".into(), Value::Num(self.detectors as f64)));
         }
+        if self.no_times {
+            v.push(("no_times".into(), Value::Bool(true)));
+        }
         Value::Obj(v)
     }
 }
@@ -346,6 +362,10 @@ pub const STREAMS: &str = "streams";
 
 /// Notice of the spectra of an mzML whose array label (32 or 64 bit) disagrees with its bytes: read at the width the bytes prove, nothing lost.
 pub const ARRAY_WIDTH: &str = "warn.file.arrayWidth";
+
+/// Notice of a file whose scans state no retention time, and what it says.
+pub const NO_TIMES: &str = "warn.file.noTimes";
+pub(super) const NO_TIMES_TEXT: &str = "the file states no retention time";
 
 /// Cause of the scans an index lists beyond the end of its data file (`Reader::missing`).
 pub const TRUNCATED: &str = "warn.file.truncated";

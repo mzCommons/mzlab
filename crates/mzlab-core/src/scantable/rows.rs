@@ -152,7 +152,9 @@ pub(crate) struct Rows {
     /// Start and end of the optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
     optical: Vec<(u64, u64)>,
     /// Rows whose header states a value that is no number (`spechead::Head::odd`), beside the ones `finished` finds by their NaN.
-    pub(super) odd: usize,
+    odd: usize,
+    /// Rows whose header states no retention time (their `rt` is NaN until `finish`), and how many of them are odd too.
+    untimed: (usize, usize),
 }
 
 impl Rows {
@@ -161,12 +163,33 @@ impl Rows {
             window: Default::default(),
             optical: Vec::new(),
             odd: 0,
+            untimed: (0, 0),
             head,
             rows: Vec::new(),
             refs: Vec::new(),
             level_of: HashMap::new(),
             pool: HashMap::new(),
         }
+    }
+
+    /// Whether no scan states a retention time (mzML does not require one): the file has none, so no row is damaged for it. A time missing only in
+    /// some scans is a gap, and their NaN counts them as damaged (`finished`).
+    pub(super) fn no_times(&self) -> bool {
+        !self.rows.is_empty() && self.untimed.0 == self.rows.len()
+    }
+
+    /// `no_times`, with the times of such a file set to a 0 that stands for "not stated": `Table::no_times` tells it from a measured 0.
+    fn settle_times(&mut self) -> bool {
+        let none = self.no_times();
+        if none {
+            self.rows.iter_mut().for_each(|r| r.rt = 0.0);
+        }
+        none
+    }
+
+    /// The rows with a header value that is no number, which their NaN does not count.
+    pub(super) fn odd_rows(&self) -> usize {
+        self.odd + if self.no_times() { self.untimed.1 } else { 0 }
     }
 
     /// The rows kept so far.
@@ -233,10 +256,11 @@ impl Rows {
     /// Links every MSn row to its parent (`profile.py::link_parents`) and closes the table.
     /// `chromatograms`: the list of an mzML (`None` only for a vendor file, whose index carries none); `n_chromatograms` is its length for an mzML.
     pub(crate) fn finish(
-        self,
+        mut self,
         n_chromatograms: usize,
         chromatograms: Option<Vec<crate::mzmlhead::Chrom>>,
     ) -> Table {
+        let no_times = self.settle_times();
         let Rows {
             head,
             mut rows,
@@ -246,6 +270,7 @@ impl Rows {
             window,
             optical,
             odd: _,
+            untimed: _,
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
         drop((level_of, pool));
@@ -308,6 +333,7 @@ impl Rows {
             // the list counts the optical spectra too: they are not scans, so a file that holds them all is not cut
             declared: head.declared.saturating_sub(optical.len()),
             optical,
+            no_times,
         }
     }
 }
@@ -372,7 +398,7 @@ impl Rows {
             end: b,
             at: None,
             level,
-            rt: sh.rt_minutes(),
+            rt: sh.rt().map_or(f64::NAN, |(v, u)| v * u.minutes()),
             polarity: sh.polarity(),
             tic: t.float("MS:1000285").filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, sh.ic_ref.as_deref()),
@@ -390,7 +416,11 @@ impl Rows {
             native,
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
-        self.odd += usize::from(sh.odd() && row.rt.is_finite() && row.tic.is_finite());
+        let untimed = sh.rt().is_none();
+        let odd = sh.odd() && row.tic.is_finite();
+        self.odd += usize::from(odd && row.rt.is_finite());
+        self.untimed.0 += usize::from(untimed);
+        self.untimed.1 += usize::from(untimed && odd);
         self.rows.push(row);
     }
 }

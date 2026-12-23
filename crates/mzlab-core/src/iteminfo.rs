@@ -466,6 +466,11 @@ pub fn item_info<R: ReadAt>(
         }
         polarity = facts.header_polarity.clone();
     }
+    let untimed = !sc.is_empty() && idx.no_times();
+    if untimed {
+        o.raw(",\"no_times\":true");
+        (rt_min, rt_max) = (f64::NAN, f64::NAN);
+    }
     o.raw(",\"rt_min\":")
         .num(rt_min)
         .raw(",\"rt_max\":")
@@ -591,7 +596,7 @@ pub fn item_info<R: ReadAt>(
             for (i, s) in ms2.iter().enumerate() {
                 o.raw(if i > 0 { "," } else { "" })
                     .raw("[")
-                    .num(round(s.rt, 4))
+                    .num(if untimed { f64::NAN } else { round(s.rt, 4) })
                     .raw(",")
                     .opt(s.precursor.filter(|p| *p != 0.0).map(|p| round(p, 1)))
                     .raw("]");

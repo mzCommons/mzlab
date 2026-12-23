@@ -56,6 +56,10 @@ pub struct NumpressReader {
     rows: Vec<Row>,
     /// Spectra the run header declares (0: not declared), to count those a truncated file lacks.
     declared: usize,
+    /// Spectra whose header states a value that is no number, or no time where the others state one (`scantable::read_written`).
+    damaged: usize,
+    /// No spectrum states a retention time.
+    untimed: bool,
     /// The file does not end with its closing tag: a TIC lost with the cut is built from the whole scans.
     cut: bool,
     indice: Vec<ScanEntry>,
@@ -276,6 +280,7 @@ impl NumpressReader {
             s.id = self.indice[k].id.clone();
         }
         let mut extra = extra_di(&byte);
+        extra.untimed = self.untimed;
         if !extra.precursors.is_empty() {
             let ids = self.by_id.get_or_insert_with(|| by_id(&self.indice));
             known_parents(&mut extra.precursors, &self.indice, ids);
@@ -329,7 +334,10 @@ impl Reader for NumpressReader {
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let (members, cause) = self.external.as_ref().map_or((0, ""), |e| e.damaged());
-        Ok(losses_if_cut(self.cut, self, c)?.with_members(members, cause))
+        Ok(losses_if_cut(self.cut, self, c)?
+            .with_damaged(self.damaged, 0)
+            .with_members(members, cause)
+            .with_no_times(self.untimed))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -414,7 +422,7 @@ pub(crate) fn open_data(
     limits: &Limits,
     external: Option<(Box<dyn np_rewrite::Externals>, &'static str, bool)>,
 ) -> Result<Box<dyn Reader>> {
-    let table = scantable::read_written(&mut data, dim)?;
+    let (table, lost) = scantable::read_written(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
     for (k, r) in table.rows.iter().enumerate() {
@@ -463,6 +471,8 @@ pub(crate) fn open_data(
         limits: *limits,
         groups,
         declared: table.declared,
+        damaged: lost.damaged(),
+        untimed: table.no_times,
         optical: table.optical,
         cut,
         rows: table.rows,

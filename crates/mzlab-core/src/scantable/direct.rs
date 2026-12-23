@@ -61,7 +61,7 @@ impl Rows {
             end: 0,
             at: None,
             level,
-            rt: sp.rt,
+            rt: if extra.untimed { f64::NAN } else { sp.rt },
             polarity,
             tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, None),
@@ -77,6 +77,7 @@ impl Rows {
             rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
+        self.untimed.0 += usize::from(extra.untimed);
         self.rows.push(row);
         true
     }
