@@ -16,6 +16,7 @@
   },
   "DOCS-PLAIN-STYLE": {
     "branch": "claude/project-thread-qx1l9d",
+    "checkout": "2e77c8e95807462d89d1f3da191de0e6",
     "created": 1798069049,
     "expires": 1798083449,
     "lease": 14400,
