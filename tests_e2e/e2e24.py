@@ -20,6 +20,7 @@ else:
     r = Run(port=8824, wd="/tmp/wd24")
 STATS = "(async()=>{const k=%s;const s=k.editor.struct();const ids=[...s.atoms.keys()];let fr=new Set();const up=new Map(ids.map(i=>[i,i]));const root=i=>{while(up.get(i)!==i)i=up.get(i);return i};s.bonds.forEach(b=>{const a=root(b.begin),c=root(b.end);if(a!==c)up.set(a,c)});ids.forEach(i=>fr.add(root(i)));return {atoms:ids.length,frags:fr.size,smi:await k.getSmiles()}})()" % KQ
 PROPS = "[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.children].map(c=>c.textContent))"
+DSPROPS = "Object.fromEntries([...document.querySelectorAll('#ds-properties .ds-row')].map(r=>[...r.children].map(c=>c.textContent)))"   # one molecule: label -> value
 def setmol(pg, smi):
     pg.evaluate(KQ + ".setMolecule('%s')" % smi); pg.wait_for_timeout(1500)
 try:
@@ -68,24 +69,35 @@ try:
             same("page reload (restored from the notebook)")
         step("2.0 no other control erases the drawing (labels, ion, selection, 4 exports, examples, tab switch, resize, reload)", no_control_erases)
         # ---------------------------------------------------------------- 2.1 charge excluded
-        def logp_of(smi):
-            setmol(pg, smi); pg.evaluate(SELALL); pg.wait_for_timeout(1500)      # the table is filled only for a selected molecule
-            rows = pg.evaluate(PROPS); return rows
+        def one(smi):
+            """The properties of a single molecule, in the Molecule tab ({label: value}); the table of the selected pieces stays away (#7100)."""
+            setmol(pg, smi); pg.wait_for_timeout(1500)
+            assert pg.is_visible("#ds-properties") and pg.is_hidden("#prop-card"), smi
+            return pg.evaluate(DSPROPS)
+        def rows_of(smi):
+            setmol(pg, smi); pg.evaluate(SELALL); pg.wait_for_timeout(1500)      # the table is filled only for selected molecules
+            return pg.evaluate(PROPS)
         def charge():
-            acid = logp_of("CC(=O)O"); ac = logp_of("CC(=O)[O-]")
-            assert acid and ac and acid[0][1] == ac[0][1] != "–", (acid, ac)
+            acid, ac = one("CC(=O)O"), one("CC(=O)[O-]")
+            assert float(acid["logP"]) == float(ac["logP"]), (acid, ac)
+            assert "Neutral form" in pg.inner_text("#ds-properties"), pg.inner_text("#ds-properties")
+            nh, mn = one("C[NH3+]"), one("CN"); assert float(nh["logP"]) == float(mn["logP"]), (nh, mn)
+            assert "Neutral form" not in pg.inner_text("#ds-properties"), "neutral form named without a charge"
+            q = one("C[N+](C)(C)C"); assert "logP" not in q and "No clear neutral form" in pg.inner_text("#ds-properties"), q
+            # several molecules selected: the table, with the choice to leave the charge out
+            pair = rows_of("CC(=O)O.CC(=O)[O-]"); assert len(pair) == 2 and pair[0][1] == pair[1][1] != "–", pair      # same estimate for the acid and its salt
+            two = rows_of("CC(=O)[O-].C[N+](C)(C)C"); assert len(two) == 2, two
             pg.evaluate("(b => { if (b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('#prop-card .rq-tg'))")   # the card is a collapsed section of the sidebar
             pg.wait_for_selector("#prop-neut", state="visible", timeout=10000)
-            assert pg.is_visible("#prop-neut") and pg.is_checked("#prop-neut"), "checkbox missing or not on"
+            assert pg.is_checked("#prop-neut"), "checkbox not on"
             assert "neutral form" in pg.inner_text("#prop-body"), pg.inner_text("#prop-body")
-            assert ac[0][0].replace(" ", "") in ("C2H4O2",) or "C" in ac[0][0], ac
-            pg.uncheck("#prop-neut"); pg.wait_for_timeout(1500); r2 = pg.evaluate(PROPS); assert r2[0][1] == "–", r2
-            pg.check("#prop-neut"); pg.wait_for_timeout(1500)
-            q = logp_of("C[N+](C)(C)C"); assert q and q[0][1] == "–", q
+            by = {r[0].replace(" ", ""): r[1] for r in two}
+            assert by.get("C2H4O2") == pair[0][1] and sorted(by.values())[-1] == "–", (by, pair)
             assert "permanent charge: cannot be neutralised" in pg.inner_text("#prop-body")
-            na = logp_of("CC(=O)[O-].[Na+]"); assert len(na) == 1 and na[0][1] == acid[0][1], ("counter-ion kept?", na)
-            nh = logp_of("C[NH3+]"); mn = logp_of("CN"); assert nh[0][1] == mn[0][1] != "–", (nh, mn)
-            neu = logp_of("CC(=O)Nc1ccc(O)cc1"); assert not pg.is_visible("#prop-neut"), "checkbox shown without charge"
+            pg.uncheck("#prop-neut"); wait_for_js(pg, f"{PROPS}.map(r => r[1]).join('') === '––'")
+            pg.check("#prop-neut"); wait_for_js(pg, f"{PROPS}.map(r => r[1]).join('') !== '––'")
+            na = rows_of("CC(=O)[O-].[Na+]"); assert len(na) == 1 and na[0][1] == pair[0][1], ("counter-ion kept?", na)
+            rows_of("CC(=O)Nc1ccc(O)cc1.Nc1ccc(O)cc1"); assert not pg.is_visible("#prop-neut"), "checkbox shown without charge"
             assert "neutral form" not in pg.inner_text("#prop-body")
         step("2.1 charged structures: neutral form (acetate = acetic acid, ammonium, counter-ion dropped, quaternary = message)", charge)
         def helptext():
@@ -115,16 +127,17 @@ try:
             def rect(x0, y0, x1, y1):
                 pg.mouse.move(box["x"] + x0, box["y"] + y0); pg.mouse.down(); pg.mouse.move(box["x"] + x1, box["y"] + y1, steps=8); pg.mouse.up(); pg.wait_for_timeout(1800)
             rect(min(xs) - 20, min(ys) - 20, max(x for x in xs if x < xmid + 1) + 20, max(ys) + 20)
-            assert pg.evaluate(PROPS), "no logP rows with a selection"
+            whole = lambda: "logP" in pg.evaluate(DSPROPS) and pg.is_visible("#ds-properties") and pg.is_hidden("#prop-card")      # a selection inside one molecule shows that molecule (#7100)
+            assert whole(), "no logP of the molecule in the rectangle"
             # b) select all programmatically (all the structures) and change of selection updates
             pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()]})})()" % KQ); pg.wait_for_timeout(1800)
-            assert pg.evaluate(PROPS), "no logP rows with the whole selection"
+            assert len(pg.evaluate(PROPS)) == 2 and pg.is_hidden("#ds-properties"), "not one logP row for each of the two molecules"
             pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()].slice(0,2)})})()" % KQ); pg.wait_for_timeout(1800)
-            assert pg.evaluate(PROPS), "no logP rows with a partial selection"
+            assert whole(), "no logP with a partial selection"
             pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000)
             # c) click on one atom
             a0 = at[0]; pg.mouse.click(box["x"] + a0[1], box["y"] + a0[2]); pg.wait_for_timeout(1800)
-            assert pg.evaluate(PROPS), "click on an atom: no logP rows"
+            assert whole(), "click on an atom: no logP"
         step("2.3 logP rows of the selection (rectangle, select all, partial, single click)", selection)
         def logp_without_selection():
             pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(1000)
