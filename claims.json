@@ -149,5 +149,24 @@
       "tests_e2e/e2e_trace_key_panels.py"
     ],
     "seen": 1798056173
+  },
+  "SCAN-NO-TIME-PICK": {
+    "branch": "claude/scan-no-time-pick",
+    "created": 1798056445,
+    "expires": 1798060045,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/banco-file.js",
+      "mzlab/web/banco-scans.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/scroll.js",
+      "mzlab/web/spettro.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests_e2e/e2e_no_scan_times.py"
+    ],
+    "seen": 1798056445
   }
 }
