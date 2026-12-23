@@ -13,6 +13,22 @@
     ],
     "seen": 1798028803
   },
+  "STALE-TAB-WASM": {
+    "branch": "ag/stale-tab-wasm",
+    "created": 1798028896,
+    "expires": 1798043296,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "mzlab/web/feat-manifesto.js",
+      "mzlab/web/normative-importa-worker.js",
+      "mzlab/web/rust-msngrafo.js",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs",
+      "tests/test_feat_manifesto.py"
+    ],
+    "seen": 1798028896
+  },
   "UV-AREA-FROM-BASE": {
     "branch": "claude/uv-peak-base",
     "created": 1798027859,
