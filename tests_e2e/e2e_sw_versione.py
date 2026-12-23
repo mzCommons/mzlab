@@ -3,7 +3,8 @@ to the same browser, with the headers of GitHub Pages (ETag, max-age=600). Build
 1 a normal reload after a deploy shows the new version at once (static/version.js) and the page never mixes files of two builds;
 2 the old cache goes, the new one is filled, and the next reload asks the server for no static file at all (cache-first);
 3 «Full reset» (QQRESET.wipe, then the reload it does) brings the newest version although the HTTP cache holds the old files;
-4 ?nav=cache (opt-in): a load with no page request, the old version after a deploy, then the notice «New version ready», then the new version after «Reload»."""
+4 a page that stays open across a deploy goes on with the files of its own version, and says so when one is gone;
+5 ?nav=cache (opt-in): a load with no page request, the old version after a deploy, then the notice «New version ready», then the new version after «Reload»."""
 import hashlib, json, re, shutil, socket, subprocess, sys, tempfile, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -51,6 +52,7 @@ def build(name: str, version: str):
     d = work / name
     shutil.copytree(work / "n0", d)
     (d / "static" / "version.js").write_text(f'window.MZLAB_VERSION = "{version}";\nwindow.MZLAB_COMMIT = "{version}";\n', encoding="utf-8")
+    (d / "static" / "e2e-worker.js").write_text("fetch('version.js').then(r => r.text()).then(t => postMessage(t));\n", encoding="utf-8")
     (d / "index.html").write_text((d / "index.html").read_text(encoding="utf-8") + f"<!-- {version} -->", encoding="utf-8")
     subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json", "--out", str(d)], check=True, stdout=subprocess.DEVNULL)
 
@@ -174,11 +176,34 @@ try:
             body = pg.evaluate("fetch('static/version.js').then(r => r.text())")
             assert "N1" in body, ("the page of build N1 got a file of build N2", body)
         step("the page of one build never gets a file of the next (cache of the worker that controls it)", no_mix)
+        def open_page_keeps_its_version():
+            # another tab takes N2: its worker replaces the one of N1 and fills its cache; the page of N1, still open, goes on with N1 (a script of N2 on top of it broke Flow)
+            other = ctx.new_page(); other.goto(URL); other.wait_for_load_state("load")
+            assert other.evaluate("window.MZLAB_VERSION") == "N2"
+            wait_cache(other, app["n2"])
+            wait_for_js(other, "navigator.serviceWorker.getRegistration().then(r => !r.waiting && !r.installing)", timeout=30000)
+            read = "fetch('static/version.js').then(r => r.text())"
+            in_worker = "new Promise((ok, no) => { const w = new Worker('static/e2e-worker.js'); w.onmessage = e => { w.terminate(); ok(e.data); }; w.onerror = () => no(new Error('worker')); })"
+            for tab, want in ((pg, "N1"), (other, "N2")):
+                assert want in tab.evaluate(read), ("the page of " + want + " got a file of another build", tab.evaluate(read))
+            assert "N1" in pg.evaluate(in_worker), "a worker of the page of N1 got a file of another build"
+            assert any(k.endswith(app["n1"]) for k in pg.evaluate("caches.keys()")), "the cache of N1 went while its page was open"
+            assert not pg.locator("#sw-nuova").count(), "nothing to say: every file of N1 is there"
+            # a file of N1 that no cache has any more: the page is told
+            pg.evaluate("app => caches.open('mzlab-app-' + app).then(c => c.delete(new URL('static/version.js', location.href).href))", app["n1"])
+            assert "N2" in pg.evaluate(read)
+            note = pg.locator("#sw-nuova[role=status]"); note.wait_for(state="visible", timeout=30000)
+            assert note.locator("span").inner_text().strip() == "mzLab was updated. Reload to go on: your files stay.", note.inner_text()
+            other.close()
+        step("a page that stays open keeps its version when another tab takes the next one", open_page_keeps_its_version)
         def update():
             pg.reload(); pg.wait_for_load_state("load")
             assert ver() == "N2", ver()
             wait_cache(pg, app["n2"])
             pg.reload(); pg.wait_for_load_state("load"); assert ver() == "N2"
+            # the cache of N1 stayed while its page was open; the worker looks again a moment after a page load
+            try: wait_for_js(pg, "caches.keys().then(k => !k.some(x => x.endsWith(%s)))" % json.dumps(app["n1"]), timeout=60000)
+            except Exception: pass
             keys = pg.evaluate("caches.keys()")
             assert not any(k.endswith((app["n0"], app["n1"])) for k in keys), keys
         step("the next navigation takes build N2 and its worker replaces the cache", update)
