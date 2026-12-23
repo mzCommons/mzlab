@@ -121,19 +121,6 @@ const traer = async (/** @type {Request} */ req, /** @type {string | undefined} 
   res = await fetch(req, { ...NC, signal });
   return { res, ok: res.status === 200 && await shaDe(res) === want };
 };
-/** The modules on their way from the network, by path: two workers of the page ask for the reader of the file at the same moment, and without this each took its own copy. */
-/** @type {Map<string, Promise<{ res: Response, ok: boolean }>>} */
-const enCamino = new Map();
-/** `get()`, or a copy of what another request for the same .wasm is already taking (not stored again: `ok` false). When that one fails or is cancelled, this request asks for itself. */
-const unaVez = async (/** @type {Request} */ req, /** @type {string | undefined} */ want, /** @type {() => Promise<{ res: Response, ok: boolean }>} */ get) => {
-  const k = rel(new URL(req.url));
-  if (!want || !k.endsWith(".wasm")) return get();
-  const others = enCamino.get(k), first = others && await others.catch(() => null);      // no wait when nobody asks: the next request must find this one in the map
-  if (first?.ok) return { res: first.res.clone(), ok: false };
-  const p = get();
-  enCamino.set(k, p);
-  try { const o = await p; return { res: o.res.clone(), ok: o.ok }; } finally { if (enCamino.get(k) === p) enCamino.delete(k); }
-};
 /** The app cache, opened once: opening it for each of the ~400 requests of a load is a queue of its own. */
 /** @type {Promise<Cache> | null} */
 let appCache = null;
@@ -358,11 +345,11 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
     const want = await expected(new URL(req.url));
     const prev = stale ? null : await heredado(req, want);
     if (prev) { later(guardar(cache, req, prev)); return isolata(prev); }
-    const { res, ok } = await unaVez(req, want, () => primero(() => traer(req, want).catch(err => {
+    const { res, ok } = await primero(() => traer(req, want).catch(err => {
       if (req.signal?.aborted) throw err;                            // the page left: nobody waits for it
       console.warn("[mzLab] sw: asked again after", String(err), rel(new URL(req.url)));
       return traer(req, want);                                       // one dropped connection must not take a script away from the page
-    })));
+    }));
     if (ok && !stale) later(guardar(cache, req, res));
     return isolata(res);
   } catch (err) {
