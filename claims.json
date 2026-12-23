@@ -125,6 +125,19 @@
     ],
     "seen": 1798001391
   },
+  "NIGHT-0339-REDS": {
+    "branch": "claude/night-0339-reds-1798001553",
+    "created": 1798001571,
+    "expires": 1798008771,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/amdis-azione.js",
+      "tests_e2e/e2e_amdis_export.py",
+      "tests_e2e/e2e_draw_palette_live.py"
+    ],
+    "seen": 1798001571
+  },
   "READ-BRUKER-YEP": {
     "branch": "claude/bruker-yep",
     "checkout": "3b8a0b2d1f0440cb82a0519bd2c79ba0",
