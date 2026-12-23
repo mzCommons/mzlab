@@ -10,22 +10,5 @@
       "tests_e2e/e2e_apri_subito.py"
     ],
     "seen": 1797992398
-  },
-  "FLOW-LIBRARY-UNUSED-NOTE": {
-    "branch": "claude/flow-library-note",
-    "checkout": "d4101e1989c94d988dad832dd4c6fd17",
-    "created": 1797994027,
-    "expires": 1797997627,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_auto_edge_tests.rs",
-      "crates/mzlab-core/src/flow/auto_plan.rs",
-      "crates/mzlab-core/src/flow/batch_json.rs",
-      "docs/schemi/flowbatch-1.json",
-      "flow/lazy/flow-button-dialog.js"
-    ],
-    "seen": 1797994027
   }
 }
