@@ -14,11 +14,12 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["group", "preset", "reason", "state", "files", "run", "table", "cells", "preflight"],
+        "required": ["group", "preset", "reason", "notes", "state", "files", "run", "table", "cells", "preflight"],
         "properties": {
           "group": {"type": "string"},
           "preset": {"enum": ["q1", "mrm", "hrms", "dia"]},
           "reason": {"type": "string"},
+          "notes": {"type": "array", "items": {"type": "string"}, "description": "What the plan of the group says to the user, as in flowauto/1: a library given and not used, no library, doubtful roles"},
           "tp": {"type": "object", "description": "Only with --tp: what the TP option does in this group", "required": ["status", "adduct", "expected_mz", "kinetics", "steps"], "properties": {"status": {"enum": ["planned", "weak", "not_acquired", "no_parent", "polarity"]}, "adduct": {"type": "string"}, "expected_mz": {"type": ["number", "null"]}, "kinetics": {"enum": ["off", "needs_confirmation", "no_times", "ready"]}, "steps": {"type": "array", "items": {"type": "string"}}}},
           "own_plan": {"const": true, "description": "Only with --plan for this group: it runs the plan of the user, not the automatic one"},
           "state": {"enum": ["planned", "complete", "partial", "failed", "stopped", "invalid"]},
