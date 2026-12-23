@@ -38,13 +38,14 @@ def history_download(pg, keyboard):
     if not entry.count(): pg.locator('#ctx [data-azione="menu.more"]').press("Enter", timeout=10000)
     assert entry.count(), pg.locator("#ctx [data-azione]").evaluate_all("els=>els.map(e=>e.dataset.azione)")
     try:
+        pg.evaluate("() => { const f=window.nearMsg; window.__said=''; if (f && !f.kept) { window.nearMsg=(m,...x)=>{window.__said=m; return f(m,...x)}; window.nearMsg.kept=true; } }")      # the notice hides itself before the wait for the file ends
         with pg.expect_download(timeout=12000) as download:
             entry.press("Enter", timeout=10000)
     except Exception as e:                 # the action can answer with a notice instead of a file: say which guard refused
         said = pg.evaluate("""() => {
           const p=E.panels.find(q=>q.type==='mrm'), b=p?._a?.lbls?.find(q=>q.copy!=null&&q.int?.peakHistory), h=b?.int?.peakHistory;
           const note=document.querySelector('#qnote');
-          return {note: note && !note.hidden ? note.textContent : "", label: !!b, cmp: !!p?._cmp, split: !!p?._split,
+          return {note: note && !note.hidden ? note.textContent : "", said: window.__said, module: performance.getEntriesByName(new URL('static/integra-originale.js', location.href).href).length, label: !!b, cmp: !!p?._cmp, split: !!p?._split,
             version: h?.version, route: h?.route, source: (h?.source || "").slice(0, 8), method: !!h?.metadata?.method,
             checks: Array.isArray(h?.metadata?.checks), revisions: (h?.revisions || []).map(r => `${r.action}/${typeof r.at}`)};
         }""")
