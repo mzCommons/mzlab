@@ -55,6 +55,8 @@ pub(crate) struct Spec {
     pub name_extra: String,
     pub name: String,
     pub formula: String,
+    /// The file is electron ionisation (`mzlab_core::ei`): no protonated molecule is assumed.
+    pub ei: bool,
     pub ms1: Vec<(f64, f64)>,
 }
 
@@ -142,6 +144,7 @@ fn spec_of(v: &Value) -> Result<Spec> {
         name_extra: s("name_extra"),
         name: s("name"),
         formula: s("formula"),
+        ei: v.get("ei").and_then(Value::bool).unwrap_or(false),
         ms1,
     })
 }

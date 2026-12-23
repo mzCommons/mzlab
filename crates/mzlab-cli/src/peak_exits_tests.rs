@@ -54,8 +54,11 @@ fn the_exits_of_every_peak_command_are_listed() {
             help.contains("--sample"),
             "{n}: {exits:?}"
         );
+        // 3 (a file read only in part) exactly for the command that says so (`partial_read::PARTIAL`)
+        let partial = crate::partial_read::PARTIAL.contains(&n);
+        assert_eq!(exits.contains(&3), partial, "{n}: {exits:?}");
         assert!(
-            exits.iter().all(|c| [0, 1, 2, 4, 5, 6, 8].contains(c)),
+            exits.iter().all(|c| [0, 1, 2, 3, 4, 5, 6, 8].contains(c)),
             "{n}: {exits:?}"
         );
     }

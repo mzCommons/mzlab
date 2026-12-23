@@ -131,7 +131,9 @@ mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--role
 
 Output: JSON, schema `qaqc/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
 
 See also: [`peak table`](#peak-table), `raw masscal`, `quant targets`.
 
@@ -275,6 +277,6 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 
 Output: Csv. With `--json`: JSON.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 8 (input still being written).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 8 (input still being written).
 
 See also: `chrom.transitions`, [`peak auto-lr`](#peak-auto-lr), `trace xic`, `quant.curve`.

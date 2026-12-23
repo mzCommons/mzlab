@@ -27,6 +27,15 @@ async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ p
   return pkg.full.sha256;
 }
 
+// What the page says when the engine refuses a downloaded file: a write that failed is that failure (a full disk), damaged data is a wrong file as in the app. The engine throws its errors as JSON text.
+function SCARICA_ENGINE_ERROR(/** @type {unknown} */ write, /** @type {unknown} */ thrown, /** @type {string} */ id) {
+  if (write) return write;
+  let j; try { j = typeof thrown === "string" ? JSON.parse(thrown) : null; } catch (e) { j = null; }
+  if (!j || !j.error_key) return thrown;
+  const own = j.error_key === "lib.err.corrupt" ? { key: "lib.dl.err.hash", params: { what: id } } : { key: j.error_key, params: j.params || {} };
+  return Object.assign(new Error(own.key), own);
+}
+
 // The engine side of a slim package (the Flash index of the download is added by the worker's wasm; `mzlab_lib::build::complete_index`, same Rust function as in the app).
 // `make` takes what the worker owns: the engine, its error, the OPFS probe, the two kinds of working file and `root`.
 const SCARICA_ENGINE = {
@@ -52,19 +61,21 @@ const SCARICA_ENGINE = {
       const blob = await dir.file(rel), CH = 1 << 22, opfs = await c.probeOpfs(), id = "lib" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const main = opfs ? await c.openSyncFile(id + ".idx") : c.memFile(); let scratch;
       try { scratch = opfs ? await c.openSyncFile(id + ".tmp") : c.memFile(); } catch (e) { await main.close(true); throw e; }
-      let file = null;
+      let file = null, /** @type {unknown} */ lost = null;
+      const write = (/** @type {{ write: Function }} */ to) => (/** @type {number} */ off, /** @type {Uint8Array} */ data) => { try { return to.write(off, data); } catch (e) { lost = e; throw e; } };
       try {
         if (restore && pkg) {
           const reader = new FileReaderSync();
-          w.restore_transport(blob.size, (/** @type {number} */ off, /** @type {number} */ n) => new Uint8Array(reader.readAsArrayBuffer(/** @type {Blob} */ (blob.slice(off, off + n)))), main.write, pkg.size, pkg.sha256);
+          w.restore_transport(blob.size, (/** @type {number} */ off, /** @type {number} */ n) => new Uint8Array(reader.readAsArrayBuffer(/** @type {Blob} */ (blob.slice(off, off + n)))), write(main), pkg.size, pkg.sha256);
         } else {
           for (let off = 0; off < blob.size; off += CH) main.write(off, new Uint8Array(await blob.slice(off, Math.min(off + CH, blob.size)).arrayBuffer()));
-          const r = JSON.parse(w.complete_index(blob.size, main.read, main.write, scratch.read, scratch.write));
+          const r = JSON.parse(w.complete_index(blob.size, main.read, write(main), scratch.read, write(scratch)));
           if (!r.added && !lenient) throw Object.assign(new Error("not slim"), { key: "lib.err.corrupt", params: { what: pkg ? pkg.id : rel } });
         }
         await scratch.close(true); scratch = null;
         if (opfs) { await main.close(false); file = await (await (await c.root()).getFileHandle(id + ".idx")).getFile(); } else file = /** @type {LibMem} */ (main).blob();
         await dir.write(rel, file);
+      } catch (e) { throw pkg ? SCARICA_ENGINE_ERROR(lost, e, pkg.id) : e;
       } finally {
         if (scratch) await scratch.close(true);
         if (opfs) { await main.close(true); } else await main.close(false);

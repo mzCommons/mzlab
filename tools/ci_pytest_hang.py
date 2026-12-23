@@ -1,7 +1,8 @@
 """pytest plugin of the CI (`-p ci_pytest_hang` with PYTHONPATH=tools): a Node program started by a test and still alive after LIMIT seconds is described in the
-log (test, command, open pipes, what each thread waits for, native stacks when gdb is there) and then ended, so its test fails with a name instead of holding
+log (test, command, open pipes, what each thread waits for, native stacks: gdb is installed at the first hang) and then ended, so its test fails with a name instead of holding
 the job until its time limit (#6823: three jobs stopped after 30 minutes, each with one Node process left). Linux only: it reads /proc."""
 import os
+import shutil
 import signal
 import subprocess
 import threading
@@ -52,6 +53,8 @@ def describe(pid: int) -> str:
         state = next((x.split(None, 1)[1] for x in _read(t / "status").splitlines() if x.startswith("State:")), "?")
         out.append(f"thread {t.name} {_read(t / 'comm')}: {state}, waits in {_read(t / 'wchan')}, syscall {_read(t / 'syscall').split(' ')[0]}")
     try:
+        if os.environ.get("GITHUB_ACTIONS") and LIMIT > 60 and not shutil.which("gdb"):       # only for a real hang: the stacks name the compiler that holds the exit
+            subprocess.run(["sudo", "-n", "apt-get", "install", "-y", "-q", "gdb"], stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
         gdb = ["gdb", "-p", str(pid), "-batch", "-ex", "thread apply all bt 20"]
         r = subprocess.run(["sudo", "-n", *gdb] if os.geteuid() else gdb, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=60)
         out.append(r.stdout[-12000:])

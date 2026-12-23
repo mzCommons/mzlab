@@ -163,14 +163,15 @@ pub fn unescape(s: &str) -> String {
 }
 
 /// The text of the element `name` inside `block` (None when absent or empty).
-fn tag(block: &str, name: &str) -> Option<String> {
+pub(super) fn tag(block: &str, name: &str) -> Option<String> {
     let t = between(block, &format!("<{name}>"), &format!("</{name}>"))?;
     let t = unescape(t);
     let t = t.trim();
     (!t.is_empty()).then(|| t.to_string())
 }
 
-fn blocks<'a>(xml: &'a str, name: &str) -> Vec<&'a str> {
+/// What every element `name` holds.
+pub(super) fn blocks<'a>(xml: &'a str, name: &str) -> Vec<&'a str> {
     let (open, close) = (format!("<{name}>"), format!("</{name}>"));
     xml.split(open.as_str())
         .skip(1)

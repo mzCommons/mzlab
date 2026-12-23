@@ -34,6 +34,7 @@ fn file(name: &str, acquisition: &str) -> Facts {
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        polarity_from: String::new(),
     }
 }
 

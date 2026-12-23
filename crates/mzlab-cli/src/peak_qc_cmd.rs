@@ -29,7 +29,7 @@ usage: mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] 
   --ms-level  default 1
   --sample    the samples of a file with several (.wiff), one entry of the series each: 1,3 or 1-4; default its first sample
   --out PATH  write there instead of the standard output
-exit 0 answered (also when no file has the ion), 1 a file could not be read, 2 usage, 4 a file is missing, 5 unknown sample, 6 --out not writable";
+exit 0 answered (also when no file has the ion), 1 a file could not be read, 2 usage, 3 answered but a file was read only in part, 4 a file is missing, 5 unknown sample, 6 --out not writable";
 
 const ROLES: [&str; 5] = ["sample", "blank", "qc", "standard", "dark"];
 

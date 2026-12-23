@@ -15,6 +15,8 @@ pub struct ReactionInfo {
     /// Supplemental activation (EThcD: HCD; ETciD: CID).
     pub supplemental: Option<Activation>,
     pub energy: Option<f64>,
+    /// Reaction time (ms) of an ETD, NETD or proton transfer step, which has no energy of its own ([`Activation::energy_is_time`]).
+    pub reaction_time: Option<f64>,
     /// True when the trailer says the energy is an NCE (dimensionless %); false means the unit is not known (not that it is eV).
     pub energy_is_nce: bool,
     /// Stepped NCE (`20,35,60`): every step, `energy` keeps the single value the trailer gives.
@@ -75,6 +77,17 @@ fn own_width(rx: &Reaction, fin: &FinalReaction) -> Option<f64> {
     Some(rx.unknown_double).filter(|&w| fin.width_in_reaction && w > 0.0 && w.is_finite())
 }
 
+impl ReactionInfo {
+    /// The step with its stored number under the right name: a time for an ion-ion reaction, an energy for the others.
+    fn timed(mut self) -> Self {
+        if self.activation.is_some_and(Activation::energy_is_time) {
+            self.reaction_time = self.energy.take();
+            self.energy_is_nce = false;
+        }
+        self
+    }
+}
+
 /// The chain of `event`: one entry per reaction with a precursor, in order. Empty without reactions. The reactions are read as `scan_filter` reads
 /// them, so the two always agree on which steps exist and which one is the final.
 pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
@@ -122,7 +135,8 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
             supplemental_energy: fin.energy,
             isolation_width: fin.isolation_width,
             ..info(rx)
-        }];
+        }
+        .timed()];
     }
     let last = rs.iter().rposition(|r| r.precursor_mz > 0.0).unwrap_or(0);
     rs.iter()
@@ -143,7 +157,7 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
                 // an earlier step says its activation itself or it is not known: the final step's is not lent to it
                 out.activation = rx.activation();
                 out.energy_is_nce = fin.energy_is_nce;
-                return out;
+                return out.timed();
             }
             if valid == 1 {
                 out.isolation_width = fin.isolation_width.or(own_width(rx, fin));
@@ -153,13 +167,15 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
             // with several steps the trailer's one energy may be any step's: each step keeps its own, the trailer only fills a step without one
             if valid >= 2 && out.energy.is_some() {
                 out.energy_is_nce = fin.energy_is_nce;
+            } else if act.is_some_and(Activation::energy_is_time) {
+                out.energy = out.energy.or(fin.energy);
             } else {
                 out.energy = fin.energy.or(out.energy);
                 out.energy_is_nce = fin.energy.is_some() && fin.energy_is_nce;
             }
             out.energy_steps = fin.energy_steps.clone();
             out.activation = act;
-            out
+            out.timed()
         })
         .collect()
 }
@@ -409,7 +425,9 @@ mod tests {
         );
         let c = chain(&e, &fin(30.0, false));
         assert_eq!(c[0].activation, Some(Activation::ETD));
-        assert_eq!(c[0].energy, Some(100.0));
+        // the number of an ETD step is its reaction time, not an energy
+        assert_eq!((c[0].energy, c[0].reaction_time), (None, Some(100.0)));
+        assert_eq!((c[1].energy, c[1].reaction_time), (Some(30.0), None));
         assert!(!c[0].multiple && !c[1].multiple);
     }
 
