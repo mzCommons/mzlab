@@ -235,6 +235,26 @@ try:
                 assert r["native"] is native and r["converted"] is not native and r["y"] >= 2 and r["uv"] is not native, (path.name, r)
                 pg.context.close()
         step("mzXML, ANDI and mzPeak are read as they are, an mzPeak with UV keeps its UV spectrum", open_formats_as_they_are)
+        def given_again():
+            data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
+            names = "ST.files.map(x => x.name)"; calm = "UPBUSY === 0 && !OPENNOW.busy()"
+            for pick, path, native in (("#pick", tmp / "xml" / "x.mzXML", True), ("#pick", tmp / "cdf" / "c.cdf", True), ("#pick", data / "synth_uv.mzpeak", False), ("#pickdir", top, True)):
+                pg = page(b, ""); pg.set_input_files(pick, str(path))
+                pg.wait_for_function(f"ST.files.length === 1 && E.files.length >= 1 && {calm}", timeout=120000)
+                first = pg.evaluate(names)
+                pg.evaluate("() => { window.__seen = 0; const put = CONVROWS.add.bind(CONVROWS); CONVROWS.add = (...a) => { window.__seen++; return put(...a); }; }")
+                pg.set_input_files(pick, str(path))
+                pg.wait_for_function(f"window.__seen > 0 && {calm}", timeout=60000)
+                assert pg.evaluate(names) == first, (path.name, pg.evaluate(names))
+                if native:      # removed by mistake and given again while the removal can still be undone
+                    pg.evaluate("() => { window.__seen = 0; [...E.files].forEach(f => removeFile(f)); }")
+                    assert pg.evaluate("E.files.every(f => f.gone)")
+                    pg.set_input_files(pick, str(path))
+                    pg.wait_for_function(f"window.__seen > 0 && {calm}", timeout=60000)
+                    wait_for_js(pg, "() => E.files.some(f => !f.gone)", timeout=10000)
+                    assert pg.evaluate(names) == first, (path.name, pg.evaluate(names))
+                pg.context.close()
+        step("a file or folder given again is not listed twice, and one just removed opens again", given_again)
         def andi_module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "andi" in fams, asked
