@@ -84,6 +84,39 @@
     const times = new Map((samples && JSON.parse(samples).samples || []).map((/** @type {any} */ s) => [s.file, s.time_min ?? s.time])), at = (/** @type {number} */ i) => times.get(files[i].file) ?? Infinity;
     return files.map((_, i) => i).sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)) || files[a].file.localeCompare(files[b].file, "en", { numeric: true }));
   }
+  /** @param {string} tag @param {Record<string, string | number>} at */
+  function mark(tag, at) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(at)) el.setAttribute(k, String(typeof v === "number" ? Number(v.toFixed(1)) : v));
+    return el;
+  }
+  /** The areas of a row in one small drawing, from zero to its own largest: a curve when the samples have a time, else a bar for each file. A file without the signal is at zero.
+   * Nothing for one file. @param {any[]} files @param {string} samples the text of samples/1 @returns {{head: string, draw: (cells?: any[]) => Node} | null} */
+  function trends(files, samples) {
+    if (files.length < 2) return null;
+    const times = new Map((samples && JSON.parse(samples).samples || []).map((/** @type {any} */ s) => [s.file, s.time_min]));
+    const places = inTime(files, samples), timed = places.filter(i => times.get(files[i].file) != null), series = [...new Set(timed.map(i => times.get(files[i].file)))];
+    const curve = series.length > 1, from = series[0], span = (series.at(-1) - from) || 1;
+    const wide = Math.min(12, 88 / places.length);
+    // the replicates of one time are one point: their mean
+    const points = curve ? series.map(t => ({ x: 4 + 88 * (t - from) / span, name: t + " min", of: timed.filter(i => times.get(files[i].file) === t) }))
+      : places.map((i, n) => ({ x: 4 + wide * n, name: files[i].file, of: [i] }));
+    return {
+      head: curve ? I18N.t("flow.trend.time", { from, to: series.at(-1) }) : I18N.t("flow.trend.files"),
+      draw(cells = []) {
+        const areas = points.map(p => p.of.reduce((sum, i) => sum + (cells[i]?.area ?? 0), 0) / p.of.length), top = Math.max(...areas);
+        if (!(top > 0)) return document.createTextNode("—");
+        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { viewBox: "0 0 96 24", width: 96, height: 24, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => 21 - 18 * Math.max(0, a) / top;
+        const title = mark("title", {});
+        title.textContent = said;
+        svg.append(title);
+        if (curve) svg.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
+        for (const [n, p] of points.entries()) svg.append(curve ? mark("circle", { cx: p.x, cy: y(areas[n]), r: 2 })
+          : mark("rect", { x: p.x, y: Math.min(20.5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, 21 - y(areas[n])) }));
+        return svg;
+      },
+    };
+  }
   /** the area of a row in each file @param {HTMLElement} cell @param {any} row @param {any[]} files @param {number[]} order @param {any[]} [cells] */
   function measured(cell, row, files, order, cells = []) {
     cell.append(node("p", I18N.t("flow.start.blank.ratio") + (short(row.blank_ratio) ?? "—")));
@@ -159,12 +192,26 @@
   const product = r => r.tp === "tp" || r.tp === "parent";
   /** @param {any} doc */
   const products = doc => doc.rows.filter(product).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.proposal?.place ?? 0) - (b.proposal?.place ?? 0));
-  /** The cells of the head of the table. @param {boolean} searched a molecule was searched */
-  function heads(searched) {
-    const words = (/** @type {string} */ key) => node("th", I18N.t(key)), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
-    return [words("flow.start.signal"), words("flow.start.level"), ...numbers.map(text => number("th", text)), ...(searched ? [words("flow.start.tp")] : [])];
+  /** What a row is for the molecule, when its name does not say it already. @param {any} r */
+  function role(r) {
+    if (r.proposal?.possible) return I18N.t("flow.goal.role.possible");
+    return !ROLES[r.tp] || product(r) && proposed(r) && !(U.steps.named(r) && r.name) ? "" : I18N.t(ROLES[r.tp]);
   }
-  /** The product proposed for a row: its name and formula, or nothing. A weak one is only in the last column. @param {any} r */
+  /** The cells of the head of the table. @param {boolean} levels a row has a level @param {string} [trend] */
+  function heads(levels, trend) {
+    const words = (/** @type {string} */ key) => node("th", I18N.t(key)), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
+    return [words("flow.start.signal"), ...(levels ? [words("flow.start.level")] : []), ...numbers.map(text => number("th", text)), ...(trend ? [node("th", trend)] : [])];
+  }
+  /** The cells with the numbers of a row; the full value is the title. @param {any} r @param {number} digits @param {{area: number, file: string} | null} top */
+  function values(r, digits, top) {
+    const all = [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]];
+    return all.map(([v, text]) => {
+      const cell = number("td", text ?? "—");
+      if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
+      return cell;
+    });
+  }
+  /** The product proposed for a row: its name and formula, or nothing. A weak one is only a note. @param {any} r */
   const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, r.proposal.formula].filter(Boolean).join(", ") : "";
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
   function sideways() {
@@ -193,19 +240,25 @@
     return byId;
   }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
-   * @param {any} find the search by mass in the table @param {(cell: HTMLElement, row: any, rivals: any[], cells: any[]) => void} evidence draws the signal and the spectrum of an open row, and its area in each file */
-  function table(host, doc, annot, digits, other, find, evidence) {
+   * @param {any} find the search by mass in the table @param {(cell: HTMLElement, row: any, rivals: any[], cells: any[]) => void} evidence draws the signal and the spectrum of an open row, and its area in each file
+   * @param {string} samples the text of samples/1 */
+  function table(host, doc, annot, digits, other, find, evidence, samples) {
     const byId = matches(doc, annot);
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
     const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1);
+    const trend = trends(doc.files, samples);
+    /** @param {any} r */
+    const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
+    // a column that would be empty, or repeat the names, is left out
+    const levels = doc.rows.some(levelOf);
     host.append(filters, view);
     /** @param {any[]} rows */
     function draw(rows) {
       const grid = document.createElement("table");
       const head = grid.createTHead().insertRow();
-      for (const h of heads(searched)) {
+      for (const h of heads(levels, trend?.head)) {
         h.scope = "col";
         head.append(h);
       }
@@ -219,11 +272,8 @@
         for (const r of rows.slice(limit, limit + 100)) {
           const tr = body.insertRow();
           tr.dataset.uid = r.row_uid;
-          const info = byId.get(String(r.id));
-          const status = statusText(info?.state);
-          const decision = decisions.get(r.id);
-          const level = decision?.decided || (info?.state === "clue" || r.level === "0" ? null : r.level);
-          const top = largest(doc.files, measures.get(r.id)), said = other.get(String(r.id)), line = said && U.programs.line(said);
+          const info = byId.get(String(r.id)), status = statusText(info?.state), decision = decisions.get(r.id);
+          const said = other.get(String(r.id)), line = said && U.programs.line(said);
           const show = button((U.steps.named(r) && r.name) || proposed(r) || status || I18N.t("flow.start.signal") + " " + r.id, () => {
             expanded?.remove();
             active?.setAttribute("aria-expanded", "false");
@@ -242,14 +292,11 @@
           show.setAttribute("aria-expanded", "false");
           const name = tr.insertCell();
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
+          if (role(r)) name.append(node("small", role(r)));
           if (line) name.append(line);
-          tr.append(node("td", level ?? "—"));
-          for (const [v, text] of [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]]) {
-            const cell = number("td", text ?? "—");
-            if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
-            tr.append(cell);
-          }
-          if (searched) tr.append(node("td", I18N.t(r.proposal?.possible ? "flow.goal.role.possible" : ROLES[r.tp] || "—")));
+          if (levels) tr.append(node("td", levelOf(r) ?? "—"));
+          tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
+          if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -336,7 +383,7 @@
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
-      table(box, doc, annot, unit ? 1 : 4, other, find, evidence);
+      table(box, doc, annot, unit ? 1 : 4, other, find, evidence, samples);
     };
     /** @param {string | null} text */
     async function keep(text) {

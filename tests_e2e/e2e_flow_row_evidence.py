@@ -67,7 +67,7 @@ try:
             go.click(); expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
         def open_row(pg, k=0):
             """Opens row `k` with the keyboard and waits for its evidence: the numbers of its closed row and the box of the evidence."""
-            tr = pg.locator("#flow-review tbody tr[data-uid]").nth(k); cells = tr.locator("td").all_inner_texts()
+            tr = pg.locator("#flow-review tbody tr[data-uid]").nth(k); cells = tr.locator("td:first-child, td.num").all_inner_texts()   # name, m/z, retention time, area, detected
             tr.locator("button").focus(); pg.keyboard.press("Enter")
             place = tr.locator("xpath=following-sibling::tr[1]"); expect(place.locator(".flow-traces")).to_be_attached(timeout=60000); expect(place.get_by_text("Reading the signal")).to_have_count(0, timeout=60000)
             return cells, place
@@ -82,7 +82,7 @@ try:
             start(ran)
             for k in range(6):
                 cells, place = open_row(ran, k); apex, lo, hi = edges(place)
-                assert abs(apex - float(cells[3])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
+                assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
                 assert place.locator("svg .band").count() == 1 and place.locator(".flow-mirror").count() == 0
             ran.get_by_role("tab", name="Identify").click()
             with ran.expect_download() as d: ran.get_by_role("button", name=re.compile("Save MS2 spectra")).click()
