@@ -40,6 +40,24 @@
     ],
     "seen": 1798053147
   },
+  "KETCHER-OFFLINE-CHUNK": {
+    "branch": "ag/ketcher-offline-quota",
+    "created": 1798053382,
+    "expires": 1798067782,
+    "lease": 14400,
+    "owner": "antigravity",
+    "paths": [
+      "crates/mzlab-lib-wasm/src/lib.rs",
+      "mzlab/web/draw.js",
+      "mzlab/web/first-paint.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/libreria-worker.js",
+      "tests_e2e/e2e_ketcher_offline.py",
+      "tools/build_site.py"
+    ],
+    "seen": 1798053382
+  },
   "PRM-SCHEDULED": {
     "branch": "claude/scheduled-prm",
     "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
