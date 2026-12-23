@@ -1,6 +1,7 @@
 {
   "FOLLOW-WINDOW-CUT": {
     "branch": "claude/sim-ion-ratio-table",
+    "checkout": "4ac25a70cfdc4183816e531cdf8c1f96",
     "created": 1798055013,
     "expires": 1798069413,
     "lease": 14400,
