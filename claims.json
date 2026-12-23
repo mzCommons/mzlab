@@ -156,6 +156,7 @@
   },
   "READ-STRAY-NAMES": {
     "branch": "claude/read-stray-names",
+    "checkout": "ee1baf7e879041ce99fdbda296898ce1",
     "created": 1797999948,
     "expires": 1798028748,
     "lease": 28800,
