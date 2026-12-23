@@ -18,8 +18,8 @@ pub(crate) struct Converted {
 /// What `mzlab-cli file convert --json` does with one dataset: the outcome of each sample is read from its `convert/1` report (the files written and
 /// the cause of each failure), not from the exit code; the cache of the folder makes a second run free. No report (usage, missing input, a plan that is
 /// not valid) means the whole dataset failed, with the first line of stderr.
-fn convert(root: &Path, out: &Path) -> std::result::Result<Converted, String> {
-    let args = vec![
+fn convert(root: &Path, out: &Path, fresh: bool) -> std::result::Result<Converted, String> {
+    let mut args = vec![
         root.to_string_lossy().into_owned(),
         "--out".into(),
         out.to_string_lossy().into_owned(),
@@ -27,6 +27,10 @@ fn convert(root: &Path, out: &Path) -> std::result::Result<Converted, String> {
         "1".into(),
         "--json".into(),
     ];
+    // Only the queue owns this per-source cache. Older versions left no CLI ownership table.
+    if fresh {
+        args.push("--fresh".into());
+    }
     let o = mzlab_cli::convert::run(args);
     let report: Option<Value> = serde_json::from_slice(&o.stdout)
         .ok()
@@ -62,7 +66,7 @@ fn marker(out: &Path) -> PathBuf {
 }
 
 /// `convert` for a dataset whose output folder may hold files of other bytes: they are removed only when the dataset changed,
-/// so an unchanged one keeps the cache that makes a second run free.
+/// and only after every replacement succeeded. Keep the last good files on failure.
 pub(crate) fn convert_fresh(
     root: &Path,
     out: &Path,
@@ -71,14 +75,33 @@ pub(crate) fn convert_fresh(
     let now = stamp.map(|(a, b)| format!("{a} {b}"));
     let same = now.is_some() && std::fs::read_to_string(marker(out)).ok() == now;
     if !same {
-        for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
-            if e.path().extension().is_some_and(|x| x == "mzML") {
-                let _ = std::fs::remove_file(e.path());
-            }
-        }
         let _ = std::fs::remove_file(marker(out));
     }
-    let done = convert(root, out)?;
+    if crate::conv_stamp::stamp(root) != stamp {
+        let _ = std::fs::remove_file(marker(out));
+        return Err("The file changed in the queue. Wait for the acquisition or copy to finish and try again.".into());
+    }
+    let done = convert(root, out, !same)?;
+    if !done.causes.is_empty() || done.files.is_empty() {
+        let _ = std::fs::remove_file(marker(out));
+        return Ok(done);
+    }
+    if crate::conv_stamp::stamp(root) != stamp {
+        let _ = std::fs::remove_file(marker(out));
+        return Err("The file changed during conversion. Wait for the acquisition or copy to finish and try again.".into());
+    }
+    if !same {
+        // by name: the report resolves the folder (a link, `\\?\` on Windows), so its paths are not the text of `out` and none would be found
+        let made: Vec<_> = done.files.iter().filter_map(|f| f.file_name()).collect();
+        for e in std::fs::read_dir(out).into_iter().flatten().flatten() {
+            let path = e.path();
+            if path.extension().is_some_and(|x| x == "mzML")
+                && !path.file_name().is_some_and(|n| made.contains(&n))
+            {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
     if let Some(now) = now {
         let _ = std::fs::write(marker(out), now);
     }

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests_e2e"))
-from lib_copie import copy_site_file
+from lib_copie import copy_site_file, list_scripts
 
 
 def test_a_file_of_the_built_site_stays_and_a_new_one_is_copied(tmp_path):
@@ -28,3 +28,17 @@ def test_without_a_built_site_the_copy_is_made(tmp_path):
     dst.write_text("2")
     copy_site_file(src, dst)
     assert dst.read_text() == "1"
+
+
+def test_the_script_list_of_a_built_site_stays(tmp_path):
+    mf = tmp_path / "static" / "mzfinder"
+    mf.mkdir(parents=True)
+    ix = mf / "indice.json"
+    ix.write_text('{"early": ["e.js"], "js": ["a.js"]}')
+    man = tmp_path / "static" / "sw-manifest.json"
+    man.write_text(json.dumps({"files": {"static/mzfinder/indice.json": "h"}}))
+    list_scripts(tmp_path, ["b.js", "a.js"])
+    assert json.loads(ix.read_text())["js"] == ["a.js"]
+    man.unlink()
+    list_scripts(tmp_path, ["b.js", "a.js"])
+    assert json.loads(ix.read_text()) == {"early": ["e.js"], "js": ["a.js", "b.js"]}

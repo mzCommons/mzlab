@@ -2,10 +2,10 @@
 // @ts-noany
 // "Disegno": Ketcher (structures, fragments, arrows, text). Bundled in web/vendor: no internet needed.
 // The page only draws and labels: the student does the chemistry (no formula/adduct/fragment tables here, on purpose).
-// OpenChemLib (also bundled) only turns what is drawn into SMILES and estimates properties of it (logP ...).
+// OpenChemLib (also bundled) turns what is drawn into SMILES and estimates its solubility (logS); logP, TPSA and donors/acceptors come from the engine.
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
-import { mountMolecule } from "./disegno-scheda.js";
+import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } from "./disegno-verifica.js";
 import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont } from "./disegno-font.js";
 import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
@@ -14,9 +14,9 @@ import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNa
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
-import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
-const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true };   // the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
+const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true }; const descriptorsOf = async (/** @type {any} */ m) => JSON.parse(await askRust(JSON.stringify({ molfile: m.toMolfile() }), "descriptors"));   // logP, TPSA and donors/acceptors of a piece come from the engine (`descriptors/1`), the same numbers as the molecule panel; the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
 const Q = (/** @type {string} */ s) => document.querySelector(s);
 let AP = /** @type {any} */ (null);                       // clipboard and molecule selection for a finger (disegno-appunti.js), set when the editor is mounted
@@ -24,7 +24,7 @@ let K = /** @type {DrawKet} */ (null), starting = /** @type {Promise<DrawKet> | 
 let onReady = () => {}; const everReady = /** @type {Promise<void>} */ (new Promise(r => { onReady = r; }));   // the first good start, whatever attempt it was
 
 let fitOnShow = false;                                     // Ketcher started while Draw was hidden: its zoom is fitted once more when the page is shown
-new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden || !fitOnShow) return; fitOnShow = false; if (K) setTimeout(() => { try { if (kFit) kFit(); fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden) return; const zoom = fitOnShow; fitOnShow = false; if (K) setTimeout(() => { try { kFit(); if (zoom) fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
 let kldTimer = /** @type {number | undefined} */ (undefined), kldN = 0, retried = false;
 function start() {
   if (starting) return starting;
@@ -33,7 +33,7 @@ function start() {
   const p = starting = new Promise((resolve, reject) => {
     let done = false, unwatch = () => {};
     const end = () => { done = true; removeEventListener("message", on); fr.removeEventListener("load", loaded); unwatch(); if (me === attempt) clearTimeout(startTimeout); };
-    const ready = () => { end(); K = fr.contentWindow.ketcher; resolve(K); };
+    const ready = () => { end(); K = oneAtATime(fr.contentWindow.ketcher); resolve(K); };
     const on = (/** @type {MessageEvent} */ e) => { if (!done && e.source === fr.contentWindow && e.data && e.data.type === "ketcher-ready") ready(); };
     addEventListener("message", on);
     const fail = () => { if (done) return; end(); reject(new Error(I18N.t("draw.error.ketcherNotStarted"))); };
@@ -69,7 +69,7 @@ function start() {
     hideMacro(fr); applyFont(k); fitZoom(k, fr); changed(); drawLabels(); frameExtras(fr); mountCut(fr); mountNew(/** @type {Document} */ (fr.contentDocument), k); dnote("");
     [150, 700].forEach(ms => setTimeout(drawLabels, ms));                 // Ketcher redraws its canvas after the first fit: the labels (formula, mass) of the saved options are put back on
     const doc = fr.contentDocument;
-    if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
+    if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, told: window.sayLoading, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
     onReady(); return k; });
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
   whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) { const rb = Q("#kfail-retry"); rb.focus(); FRAME.next(() => FRAME.next(() => { if (!Q("#kfail").hidden && document.activeElement === document.body) rb.focus(); })); } retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
@@ -454,11 +454,11 @@ async function showInfo1() {
     if (neutOn && p.counter) continue;                                          // counter-ions are dropped
     const ion = p.c.q !== 0, m = ion ? (neutOn ? p.nmol : null) : p.mol;       // an ion: its neutral form, or nothing when the charge is kept
     if (ion && neutOn && !m) perm = true;
-    const pr = m ? new OCL.MoleculeProperties(m) : null, v = (/** @type {number} */ x, /** @type {number} */ d) => m ? x.toFixed(d) : "&ndash;";
-    if (m && ion) usedNeutral = true;
+    const dsc = m ? await descriptorsOf(m) : null, sol = m ? new OCL.MoleculeProperties(m).logS : 0; if (run !== infoRun || infoAgain) return;   // logS is still OpenChemLib (the engine has no estimate of it); the selection can change while the engine answers
+    const v = (/** @type {number} */ x, /** @type {number} */ d) => m ? x.toFixed(d) : "&ndash;"; if (m && ion) usedNeutral = true;
     const fo = m ? m.getMolecularFormula().formula : p.c.formula;       // a cut piece is closed with H: the formula is that of the SMILES shown
     const sign = ion && !m ? (p.c.q > 0 ? "<sup>+</sup>" : "<sup>&minus;</sup>") : "";
-    rows.push(`<tr><td>${fmtF(fo)}${sign}</td><td class="num"><b>${v(m && pr.logP, 2)}</b></td><td class="num">${v(m && pr.logS, 2)}</td><td class="num">${v(m && pr.polarSurfaceArea, 0)}</td><td class="num">${m ? pr.donorCount + "/" + pr.acceptorCount : "&ndash;"}</td></tr>`);
+    rows.push(`<tr><td>${fmtF(fo)}${sign}</td><td class="num"><b>${v(dsc && dsc.logp, 2)}</b></td><td class="num">${v(sol, 2)}</td><td class="num">${v(dsc && dsc.tpsa, 0)}</td><td class="num">${dsc ? dsc.hbd + "/" + dsc.hba : "&ndash;"}</td></tr>`);
   }
   pc.hidden = !rows.length && !charged;
   if (!pc.hidden) Q("#prop-body").innerHTML = (rows.length ? `<table class="sm"><tr><th>${EH(I18N.t(set.size ? "draw.props.selection" : "draw.props.structure"))}</th><th class="num">logP</th><th class="num">logS</th><th class="num">TPSA</th><th class="num" title="${EH(I18N.t("draw.props.da.title"))}">D/A</th></tr>${rows.join("")}</table>` : "")
@@ -753,7 +753,7 @@ function syncFmt() {
 }
 Q("#ex-fmt").addEventListener("change", syncFmt); syncFmt(); Q("#ex-cancel").onclick = () => Q("#ex-dlg").close();
 Q("#ex-open").onclick = () => { freshName(); syncFmt(); Q("#ex-dlg").showModal(); Q("#ex-save").focus(); };
-Q("#ex-form").addEventListener("submit", (/** @type {Event} */ e) => { e.preventDefault(); Q("#ex-dlg").close(); doExport(Q("#ex-fmt").value); });
+Q("#ex-form").addEventListener("submit", (/** @type {Event} */ e) => { e.preventDefault(); Q("#ex-dlg").close(); const job = doExport(Q("#ex-fmt").value); if (K) window.sayLoading(job); });      // before the editor is in, its own notice shows
 Q("#ex-ion").addEventListener("change", () => { NB.drawIon = Q("#ex-ion").value === "none" ? "" : Q("#ex-ion").value; nbSave(); });
 Q("#kfail-retry").onclick = () => { retried = true; start().then(() => { retried = false; Q("#kframe").focus(); }, () => {}); };   // the button goes away with the notice: the focus moves to the editor, or back to the button of a new failure
 let quickBusy = false, quickAgain = false;          // one «Draw» at a time: a double click would add the structure twice; a suggestion picked meanwhile is drawn next
@@ -771,7 +771,7 @@ async function quickDraw() { let record = Q("#ex-load").dataset.record || ""; co
   return typed; }
 
 // Tabui's «Draw»: `when()` resolves when the editor is ready; `load(smiles)` shows a structure in it (undo restores the previous drawing)
-window.TPDraw = { menu: { add: menuAdd, ids: menuIds }, when: async () => { start().catch(() => {}); await everReady; return true; } /* never rejects: it stays pending while the failure notice shows, until a start succeeds */, load: async (/** @type {string} */ smi) => { await start(); if (!(await Pulito.confirmDiscard("load"))) return false; await K.setMolecule(smi); await Pulito.markSaved(); try { fitZoom(K, Q("#kframe")); } catch (_) { /* zoom is cosmetic */ } return true; }, mark: async (/** @type {[number, number][]} */ pairs) => { await start(); return markBonds(pairs); }, highlight: async (/** @type {any[]} */ layers) => { await start(); return (await import("./disegno-evidenza.js")).highlight(layers); }, image, info: showInfo, smiles: async () => { await start(); return plainSmiles(await indigo(() => K.getSmiles())); }, partial: async () => { await start(); return indigo(() => partialExport(K, undefined, ids => pieceMolfile(ids))); }, ready: () => !!K, undo: (/** @type {boolean} */ redo) => { const ed = K && K.editor; if (!ed || typeof ed.undo !== "function" || typeof ed.redo !== "function") return; try { redo ? ed.redo() : ed.undo(); } catch (_) { /* nothing left to undo or redo */ } } };
+window.TPDraw = { files: async (/** @type {File[]} */ list) => { await start(); await addFiles(list); }, menu: { add: menuAdd, ids: menuIds }, when: async () => { start().catch(() => {}); await everReady; return true; } /* never rejects: it stays pending while the failure notice shows, until a start succeeds */, load: async (/** @type {string} */ smi) => { await start(); if (!(await Pulito.confirmDiscard("load"))) return false; await K.setMolecule(smi); await Pulito.markSaved(); try { fitZoom(K, Q("#kframe")); } catch (_) { /* zoom is cosmetic */ } return true; }, mark: async (/** @type {[number, number][]} */ pairs) => { await start(); return markBonds(pairs); }, highlight: async (/** @type {any[]} */ layers) => { await start(); return (await import("./disegno-evidenza.js")).highlight(layers); }, image, info: showInfo, smiles: async () => { await start(); return plainSmiles(await indigo(() => K.getSmiles())); }, partial: async () => { await start(); return indigo(() => partialExport(K, undefined, ids => pieceMolfile(ids))); }, ready: () => !!K, undo: (/** @type {boolean} */ redo) => { const ed = K && K.editor; if (!ed || typeof ed.undo !== "function" || typeof ed.redo !== "function") return; try { redo ? ed.redo() : ed.undo(); } catch (_) { /* nothing left to undo or redo */ } } };
 document.addEventListener("tpview", e => { if (/** @type {any} */ (e).detail.view === "draw") { start(); initCerca((k, p) => I18N.t(k, p), dnote); } });
 try { if (S.view === "draw") { start(); initCerca((k, p) => I18N.t(k, p), dnote); } } catch (_) { /* S not there yet: the first tpview starts it */ }   // a direct address (#/draw, Cmd+Shift+R): the editor starts without waiting for the engine
 document.addEventListener("nbloaded", () => { if (K) { restored = false; restore(); } });

@@ -15,7 +15,8 @@ use mzlab_feat::table::Aligned;
 use mzlab_feat::view::{self, View};
 
 pub use super::feature::{
-    attrib_json, card_docs, card_html, kinetics_json, row_json, slots_json, tags_json,
+    attrib_json, card_docs, card_html, kinetics_json, mobility_json, row_json, slots_json,
+    tags_json,
 };
 
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.
@@ -238,7 +239,7 @@ pub fn qc_json<R: ReadAt>(r: &mut R, size: u64, samples_json: &str, spec: &str) 
 }
 
 /// The `tabcheck/1` of a table under the view `spec` (empty = the whole table): fifteen checks with value, threshold, flag, example rows and proof. `polarity` is the one the
-/// table was made with; `options_json` is empty or `{"expected_polarity": 1|-1, "mz_tol_da": number}` (what the inspection of the files found, the m/z tolerance of the alignment).
+/// table was made with; `options_json` is empty or `{"expected_polarity": 1|-1, "mz_tol_da": number}` (what the inspection of the files found, the m/z tolerance of the alignment; without it the recipe of the table says, so a unit-resolution table is read as one).
 pub fn tabcheck_json<R: ReadAt>(
     r: &mut R,
     size: u64,
@@ -247,11 +248,11 @@ pub fn tabcheck_json<R: ReadAt>(
     polarity: i32,
     options_json: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let mut o = tabcheck::Options {
         polarity: if polarity < 0 { -1 } else { 1 },
-        ..tabcheck::Options::default()
+        ..tabcheck::Options::of_recipe(&recipe)
     };
     if !options_json.trim().is_empty() {
         let j = mzlab_core::json::parse(options_json.as_bytes())?;

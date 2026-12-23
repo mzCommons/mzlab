@@ -21,7 +21,7 @@ fn info(path: &Path, ids: &[u32]) -> Result<Vec<u8>, Outcome> {
         let list: Vec<String> = ids.iter().map(u32::to_string).collect();
         args.extend(["--sample".to_string(), list.join(",")]);
     }
-    let o = crate::file_info_cmd::run(args);
+    let o = crate::idx_cache::joining(|| crate::file_info_cmd::run(args));
     if o.code == 0 {
         Ok(o.stdout)
     } else {

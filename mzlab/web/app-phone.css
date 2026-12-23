@@ -87,16 +87,16 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 #flow-page>.fp-hd{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.75rem}
 #flow-page h1{margin:0;font-size:calc(20px*var(--tz,1))}
 #flow-page .fp-hd h1{flex:1}
-#flow-page :is(.fp-hd,.fp-none) button,#flow-back{min-height:36px}
+#flow-page :is(.fp-hd,.fp-none) button,#flow-back,#flow-group{min-height:36px}
 #flow-review{position:static;width:100%;max-width:none;margin:0;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:1rem}
 /* The canvas takes the whole window. The header keeps only the way back: it is also what moves the window of the desktop app. */
-.flow-canvas header>:not(#flow-back,#fs-btn,#win-ctl){display:none!important}
-.flow-canvas #flow-back{margin-inline-end:auto}
+.flow-canvas header>:not(#flow-back,#flow-group:not([hidden]),#fs-btn,#win-ctl){display:none!important}
+.flow-canvas #flow-back:not(:has(+#flow-group:not([hidden]))),.flow-canvas #flow-group{margin-inline-end:auto}
 #flow-canvas{padding:var(--sp-2,8px)}
 @media(min-width:901px){.flow-canvas .flx :is(.fl-cv,.fl-insp){height:max(26rem,calc(100dvh - 13rem));max-height:none}}
 #flow-review .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #flow-review .primary:disabled{opacity:var(--off)}
-html:not(.flow-canvas) #flow-back{display:none}
+html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.5rem}
 #flow-review>*{grid-column:1/-1}
 #flow-review h2{margin:0 0 .8rem;grid-area:1/1}
@@ -127,10 +127,25 @@ html:not(.flow-canvas) #flow-back{display:none}
 #flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}
 #flow-review button,#flow-running button{min-height:36px;margin:.25rem}
 #flow-review button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
-#flow-review>div>div{overflow:auto}
+#flow-review>div>div,#flow-review .flow-table{overflow:auto}
 #flow-review table{width:100%;text-align:left;font-variant-numeric:tabular-nums}
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-review .num{text-align:right}
+#flow-review td small{display:block;margin-inline-start:.25rem}
+#flow-review .flow-traces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.5rem 1rem;align-items:start}
+#flow-review .flow-mirror{display:block;width:100%;height:240px}
+/* words and numbers stay whole: the table scrolls in its box when they do not fit; the evidence of a row keeps the width of the screen */
+#flow-review .flow-table{overflow-x:auto}
+#flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}
+#flow-review .flow-table td{overflow-wrap:break-word}
+#flow-review .flow-table td:first-child{min-width:7rem}
+#flow-review .flow-detail{position:sticky;left:.4rem;width:fit-content;max-width:calc(100vw - 4rem);overflow-wrap:anywhere}
+@media(max-width:700px){
+  /* a setting under its name, so a choice is read whole */
+  #flow-review .fl-form{grid-template-columns:minmax(0,1fr)}
+  #flow-review .fl-form>*,#flow-review .fl-form .fl-tipnote{grid-column:1}
+  #flow-review .fl-form>span:empty{display:none}
+}
 #flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
 
 @media(max-width:1150px){

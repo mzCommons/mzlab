@@ -185,11 +185,21 @@ fn folder_name(fs: &FileSet) -> String {
 
 fn riconosci(fs: &mut FileSet) -> Fiducia {
     if let Some(i) = find(fs, SCAN) {
+        let dim = fs.members[i].dim as i64;
+        if dim == 0 {
+            return if find(fs, PEAK).is_some()
+                || find(fs, CONTENTS).is_some()
+                || find(fs, TS).is_some()
+            {
+                Fiducia::Si
+            } else {
+                Fiducia::Forse
+            };
+        }
         let head = fs.testa(i, super::scan::HEADER_LEN);
         let start = head
             .get(88..92)
             .map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as i64);
-        let dim = fs.members[i].dim as i64;
         let fits =
             head.len() == super::scan::HEADER_LEN && start.is_some_and(|s| (92..=dim).contains(&s));
         return match (fits, find(fs, PEAK).is_some()) {
@@ -301,7 +311,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
         if let (Some(i), true) = (find(&fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
             small.push((n, lc::read_all(&mut fs, i, &mut left, limits)?));
-        } else if let Some(b) = lc::side(&mut fs, n, &mut left, &mut unread, limits) {
+        } else if let Some(b) = lc::side(&mut fs, n, &mut left, &mut unread, limits)? {
             small.push((n, b));
         }
     }
@@ -316,7 +326,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .filter(|&i| fs.members[i].dim > 0)
         .or_else(|| find(&fs, PROFILE))
         .or(peak_at);
-    let mut lc = lc::read_lc(&mut fs, &mut left, limits);
+    let mut lc = lc::read_lc(&mut fs, &mut left, limits)?;
     lc.unread.splice(0..0, unread);
     let data_file = match peak_at {
         Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
@@ -344,6 +354,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         acqmeth: get(ACQMETH),
         others: &others,
     };
+    if get(SCAN).is_some_and(|b| b.is_empty()) && get(DATA_MS).is_none() && get(MSD).is_none() {
+        return Err(
+            Error::new("err.file.agilent").with("detail", "AcqData/MSScan.bin is empty (0 bytes)")
+        );
+    }
     limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
     let d = AgilentD::open(&name, &files)?;
     let d = lc.apply(d, get(DEVICES), data_file);

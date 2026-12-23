@@ -13,6 +13,7 @@ use crate::conv::Conversation;
 use crate::conv::{Message, Part, Role};
 use crate::event::{Event, StopReason};
 use crate::log::Log;
+use crate::names::Names;
 use crate::plan::problems;
 use crate::policy::{decide, Counters, Decision, Level, Profile};
 use crate::provider::{request, Provider};
@@ -20,15 +21,17 @@ use crate::router::Route;
 use crate::text::quoted;
 use crate::tools::{value, Class, Tool};
 
-/// The system text, English, versioned by its SHA-256 in the log.
-pub const SYSTEM: &str = include_str!("../data/sistema-1.md");
+/// The system text, English, versioned by its SHA-256 in the log: the file `assist-roles-1.json` names as `orchestrator.prompt`.
+pub const SYSTEM: &str = include_str!("../data/assist/01_sistema.md");
 /// A proposed plan that still has problems after this many tries ends the turn.
 pub use crate::compact::{compact, estimate};
 pub const MAX_PLAN_TRIES: u32 = 3;
 
+mod hide;
 mod sub;
 
 pub use crate::moves::{Input, Output};
+use hide::{hidden, shown};
 
 #[derive(Clone)]
 struct Call {
@@ -69,6 +72,9 @@ pub struct State {
     /// The subagent whose answer the machine waits for.
     sub: Option<String>,
     route: Option<Route>,
+    /// «Hide file names» and the aliases given so far (they are understood in a call also after the option goes off).
+    hiding: bool,
+    names: Names,
 }
 
 fn json(v: &Value) -> String {
@@ -136,6 +142,8 @@ impl State {
             assist: None,
             sub: None,
             route: None,
+            hiding: false,
+            names: Names::default(),
         }
     }
 }
@@ -313,7 +321,7 @@ fn flush(s: &mut State, out: &mut Vec<Output>) {
 
 /// The result of a call that did not run: an error key (and what the tool said) goes back to the model.
 fn answer(s: &mut State, c: &Call, ok: bool, content: String) {
-    let content = parse(content.as_bytes()).unwrap_or(Value::Null);
+    let content = hidden(s, parse(content.as_bytes()).unwrap_or(Value::Null));
     s.results.push(Part::ToolResult {
         id: c.id.clone(),
         ok,
@@ -361,7 +369,7 @@ fn dispatch(s: &mut State, c: Call, out: &mut Vec<Output>) {
         Decision::Confirm => {
             out.push(Output::AskConfirm {
                 id: c.id.clone(),
-                summary: format!("{} {}", c.name, json(&c.args)),
+                summary: format!("{} {}", c.name, json(&shown(s, &c))),
             });
             s.confirming = Some(c);
         }
@@ -385,7 +393,7 @@ fn run_call(s: &mut State, c: Call, tool: &Tool, out: &mut Vec<Output>) {
     let Some(check) = s.check.filter(|_| planning) else {
         return call_page(s, c, out);
     };
-    match check(&c.args, &s.registry, s.platform) {
+    match check(&shown(s, &c), &s.registry, s.platform) {
         Err(key) => reject(s, &c, &key),
         Ok((_, text)) if c.name == "flow_check" => answer(s, &c, true, text),
         Ok((0, _)) => call_page(s, c, out),
@@ -403,7 +411,7 @@ fn call_page(s: &mut State, c: Call, out: &mut Vec<Output>) {
     out.push(Output::CallTool {
         id: c.id.clone(),
         name: c.name.clone(),
-        args: c.args.clone(),
+        args: shown(s, &c),
     });
     s.waiting = Some(c);
 }
@@ -413,6 +421,7 @@ fn result(s: &mut State, id: &str, ok: bool, content: Value, out: &mut Vec<Outpu
         return;
     }
     let call = s.waiting.take();
+    let content = hidden(s, content);
     s.results.push(Part::ToolResult {
         id: id.to_string(),
         ok,
@@ -473,11 +482,6 @@ pub fn step(s: &mut State, input: Input) -> Vec<Output> {
 }
 
 impl State {
-    /// A `context/1` object that goes with the next user message.
-    pub fn add_context(&mut self, context: Value) {
-        self.context = Some(context);
-    }
-
     /// The whole `llmlog/1` text so far.
     pub fn log(&self) -> &str {
         self.log.text()

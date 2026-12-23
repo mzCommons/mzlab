@@ -123,6 +123,8 @@
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
       tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),
+      // the mobility and the CCS of the rows (`row-mobility/1`): what to read in each file, or the document of the answers (the bytes of the app and of `mzlab-cli table mobility`)
+      mobility: async (/** @type {string} */ request) => run(() => m.table_mobility(read, size, samples, request)),
       // «Compare with table» (`tablediff/1`): this table against the bytes of another `.mzfeat` (the bytes of the app and of `mzlab-cli table diff`)
       diff: (/** @type {Uint8Array} */ other, /** @type {string} */ params) => run(() => m.table_diff(read, size, (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => other.slice(off, off + len), other.length, params, samples, false)),
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
@@ -135,6 +137,8 @@
       structure: async (/** @type {"structure_task" | "structure_proposals"} */ kind, /** @type {string} */ req) => { const mk = await engine(a.base, "molkit"); return run(() => mk[kind](req)); },
       tpTable: () => JSON.parse(run(() => m.tp_table(read, size, samples, ""))),
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
+      // the fifteen checks (`tabcheck/1`) the assistant of the Flow reads
+      check: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_check(read, size, samples, spec, a.pol, ""))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
@@ -178,6 +182,7 @@
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "", semi: a.semi || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
+      mobility: async (/** @type {string} */ request) => V("mobility", "", { request }),
       diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params, current = () => true) => {
         await gate; const o = await G.UNT.sha256Hex(other);
         // A closed view must not evict the replacement table from the desktop cache.
@@ -194,6 +199,7 @@
       structure: (/** @type {string} */ kind, /** @type {string} */ request) => grafo(kind, request),
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
+      check: async (/** @type {string} */ spec) => JSON.parse(await V("check", spec, { options: "" })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: F,
@@ -281,5 +287,5 @@
     };
   }
 
-  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel };
+  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel, base64Of };
 })();

@@ -126,16 +126,18 @@ impl BrukerReader {
     }
 
     fn build_index(&mut self) {
-        for d in &self.desc {
+        self.indice.reserve_exact(self.desc.len());
+        for d in &mut self.desc {
             let f = &self.data.frames[d.frame];
+            let (id, filtro) = d.names.take().map_or_else(Default::default, |n| *n);
             self.indice.push(ScanEntry {
-                id: d.id.clone(),
+                id,
                 rt: f.moment / 60.0,
                 livello: d.livello,
                 polarita: f.polarity,
                 tic: if d.livello == 1 { f.raw_sum() } else { 0.0 },
                 base_peak: None,
-                filtro: d.filter.clone(),
+                filtro,
                 precursore: d.mz_prec,
                 position: None,
             });
@@ -325,6 +327,26 @@ impl Reader for BrukerReader {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
         Ok(&self.indice)
+    }
+
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        self.one(c)?;
+        // the joining reads the names, which the index holds, and gives new ones
+        for (d, e) in self.desc.iter_mut().zip(&mut self.indice) {
+            let names = (std::mem::take(&mut e.id), std::mem::take(&mut e.filtro));
+            d.names = Some(Box::new(names));
+        }
+        let joined = super::sweep::join(&mut self.desc);
+        if joined.is_some() {
+            self.indice.clear();
+            self.build_index();
+            self.campioni[0].scansioni = self.desc.len();
+        } else {
+            for (d, e) in self.desc.iter_mut().zip(&mut self.indice) {
+                (e.id, e.filtro) = d.names.take().map_or_else(Default::default, |n| *n);
+            }
+        }
+        Ok(joined)
     }
 
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {

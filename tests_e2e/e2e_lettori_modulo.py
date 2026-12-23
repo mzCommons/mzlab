@@ -39,6 +39,9 @@ for nm, flag in (("npa", True), ("npb", False)):   # two folders of one mzML eac
 (tmp / "xml").mkdir(); XTIC = mzxml_file(tmp / "xml" / "x.mzXML")
 (tmp / "xmlt").mkdir()   # the same mzXML cut in half: it opens with the scans it holds and its scanCount says how many are missing
 (tmp / "xmlt" / "x.mzXML").write_bytes((tmp / "xml" / "x.mzXML").read_bytes()[:(tmp / "xml" / "x.mzXML").stat().st_size // 2])
+(tmp / "pk").mkdir(); (tmp / "pkbad").mkdir()   # an mzPeak, and the same with one byte changed: it opens, and its row says that it is damaged
+PEAK = bytearray((Path(__file__).resolve().parents[1] / "crates/mzlab-lettori/tests/data/mzpeak/synth_chunked.mzpeak").read_bytes())
+(tmp / "pk" / "k.mzpeak").write_bytes(bytes(PEAK)); PEAK[17547] = 31; (tmp / "pkbad" / "k.mzpeak").write_bytes(bytes(PEAK))
 (tmp / "cdf").mkdir(); CTIC = cdf_file(tmp / "cdf" / "c.cdf")
 
 PORT = lib.free_port()
@@ -195,14 +198,43 @@ try:
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
             assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()
             assert 'scans' in (chip.get_attribute('title') or ''), chip.get_attribute('title')
-            assert 'file-offer' in (chip.get_attribute('href') or ''), chip.get_attribute('href')
+            # read as it is, like a cut mzML: the copy is to be made again, so the chip is no link to give the file away
+            assert chip.get_attribute('href') is None and 'Check the copy' in chip.get_attribute('title'), chip.evaluate('e => e.outerHTML')
         step("an mzXML cut in half opens with the scans it holds and its row says how many are missing", mzxml_truncated)
+        def mzpeak_damaged():
+            pg = page(b, "")
+            def load(d):
+                pg.set_input_files("#pickdir", str(tmp / d))
+                pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
+                pg.click("#opbtn")
+                pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            load("pkbad")
+            wait_for_js(pg, "() => document.querySelectorAll('#dfiles [data-partial]').length >= 1")
+            chip = pg.locator('#dfiles [data-partial]').first
+            assert chip.inner_text() == "Damaged" and "checksum" in (chip.get_attribute("title") or ""), chip.evaluate("e => e.outerHTML")
+            assert "checksum" in pg.inner_text("#flist"), pg.inner_text("#flist")
+            pg.reload(); pg.wait_for_function("window.MZLAB_RUST_READY !== undefined", timeout=60000)
+            wait_for_js(pg, "() => document.querySelectorAll('#dfiles [data-partial]').length >= 1")
+            pg = page(b, ""); load("pk")
+            assert pg.locator('#dfiles [data-partial]').count() == 0, pg.inner_text("#dfiles")
+        step("an mzPeak with a changed byte opens and says that it is damaged, also after a reload; the whole one says nothing", mzpeak_damaged)
         def cdf_opens():
             r = one("cdf"); assert r["files"] == ["c.mzML"], r["files"]
             y = r["tic"].get("y"); assert y and len(y) == 40 and all(abs(a - b) <= 1e-4 * b for a, b in zip(y, CTIC)), (y and y[:3], CTIC[:3])
             assert r["miss"] == 0, r["miss"]
             ks = [k for k in r["sp"] if isinstance(r["sp"][k], list) and len(r["sp"][k]) > 5]; assert ks and all(len(r["sp"][k]) == 30 for k in ks), list(r["sp"])
         step("an ANDI-MS .cdf opens in the Data view (through the «andi» module) with its TIC and a spectrum", cdf_opens)
+        def open_formats_as_they_are():
+            data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
+            # read through the module with no mzML in between; the mzPeak with UV spectra alone is converted, so its spectrum of the detector stays
+            for path, native in ((tmp / "xml" / "x.mzXML", True), (tmp / "cdf" / "c.cdf", True), (data / "synth_zstd.mzpeak", True), (data / "synth_uv.mzpeak", False)):
+                pg = page(b, ""); pg.set_input_files("#pick", str(path))
+                pg.wait_for_function("ST.files.length === 1 && E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+                r = pg.evaluate("""async () => { const rb = await window.MZLAB_RUST_READY, n = ST.files[0].name, uv = await fetch("api/uvspec?k=0&rt0=0&rt1=1");
+                  return { native: !!rb.isNative(n), converted: CONV.files.has(n), y: (await (await fetch("api/chrom?k=0&level=1")).json()).y.length, uv: uv.ok }; }""")
+                assert r["native"] is native and r["converted"] is not native and r["y"] >= 2 and r["uv"] is not native, (path.name, r)
+                pg.context.close()
+        step("mzXML, ANDI and mzPeak are read as they are, an mzPeak with UV keeps its UV spectrum", open_formats_as_they_are)
         def andi_module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "andi" in fams, asked

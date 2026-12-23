@@ -140,6 +140,26 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
 
 
+def test_the_mobility_of_the_rows_is_the_same_bytes_in_the_wasm_and_the_app_function(built):
+    """IMS-CCS-FEATURE: `table_mobility` of the .wasm and the native example (the app's `feat/table` `mobility`, the function of `mzlab-cli table mobility`) ask the same ions of the
+    files and make the same `row-mobility/1` of the answers; the bridge of `api/mobility` itself is in `parity_mobility.rs`."""
+    root, _, table = built
+    (root / "run_mob.js").write_text(NODE_TAGS.replace("table_tags", "table_mobility"), encoding="utf-8")
+    tpkg = root / "pkg_table"
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tpkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
+
+    def both(req):
+        (root / "req.json").write_text(json.dumps(req))
+        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "mobility", str(root / "req.json")).stdout
+        got = json.loads(subprocess.run(["node", str(root / "run_mob.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+        assert got["s"] == nat
+        return json.loads(nat)
+    files = both({"op": "ask", "z": 1})["files"]
+    answers = [{"file": f["file"], "answer": json.dumps({"schema": "mobility-rows/1", "unit": "k0", "ppm": 20, "gas": 28.0134, "temp": 305, "rows": [[i[0], 1.0625, None, 210.123] for i in f["ions"]]})} for f in files]
+    doc = both({"op": "join", "z": 1, "answers": answers})
+    assert doc["schema"] == "row-mobility/1" and not doc["missing"] and len(doc["rows"]) == sum(len(f["ions"]) for f in files)
+
+
 def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_function(built):
     """FEATURE-UV: the table's side of the UV-Vis slot (`table_uv_query`) gives the bytes of the native example (the app's `feat/table` `uv_query`); `item_pda_uv`, `lr_pda_uv` and
     `mzlab-cli table uv` run the one `uvfeat` function on it (tests `parity_dad_uv.rs`, `table_uv_cmd_tests.rs`)."""

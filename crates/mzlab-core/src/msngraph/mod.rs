@@ -24,6 +24,7 @@ mod rules_evaluate;
 mod rules_json;
 mod search;
 mod search_ms2;
+mod search_step;
 mod structures;
 mod tables;
 mod view;
@@ -32,7 +33,7 @@ pub use breaks::{
     breaks_json, with_breaks, Breaks, EdgeBreak, Hypothesis, NodeBreak, SpectrumBreak,
 };
 pub use export::{esporta, from_export_request, Format};
-pub use formulas::ion_is_valid;
+pub use formulas::{ion_is_valid, with_adduct};
 pub use from_peaks::graph_from_peaks;
 pub use interpret::{
     interpreta, interpretation_json, known_losses, with_interpretation, EdgeInterp, EdgeLoss,
@@ -49,6 +50,7 @@ pub use rules_evaluate::{valuta as valuta_regole, Evaluation, Expectation, RuleP
 pub use rules_json::{rules_json, with_rules};
 pub use search::{cerca, options_from_request as opzioni_cerca, Options as OpzioniCerca};
 pub use search_ms2::{search_ms2, Ms2Hit};
+pub use search_step::{step_search, STEP_TOL_DA};
 pub use structures::{
     structures_json, with_all_structures, with_structures, Cut, ExplainedPeak, StructureCandidate,
     Structures, StructuresInput,
