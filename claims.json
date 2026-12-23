@@ -285,26 +285,6 @@
     ],
     "seen": 1797987248
   },
-  "LIB-ZSTD-DELIVERY": {
-    "branch": "claude/lib-full-disk",
-    "checkout": "151159fce36741bf8c70b0f3cea0c8f5",
-    "created": 1797987064,
-    "expires": 1798001464,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/download.rs",
-      "crates/mzlab-desktop/src/download/record.rs",
-      "crates/mzlab-desktop/tests/download_full_disk.rs",
-      "docs/agenti/library-update.md",
-      "mzlab/web/libreria-cartella.js",
-      "mzlab/web/libreria-scarica.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_libreria_cartella.py",
-      "tests/test_libreria_scarica.py"
-    ],
-    "seen": 1797987064
-  },
   "OPFS-WRITE-COUNT": {
     "branch": "claude/opfs-write-count-1797986678",
     "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
