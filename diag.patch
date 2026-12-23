@@ -1,3 +1,81 @@
+diff --git a/crates/mzlab-cli/src/cmd/mcp/mod.rs b/crates/mzlab-cli/src/cmd/mcp/mod.rs
+index 00358f670..c3973cc12 100644
+--- a/crates/mzlab-cli/src/cmd/mcp/mod.rs
++++ b/crates/mzlab-cli/src/cmd/mcp/mod.rs
+@@ -134,7 +134,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
+         }
+     };
+     // a file a plan or a value names without its folder is one of the root, not of wherever the client started this program
+-    if let Err(e) = std::env::set_current_dir(&root) {
++    if let Err(e) = std::env::set_current_dir(paths::everyday(&root.to_string_lossy())) {
+         let e = Error::new("err.cli.out")
+             .with("path", root.display())
+             .with("detail", e);
+diff --git a/crates/mzlab-cli/src/cmd/mcp/paths.rs b/crates/mzlab-cli/src/cmd/mcp/paths.rs
+index 6c656ecb2..4fbae2313 100644
+--- a/crates/mzlab-cli/src/cmd/mcp/paths.rs
++++ b/crates/mzlab-cli/src/cmd/mcp/paths.rs
+@@ -100,6 +100,17 @@ pub(super) fn inside(root: &Path, s: &str) -> Result<String, Error> {
+     Ok(p.to_string_lossy().into_owned())
+ }
+ 
++/// `path` in the everyday form. On Windows `canonicalize` gives `\\?\C:\...`, where `/` is no separator: a command that adds `/prov.json` to it finds nothing.
++pub(super) fn everyday(path: &str) -> String {
++    match path.strip_prefix(r"\\?\") {
++        Some(p) => match p.strip_prefix(r"UNC\") {
++            Some(share) => format!(r"\\{share}"),
++            None => p.to_string(),
++        },
++        None => path.to_string(),
++    }
++}
++
+ /// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
+ pub(super) fn names_list(path: &str) -> Result<(), Error> {
+     let kind = || Error::new("err.mcp.names.kind").with("path", path);
+diff --git a/crates/mzlab-cli/src/cmd/mcp/tests_guard.rs b/crates/mzlab-cli/src/cmd/mcp/tests_guard.rs
+index bfe7cd904..62daffd41 100644
+--- a/crates/mzlab-cli/src/cmd/mcp/tests_guard.rs
++++ b/crates/mzlab-cli/src/cmd/mcp/tests_guard.rs
+@@ -309,3 +309,17 @@ fn what_a_command_says_beside_its_answer_reaches_the_client() {
+         assert!(after_first(&bad).is_empty(), "{bad:?}");
+     }
+ }
++
++#[test]
++fn a_command_gets_the_everyday_form_of_a_windows_path() {
++    use super::paths::everyday;
++    for (path, want) in [
++        (r"\\?\C:\runs\out", r"C:\runs\out"),
++        (r"\\?\UNC\server\share\out", r"\\server\share\out"),
++        (r"C:\runs\out", r"C:\runs\out"),
++        ("/runs/out", "/runs/out"),
++        ("C/C=C/C", "C/C=C/C"),
++    ] {
++        assert_eq!(everyday(path), want);
++    }
++}
+diff --git a/crates/mzlab-cli/src/cmd/mcp/tools.rs b/crates/mzlab-cli/src/cmd/mcp/tools.rs
+index d751e5120..05f97eb0b 100644
+--- a/crates/mzlab-cli/src/cmd/mcp/tools.rs
++++ b/crates/mzlab-cli/src/cmd/mcp/tools.rs
+@@ -7,7 +7,7 @@ use mzlab_core::error::Error;
+ use mzlab_core::json::Value;
+ use mzlab_core::jsonb::{text, Obj};
+ 
+-use super::paths::{inside, looks_like_path, names_list, plain};
++use super::paths::{everyday, inside, looks_like_path, names_list, plain};
+ use super::{plan, share, Server};
+ use crate::catalog::{usage_of, Usage};
+ use crate::cmd::{entries, json_by_default, reads_json, Entry};
+@@ -289,6 +289,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
+ 
+ /// Runs the command line `argv` and turns its outcome into a reply at the server's sharing level.
+ pub(crate) fn run_argv(server: &Server, argv: &[String]) -> Reply {
++    let argv: &[String] = &argv.iter().map(|a| everyday(a)).collect::<Vec<_>>();
+     let found = crate::cmd::find(argv);
+     let name = found.map_or("", |(e, _)| e.name);
+     let help = found.is_some_and(|(_, n)| crate::cmd::wants_help(&argv[n..]));
 diff --git a/crates/mzlab-cli/src/flow_mzrun_tests.rs b/crates/mzlab-cli/src/flow_mzrun_tests.rs
 index c6a2aec5c..310b6e3f4 100644
 --- a/crates/mzlab-cli/src/flow_mzrun_tests.rs
