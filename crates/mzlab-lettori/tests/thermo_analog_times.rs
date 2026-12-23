@@ -6,11 +6,12 @@
 use std::io::Cursor;
 
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_rawsynth::{Analog, Checksum, Instrument, RawWriter};
 use opentfraw::{RawFileReader, Warning};
 
 mod common_thermo_multi_uv;
 use common_thermo_multi_uv::{
-    build_raw, build_raw_ms_last_addrs, build_raw_ms_last_listed, AnalogSpec,
+    build_raw, build_raw_ms_last_addrs, build_raw_ms_last_listed, ms_run, AnalogSpec,
 };
 
 /// An autosampler writes a value when the pressure changes: the times are uneven.
@@ -100,11 +101,38 @@ fn a_damaged_index_leaves_the_even_times_of_the_run_header() {
 
 #[test]
 fn a_unit_in_brackets_makes_a_pressure() {
-    // the label a pump writes: "Pump 1 Pressure (bar)"
+    // a pump that leaves the channel label empty and names the value axis
+    let mut f = RawWriter::memory(66, "synthetic");
+    ms_run(&mut f, 3);
+    let axis = [
+        "Pump (Pump 1)",
+        "Pump",
+        "1",
+        "2",
+        "3",
+        "",
+        "",
+        "Pressure (bar)",
+        "",
+    ];
+    f.analog(&Analog {
+        points: &UNEVEN,
+        with_times: false,
+        instrument: Instrument::Analog(axis),
+        mass: (100.0, 200.0),
+    })
+    .unwrap();
+    let raw = f.bytes_with(None, Checksum::Right);
+    let c = reader(&raw)
+        .unwrap()
+        .chromatogram(0, "Pump (Pump 1)")
+        .unwrap();
+    assert_eq!(c.unit, "pascal");
+    assert!((c.intensity[0] - 3.0e7).abs() < 1.0);
+    // the label with the unit in brackets
     let raw = build_raw(3, &[spec("Pump 1", "Pressure (bar)")], false);
     let c = reader(&raw).unwrap().chromatogram(0, "Pump 1").unwrap();
     assert_eq!(c.unit, "pascal");
-    assert!((c.intensity[0] - 3.0e7).abs() < 1.0);
     // brackets in the name itself are not a unit
     let raw = build_raw(3, &[spec("Fan (left)", "")], false);
     let c = reader(&raw).unwrap().chromatogram(0, "Fan (left)").unwrap();

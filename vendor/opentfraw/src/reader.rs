@@ -1163,10 +1163,14 @@ impl RawFileReader {
                 "analog trace without a readable channel name",
             ));
         }
-        let unit = strings
-            .get(8)
-            .map(|t| pda::label_unit(t, &name).to_string())
-            .unwrap_or_default();
+        // the channel label, or the title of the value axis on the pumps that leave the label empty
+        let unit = [8, 7]
+            .iter()
+            .filter_map(|&i| strings.get(i))
+            .map(|t| pda::label_unit(t, &name))
+            .find(|u| !u.is_empty())
+            .unwrap_or_default()
+            .to_string();
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let mut values = Vec::with_capacity(n as usize);
