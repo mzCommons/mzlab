@@ -144,8 +144,8 @@ try:
             pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); wait_for_js(pg, f"!!({XP}&&{XP}._a&&{XP}._a.sr&&{XP}._a.sr.length)")
             pg.evaluate(f"{XP}.el.scrollIntoView({{block:'center'}})"); frames(pg, 2)
             xq = lambda rt: pg.evaluate(f"(()=>{{const p={XP},q=p.cv.getBoundingClientRect();return q.left+p._a.X({rt})}})()")
-            y = pg.evaluate(f"(()=>{{const q={XP}.cv.getBoundingClientRect();return q.top+q.height*0.6}})()")
             def fdrag(x0, x1):
+                y = pg.evaluate(f"(()=>{{const q={XP}.cv.getBoundingClientRect();return q.top+q.height*0.6}})()")      # read each time: the first integration brings its card into view
                 T("touchStart", [(x0, y)]); wait(60)
                 for k in range(1, 9): T("touchMove", [(x0 + (x1 - x0) * k / 8, y)]); wait(30)
                 T("touchEnd", []); wait(500)

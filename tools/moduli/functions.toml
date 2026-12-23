@@ -1,8 +1,0 @@
-uscita = "wasm-feat/functions"
-pacchetto = "mzlab-functions-wasm"
-chiavi = { functions = 38 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 110592
-misura = 102697
-nota = "the reading of a Waters function, lock mass or MS2, and the correction of the user (`functions::list_json`, `functions::apply`, `functions/1`, `file functions`); lazy, loaded by rust-functions.js from the menu of a file; a module of its own because the need is rare (LOCK-MASS-CORRECT); 102,697 B measured locally with wasm-opt 133, cap x 1.05 rounded up to 4 KiB"

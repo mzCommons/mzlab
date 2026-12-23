@@ -1,6 +1,6 @@
 // @ts-strict
 // How each function of a Waters file is read (lock mass or MS2) and the user's correction of it, in the worker of the engine (rust-worker.js, ops "lr_functions" and
-// "lr_functions_set"): the .wasm `functions` of wasm-feat/manifest.json (crates/mzlab-functions-wasm) is fetched on the first request and changes the rows of the .mzidx in
+// "lr_functions_set"): the .wasm `filemethod` of wasm-feat/manifest.json (crates/mzlab-filemethod-wasm) is fetched on the first request and changes the rows of the .mzidx in
 // OPFS, whose peaks stay where they are. Same bytes as the app and `mzlab-cli --function` (`mzlab_core::functions`, docs/agenti/functions.md).
 
 import { load } from "./rust-msngrafo.js";
@@ -23,14 +23,14 @@ export function createFunctions({ ARCH, readerFor, closeOf, tilesDrop, fail }) {
   }
   /** The `functions/1` text of the index of `name`. */
   const list = async (/** @type {string} */ name) => {
-    const [m, ix] = await Promise.all([load("functions"), ARCH.get("idx", name + ".mzidx")]);
+    const [m, ix] = await Promise.all([load("filemethod"), ARCH.get("idx", name + ".mzidx")]);
     return ix ? m.functions_list(ix.size, readerFor(ix)) : fail("err.engine.index", { name });
   };
   return {
     list,
     /** `set` (`2=ms2`, "": the automatic reading) in the index of `name` and in its index as centroids; answers the new `functions/1`. */
     set: (/** @type {string} */ name, /** @type {string} */ set) => ARCH.exclusive("idx", name, async () => {
-      const m = await load("functions");
+      const m = await load("filemethod");
       for (const ix of [name + ".mzidx", name + ".cen.mzidx"]) if (await ARCH.get("idx", ix)) await write(m, ix, name, set);
       await tilesDrop(name, null);
       return list(name);
@@ -41,7 +41,7 @@ export function createFunctions({ ARCH, readerFor, closeOf, tilesDrop, fail }) {
       const v = new DataView(await ix.slice(16, 32).arrayBuffer()), at = Number(v.getBigUint64(0, true)), text = await ix.slice(at, at + Number(v.getBigUint64(8, true))).text();
       if (!text.includes(NOTE)) return;
       const set = JSON.parse(await list(name)).functions.filter((/** @type {any} */ f) => f.by_user).map((/** @type {any} */ f) => `${f.function}=${f.read}`).join(",");
-      await write(await load("functions"), name + ".cen.mzidx", name, set);
+      await write(await load("filemethod"), name + ".cen.mzidx", name, set);
     },
   };
 }
