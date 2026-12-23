@@ -46,6 +46,7 @@
   },
   "OVERLAY-NEAREST-RACE": {
     "branch": "claude/overlay-nearest-7684",
+    "checkout": "d3427fa5bc2d4c09b499310871a0be10",
     "created": 1798058493,
     "expires": 1798087293,
     "lease": 28800,
