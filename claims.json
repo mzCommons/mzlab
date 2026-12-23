@@ -1,4 +1,18 @@
 {
+  "ALLION-ENERGY-CHANNELS": {
+    "branch": "claude/allion-energy-channels",
+    "created": 1798034098,
+    "expires": 1798048498,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/energy_tests.rs",
+      "crates/mzlab-core/src/channels/groups.rs",
+      "docs/agenti/data-channels.md"
+    ],
+    "seen": 1798034098
+  },
   "FLOW-FILE-ROLES": {
     "branch": "claude/flow-file-roles-1798033123",
     "created": 1798033859,
