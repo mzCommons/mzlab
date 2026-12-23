@@ -58,6 +58,25 @@
     ],
     "seen": 1798001838
   },
+  "MAP-TABLE-ROW-CHARTS": {
+    "branch": "claude/feature-table-row-charts",
+    "created": 1798004021,
+    "expires": 1798032821,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/19_tpmine_base.js",
+      "TP_Mine/js/36_feature_qc.js",
+      "flow/lazy/flow-family-proofs.js",
+      "flow/lazy/flow-shell-css.js",
+      "flow/lazy/flow-views-features.js",
+      "flow/lazy/flow-web-run.js",
+      "tests_e2e/e2e_flow_prove.py",
+      "tests_e2e/e2e_mappa_tabella.py",
+      "tools/moduli/mobility.toml"
+    ],
+    "seen": 1798004021
+  },
   "NOISE-BY-SCAN": {
     "branch": "claude/noise-by-scan",
     "checkout": "85b4cc955aa540b9b4ff59a9f5e6ddb6",
