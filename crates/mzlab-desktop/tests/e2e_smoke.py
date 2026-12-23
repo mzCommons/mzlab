@@ -2,7 +2,7 @@
 MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC was drawn (crates/mzlab-desktop/src/smoke.rs), then quits.
 The same start follows one outside link of each kind (`_blank`, `window.open`, plain navigation; MZLAB_OPEN_LOG, so no browser starts): all three
 must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window comes
-back with the size written in `window.json` (Linux has e2e_window_state.py).
+back with the size written in `window.json` (Linux has e2e_window_state.py). On Windows the first start also checks the title bar (`check_caption`).
 No WebDriver, so it also runs on macOS, where none reaches WKWebView; e2e_window.py drives the Linux window through tauri-driver.
 
     python3 crates/mzlab-desktop/tests/e2e_smoke.py --app PATH [--timeout 180] [--site DIR]
@@ -66,6 +66,25 @@ def check_links(state: dict, log: Path) -> list[str]:
     return fails
 
 
+def check_caption(c: dict | None) -> list[str]:
+    """Windows: the title bar the page draws and the window of the app over its maximise button (src/caption_win.rs): same place in physical pixels before and
+    after a press on it, answered as a maximise button, the bar dimmed while the window is not active, the system menu opens."""
+    print(f"title bar: {json.dumps(c)}", file=sys.stderr)
+    if not c or c.get("error"):
+        return [f"the title bar check did not run: {c}"]
+    fails = []
+    for page, window, when in (("page", "window", "at the start"), ("page2", "window2", "after a press on it")):
+        w = c.get(window) or {}
+        if not w.get("at") or any(abs(a - b) > 1 for a, b in zip(w["at"], c[page])):
+            fails.append(f"the window over the maximise button is not on it {when}: window {w.get('at')}, page {c[page]}")
+        elif not w.get("max"):
+            fails.append(f"the window over the maximise button does not answer as a maximise button {when}")
+    said = {"clicked": "a press on the maximise button did not reach the page", "back": "a second press did not bring the window back",
+            "idle": "the bar is not dimmed while the window is not active", "active": "the bar stays dimmed in the active window",
+            "menu": "the system menu did not open"}
+    return fails + [text for key, text in said.items() if not c.get(key)]
+
+
 def data_folder(app: Path, home: Path) -> Path:
     """Where the app keeps its settings: `data/` beside a portable program (src/portable.rs), else the app's folder: in the throwaway HOME, on Windows of the runner."""
     if (app.parent / "portable").is_file():
@@ -125,6 +144,17 @@ def check_recent(data: Path, files: list[Path]) -> list[str]:
     first = json.loads(f.read_text(encoding="utf-8"))[:1] if f.exists() else []
     got = sorted(Path(p).name for e in first for p in e["paths"])
     return [] if got == sorted(p.name for p in files) else [f"the files opened from outside are not first in the Recent list: {got}"]
+
+
+def check_jump_list(files: list[Path], limit: float = 10) -> list[str]:
+    """Windows: the same files went to the system's own recent files (src/recent_os.rs), from which the jump list of the taskbar button is made."""
+    folder = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Recent"
+    want, end = {f.name + ".lnk" for f in files}, time.monotonic() + limit
+    while True:
+        got = want & {p.name for p in folder.glob("*.lnk")}
+        if got == want or time.monotonic() > end:
+            return [] if got == want else [f"files missing from the recent files of Windows: {sorted(want - got)}"]
+        time.sleep(0.5)
 
 
 def binary(app: Path) -> Path:
@@ -188,6 +218,9 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             # only the gate of pages.yml runs an older binary, whose probe has neither check
             return [] if site else ["the report carries no links check"]
         fails = check_links(state, tmp / "open.log")
+        if sys.platform == "win32" and not site:
+            fails += check_caption(state.get("caption"))
+            fails += check_jump_list(lrs)
         if not site:          # that gate runs the published binary, which may be older than the note
             fails += check_recent(data_folder(app, home), lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
