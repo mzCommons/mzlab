@@ -116,8 +116,51 @@ builds with these three engines enabled.
 
 ## Opening the evidence of a result
 
-`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, rt})` opens it in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that apex, `qc` the QC trace of the file (its TIC view).
+`flow/lazy/flow-evidence.js` is the one function every report uses to show the evidence of a result: `QTOOLS.guided.evidence.kinds({file, mz})` lists what can be opened for an injection and `open({kind, file, mz, q3, rt, adduct})` opens it (`evidence.at(file, row)` makes the argument from a row of the attribution table) in the Data view with the app's own panels. `xic` is the XIC of the m/z of the row in that file with the cursor on the RT of the row, `spectrum` the spectrum at that RT, `qc` the QC trace of the file (its TIC view) with the cursor at that RT.
+
+- A file with full scan and MS2 is open as parts (`name#MS1`, `name#MS2`). The name of the file means its MS1 part, of the polarity of the adduct when it has both.
+- In a file of transitions `xic` is the channel whose two masses agree with the row. Without such a channel the page says so. It has no spectrum.
+- A file that is not ticked in the list is ticked. A second click goes back to the panel already open.
+- The page's `const` names (`E`, `getMrm`, `trKey`) are not properties of `window`: a stub that sets `window.E` hides this. `tests_e2e/e2e_flow_report_live.py` runs in the real page.
 
 The injections table of the evidence list shows these buttons for each injection. A file that is not open, or open twice, offers nothing: it is never guessed. Without an m/z only the QC trace is offered.
 
 The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).
+
+## A saved report, a stopped run, a slow network
+
+- "Full report JSON" is the engine's answer plus `places` (`row_uid`, `mz`, `q3`, `rt`, `adduct`), so the evidence opens from the file too. "Open a saved report (JSON)" shows it without a worker. A file without `places` offers only the QC trace.
+- Cancel terminates the worker, in the site and in the app (same page, same worker). The last report stays.
+- A new order or filter goes to the page of the open row.
+- A part whose script did not load says so and offers "Try again". A run that the engine refuses shows the words of its error.
+
+## The tables and charts of the reports
+
+`flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality` and holds the table; `flow/lazy/flow-report-studies.js` draws
+`coverage`, `paired`, `fingerprint`, `campaigns` and `agreement`. The other reports still show the fields of the engine.
+Each file loads with the first report that needs it. It computes nothing: every number and every reason code is the engine's, and
+`flow.report.why.<code>` gives the words of a code (a code without words is shown as it is).
+
+A report gets a view of its own in two steps: one line in `VIEWS` of `flow-button-reports.js` (report id, lazy file), and in that file
+`QTOOLS.guided.reportViews.<id> = (host, payload, c) => …`. `QTOOLS.guided.reportKit` gives it the table, the names and the reason words.
+
+- Blanks: one line per signal, group and blank type with usable injections, then one line per blank for the carry-over.
+- Quality: the signals by group of controls, the controls, the intervals between controls, the injections without group or order.
+- Run chart: response, RT, mass error or calibration residual against the injection order. The corrected response is a series of its own.
+  A control without a value breaks the line and leaves a cross. The band covers the samples of an interval with a reason.
+- An injection opens its XIC, or its QC trace when the row has no m/z, with `flow-evidence.js`. A file that is not open is plain text.
+
+- Coverage: one line per signal and injection, with detection, quantification and decision apart.
+- Paired: the effect by signal, then each pair. A signal that the TP chain linked shows its candidate, read from the attribution table.
+- Fingerprints: the overlap of groups and batches comes first, then scores, distances, the signals that make each distance, loadings.
+- Campaigns: rates at the own, common and higher limit, then every sample behind them. Without `targets` the page asks for them.
+- Agreement: difference against mean, agreement by analyte, then each pair of aliquots. Both injections of a pair open.
+
+A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
+(explicit aliquot and method) it counts as the sample it is.
+
+Except for `places`, the JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
+A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js`.
+Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
+`crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
+`mzlab-cli flow report --inputs`, from `request.json` and `studies_request.json` in that folder.

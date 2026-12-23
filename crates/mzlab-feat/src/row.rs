@@ -3,6 +3,7 @@
 //! that was not computed is `null`, never a made-up number.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxcycle::merge_close;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 
@@ -335,6 +336,9 @@ fn ms1_at<R: ReadAt>(
             sy.push(v);
         }
     })?;
+    if index.sections[si].joins() {
+        merge_close(&mut sx, &mut sy);
+    }
     Ok((rts[near], sx, sy))
 }
 

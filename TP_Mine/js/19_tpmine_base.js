@@ -7,6 +7,8 @@
   const CSS = `
 .tp{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:14px;align-items:start;padding:12px 16px}
 @media(max-width:1000px){.tp{grid-template-columns:1fr}}
+.tp.flw-feat,.flw-feat .tp{display:block;padding:0}.flw-feat .ft-bar,.flw-feat .ft-more:not([hidden]){display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.flw-feat .ft-bar label,.flw-feat .ft-more label{display:flex;flex-direction:column;gap:2px;font-size:12px}.flw-feat .ft-more input{width:92px}
 .tp.tp-nol{grid-template-columns:1fr}.tp.tp-nol #tp-left{display:none}
 .tp-tools{padding:8px 16px 0}.tp-tools button{box-sizing:border-box;min-height:28px;min-width:28px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink)}.tp-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media(pointer:coarse){.tp-tools button{min-height:40px}}
 .tp .tp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.tp .tp-rm{box-sizing:border-box;min-width:24px;min-height:24px;padding:0 6px;font:inherit;line-height:1;cursor:pointer;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink)}.tp .tp-rm:focus-visible,.tp .tp-fn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media(pointer:coarse){.tp .tp-rm{min-width:40px;min-height:40px}}

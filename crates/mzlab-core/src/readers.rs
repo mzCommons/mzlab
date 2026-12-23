@@ -226,9 +226,9 @@ pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
 pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
     cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
-    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED,
-    HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED,
-    WATERS_DAMAGED,
+    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CHECKSUM, CYCLES, DAMAGED,
+    EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH,
+    STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
@@ -242,6 +242,8 @@ pub trait Reader {
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]>;
     /// The rows of `indice` for a caller that does not read their `tic`: a reader that sums it from the points of spectra it must decode (Bruker MS2) may leave it 0.
     #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
+    /// Joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
+    #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) }
     /// Scan `k` of the index of sample `c`.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum>;
     #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { 0 }

@@ -2,7 +2,7 @@
 # covers: flow/lazy/flow-evidence.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-reports.js, flow/lazy/worker-flow-reports.js, flow/lazy/flow-button-result.js
 import hashlib
 import json
-from e2e_flow_button import BATCH, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
+from e2e_flow_button import BATCH, LABELS, TABLE, TEXT, ROOT, WEB, sync_playwright, expect
 
 MODULE = """
 export default async function init() {}
@@ -28,7 +28,7 @@ export default async function init() {}
 export function flow_report_payloads(readiness) {
  const result = JSON.parse(readiness);
  for (const n of result.nodes) if (n.status !== "failed")
-   n.payload = {detected:1,eligible:2,method:"median"};
+   n.payload = {detected:1,eligible:2,method:"median",statistic:"median",rows:[]};
  const evidence = "SUMMARY";
  if (evidence) result.nodes.find(n => n.id === "blank").summary = {ran:true, evidence,
    guidance:evidence === "complete" ? [] : [{code:"missing_order", action:"Check injection order.",batch:"B1"}]};
@@ -57,7 +57,7 @@ def check_evidence(dialog, page, partial):
 
 
 def check_open(dialog, page):
-    """The evidence of an injection opens from the result: the XIC at the m/z of the row, the spectrum at the apex, the QC trace of the file."""
+    """The evidence of an injection opens from the result: the XIC at the m/z of the row, the spectrum at its RT, the QC trace of the file."""
     for name in ("XIC", "Spectrum", "QC trace"):
         expect(dialog.get_by_role("button", name=name, exact=True)).to_be_visible()
     dialog.get_by_role("button", name="XIC", exact=True).click()
@@ -66,7 +66,7 @@ def check_open(dialog, page):
     page.evaluate("window.calls.length = 0; document.getElementById('v-flow').hidden = false")  # the Data view took the page
     dialog.get_by_role("button", name="Spectrum", exact=True).click()
     page.wait_for_function("window.calls.some(c => c[0] === 'rt')")
-    assert [c[0] for c in page.evaluate("window.calls")] == ["xic", "apex", "rt"]
+    assert [c[0] for c in page.evaluate("window.calls")] == ["spec", "rt"]  # the panel of the XIC is used again
     page.evaluate("window.calls.length = 0; document.getElementById('v-flow').hidden = false")
     dialog.get_by_role("button", name="QC trace", exact=True).click()
     assert page.evaluate("window.calls") == [["qc", "a"]]
@@ -86,7 +86,7 @@ def serve_reports(page, requests, unexpected, evidence):
     html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css">
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
     window.goToFileTab=f=>window.selectedFile=f.file;
-    window.I18N={{add:(_,d)=>window.labels=d,{TEXT}}};</script>
+    window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
     <script src="/labels.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
     # The initial plan has no usable samples. Both consumers must take the final pass.
     batch = BATCH.replace('record:{prov:', 'samples:JSON.stringify({schema:"samples/1",samples:[{file:"a"}]}),record:{prov:')
@@ -102,7 +102,7 @@ def serve_reports(page, requests, unexpected, evidence):
         if not name:
             return route.fulfill(body=html, content_type="text/html")
         if name == "labels.js":
-            return route.fulfill(path=WEB / "lang/en/flow-button.js")
+            return route.fulfill(body=LABELS, content_type="text/javascript")
         if name == "indice.json":
             return route.fulfill(json={"js": ["engine.js"]})
         if name == "manifest.json":
@@ -120,7 +120,7 @@ def serve_reports(page, requests, unexpected, evidence):
             scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
-        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "worker-flow")) else WEB / name
+        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "flow-report", "worker-flow")) else WEB / name
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     page.context.route("**/*", serve)
@@ -133,11 +133,12 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, requests, unexpected, evidence)
     page.goto("https://example.test/?flow=1")
-    page.evaluate("""() => { E.files=[{file:"a",k:3}]; E.panels=[]; window.calls=[];
+    page.evaluate("""() => { E.files=[{file:"a",k:3,vis:true}]; E.panels=[]; window.calls=[];
       window.soloFile = f => window.calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { window.calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a:true}); };
       window.apexSpectrum = async () => window.calls.push(["apex"]);
-      window.newSpec = () => ({});
+      window.newSpec = () => { window.calls.push(["spec"]); return {}; };
+      window.reveal = () => {};
       window.ricGoRt = rt => window.calls.push(["rt", rt]);
       document.dispatchEvent(new Event("filelist")); }""")
     page.evaluate("""() => { window.setView = v => {

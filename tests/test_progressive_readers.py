@@ -99,12 +99,12 @@ const positive = table([1,2,1], [1,400,5]);
 let row;
 assert.deepEqual(earlyTicInputs(positive, k => { row = k; }), earlyTicInputs(positive));
 assert.equal(row, 2);
-const packet = Uint8Array.of(42);
+const packet = Uint8Array.of(42).buffer, child = Uint8Array.of(43).buffer;
 const tied = earlyTicInputs(table([1,2,1], [5,400,5]), k => {
   assert.equal(k, 0);
-  return packet;
+  return {buf:packet, child};
 });
-assert.deepEqual(tied.apex, {rt:1, buf:packet});
+assert.deepEqual(tied.apex, {rt:1, k:0, buf:packet, child});
 """)
 
 

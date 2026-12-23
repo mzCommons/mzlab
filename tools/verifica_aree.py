@@ -11,7 +11,7 @@ E2E = ROOT / "tests_e2e"
 # tests_e2e/e2e*.py (a prefix is a file, a folder or a name stem); a new test edits only its own file. A changed file that matches no
 # prefix (the core: explore.js, index.html, app.py, ...) means "all of them". Documents and the NO_E2E prefixes: no e2e.
 NO_E2E = ("tools/build_site.py", "tools/controlla_i18n.py", "tools/genera_", "tools/metriche", "tools/prova_hr.py", "tests/", "tools/bench/speed_study.py",
-          "tools/speed_synthetic.py", "tools/rawsynth_msconvert.py", "tools/tamper_guard.py", "tools/reference_diff.py",
+          "tools/speed_synthetic.py", "tools/rawsynth_msconvert.py", "tools/raw_layout_check.py", "tools/tamper_guard.py", "tools/reference_diff.py",
           "tools/pr_")
 COVERS = re.compile(r"(?:^|\s)# covers: *(.+?) *$", re.M)
 

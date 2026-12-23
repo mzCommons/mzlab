@@ -142,7 +142,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk, original: await k.originalOf(it, src) }], recipe, raise ? high : undefined))[0];
+      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk }], recipe, raise ? high : undefined))[0];
       await p.fs.write(path, out.slice());
       // the record names the preset the files decided (unit resolution runs `lr`), as `flow run` does
       const seen = ((x.plan.inputs || []).find((/** @type {any} */ i) => i.name === (it.input || src.name)) || {}).observed;
@@ -219,8 +219,10 @@
   const MSN_DIR = "mzlab/flow/msn/", MSN_KEEP = 32;
   /** SHA-256 hex of a text @param {string} s */
   const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  // changes when the page reads the same parameters another way, so a text kept by an older version of the page is not taken again
+  const MSN_RULE = "\nroot-adduct,every-option,match-step";
   /** the key of an MSn job: its plan_key (step, parameters, program version, the open infusion, the jobs upstream) and, for the search, the library of the user, which the plan does not hold @param {any} spec @param {any} inst */
-  const msnKey = async (spec, inst) => sha(spec.key + (base(inst) === "spectra.match" ? "\n" + await F.webMsn.library() : ""));
+  const msnKey = async (spec, inst) => sha(spec.key + MSN_RULE + (base(inst) === "spectra.match" ? "\n" + await F.webMsn.library() : ""));
   /** the {name, text} kept under `key`, or null. The key does not hold the id of the step: a renamed step, a twin of the same settings or an older version of this page left the text under another name, so
    * `stem` (the id, or `<id>.<output>` of a second output) gives it the one of the step that asks @param {any} p @param {string} key @param {string} [stem] */
   const recall = async (p, key, stem = "") => {
@@ -266,7 +268,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const r = await M.one(inst, { plan: x.plan, k: M.infusion(x.S), graph: null, phase: (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); } });
+      const r = await M.one(inst, { plan: x.plan, k: M.infusion(x.S), reg: x.S.reg, phase: (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); } });
       await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       F.webMsnAfterRun(x.S, [x.files.get(inst.id)]);
