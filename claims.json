@@ -1,19 +1,4 @@
 {
-  "BLANK-ALONE": {
-    "branch": "claude/blank-alone-1797992552",
-    "checkout": "92534e4f9ce84c7fa4cf47b4151ed491",
-    "created": 1797995970,
-    "expires": 1798010370,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/tic-provisional.md",
-      "mzlab/web/open-now.js",
-      "mzlab/web/tic-provvisorio.js",
-      "tests_e2e/e2e_apri_subito.py"
-    ],
-    "seen": 1797995970
-  },
   "DIA-PSEUDO-LOCK": {
     "branch": "claude/dia-pseudo-lock",
     "checkout": "563708cca3984ee6a49de77b38364e73",
