@@ -41,6 +41,7 @@ fn manifest(files: &BTreeMap<String, Vec<u8>>) -> Manifest {
     Manifest {
         version: "b".into(),
         desktop_min: "0.1.0".into(),
+        built: None,
         files: files
             .iter()
             .map(|(n, b)| {
@@ -64,6 +65,7 @@ fn empty() -> Manifest {
     Manifest {
         version: "a".into(),
         desktop_min: "0.1.0".into(),
+        built: None,
         files: BTreeMap::new(),
     }
 }
