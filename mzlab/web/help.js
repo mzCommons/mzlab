@@ -43,7 +43,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     cur = asked = null;
   };
   document.addEventListener("click", e => {
-    const docs = /** @type {Element} */ (e.target).closest("#docslink, a[data-docs]");
+    const docs = /** @type {Element} */ (e.target).closest("a[data-docs]");
     if (docs instanceof HTMLAnchorElement && SITO_PUBBLICO.docs && !window.MZLAB_DESKTOP &&
         !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) {
       e.preventDefault();
@@ -91,4 +91,4 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
   }, true);
 })();
 // the download button under the drop zone is for the site: inside the desktop app it makes no sense
-{ const rm = () => { if (window.MZLAB_DESKTOP) document.getElementById("dlrow")?.remove(); if (!SITO_PUBBLICO.docs) document.getElementById("docslink")?.remove(); }; if (document.readyState === "loading") addEventListener("DOMContentLoaded", rm); else rm(); }
+{ const rm = () => { if (window.MZLAB_DESKTOP) document.getElementById("dlrow")?.remove(); }; if (document.readyState === "loading") addEventListener("DOMContentLoaded", rm); else rm(); }

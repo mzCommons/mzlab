@@ -96,7 +96,7 @@ try:
                 assert ("xicp" in hd) == (sel == ".pnl.spec"), (sel, hd)      # the XIC lens switch lives in the spectrum header (owner, 11 Dec)
             # hidden until needed
             bar_loc(pg, ".pnl.xic", "fit")
-            assert pg.evaluate("[...document.querySelectorAll('#pbar [data-a=intf], #pbar [data-a=iclr]')].every(b=>b.hidden) && !document.querySelector('#pbar [data-a=itab]')")
+            assert pg.evaluate("[...document.querySelectorAll('#pbar [data-a=intf]')].every(b=>b.hidden) && !document.querySelector('#pbar [data-a=itab], #pbar [data-a=iclr]')")
             # one row for the header and for the bar at any width, and the groups of the bar are told apart by a vertical bar
             for w in (1500, 1100, 700):
                 pg.set_viewport_size({"width": w, "height": 2200}); wait_for_js(pg, "[...document.querySelectorAll('.pnl')].filter(p=>p.offsetParent).every(p=>p.querySelector('.tbs').getBoundingClientRect().height<=30) && document.querySelector('#pbar').offsetHeight<=44")

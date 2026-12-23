@@ -22,7 +22,7 @@ usage: mzlab-cli file pack FILE_OR_DIR... --out DIR [--part-size SIZE] [--name N
   --name NAME  default pack
   --dry-run    list the files and the planned parts (sizes only, no hash), write nothing
 the same input gives the same bytes; one part is a ZIP with the files at their paths (7z, unzip). Every choice is logged on the standard error.
-exit: 0 done; 2 usage; 3 an unusable path (not plain, or two that clash: equal, equal in case, a file named like a folder); 4 an input is missing; 6 an output exists (no --force) or cannot be written; 8 a file changed size while read (still being written)";
+exit: 0 done; 2 usage, or no file to pack; 3 an unusable path (not plain, or two that clash: equal, equal in case, a file named like a folder); 4 an input is missing; 6 an output exists (no --force) or cannot be written; 8 a file changed size while read (still being written)";
 
 pub const UNPACK_HELP: &str = "mzlab-cli file unpack: rebuild the files of a pack from its parts, checking every part and every file.
 
@@ -315,6 +315,10 @@ pub fn pack_run(args: Vec<String>) -> Outcome {
         Ok(i) => i,
         Err(e) => return with_log(Outcome::fail(&e), job.log),
     };
+    // a pack without files looks like a good one until somebody opens it
+    if items.is_empty() {
+        return with_log(Outcome::fail("no file to pack in the inputs"), job.log);
+    }
     let list: Vec<(String, u64)> = items.iter().map(|i| (i.rel.clone(), i.size)).collect();
     let o = Options {
         name: job.name.clone(),

@@ -1,5 +1,5 @@
 // @ts-check
-// The open file behind a sample name of the card «Manual integrations» (integrazioni-manuali.js): its colour, and the concentration of a standard or a QC
+// The open file behind a sample name of the card «Integrations» (integrazioni-manuali.js): its colour, and the concentration of a standard or a QC
 // from the sample table. The concentration is shown in the card and in the Excel file; it is not a column of the engine's CSV. Also the reader of that CSV,
 // the names of its analytes in the saved calibration, and the one table of the transitions and the traces that leaves the card as CSV or as a copy.
 /** The sample name the engine writes (manint::sample_of). @param {string} n */
