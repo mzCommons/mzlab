@@ -236,6 +236,7 @@ pub use outcome::{
     EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH,
     STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
+pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
