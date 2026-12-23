@@ -1,9 +1,10 @@
 //! What an item says about the whole file, the same for each part of a mixed one: worked out once for all of them, since a run can hold a million scans.
 
 use super::parts::KINDS;
-use super::{mass_profile, median, Facts, Profile};
+use super::{mass_profile, median, write_profile, Facts, Profile};
 use crate::idxread::{Scan, LOCK};
 use crate::infusion::Infusione;
+use crate::json::{round, Out, Value};
 
 pub(crate) struct Whole {
     /// The number of MS1 scans, and of all the others.
@@ -140,6 +141,111 @@ impl Whole {
     /// The file is one item of kind `infusion`, also when it has more than one part.
     pub fn infusion(&self) -> bool {
         self.more > 0 && self.msn.as_ref().is_some_and(|m| m.reason != "constant_rt")
+    }
+
+    /// The `kind` of the file as one item.
+    pub fn kind(&self, facts: &Facts) -> &'static str {
+        match () {
+            () if self.infusion() => "infusion",
+            () if self.more > 0 => "ms2",
+            () if self.surveys > 0 => "full",
+            () if facts.srm > 0 => "mrm",
+            () if facts.pda => "pda",
+            () if !facts.analog.is_empty() => "analog",
+            () => "empty",
+        }
+    }
+
+    /// The members of the item JSON that speak of the whole file. `kind` = the one of the item, `scan_type` = the one of its part.
+    pub(super) fn json(
+        &self,
+        o: &mut Out,
+        facts: &Facts,
+        run: &Value,
+        kind: &str,
+        scan_type: Option<&str>,
+    ) {
+        o.raw(",\"prof1\":");
+        write_profile(o, &self.p1);
+        o.raw(",\"prof2\":");
+        write_profile(o, &self.p2);
+        o.raw(",\"instrument\":")
+            .str(&facts.instrument)
+            .raw(",\"res1\":")
+            .opt(self.res1)
+            .raw(",\"res2\":")
+            .opt(self.res2);
+        o.raw(",\"nce\":")
+            .raw(if run.get("nce").and_then(|v| v.bool()).unwrap_or(false) {
+                "true"
+            } else {
+                "false"
+            });
+        o.raw(",\"dda\":")
+            .raw(if self.dda { "true" } else { "false" })
+            .raw(",\"infusion\":")
+            .raw(if self.msn.is_some() { "true" } else { "false" });
+        crate::infusion::json(o, self.msn.as_ref());
+        o.raw(",\"max_level\":")
+            .int(self.max_level)
+            .raw(",\"acq\":[");
+        for (i, a) in self.modes.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(a);
+        }
+        o.raw("]");
+        // one word for the acquisition mode, the same for every maker (the group of the side list)
+        o.raw(",\"mode\":").str(match scan_type {
+            Some(crate::idxread::LOCK) => "scan",
+            _ => crate::acquisition::mode(kind, self.dda, &self.modes, self.sim_only, self.p2.hr),
+        });
+        let fixes = crate::functions::corrections(run);
+        let by_user = fixes
+            .iter()
+            .any(|c| c.read == crate::functions::Reading::Lock);
+        crate::acquisition::why_json(
+            o,
+            self.why.map(|(m, r)| {
+                (
+                    m,
+                    if by_user && m == crate::idxread::LOCK {
+                        "set_by_user"
+                    } else {
+                        r
+                    },
+                )
+            }),
+        );
+        if !fixes.is_empty() {
+            o.raw(",\"functions\":")
+                .str(&crate::functions::text(&fixes));
+        }
+        self.write_mobility(o);
+        o.raw(",\"mode1\":");
+        match self.mode1 {
+            Some(m) => o.str(m),
+            None => o.raw("null"),
+        };
+        o.raw(",\"mode2\":");
+        match self.mode2 {
+            Some(m) => o.str(m),
+            None => o.raw("null"),
+        };
+    }
+
+    fn write_mobility(&self, o: &mut Out) {
+        if let Some(u) = self.ims_unit {
+            o.raw(",\"ims\":{\"unit\":").str(u);
+            if self.mobs > 0 {
+                let (lo, hi) = self.mobility;
+                o.raw(",\"min\":")
+                    .num(round(lo, 6))
+                    .raw(",\"max\":")
+                    .num(round(hi, 6))
+                    .raw(",\"n\":")
+                    .int(self.mobs as i64);
+            }
+            o.raw("}");
+        }
     }
 
     /// The survey or the product ions are read as high resolution.

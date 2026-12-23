@@ -305,6 +305,96 @@ fn opt_str(o: &mut Out, v: &Option<String>) {
     };
 }
 
+/// The sample-table fields of an item, with which its JSON begins.
+fn write_meta(o: &mut Out, meta: &Meta) {
+    o.raw("{\"file\":")
+        .str(&meta.file)
+        .raw(",\"label\":")
+        .str(&meta.label)
+        .raw(",\"sha256\":")
+        .str(&meta.sha256)
+        .raw(",\"time\":")
+        .opt(meta.time);
+    o.raw(",\"type\":")
+        .str(&meta.typ)
+        .raw(",\"conc\":")
+        .opt(meta.conc)
+        .raw(",\"cunit\":");
+    opt_str(o, &meta.cunit);
+    o.raw(",\"rep\":");
+    opt_str(o, &meta.rep);
+}
+
+/// The MSn level the page shows and the m/z range of the MS1 scans and of the product ions of an item.
+type Ranges = (Option<u8>, Option<(f64, f64)>, Option<(f64, f64)>);
+
+fn ranges<R: ReadAt>(idx: &mut Index<R>, part: Option<&Part>) -> Result<Ranges> {
+    let has1 = idx.scans.iter().any(|s| matches(s, part) && s.level == 1);
+    // the MSn level the page shows: MS2 when the file has it, else the first deeper level (an MS3-only file has no MS2 scans)
+    let msn_level = idx.scans.iter().filter(|s| matches(s, part) && s.level >= 2).map(|s| s.level).min();
+    let pol = part.and_then(|p| p.pol).filter(|p| *p == 1 || *p == -1);
+    let mut ranges = [None, None];
+    for (i, (level, present)) in [(1u8, has1), (msn_level.unwrap_or(2), msn_level.is_some())].into_iter().enumerate() {
+        if present
+            && let Some(si) = idx.section_of(level, pol) {
+                ranges[i] = idx.mz_range(si)?;
+            }
+    }
+    Ok((msn_level, ranges[0], ranges[1]))
+}
+
+/// The time and the precursor of each product-ion scan of a part.
+fn write_events(o: &mut Out, ms2: &[&Scan]) {
+    o.raw(",\"ms2_events\":[");
+    for (i, s) in ms2.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("[")
+            .num(round(s.rt, 4))
+            .raw(",")
+            .opt(s.precursor.filter(|p| *p != 0.0).map(|p| round(p, 1)))
+            .raw("]");
+    }
+    o.raw("]");
+}
+
+/// The first and last time of the scans of an item and their polarity; without scans, those of its chromatograms.
+fn span(sc: &[&Scan], facts: &Facts) -> (f64, f64, String) {
+    if sc.is_empty() {
+        let (a, b) = facts.srm_rt.or_else(|| crate::itemroutes::chrom_rt(facts)).unwrap_or((0.0, 0.0));
+        return (a, b, facts.header_polarity.clone());
+    }
+    let (rt_min, rt_max) = sc.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| (a.min(s.rt), b.max(s.rt)));
+    let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
+    crate::sortc::slice_ord(&mut pols);
+    pols.dedup();
+    let polarity = match pols.as_slice() {
+        [1] => "positive",
+        [-1] => "negative",
+        [] => "unknown",
+        _ => "mixed",
+    }
+    .to_string();
+    (rt_min, rt_max, polarity)
+}
+
+/// Profile or centroid spectra, or both.
+fn signal(sc: &[&Scan]) -> &'static str {
+    match sc.iter().filter(|s| s.profile).count() {
+        0 => "centroid",
+        n if n == sc.len() => "profile",
+        _ => "mixed",
+    }
+}
+
+/// The maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM.
+fn write_names(o: &mut Out, kind: &str, sc: &[&Scan]) {
+    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
+    for (i, n) in named.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(n);
+    }
+}
+
 /// The JSON of one item as `Session.info()` lists it.
 pub fn item_info<R: ReadAt>(
     idx: &mut Index<R>,
@@ -324,92 +414,29 @@ pub(crate) fn item_of<R: ReadAt>(
     part: Option<&Part>,
     whole: &Whole,
 ) -> Result<String> {
-    let has1 = idx.scans.iter().any(|s| matches(s, part) && s.level == 1);
-    // the MSn level the page shows: MS2 when the file has it, else the first deeper level (an MS3-only file has no MS2 scans)
-    let msn_level = idx.scans.iter().filter(|s| matches(s, part) && s.level >= 2).map(|s| s.level).min();
-    let pol = part.and_then(|p| p.pol).filter(|p| *p == 1 || *p == -1);
-    let mut ranges = [None, None];
-    for (i, (level, present)) in [(1u8, has1), (msn_level.unwrap_or(2), msn_level.is_some())].into_iter().enumerate() {
-        if present
-            && let Some(si) = idx.section_of(level, pol) {
-                ranges[i] = idx.mz_range(si)?;
-            }
-    }
-    let (r1, r2) = (ranges[0], ranges[1]);
+    let (msn_level, r1, r2) = ranges(idx, part)?;
     let sc: Vec<&Scan> = idx.scans.iter().filter(|s| matches(s, part)).collect();
-    let ms1: Vec<&Scan> = sc.iter().copied().filter(|s| s.level == 1).collect();
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
-    let mut rt_min = sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min);
-    let mut rt_max = sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max);
-    if sc.is_empty() {
-        rt_min = 0.0;
-        rt_max = 0.0;
-    }
-    let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
-    crate::sortc::slice_ord(&mut pols);
-    pols.dedup();
-    let mut polarity = match pols.as_slice() {
-        [1] => "positive",
-        [-1] => "negative",
-        [] => "unknown",
-        _ => "mixed",
-    }
-    .to_string();
+    let (rt_min, rt_max, polarity) = span(&sc, facts);
     let precs = crate::acquisition::distinct(
         ms2.iter().filter_map(|s| s.precursor.filter(|p| *p != 0.0)).map(|p| round(p, 1)),
     );
-    let nprof = sc.iter().filter(|s| s.profile).count();
-    let mode = if !sc.is_empty() && nprof == sc.len() {
-        "profile"
-    } else if nprof == 0 {
-        "centroid"
-    } else {
-        "mixed"
-    };
     let kind = match part {
         Some(p) => match p.mode {
             "ms1" => "full",
             "ms2" => "ms2",
             _ => "mrm",
         },
-        None if whole.infusion() => "infusion",
-        None if whole.more > 0 => "ms2",
-        None if whole.surveys > 0 => "full",
-        None if facts.srm > 0 => "mrm",
-        None if facts.pda => "pda",
-        None if !facts.analog.is_empty() => "analog",
-        None => "empty",
+        None => whole.kind(facts),
     };
     let mut o = Out::default();
-    o.raw("{\"file\":")
-        .str(&meta.file)
-        .raw(",\"label\":")
-        .str(&meta.label)
-        .raw(",\"sha256\":")
-        .str(&meta.sha256)
-        .raw(",\"time\":")
-        .opt(meta.time);
-    o.raw(",\"type\":")
-        .str(&meta.typ)
-        .raw(",\"conc\":")
-        .opt(meta.conc)
-        .raw(",\"cunit\":");
-    opt_str(&mut o, &meta.cunit);
-    o.raw(",\"rep\":");
-    opt_str(&mut o, &meta.rep);
+    write_meta(&mut o, meta);
     o.raw(",\"scans\":")
         .int(sc.len() as i64)
         .raw(",\"ms1\":")
-        .int(ms1.len() as i64)
+        .int(sc.iter().filter(|s| s.level == 1).count() as i64)
         .raw(",\"ms2\":")
         .int(ms2.len() as i64);
-    if sc.is_empty() {
-        if let Some((a, b)) = facts.srm_rt.or_else(|| crate::itemroutes::chrom_rt(facts)) {
-            rt_min = a;
-            rt_max = b;
-        }
-        polarity = facts.header_polarity.clone();
-    }
     o.raw(",\"rt_min\":")
         .num(rt_min)
         .raw(",\"rt_max\":")
@@ -427,7 +454,7 @@ pub(crate) fn item_of<R: ReadAt>(
         .raw(",\"precursors\":")
         .floats(&precs)
         .raw(",\"spectrum_mode\":")
-        .str(mode)
+        .str(signal(&sc))
         .raw(",\"ms2_exps\":[");
     crate::cespread::write_ms2_exps(&mut o, &ms2);
     o.raw("]");
@@ -439,12 +466,7 @@ pub(crate) fn item_of<R: ReadAt>(
         .raw(",\"kind\":")
         .str(kind)
         .raw(",\"scan_names\":[");
-    // the maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM
-    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
-    let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
-    for (i, n) in named.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(n);
-    }
+    write_names(&mut o, kind, &sc);
     o.raw("],\"msn_level\":")
         .raw(&msn_level.map_or("null".into(), |l| l.to_string()))
         .raw(",\"srm\":")
@@ -452,78 +474,11 @@ pub(crate) fn item_of<R: ReadAt>(
         .raw(",\"pda\":")
         .raw(if facts.pda { "true" } else { "false" });
     crate::itemroutes::write_analog_json(&mut o, facts);
-    o.raw(",\"prof1\":");
-    write_profile(&mut o, &whole.p1);
-    o.raw(",\"prof2\":");
-    write_profile(&mut o, &whole.p2);
-    o.raw(",\"instrument\":")
-        .str(&facts.instrument)
-        .raw(",\"res1\":")
-        .opt(whole.res1)
-        .raw(",\"res2\":")
-        .opt(whole.res2);
-    o.raw(",\"nce\":").raw(
-        if idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false) {
-            "true"
-        } else {
-            "false"
-        },
-    );
-    o.raw(",\"dda\":")
-        .raw(if whole.dda { "true" } else { "false" })
-        .raw(",\"infusion\":")
-        .raw(if whole.msn.is_some() { "true" } else { "false" });
-    crate::infusion::json(&mut o, whole.msn.as_ref());
-    o.raw(",\"max_level\":")
-        .int(whole.max_level)
-        .raw(",\"acq\":[");
-    for (i, a) in whole.modes.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(a);
-    }
-    o.raw("]");
-    // one word for the acquisition mode, the same for every maker (the group of the side list)
-    o.raw(",\"mode\":")
-        .str(match part.and_then(|p| p.kind) {
-            Some(crate::idxread::LOCK) => "scan",
-            _ => crate::acquisition::mode(kind, whole.dda, &whole.modes, whole.sim_only, whole.p2.hr),
-        });
-    let fixes = crate::functions::corrections(&idx.run);
-    let by_user = fixes.iter().any(|c| c.read == crate::functions::Reading::Lock);
-    crate::acquisition::why_json(&mut o, whole.why.map(|(m, r)| (m, if by_user && m == crate::idxread::LOCK { "set_by_user" } else { r })));
-    if !fixes.is_empty() {
-        o.raw(",\"functions\":").str(&crate::functions::text(&fixes));
-    }
-    if let Some(u) = whole.ims_unit {
-        o.raw(",\"ims\":{\"unit\":").str(u);
-        if whole.mobs > 0 {
-            let (lo, hi) = whole.mobility;
-            o.raw(",\"min\":").num(round(lo, 6)).raw(",\"max\":").num(round(hi, 6)).raw(",\"n\":").int(whole.mobs as i64);
-        }
-        o.raw("}");
-    }
-    o.raw(",\"mode1\":");
-    match whole.mode1 {
-        Some(m) => o.str(m),
-        None => o.raw("null"),
-    };
-    o.raw(",\"mode2\":");
-    match whole.mode2 {
-        Some(m) => o.str(m),
-        None => o.raw("null"),
-    };
+    whole.json(&mut o, facts, &idx.run, kind, part.and_then(|p| p.kind));
     if let Some(p) = part {
         o.raw(",\"part\":").str(&p.tag);
         if p.mode == "ms2" {
-            o.raw(",\"ms2_events\":[");
-            for (i, s) in ms2.iter().enumerate() {
-                o.raw(if i > 0 { "," } else { "" })
-                    .raw("[")
-                    .num(round(s.rt, 4))
-                    .raw(",")
-                    .opt(s.precursor.filter(|p| *p != 0.0).map(|p| round(p, 1)))
-                    .raw("]");
-            }
-            o.raw("]");
+            write_events(&mut o, &ms2);
         }
     }
     o.raw("}");

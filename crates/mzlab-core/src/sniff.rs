@@ -113,13 +113,13 @@ pub fn sniff<R: ReadAt, M: ReadAt>(
     } else {
         file_parts(&idx.scans, facts.srm > 0)
     };
-    let nominal: std::collections::HashSet<i64> = idx
-        .scans
-        .iter()
-        .filter(|s| s.level >= 2)
-        .filter_map(|s| s.precursor.filter(|p| *p != 0.0))
-        .map(|p| to_i64(p.round_ties_even()))
-        .collect();
+    let nominal = crate::acquisition::distinct(
+        idx.scans
+            .iter()
+            .filter(|s| s.level >= 2)
+            .filter_map(|s| s.precursor.filter(|p| *p != 0.0))
+            .map(f64::round_ties_even),
+    );
     let hrp = hr_profile(idx, &mut m.r, &facts.instrument)?;
     let hr = is_hr(&v);
     let mut o = Out::default();
