@@ -53,6 +53,23 @@
     ],
     "seen": 1798044385
   },
+  "NIGHT-1526-REDS": {
+    "branch": "claude/night-1526-reds-1798044518",
+    "created": 1798045279,
+    "expires": 1798052479,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/ident-focus.js",
+      "mzlab/web/ident-pannello.js",
+      "tests_e2e/e2e_ident_librerie.py",
+      "tests_e2e/e2e_panel_shift.py",
+      "tests_e2e/e2e_settings_probe.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798045279
+  },
   "SCAN-NO-TIME-PICK": {
     "branch": "claude/scan-no-time-pick",
     "checkout": "a77043a888d746ff85b0759d2b9cf94a",
