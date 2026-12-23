@@ -182,6 +182,23 @@
     ],
     "seen": 1797996786
   },
+  "OPEN-READERS-AG": {
+    "branch": "claude/open-agilent-cancel",
+    "created": 1797996846,
+    "expires": 1798004046,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/tests/agilent_open_reads.rs",
+      "crates/mzlab-desktop/src/idxbuild.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
+      "docs/agenti/agilent.md"
+    ],
+    "seen": 1797996846
+  },
   "SPECTRA-MANY-MEM": {
     "branch": "claude/pasef-reader-memory-1797992023",
     "checkout": "690eac518f9e46d9a9e8098eef84f2b9",
