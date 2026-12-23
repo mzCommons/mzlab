@@ -8,8 +8,11 @@ use mzlab_core::json::{self, Value};
 
 use super::{csv, dir, group};
 
+/// The input ports of a step with what each one reads.
+type Ports = Vec<(String, Vec<String>)>;
+
 /// What `screen.suspects` reads in the plan of one file of this kind.
-fn read_by(acq: &str, res: &str, sets: &[&str]) -> (Option<Vec<(String, Vec<String>)>>, bool) {
+fn read_by(acq: &str, res: &str, sets: &[&str]) -> (Option<Ports>, bool) {
     let opts = Options {
         suspects: vec![Library {
             name: "list.csv".into(),
