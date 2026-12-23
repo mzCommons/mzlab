@@ -238,11 +238,10 @@ const BANCO = (() => {
   const dropRange = (p, id) => { p.ranges = (p.ranges || []).filter(r => r.id !== id); if (!p.ranges.length) p.ranges = null; ctl(p); draw(p); uiSave(); };
   // short header of a spectrum cell (as in Xcalibur): the scan type and the NL (highest intensity) next to the retention time
   function header(p) {
-    if (!sync()) return;
-    const ac = act();
-    // the header of the scan follows the cursor (of the cell or of its chromatogram)
+    const bench = sync(), ac = act();
+    // the header of the scan follows the cursor (of the cell or of its chromatogram), low-resolution files included
     if (ac && (p === ac || (p.type === "spec" && p.link === ac.id)) && ist.tab === "hdr") { clearTimeout(ist.t); ist.t = setTimeout(renderInfo, 250); }
-    if (p.type !== "spec") return;
+    if (!bench || p.type !== "spec") return;
     const rl = p.el.querySelector(".rtl"); if (!rl) return;
     SPECBAR.title(p, p.el.querySelector(".ttl"));
     let h = p.el.querySelector(".bnl"); if (!h) { h = document.createElement("span"); h.className = "bnl muted sm"; h.style.marginLeft = "8px"; rl.after(h); }
@@ -360,7 +359,9 @@ const BANCO = (() => {
   const cLevel = p => (p.type === "spec" ? p.level || 1 : p.flv ?? (cFile(p) || {}).lv ?? 1);
   const cRt = p => (p.type === "spec" ? (p.r0 != null ? (p.r0 + p.r1) / 2 : null) : p.cur);
   async function cScan(p) {
-    const f = cFile(p), rt = cRt(p); if (!f || rt == null) return null;
+    const f = cFile(p), rt = cRt(p); if (!f) return null;
+    if (f.no_times) { await loadScript("m:banco-scans.js"); const sid = /** @type {any} */ (window).BENCH_SCANS.shown(p); return sid == null ? null : { sid }; }
+    if (rt == null) return null;
     return J(`api/nearest_scan?k=${f.k}&rt=${rt}&level=${cLevel(p)}${p.filt ? "&filter=" + encodeURIComponent(p.filt) : ""}`).catch(() => null);
   }
   // a value is text, or {h} for HTML built here (MS levels with their superscript)
@@ -381,6 +382,7 @@ const BANCO = (() => {
   }
   function goScan(p, sid, rt, k) {
     if (p.stand) return;
+    if (E.files[k]?.no_times) { loadScript("m:banco-scans.js").then(() => /** @type {any} */ (window).BENCH_SCANS.open(p, sid, k)); return; }
     const c = p.type === "spec" ? E.panels.find(q => q.id === p.link) : p;
     if (c && c.type !== "spec") { c.cur = rt; if (c.zoom && (rt < c.zoom[0] || rt > c.zoom[1])) { const w = c.zoom[1] - c.zoom[0]; c.zoom = clampView(rt - w / 2, rt + w / 2, c._a.full[0], c._a.full[1]); draw(c); } else cursorLine(c); pushLinked(c, rt - NEAR, rt + NEAR, k, true, {}); }
     else if (p.type === "spec") { p.r0 = rt - NEAR; p.r1 = rt + NEAR; p.si = null; draw(p); }
@@ -398,7 +400,7 @@ const BANCO = (() => {
       ttl.querySelectorAll(".sb-n,.sr-only").forEach(x => x.remove());
       ttl.insertAdjacentHTML("beforeend", `<span class="sb-n" aria-hidden="true"> · ${t.n}</span><span class="sr-only"> ${esc(I18N.t("bn.l.count", { n: t.n }))}</span>`);
     }
-    const list = /** @type {any} */ (window).BENCH_SCANS.render(b, t, cRt(p), p.stand, i => goScan(p, t.sid[i], t.rt[i], f.k));
+    const list = /** @type {any} */ (window).BENCH_SCANS.render(b, t, cRt(p), p.stand, i => goScan(p, t.sid[i], t.rt[i], f.k), f.no_times ? t.sid.indexOf(/** @type {any} */ (window).BENCH_SCANS.shown(p)) : -1);
     const warn = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.nameWarning(f), () => "");
     if (warn && tok === ist.tok && list.isConnected) b.insertAdjacentHTML("afterbegin", warn);
   }
