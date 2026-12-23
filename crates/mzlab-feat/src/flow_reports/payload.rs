@@ -130,11 +130,7 @@ fn fill(
             Err(error) => {
                 // too many rows for the memory is not a wrong input: say which of the two it is
                 let memory = error.key == "error.memoryBudget";
-                let reason = if memory {
-                    &error.key
-                } else {
-                    "engine_error"
-                };
+                let reason = if memory { &error.key } else { "engine_error" };
                 mark(node, "failed", reason)?;
             }
         }
