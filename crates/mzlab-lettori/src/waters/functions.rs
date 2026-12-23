@@ -48,7 +48,7 @@ impl Function {
     pub(super) fn polarity(&self) -> Option<i8> {
         let mode = (u16::from_le_bytes([self.kind, self.below]) >> 5) & 0x1F;
         match mode {
-            1..=13 if !self.optical() => Some(if mode % 2 == 0 { 1 } else { -1 }),
+            1..=13 if !self.optical() => Some(if mode.is_multiple_of(2) { 1 } else { -1 }),
             _ => None,
         }
     }
