@@ -23,7 +23,7 @@ let newApp = "";       // while stale: the version on the network
 let nuevo = {};        // while stale: path -> SHA-256 of the newer version, so a cached file whose bytes did not change still answers from the cache
 /** @type {Promise<void> | null} */
 let fill = null;
-// The page-load switch, kept in a cache of its own (activate keeps it; «Full reset» removes it). Network first is the default.
+// The page-load switch, kept in a cache of its own (activate keeps it; «Delete everything» removes it). Network first is the default.
 const OPZ = (typeof NOMI !== "undefined" ? NOMI.CACHE_PREFIX : "mzlab-") + "opz", NAVK = new URL(".nav-cache", BASE).href;
 /** @type {Promise<boolean> | null} */
 let navP = null;

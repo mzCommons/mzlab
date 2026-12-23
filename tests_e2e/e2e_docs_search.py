@@ -116,10 +116,27 @@ try:
                     assert not v, (url, scheme, v)
         step("axe (WCAG 2.2 AA): page with the open result list, light and dark", axe_clean)
 
+        def printed():
+            # printed pages from a dark system: light colours, nothing cut at the right edge, no heading alone at the foot of a page
+            q = b.new_page(viewport={"width": 718, "height": 1000}, color_scheme="dark"); bad = []
+            for url in sorted({e[0] for e in entries}):
+                q.emulate_media(media="screen", color_scheme="dark"); q.goto(BASE + url); q.emulate_media(media="print", color_scheme="dark")
+                r = q.evaluate("""() => { const s = e => getComputedStyle(e), lum = c => { const m = c.match(/[\\d.]+/g).map(Number); return m[3] === 0 ? 255 : (m[0] + m[1] + m[2]) / 3; }, seen = [...document.querySelectorAll('main, main *')].filter(e => e.offsetWidth && !e.closest('.sr'));
+                  return { dark: seen.filter(e => lum(s(e).backgroundColor) < 90 && !e.closest('.button,.you')).length, cut: seen.filter(e => e.getBoundingClientRect().right > innerWidth + 1 || (e.scrollWidth > e.clientWidth + 1 && s(e).overflowX !== 'visible')).length,
+                    alone: [...document.querySelectorAll('main h2')].filter(h => s(h).breakAfter !== 'avoid').length }; }""")
+                if any(r.values()): bad.append((url, r))
+            q.close(); assert not bad, (len(bad), bad[:3])
+        step("printed pages are light, whole and with no heading left alone", printed)
+
         def narrow():
             pg.emulate_media(color_scheme="light"); pg.set_viewport_size({"width": 360, "height": 800})
             pg.goto(BASE + "index.html"); pg.fill("#q", "xic"); pg.wait_for_selector("#res li[role=option]")
             assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "no sideways scroll at 360 px"
+            pg.set_viewport_size({"width": 320, "height": 800}); wide = []      # 1280 px at 400 % zoom (WCAG 1.4.10)
+            for url in sorted({e[0] for e in entries}):
+                pg.goto(BASE + url)
+                if not pg.evaluate("document.documentElement.scrollWidth <= innerWidth"): wide.append(url)
+            assert not wide, wide
         step("narrow window: the box and the list fit", narrow)
 
         def timing():
