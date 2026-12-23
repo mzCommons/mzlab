@@ -50,6 +50,7 @@
   },
   "MZML-SIM-TERM": {
     "branch": "claude/mzml-sim-term",
+    "checkout": "54fd0a808e2f407480b1b51eb77d2094",
     "created": 1797999305,
     "expires": 1798013705,
     "lease": 14400,
