@@ -1,6 +1,7 @@
 {
   "FLOW-PRM-REFUSED": {
     "branch": "claude/flow-prm",
+    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
     "created": 1798048783,
     "expires": 1798063183,
     "lease": 14400,
