@@ -215,3 +215,12 @@ def test_menu_label_key_families_are_recognised():
     assert all(k.startswith("ctx.") or k in c.BUTTON_KEYS for k in keys if k.endswith(".aria"))     # menu-entry and button names only
     assert {"settings.close", "tour.invite.yes", "ctx.spec.copy.aria"} <= keys
     assert cat["ctx.resetZoom"] == "Reset zoom" and cat["int.menu.zoomSel"] == "Zoom to interval"      # the owner's examples
+
+
+def test_an_error_shows_an_mz_with_four_decimals_and_keeps_the_full_value():
+    code = """const p = { mz: 321.123456789012 }, k = 'err.flow.link.parent', e = I18N.err({ error_key: k, params: p });
+      console.log(JSON.stringify([I18N.t(k, p), e.message, p.mz, e.params.mz, I18N.t(k, { mz: '88.5' }), I18N.t('flow.tp.group.planned', { mz: '321.12345', adduct: 'x' })]));"""
+    out = json.loads(subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout)
+    assert "m/z 321.1235:" in out[0] and out[1] == out[0], out
+    assert out[2:4] == [321.123456789012] * 2, "the record keeps every digit"
+    assert "m/z 88.5:" in out[4] and "321.12345" in out[5], "a short m/z and the other texts stay as they are"

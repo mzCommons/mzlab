@@ -10,7 +10,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 - Python (`mzlab/`, `tools/*_reference.py`, `tools/golden.py`) is only the reference of the parity tests: a new computation is written in Rust; Python changes only to fix a bug the parity found.
 - Rust returns i18n keys and parameters (`error.rs`, JSON `{error, error_key, params}` at the bridge), never user text.
 
-## Crates (workspace in `Cargo.toml`; `vendor/opentfraw` is excluded)
+## Crates (workspace in `Cargo.toml`; `vendor/opentfraw` and `vendor/sci-form-embed` are excluded)
 - `mzlab-core`: the engine. mzML reader (`mzml*.rs`, quick-xml, base64, flate2 with `zlib-rs`), mzML writer (`mzmlwrite/`), `.mzidx` builder and readers (`mzidx*.rs`, `idx*.rs`), every `api/...` route of the page (`*route*.rs`, `fileroutes.rs`, `hrroutes.rs`, `lr.rs`, `iteminfo.rs`, …).
 - `mzlab-core`, continued: chemistry (`elements.rs`, `composition.rs`, `isoscore.rs`, `subformulas.rs`), statistics (`stats.rs`, `statmat.rs`, `pca.rs`), centroiding (`centroids/`), maps, the MSn tree and graph (`msntree_build.rs`, `msntree.rs`, `msngraph/`), method readers (`metodo*.rs`), the memory budget (`budget_auto.rs`), the Flow step descriptors (`step/`).
 - `mzlab-core` features: `thermo` (default; the `.raw` reader via `vendor/opentfraw`), `precursori`, `mappa-dad` (default), `estesi`, `sciex`, `valida`, `indice`. The engine `.wasm` (`mzlab-wasm`) turns off `thermo` and `estesi`: vendor readers reach the page through the readers modules (`readers-module.md`).
@@ -47,7 +47,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 
 ## Build profiles and memory
 - Toolchain pinned in `rust-toolchain.toml` (with the `wasm32-unknown-unknown` target); `Cargo.lock` is committed. `.wasm` and `pkg/` are never committed: `pages.yml` builds them into `site/static/`.
-- `release`: `opt-level = "z"`, LTO, one codegen unit, `panic = "abort"` (a panic kills the instance; the JS supervisor restarts the worker, and two deaths in a minute make the page ask for a reload). `mzlab-core`, `mzlab-picchi`, `quick-xml`, `base64`, `zlib-rs`, `miniz_oxide` build at opt-level 3 (measured with `tools/banco_wasm.py`). `desktop` and `cli` profiles inherit `release` at opt-level 3.
+- `release`: `opt-level = "z"`, LTO, one codegen unit, `panic = "abort"` (a panic kills the instance; the JS supervisor restarts the worker, and two deaths in a minute make the page ask for a reload). `mzlab-core`, `mzlab-picchi`, `quick-xml`, `base64`, `zlib-rs`, `miniz_oxide` build at opt-level 3 (measured with `tools/banco_wasm.py`). `desktop` and `cli` profiles inherit `release` at opt-level 3; `desktop` has `panic = "unwind"` (macOS web view, `panic_exit.rs`) and a hook that still ends the app on a panic.
 - WASM memory: 32 MB initial, 4 GiB maximum (`.cargo/config.toml`; it reserves nothing). The working budget is chosen by `mzlab-core::budget_auto` (`memory.md`). Large allocations use `try_reserve` and fail with an i18n key, never abort.
 - Numbers: m/z `f64`, intensity `f32` (an array is read only at the width it needs), entropy `f64`.
 

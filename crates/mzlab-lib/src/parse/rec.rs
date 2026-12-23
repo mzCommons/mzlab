@@ -28,8 +28,8 @@ keys! {
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri",
-    KovatsRetentionIndex = "kovatsretentionindex",
-    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype",
+    KovatsRetentionIndex = "kovatsretentionindex", ColumnName = "columnname",
+    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype", MsLevel = "mslevel",
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
@@ -246,10 +246,13 @@ pub(super) fn rt_minutes(c: &Rec) -> Option<f64> {
     }
 }
 
-/// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RI`; a plausible positive number only.
+/// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RTI` and `RETENTION_INDEX`; a plausible positive number only.
 /// A value given per column type (`SemiStdNP=1200/3/15 StdNP=1190/…`, NIST exports) counts for the non-polar columns only, semi-standard first:
-/// an index of a polar column is on another scale and would give a false difference.
+/// an index of a polar column is on another scale and would give a false difference. The same for a record that names a more polar column.
 pub(super) fn ri_of(c: &Rec) -> Option<f64> {
+    if c.get(&[K::ColumnName]).is_some_and(is_polar_column) {
+        return None;
+    }
     let raw = c.get(&[
         K::Ri,
         K::RetentionIndex,
@@ -267,7 +270,39 @@ pub(super) fn ri_of(c: &Rec) -> Option<f64> {
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
 }
 
-/// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «electron ionization»).
+/// A GC column more polar than the 5 % phenyl ones, by its name: a wax, or the phase number that comes first («DB-17MS», «Rtx-1701», «HP-88»).
+/// A name that says neither counts as non-polar, like a record that names no column.
+fn is_polar_column(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let number = name
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|n| !n.is_empty());
+    ["wax", "ffap", "peg"].iter().any(|w| name.contains(w))
+        || matches!(
+            number,
+            Some(
+                "17" | "23"
+                    | "35"
+                    | "50"
+                    | "65"
+                    | "88"
+                    | "200"
+                    | "210"
+                    | "225"
+                    | "502"
+                    | "608"
+                    | "624"
+                    | "1301"
+                    | "1701"
+                    | "2330"
+                    | "2340"
+                    | "2380"
+                    | "2560"
+            )
+        )
+}
+
+/// Electron ionisation named by the ionisation or the spectrum type («EI», «EI-B», «EI+», «GC-EI», «electron ionization»): the word EI by itself.
 pub(super) fn is_ei(c: &Rec) -> bool {
     c.get(&[
         K::Ionization,
@@ -276,8 +311,10 @@ pub(super) fn is_ei(c: &Rec) -> bool {
         K::SpectrumType,
     ])
     .is_some_and(|v| {
-        let v = v.trim().to_ascii_lowercase();
-        v == "ei" || v.starts_with("ei-") || v.starts_with("ei ") || v.contains("electron")
+        let v = v.to_ascii_lowercase();
+        v.contains("electron")
+            || v.split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|w| w == "ei")
     })
 }
 
@@ -312,10 +349,7 @@ fn is_plain_ei(c: &Rec) -> bool {
             K::IonizationType,
             K::Ionisation,
         ])
-        && (c
-            .get(&[K::SpectrumType])
-            .is_none_or(|v| v.trim().is_empty())
-            || is_ms1(c))
+        && full_scan(c).unwrap_or(!said(&[K::SpectrumType]))
         && !["LC", "ESI", "APCI", "APPI", "MALDI"]
             .iter()
             .any(|w| instrument.contains(w))
@@ -323,11 +357,26 @@ fn is_plain_ei(c: &Rec) -> bool {
         && adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
 }
 
-/// The record says it is a full scan (`Spectrum_type: MS1`), not the fragments of a chosen ion.
-fn is_ms1(c: &Rec) -> bool {
-    c.get(&[K::SpectrumType])
-        .map(str::trim)
-        .is_some_and(|v| v.eq_ignore_ascii_case("ms") || v.eq_ignore_ascii_case("ms1"))
+/// Whether the record says it is a full scan (`Spectrum_type: MS1`, `MSLEVEL: 1`) or the fragments of a chosen ion (`MS2`, `MSLEVEL: 2`); `None` when it
+/// states no MS level (`Spectrum_type: Centroid`).
+fn full_scan(c: &Rec) -> Option<bool> {
+    let text = |k| c.get(&[k]).unwrap_or("").trim().to_ascii_lowercase();
+    let kind = text(K::SpectrumType);
+    if kind.contains("ms") {
+        return Some(kind == "ms" || kind == "ms1");
+    }
+    let level = text(K::MsLevel);
+    let level = level.strip_prefix("ms").unwrap_or(&level);
+    (!is_placeholder(level)).then_some(level == "1")
+}
+
+/// The record states its molecular ion as the precursor (`[M]+`, `[M]+.`, `M+`): with no MS level it is a full EI scan.
+fn is_molecular_ion(c: &Rec) -> bool {
+    c.get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+        .is_some_and(|a| {
+            let core: String = a.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+            core == "M" && a.contains('+')
+        })
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
@@ -399,7 +448,7 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
     let none_ok = ei || ri.is_some();
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
-    let prec = if ei && is_ms1(c) {
+    let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
     } else if let Some(p) = stated {
         p

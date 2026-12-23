@@ -36,6 +36,7 @@ pub(super) fn cuts(
                 .and_then(|l| r.offset.checked_add(l));
             if fine.is_none_or(|f| f > dat_len) {
                 r.count = 0;
+                r.lost = true;
                 cut += 1;
             }
         }
@@ -61,15 +62,9 @@ pub(super) fn unlisted(c: &mut Folder, n: usize) -> Result<(usize, usize)> {
     Ok((funs, rows))
 }
 
-/// Whether `_HEADER.TXT` was emptied or cut inside a calibration line: the functions without a whole `Cal Function` line are then left out, never read with other m/z unsaid.
+/// Whether `_HEADER.TXT` was emptied or cut mid-line (including before or inside a calibration line): the functions without a whole `Cal Function` line are then left out, never read with other m/z unsaid.
 pub(super) fn header_cut(header: Option<&[u8]>) -> bool {
-    header.is_some_and(|b| {
-        b.is_empty()
-            || (b.last() != Some(&b'\n')
-                && b.rsplit(|&x| x == b'\n')
-                    .next()
-                    .is_some_and(|r| r.trim_ascii_start().starts_with(b"$$ Cal")))
-    })
+    header.is_some_and(|b| b.is_empty() || b.last() != Some(&b'\n'))
 }
 
 /// The error `key` about one `file` of the folder, with the folder name.

@@ -340,7 +340,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     m = re.search(r"const INFLIGHT=new Set\(\)[\s\S]*?async function upload\(files,into(?:,demo)?\)\{[\s\S]*?finally\{[\s\S]*?\}\}\}", shell_src)
     assert m is not None, "Could not extract upload from shell.js"
     helpers_src = (WEB / "upload-helpers.js").read_text(encoding="utf-8")
-    d = re.search(r"function dropDups\([\s\S]*?\n  return files\.filter\(f=>!dups\.includes\(f\)\)\}", helpers_src)
+    d = re.search(r"const readInPart=[\s\S]*?function dropDups\([\s\S]*?\n  return files\.filter\(f=>!dups\.includes\(f\)\)\}", helpers_src)
     assert d is not None, "Could not extract dropDups from upload-helpers.js"
 
     code = f"""
@@ -364,6 +364,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     const GORD = {{ full: 0 }};
     const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}} }};
     function fail() {{}}
+    const filesFreed = async () => {{}};      // lista-file.js: no removed file is being freed here
     const IDLE = [];
     const processed = [];
     async function upload0(files, into, box, signal) {{

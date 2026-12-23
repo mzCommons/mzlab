@@ -20,6 +20,7 @@ mod kinetics_tests;
 mod kinetics_write;
 pub mod pol;
 pub mod quant;
+mod rows_ions;
 pub mod rows_mgf;
 pub mod sink;
 pub mod uv;

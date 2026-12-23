@@ -58,7 +58,7 @@ pub fn file_key<R: ReadAt>(params: &str, index: &Index<R>) -> Result<String> {
 
 /// Median interval between MS1 scans, seconds (the `dt` that the rows of the table use to turn heights into areas).
 fn scan_interval<R: ReadAt>(ix: &mut Index<R>, p: &UntParams) -> Result<f64> {
-    let Some(si) = ix.section_of(1, p.polarity) else {
+    let Some(si) = ix.survey_of(p.polarity) else {
         return Ok(1.0);
     };
     let rt = &ix.arrays(si)?.rt;
@@ -102,9 +102,7 @@ pub fn align_to<R: ReadAt, W: WriteAt>(
         if !budget.in_memory(held) {
             return Err(budget.refuse("align", held * 2));
         }
-        origin
-            .inputs
-            .extend(mzlab_feat::store::origin_from_meta(&meta).inputs);
+        origin.add_inputs(mzlab_feat::store::origin_from_meta(&meta));
         lists.push(from_file_features(&f));
     }
     let mut ixs = (0..n).map(&mut open).collect::<Result<Vec<_>>>()?;

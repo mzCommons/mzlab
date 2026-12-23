@@ -39,6 +39,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli file method run.wiff --sample 1"),
     r("file sequence", "thermo xcalibur sequence sld run list vials injection volume sample id comment instrument method processing method raw file names data folder which files an injection list holds order of a batch", &["file info", "file method", "file list"])
         .ex("mzlab-cli file sequence run.sld --json"),
+    r("file functions", "waters function lock mass lockspray reference scans read as ms2 mse high energy wrong reading correct change set by user", &["file items", "file channels", "flow auto"])
+        .ex("mzlab-cli file functions run.mzML --function 2=ms2"),
     r("file channels", "sim srm mrm channel list transitions", &["trace chrom", "peak table"]),
     r("file convert", "convert mzml vendor wiff raw sample names apply dad uv pda detector delay at conversion move uv onto ms clock", &["sample list", "sample select", "file validate", "convert.mzml", "dad delay"])
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),
@@ -56,6 +58,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("quant union", "one target list for many series conditions replicates polarities join merge feature tables campaign across series contaminant flag before acquisition", &["quant targets", "features"]),
     r("quant targets", "target list several samples of one wiff file choose samples sample ids per sample column windows many files batches internal standard reference rt drift shift align retention time correction mass offset shift per polarity negative positive calibration error many targets every file one call area snr integrate loop thousands of calls full scan low resolution xic table state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["trace xic", "quant union", "raw xic", "peak table", "dad delay"])
         .ex("mzlab-cli quant targets --targets T.csv A.mzML B.mzML --blank-pattern 'blank*' --min-sn 5 --set min_half=3 --rt-ref auto --log log.json"),
+    r("trace mobility", "ion mobility ims tims timstof pasef 1/k0 inverse reduced mobility drift time mobilogram map isomers same mass separated by mobility heatmap frame ramp", &["trace xic", "spectrum get", "file info"]).ex("mzlab-cli trace mobility run.d --mz 364.12 --ppm 15 --rt 5.1,5.4"),
     r("dad purity", "uv peak purity co-elution hidden compound shoulder impure peak spectra across the peak similarity angle threshold dad pda diode array", &["dad peaks", "dad spectrum", "dad delay"]).ex("mzlab-cli dad purity f.wiff --rt 4.1,4.6"),
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),

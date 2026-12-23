@@ -311,8 +311,8 @@ drawSpec.sticks = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */
 };
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
-  ms2Annotations?.reset(p);
-  const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
+  if (p._keep || p._pre && !E.files[/** @type {number} */ (p.k)]?._pre) return false;      // the scan read before the index stays on screen until the index gives it (tic-provvisorio.js)
+  ms2Annotations?.reset(p); const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
   const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; window.TABPICCHI?.sync(p); p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
   if (!isDda && !p.all && p.level === 1 && E.files[/** @type {number} */ (p.k)] && !E.files[/** @type {number} */ (p.k)].vis) { const v = shownFor(p).find((/** @type {Bag} */ x) => scanFiles([x]).length); if (v) { p.k = v.k; p.kSet = false; ctl(p); } }      // the file of the spectrum was unticked: the first ticked one
@@ -336,14 +336,14 @@ async function drawSpec(p, snapped) {
     files = other;
   }
   if (isDda) { const m = DDA.waiting(p); if (m) return say(m); }
-  else if (p.r0 == null) return say(I18N.t("spec.pickRange"), true);
+  else if (p._waits) return say(p._waits); else if (p.r0 == null) return say(I18N.t("spec.pickRange"), true);
   const sref = window.SUBREF ? SUBREF.eff(p) : null;          // the reference of the session (or the file chosen in «fondo»): same window of time, factor of the session
   const bgOf = await FONDOSP.bgOf(p, files, sref);          // the stretch typed, the automatic one (from the TIC), or the file chosen as reference
   // scan-by-scan walk (arrows): one file, no background subtraction -> the scan comes from the cache of neighbouring scans, not from a window request
   const one = !isDda && files.length === 1 && p.si != null && !bgOf(files[0]) && !p._exp;
   if (one && p.lock && p.lock.fresh) await scFetch(files[0].k, p.level, prk(p.prec, p.filt), p.si - SC_AHEAD, p.si + SC_AHEAD).catch(() => {});   // the axes of the walk look at +-20 scans
   // Background and cache lookups yield to linked cursor changes. Never request B under A's caption.
-  if (tok !== p._tok || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
+  if (tok !== p._tok || p._pre && !E.files[/** @type {number} */ (p.k)]?._pre || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
   const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
   // what 100 % is (p.nrm): null/"scan" the largest peak of each whole scan, "view" the largest peak inside the zoom window of each scan, "all" the largest peak of all the scans drawn
@@ -390,8 +390,8 @@ async function drawSpec(p, snapped) {
   // the m/z axis is always the widest range of all the scans of the file(s) (level / precursor of the panel): it only changes with a zoom, another file or another precursor
   const wide = files.reduce((/** @type {number[]} */ r, /** @type {Bag} */ f) => { const a = p.level > 1 ? f.mz2_min : f.mz_min, b = p.level > 1 ? f.mz2_max : f.mz_max; return a != null && b != null ? [Math.min(r[0], a), Math.max(r[1], b)] : r; }, [Infinity, -Infinity]);
   const full = wide[0] < wide[1] ? [Math.max(0, wide[0] - 1), wide[1] + 1] : [minOf(data.map((/** @type {Bag} */ x) => minOf(x.d.mz))) - 2, maxOf(data.map((/** @type {Bag} */ x) => maxOf(x.d.mz))) + 2];
-  // an MSn spectrum fits its own peaks (the range of the file also holds the fragments of other precursors): +5%, at least the precursor + 5; MS1 keeps the range of the file
-  const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
+  // an MSn spectrum fits its own peaks (the range of the file also holds the fragments of other precursors): +5%, at least the precursor + 5; MS1 keeps the range of the file (`_full`: the axis drawn before the index, nothing moves)
+  if (p._full?.k === files[0].k && files.length === 1 && p.level === 1) { full[0] = Math.min(full[0], p._full.mz[0]); full[1] = Math.max(full[1], p._full.mz[1]); } const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
   let ymax = inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // the same top in % and in cps (the data are already in %): switching the unit changes only the numbers on the axis, never the height of a peak
@@ -492,7 +492,7 @@ async function drawSpec(p, snapped) {
   }).join("") : "") + isoNote;
   contLegend(p);
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
-  if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
+  if (window.TABPICCHI) TABPICCHI.sync(p); /** @type {any} */ (window).IMSMAP?.sync(p);                    // the open peak table and mobility map follow the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
   Object.assign(p._a, { figureToken: tok, figureSelection, figureColors, figurePaint });  // Only a completed draw may be exported.
 }

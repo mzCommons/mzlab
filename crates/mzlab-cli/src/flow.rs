@@ -251,6 +251,8 @@ impl FileRunner {
 pub(crate) struct Lineage {
     /// Name of the file the index was made from (the sample name of the detection).
     pub name: String,
+    /// SHA-256 of that file when a step made a copy of it before the index (`spectra.centroid`), else empty.
+    pub original: String,
     /// The instance and item that made an index.
     pub instance: String,
     pub item: Option<usize>,
@@ -300,8 +302,13 @@ pub(crate) fn all_inputs(r: &FileRunner, job: &Job, port: &str) -> Vec<PathBuf> 
     list.map(|a| r.path(a)).collect()
 }
 
-fn ms2_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let files = read_all(r, job, "source")?;
+fn ms2_job(r: &FileRunner, job: &Job) -> Result<Made> {
+    let mut files = read_all(r, job, "source")?;
+    // a file a step before this one wrote (`cen-NAME.mzML`) keeps the name of its source, which the table of features has too
+    let sources = job.inputs.iter().filter(|(p, _)| p == "source");
+    for (f, a) in files.iter_mut().zip(sources.flat_map(|(_, v)| v)) {
+        f.0 = r.source_name(a);
+    }
     let has_table = job.inputs.iter().any(|(p, _)| p == "features");
     let table = if has_table {
         Some(read_one(r, job, "features")?)
@@ -314,10 +321,18 @@ fn ms2_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         table.as_ref().map(|t| t.1.as_slice()),
         r.cap(),
     )?;
+    let empty = text.is_empty();
     let out = r.work.join(format!("{}.mgf", job.instance.id));
     crate::flow_out::lock::put(&out, text)?;
-    r.keep(out, DataType::Spectra)
+    let mut made = Made::new("spectra", r.keep(out, DataType::Spectra)?);
+    if empty {
+        made.warnings.push(WARN_NO_MS2.into());
+    }
+    Ok(made)
 }
+
+/// The key the run records when no scan became a spectrum: the files have no MS2, or their MS2 names no precursor (MSe).
+const WARN_NO_MS2: &str = "warn.flow.ms2.none";
 
 /// How a step runs natively: an executor that makes one file for `port`, or one that says itself what it made.
 pub(crate) enum Exec {
@@ -342,7 +357,7 @@ const EXECUTORS: &[(&str, Exec)] = &[
     ("spectra.insilico", Exec::File("candidates", insilico_job)),
     ("formula.ms1", Exec::Made(crate::flow_formula::ms1_job)),
     ("formula.ms2", Exec::File("formulas", formula_job)),
-    ("spectra.ms2", Exec::File("spectra", ms2_job)),
+    ("spectra.ms2", Exec::Made(ms2_job)),
     ("spectra.msn_graph", Exec::File("graph", msn_graph_job)),
     ("tp.dig_lr", Exec::File("dig", crate::flow_digl::dig_job)),
     ("chrom.uv_peaks", Exec::File("peaks", uv_job)),
@@ -453,7 +468,7 @@ impl Runner for FileRunner {
             (m.reset)();
         }
         let start = Instant::now();
-        let key = self.cache.as_ref().map(|_| Cache::key(job));
+        let key = self.cache.as_ref().map(|_| Cache::key(self, job));
         let hit = self
             .cache
             .as_ref()

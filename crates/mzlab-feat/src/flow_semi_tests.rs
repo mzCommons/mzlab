@@ -143,6 +143,34 @@ fn bad_inputs_are_refused() {
 }
 
 #[test]
+fn unit_limit_counts_characters_and_preserves_the_label() {
+    let t = table(&rows(&[1.0; 6]));
+    for unit in ["abcdefghijklmnop", "abcdefghijklmµ/L", "µg/L"] {
+        let params = format!(r#"{{"unit":"{unit}"}}"#);
+        let m = estimate(&t, STDS.as_bytes(), &params).unwrap();
+        assert!(m
+            .csv
+            .lines()
+            .skip(1)
+            .all(|line| line.rsplit(',').next() == Some(unit)));
+        let model = json::parse(m.model.as_bytes()).unwrap();
+        assert_eq!(model.get("unit").and_then(Value::str), Some(unit));
+    }
+    for unit in [
+        "abcdefghijklmnopq",
+        "abcdefghijklmnµ/L",
+        "",
+        "a,b",
+        "a\\\"b",
+        "a\\nb",
+        "a\\rb",
+    ] {
+        let params = format!(r#"{{"unit":"{unit}"}}"#);
+        assert_eq!(unit_of(&params).unwrap_err().key, ERR_PARAMS);
+    }
+}
+
+#[test]
 fn the_json_of_the_page_is_the_native_result() {
     let t = table(&rows(&[1.0; 6]));
     let m = estimate(&t, STDS.as_bytes(), "").unwrap();
@@ -182,4 +210,25 @@ fn extreme_values_stay_finite_in_log_space() {
     .unwrap();
     let est: f64 = field(&m.csv, 6, "conc_estimate").parse().unwrap();
     assert!(est > 0.0 && est < 1e-300, "{est}");
+}
+
+#[test]
+fn the_quantile_follows_student_beyond_the_table() {
+    // scipy.stats.t.ppf(0.95, df)
+    for (df, want) in [
+        (30, 1.697261),
+        (31, 1.695519),
+        (40, 1.683851),
+        (200, 1.652508),
+    ] {
+        assert!((t90(df) - want).abs() < 1e-4, "{df}: {}", t90(df));
+    }
+}
+
+#[test]
+fn a_standards_file_saved_by_a_spreadsheet_is_read() {
+    let t = table(&rows(&[1.0, 1.1, 0.9, 1.05, 0.95, 1.0]));
+    let plain = estimate(&t, STDS.as_bytes(), "").unwrap();
+    let bom = estimate(&t, format!("\u{feff}{STDS}").as_bytes(), "").unwrap();
+    assert_eq!(plain.csv, bom.csv);
 }

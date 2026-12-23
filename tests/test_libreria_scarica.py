@@ -369,3 +369,21 @@ await assert.rejects(S.downloadPackage({dir,base,pkg:parse(),fetchFn:sv.fetchFn,
 unchanged();
 return Object.keys(dir.files).sort();""")
     assert result == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
+
+
+def test_manual_package_selection_counts_updates_and_excludes_other_kinds():
+    module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
+    script = """
+const pack = (id, polarity, kind) => ({id, polarity, kind, size:12, full:{size:31},
+    spectra:8, transport:{format:"mzlt/1",size:5}});
+const avail = {cat:{libraries:[pack("mzlab-pos",1), pack("mzlab-neg",-1),
+  pack("mzlab-mona",0), pack("mzlab-ei",1,"ei"), pack("pred",1,"predicted")]},
+  avail:[{id:"mzlab-neg",stato:"update"},{id:"mzlab-mona",stato:"installed"}]};
+const ids = new Set(avail.cat.libraries.map(p=>p.id));
+console.log(JSON.stringify([ids,new Set(["mzlab-neg"]),new Set()].map(sel=>{
+  const r = coveragePlan(avail,0,sel);
+  return [r.todo.map(p=>p.id),r.slots,r.bytes,r.disk,r.spectra];
+})));"""
+    data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", module + script]))
+    assert data == [[["mzlab-pos", "mzlab-neg"], 1, 10, 62, 16],
+                    [["mzlab-neg"], 0, 5, 31, 8], [[], 0, 0, 0, 0]]

@@ -29,13 +29,15 @@ dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:calc(15px
 #bigdlg h4{margin:14px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line)}.mgrid{columns:2 380px;column-gap:26px}.msec{break-inside:avoid}.msub{margin:2px 0 4px}.hw{margin-bottom:6px}.lct td,.lct th{height:var(--row-h);padding:0 10px;box-sizing:border-box}.mchips{display:flex;gap:26px;margin-top:10px;flex-wrap:wrap}#bigbody{max-height:78vh;overflow:auto}#bigdlg .top{display:flex;align-items:center}
 #loading{position:fixed;inset:0;z-index:10010;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;transition:opacity 0.4s ease}
 #loading.fade-out{opacity:0;pointer-events:none}
-#fkdlg{max-width:min(720px,95vw);width:95vw;max-height:90vh;overflow:auto}#fkdlg .fk-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.fk-scroll{max-height:50vh;overflow:auto}.fk-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.fk-table th,.fk-table td{padding:2px 8px;text-align:right;border-bottom:1px solid var(--line)}
-.fk-table thead th{position:sticky;top:0;background:var(--bg)}.fk-table tbody th{text-align:left;font-weight:600}
-.fk-v{position:relative;min-width:84px}.fk-bar{position:absolute;inset:3px auto 3px 0;opacity:.28;background:var(--fk-pos,#2b6cb0)}.fk-neg .fk-bar{background:var(--fk-neg,#c05621)}.fk-t{position:relative}
-#fkdlg button{min-height:36px}@media (pointer:coarse){#fkdlg button{min-height:44px}}
-.fk-map{width:100%;max-width:360px;height:auto;display:block;margin:6px auto}.fk-at:focus{outline:none}.fk-at:focus circle{stroke:var(--fg,#000);stroke-width:3}.fk-at text{fill:#111;pointer-events:none}
-.fk-pick{border:0;padding:0;margin:6px 0;display:flex;gap:16px}.fk-pick label{min-height:36px;display:inline-flex;align-items:center;gap:4px}.fk-sw{display:inline-block;width:22px;height:12px;border:1px solid #888;vertical-align:middle}
+#v-draw #draw-sections{flex-wrap:wrap}#fk-grp{max-width:440px;padding:2px 4px 8px;font-size:13px;overflow:visible}#v-draw #fk-grp{border:0}
+.fk-seg{border:0;margin:0 0 8px;padding:3px;display:flex;gap:2px;background:var(--bg);border-radius:8px}.fk-seg label{flex:1;position:relative;cursor:pointer}.fk-seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.fk-seg span{display:flex;width:100%;align-items:center;justify-content:center;min-height:32px;border:1px solid transparent;border-radius:6px;font-weight:600;color:var(--muted)}.fk-seg input:checked+span{background:var(--panel);border-color:var(--line);color:var(--ink)}.fk-seg input:hover+span{color:var(--accent)}.fk-seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-2px}
+.fk-name{font-weight:600;margin:0 0 8px}#fk-state:not(:empty){margin:0 0 8px}#fk-state.bad{color:var(--bad)}.fk-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.fk-row:not(:has(>:not([hidden]))){display:none}#v-draw .fk-row button{min-height:32px;padding:3px 10px;font-size:12.5px}
+#fk-pic{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}#fk-pic svg{display:block;width:100%;height:auto}
+.fk-scale{position:relative;display:flex;justify-content:space-between;flex-wrap:wrap;margin:8px 0 10px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}.fk-scale i{flex:0 0 100%;height:9px;box-sizing:border-box;border:1px solid var(--line);border-radius:5px;margin-bottom:3px}#fk-zero{position:absolute;top:12px;transform:translateX(-50%)}
+.fk-high{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:13px}.fk-high caption{text-align:left;color:var(--muted);font-size:12px;padding-bottom:2px}.fk-high :is(th,td){padding:4px 0;border-bottom:1px solid var(--line);font-weight:400;text-align:left}.fk-high td{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.fk-note{margin:0;color:var(--muted);font-size:12px;line-height:1.5}#v-draw .fk-note .lnk{display:inline;min-height:24px;padding:0;border:0;background:none;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+@media (pointer:coarse){.fk-seg span,#v-draw .fk-row button{min-height:42px}.fk-act{display:block}#v-draw .fk-note .lnk{min-height:42px;padding:0 4px 0 0}}
 /* The search field of the Draw card: one ring, on the box that holds it (the field itself shows none) */
 #v-draw #quick-card .bar:focus-within{outline:2px solid var(--accent);outline-offset:-1px}
 #v-draw #quick-card .bar #ex-smi{outline:none}

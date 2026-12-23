@@ -29,7 +29,7 @@
     const mk = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
     const bar = mk("div", "flx-sk-bar", "");
     bar.append(mk("h2", "", "Flow"));
-    for (const t of ["Canvas", "List", "Templates", "Add step", "Simple", "Advanced", "Undo", "Redo", "Fit", "Auto-run", "Run", "Terminal"]) { const b = /** @type {HTMLButtonElement} */ (mk("button", "", t)); b.type = "button"; b.disabled = true; bar.append(b); }
+    for (const t of ["Canvas", "List", "Templates", "Add step", "Main steps", "All steps", "Undo", "Redo", "Fit", "Auto-run", "Run", "Terminal"]) { const b = /** @type {HTMLButtonElement} */ (mk("button", "", t)); b.type = "button"; b.disabled = true; bar.append(b); }
     const body = mk("div", "flx-sk-body", ""); body.append(mk("div", "flx-sk-cv", ""), mk("div", "flx-sk-side", ""));
     const root = mk("div", "flx-sk", ""); root.id = "flx-sk"; root.setAttribute("aria-busy", "true"); root.append(bar, body);
     sec.replaceChildren(root);
@@ -57,8 +57,9 @@
       } catch (e) { sec.textContent = "Flow failed to load: " + (e && /** @type {any} */ (e).message || e); }
     },
   });
+  // flow-button-reports.js (Optional reports) and flow-button-package.js (Save and Open) load at their first use, and flow-evidence.js (the shared opener of the evidence of a result) when a result row is opened. Keep them out of idle warming.
   // The guided action can be used without opening the canvas. Warm only on idle.
-  const guided = ["flow-button.js", "flow-button-dialog.js", "flow-button-result.js"];
+  const guided = ["flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js"];
   if (T.ctx) idle(() => /** @type {any} */ (window).TPLAZY?.warm(guided, true));
   // at once, before the page's own scripts queue up: the descriptors and the modules of the shell are fetched and run (they only define things), so the first click draws
   // from what is already there; the late modules are downloaded at low priority when the page is idle, and the plan compiler (flowplan-wasm.js, whose own idle step then fetches the .wasm at low priority) is started then too, so it is ready when Flow opens

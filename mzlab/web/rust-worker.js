@@ -16,10 +16,10 @@ import { createNativo } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
 import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
-import { rawSink } from "./rust-opfs.js"; import { readAhead } from "./rust-read-ahead.js";
+import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { mobility } from "./rust-mobility.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -75,8 +75,8 @@ const rdStat = { ms: 0, n: 0, bytes: 0, hand: 0 };
 rdStat.ops = [];
 const opDone = (/** @type {any} */ m) => { const o = rdStat.ops; if (m.__t0 === undefined) return rdStat; if (o.length >= 300) o.shift(); o.push([m.op, m.path || m.name || "", Math.round(performance.now() - m.__t0), Math.round(rdStat.ms - m.__ms), rdStat.n - m.__n]); return rdStat; };
 const frSync = new FileReaderSync();   // one reader for every file: it holds no state between reads
-function readerFor(blob, held) {
-  const fr = frSync;
+function readerFor(blob, held) { const read = plainReader(blob, held); return held && blob.size > 0 ? readIndex(read, blob.size) : read; }      // an index: its columns are read ahead (rust-read-ahead.js)
+function plainReader(blob, held) { const fr = frSync;
   let buf = held ? new Uint8Array(0) : null;   // grown to the block the WASM asks for (BLOCK in mzlab-wasm)
   return (offset, length) => {
     const t = performance.now();
@@ -119,8 +119,8 @@ const impronte = createImpronte({ Passata, workerUrl: new URL("./impronta-worker
 // size shown for a maker's sample: its own when the reader knows it, else the sum of its members (e.g. .wiff + .wiff.scan); stubs written before the sum was kept have `size` too
 const shownSize = (/** @type {{ dim?: number | null, size: number }} */ st) => st.dim != null ? st.dim : st.size;
 const nativo = createNativo({ ARCH, readerFor, fileOf: async n => { try { return await fileOf(n); } catch (_) { return null; } }, jerr, native_samples, sample_ranges, native_to_mzml, native_srm, native_external, parent_ms2_native, impronte, pool: () => idxPool(), post: m => postMessage(m), slots: { open: (n, st, f) => aheadSlots.open(n, st, f), rename: (n, to, f) => aheadSlots.rename(n, to, f), close: n => aheadSlots.close(n) }, idxConf: () => ({ cap: BUDGET_MB, budget: idxBudget(), isolated: ISOLATED }) });
-const prints = (n, size) => { const p = lrPrints.get(n); lrPrints.delete(n); return p && p.size === size ? [p.sha256, p.probe] : [undefined, undefined]; };
-const lrPrints = new Map();                                              // plain mzML name -> { size, sha256, probe } taken while lrPut copied it: lr_index takes them once and does not read the file again for them
+const prints = (n, size) => { const p = lrPrints.get(n); if (!sul.copied(n)) lrPrints.delete(n); return p && p.size === size ? [p.sha256, p.probe] : [undefined, undefined]; };
+const lrPrints = new Map();                                              // plain mzML name -> { size, sha256, probe } taken while lrPut copied it: lr_index takes them (again when the copy goes and the File is read in place) and does not read the file for them
 const openGate = createOpenGate(); const aheadSlots = createAheadSlots({ ARCH, engine: () => engine, lrSlot, slotOf, openGate, readerFor, attachStub: (e, st, slot) => nativo.attachStub(e, st, slot) });      // the index of a ticked sample opened while the dialog is open (rust-ahead-slots.js)
 async function lrOpen(name) {                                             // opens the index of a file in its slot; false when there is none
   const f = await fileOf(name);
@@ -179,7 +179,7 @@ async function lrFree() {                                                 // the
   for (const e of await safe(() => ARCH.list("idx")) || []) if (!files.has(ARCH.idxOwner(e.name))) await ARCH.remove("idx", e.name);
   await tilesDrop(null, files);
 }
-let tidyT = /** @type {any} */ (0); const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(async () => { await safe(lrFree); await safe(async () => nativo.sweep((await ARCH.list("files")).filter(e => /\.mzml$/i.test(e.name)).map(e => e.name))); }, 300); };      // after removals ONE pass drops the orphan indexes and the members of a maker's file no sample uses: both list every file (getFile each), and 200 removals ran 200 passes side by side (the last answered 46 s after the first)
+const natSweep = () => safe(() => nativo.sweep()); let tidyT = /** @type {any} */ (0); const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(async () => { await safe(lrFree); await natSweep(); }, 300); };      // after removals ONE pass drops the orphan indexes and the members of a maker's file no sample uses: both list every file (getFile each), and 200 removals ran 200 passes side by side (the last answered 46 s after the first)
 async function lrFreeDerived() {                                         // every index and pipeline file can be made again from the sources: all of them go
   for (const kind of ["idx", "feat"]) for (const e of await safe(() => ARCH.list(kind)) || []) await safe(() => ARCH.remove(kind, e.name));
   await tilesDrop(null, null);
@@ -247,7 +247,7 @@ async function lrPut(m) {                                              // an upl
   let f;
   if (m.nat) {                                                        // a sample of a maker's file: its members go to OPFS (the progress is the copy), the file of the program is the stub
     try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }); }      // «Cancel» of the page: the copy stops at the next piece
-    catch (e) { ARCH.release(m.name); throw e; }
+    catch (e) { ARCH.release(m.name); natSweep(); throw e; }      // a member copied whole before the stop (the .wiff of a pair) has no stub: the sweep takes it
     lrFile.set(m.name, f);
     await ARCH.persistOnce();
     return { info: JSON.stringify({ size: f.size }), files: [[m.name, f]] };
@@ -282,7 +282,7 @@ async function lrIndexOwn(m) {
   // a large mzML without shared memory is indexed by the builder alone: the page says that parallel indexing is off (capacita.js)
   if (!job && !ISOLATED && f.size >= BIG_IDX) postMessage({ op: "cap-off", fn: "indiceParallelo" });
   const res = (!job && await una.result(m.name, onProgress)) || await idxPool().build(job ? { name: m.name, nat: job, part, partCen, cap: BUDGET_MB, budget: idxBudget(), onProgress }
-    : { name: m.name, blob: f, prep: { size: f.size, prints: prints(m.name, f.size) }, part, cap: BUDGET_MB, budget: idxBudget(), onProgress, stages: true });      // frac: how far the builder has read; the pool worker makes the scan table itself (idx-worker.js), so two files prepare at once
+    : { name: m.name, blob: f, prep: { size: f.size, prints: prints(m.name, f.size) }, copied: sul.copied(m.name), part, cap: BUDGET_MB, budget: idxBudget(), onProgress, stages: true });      // frac: how far the builder has read; the pool worker makes the scan table itself (idx-worker.js), so two files prepare at once
   if (partCen) {                                                                // the centroid index of a profile sample, made in the same decoding; for a sample of centroids the builder wrote nothing
     if (res.ok && res.stats && res.stats.cen) await ARCH.promote("idx", partCen, m.name + ".cen.mzidx"); else await ARCH.remove("idx", partCen);
   }
@@ -295,11 +295,12 @@ async function lrIndexOwn(m) {
   }
   await ARCH.promote("idx", part, m.name + ".mzidx"); return lrIndexOpened(m, res.stats, t0);
 }
-async function lrIndexOpened(m, stats, t0, adopted) { const opened = await openStored(() => lrOpen(m.name), async () => { await ARCH.remove("idx", m.name + ".mzidx"); jerr("error.badIndex"); });      // the index is in place, open it: one that does not open (incomplete, damaged) is not kept; one refused for memory is (rust-carica.js)
-  if (!opened) jerr("err.engine.index", { name: m.name }); nativo.early.drop(m.name); return { info: JSON.stringify({ ms: Math.round(performance.now() - t0), missing: (stats && stats.missing) || 0, cause: (stats && stats.cause) || "", adopted: adopted || undefined }) };      // missing: scans the index lists beyond the end of a truncated data file, or lists without their event (`cause`)
+async function lrIndexOpened(m, stats, t0, adopted) { const full = await nativo.settle(m.name); if (full) lrFile.set(m.name, full); const opened = await openStored(() => lrOpen(m.name), async () => { await ARCH.remove("idx", m.name + ".mzidx"); jerr("error.badIndex"); });      // the index is in place, open it: one that does not open (incomplete, damaged) is not kept; one refused for memory is (rust-carica.js)
+  if (!opened) jerr("err.engine.index", { name: m.name }); nativo.early.drop(m.name); return { info: JSON.stringify({ ms: Math.round(performance.now() - t0), missing: (stats && stats.missing) || 0, cause: (stats && stats.cause) || "", adopted: adopted || undefined }), ...(full ? { files: [[m.name, full]] } : {}) };      // missing: scans the index lists beyond the end of a truncated data file, or lists without their event (`cause`)
 }
 let flowCenOps;
 const flowCen = () => flowCenOps || (flowCenOps = createFlowCentroid({ ARCH, infoDi, nuovo, safe, version, lrPut, lrIndex, lrFile, release: n => ARCH.release(n), close: n => { engine.close(slotOf(n)); openGate.drop(slotOf(n)); } }));
+const functions = createFunctions({ ARCH, readerFor, tilesDrop, fail: jerr, closeOf: name => { engine.close(slotOf(name)); openGate.drop(slotOf(name)); for (const [slot, n] of tileName) if (n === name) engine.close(slot); forgetRaw(); } });
 async function lrOp(m) {
   switch (m.op) {
     case "lr_boot": {                                                     // every file in OPFS, with its size, whether it has an index, and the File itself for the bridge
@@ -318,17 +319,18 @@ async function lrOp(m) {
     case "lr_gunzip": { CANCELLED.delete(m.name); await ARCH.ensureRoom(await gzRoom(m.blob), m.name); return { info: "{}", files: [[m.dest, await plain.gunzipTo(m)]] }; }      // a .mzXML.gz: its mzXML into conv/ for the readers module (gz-flusso.js)
     case "lr_put": if (m.nat && nativo.ready(m.nat)) return lrPut(m); return copies.through(m.name, m.copies | 0, m.rank ?? -1, () => postMessage({ op: "progress", id: m.id, frac: 0, phase: m.nat ? "read" : "load", wait: true, copies: m.copies | 0 }), () => lrPut(m)); case "lr_warm": case "lr_warm_claim": return (await scalda())[m.op](m);      // lr_put queued behind the copies running: the row says «Queued»; one whose members the dialog copied ahead (all held) copies nothing and does not wait
     case "lr_cancel": { for (const n of m.names || []) { CANCELLED.add(n); copies.drop(n, cancelled()); idxPool().cancel(n); ARCH.release(n); } return { info: "{}" }; }      // «Cancel» of the loading: the builders of these files end now
-    case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); }
+    case "lr_index": try { return await lrIndex(m); } finally { ARCH.release(m.name); sul.settled(m.name); lrPrints.delete(m.name); }
     case "lr_index_cen": try {                                                // mzFinder works on centroids: the index of a profile sample with its scans as centroids, apart from the one of the Data tab
       const job = await nativo.lateJob(await nativo.indexJob(m.name), ISOLATED), part = m.name + ".cen.mzidx.part";
       if (!job) jerr("err.session.fileNotFound");
       const res = await idxPool().build({ name: m.name, nat: { ...job, st: { ...job.st, centroid: true } }, part, cap: BUDGET_MB });
       if (!res.ok) { await ARCH.remove("idx", part); throw JSON.stringify({ error_key: "err.engine.indexWhy", params: { detail: String(res.text || res.reason).slice(0, 200) } }); }
-      await ARCH.promote("idx", part, m.name + ".cen.mzidx");
+      await ARCH.promote("idx", part, m.name + ".cen.mzidx"); await functions.carry(m.name);
       return { info: "{}" };
     } finally { ARCH.release(m.name); }
     case "lr_cen_have": return { info: JSON.stringify({ ...await flowCen().have(m), source: !!await ARCH.get("files", m.name) }) };      // the Flow's centroid copy of a profile mzML (rust-flow-centroid.js)
-    case "lr_cen_adopt": await flowCen().adopt(m); return { info: "{}" };
+    case "lr_functions": return { info: await functions.list(m.name) }; case "lr_functions_set": return { info: await functions.set(m.name, m.set || "") };      // lock mass or MS2, and the correction of the user (rust-functions.js)
+    case "lr_cen_adopt": await flowCen().adopt(m); await functions.carry(m.name); return { info: "{}" };
     case "lr_entry": {
       const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name });
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);
@@ -339,7 +341,7 @@ async function lrOp(m) {
     case "lr_composition": return { info: composition(m.query || "") };                  // "" = Python's (it words the error)
     case "lr_stat": return { info: (await rotte()).stat_post(m.path || "", m.body || "") };               // the statistics routes; "E" + JSON = an error, "" = not one of them
     case "lr_provenance": return { info: provenance(m.ctx || "") };
-    case "lr_flow_command": return { info: (await rotte()).flow_command(m.body || "") };  case "lr_flow_defaults": return { info: (await rotte()).flow_defaults(m.body || "") }; case "lr_estimate": return { info: (await rotte()).estimate_set(m.body || "") };  case "lr_union": return { info: (await rotte()).union_tables(m.body || "") };  case "lr_layout_check": return { info: (await rotte()).layout_check(m.body || "") };   // the copyable shell command of a mzflow/2 plan; step-params/1 of a step/1 object; "E" + JSON = an error
+    case "lr_flow_command": return { info: (await rotte()).flow_command(m.body || "") };  case "lr_flow_defaults": return { info: (await rotte()).flow_defaults(m.body || "") }; case "lr_estimate": return { info: (await loadModule("estimate")).estimate_set(m.body || "") };  case "lr_union": return { info: (await rotte()).union_tables(m.body || "") };  case "lr_layout_check": return { info: (await rotte()).layout_check(m.body || "") };   // the copyable shell command of a mzflow/2 plan; step-params/1 of a step/1 object; "E" + JSON = an error
     case "lr_flow_line": { const r = await rotte(); try { return { info: r.flow_line(m.body || "") }; } catch (e) { return { info: "E" + String(e) }; } }   // the short line of a plan, or the plan with a line's --set applied; "E" + JSON = an error
     case "lr_curve": try { return { info: (await loadModule("flowcal")).quan_curve(m.body || "") }; } catch (e) { return { info: "E" + String(e) }; }   case "lr_flow_sched": return { info: (await rotte()).flow_sched(m.sop || "", m.body || "") };                   // the live scheduler of the Flow (sched_route): JSON in, JSON out
     case "lr_samples": return { info: hasRoles(m.cop || "", m.body || "") ? await roleWords(m.body, m.cop) : (await rotte()).samples(m.cop || "", m.body || "") };   // samples/1 (propose, validate, ...): JSON in, JSON out; `model` with `roles` and `pair` are the lazy rolewords
@@ -373,7 +375,7 @@ async function lrOp(m) {
 const memNow = () => { try { if (engine) engine.trim_cache(); } catch (_) { /* the answer goes out anyway */ } return wasmMem ? wasmMem.buffer.byteLength : 0; };
 let active = 0;                                                                   // requests in flight: the read handles are exclusive, so they are released when the worker is idle
 // A request the user waits for (map, route, xic) is served before the lab ops (the read-only per-item lr_* ops, background): those wait while one is in flight, at most LAB_WAIT_MS so a stream of them never starves the lab.
-const FG_OPS = new Set(["map", "route", "idxxic", "subxic", "ticbg", "specexact", "idxopen"]), LAB_WAIT_MS = 1500, LAB_BG = /^lr_(metodo|method|method_warnings|gradient|analog|pda\w*|delay)$/;
+const FG_OPS = new Set(["map", "route", "idxxic", "subxic", "ticbg", "mobility", "specexact", "idxopen"]), LAB_WAIT_MS = 1500, LAB_BG = /^lr_(metodo|method|method_warnings|gradient|analog|pda\w*|delay)$/;
 let fgActive = 0, fgIdle = /** @type {Array<() => void>} */ ([]);
 const fgDone = () => { if (--fgActive === 0) { const w = fgIdle; fgIdle = []; w.forEach(f => f()); } };
 const labTurn = () => fgActive === 0 ? null : new Promise(r => { const go = () => r(null); fgIdle.push(go); setTimeout(go, LAB_WAIT_MS); });
@@ -436,13 +438,13 @@ async function handle(ev) {
       case "open": blobs.set(m.slot, m.blob); info = engine.open(m.slot, m.blob.size, readerFor(m.blob)); break;
       case "mzml2cen": {                                                              // a profile mzML of the archive -> a copy with one point per peak on OPFS (centroids/convert.rs; read twice, never held)
         const f = await fileOf(m.name), rd = readerFor(f), sink = await rawSink(m.dest, BUDGET_MB);
-        let written = 0, last = 0, scans = 0, scansTotal = null, did = false;
+        let written = 0, last = 0, scans = 0, scansTotal = null, did = "";
         const tick = force => { const t = performance.now(); if (force || t - last > 150) { last = t; postMessage({ op: "progress", id, total: f.size, written, scans, scansTotal }); } };
         try { did = engine.mzml_to_centroids(m.name, f.size, rd, piece => { sink.write(piece); written += piece.length; tick(false); }, (d, t) => { scans = d; scansTotal = t; tick(d === 0 || d === t); }); }
         catch (e) { const q = await sink.error(); await sink.abort(); throw q || e; }
         if (!did) { await sink.abort(); postMessage({ id, op: m.op, none: true }); return; }     // no profile spectrum: nothing to reduce
         const r = await sink.finish();
-        postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null }, r.parts ? r.parts.map(a => a.buffer) : []);
+        postMessage({ id, op: m.op, n: r.parts ? r.parts.length : 1, parts: r.parts || null, file: r.file || null, note: did }, r.parts ? r.parts.map(a => a.buffer) : []);
         return;
       }
       case "natsamples": info = await nativo.samples(m.members, m.listing); break; case "natstats": info = JSON.stringify({ ...nativo.ahead, openIndex: aheadSlots.stats.opens, checked: nativo.counts.checked, ready: nativo.counts.ready }); break; case "natplan": info = await nativo.plan(m.members, m.text); break; case "natlabels": info = sample_labels(JSON.stringify({ members: m.members })); break; case "natdefault": info = sample_default(Uint32Array.from(m.ids), Float64Array.from(m.sizes), Uint32Array.from(m.empty || []), BUDGET_MB); break; case "natsame": info = await natSame(m); break; case "natprefetch": case "natunprefetch": info = (await nativo.pre(m, copies, cancelled, postMessage)).info; break;   // a ticked sample copied while the dialog is open (rust-prefetch.js) · the samples of a maker's dataset (a .wiff holds several), from its members; those already loaded from the same files, whose index is in OPFS · the chooser: first ticks and «1,3,5» are the engine's
@@ -466,6 +468,7 @@ async function handle(ev) {
       }
       case "route": info = (m.path === "/api/rawinfo" || m.path === "/api/rawxic" || m.path === "/api/xicions" || m.path === "/api/mdf" || m.path === "/api/specsum" || m.path === "/api/rawscan" || m.path === "/api/rawms2" || m.path === "/api/rawiso" || m.path === "/api/rawchecks" || m.path === "/api/rawcomp" || m.path === "/api/specpeak") ? await rawInfo(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, methodOf: n => labOp({ op: "lr_metodo", name: n }), channelOf: (s, q) => engine.route(s, "/api/channel_scans", q) }) : engine.route(m.slot, m.path, m.query || ""); break;       // "" = not answered by the index; api/rawinfo, api/rawxic, api/specsum and api/rawscan and api/specpeak: the lazy modules `raw`, `rawxic` and `rawscan`
       case "scaninfo": info = engine.scaninfo(m.slot, m.sid, m.blob.size, readerFor(m.blob)); break;     // header of one scan: the index row + a slice of the mzML
+      case "mobility": info = await mobility(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor }); break;      // api/mobility: the lazy module `mobility` reads the index and the mzML itself
       case "mzmlroute": case "specbg": case "scanbin": return scanOp(m);                            // api/spectra, scan, scanavg, scanbin, spectrum with a background: see scanOp
       case "specexact": info = engine.spectrum_exact(m.slot, m.query || "", readerFor(m.blob)); break;   case "parentms2": info = m.members ? await nativo.parentMs2(m) : parent_ms2(m.blob.size, readerFor(m.blob), m.file, m.scan, m.sha || undefined); break;   // parentms2/1: the reference MS2 of the Flow parent card, read in blocks (a vendor file: its members)   // api/spectrum of ONE scan of a centroid HR file: exact peaks from the mzML
       case "mrm": info = engine.mrm(m.slot, m.blob.size, readerFor(m.blob)); break;                       // SRM transitions from the chromatograms of the mzML
@@ -491,10 +494,12 @@ async function handle(ev) {
       default: throw new Error("unknown operation " + m.op);
     }
     postMessage({ id, op: m.op, n, info, buf: out ? out.buffer : null, len: out ? out.length : 0, mem: memNow(), rd: opDone(m) }, out ? [out.buffer] : []);
-  } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
+  } catch (e_) {
+    // no room in the browser is not a fault of the engine: as plain text it would stop this worker, and twice in a minute switches the engine off for the page
+    const e = /** @type {Lanciato|string} */ (await ARCH.quotaOf(e_, m.nat ? m.nat.members?.reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.blob.size, 0) : m.blob?.size).catch(() => null) || e_);
     const text = typeof e === "string" ? e : String(e && e.message || e);
     // a JSON string {"error_key", "params"} is an error of the engine itself (the file is not readable, memory budget); anything else
     const fatal = !(typeof e === "string" && e.startsWith("{"));
     postMessage({ id, op: m.op, error: text, fatal, mem: wasmMem ? wasmMem.buffer.byteLength : 0, panic: fatal ? (globalThis.__mzlabPanic || null) : null });      // the panic message (set by the engine before the abort) and the memory it had: the supervisor tells a lack of memory from another fault
-  }
+  } finally { closeWindows(); }
 }

@@ -7,6 +7,8 @@
 //  - table of the peaks, ready for Excel (copy as TSV + HTML, or .xlsx)
 //  - zoom history (Ctrl/Cmd+Z), whole view (Backspace), linked time axes, one-line description of the scan
 
+/** The ion mobility box, loaded at first use. Here for azioni-barra.js: a script with an import() of its own leaves the start-up packs. */
+const imsMap = async () => /** @type {any} */ (window).IMSMAP ||= await import("./ims-map.js");
 const IC_RULER = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5" width="13" height="6" rx="1"/><path d="M4.5 5v2.4M7.5 5v3.2M10.5 5v2.4M13 5v1.6"/></svg>';
 // linked chromatograms: two traces crossed by one cursor line (same zoom and cursor)
 const IC_SYNC = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6.5h2C4.5 6.5 4.5 2 6 2s1.5 4.5 3 4.5h6M1 14h2c1.5 0 1.5-4.5 3-4.5S7.5 14 9 14h6" stroke-width="1.2"/><path d="M11.5 1v14" stroke-width="1.8"/></svg>';
@@ -56,7 +58,7 @@ function measClear(p) { COMMANDS.run("spec.ruler", p, () => { p.meas = null; p.r
 // Adduct exchanges between two peaks: the short symbol on the chart, the full form in the tooltip. One list for the spectrum ruler and the map (mappa.js).
 const AD_PAIRS = /** @type {Record<string, [number, string, string][]>} */ ({
   positive: [[21.9819, "Na⁺/H⁺", "[M+Na]⁺ / [M+H]⁺"], [17.0265, "NH₄⁺/H⁺", "[M+NH₄]⁺ / [M+H]⁺"], [37.9559, "K⁺/H⁺", "[M+K]⁺ / [M+H]⁺"]],
-  negative: [[35.9767, "[M+Cl]⁻/[M−H]⁻", "[M+Cl]⁻ / [M−H]⁻"], [45.9929, "[M+HCOO]⁻/[M−H]⁻", "[M+HCOO]⁻ / [M−H]⁻"]]
+  negative: [[35.9767, "[M+Cl]⁻/[M−H]⁻", "[M+Cl]⁻ / [M−H]⁻"], [46.0055, "[M+HCOO]⁻/[M−H]⁻", "[M+HCOO]⁻ / [M−H]⁻"]]
 });
 /** @param {number} dm difference in m/z @param {boolean} hr @param {string=} polarity "positive" | "negative" | unknown (then the positive list, as the map always did) */
 function adductPair(dm, hr, polarity) {
@@ -110,7 +112,7 @@ function drawMeas(p, g, X, Y, W) {
     g.font = fpx(12); g.strokeStyle = ac; g.lineWidth = 1;
     // the label is a target of the hover box and of the right click (eventi.js)
     const fv = `<i>m/z</i> ${it.num}`;
-    (p._a.lbls = p._a.lbls || []).push({ x: bx - 3, y: y - 5 - 13 * fz(), w: it.w + 6, h: 5 + 13 * fz(), dm: it.dd, ap: it.ap, hr, tip: it.ap ? `<b>${it.ap.full}</b> · Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ad")}</div>` : `Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ls")}</div>` });
+    (p._a.lbls = p._a.lbls || []).push({ x: bx - 3, y: y - 5 - 13 * fz(), w: it.w + 6, h: 5 + 13 * fz(), dm: it.dd, ap: it.ap, hr, tip: it.ap ? `<b>${it.ap.full}</b>, Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ad")}</div>` : `Δ${fv}<div class="sm">${I18N.t("spec.dm.tip.ls")}</div>` });
   });
   g.restore();
 }
@@ -219,7 +221,7 @@ function drawWindow(p, g, X, d0, f, H) {
     J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
     return;
   }
-  if (j && j.prec > 0) p._prec = j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  if (j && j.prec > 0) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
   if (!j || j.lo == null || j.hi == null) return;
   p._win = j;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
@@ -296,20 +298,21 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) {
     const px = X(m), t = m.toFixed(DEC), pin = pinned.some((/** @type {number[]} */ v) => v[0] === m);
     const key = m.toFixed(5), zz = lf && p.lblz ? lf.z.get(key) : undefined, rr = lf && p.lblr ? lf.r.get(key) : undefined;
-    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(" · "), up = fo ? 13 * fz() : 0;
+    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(", "), up = fo ? 13 * fz() : 0;
     let w = g.measureText(t).width;
     if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
-    if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue;
+    const tx = Math.max(M.l + w / 2 + 2, Math.min(W - M.r - w / 2 - 2, px));      // the text stays inside the plot: at the edge it would cover the numbers of the axis
+    if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - tx) < (u.w + w) / 2 + 8))) continue;
     if (chem && (px - w / 2 < 0 || px + w / 2 > W)) continue;
-    used.push({ x: px, w });
+    used.push({ x: tx, w });
     // the label clears the tallest bar under its own width (a taller neighbour must not cross the text)
-    let yb = Y(y > 0 ? Math.min(y * AK(m), ymax) : y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < px - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= px + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j] * AK(d0.mz[j]), ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
+    let yb = Y(y > 0 ? Math.min(y * AK(m), ymax) : y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < tx - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= tx + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j] * AK(d0.mz[j]), ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
     if (fo) yb = Math.max(yb, 4 + up + 12 * fz());
     const ly = y < 0 ? Y(y) + 15 : yb - 4 - up;
-    if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, px, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
-    g.fillText(t, px, ly);
-    if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, px, yb - 4); g.fillText(fo, px, yb - 4); g.restore(); }
-    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
+    if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, tx, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
+    g.fillText(t, tx, ly);
+    if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, tx, yb - 4); g.fillText(fo, tx, yb - 4); g.restore(); }
+    lbls.push({ m, x: tx - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
   g.font = fpx(12);
   p._a.lblN = [lbls.length, pk.length + pinned.length];                    // shown of candidates: the parameters popup reports it
   return figurePaint;

@@ -1664,7 +1664,21 @@
                 "anyOf":[
                   {"enum":["compose_isotopes"]},
                   {
-                    "enum":["[M+H]+","[M+NH4]+","[M+Na]+","[M+K]+","[M-H]-","[M+Cl]-","[M+HCOO]-","M+.","M-.","[M]+","[M]-"],
+                    "enum":[
+                      "[M+H]+",
+                      "[M+NH4]+",
+                      "[M+Na]+",
+                      "[M+K]+",
+                      "[M-H]-",
+                      "[M+Cl]-",
+                      "[M+HCOO]-",
+                      "[M+CH3COO]-",
+                      "[M+H-H2O]+",
+                      "M+.",
+                      "M-.",
+                      "[M]+",
+                      "[M]-"
+                    ],
                     "default":"[M+H]+",
                     "description":"Ion"
                   },
@@ -1726,12 +1740,20 @@
           {
             "properties":{
               "step":{"const":"index.mzidx@1"},
-              "name":{"enum":["budget"]},
+              "name":{"enum":["budget","functions"]},
               "value":{
-                "type":"integer",
-                "minimum":1,
-                "default":67108864,
-                "description":"Bytes of peaks held in memory while the index is built; the rest goes to a scratch file and the bytes of the index do not change"
+                "anyOf":[
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "default":67108864,
+                    "description":"Bytes of peaks held in memory while the index is built; the rest goes to a scratch file and the bytes of the index do not change"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Your reading of a Waters function, [FILE:]N=lock or [FILE:]N=ms2, comma-separated; empty: the automatic reading"
+                  }
+                ]
               }
             },
             "required":["step","name","value"]

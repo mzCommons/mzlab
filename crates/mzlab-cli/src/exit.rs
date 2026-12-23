@@ -68,6 +68,7 @@ const OUTPUT_KEYS: &[&str] = &[
 const SELECTOR_KEYS: &[&str] = &[
     "err.pack.flowTable",
     "err.sample.unknown",
+    "err.function.unknown",
     "err.compare.selector",
     "error.rowNotFound",
     "err.channel.unknown",
@@ -133,10 +134,12 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.tags.word",
     "err.attrib.read",
     "err.attrib.level",
+    "err.attrib.return",
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
+    "err.mobility.none",
     "err.dad.msNoLevel",
     "err.dad.msRange",
     "err.dad.msEmpty",
@@ -207,6 +210,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.fukui.severalRecords",
         "error.fukui.protonation",
         "error.fukui.stereo",
+        "error.fukui.shape",
     ];
     const CHEM_INPUT_KEYS: &[&str] = &[
         "error.label.request",

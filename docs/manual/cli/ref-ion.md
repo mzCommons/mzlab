@@ -25,6 +25,27 @@ Output: JSON, schema `ion_mz/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 6 (output write or external source failure).
 
+## `ion ccs`
+
+CCS or 1/K0.
+
+```
+mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MZ` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: Text, schema `ccs/1`.
+
+Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
+
 ## `ion pattern`
 
 Isotope pattern.
@@ -113,7 +134,7 @@ mzlab-cli ion read TEXT [--set NAME=VALUE...]
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--rows` | path | TEXT filters the rows of this table (CSV, TSV or `;`, first line = names; - = standard input), as the filter fields of the page do |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 
 Output: JSON, schema `read/1`.
 
@@ -136,7 +157,7 @@ mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]
 | `--tables` | string | JSON tables |
 | `--spectrum` | string | peaks file |
 | `--set` | set | NAME=VALUE |
-| `--traces` | path | traces JSON |
+| `--traces` | path | JSON |
 | `--out` | path | output file |
 
 Output: JSON, schema `mz-match/1`.

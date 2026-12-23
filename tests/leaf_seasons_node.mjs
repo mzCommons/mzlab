@@ -63,3 +63,28 @@ for (let f = 0; f < 4; f++) {
   assert.deepEqual(inline[f], [a.blade, a.veins], "index.html first-paint specimen of family " + f + " is out of date");
 }
 assert.ok(html.includes('["snow-0","flower-0","seed-0","leaf-0"][f]'));
+
+// Solid bodies: the path reader knows every command the drawings use, and a pile of any season never overlaps, stays inside and reaches the top.
+import {points, hull, settle, lane, room, gap} from "../mzlab/web/leaf-solid.js";
+let seed = 7;
+const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+for (let f = 0; f < 4; f++) {
+  const bodies = Array.from({length: 20}, (_, i) => { const a = specimen(f, i); assert.match(a.blade + a.veins, /^[MLHVZQCa\d .,-]+$/); return hull(points(a.blade + a.veins).map(([x, y]) => [x - 36, y - 24]), 1.1); });
+  const pile = []; let last = null;
+  for (let k = 0; k < 60; k++) {
+    const rest = settle(bodies[k % 20], pile, 137, 158, last, random);
+    if (!rest) continue;
+    for (const b of pile) assert.ok(gap(rest.poly, b, 0) > -.01 || gap(b, rest.poly, 0) > -.01 || gap(rest.poly, b, 1) > -.01 || gap(b, rest.poly, 1) > -.01, "two bodies overlap");
+    for (const [x, y] of rest.poly) assert.ok(Math.abs(x) <= 137.01 && y <= .01 && y >= -158.01, "a body leaves the box");
+    // it touches something: a hair lower and it would be in the floor or in another one
+    assert.ok(Math.max(...rest.poly.map(p => p[1])) > -.01 || pile.some(b => gap(rest.poly, b, 0) < .02), "a body hangs in the air");
+    const way = lane(rest.poly, pile, 137, 160);
+    for (let up = 0; up < 150; up += 3) {
+      const [l, r] = room(way, up);
+      assert.ok(l <= 0 && r >= 0);
+      for (const dx of [l, r]) for (const b of pile) { const at = rest.poly.map(([x, y]) => [x + dx * .98, y - up - .1]); assert.ok([gap(at, b, 0), gap(b, at, 0), gap(at, b, 1), gap(b, at, 1)].some(g => g > -.6), "the way down crosses a body"); }
+    }
+    pile.push(rest.poly); last = rest.x;
+  }
+  assert.ok(pile.length >= 12 && Math.min(...pile.flat().map(p => p[1])) < -125, "the pile grows up to the top: " + pile.length);
+}

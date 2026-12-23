@@ -10,7 +10,6 @@ mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
 #[path = "../table_attrib_cmd.rs"]
 mod table_attrib_cmd;
-pub(crate) use table_attrib_cmd::decisions_of;
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
@@ -286,11 +285,11 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table",
     run,
 ), Entry::new(
     "table compare",
-    "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference, blank",
+    "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference",
     crate::table_compare_cmd::run,
 )
 .schema("compare/1")
@@ -340,7 +339,7 @@ Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--se
 Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
     "quant targets",
-    "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file",
+    "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file",
     crate::quant_targets_cmd::run,
 )
 .schema("quant-targets/1")

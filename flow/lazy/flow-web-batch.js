@@ -4,7 +4,7 @@
 // cache of OPFS are the ones of a run of the Flow page. No DOM and no text for the user. Docs: docs/agenti/flow-batch.md.
 //   F.batch.fromData(names?)     the files open in Data as { files, unreadable }
 //   F.batch.preflight(request)   before Start: { doc, json, groups: [{ group, files, input_mb, budget_mb, workers, align, detect, high_mb }] }, nothing is run or written
-//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files }] }; o = { onEvent, askMore }
+//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, askMore }
 //   F.batch.retry(o)             the last request again: only the missing work is done
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
 //   F.batch.running()
@@ -49,7 +49,7 @@
   };
 
   /** the batch of a request: the groups of the engine @param {any} q */
-  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
+  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
   /** @param {any} b @param {string[]} written */
   const answer = async (b, written) => { const r = await room(), json = b.document(r.mb, r.workers, written.join("\n")); return { json, doc: JSON.parse(json) }; };
 
@@ -90,47 +90,85 @@
     const named = (/** @type {any} */ j) => { const f = j.params && j.params.file; return x.S.only.includes(f) ? f : null; };
     const waits = (/** @type {string} */ k) => x.waitingInput.has(k) || x.waitingSource.has(k) || x.waitingProfile.has(k);
     for (const j of jobs) {
-      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
+      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key, params: F.liveJobs.strings(j.params) });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
       if (j.state !== "blocked") continue;
       const key = waits(x.jk(j)) ? "err.flow.input.missing" : "err.flow.unavailable";
       if (j.item) errors.push({ instance: j.instance, file: j.item, error_key: key }); else undone.push({ instance: j.instance, error_key: key });
     }
     const stopped = !!(now && now.cancelled);
     if (err && !errors.length && !stopped) errors.push({ instance: "", file: null, error_key: err.key || "error.featWorker" });
-    const ready = !stopped && !errors.length;
+    // the memory of the alignment is said when it ran, as the CLI does: a step after it can fail (the search of a molecule that is absent)
+    const al = x && x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), ready = !stopped && !!al && jobs.some((/** @type {any} */ j) => j.instance === al.id && (j.state === "done" || j.state === "reused"));
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
-  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch @param {any} x @param {string} id */
-  const save = async (x, id) => {
+  /** empties the folder `at` of OPFS (under the one of the batches, which "" is): what an earlier run left there is not of this one @param {string} at */
+  const empty = async at => {
+    const parts = (OUT + at).split("/").filter(Boolean), name = String(parts.pop());
+    try {
+      let d = await navigator.storage.getDirectory();
+      for (const s of parts) d = await d.getDirectoryHandle(s);
+      await d.removeEntry(name, { recursive: true });
+    } catch (e) { if (!e || /** @type {any} */ (e).name !== "NotFoundError") throw e; }
+  };
+
+  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch. `kept`: the names the record has written already
+   * @param {any} x @param {string} id @param {Set<string>} kept */
+  const save = async (x, id, kept) => {
     const p = await kit().getPool(), dir = id + "/run/", out = [];
     const files = [...x.files.values()].filter(f => typeof f.text === "string");
     for (const inst of x.plan.steps) {
-      const key = x.tableKey(inst), from = key ? F.liveJobs.DIR + key + ".mzfeat" : "";
+      const link = base(inst) === "tp.link" && x.keys.get(x.jk({ instance: inst.id, item: null }));      // the same rows with what the TP search says of each
+      const key = link || x.tableKey(inst), from = key ? F.liveJobs.DIR + key + (link ? ".tp.mzfeat" : ".mzfeat") : "";
       if (!key || !await F.liveJobs.has(p, from)) continue;
-      await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
+      if (!kept.has(inst.id + ".mzfeat")) await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
       out.push(dir + inst.id + ".mzfeat");
     }
-    for (const f of files) { await p.fs.write(OUT + dir + f.name, enc(f.text)); out.push(dir + f.name); }
+    for (const f of files) {
+      if (!kept.has(f.name)) await p.fs.write(OUT + dir + f.name, enc(f.text));
+      out.push(dir + f.name);
+    }
     return { paths: out, files };
+  };
+
+  /** what makes the folder of the group a saved run, where `flow batch` writes it: the record beside the files of the steps, the samples and the molecule one folder up. A stopped run, or one
+   * with a step the record does not cover, has no record @param {string} id @param {any} g @param {any} record */
+  const saveRecord = async (id, g, record) => {
+    const { fs } = await kit().getPool(), run = OUT + id + "/run/";
+    const put = async (/** @type {string} */ path, /** @type {string | null} */ text) => { if (text) await fs.write(path, enc(text)); };
+    await put(OUT + id + "/samples.json", g.samples);
+    await put(OUT + id + "/parent.json", g.parent || null);
+    await put(run + "plan.json", record && record.plan);
+    await put(run + "report.json", record && record.run_report);
+    await put(run + "prov.json", record && record.prov);
   };
 
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
     const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
-    if (!b.begin(k)) return done;
+    if (!b.begin(k)) return { ...done, record: null, samples: null };
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
-      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples }, problems: [], redraw: () => {} };
+      const parents = g.parent ? { "parent.json": g.parent } : {};      // the TP steps read the molecule from `parents`, as the parent card writes it
+      const kept = /** @type {Set<string>} */ (new Set()), fs = (await kit().getPool()).fs;
+      // every output the record names is written as it is hashed: the folder holds the bytes the record tells of
+      const keep = async (/** @type {string} */ name, /** @type {{ text?: string, path?: string }} */ from) => {
+        await fs.write(OUT + g.id + "/run/" + name, from.path ? (await fs.read(from.path)).slice() : enc(from.text || ""));
+        kept.add(name);
+      };
+      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
       me.S = S;
+      await empty(g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
       const s = F.live.state(), x = s && s.S === S ? s : null;
       try {
         const again = b.report(k, JSON.stringify(await passOf(x, err)));
         if (again) continue;
-        return x && !me.cancelled ? await save(x, g.id) : done;
+        const over = x && !me.cancelled, record = over && x.record || null, saved = over ? await save(x, g.id, kept) : done;
+        await saveRecord(g.id, g, record);
+        return { ...saved, record, samples: g.samples };
       } finally { F.live.close(S); }
     }
   };
@@ -145,12 +183,13 @@
       if (!F.live) await F.whenLate;
       return await F.liveJobs.guard(async () => {
         b = await make(q);
+        await empty("");      // with batch.json: while the run goes on, and if the page closes, nothing tells of groups that are no longer there
         const written = [], groups = [], p = await kit().getPool();
         for (let k = 0; k < b.groups(); k++) {
           if (me.cancelled) { b.unreached(k); continue; }
           const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
           written.push(...made.paths);
-          groups.push({ group: id, files: made.files });
+          groups.push({ group: id, files: made.files, samples: made.samples, record: made.record });
         }
         const a = await answer(b, written);
         await p.fs.write(OUT + "batch.json", enc(a.json));

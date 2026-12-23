@@ -29,8 +29,31 @@ PREVIEW = """async img => {
 }"""
 
 
+def unlzw(data):
+    """TIFF 6.0 LZW, written apart from the Rust encoder: MSB first, the width grows one code early."""
+    out, table, width, bits, held, last = [], [], 9, 0, 0, None
+    for byte in data:
+        bits, held = (bits << 8 | byte) & 0xffffff, held + 8
+        if held < width:
+            continue
+        held -= width
+        code = bits >> held & (1 << width) - 1
+        if code == 257:
+            return b"".join(out)
+        if code == 256:
+            table, width, last = [bytes([i]) for i in range(256)] + [b"", b""], 9, None
+            continue
+        entry = table[code] if code < len(table) else last + last[:1]
+        if last is not None:
+            table.append(last + entry[:1])
+        out.append(entry)
+        last = entry
+        width = 9 + sum(len(table) >= n for n in (511, 1023, 2047))
+    raise AssertionError("LZW strip without an end code")
+
+
 def read_tiff(data):
-    """Parse the classic TIFF written by Rust. Return width, height, dpi and the RGBA bytes."""
+    """Parse the classic TIFF written by Rust. Return width, height, dpi, the channels and the RGBA bytes."""
     assert struct.unpack_from("<2sHI", data) == (b"II", 42, 8)
     count, = struct.unpack_from("<H", data, 8)
     entries = {}
@@ -38,8 +61,11 @@ def read_tiff(data):
         tag, kind, n, value = struct.unpack_from("<HHII", data, 10 + i * 12)
         entries[tag] = kind, n, value
     width, height = entries[256][2], entries[257][2]
-    assert struct.unpack_from("<4H", data, entries[258][2]) == (8, 8, 8, 8)
-    for tag, value in [(259, 1), (262, 2), (277, 4), (284, 1), (296, 2), (338, 2)]:
+    channels = entries[277][2]
+    assert (338 in entries) == (channels == 4)
+    assert struct.unpack_from(f"<{channels}H", data, entries[258][2]) == (8,) * channels
+    assert entries[259] == (3, 1, 5), "A figure must be LZW"
+    for tag, value in [(262, 2), (277, channels), (284, 1), (296, 2)] + [(338, 2)] * (channels == 4):
         assert entries[tag] == (3, 1, value), tag
     dpis = {struct.unpack_from("<II", data, entries[tag][2]) for tag in (282, 283)}
     assert len(dpis) == 1 and next(iter(dpis))[1] == 1
@@ -48,14 +74,17 @@ def read_tiff(data):
         return (value,) if n == 1 else struct.unpack_from(f"<{n}I", data, value)
     offsets, lengths = longs(273), longs(279)
     assert offsets[-1] + lengths[-1] == len(data)
-    pixels = b"".join(data[a:a + n] for a, n in zip(offsets, lengths))
-    assert len(pixels) == width * height * 4
-    return width, height, next(iter(dpis))[0], pixels
+    pixels = b"".join(unlzw(data[a:a + n]) for a, n in zip(offsets, lengths))
+    assert len(pixels) == width * height * channels
+    if channels == 3:
+        pixels = b"".join(pixels[i:i + 3] + b"\xff" for i in range(0, len(pixels), 3))
+    return width, height, next(iter(dpis))[0], channels, pixels
 
 
 def save_tiff(pg, dialog, scale, transparent):
     """Select TIFF with the given scale and background. Return the PNG preview, the download and its name."""
     dialog.locator("[name=format]").select_option("tiff")
+    assert dialog.locator("[name=scale]").input_value() == "300", "TIFF does not start at 300 dpi"
     dialog.locator("[name=scale]").select_option(str(scale))
     dialog.locator("[name=background]").select_option("transparent" if transparent else "solid")
     save = dialog.get_by_role("button", name="Save TIFF")
@@ -73,7 +102,8 @@ def save_tiff(pg, dialog, scale, transparent):
 def check_pixels(preview, tiff, transparent):
     width, height, b64, _ = preview
     png = base64.b64decode(b64)
-    w, h, dpi, rgba = tiff
+    w, h, dpi, channels, rgba = tiff
+    assert channels == (4 if transparent else 3), "Only a transparent figure has an alpha channel"
     assert (w, h) == (width, height), "TIFF and PNG preview differ in size"
     for i in range(0, len(png), 4):
         a, b = png[i:i + 4], rgba[i:i + 4]
@@ -85,8 +115,6 @@ def check_pixels(preview, tiff, transparent):
         assert max(abs(a[k] - b[k]) for k in range(3)) <= tolerance, (i, a, b)
     if transparent:
         assert any(rgba[i + 3] == 0 for i in range(0, len(rgba), 4)), "Transparent background is not transparent"
-    else:
-        assert all(rgba[i + 3] == 255 for i in range(0, len(rgba), 4)), "Solid background has alpha"
 
 
 def open_dialog(pg):
@@ -124,6 +152,37 @@ def check_desktop_refusals(pg):
     }""") is True, "desktopTiff accepted a reply that is not a TIFF"
 
 
+def check_print(pg):
+    """At 300 dpi a plot with a vector source is drawn again: a thin line stays full colour with sharp edges.
+    Without the source the same pixels are enlarged and the result says so."""
+    result = pg.evaluate("""async () => {
+        const {snapshotPanel, renderFigure} = await import('/static/figure-preview.js');
+        const cv = document.createElement('canvas'); cv.width = 96; cv.height = 48;
+        Object.defineProperty(cv, 'clientWidth', {value: 96});
+        const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 96, 48);
+        g.fillStyle = '#000000'; g.fillRect(48, 0, 1, 48);
+        const snap = {...snapshotPanel({cv}), paper: '#ffffff', ink: '#000000'};
+        const color = [0, 0, 0];
+        const source = {width: 96, height: 48, extra: 24, title: {at: [2, 16], text: 'I', size: 12, color},
+            primitives: [{Polyline: {points: [[48.5, 0], [48.5, 48]], width: 1, color}}]};
+        const out = [];
+        for (const s of [source, null]) {
+            let raw;
+            const encoder = {tiff: async (rgba, width, height, dpi) => { raw = [new Uint8Array(rgba), width, height, dpi]; return new Blob(); }};
+            const r = await renderFigure(snap, {scale: 300}, undefined, {encoder, source: s});
+            const [px, w, h, dpi] = raw, y = h - 20;
+            const row = Array.from({length: w}, (_, x) => px[(y * w + x) * 4]);
+            out.push({w, h, dpi, enlarged: r.enlarged, soft: row.filter(v => v > 0 && v < 255).length, black: row.filter(v => v === 0).length});
+        }
+        try { await renderFigure(snap, {scale: 300}); out.push('accepted'); } catch { out.push('refused'); }
+        return out;
+    }""")
+    drawn, enlarged, png = result
+    assert (drawn["w"], drawn["h"], drawn["dpi"]) == (300, 225, 300) and (enlarged["w"], enlarged["h"]) == (300, 150), result
+    assert not drawn["enlarged"] and enlarged["enlarged"] and png == "refused", result
+    assert drawn["soft"] <= 2 and drawn["black"] >= 2, result
+
+
 def run_case(pw, width, kind):
     r = Run(port=free_port(), wd="/tmp/wd_figure_tiff")
     try:
@@ -139,21 +198,36 @@ def run_case(pw, width, kind):
         pg.keyboard.press("Escape")
         dialog.wait_for(state="detached")
         pg.evaluate("history.replaceState(null, '', '?figuretiff=1')")
-        for scale, transparent in ((1, False), (2, True), (1, True)):
+        for scale, transparent in ((1, False), (2, True), (300, False), (300, True)):
             dialog = open_dialog(pg)
             names = dialog.locator("[name=format] option").all_inner_texts()
+            vector = "SVG" in names
             assert names[0] == "PNG" and names[-1] == "TIFF" and set(names) <= {"PNG", "SVG", "TIFF"}, names
             out, preview, download = save_tiff(pg, dialog, scale, transparent)
             assert download.suggested_filename == "figure.tiff"
             tiff = read_tiff(download.path().read_bytes())
             check_pixels(preview, tiff, transparent)
-            w, h, dpi, _ = tiff
+            w, h, dpi, _, _ = tiff
             ratio = pg.evaluate("() => { const cv = E.panels.find(q => q.type === 'spec').cv; return Math.max(1, cv.width / (cv.clientWidth || cv.width)); }")
-            assert dpi == round(96 * ratio * scale), (dpi, ratio, scale)
-            assert out == f"{w} × {h} px · {dpi} dpi · Uncompressed RGBA", out
+            assert dpi == (300 if scale == 300 else round(96 * ratio * scale)), (dpi, ratio, scale)
+            enlarged = scale == 300 and not vector
+            assert out == f"{w} × {h} px · {dpi} dpi" + " · Enlarged from screen pixels" * enlarged, out
+            if scale == 300:
+                css = pg.evaluate("E.panels.find(q => q.type === 'spec').cv.clientWidth")
+                assert abs(w / 300 - css / 96) < 0.01, "The printed width is not the width of the panel"
             dialog.wait_for(state="detached")
             frames(pg, 2)
             assert pg.evaluate(STATE) == before, "Saving a TIFF changed the live analysis"
+        # 300 dpi belongs to TIFF: leaving it goes back to a scale the other formats have.
+        dialog = open_dialog(pg)
+        dialog.locator("[name=format]").select_option("tiff")
+        dialog.locator("[name=format]").select_option("png")
+        assert dialog.locator("[name=scale]").input_value() == "1"
+        assert dialog.locator("[name=scale] option").all_inner_texts() == ["1×", "2×"]
+        dialog.get_by_role("button", name="Save PNG").and_(pg.locator(":enabled")).wait_for()
+        pg.keyboard.press("Escape")
+        dialog.wait_for(state="detached")
+        check_print(pg)
         # Cancel after the TIFF is ready: no download, no change.
         dialog = open_dialog(pg)
         dialog.locator("[name=format]").select_option("tiff")

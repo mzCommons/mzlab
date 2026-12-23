@@ -53,28 +53,63 @@ fn known_sha1(path: &std::path::Path, dim: u64) -> Option<String> {
 
 /// The members of a dataset mapped from the disk.
 pub(crate) fn fileset(members: &[(String, PathBuf)]) -> Result<FileSet> {
-    let mut out = Vec::new();
+    Ok(fileset_maps(members)?.0)
+}
+
+/// `fileset` and the maps its members read from.
+fn fileset_maps(members: &[(String, PathBuf)]) -> Result<(FileSet, Vec<Arc<Mapped>>)> {
+    if members.len() > 64 {
+        mzlab_lettori::folder::allow_open_files();
+    }
+    let (mut out, mut maps) = (Vec::new(), Vec::new());
     for (name, path) in members {
-        let map = Mapped::open_reads(path).map_err(|e| crate::rpc::io_error(&e))?;
+        let map = Arc::new(Mapped::open_reads(path).map_err(|e| crate::rpc::io_error(&e))?);
         let dim = map.len();
+        maps.push(map.clone());
         out.push(Member {
             name: name.clone(),
             dim,
-            data: Box::new(MapAt(Arc::new(map))),
+            data: Box::new(MapAt(map)),
             sha1: known_sha1(path, dim),
         });
     }
-    Ok(FileSet { members: out })
+    Ok((FileSet { members: out }, maps))
+}
+
+/// A reader kept open between two requests, with the maps of its members.
+pub(super) struct Open {
+    pub(super) l: Held,
+    maps: Vec<Arc<Mapped>>,
+}
+
+impl Open {
+    pub(super) fn new(members: &[(String, PathBuf)], centroid: bool) -> Result<Open> {
+        let (set, maps) = fileset_maps(members)?;
+        let l = Held(shaped(
+            mzlab_lettori::open(set, &Limits::desktop())?,
+            centroid,
+        ));
+        Ok(Open { l, maps })
+    }
+
+    /// `err.file.gone` when the disk of a member went away under this reader: it answers nothing any more, also when the disk is back.
+    pub(super) fn lost(&self) -> Option<Error> {
+        self.maps.iter().find_map(|m| m.check().err())
+    }
+}
+
+fn shaped(l: Box<dyn Reader>, centroid: bool) -> Box<dyn Reader> {
+    if centroid {
+        readers_centroids::centroidato(l)
+    } else {
+        l
+    }
 }
 
 /// The reader of a dataset; with `centroid` its profile scans become centroids.
 pub(crate) fn open(members: &[(String, PathBuf)], centroid: bool) -> Result<Box<dyn Reader>> {
     let l = mzlab_lettori::open(fileset(members)?, &Limits::desktop())?;
-    Ok(if centroid {
-        readers_centroids::centroidato(l)
-    } else {
-        l
-    })
+    Ok(shaped(l, centroid))
 }
 
 /// `open` for the one sample `id` of a dataset: a `.wiff` decodes the scan blocks of that injection alone.
@@ -84,11 +119,7 @@ pub(crate) fn open_one(
     id: u32,
 ) -> Result<Box<dyn Reader>> {
     let l = mzlab_lettori::open_sample(fileset(members)?, &Limits::desktop(), Some(id))?;
-    Ok(if centroid {
-        readers_centroids::centroidato(l)
-    } else {
-        l
-    })
+    Ok(shaped(l, centroid))
 }
 
 /// The samples of a dataset: the JSON `samples_list/1` of `readers::list_samples`, the listing the site gives too; with `listing` a `.wiff` is listed from its
@@ -105,7 +136,7 @@ pub(crate) fn samples(members: &[(String, PathBuf)], listing: bool) -> Result<St
 pub(super) struct Dataset {
     pub(super) members: Vec<(String, PathBuf)>,
     pub(super) centroid: bool,
-    pub(super) l: Option<Held>,
+    pub(super) l: Option<Open>,
     pub(super) used: u64,
 }
 

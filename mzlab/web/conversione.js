@@ -219,7 +219,7 @@ const CONVQ = {
 // (upload-rows.js); the work area has no heading nor row of the loading.
 const CONV_FINAL = ["done", "fail", "cancel"];
 /** the notices of a file read whole: shown on its row though no scan is missing */
-const CONV_NOTES = ["conv.row.arrayWidth", "conv.row.headerRebuilt"];
+const CONV_NOTES = ["conv.row.arrayWidth", "conv.row.headerRebuilt", "conv.row.recalibration"];
 // what the summary counts apart, in this order: the kinds of file (`kind` of the file entry, "mixed" for a file of more parts), then the rows that did not load
 const CONV_SUM = /** @type {Record<string, string>} */ ({ full: "conv.sum.full", ms2: "conv.sum.ms2", mrm: "conv.sum.mrm", infusion: "conv.sum.infusion", mixed: "conv.sum.mixed", other: "conv.sum.other", fail: "conv.sum.fail", cancel: "conv.sum.cancel" });
 const CONVROWS = {
@@ -276,6 +276,8 @@ const CONVROWS = {
     const now = Date.now(); r.secs = (now - (r.t0 || now)) / 1000; Object.assign(r, extra || {});
     (r.tr = r.tr || []).push(`${r.secs.toFixed(1)} s ${state}`); r.state = state; r.seen = now;
     if (state === "done") CONVQ.add(name);
+    // A row can finish without repainting the workspace. Retire its pending scans before the next reply.
+    else if ((state === "cancel" || state === "fail") && typeof window !== "undefined") /** @type {any} */ (window).TICPROV?.sync();
     if (r.diag) r.diag.dettagli.trace = this.trace([r]);
     if (this.liveN) this.ready();   // the head is drawn only while something runs: the end of the last file is announced from here
     if (this.running().length) this.fill(r); else this.paint();
@@ -397,9 +399,10 @@ const ConvUI = {
   stops: new Map(),
   /** stops the conversion of `name` if one runs (× on its row of the side list); true if there was one */
   stop(/** @type {string} */ name) { const c = this.stops.get(name); if (c) c.abort(); return !!c; },
-  /** one stop for the whole loading and one for each file, with nothing drawn */
-  group() {
+  /** one stop for the whole loading and one for each file, with nothing drawn; `signal`: the «Cancel» of the loading (shell.js cancelLoads) */
+  group(/** @type {AbortSignal | undefined} */ signal) {
     const ctl = new AbortController(), stops = this.stops;
+    if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", () => ctl.abort(), { once: true }); }
     return {
       signal: ctl.signal,
       start(/** @type {number} */ i, /** @type {string} */ name) {
@@ -491,4 +494,4 @@ function convElapsed(/** @type {number} */ ms) {
   return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(r).padStart(2, "0");
 }
 
-if (typeof module !== "undefined") module.exports = { CONV, CONVROWS, convName, wiffName, hashFree, convRowKey, convStKey, convPhase, convFraction, convPercent, convTotalPercent, convElapsed, convMB };
+if (typeof module !== "undefined") module.exports = { CONV, CONVROWS, ConvUI, convName, wiffName, hashFree, convRowKey, convStKey, convPhase, convFraction, convPercent, convTotalPercent, convElapsed, convMB };

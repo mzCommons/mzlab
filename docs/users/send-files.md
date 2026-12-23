@@ -13,7 +13,9 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
-| Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, GCMS-QP2010, GCMS-TQ8040 |
+| Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
+| Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
+| Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, GCMS-QP2010, GCMS-TQ8040 |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak | any maker |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
@@ -29,7 +31,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted, and Bruker `.baf`, `.yep` and FT-ICR data, which need the maker's own library. For these, export to mzML with the instrument software.
+Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted, and Bruker `.yep` data and FT-ICR folders without `analysis.baf`, which need the maker's own library. For these, export to mzML with the instrument software.
 
 ## How to offer a file
 

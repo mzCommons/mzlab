@@ -1,5 +1,6 @@
 //! The family `aperti`: formats with a public specification that the engine does not read (docs/agenti/readers-open.md). One module per format, each with its `ENTRY`.
 
+mod cut_end;
 pub mod mzdata;
 mod mzdata_head;
 mod mzdata_pass;
@@ -15,6 +16,7 @@ mod mzml_header;
 pub mod mzml_numpress;
 mod mzml_opaque;
 mod mzml_terms;
+mod mzml_uv;
 #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
 pub mod mzml_wrapped;
 pub mod mzml_xml;

@@ -357,7 +357,7 @@ fn no_truncation_of_a_folder_database_panics() {
 }
 
 #[test]
-fn baf_only_says_how_to_export() {
+fn a_baf_that_is_not_one_is_damaged() {
     let b = vec![1u8, 2, 3];
     let fs = FileSet {
         members: vec![Member {
@@ -368,10 +368,10 @@ fn baf_only_says_how_to_export() {
         }],
     };
     let e = mzlab_lettori::open(fs, &limits()).err().unwrap();
-    assert_eq!(e.key, "err.file.brukerBaf");
+    assert_eq!(e.key, "err.file.brukerDamaged");
 }
 
-/// The Bruker folders this module does not read say which kind they are: YEP (ion traps), FT-ICR (`ser`/`fid` in a `.d`), FLEX MALDI (`fid` with `acqu`).
+/// The Bruker folders this module does not read say which kind they are: YEP (ion traps), FT-ICR (`ser`/`fid` in a `.d`), a `fid` with `acqu` that is not of the flex series (NMR).
 #[test]
 fn legacy_bruker_folders_have_named_keys() {
     let m = |n: &str| Member {

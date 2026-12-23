@@ -80,6 +80,10 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
         crate::flow_pace::build_index_with(&source, &label, &part, budget, &mut pace, &gate.stop);
     let built = crate::flow_out::lock::finish_part(&part, &out, built);
     // what the read lost (a vendor file), the counts the index keeps as `source.lost`: the site reads that key of the index it keeps
+    let built = built.and_then(|lost| {
+        read_as_planned(r, job, &out)?;
+        Ok(lost)
+    });
     let lost = match built {
         Ok(lost) => lost,
         Err(e) => {
@@ -93,6 +97,7 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &a,
         Lineage {
             name,
+            original: r.original_of(&job.inputs[0].1[0]).unwrap_or_default(),
             instance: job.instance.id.clone(),
             item: job.item,
             ..Lineage::default()
@@ -101,6 +106,17 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let mut made = Made::new("index", a);
     crate::flow_convert_notes::note_losses(&mut made, &lost);
     Ok(made)
+}
+
+/// The corrections of the plan (`functions` of the step) written in the index of this item.
+fn read_as_planned(r: &FileRunner, job: &Job, index: &Path) -> Result<()> {
+    let text = job.resolved.params.iter().find(|p| p.0 == "functions");
+    let list = mzlab_core::functions::parse(text.and_then(|p| p.1.str()).unwrap_or(""))?;
+    let want = mzlab_core::functions::for_file(&list, &r.source_name(&job.inputs[0].1[0]));
+    if want.is_empty() {
+        return Ok(());
+    }
+    crate::functions_opt::write(index, &want)
 }
 
 /// `features.detect`: the features of one indexed file (`.mzfeatf`), named after the file the index was made from.
@@ -124,7 +140,12 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &recipe,
         MemBudget::mb(r.budget.job_mb()).cap(),
     )?;
-    let bytes = run::detect(&mut index, &name, &recipe)?;
+    let original = r.original_of(input).unwrap_or_default();
+    let named = run::Source {
+        name: &name,
+        original: &original,
+    };
+    let bytes = run::detect(&mut index, named, &recipe)?;
     let out = out_path(r, job, "mzfeatf");
     // The weak candidates are made here, with the other files of the level at the same time, so the alignment and the gap filling do not detect again.
     let weak = run::detect_weak(&mut index, &recipe)?;

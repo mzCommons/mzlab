@@ -1,6 +1,6 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
+from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; import lib_flow_page   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
 def _wff(self, expression, arg=None, polling=None, timeout=30000):
@@ -129,7 +129,7 @@ _real_click = _Page.click
 def _click(self, selector, *a, **k):
     # «Load data» is gone: the files are open already, the click is the first click on a file
     if isinstance(selector, str) and (selector == "#opbtn" or "Load data" in selector): return open_first(self)
-    return _real_click(self, selector, *a, **k)
+    return lib_flow_page.click(_real_click, self, selector, *a, **k)
 _Page.click = _click
 _real_wfs = _Page.wait_for_selector
 def _wfs(self, selector, *a, **k):
@@ -270,11 +270,11 @@ def ctrl_wheel(pg, dx, dy):
     """Ctrl/⌘ + wheel (the pinch of the trackpad): the zoom of the charts; the wheel alone scrolls the page."""
     pg.keyboard.down("Control"); pg.mouse.wheel(dx, dy); pg.keyboard.up("Control")
 def ready(pg, timeout=90000, settle=400):
-    """Wait until the page is quiet: no loading screen, no request to the server in flight, nothing started or ended for `settle` ms."""
+    """Wait until the page is quiet: no loading screen, no file shown before its index, no request to the server in flight, nothing started or ended for `settle` ms."""
     import time as _t
     t0 = _t.time()
     while True:
-        q = pg.evaluate("() => { const l = document.querySelector('#loading'); return (!l || l.hidden) && (window.__qqF || 0) === 0 && (typeof E === 'undefined' || !E.pending || E.pending.length === 0) ? Date.now() - (window.__qqT || 0) : -1; }")
+        q = pg.evaluate("() => { const l = document.querySelector('#loading'); return (!l || l.hidden) && (window.__qqF || 0) === 0 && (typeof E === 'undefined' || !E.pending || E.pending.length === 0 && !E.files[0]?._pre) ? Date.now() - (window.__qqT || 0) : -1; }")
         if q >= settle:
             bad = pg.evaluate("() => (typeof STATO === 'undefined' ? [] : STATO.verifica())")
             if bad: raise AssertionError("page state invariants broken: " + "; ".join(bad))

@@ -211,7 +211,7 @@ fn step_methods(_: &Header) -> String {
 }
 
 /// What a spectrum has besides `Spectrum`: kept apart so that the readers that do not need it do not change.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SpectrumExtra {
     /// `MS:1000582` selected-ion-monitoring spectrum.
     pub sim: bool,
@@ -238,11 +238,12 @@ pub struct SpectrumExtra {
     /// `MS:1000285` total ion current as the maker reports it (a `.wiff` takes the header of the block, in every build); `None`: summed from the points.
     pub tic: Option<f64>,
     /// `MS:1000504` / `MS:1000505` base peak (m/z, intensity) as the maker reports it; `None`: found in the points.
-    #[cfg(feature = "precursori")]
     pub base_peak: Option<(f64, f64)>,
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
+    pub fill_ms: Option<f64>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
@@ -256,6 +257,9 @@ pub struct SpectrumExtra {
     pub cv_params: Vec<CvPar>,
     /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
     pub arrays: Vec<crate::mzml::Extra>,
+    /// The points of the spectrum before they were added over the ion mobility: written, with their mobility array, in place of its own (`Frame::belongs`).
+    #[cfg(feature = "mobility")]
+    pub frame: Option<Frame>,
 }
 
 /// The start tag of an indexed file (PSI `mzML1.1.2_idx.xsd`), on its own line.
@@ -380,7 +384,7 @@ mod source_terms;
 mod compression;
 pub use compression::compression_options;
 mod matrix;
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 mod uv;
 mod thread;
 pub use thread::default_threads;
@@ -388,7 +392,7 @@ use encoding::{Encoding, Data};
 #[cfg(not(target_family = "wasm"))]
 mod pool;
 mod head;
-pub(crate) use head::{spectrum_head, spectrum_head_into};
+pub(crate) use head::{spectrum_head, spectrum_head_into, LEVEL_UNKNOWN};
 mod head_terms;
 pub(crate) use head_terms::spectrum_terms;
 #[cfg(feature = "precursori")]
@@ -416,6 +420,10 @@ fn scan_into(s: &mut String, extra: &SpectrumExtra) {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
     }
+    if let Some(v) = extra.fill_ms {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000927\" name=\"ion injection time\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\" unitName=\"millisecond\"/>");
+    }
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);
 }
@@ -426,6 +434,10 @@ mod index;
 mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
+#[cfg(feature = "mobility")]
+mod frame;
+#[cfg(feature = "mobility")]
+pub use frame::Frame;
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused

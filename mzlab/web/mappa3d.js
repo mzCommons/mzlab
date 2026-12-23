@@ -185,7 +185,7 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
 <div class="rw"><button data-m="reset">${T("m3d.reset")} (R)</button><button data-m="png">${T("m3d.png")}</button></div></details>
 <details data-m="more"${P.more ? " open" : ""}><summary>${T("m3d.g.more")}</summary>
 <div class="rw"><label>RT <input class="mzf" data-m="rt0" inputmode="decimal" aria-label="RT ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="rt1" inputmode="decimal" aria-label="RT ${T("ctl.range.to")}"> min</label></div>
-<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="m/z ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="m/z ${T("ctl.range.to")}"></label></div>
+<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="${V.pda ? "nm" : "m/z"} ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="${V.pda ? "nm" : "m/z"} ${T("ctl.range.to")}"></label></div>
 <div class="rw"><button data-m="apply">${T("m3d.apply")}</button><button data-m="sync" title="${T("m3d.sync.title")}">${T("m3d.sync")}</button></div>
 <div class="rw"><label>${T("m3d.ex")} <input type="range" data-m="ex" min="0.2" max="4" step="0.1" value="${P.ex}" aria-label="${T("m3d.ex")}"></label></div>
 <div class="rw"><label>${T("m3d.asp")} <input type="range" data-m="asp" min="0.5" max="3" step="0.1" value="${P.asp}" aria-label="${T("m3d.asp")}"></label></div>
@@ -265,7 +265,8 @@ export function open(p, opener) {
   };
   const bufs = { stick: gl.createBuffer(), cont: gl.createBuffer(), plane: gl.createBuffer(), box: gl.createBuffer() };
   let nStick = 0, nCont = 0;
-  const bgCol = () => { const c = css("--panel"); const m = /#([0-9a-f]{6})/i.exec(c); if (m) return [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255]; const r = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c); return r ? [+r[1] / 255, +r[2] / 255, +r[3] / 255] : [1, 1, 1]; };
+  const fileOf = () => E.files[V.k] || f;                 // the file chosen in the viewer, not the one of the 2D panel
+  const bgCol = () => { const c = ecss("--panel"); const m = /#([0-9a-f]{6})/i.exec(c); if (m) return [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255]; const r = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c); return r ? [+r[1] / 255, +r[2] / 255, +r[3] / 255] : [1, 1, 1]; };
 
   // ---- geometry of the box: RT along x, m/z along -z (high m/z at the back, like the 2D map seen from above), height along y
   const box = () => ({ x: P.asp, y: 0.55 * P.ex, z: 1 });
@@ -439,7 +440,7 @@ export function open(p, opener) {
     }
     // the time plane and the spectrum line at that RT
     if (V.plane && V.cur) {
-      const i = V.cur.i, x = px(i), y1 = Math.max(b.y * V.zmax, b.y * 0.2) * 1.08, y0 = V.signed ? b.y * V.zmin * 1.08 : 0, h = b.z / 2, ac = css("--accent"), m = /#([0-9a-f]{6})/i.exec(ac), c = m ? [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255] : [0.23, 0.26, 0.31];
+      const i = V.cur.i, x = px(i), y1 = Math.max(b.y * V.zmax, b.y * 0.2) * 1.08, y0 = V.signed ? b.y * V.zmin * 1.08 : 0, h = b.z / 2, ac = ecss("--accent"), m = /#([0-9a-f]{6})/i.exec(ac), c = m ? [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255] : [0.23, 0.26, 0.31];
       const quad = new Float32Array([x, y0, -h, ...c, x, y0, h, ...c, x, y1, -h, ...c, x, y1, -h, ...c, x, y0, h, ...c, x, y1, h, ...c]);
       const s = PR.line; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uVP, false, VP); gl.uniform1f(s.u.uA, 0.2); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufs.plane); gl.bufferData(gl.ARRAY_BUFFER, quad, gl.DYNAMIC_DRAW);
@@ -457,7 +458,7 @@ export function open(p, opener) {
   const fmtMz = (/** @type {number} */ v) => v.toFixed(hr ? 4 : 1);
   function overlay(scale = 1) {
     const g = V.g, b = box(), c = ov; c.save(); c.setTransform(V.dpr * scale, 0, 0, V.dpr * scale, 0, 0); c.clearRect(0, 0, V.W, V.H);
-    const ink = css("--muted"), strong = css("--ink"); c.font = "11px system-ui, sans-serif"; c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 1;
+    const ink = ecss("--muted"), strong = ecss("--ink"); c.font = "11px system-ui, sans-serif"; c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 1;
     const e = eyeOf(), cw = [[-b.x / 2, -b.z / 2], [b.x / 2, -b.z / 2], [b.x / 2, b.z / 2], [-b.x / 2, b.z / 2]];
     // the floor outline
     c.beginPath(); cw.forEach(([x, z], i) => { const q = project(x, 0, z); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.stroke();
@@ -477,15 +478,15 @@ export function open(p, opener) {
       MAPPA.pts(p).forEach((/** @type {Pt3d} */ s, /** @type {number} */ n) => {
         const m = markCell(s); if (!m) return;
         const q = project(px(m.i), m.z * b.y, pz(m.j)), q0 = project(px(m.i), 0, pz(m.j));
-        c.strokeStyle = strong; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke(); c.fillStyle = css("--panel"); MAPPA.shapePath(c, MAPPA.grpShape(p, n), q[0], q[1], 8); c.fill(); c.stroke();
+        c.strokeStyle = strong; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke(); c.fillStyle = ecss("--panel"); MAPPA.shapePath(c, MAPPA.grpShape(p, n), q[0], q[1], 8); c.fill(); c.stroke();
         c.fillStyle = strong; c.textAlign = "center"; c.font = "bold 10px system-ui, sans-serif"; c.fillText(String(n + 1), q[0], q[1] + 3.5); c.font = "11px system-ui, sans-serif";
       });
     } catch (err) { /* no points */ }
     // the ray: from the floor to the surface at the cursor
     if (V.cur) {
       const i = V.cur.i, j = V.cur.j, z = V.Z[i * g.nmz + j], q = project(px(i), z * b.y, pz(j)), q0 = project(px(i), 0, pz(j));
-      c.strokeStyle = css("--accent"); c.lineWidth = 2; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke();
-      c.fillStyle = css("--accent"); c.beginPath(); c.arc(q[0], q[1], 4, 0, 7); c.fill(); c.beginPath(); c.arc(q0[0], q0[1], 3, 0, 7); c.fill();
+      c.strokeStyle = ecss("--accent"); c.lineWidth = 2; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke();
+      c.fillStyle = ecss("--accent"); c.beginPath(); c.arc(q[0], q[1], 4, 0, 7); c.fill(); c.beginPath(); c.arc(q0[0], q0[1], 3, 0, 7); c.fill();
     }
     c.restore();
   }
@@ -523,7 +524,7 @@ export function open(p, opener) {
     if (!V.cur || !V.g) { rd.textContent = ""; return; }
     const g = V.g, { i, j } = V.cur, v = V.raw[i * g.nmz + j], rt = rtAt(i), mz = mzAt(j);
     const cell = !hr && !V.pda && g.dmz >= 0.9 ? T("m3d.read.nom", { n: Math.round(g.mz0 + j * g.dmz + 0.2) }) : "";
-    rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmtA(v)}` + ASSE.tag();
+    rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${fileOf().label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmtA(v)}` + ASSE.tag();
     const auto = [P.bg == null && prefs.bg ? T("m3d.auto.bg") : "", V.held ? T("m3d.auto.hold", { n: V.held }) : "", P.thr == null && V.auto != null ? T("m3d.auto.thr") : "", P.pal == null && palName() === "slate" ? T("m3d.auto.pal") : ""].filter(Boolean); rd.title = T("m3d.read.ref", { v: fmt(V.refv) }) + (auto.length ? " · " + T("m3d.read.auto", { l: auto.join(", ") }) : "");
     Q("ti").value = String(i); Q("tt").textContent = `RT ${rt.toFixed(2)}`;
     mini();
@@ -613,7 +614,7 @@ export function open(p, opener) {
   /** @param {{ i: number, j: number } | null} hit */
   function ad3(hit) {
     return {
-      view: "map3d", kind: "3d", p, k: V.k, pt: () => cellOf(V.lock ? V.cur : hit || V.cur), locked: () => V.lock, toggleLock,
+      view: "map3d", kind: "3d", p, k: V.k, uv: !!V.pda, pt: () => cellOf(V.lock ? V.cur : hit || V.cur), locked: () => V.lock, toggleLock,
       resetAll: () => { resetCam(35, 32); },
       camera: (/** @type {number} */ n) => setView(n), zoomBy: (/** @type {number} */ f) => { V.cam.d = clamp(V.cam.d * f, 0.2, 12); V.dirty = true; },
       // the menu must live inside the modal dialog to be seen and used
@@ -670,15 +671,7 @@ export function open(p, opener) {
     V.playing = FRAME.next(tick);
   });
   on("png", "click", () => exportPng());
-  function exportPng() {
-    if (!V.g) return; const d = V.dpr, s = pngScale(V.W, V.H, d);
-    const w0 = glc.width, h0 = glc.height;
-    glc.width = Math.round(V.W * d * s); glc.height = Math.round(V.H * d * s); ovc.width = glc.width; ovc.height = glc.height;
-    frame(s);
-    const out = document.createElement("canvas"); out.width = glc.width; out.height = glc.height; const o = /** @type {CanvasRenderingContext2D} */ (out.getContext("2d")); o.drawImage(glc, 0, 0); o.drawImage(ovc, 0, 0);
-    glc.width = w0; glc.height = h0; ovc.width = w0; ovc.height = h0; ov.setTransform(d, 0, 0, d, 0, 0); V.dirty = true;
-    out.toBlob(bl => { saveBlob(bl, `${f.label}_3d.png`); }, "image/png");
-  }
+  async function exportPng() { if (V.g) (await import("./mappa3d-png.js")).savePng({ V, P, glc, ovc, lv, frame, upload, scale: pngScale }); }
 
   // ---- life cycle
   let raf = 0, alive = true;

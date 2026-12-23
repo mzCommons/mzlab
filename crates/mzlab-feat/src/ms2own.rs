@@ -1,0 +1,148 @@
+//! Which MS2 scans belong to a row. An isolation window lets the neighbours of the picked ion in, so a row inside the window is not enough: the row must be the
+//! ion the scan isolated (`Scan::isolated_ion`), else it would get the fragments, and the library name, of another compound. A scan of its isotope peak counts
+//! when the window holds the row too, and only when no scan of the ion itself is there. Where no scan picks a single ion (a DIA file) or the masses are
+//! nominal (unit resolution) the window decides alone.
+
+use crate::sortc::SortC;
+use mzlab_core::acquisition::of_file;
+use mzlab_core::idxread::{Index, ReadAt, Scan};
+use mzlab_core::isolated_ion::is_isotope;
+
+/// Half window around the precursor of a scan that declares no isolation window, m/z (the one `ms2::link` assumes).
+const HALF_WINDOW: f64 = 0.6;
+/// The row and the isolated ion are the same within this share of the m/z: the instrument picks the ion in one survey scan, and on a TOF one scan is up to
+/// 6 ppm off the mean m/z of the peak.
+const SAME: f64 = 1e-5;
+
+/// A row as the choice of its scans needs it: m/z, charge (0 = not known), polarity and the edges of the peak, min.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Ion {
+    pub mz: f64,
+    pub charge: i8,
+    pub polarity: i8,
+    pub rt: (f64, f64),
+}
+
+/// The scans found for a row (indices into `Index::scans`, in time order).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Found {
+    pub scans: Vec<u32>,
+    /// `false`: no scan of the row's ion; these are the scans of a co-isolated one, to look at and never to name the row.
+    pub own: bool,
+}
+
+impl Found {
+    /// The scan with the highest TIC.
+    pub fn best<R: ReadAt>(&self, index: &Index<R>) -> Option<u32> {
+        let tic = |g: u32| index.scans[g as usize].tic;
+        self.scans
+            .iter()
+            .copied()
+            .max_by(|&x, &y| tic(x).total_cmp(&tic(y)))
+    }
+
+    /// The scans when they are of the row's ion.
+    pub fn of_the_row(self) -> Option<Found> {
+        self.own.then_some(self)
+    }
+}
+
+/// How a scan stands to a row that its window holds.
+#[derive(Clone, Copy, PartialEq)]
+enum Link {
+    Same,
+    Isotope,
+    Other,
+}
+
+/// Half of the last digit of an unpicked target typed to two decimals in a method («524.21» is exact to 0.005), 0 for a measured m/z.
+/// The index stores `precursor` as `f64` without original text precision, so integer/1-decimal widenings (±0.5/±0.05 Da) are not inferred.
+fn typed_half(s: &Scan, mz: f64) -> f64 {
+    if s.path.is_some() {
+        return 0.0;
+    }
+    if (mz * 100.0 - (mz * 100.0).round()).abs() < 1e-6 {
+        0.005
+    } else {
+        0.0
+    }
+}
+
+/// The MS2 scans of a file in time order, and whether the isolated ion can be told from its neighbours in it.
+pub(crate) struct Ms2Scans {
+    pub by_rt: Vec<u32>,
+    /// `false`: unit resolution, or DIA windows, which hold many ions and pick none.
+    picks: bool,
+}
+
+impl Ms2Scans {
+    pub fn of<R: ReadAt>(index: &Index<R>) -> Ms2Scans {
+        let level = |two: bool| -> Vec<&Scan> {
+            let it = index.scans.iter();
+            it.filter(|s| (s.level >= 2) == two).collect()
+        };
+        let mut by_rt: Vec<u32> = (0..index.scans.len() as u32)
+            .filter(|&g| index.scans[g as usize].level == 2 && !index.scans[g as usize].is_lock())
+            .collect();
+        by_rt.sortc_by(|&a, &b| {
+            let rt = |g: u32| index.scans[g as usize].rt;
+            rt(a).total_cmp(&rt(b))
+        });
+        let dia = matches!(of_file(&level(false), &level(true)).0, Some(("DIA", _)));
+        Ms2Scans {
+            by_rt,
+            picks: index.hr1() && !dia,
+        }
+    }
+
+    fn link(&self, s: &Scan, ion: &Ion) -> Link {
+        if !self.picks {
+            return Link::Same;
+        }
+        let Some(p) = s.isolated_ion() else {
+            return Link::Other;
+        };
+        let z = i64::from(ion.charge).abs().max(1);
+        if (p - ion.mz).abs() <= (SAME * p).max(typed_half(s, p)) {
+            Link::Same
+        } else if is_isotope(ion.mz, p, Some(z)) {
+            Link::Isotope
+        } else {
+            Link::Other
+        }
+    }
+
+    /// The scans for a row, among those whose isolation window holds its m/z and whose time lies between its edges: the ones that isolated its ion, else its
+    /// isotope peak, else (`own` false) all of them.
+    pub fn of_ion<R: ReadAt>(&self, index: &Index<R>, ion: &Ion) -> Found {
+        let scan = |g: u32| &index.scans[g as usize];
+        let a = self.by_rt.partition_point(|&g| scan(g).rt < ion.rt.0);
+        let held: Vec<(u32, Link)> = self.by_rt[a..]
+            .iter()
+            .copied()
+            .take_while(|&g| scan(g).rt <= ion.rt.1)
+            .filter(|&g| {
+                let s = scan(g);
+                let (lo, hi) = match (s.iso, s.precursor) {
+                    (Some((a, b)), _) => (a, b),
+                    (None, Some(p)) if p != 0.0 => (p - HALF_WINDOW, p + HALF_WINDOW),
+                    _ => return false,
+                };
+                (lo..=hi).contains(&ion.mz)
+                    && (s.polarity == ion.polarity || (ion.polarity != 0 && s.polarity == 0))
+            })
+            .map(|g| (g, self.link(scan(g), ion)))
+            .collect();
+        let of = |l: Link| -> Vec<u32> { held.iter().filter(|h| h.1 == l).map(|h| h.0).collect() };
+        for l in [Link::Same, Link::Isotope] {
+            let scans = of(l);
+            if !scans.is_empty() {
+                return Found { scans, own: true };
+            }
+        }
+        Found {
+            scans: of(Link::Other),
+            own: false,
+        }
+    }
+}

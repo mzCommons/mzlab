@@ -85,6 +85,10 @@ pub struct Routes<R: ReadAt> {
     pub mz_off: f64,
     /// The MSn trees already built and the options of the request being answered (`msnroute::Msn`).
     pub(crate) msn: crate::msnroute::Msn,
+    /// The scans read from the file for the request being answered (`scan_window`).
+    pub(crate) direct: crate::scan_window::Direct,
+    /// The full and SIM scans that take turns, by section (`scanturn`).
+    pub(crate) turned: crate::scanturn::Memo,
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -99,6 +103,8 @@ impl<R: ReadAt> Routes<R> {
             pol: None,
             mz_off: 0.0,
             msn: Default::default(),
+            direct: Default::default(),
+            turned: Vec::new(),
         }
     }
 
@@ -159,8 +165,24 @@ impl<R: ReadAt> Routes<R> {
         Ok(trace(&rt, &y))
     }
 
-    /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these.
+    /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these. One type of scan (`scanturn`).
     pub fn xic_raw(&mut self, mz: f64, tol: f64, level: u8) -> Result<(Vec<f64>, Vec<f64>)> {
+        let (rt, y) = self.xic_whole(mz, tol, level)?;
+        let turns = self.turns(level)?;
+        Ok(crate::scanturn::one_type(
+            turns.as_deref().map(|t| &t[..]),
+            rt,
+            y,
+        ))
+    }
+
+    /// `xic_raw` with a point for every scan of the level.
+    pub(crate) fn xic_whole(
+        &mut self,
+        mz: f64,
+        tol: f64,
+        level: u8,
+    ) -> Result<(Vec<f64>, Vec<f64>)> {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return Ok((Vec::new(), Vec::new()));
         };

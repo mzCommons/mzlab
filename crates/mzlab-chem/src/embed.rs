@@ -6,7 +6,9 @@ use crate::minimize::lbfgs;
 use crate::mol3d::Mol3d;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::sortc::SortC;
-use sci_form_core::graph::{Atom, Bond, BondOrder, BondStereo, Hybridization, Molecule};
+use sci_form_core::graph::{
+    Atom, Bond, BondOrder, BondStereo, ChiralType, Hybridization, Molecule,
+};
 
 /// Conformers computed by default; the number is a parameter of `embed`.
 pub const DEFAULT_CONFORMERS: usize = 4;
@@ -19,18 +21,85 @@ pub struct Conf {
 
 /// Up to `n` conformers (seeds `seed`, `seed+997`, ...), lowest energy first. Fails with `error.chem.embed` when none comes out.
 pub fn embed(m: &Mol3d, seed: u64, n: usize) -> Result<Vec<Conf>> {
-    let sf = to_sf(m);
+    embed_stereo(m, &Stereo::default(), seed, n)
+}
+
+/// Arrangements that a drawing fixes, as atom indices.
+#[derive(Default)]
+pub struct Stereo {
+    /// Centre, its neighbours (the fourth `None` for a lone pair) and whether the last three run counterclockwise seen from the first.
+    pub tetra: Vec<(usize, [usize; 3], Option<usize>, bool)>,
+    /// Double bond a-b, a neighbour of a, a neighbour of b and whether the two are cis.
+    pub double: Vec<([usize; 4], bool)>,
+}
+
+impl Stereo {
+    /// Whether a geometry has every arrangement.
+    pub fn holds(&self, xyz: &[[f64; 3]]) -> bool {
+        let d = |a: usize, b: usize| -> [f64; 3] { std::array::from_fn(|k| xyz[a][k] - xyz[b][k]) };
+        self.tetra.iter().all(|&(c, r, _, ccw)| {
+            let v = dot(d(r[0], c), cross(d(r[1], c), d(r[2], c)));
+            v != 0.0 && (v > 0.0) == ccw
+        }) && self.double.iter().all(|&([a, b, p, q], cis)| {
+            let axis = d(b, a);
+            let v = dot(cross(axis, d(p, a)), cross(axis, d(q, b)));
+            v != 0.0 && (v > 0.0) == cis
+        })
+    }
+
+    /// The tag of a centre for the embedding, which reads it in the order of the bonds of the atom.
+    fn tag(&self, m: &Mol3d, i: usize) -> ChiralType {
+        let Some((_, r, Some(last), ccw)) = self.tetra.iter().find(|t| t.0 == i) else {
+            return ChiralType::Unspecified;
+        };
+        let want = [r[0], r[1], r[2], *last];
+        let order: Vec<usize> = incident(m, i)
+            .filter_map(|(nb, _)| want.iter().position(|&w| w == nb))
+            .collect();
+        let swaps = (0..order.len())
+            .map(|k| order[k..].iter().filter(|&&x| x < order[k]).count())
+            .sum::<usize>();
+        if (swaps % 2 == 0) == *ccw {
+            ChiralType::TetrahedralCCW
+        } else {
+            ChiralType::TetrahedralCW
+        }
+    }
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+/// `embed` for a drawing with fixed stereo: only conformers that have it. The embedding aims at the centres; double bonds are only checked.
+pub fn embed_stereo(m: &Mol3d, stereo: &Stereo, seed: u64, n: usize) -> Result<Vec<Conf>> {
+    let mut sf = to_sf(m);
+    for (i, a) in sf.graph.node_weights_mut().enumerate() {
+        a.chiral_tag = stereo.tag(m, i);
+    }
     let mut out = Vec::new();
     let mut last = String::from("no attempt");
     for k in 0..n.max(1) as u64 {
-        match sci_form_conformer::conformer::generate_3d_conformer(&sf, seed.wrapping_add(k * 997))
-        {
+        match sci_form_embed::generate_3d_conformer(&sf, seed.wrapping_add(k * 997)) {
             Ok(c) => {
                 let flat: Vec<f64> = (0..m.len())
                     .flat_map(|i| (0..3).map(move |j| (i, j)))
                     .map(|(i, j)| c[(i, j)] as f64)
                     .collect();
-                out.push(conf(&sf, regularize(m, flat)));
+                let c = conf(&sf, regularize(m, flat));
+                if stereo.holds(&c.xyz) {
+                    out.push(c);
+                } else {
+                    last = "stereo".into();
+                }
             }
             Err(e) => last = e,
         }

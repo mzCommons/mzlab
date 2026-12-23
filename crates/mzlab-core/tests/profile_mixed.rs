@@ -280,3 +280,54 @@ fn a_level_the_file_lacks_is_an_empty_spectrum_and_the_reason_names_the_scans() 
     assert_eq!(f.1.unanswered(3).key, "err.spectrum.unread");
     assert_eq!(files(&[]).1.unanswered(1).key, "err.scan.none");
 }
+
+/// The most decimals the m/z of `v[key]` are written with.
+fn decimals(v: &Value, key: &str) -> usize {
+    let text = |x: &Value| x.to_string().split_once('.').map_or(0, |(_, d)| d.len());
+    v[key].as_array().unwrap().iter().map(text).max().unwrap()
+}
+
+#[test]
+fn a_high_resolution_profile_level_has_the_decimals_of_its_centroid_twin() {
+    let at = 151.034567;
+    let level = |filter: &str, step: f64, profile: bool| {
+        let pts = if profile {
+            hump(at, 900.0, step)
+        } else {
+            vec![(at, 900.0)]
+        };
+        files(&[0, 1, 2].map(|i| scan(i, 1, filter, profile, pts.clone())))
+    };
+    for (filter, step, nd) in [(HIGH, 0.0013, 5), (LOW, 0.06, 3)] {
+        let mut f = level(filter, step, true);
+        for (hr, nd) in [("", nd), ("&hr=0", 3)] {
+            let whole = ask(&mut f, "/api/spectrum", &format!("rt0=0&rt1=2&level=1{hr}"));
+            let one = ask(&mut f, "/api/spectrum", &format!("rt0=1&rt1=1&level=1{hr}"));
+            let picked = ask(&mut f, "/api/spectra", &format!("i0=1&i1=1&level=1{hr}"));
+            let scan = ask(&mut f, "/api/scan", &format!("sid=1{hr}"));
+            let mean = ask(&mut f, "/api/scanavg", &format!("sids=0,1{hr}"));
+            for v in [&whole, &one, &picked["scans"][0], &scan, &mean] {
+                assert_eq!(
+                    (decimals(v, "mz"), decimals(v, "pmz")),
+                    (nd, nd),
+                    "{filter}{hr}: {v}"
+                );
+            }
+        }
+        // the peak is where the ion is, to the decimals written, and the centroid twin has as many
+        if nd == 5 {
+            let v = ask(&mut f, "/api/spectra", "i0=1&i1=1&level=1");
+            let peak = nums(&v["scans"][0]["mz"])[0];
+            assert!((peak - at).abs() < 2e-5, "{peak}");
+            let c = ask(
+                &mut level(filter, step, false),
+                "/api/spectrum",
+                "rt0=1&rt1=1&level=1",
+            );
+            assert_eq!(
+                (c["mode"].as_str(), decimals(&c, "mz")),
+                (Some("centroid"), nd)
+            );
+        }
+    }
+}

@@ -66,6 +66,51 @@ struct Profile {
     unit: &'static str,
 }
 
+/// The profile a named analyzer gives by itself; `None` when only the resolving power can say.
+fn profile_of(an: &str) -> Option<Profile> {
+    let (hr, dec, tol, unit) = match an {
+        "FTMS" => (true, 4, 5.0, "ppm"),
+        "TOFMS" | "ASTMS" | crate::scantable::FROM_DATA => (true, 4, 10.0, "ppm"),
+        "ITMS" => (false, 2, 0.5, "Da"),
+        _ => return None,
+    };
+    Some(Profile {
+        hr,
+        an: an.to_string(),
+        dec,
+        tol,
+        unit,
+    })
+}
+
+fn write_profile(o: &mut Out, p: &Profile) {
+    o.raw("{\"hr\":")
+        .raw(if p.hr { "true" } else { "false" })
+        .raw(",\"an\":")
+        .str(&p.an)
+        .raw(",\"dec\":")
+        .int(p.dec)
+        .raw(",\"tol\":")
+        .num(p.tol)
+        .raw(",\"unit\":")
+        .str(p.unit)
+        .raw(if p.an == crate::scantable::FROM_DATA {
+            ",\"from\":\"data\"}"
+        } else {
+            "}"
+        });
+}
+
+/// The `prof1` / `prof2` object of a file, from the analyzer its first scans name in their filter (`early_scan`).
+pub(crate) fn profile_json(o: &mut Out, an: &str) {
+    match profile_of(an) {
+        Some(p) => write_profile(o, &p),
+        None => {
+            o.raw("null");
+        }
+    }
+}
+
 /// `reader.profile.mass_profile`: how precisely m/z values are read, from the analyzer and resolving power of a group of scans.
 fn mass_profile(scans: &[&Scan]) -> Profile {
     let low = |an: &str| Profile {
@@ -92,36 +137,9 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
             best = i;
         }
     }
-    let an = counts[best].0.to_string();
-    match an.as_str() {
-        "FTMS" => {
-            return Profile {
-                hr: true,
-                an,
-                dec: 4,
-                tol: 5.0,
-                unit: "ppm",
-            }
-        }
-        "TOFMS" | "ASTMS" | crate::scantable::FROM_DATA => {
-            return Profile {
-                hr: true,
-                an,
-                dec: 4,
-                tol: 10.0,
-                unit: "ppm",
-            }
-        }
-        "ITMS" => {
-            return Profile {
-                hr: false,
-                an,
-                dec: 2,
-                tol: 0.5,
-                unit: "Da",
-            }
-        }
-        _ => {}
+    let an = counts[best].0;
+    if let Some(p) = profile_of(an) {
+        return p;
     }
     if an == "?" {
         let mut res: Vec<f64> = scans
@@ -133,14 +151,14 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
         if !res.is_empty() && res[res.len() / 2] >= 10000.0 {
             return Profile {
                 hr: true,
-                an,
+                an: an.to_string(),
                 dec: 4,
                 tol: 10.0,
                 unit: "ppm",
             };
         }
     }
-    low(&an)
+    low(an)
 }
 
 /// True when the scans of the survey (`survey`) or of the product ions are read as high resolution (`Item.profile(level)["hr"]`).
@@ -487,23 +505,10 @@ pub fn item_info<R: ReadAt>(
         .raw(",\"pda\":")
         .raw(if facts.pda { "true" } else { "false" });
     crate::itemroutes::write_analog_json(&mut o, facts);
-    let prof = |o: &mut Out, p: &Profile| {
-        o.raw("{\"hr\":")
-            .raw(if p.hr { "true" } else { "false" })
-            .raw(",\"an\":")
-            .str(&p.an)
-            .raw(",\"dec\":")
-            .int(p.dec)
-            .raw(",\"tol\":")
-            .num(p.tol)
-            .raw(",\"unit\":")
-            .str(p.unit)
-            .raw(if p.an == crate::scantable::FROM_DATA { ",\"from\":\"data\"}" } else { "}" });
-    };
     o.raw(",\"prof1\":");
-    prof(&mut o, &p1);
+    write_profile(&mut o, &p1);
     o.raw(",\"prof2\":");
-    prof(&mut o, &p2);
+    write_profile(&mut o, &p2);
     o.raw(",\"instrument\":")
         .str(&facts.instrument)
         .raw(",\"res1\":")
@@ -544,7 +549,12 @@ pub fn item_info<R: ReadAt>(
             Some(crate::idxread::LOCK) => "scan",
             _ => crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr),
         });
-    crate::acquisition::why_json(&mut o, why);
+    let fixes = crate::functions::corrections(&idx.run);
+    let by_user = fixes.iter().any(|c| c.lock);
+    crate::acquisition::why_json(&mut o, why.map(|(m, r)| (m, if by_user && m == crate::idxread::LOCK { "set_by_user" } else { r })));
+    if !fixes.is_empty() {
+        o.raw(",\"functions\":").str(&crate::functions::text(&fixes));
+    }
     if let Some(u) = ims_unit {
         o.raw(",\"ims\":{\"unit\":").str(u);
         if !mobs.is_empty() {

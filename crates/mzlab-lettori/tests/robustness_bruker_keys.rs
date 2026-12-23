@@ -1,8 +1,10 @@
-//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra) against the mutations of the shared bench of `mzlab-core`: no panic, hang or
+//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra) the one of `analysis.baf` and the one of the flex samples against the mutations of the shared bench of `mzlab-core`: no panic, hang or
 //! allocation out of proportion to the folder, and every error a key of the catalogue whose text does not show the reader's raw detail (it stays after the key
 //! for scripts). Synthetic folders only.
-#![cfg(feature = "bruker")]
+#![cfg(all(feature = "bruker", feature = "brukerbaf", feature = "brukerflex"))]
 
+mod common_baf;
+mod common_flex;
 mod common_sqlite;
 #[path = "../../mzlab-core/tests/robustness/mod.rs"]
 mod robustness;
@@ -150,12 +152,39 @@ fn tsf_seed() -> Members {
     ]
 }
 
+/// A BAF with a spectrum of each kind and coding, and its recalibration.
+fn baf_seed() -> Members {
+    let mut run = common_baf::every_kind();
+    for s in &mut run.spectra {
+        // short profiles: the bench flips every part of the file
+        if let Some((y, _)) = &mut s.profile {
+            y.drain(..1980);
+        }
+    }
+    let ami = common_baf::ami(&common_baf::tof10(common_baf::EASY, 0.0, None));
+    vec![
+        ("x.d/analysis.baf".into(), run.bytes()),
+        ("x.d/Calibrator.ami".into(), ami),
+    ]
+}
+
+/// The MS and LIFT spectra of a flex sample, cut short: the bench flips every part of the files.
+fn flex_seed() -> Members {
+    let mut shots = common_flex::plate();
+    for s in &mut shots {
+        s.counts.truncate(100);
+    }
+    shots.iter().flat_map(|s| s.files("x")).collect()
+}
+
 #[test]
 fn the_seeds_read_whole() {
     for (name, seed) in [
         ("tdf", tdf_seed()),
         ("pasef", pasef_seed()),
         ("tsf", tsf_seed()),
+        ("baf", baf_seed()),
+        ("flex", flex_seed()),
     ] {
         MET.lock().unwrap().clear();
         assert!(
@@ -181,4 +210,14 @@ fn pasef_mutated() {
 #[test]
 fn tsf_mutated() {
     hunt("bruker tsf", &tsf_seed());
+}
+
+#[test]
+fn baf_mutated() {
+    hunt("bruker baf", &baf_seed());
+}
+
+#[test]
+fn flex_mutated() {
+    hunt("bruker flex", &flex_seed());
 }

@@ -1,8 +1,11 @@
 //! Readiness and evidence for opt-in reports. No inference from area alone.
 //! Engines consume this contract separately from report/2 and run-report/2.
 mod input;
+mod payload;
+pub use payload::{with_payloads, with_progress};
 #[cfg(test)]
 mod tests;
+mod validate;
 
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
@@ -23,6 +26,7 @@ macro_rules! reports {
             if !matches!(inputs, Value::Obj(_)) || !matches!(settings, Value::Obj(_)) {
                 return Err(bad());
             }
+            validate::settings(id, settings)?;
             match id {
                 $(stringify!($name) => $name::evaluate(inputs, settings),)+
                 _ => Err(bad()),
@@ -107,15 +111,15 @@ impl Cache {
         if !matches!(nodes, Value::Obj(_)) {
             return Err(bad());
         }
-        for (id, _) in nodes.entries() {
-            if !REPORTS.iter().any(|r| r.0 == id) {
-                return Err(bad());
-            }
+        for (id, options) in nodes.entries() {
+            validate::settings(id, options)?;
         }
         let mut o = Out::default();
         o.raw(r#"{"schema":"#).str(VERSION).raw(r#","registry":"#);
         registry(&mut o);
         if !nodes.entries().is_empty() {
+            validate::filenames(array(field(&req, "samples")?, "samples")?)?;
+            validate::filenames(array(field(&req, "attrib")?, "files")?)?;
             let data = input::prepare(&req)?;
             o.raw(r#","inputs":"#).raw(&data.json);
             self.selected(&mut o, &data, nodes);

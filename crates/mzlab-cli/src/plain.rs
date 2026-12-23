@@ -6,6 +6,8 @@ pub(crate) mod background_cmd;
 pub(crate) mod background_flag;
 #[path = "cascade_cmd.rs"]
 pub(crate) mod cascade_cmd;
+#[path = "ccs_cmd.rs"]
+pub(crate) mod ccs_cmd;
 #[path = "dda_window_cmd.rs"]
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
@@ -18,6 +20,8 @@ pub(crate) mod ion_mz_cmd;
 pub(crate) mod ion_read_cmd;
 #[path = "match_mz_cmd.rs"]
 pub(crate) mod match_mz_cmd;
+#[path = "mobility_cmd.rs"]
+pub(crate) mod mobility_cmd;
 #[path = "mol_biot_cmd.rs"]
 pub(crate) mod mol_biot_cmd;
 #[path = "mol_check_cmd.rs"]
@@ -74,6 +78,8 @@ pub(crate) mod ref_list_builtin;
 pub(crate) mod ref_list_cmd;
 #[path = "search_cmd.rs"]
 pub(crate) mod search_cmd;
+#[path = "search_commands_cmd.rs"]
+pub(crate) mod search_commands_cmd;
 
 #[cfg(test)]
 #[path = "plain_tests.rs"]

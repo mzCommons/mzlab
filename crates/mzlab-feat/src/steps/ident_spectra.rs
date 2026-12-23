@@ -40,7 +40,7 @@ pub(super) fn chimeric() -> Step {
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "spectra.chimeric",
-            "Handle chimeric MS2 spectra",
+            "Chimeric MS2 spectra",
             "Finds the other ions co-isolated in the precursor window of each MS2 spectrum, writes the purity of the precursor and the intruders, and leaves the spectrum as it is: the scores that read it discount the peaks an intruder can explain. Nothing is removed from the spectrum.",
         )
     }
@@ -463,7 +463,7 @@ pub fn table_match() -> Step {
         errors: vec!["error.memoryBudget", "err.flow.tablematch.files", "err.flow.match.libraries"],
         ..Step::core(
             "table.match",
-            "Compare the MS2 of the table rows",
+            "Compare MS2 of the table rows",
             "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against one or several spectral libraries like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. With several libraries a spectrum found in more than one of them is one candidate that names its file and the others (`library_file`, `also_in`). A candidate is never an identity: the level is decided by annot.level.",
         )
     }

@@ -66,12 +66,17 @@ const UNREGISTERED: &str = "MS:1000799";
 
 /// The PSI-MS parent terms a reader gives with a text of the file when the exact term is unknown (a model, a program, a kind of source, analyzer
 /// or detector), with their CV names.
-const GENERIC: [(&str, &str); 15] = [
+const GENERIC: [(&str, &str); 20] = [
     ("MS:1000031", "instrument model"),
     ("MS:1000483", "Thermo Fisher Scientific instrument model"),
     ("MS:1000490", "Agilent instrument model"),
     ("MS:1000121", "SCIEX instrument model"),
     ("MS:1000122", "Bruker Daltonics instrument model"),
+    ("MS:1001534", "Bruker Daltonics flex series"),
+    ("MS:1001536", "Bruker Daltonics micrOTOF series"),
+    ("MS:1001547", "Bruker Daltonics maXis series"),
+    ("MS:1001548", "Bruker Daltonics solarix series"),
+    ("MS:1001556", "Bruker Daltonics apex series"),
     ("MS:1000126", "Waters instrument model"),
     ("MS:1000124", "Shimadzu instrument model"),
     ("MS:1000495", "Applied Biosystems instrument model"),
@@ -97,7 +102,7 @@ pub fn generic_name(name: &str) -> Option<&'static str> {
 /// The name of the `userParam` that carries the text of a generic term: `instrument model` for every maker's model term, `software` for every
 /// maker's software term (the PSI mapping wants a child of `software`, not the term itself), else the CV name.
 pub fn generic_user_name(cv_name: &str) -> &str {
-    if cv_name.ends_with("instrument model") {
+    if cv_name.ends_with("instrument model") || cv_name.starts_with("Bruker Daltonics ") {
         "instrument model"
     } else if cv_name.ends_with("software") {
         "software"

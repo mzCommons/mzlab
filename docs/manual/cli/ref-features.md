@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json features`. Every command also has `--j
 
 ## `features`
 
-Non-targeted feature table, CSV.
+Non-targeted feature table.
 
 ```
 mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]
@@ -21,13 +21,13 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--centroid` | auto\|on\|off | profile scans |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
-| `--rt-ref` | string | RT ref: off, auto, id |
+| `--rt-ref` | string | RT reference |
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--notes` | path | features-notes/1 |
-| `--preset` | auto\|pos\|neg | polarity preset (default auto) |
-| `--params` | path | Pipeline numbers |
+| `--preset` | auto\|pos\|neg | preset (default auto) |
+| `--params` | path | numbers |
 
 Output: Csv.
 

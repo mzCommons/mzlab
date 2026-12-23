@@ -5,9 +5,10 @@
 // OpenChemLib (also bundled) only turns what is drawn into SMILES and estimates properties of it (logP ...).
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
-import { mountSummary } from "./disegno-riepilogo.js";
+import { mountMolecule } from "./disegno-scheda.js";
+import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont } from "./disegno-font.js";
-import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
+import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
@@ -15,7 +16,7 @@ import { labelMenu, copyRows } from "./disegno-copia.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
 import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
-const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js"));
+const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true };   // the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
 const Q = (/** @type {string} */ s) => document.querySelector(s);
 let AP = /** @type {any} */ (null);                       // clipboard and molecule selection for a finger (disegno-appunti.js), set when the editor is mounted
@@ -322,16 +323,14 @@ async function changed() {
   drawLabels();                                                          // the labels drawn right at a change can miss the structure Ketcher is still adding (Quick draw, paste): this one runs when it has settled
   try { if (!NB.ket && K.editor.struct().isBlank()) return; } catch (_) { /* no isBlank: save as before */ }       // nothing drawn and nothing saved: no empty notebook entry
   NB.ket = ket; nbSave();
-  Pulito.check();
+  Pulito.check(ket);
   showInfo();
 }
 // small warning line under the SMILES field (invalid SMILES, Ketcher not started); empty = hidden
 const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textContent = msg || ""; w.hidden = !msg; };
 
 // ------------------------------------------------------------------ SMILES of the selection and property estimates
-// Pieces = connected parts of the drawing (or of the selected atoms only). Each piece is written as a molfile from Ketcher's structure; Ketcher's own
-// engine (Indigo, same as the SMILES of the whole canvas) turns it into SMILES and OpenChemLib reads that for MoleculeProperties.
-// Open valences of a cut piece are closed with H (implicit H).
+// Indigo converts each connected piece to SMILES for OpenChemLib. Implicit H closes cut valences.
 /** @param {Set<number> | null} [only] */ function pieces(only) {
   const st = K.editor.struct(), ids = [...st.atoms.keys()].filter(i => !only || only.has(i)), up = new Map(ids.map(i => [i, i]));
   const root = (/** @type {number} */ i) => { while (up.get(i) !== i) { up.set(i, up.get(up.get(i))); i = up.get(i); } return i; };
@@ -415,7 +414,7 @@ let infoRun = 0;
 // only marks "again" and the run repeats once with the final selection.
 let infoBusy = false, infoAgain = false;
 async function showInfo() {
-  analysis(); summary.refresh(); preview();
+  summary.refresh(); analysis(); preview();
   if (infoBusy) { infoAgain = true; return; }
   infoBusy = true;
   try { do { infoAgain = false; await showInfo1(); } while (infoAgain); }
@@ -426,6 +425,7 @@ async function showInfo() {
 }
 async function showInfo1() {
   const pc = Q("#prop-card"); if (!K || !pc) return;
+  if (shownPiece()) { pc.hidden = true; return; }
   await loadOCL(); if (!K.editor) return;
   const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
@@ -436,15 +436,15 @@ async function showInfo1() {
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
     p.mol = null; if (p.vb) continue;
     p.smi = await pieceSmiles(p.ids);
-    if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi); } catch (_) { /* no properties */ } }
+    if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi, NO_XY); } catch (_) { /* no properties */ } }
     p.counter = !!p.c && p.c.q !== 0 && p.ids.length === 1;                     // Cl-, Na+ ... counter-ion: not a molecule of its own
     p.nmol = null;
     if (neutOn && p.c && p.c.q !== 0 && !p.counter) {                          // neutral form (charge excluded)
       const plan = neutralPlan(p.ids, p.c.q), nsmi = plan ? await pieceSmiles(p.ids, plan) : null;
-      if (nsmi) { try { p.nmol = OCL.Molecule.fromSmiles(nsmi); } catch (_) { /* permanent */ } }
+      if (nsmi) { try { p.nmol = OCL.Molecule.fromSmiles(nsmi, NO_XY); } catch (_) { /* permanent */ } }
     }
   }
-  if (run !== infoRun) return;                                                 // the selection changed meanwhile: a newer call wins
+  if (run !== infoRun || infoAgain) return;                                                 // the selection changed meanwhile: a newer call wins
   // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
   const rows = []; let usedNeutral = false, perm = false, vbOff = false;
@@ -589,6 +589,7 @@ function ketWithLabels(/** @type {string} */ ket) {
 mountPrecision(Q("#lb-dec"), E, drawLabels, () => NB.labDec);
 const preview = fragmentPreview(() => K, fragHelpers, doCut);
 const summary = mountSummary(() => K, pieces, pieceMolfile, precision, convertOf);
+mountMolecule(convertOf, loadOCL);
 ["#lb-f", "#lb-m", "#lb-dec", "#lb-a"].forEach(id => Q(id).addEventListener("change", () => {
   drawLabels(); NB.labA = Q("#lb-a").checked; NB.labF = Q("#lb-f").checked; NB.labM = Q("#lb-m").checked; NB.labDec = savePrecision(Q("#lb-dec").value); nbSave();
 }));
@@ -623,14 +624,12 @@ function exportOffset(/** @type {string} */ svgText, /** @type {Record<string, a
     if (dx >= 0 && dy >= 0 && dx < SPAN && dy < SPAN) votes.set(k, (votes.get(k) || 0) + 1);
   }
   // symmetric molecules (rings) match well at several shifts: keep only shifts that leave every atom inside the picture
-  // (Ketcher crops the picture tightly around the drawing), then take the best supported one
   const vb = (doc.documentElement.getAttribute("viewBox") || "0 0 0 0").split(/[\s,]+/).map(Number);
   const inside = (/** @type {number} */ ox, /** @type {number} */ oy) => atoms.every(([ax, ay]) => ax + ox >= vb[0] - 3 && ax + ox <= vb[0] + vb[2] + 3 && ay + oy >= vb[1] - 3 && ay + oy <= vb[1] + vb[3] + 3);
   const ranked = [...votes].sort((p, q) => q[1] - p[1]).slice(0, 40), need = Math.max(2, Math.min(atoms.length, 3));
   const pick = ranked.find(([k, c]) => c >= need && inside(...shift(k)));
   if (!pick) return null;
   const [bx, by] = shift(pick[0]);
-  // refine with the matching pairs
   let sx = 0, sy = 0, m = 0;
   for (const [ax, ay] of atoms) for (const [ex, ey] of ends) if (Math.abs(ex - ax - bx) <= 1.5 && Math.abs(ey - ay - by) <= 1.5) { sx += ex - ax; sy += ey - ay; m++; }
   return { ox: sx / m, oy: sy / m };
@@ -656,7 +655,7 @@ function svgLabel(/** @type {Document} */ doc, /** @type {DrawLine} */ parts, /*
   return t;
 }
 function addExportLabels(/** @type {string} */ svgText, /** @type {Record<string, any>} */ ket) {
-  const off = exportOffset(svgText, ket); if (!off) return null;
+  const off = exportOffset(svgText, ket), mols = structures(), nodes = ket.root?.nodes;
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml"), root = doc.documentElement;
   const vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
   if (vb.length !== 4 || vb.some(isNaN)) return null;
@@ -668,9 +667,11 @@ function addExportLabels(/** @type {string} */ svgText, /** @type {Record<string
     const w = textWidth(parts, size);
     x0 = Math.min(x0, x - w / 2 - 8); x1 = Math.max(x1, x + w / 2 + 8); y0 = Math.min(y0, yy - size - 4); y1 = Math.max(y1, yy + size * 0.6 + 4);
   });
-  for (const d of structures()) put(labelParts(d), off.ox + d.cx * EXPORT_SCALE, off.oy + (d.y + 0.6) * EXPORT_SCALE + 14, 16, "#3b3b3b");
-  for (const a of arrowDeltas()) put([a.parts], off.ox + a.x * EXPORT_SCALE, off.oy + (a.y - 0.75) * EXPORT_SCALE + 12, 14, "#2b5c8a");
-  // grow the picture to hold the labels (background rectangle included)
+  // Labelled atoms can shorten bonds. Only a lone molecule can use the tight crop as its centre.
+  if (!off && (mols.length !== 1 || nodes?.length !== 1 || !/^mol\d+$/.test(nodes[0].$ref) || !(vb[2] > 0 && vb[3] > 0))) return null;
+  for (const d of mols) put(labelParts(d), off ? off.ox + d.cx * EXPORT_SCALE : vb[0] + vb[2] / 2,
+    off ? off.oy + (d.y + 0.6) * EXPORT_SCALE + 14 : vb[1] + vb[3] + 24, 16, "#3b3b3b");
+  if (off) for (const a of arrowDeltas()) put([a.parts], off.ox + a.x * EXPORT_SCALE, off.oy + (a.y - 0.75) * EXPORT_SCALE + 12, 14, "#2b5c8a");
   const bg = [...doc.querySelectorAll("rect")].find(r => !r.closest("defs"));
   root.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   const sx = (x1 - x0) / vb[2], sy = (y1 - y0) / vb[3];
@@ -797,12 +798,11 @@ function labelHit(/** @type {MouseEvent} */ ev) {
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
 function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
   if (!auto) sideAuto.byPerson(hidden);
-  Q("#v-draw").classList.toggle("noside", hidden);
+  sideSlide(Q("#v-draw"), hidden, auto, K, () => { if (kFit) kFit(); }, () => fitZoom(/** @type {DrawKet} */ (K), Q("#kframe")));
   const b = Q("#side-toggle"); Q("#side-toggle .tl").textContent = I18N.t(hidden ? "draw.side.show" : "draw.side.hide"); b.setAttribute("aria-label", Q("#side-toggle .tl").textContent);
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
   const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
   if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
-  setTimeout(() => { if (kFit) kFit(); if (K) { try { fitZoom(K, Q("#kframe")); } catch (_) { /* not critical */ } } }, 60);
 }
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));
 const sideAuto = sideAutoHide(() => Q("#v-draw").classList.contains("noside"), sideApply);

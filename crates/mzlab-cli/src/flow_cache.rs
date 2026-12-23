@@ -1,4 +1,4 @@
-//! The cache of a run folder: what each job made, under its `flow::cache_key` (inputs by SHA-256, step, algorithm, canonical parameters) plus the
+//! The cache of a run folder: what each job made, under its `flow::cache_key` (inputs by SHA-256 and label, step, algorithm, canonical parameters) plus the
 //! instance and the version of the program (the file of an item is in its inputs). A job whose key is in `cache/index.json` and whose files are still there with the same SHA-256 is
 //! not run again: its outcome says `cached`. Used by the `FileRunner` of `flow.rs` (`flow run`, the route `flow/run` of the desktop app).
 
@@ -152,12 +152,18 @@ impl Cache {
         (cache, note)
     }
 
-    /// The key of `job`.
-    pub fn key(job: &Job) -> String {
-        let inputs: Vec<String> = job
-            .inputs
-            .iter()
-            .flat_map(|(port, v)| v.iter().map(move |a| format!("{port}={}", a.sha256)))
+    /// The key of `job`. An input counts with its label too: the samples of one `.wiff` (`NAME@ID`) share the SHA-256 of the file, and the name of what a
+    /// job makes comes from that label. A copy counts with the SHA-256 of the file it was made from, which the detection writes beside its own.
+    pub fn key(r: &FileRunner, job: &Job) -> String {
+        let one = |port: &str, a: &Artifact| {
+            let mut text = format!("{port}={} {}", a.sha256, a.label.as_deref().unwrap_or(""));
+            if let Some(original) = r.original_of(a) {
+                text = format!("{text} of {original}");
+            }
+            text
+        };
+        let inputs: Vec<String> = (job.inputs.iter())
+            .flat_map(|(port, v)| v.iter().map(move |a| one(port, a)))
             .collect();
         let who = format!(
             "{} {} {} {}",
@@ -343,6 +349,7 @@ fn write_lineage(work: &Path, l: &Lineage) -> Value {
     let list = |v: &[PathBuf]| Value::Arr(v.iter().map(|p| rel(work, p)).collect());
     Value::Obj(vec![
         ("name".into(), s(&l.name)),
+        ("original".into(), s(&l.original)),
         ("instance".into(), s(&l.instance)),
         (
             "item".into(),
@@ -370,6 +377,7 @@ fn read_lineage(work: &Path, v: &Value) -> Lineage {
     };
     Lineage {
         name: text("name"),
+        original: text("original"),
         instance: text("instance"),
         item: v.get("item").and_then(Value::f64).map(|k| k as usize),
         first: v.get("first").and_then(Value::str).map(|p| work.join(p)),

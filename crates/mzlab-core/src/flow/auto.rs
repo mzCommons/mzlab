@@ -37,6 +37,8 @@ pub struct Facts {
     pub samples: u32,
     /// The name of the sample these facts are of, when `name` is `FILE@ID` (one sample of a container with several); else empty.
     pub sample: String,
+    /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
+    pub functions: String,
 }
 
 /// A library file given to the compiler.
@@ -228,11 +230,15 @@ fn pick<'a>(
     }
     let fits = def.acquisition.iter().any(|a| a == acq) && def.resolution.iter().any(|r| r == res);
     if !fits {
+        let word = |r: &str| if r.is_empty() { "unknown" } else { r }.to_string();
+        let resolutions: Vec<_> = def.resolution.iter().map(|r| word(r)).collect();
         return Err((
             "preset_mismatch",
             format!(
-                "preset {named} does not take {acq} at {} resolution",
-                if res.is_empty() { "unknown" } else { res }
+                "preset {named} does not take {acq} at {} resolution; it takes {} at {} resolution",
+                word(res),
+                def.acquisition.join(", "),
+                resolutions.join(" or ")
             ),
         ));
     }

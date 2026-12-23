@@ -27,7 +27,7 @@
     const j = J().job(spec), p = await kit().getPool(), samples = fileText(x, inst, "samples"), curves = fileText(x, inst, "curves");
     const tab = samples === null || curves === null ? null : await J().tableOf(x, p, inst, "table");
     if (!tab) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(samples) + "\n" + await J().sha(curves) + "\n" + tab.key), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(samples) + "\n" + await J().sha(curves) + "\n" + tab.key), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
@@ -54,7 +54,7 @@
     const j = J().job(spec), p = await kit().getPool(), responses = portText(x, inst, "responses"), standards = portText(x, inst, "standards");
     if (responses === null || standards === null) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // the job cache holds one {name, text} per key: the CSV is a second entry, `<key>-csv`, and a hit needs both
-    const key = await J().sha(spec.key + "\n" + await J().sha(responses) + "\n" + await J().sha(standards)), hit = await J().recall(p, key), hitCsv = hit && await J().recall(p, key + "-csv");
+    const key = await J().sha(spec.key + "\n" + await J().sha(responses) + "\n" + await J().sha(standards)), hit = await J().recall(p, key, inst.id), hitCsv = hit && await J().recall(p, key + "-csv", inst.id);
     const keepBoth = async (/** @type {any} */ r) => { await F.webMsn.keep(r.name, r.text); await F.webMsn.keep(r.csvName, r.csv); x.files.set(inst.id, { id: inst.id, name: r.name, text: r.text }); x.files.set(inst.id + ".concentrations", { id: inst.id, name: r.csvName, text: r.csv }); };
     if (hit && hitCsv) { await keepBoth({ ...hit, csvName: hitCsv.name, csv: hitCsv.text }); note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
@@ -73,8 +73,8 @@
     const j = J().job(spec), p = await kit().getPool(), areas = portText(x, inst, "areas"), samples = fileText(x, inst, "samples");
     const wired = F.refs(inst, "uv").length > 0, uv = wired ? portText(x, inst, "uv") : "";
     if (areas === null || samples === null || uv === null) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(areas) + "\n" + await J().sha(samples) + "\n" + await J().sha(uv)), hit = await J().recall(p, key);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    const key = await J().sha(spec.key + "\n" + await J().sha(areas) + "\n" + await J().sha(samples) + "\n" + await J().sha(uv)), hit = await J().recall(p, key, inst.id);
+    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text, warnings: hit.warnings }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
@@ -82,7 +82,7 @@
       try { made = JSON.parse(await p.ident("flowkin", "flow_kinetics", { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) })); } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text: made.kinetics }, warnings = made.warnings || [];
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
-      x.files.set(inst.id, { id: inst.id, ...r });
+      x.files.set(inst.id, { id: inst.id, ...r, warnings });
       await x.call("finished", { job: j, result: warnings.length ? { ms: performance.now() - t0, warnings } : { ms: performance.now() - t0 } });
     });
   };

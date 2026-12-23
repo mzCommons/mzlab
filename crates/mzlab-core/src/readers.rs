@@ -224,9 +224,10 @@ pub struct ChromatogramEntry {
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
 pub use outcome::{
-    cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH, BRUKER_CUT_BIN,
-    BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT,
-    MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
+    cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
+    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED,
+    HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED,
+    WATERS_DAMAGED,
 };
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
@@ -272,7 +273,7 @@ pub trait Reader {
     /// The XWC band proposed from the DAD / PDA of sample `c` (JSON `{nm, bw, rt, n}`, `wiff::dad_uv::dad_propose_json`), if it has the optical matrix.
     #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { optical::propose(self, c, rt0, rt1) }
     /// The optical (DAD / PDA) matrix of sample `c` as the reader holds it, for `convert.mzml` with `dad`; `None` when the sample has none.
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, _c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         Ok(None)
     }
@@ -298,6 +299,7 @@ pub trait Reader {
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }
     #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize) -> Result<()> { Ok(()) } // a scan of sample `c` decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here
     #[rustfmt::skip]    fn listing(&mut self) -> Listing { Listing::default() } // `unindexed`: data sections the index lacks (an incomplete copy): (recovered, left out); `listing`: what `list_samples` adds, from the index alone; a wrapper forwards it
+    #[rustfmt::skip]    fn centroids_note(&self, _c: usize) -> Option<String> { None } // `centroids::Note::json` of the profile scans of sample `c` this reader has reduced so far (`Centroidato`): its index keeps it
     #[rustfmt::skip]    fn missing(&mut self, _c: usize) -> usize { 0 } // scans of sample `c` the index lists beyond the end of the data file (a truncated copy): not in the index
     #[rustfmt::skip]    fn refused(&mut self, _c: usize) -> Option<Error> { None } // why sample `c` will not be read (its method, a damaged block): the listing carries it; a wrapper forwards it
     /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. Default: the rows of `index_without_tic` plus `missing`.

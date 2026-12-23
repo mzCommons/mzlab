@@ -40,9 +40,16 @@ async function isCopy(f) {
 async function expand(files, rep) {
   hold();
   const out = [];
-  const fail = (/** @type {File} */ f, /** @type {any} */ j) => { const m = W.I18N.err(j).message; (rep.errs[m] = rep.errs[m] || []).push(f.name); };
+  const fail = (/** @type {File} */ f, /** @type {any} */ j) => { const m = j.message || W.I18N.err(j).message; (rep.errs[m] = rep.errs[m] || []).push(f.name); };
+  // a stand-in of what could not be read goes into the notice of the batch
+  const told = (/** @type {File} */ f) => {
+    const j = /** @type {any} */ (f).mzlabZipError;
+    if (!j) return false;
+    try { fail(f, JSON.parse(j)); } catch (_) { fail(f, { error_key: "err.zip.bad", params: { detail: "unknown" } }); }
+    return true;
+  };
   for (const f of files) {
-    if (/** @type {any} */ (f).mzlabZipError) { try { fail(f, JSON.parse(/** @type {any} */ (f).mzlabZipError)); } catch (_) { fail(f, { error_key: "err.zip.bad", params: { detail: "unknown" } }); } continue; }
+    if (told(f)) continue;
     if (!/\.zip$/i.test(f.name)) { out.push(f); continue; }
     try {
       // a copy of the user's saved work, not samples: importa-dati.js asks and restores it
@@ -56,7 +63,9 @@ async function expand(files, rep) {
       }
     } catch (e) { fail(f, e); }
   }
-  return out;
+  // a .D or Waters .raw folder of the archive, or a Bruker flex sample, is one sample, as when the folder itself is dropped
+  const wr = WatersRaw.group(out), ag = AgilentD.group(wr.rest);
+  return [...ag.rest, ...[...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)].filter(f => !told(f))];
 }
 
 /** the temporary files of the archives, once nothing is loading any more */

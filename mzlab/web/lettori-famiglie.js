@@ -8,17 +8,22 @@
 /** @typedef {{ ext: string[], membri: string[], errori: string[], soloModulo: string[], sonda?: boolean }} Famiglia */
 /** @type {Record<string, Famiglia>} */
 const LETTORI_FAM = {
-  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata"] },
+  aperti: { ext: [".mzml", ".mzml.gz"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz"] },
+  mzxml: { ext: [".mzxml", ".mzdata"], membri: [], errori: [], soloModulo: [".mzxml", ".mzdata"] },
   hdf5: { ext: [".mzmlb", ".mz5"], membri: [], errori: [], soloModulo: [".mzmlb", ".mz5"] },
   mzpeak: { ext: [".mzpeak"], membri: [], errori: [], soloModulo: [".mzpeak"] },
   andi: { ext: [".cdf", ".nc"], membri: [], errori: [], soloModulo: [".cdf", ".nc"] },
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
-  bruker: { ext: [], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep"], errori: [], soloModulo: [] },
+  bruker: { ext: [], membri: ["analysis.tdf", "analysis.tsf", "analysis.yep"], errori: [], soloModulo: [] },
+  // the older Q-TOF and FT-ICR runs of the same maker: rare beside the timsTOF, a module of their own (docs/agenti/bruker-baf.md)
+  brukerbaf: { ext: [], membri: ["analysis.baf"], errori: [], soloModulo: [] },
   agilent: { ext: [".d"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["_func001.dat"], errori: [], soloModulo: [] },
   shimadzu: { ext: [".qgd", ".lcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd"] },
+  // a sample of the Bruker flex series: a folder with any name, told by the parameters beside each `fid` (docs/agenti/bruker-flex.md)
+  brukerflex: { ext: [], membri: ["/acqu"], errori: [], soloModulo: [] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;
 export default LETTORI_FAM;

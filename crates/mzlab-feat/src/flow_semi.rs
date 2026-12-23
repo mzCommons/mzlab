@@ -27,7 +27,7 @@ pub const WARN_NO_AREA: &str = "warn.flow.semi.noArea";
 
 /// Standards needed to fit a line against the retention time (leave-one-out then still fits one with 4).
 const MIN_LINE: usize = 5;
-/// Two-sided 90 % quantile of Student's t for 1..=30 degrees of freedom; beyond it the normal one.
+/// Two-sided 90 % quantile of Student's t for 1..=30 degrees of freedom; beyond it `t90` has a series.
 const T90: [f64; 30] = [
     6.3138, 2.9200, 2.3534, 2.1318, 2.0150, 1.9432, 1.8946, 1.8595, 1.8331, 1.8125, 1.7959, 1.7823,
     1.7709, 1.7613, 1.7531, 1.7459, 1.7396, 1.7341, 1.7291, 1.7247, 1.7207, 1.7171, 1.7139, 1.7109,
@@ -36,10 +36,14 @@ const T90: [f64; 30] = [
 
 fn t90(df: usize) -> f64 {
     if df == 0 {
-        f64::INFINITY
-    } else {
-        T90.get(df - 1).copied().unwrap_or(1.645)
+        return f64::INFINITY;
     }
+    T90.get(df - 1).copied().unwrap_or_else(|| {
+        // the first terms of the Cornish-Fisher series around the normal quantile: right to 1e-4 from 31 on
+        let (z, d) = (1.644_853_626_951_472_7_f64, df as f64);
+        let z3 = z * z * z;
+        z + (z3 + z) / (4.0 * d) + (5.0 * z3 * z * z + 16.0 * z3 + 3.0 * z) / (96.0 * d * d)
+    })
 }
 
 /// The result: the CSV, the model as JSON and the warnings.
@@ -132,6 +136,7 @@ fn predict(f: &Fit, area: f64, rt: f64) -> (f64, f64) {
 fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let bad = || Error::new(ERR_STANDARDS);
     let text = String::from_utf8_lossy(bytes);
+    let text = text.trim_start_matches('\u{feff}'); // Excel starts a UTF-8 CSV with it
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
     // a quoted field may hold a comma: the ignored `name` column must not shift `id` and `conc`
     let split = |l: &str| -> Vec<String> {
@@ -183,7 +188,9 @@ fn unit_of(params: &str) -> Result<String> {
         None => Ok("ng/mL".to_string()),
         Some(u) => u
             .str()
-            .filter(|s| !s.is_empty() && s.len() <= 16 && !s.contains(['\n', '\r', ',', '"']))
+            .filter(|s| {
+                !s.is_empty() && s.chars().nth(16).is_none() && !s.contains(['\n', '\r', ',', '"'])
+            })
             .map(String::from)
             .ok_or_else(|| Error::new(ERR_PARAMS)),
     }

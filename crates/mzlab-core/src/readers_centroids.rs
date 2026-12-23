@@ -2,7 +2,7 @@
 //! does (`wiff::Wiff::to_mzml_progress`): the parameters of each sample come from at most 64 equally spaced scans of its index (`centroids::estimate`).
 //! Everything else is the reader's.
 
-use crate::centroids::{self, Buf, Estimate, Over, Params};
+use crate::centroids::{self, Buf, Estimate, Note, Over, Params};
 use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
@@ -233,6 +233,10 @@ impl Reader for Centroidato {
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.l.chromatograms(c)
     }
+    fn centroids_note(&self, c: usize) -> Option<String> {
+        let given = self.over.fwhm.is_some();
+        self.used(c).map(|e| Note::of(e, given).json())
+    }
     fn missing(&mut self, c: usize) -> usize {
         self.l.missing(c)
     }
@@ -277,7 +281,7 @@ impl Reader for Centroidato {
         self.l.dad_wavelength(c, nm0, nm1)
     }
     #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { self.l.dad_propose(c, rt0, rt1) }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.l.dad_data(c)
     }

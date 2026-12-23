@@ -23,11 +23,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from e2e_smoke import RESTORED, binary, write_lr  # noqa: E402
+from e2e_smoke import IDENT, RESTORED, binary, check_recent, write_lr  # noqa: E402
 from note_release import nomi  # noqa: E402
 
 REPO = "https://github.com/mzCommons/mzlab"
-IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
 FOREIGN = "OtherLab.Raw"          # the class of an invented program that owns .raw before mzLab comes
 CLASSES = r"Software\Classes"
@@ -108,9 +107,11 @@ def verdict(what: str, report: Path) -> tuple[dict, list[str]]:
 def start(what: str, app: Path, lr: Path, home: Path, report: Path, timeout: float) -> tuple[dict, list[str]]:
     report.unlink(missing_ok=True)
     try:
-        subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
+        p = subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
     except subprocess.TimeoutExpired:
         return {}, [f"{what}: the program did not quit"]
+    if not report.exists():
+        print(f"{what}: exit code {p.returncode}, {p.stderr.decode(errors='replace')[-1500:]}", file=sys.stderr)
     return verdict(what, report)
 
 
@@ -166,7 +167,12 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         app = install(old)
         if WIN:
             print(f"after the old installer .raw belongs to {raw_owner()!r}", file=sys.stderr)
-        fails += start("old version", app, lr, home, report, timeout)[1]
+        # a published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since): it gets more than one start, the new one never
+        for _ in range(5):
+            f = start("old version", app, lr, home, report, timeout)[1]
+            if report.exists():
+                break
+        fails += f
         # what a user leaves behind: an answer and a window size
         saved = json.loads((data_dir(home) / "window.json").read_text(encoding="utf-8"))
         saved["normal"].update(w=round(RESTORED[0] * saved["scale"]), h=round(RESTORED[1] * saved["scale"]))
@@ -186,6 +192,7 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         if any(abs(a - b) > 2 for a, b in zip(state.get("inner", (0, 0)), RESTORED)):
             fails.append(f"the window lost its size at the update: {state.get('inner')}, saved {list(RESTORED)}")
     fails += double_click(lr, home, report, timeout)
+    fails += check_recent(data_dir(home), [lr])
     uninstall(app)
     if app.exists():
         fails.append(f"the uninstall left {app}")

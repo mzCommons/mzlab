@@ -43,7 +43,7 @@ fn disk_full(detail: impl std::fmt::Display) -> Error {
     Error::new("err.file.diskFull").with("detail", detail)
 }
 
-/// Free bytes of the volume holding `dir` (unix; elsewhere unknown, and the write error is the orderly stop).
+/// Free bytes of the volume holding `dir` (unix and Windows; elsewhere unknown, and the write error is the orderly stop).
 #[cfg(unix)]
 fn free_bytes(dir: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
@@ -56,7 +56,27 @@ fn free_bytes(dir: &Path) -> Option<u64> {
     Some((s.f_bavail as u64).saturating_mul(s.f_frsize as u64))
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn free_bytes(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetDiskFreeSpaceExW(
+            dir: *const u16,
+            free: *mut u64,
+            all: *mut u64,
+            left: *mut u64,
+        ) -> i32;
+    }
+    let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0u64;
+    let none = std::ptr::null_mut();
+    // SAFETY: `wide` is a NUL-terminated path, `free` a writable number, and the other two results may be null.
+    let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, none, none) };
+    (ok != 0).then_some(free)
+}
+
+#[cfg(not(any(unix, windows)))]
 fn free_bytes(_: &Path) -> Option<u64> {
     None
 }
@@ -82,29 +102,27 @@ pub fn room(dir: &Path, need: u64) -> Result<()> {
     }
 }
 
-/// The ISIZE of the last member (inflated size modulo 2^32): a lower bound of what the stream inflates to.
-fn isize_hint(m: &mut Member) -> u64 {
-    let mut b = [0u8; 4];
-    if m.dim >= 18 && m.data.read_at(m.dim - 4, &mut b).is_ok() {
-        u32::from_le_bytes(b) as u64
-    } else {
-        0
-    }
+/// A stopped download has no trailer. Its last four bytes can be compressed
+/// data, so charge the actual inflated bytes against the available space.
+pub(super) fn inflate_in(m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, u64)> {
+    inflate_with_room(m, dir, free_bytes(dir))
 }
 
-/// `m` inflated into a file of `dir`, as a `ReadAt` and its size.
-pub(super) fn inflate_in(mut m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, u64)> {
-    let need = isize_hint(&mut m).max(m.dim);
+fn inflate_with_room(m: Member, dir: &Path, free: Option<u64>) -> Result<(Box<dyn ReadAt>, u64)> {
     let mut src = Members::new(std::io::BufReader::with_capacity(
         1 << 16,
         super::mzml_gz::Stream::new(m),
     ));
-    spill_in(&mut src, need, dir)
+    write_spill(&mut src, create(0, dir)?, free, |file, bytes| {
+        file.write_all(bytes)
+    })
 }
 
 /// An empty temp file of `dir` for `need` bytes: `err.file.diskFull` when the volume lacks the room.
 pub(super) fn create(need: u64, dir: &Path) -> Result<Spill> {
-    if let Some(free) = free_bytes(dir).filter(|f| need > *f) {
+    if need != 0
+        && let Some(free) = free_bytes(dir).filter(|f| need > *f)
+    {
         return Err(disk_full(format!(
             "{} MB needed, {} MB free",
             need >> 20,
@@ -126,20 +144,37 @@ pub(super) fn create(need: u64, dir: &Path) -> Result<Spill> {
 }
 
 /// What `src` yields, written into a temp file of `dir` (`need` bytes asked of the disk); a cut stream keeps what it gave.
+#[cfg(feature = "wrapped")]
 pub(super) fn spill_in(
     src: &mut dyn Read,
     need: u64,
     dir: &Path,
 ) -> Result<(Box<dyn ReadAt>, u64)> {
-    // from here the guard removes the file on every exit
-    let mut spill = create(need, dir)?;
+    write_spill(src, create(need, dir)?, None, |file, bytes| {
+        file.write_all(bytes)
+    })
+}
+
+fn write_spill(
+    src: &mut dyn Read,
+    mut spill: Spill,
+    free: Option<u64>,
+    mut write: impl FnMut(&mut File, &[u8]) -> std::io::Result<()>,
+) -> Result<(Box<dyn ReadAt>, u64)> {
     let mut block = vec![0u8; 1 << 20];
     let mut total = 0u64;
     loop {
         match src.read(&mut block) {
             Ok(0) => break,
             Ok(n) => {
-                spill.file.write_all(&block[..n]).map_err(disk_full)?;
+                if let Some(limit) = free
+                    && n as u64 > limit.saturating_sub(total)
+                {
+                    return Err(disk_full(format!(
+                        "inflated data exceeds {limit} available bytes"
+                    )));
+                }
+                write(&mut spill.file, &block[..n]).map_err(disk_full)?;
                 total += n as u64;
             }
             // a cut stream (download stopped) keeps what it inflated; the spectra it lacks are counted by `mancanti`

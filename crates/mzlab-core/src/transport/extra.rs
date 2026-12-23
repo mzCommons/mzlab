@@ -1,12 +1,16 @@
 //! The extras of a scan (`mzmlwrite::SpectrumExtra`) between a readers module and the engine: one byte array per scan, little-endian, so that the
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
-//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
+//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID, 16 points with mobility)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
-//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent).
+//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms), an optional number.
+//! Last, with flag 16 (builds with `mobility`), the points before the sum over the mobility (`Frame`): `u32 count`, the m/z as `f64`s, the intensities
+//! and the mobilities as `f32`s.
 use super::guasto;
 use crate::error::Result;
+#[cfg(feature = "mobility")]
+use crate::mzmlwrite::Frame;
 use crate::mzmlwrite::{combination_name, SpectrumExtra};
 #[cfg(feature = "precursori")]
 use crate::mzmlwrite::{CvPar, Precursore};
@@ -15,6 +19,8 @@ const SIM: u8 = 1;
 const OBSERVED: u8 = 2;
 const NO_WINDOW: u8 = 4;
 const BEAM: u8 = 8;
+#[cfg(feature = "mobility")]
+const FRAME: u8 = 16;
 
 #[derive(Default)]
 struct Out(Vec<u8>);
@@ -113,23 +119,35 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.product);
     o.number(e.product_half);
     o.texts(&e.params);
+    o.pair(e.base_peak);
     #[cfg(feature = "precursori")]
     {
-        o.pair(e.base_peak);
         o.precursors(&e.precursors);
         o.terms(&e.scan_params);
         o.terms(&e.cv_params);
     }
     #[cfg(not(feature = "precursori"))]
-    {
-        o.pair(None);
-        for _ in 0..3 {
-            o.count(0);
-        }
+    for _ in 0..3 {
+        o.count(0);
     }
     o.arrays(&e.arrays);
     // the instrument configuration of the scan, after everything else
     o.0.push(e.ic);
+    o.number(e.fill_ms);
+    #[cfg(feature = "mobility")]
+    if let Some(f) = &e.frame {
+        // the flags are the first byte of the block
+        o.0[0] |= FRAME;
+        let n = f.mz.len();
+        o.0.reserve(4 + 16 * n);
+        o.count(n);
+        for x in &f.mz {
+            o.0.extend_from_slice(&x.to_le_bytes());
+        }
+        for x in f.intensity.iter().chain(&f.mobility) {
+            o.0.extend_from_slice(&x.to_le_bytes());
+        }
+    }
     o.0
 }
 
@@ -179,10 +197,9 @@ impl In<'_> {
             .map(|_| Ok((self.text()?, self.text()?)))
             .collect()
     }
-    /// Step over the base peak and the three lists of a build with `precursori` (the build without it keeps none of them).
+    /// Step over the three lists of a build with `precursori` (the build without it keeps none of them).
     #[cfg(not(feature = "precursori"))]
     fn skip_precursor_block(&mut self) -> Result<()> {
-        self.pair()?;
         for _ in 0..self.count()? {
             (0..6).try_for_each(|_| self.number().map(drop))?;
             self.texts()?;
@@ -198,6 +215,25 @@ impl In<'_> {
             }
         }
         Ok(())
+    }
+    #[cfg(feature = "mobility")]
+    fn frame(&mut self) -> Result<Frame> {
+        let n = self.count()?;
+        // sixteen bytes a point, checked before any allocation
+        let len = n.checked_mul(8).ok_or_else(|| guasto("extra"))?;
+        let mz = self.take(len)?.chunks_exact(8);
+        let mz = mz.filter_map(|w| w.try_into().ok().map(f64::from_le_bytes));
+        let mz: Vec<f64> = mz.collect();
+        let mut column = || -> Result<Vec<f32>> {
+            let b = self.take(len / 2)?.chunks_exact(4);
+            Ok(b.filter_map(|w| w.try_into().ok().map(f32::from_le_bytes))
+                .collect())
+        };
+        Ok(Frame {
+            mz,
+            intensity: column()?,
+            mobility: column()?,
+        })
     }
     fn arrays(&mut self) -> Result<Vec<crate::mzml::Extra>> {
         (0..self.count()?)
@@ -288,9 +324,9 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;
+    e.base_peak = i.pair()?;
     #[cfg(feature = "precursori")]
     {
-        e.base_peak = i.pair()?;
         e.precursors = i.precursors()?;
         e.scan_params = i.terms()?;
         e.cv_params = i.terms()?;
@@ -299,6 +335,11 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
     i.skip_precursor_block()?;
     e.arrays = i.arrays()?;
     e.ic = i.take(1)?.first().copied().unwrap_or(0);
+    e.fill_ms = i.number()?;
+    #[cfg(feature = "mobility")]
+    if flags & FRAME != 0 {
+        e.frame = Some(i.frame()?);
+    }
     Ok(e)
 }
 

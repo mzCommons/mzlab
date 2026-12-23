@@ -16,7 +16,7 @@ impl Engine {
         self.labs.clear();
     }
 
-    /// Loads (or replaces) the method `name` (the bytes of a `.dam`); a file that cannot be read is kept with the reason.
+    /// Loads (or replaces) the method `name` (the bytes of a `.dam`, a Waters `.EXP` or a Shimadzu `.lcm`); a file that cannot be read is kept with the reason.
     pub fn lab_put(&mut self, name: &str, data: &[u8]) {
         self.labs.retain(|(l, _)| l.name != name);
         self.labs

@@ -19,7 +19,7 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--formula` | string | start ion formula |
+| `--formula` | string | ion formula |
 | `--summary` | bool | numbers only |
 | `--out` | path | output file |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
@@ -98,7 +98,7 @@ mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
-| `--formula` | string | start ion formula |
+| `--formula` | string | ion formula |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
@@ -145,7 +145,7 @@ mzlab-cli msn lib export LIB.json
 | `--clean` | bool | explained only |
 | `--all` | bool | every MS level |
 | `--annotate` | bool | annotate peaks |
-| `--format` | msp\|massbank | see usage line |
+| `--format` | msp\|massbank | format |
 | `--out` | path | output file |
 
 Output: Text, schema `msn-lib-export/1`.
@@ -169,7 +169,7 @@ mzlab-cli msn lib search ...
 | `--ppm` | string | ppm |
 | `--tol` | string | 10ppm or 0.2da |
 | `--min-evidence` | string | least evidence |
-| `--top` | string | bins kept by net, 0 all |
+| `--top` | string | by net, 0 all |
 | `--delta` | string | analogues to N Da |
 | `--out` | path | output file |
 
@@ -192,7 +192,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rules` | bool | use the rules |
-| `--decoy` | int | decoy seed |
+| `--decoy` | int | seed |
 | `--list` | path | list names |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |

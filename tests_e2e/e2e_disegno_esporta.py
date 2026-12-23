@@ -21,6 +21,27 @@ try:
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=90000)
         K = "document.querySelector('#kframe').contentWindow.ketcher"
+        def small_labels():
+            pg.evaluate("() => { for (const id of ['lb-f','lb-m']) document.getElementById(id).checked = true; }")
+            gaps = []
+            for smi, formula in [("CC(=O)Nc1ccc(O)cc1", "C8H9NO2"), ("C[NH3+]", "CH6N+"), ("[2H]O[2H]", "D2O")]:
+                assert pg.evaluate("s => TPDraw.load(s)", smi)
+                poll(lambda: pg.evaluate("document.querySelector('#kframe').contentDocument.querySelector('#mzlab-labels text')?.textContent") == formula)
+                box, lines = pg.evaluate("""async () => {
+                    const k = document.querySelector('#kframe').contentWindow.ketcher;
+                    const svg = async blob => new DOMParser().parseFromString(await blob.text(), 'image/svg+xml');
+                    const raw = await svg(await k.generateImage(await k.getKet(), {outputFormat:'svg', backgroundColor:'255,255,255'}));
+                    const out = await svg(await TPDraw.image('svg'));
+                    return [raw.documentElement.getAttribute('viewBox').split(' ').map(Number),
+                            [...out.querySelectorAll('text')].map(t => [+t.getAttribute('x'), +t.getAttribute('y'), t.getAttribute('text-anchor')])];
+                }""")
+                assert len(lines) == 2, (smi, lines)
+                if gaps:
+                    assert all(anchor == "middle" and abs(x - box[0] - box[2]/2) < 0.5 and y > box[1] + box[3]
+                               for x, y, anchor in lines), (smi, box, lines)
+                gaps.append(lines[1][1] - lines[0][1])
+            assert min(gaps) > 16 and max(gaps) - min(gaps) < 0.01, gaps
+        step("small ions and deuterated molecules use centred SVG labels with normal line spacing", small_labels)
         pg.evaluate("TPDraw.load('CC(=O)Nc1ccc(O)cc1')"); poll(lambda: len(pg.evaluate("TPDraw.smiles()")) > 5)       # paracetamol: 11 heavy atoms
         def smiles():
             smi = pg.evaluate("TPDraw.smiles()")

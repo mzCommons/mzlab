@@ -26,4 +26,6 @@ include = ["mzlab*"]
 "mzlab.chem" = ["*.json"]
 
 [tool.pytest.ini_options]
+# a test that hangs prints its stack after 10 minutes (also from an xdist worker): the log of a job stopped at its time limit names it; nothing is stopped
+faulthandler_timeout = 600
 testpaths = ["tests"]

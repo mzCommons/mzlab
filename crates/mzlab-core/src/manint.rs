@@ -276,6 +276,8 @@ fn measure(
             ion: ionratio::Ion::default(),
         };
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
+    // Measure S/N and export the same sample limits used by the area integrator.
+    let (a, b) = (tr.t[lo], tr.t[hi]);
     let cuts: Vec<usize> = if it.origin == "manual" {
         nums(w.get("splits"))
             .iter()
@@ -299,7 +301,7 @@ fn measure(
         return Ok(vec![(ch, r)]);
     }
     let line = drop_line(base, tr, lo, hi);
-    let parts = valley::parts(&tr.t, &tr.y, lo, hi, &cuts, |x| line.at(x).unwrap_or(0.0));
+    let parts = valley::parts_on(&tr.t, &tr.y, lo, hi, &cuts, line);
     let n = parts.len();
     Ok(parts
         .iter()
@@ -443,6 +445,9 @@ pub use auto::auto_text;
 #[cfg(test)]
 #[path = "manint_auto_tests.rs"]
 mod auto_tests;
+#[cfg(test)]
+#[path = "manint_bounds_tests.rs"]
+mod bounds_tests;
 #[cfg(test)]
 #[path = "manint_edges_tests.rs"]
 mod edges_tests;

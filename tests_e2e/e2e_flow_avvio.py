@@ -19,7 +19,7 @@ site = tmp / "site"
 idx = json.loads((site / "static" / "mzfinder" / "indice.json").read_text())
 flow_tool = ROOT / "flow" / "js" / "flow-tool.js"; src = flow_tool.read_text()
 CORE = re.findall(r'"(flow-[a-z-]+\.js)"', re.search(r"const CORE = \[(.*?)\]", src, re.S).group(1))
-LATE = re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const LATE = \[(.*?)\]", src, re.S).group(1))      # digits too: flow-web-ms2links.js
+LATE = re.findall(r'"(flow-[a-z0-9-]+\.js)"', re.search(r"const LATE = \[(.*?)\]", src, re.S).group(1)) + ["flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js"]      # digits too: flow-web-ms2links.js; the page of Flow warms its three at idle
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import socket
 for _ in range(2000):
@@ -55,7 +55,7 @@ try:
             assert pg.locator("#flx-root").count() == 0
             assert pg.get_attribute("#flx-sk", "aria-busy") == "true"
             labels = pg.locator("#flx-sk button").all_inner_texts()
-            for want in ("Templates", "Add step", "Simple", "Advanced", "Undo", "Fit", "Auto-run", "Run", "Terminal", "Canvas", "List"): assert want in labels, (want, labels)
+            for want in ("Templates", "Add step", "Main steps", "All steps", "Undo", "Fit", "Auto-run", "Run", "Terminal", "Canvas", "List"): assert want in labels, (want, labels)
             assert pg.locator("#flx-sk h2").inner_text() == "Flow"
             assert pg.locator("#flx-sk .flx-sk-cv").count() == 1
         step("the skeleton (bar, tabs, canvas) is there while NOTHING of CORE, the lists or the .wasm has arrived", skeleton)
@@ -90,6 +90,29 @@ try:
             wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Confidence level'")
             assert pg.locator('.fl-insp input[type=file][webkitdirectory]').count() == 1
         step("after everything arrived the shell works as before (add an analysis, open its inspector)", works)
+        def measured():
+            """The default of a measured value is not the value of the run: the field stays empty until the user writes a number, also the default itself."""
+            pg.click('.fln:has-text("Build feature table")')
+            wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Build feature table' && !!document.querySelector('.fl-insp .flx-est')")
+            for m in pg.locator('.fl-insp summary:has-text("More")').all(): m.click()
+            fixed = pg.locator('.fl-insp .flx-est button:has-text("Use fixed")').first
+            field = pg.locator('.fl-insp .fl-meta', has=pg.locator('.flx-est')).first.locator("input"); name = "#" + field.get_attribute("id"); value = fixed.inner_text().split()[-1]
+            assert [field.input_value(), field.get_attribute("placeholder")] == ["", "from the files"]
+            written = "FLOW.current.plan.steps.filter(s => s.params).flatMap(s => Object.values(s.params)).map(String)"
+            before = pg.evaluate(written)
+            fixed.click(); wait_for_js(pg, f"{written}.length === {len(before) + 1}")
+            assert pg.input_value(name) == value
+            pg.fill(name, ""); pg.keyboard.press("Tab"); wait_for_js(pg, f"{written}.length === {len(before)}")
+            pg.fill(name, value); pg.keyboard.press("Tab"); wait_for_js(pg, f"{written}.length === {len(before) + 1}")
+            assert pg.input_value(name) == value
+            # the Flow page keeps the same edits as `--set` lines: a number is a line, an empty field takes the line away
+            lines = pg.evaluate("""async value => {
+              await TPLAZY.load("flow-button.js", "flow-button-steps.js");
+              const step = FLOW.current.reg.steps.find(s => s.id === "features.detect"), sets = new Map(), out = [], bare = { id: "det", step: "features.detect@2" };
+              for (const [was, now] of [[bare, { ...bare, params: { floor: value } }], [{ ...bare, params: { floor: value } }, bare]]) { QTOOLS.guided.steps.record(FLOW, step, was, now, sets); out.push([...sets].join()); }
+              return out; }""", 20000)
+            assert lines == ["det.floor,20000", ""], lines
+        step("a measured value shows an empty field, and the default typed by the user stays in the plan", measured)
         def shell_late():
             assert pg.evaluate("typeof setView") == "undefined", "the page shell must still be held at this point"
             assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is True

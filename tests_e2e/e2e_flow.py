@@ -170,9 +170,9 @@ try:
             wait_for_js(pg, "document.querySelectorAll('.fln').length === 7"); assert pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", "the focus fell with the card"
             assert "Ready" in pg.inner_text("#flx-status"), pg.inner_text("#flx-status")
             n = pg.evaluate("window.__n"); total = n["click"] + n["key"]
-            print(f"MISURA clic_canvas: tab 1 + template 1 = {total} clicks to a complete valid chain; with the {ADMIN} clicks of the logo {total + ADMIN}")
+            print(f"MISURA clic_canvas: tab 1 + Advanced 1 + templates 2 = {total} clicks to a complete valid chain; with the {ADMIN} clicks of the logo {total + ADMIN}")
             print(f"MISURA clic_modello: {total} clicks from the empty sheet to a ready plan (5 templates on the first row, 6 under More templates)")
-            assert total <= 3, n
+            assert total <= 4, n      # Flow, Advanced, More templates, the template: the canvas is one click behind the page of Flow (owner, 22 Dec 2026)
         step("canvas: one template click gives a complete valid chain", template)
         def inspector():
             pg.click('.fln:has-text("Match to library")')
@@ -197,9 +197,11 @@ try:
             choose_table_during_refresh(pg)
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
             pg.click('.fln:has-text("Confidence level")')
-            assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 2, pg.inner_text(".fl-insp")
-            pg.click('.fl-fix:has-text("Molecular formulas")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 1")
+            assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 1, pg.inner_text(".fl-insp")
+            pg.click('.fl-fix:has-text("Match to library")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 0")
             assert "Remove" in pg.inner_text(".fl-insp")
+            # the fix is one change: Undo brings the need back, and the next step reads it in Issues
+            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
         step("canvas: a missing input is said on the card with a one-click fix; removing can be undone", needs_and_fix)
         def issues_and_hints():
             # after the previous step «Confidence level» still needs the library match: Issues lists it with its remedy; an estimated value says how and can be fixed; each step of the base has a «?» to the Theory

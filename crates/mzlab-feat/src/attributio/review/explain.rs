@@ -47,6 +47,7 @@ fn adducts(pol: &str) -> &'static [(&'static str, &'static [(&'static str, i64)]
         ("[M-H]-", &[("H", -1)]),
         ("[M+Cl]-", &[("Cl", 1)]),
         ("[M+FA-H]-", &[("C", 1), ("H", 1), ("O", 2)]),
+        ("[M+CH3COO]-", &[("C", 2), ("H", 3), ("O", 2)]),
         ("[M-H2O-H]-", &[("H", -3), ("O", -1)]),
         ("[M]-", &[]),
     ];
@@ -56,6 +57,9 @@ fn adducts(pol: &str) -> &'static [(&'static str, &'static [(&'static str, i64)]
         NEG
     }
 }
+
+mod metal;
+pub use metal::without_metal;
 
 // ------------------------------------------------------------------------------ formulas
 

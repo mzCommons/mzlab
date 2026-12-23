@@ -10,6 +10,7 @@ mod grid;
 mod head;
 mod names;
 mod nulls;
+mod optical;
 mod second;
 mod signal;
 mod spectra;
@@ -265,6 +266,17 @@ impl Ctx {
         Ok((s.xml, s.models))
     }
 
+    /// The optical spectra as mzML text, after the `first` scans, with their count; none when the archive has no arrays for them.
+    fn optical(&self, uv: Option<&Signal>, first: usize) -> Result<(String, usize)> {
+        let kind = "wavelength_spectrum";
+        let meta = self.table(kind, "metadata", "wavelength_spectra_metadata.parquet")?;
+        let (Some(m), Some(_)) = (meta, uv) else {
+            return Ok((String::new(), 0));
+        };
+        let scans = self.table(kind, "scans", "wavelength_spectra_metadata_scans.parquet")?;
+        Ok((optical::build(&m, scans.as_ref(), first), m.rows))
+    }
+
     fn chromatograms(&self, chrom: Option<&Signal>) -> Result<String> {
         let Some(m) = self.table("chromatogram", "metadata", "chromatograms_metadata.parquet")?
         else {
@@ -310,7 +322,18 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
     let peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
     let (spectra_xml, models) = cx.spectra(data.as_ref(), peaks.as_ref())?;
-    xml.push_str(&spectra_xml);
+    let uv = cx.signal(
+        "wavelength_spectrum",
+        "data_arrays",
+        "wavelength_spectra_data.parquet",
+    )?;
+    let (uv_xml, n_uv) = cx.optical(uv.as_ref(), models.len())?;
+    if models.len() + n_uv > 0 {
+        let n = models.len() + n_uv;
+        xml.push_str(&format!(
+            "<spectrumList count=\"{n}\">{spectra_xml}{uv_xml}</spectrumList>"
+        ));
+    }
     let chrom = cx.signal("chromatogram", "data_arrays", "chromatograms_data.parquet")?;
     xml.push_str(&cx.chromatograms(chrom.as_ref())?);
     xml.push_str("</run></mzML>\n");
@@ -319,6 +342,7 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         data,
         peaks,
         chrom,
+        uv,
         models,
     };
     open_data(
@@ -326,6 +350,6 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Box::new(xml.into_bytes()),
         dim,
         limits,
-        Some((Box::new(fill), "mzpeak")),
+        Some((Box::new(fill), "mzpeak", false)),
     )
 }

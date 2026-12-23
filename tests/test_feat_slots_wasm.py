@@ -353,7 +353,7 @@ def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(bui
     both = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
     assert node(acc)["s"] == both and "accepted" not in page.lower()
     line = "<p>Accepted structure: <b>a chlorocatechol</b> · <code>Oc1cc(Cl)ccc1O</code> · accepted by the user · origin <code>assistant</code></p>"
-    assert line in both and "C6H5ClO2 · monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
+    assert line in both and "C6H5ClO2, monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
     assert both.count("<svg ") == page.count("<svg ") + 1
     acc.write_text('{"schema":"feature-decisions/1","id":3,' + ACCEPTED + "}", encoding="utf-8")
     alone = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
@@ -388,3 +388,11 @@ def test_the_attribution_table_is_the_same_bytes_in_the_wasm_and_the_app_functio
     (root / "req.json").write_text(json.dumps({"op": "decide", "id": 99999999, "level": "L2"}))
     w = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+    # FLOW-RETURN: a SIRIUS and a GNPS2 table (invented) read back as `candidates/1`, the same bytes in the .wasm and the app function
+    sirius = "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n1\tAlpha ref\t0.8\t5\n99999999\tNobody\t0.9\t3\n"
+    gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n1\tMoNA:Alpha ref_CE10\t0.9\t6\t0.0001\t150.0\n"
+    (root / "req.json").write_text(json.dumps({"op": "return", "files": [sirius, gnps]}))
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
+    got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat and json.loads(nat)["format"] == "candidates/1"
+    assert json.loads(nat)["report"][0]["unknown"] == 1

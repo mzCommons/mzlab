@@ -11,6 +11,9 @@ mod mend;
 mod trace;
 use trace::{finish_chromatogram, trace_points};
 mod peaks;
+mod peaks_mobility;
+mod scan_extra;
+pub use scan_extra::ScanExtra;
 #[cfg(test)]
 pub(crate) mod tests_damaged;
 #[cfg(test)]
@@ -24,7 +27,7 @@ mod tests_width;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
-pub use mend::in_value;
+pub use mend::{in_utf8, in_value, windows_1252};
 use std::borrow::Cow;
 use std::io::Read;
 
@@ -108,6 +111,8 @@ pub enum Item {
     Mobility(Mobility),
     /// An extra per-peak array (charge, signal-to-noise, a named one) of the spectrum that follows, only when it has as many values as the spectrum has peaks.
     Extra(Extra),
+    /// What the header of the spectrum that follows says besides its fields: only from `parse_whole`.
+    Header(Box<ScanExtra>),
     Chromatogram(Chromatogram),
     /// Name of a cvParam of an `<analyzer>` component (instrumentConfiguration), e.g. "quadrupole", "orbitrap".
     Analyzer(String),
@@ -125,8 +130,11 @@ pub enum Item {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Mobility {
     pub index: usize,
-    /// One value per peak, only when the array has as many values as the spectrum has peaks.
+    /// One value per point as the file has them, only when the array has as many values as the spectrum has points: per peak of the spectrum, or per
+    /// point of `apart`.
     pub values: Option<Vec<f64>>,
+    /// The m/z and the intensity of each point of the file, when points of equal m/z were added to give the spectrum (`peaks_mobility.rs`).
+    pub apart: Option<(Vec<f64>, Vec<f64>)>,
     pub unit: &'static str,
     /// The mobility of the whole scan (`MS:1002815` or `MS:1002476`) and its unit.
     pub scan: Option<(f64, &'static str)>,
@@ -158,7 +166,11 @@ pub fn read<R: Read>(reader: R) -> Result<Run> {
         Item::Spectrum(s) => run.spectra.push(s),
         Item::Chromatogram(c) => run.chromatograms.push(c),
         Item::Analyzer(n) => run.analyzers.push(n.to_ascii_lowercase()),
-        Item::Mobility(_) | Item::Extra(_) | Item::Damaged { .. } | Item::Rewidth => {}
+        Item::Mobility(_)
+        | Item::Extra(_)
+        | Item::Header(_)
+        | Item::Damaged { .. }
+        | Item::Rewidth => {}
     })?;
     run.losses = losses;
     Ok(run)
@@ -275,18 +287,52 @@ pub fn parse<R: Read, F: FnMut(Item)>(reader: R, f: F) -> Result<()> {
 /// `parse` that also says how many spectra the file declares (its `spectrumList` count) and how many were read: fewer read is a cut file
 /// (`readers::TRUNCATED`) or a list whose count is wrong (`warn.file.mzmlFewer`), never silent.
 pub fn parse_counted<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Losses> {
+    parse_spare(reader, &mut f, false)
+}
+
+/// `parse` that hands an `Item::Header` before every spectrum: for a copy of the file that keeps what its scans say.
+pub fn parse_whole<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<()> {
+    parse_spare(reader, &mut f, true).map(|_| ())
+}
+
+fn parse_spare<R: Read>(reader: R, f: &mut dyn FnMut(Item), whole: bool) -> Result<Losses> {
     #[cfg(not(target_family = "wasm"))]
     {
         let lease = crate::spare::lease(help::pool::HELPERS);
-        help::pool::parse_helped(reader, &mut f, lease.count())
+        help::pool::parse_helped(reader, f, lease.count(), whole)
     }
     #[cfg(target_family = "wasm")]
-    help::parse_with(reader, &mut f, &mut help::Plain(Inflate::new()))
+    help::parse_with(reader, f, &mut help::Plain(Inflate::new()), whole)
 }
 
 /// `parse_counted` of one `<spectrum>` already in memory, decoded on the calling thread: starting the helper threads costs more than one spectrum's arrays.
 pub fn parse_one(spectrum: &[u8], mut f: impl FnMut(Item)) -> Result<Losses> {
-    help::parse_with(spectrum, &mut f, &mut help::Plain(Inflate::new()))
+    help::parse_with(spectrum, &mut f, &mut help::Plain(Inflate::new()), false)
+}
+
+/// The bytes of one spectrum for `parse_one`, with what only the start of the file says of them: the text in UTF-8 (`in_utf8`) and, for a draft
+/// before 1.0 (`<spectrumDescription>`: its arrays are big-endian), inside the root of the file. The start is read with `head` (the first bytes
+/// of the file, all before `start`). Any other spectrum is given back as it is, with no read.
+pub(crate) fn with_start(
+    spectrum: Vec<u8>,
+    start: u64,
+    head: impl FnOnce(&mut [u8]) -> Result<()>,
+) -> Result<Vec<u8>> {
+    const HEAD: usize = 4096;
+    let find = |b: &[u8], what: &[u8]| b.windows(what.len()).position(|w| w == what);
+    let near = spectrum.get(..HEAD).unwrap_or(&spectrum);
+    let draft = find(near, b"<spectrumDescription").is_some();
+    if !draft && std::str::from_utf8(&spectrum).is_ok() {
+        return Ok(spectrum);
+    }
+    let mut first = vec![0; usize::try_from(start).map_or(HEAD, |s| s.min(HEAD))];
+    head(&mut first)?;
+    let spectrum = in_utf8(spectrum, &first);
+    let root = find(&first, b"<mzML ").and_then(|a| first.get(a..));
+    match root.and_then(|r| r.get(..=find(r, b">")?)) {
+        Some(root) if draft => Ok([root, &spectrum, b"</mzML>"].concat()),
+        _ => Ok(spectrum),
+    }
 }
 
 /// `parse` with the arrays decoded by another instance through `c` (the browser's helper workers, `help::corriere`): the same items in the same order.
@@ -304,7 +350,7 @@ pub fn parse_corriere_counted<R: Read, F: FnMut(Item)>(
     mut f: F,
     c: &mut dyn Corriere,
 ) -> Result<Losses> {
-    help::parse_with(reader, &mut f, &mut help::courier::Sent::new(c))
+    help::parse_with(reader, &mut f, &mut help::courier::Sent::new(c), false)
 }
 
 /// A spectrum or chromatogram whose two arrays differ in length: a damaged file, never cut to the shorter.

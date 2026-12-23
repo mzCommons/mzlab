@@ -2,18 +2,10 @@
 
 use super::*;
 
-/// What the reader already knows of the totals: the maker's TIC (every build) and base peak (m/z, intensity; `precursori`).
-fn known(extra: &SpectrumExtra) -> (Option<f64>, Option<(f64, f64)>) {
-    #[cfg(feature = "precursori")]
-    return (extra.tic, extra.base_peak);
-    #[cfg(not(feature = "precursori"))]
-    (extra.tic, None)
-}
-
 /// Total ion current and base peak (m/z, intensity): the maker's values where the reader gives them, else taken from the points in one pass over them
 /// (only for the one that is missing). On equal intensities the base peak is the last of them.
 pub(super) fn totals(sp: &Spectrum, extra: &SpectrumExtra) -> (f64, Option<(f64, f64)>) {
-    let (tic, base) = known(extra);
+    let (tic, base) = (extra.tic, extra.base_peak);
     if let (Some(t), Some(b)) = (tic, base) {
         return (t, Some(b));
     }
@@ -37,6 +29,17 @@ pub(super) fn totals(sp: &Spectrum, extra: &SpectrumExtra) -> (f64, Option<(f64,
         tic.unwrap_or(sum),
         base.or(best.map(|(i, v)| (sp.mz[i], v))),
     )
+}
+
+/// How many points the spectrum is written with: those of its frame (`SpectrumExtra::frame`) when it has one.
+#[cfg(feature = "mobility")]
+pub(super) fn points(sp: &Spectrum, extra: &SpectrumExtra) -> usize {
+    super::frame::of(sp, extra).map_or(sp.mz.len(), |f| f.mz.len())
+}
+
+#[cfg(not(feature = "mobility"))]
+pub(super) fn points(sp: &Spectrum, _: &SpectrumExtra) -> usize {
+    sp.mz.len()
 }
 
 /// Room for the header of `sp`: the fixed elements, the filter and about 130 bytes for each parameter the reader gave.
@@ -102,7 +105,7 @@ pub(super) fn spectrum_type(
 }
 
 /// The userParam that says the file does not give the level of the spectrum.
-pub(super) const LEVEL_UNKNOWN: &str = "mzlab.ms_level_unknown";
+pub(crate) const LEVEL_UNKNOWN: &str = "mzlab.ms_level_unknown";
 
 /// `spectrum_head` appended to `s`.
 pub(crate) fn spectrum_head_into(
@@ -117,7 +120,7 @@ pub(crate) fn spectrum_head_into(
     s.push_str("<spectrum index=\"");
     let _ = write!(s, "{index}\" id=\"");
     esc_into(s, &sp.id);
-    let _ = write!(s, "\" defaultArrayLength=\"{}\">", sp.mz.len());
+    let _ = write!(s, "\" defaultArrayLength=\"{}\">", points(sp, extra));
     // level 0: the file does not say it, so no level is written; a userParam says so to the reader of the mzML
     if sp.level > 0 {
         cv_into(s, "MS:1000511", "ms level", sp.level);
@@ -161,8 +164,8 @@ pub(crate) fn spectrum_head_into(
     if !plain {
         precursor_list_into(s, &extra.precursors);
     }
-    if let (true, Some(p)) = (plain, sp.precursor) {
-        plain_precursor_into(s, p, extra);
+    if plain && (sp.precursor.is_some() || extra.whole_range(sp)) {
+        plain_precursor_into(s, sp.precursor, extra);
     }
     if let Some(q3) = extra.product {
         s.push_str("<productList count=\"1\"><product><isolationWindow>");
@@ -180,6 +183,14 @@ fn isolation_into(s: &mut String, target: f64, half: Option<f64>) {
     }
 }
 
+impl SpectrumExtra {
+    /// A scan that fragments its whole range (MSe): no ion was selected and no window isolated, but the cell had an energy, which the `<activation>` of
+    /// a `<precursor>` with nothing else in it says.
+    pub(crate) fn whole_range(&self, sp: &Spectrum) -> bool {
+        sp.level > 1 && sp.precursor.is_none() && self.beam && self.ce.is_some()
+    }
+}
+
 /// The dissociation term of a plain precursor: beam-type CID when the reader says so (`SpectrumExtra::beam`), else CID.
 pub(super) fn plain_activation(extra: &SpectrumExtra) -> (&'static str, &'static str) {
     if extra.beam {
@@ -192,16 +203,19 @@ pub(super) fn plain_activation(extra: &SpectrumExtra) -> (&'static str, &'static
 /// The `<precursorList>` of a spectrum whose reader gave only the selected m/z: the schema wants an `<activation>`, which is collision-induced dissociation
 /// when the file does not say otherwise. The readers that know a collision energy and an isolation half-width (`SpectrumExtra::ce`, `iso_half`) add them,
 /// in every build: the engine reads a `.wiff` without `sciex` or `precursori`, and the row of its index is read back from this text.
-fn plain_precursor_into(s: &mut String, p: f64, extra: &SpectrumExtra) {
+fn plain_precursor_into(s: &mut String, p: Option<f64>, extra: &SpectrumExtra) {
     s.push_str("<precursorList count=\"1\"><precursor>");
-    if !extra.no_window {
-        s.push_str("<isolationWindow>");
-        isolation_into(s, p, extra.iso_half);
-        s.push_str("</isolationWindow>");
+    if let Some(p) = p {
+        if !extra.no_window {
+            s.push_str("<isolationWindow>");
+            isolation_into(s, p, extra.iso_half);
+            s.push_str("</isolationWindow>");
+        }
+        s.push_str("<selectedIonList count=\"1\"><selectedIon>");
+        mz_cv_into(s, "MS:1000744", "selected ion m/z", p);
+        s.push_str("</selectedIon></selectedIonList>");
     }
-    s.push_str("<selectedIonList count=\"1\"><selectedIon>");
-    mz_cv_into(s, "MS:1000744", "selected ion m/z", p);
-    s.push_str("</selectedIon></selectedIonList><activation>");
+    s.push_str("<activation>");
     let (acc, name) = plain_activation(extra);
     cv_into(s, acc, name, "");
     if let Some(ce) = extra.ce {

@@ -363,3 +363,52 @@ fn the_unexplained_peaks_are_counted_on_their_precursor() {
         .iter()
         .all(|s| s.picchi.iter().all(|p| p.2.is_some())));
 }
+
+/// The formulas of the graph of one MS2 whose root and fragments are `ions` (each `C8H11N4O2`, the root first), with DBE and parity.
+fn labelled(root: &str, fragments: &[&str]) -> Vec<Option<(String, f64, bool)>> {
+    let mz = |f: &str| {
+        crate::elements::mass(&crate::elements::parse_formula(f).unwrap())
+            - crate::elements::ELECTRON
+    };
+    let peaks: Vec<(f64, f64)> = fragments.iter().map(|f| (mz(f), 100.0)).collect();
+    let g = from_peaks::graph_from_peaks(
+        (mz(root), 1),
+        ("HCD", 30.0),
+        &peaks,
+        &con(&format!("{root}+")),
+    );
+    fragments
+        .iter()
+        .map(|f| {
+            let n = g.nodes.iter().find(|n| (n.mz - mz(f)).abs() < 1e-4)?;
+            let c = n.formula.as_ref()?.candidates.first()?;
+            Some((c.formula.clone(), c.dbe, c.even))
+        })
+        .collect()
+}
+
+#[test]
+fn the_fragments_of_a_labelled_ion_have_their_formula_dbe_and_parity() {
+    // caffeine with three 13CH3: the same fragments as the unlabelled one, with the DBE of their unlabelled twins
+    let got = labelled("[13C]3C5H11N4O2", &["[13C]2C4H8N3O", "[13C]C4H7N2"]);
+    let want = |f: &str, d: f64| Some((f.to_string(), d, true));
+    assert_eq!(got, [want("C4H8[13C]2N3O", 4.5), want("C4H7[13C]N2", 3.5)]);
+    let got = labelled("C8H8D3N4O2", &["C6H5D3N3O", "C5H4D3N2"]);
+    assert_eq!(
+        got[0].as_ref().map(|x| (x.1, x.2)),
+        Some((4.5, true)),
+        "{got:?}"
+    );
+}
+
+#[cfg(feature = "ms2annot")]
+#[test]
+fn the_dbe_of_an_annotated_labelled_ion_is_that_of_its_unlabelled_twin() {
+    use crate::composition::annot::{even_electron, twice_dbe};
+    let f = |t: &str| crate::elements::parse_formula(t).unwrap();
+    // C6H8N3O+ and C5H7N2+ of caffeine: DBE 4.5 and 3.5
+    for (ion, twice) in [("[13C]2C4H8N3O", 9), ("[13C]C4H7N2", 7), ("C5H4D3N2", 7)] {
+        assert_eq!(twice_dbe(&f(ion)), Some(twice), "{ion}");
+        assert_eq!(even_electron(&f(ion), 1), Some(true), "{ion}");
+    }
+}

@@ -4,7 +4,8 @@
 // channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table`. Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
 import { irHeads, irTips, IR_COLS, irVerdict, kindsOf } from "./integrazioni-ir.js";
-import { colorOfSample, concKey, concOfSample, sampleOf } from "./integrazioni-campione.js";
+import { edited } from "./integra-originale.js";
+import { colorOfSample, concKey, concOfSample, renameInCal, rows, sampleOf } from "./integrazioni-campione.js";
 const G = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => G.I18N.t(k, p);
 
@@ -42,7 +43,7 @@ const ICON = {
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>',
 };
 
-/** @typedef {{ p: any, it: any, k: number, tr: number, label: string, fol?: boolean, src?: boolean }} Rec */
+/** @typedef {{ p: any, it: any, k: number, tr: number, rt?: ArrayLike<number>, label: string, fol?: boolean, src?: boolean }} Rec */
 /** `had`: rows at the last draw (null before the first), so an integration after none opens the card; `say`: the text for the live status at the next draw; `log`: the
  * per-file lines of the last automatic integration (this session only). */
 /** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[], byShape: boolean, conc: string }} */
@@ -50,22 +51,7 @@ const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", bus
 /** The rows as shown: by the shape of a followed window, lowest first (empty last), when the user sorted by it (`st.byShape`). @param {string[][]} body @param {string[]} head */
 const ordered = (body, head) => { const i = head.indexOf("shape"), v = (/** @type {string[]} */ r) => r[i] === "" ? 2 : +r[i]; return st.byShape && i >= 0 ? [...body].sort((x, y) => v(x) - v(y)) : body; };
 
-/** The rows of a CSV with quoted fields. @param {string} text */
-function rows(text) {
-  /** @type {string[][]} */ const out = [];
-  for (const line of text.split("\n")) {
-    if (!line) continue;
-    /** @type {string[]} */ const cells = []; let cur = "", q = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
-      else if (c === '"') q = true; else if (c === ",") { cells.push(cur); cur = ""; } else cur += c;
-    }
-    cells.push(cur); out.push(cells);
-  }
-  return out;
-}
-
+/** A row for the clipboard, with that `'` again: a spreadsheet runs the pasted cells. @param {string[]} r */ const tsvLine = r => r.map(v => /^[=+\-@\r]/.test(v) && v.length > 1 && !Number.isFinite(+v) ? "'" + v : v).join("\t");
 const card = () => /** @type {HTMLElement | null} */ (document.getElementById("manint"));
 /** The channel as the engine names it (manint::label_of), to find the record of a row. @param {any} tr @param {number} i */
 const labelOf = (tr, i) => tr.q1 != null && tr.q3 != null ? `${tr.q1}>${tr.q3}` : tr.q1 != null ? `${tr.q1}` : `ion ${i + 1}`;
@@ -73,9 +59,7 @@ const labelOf = (tr, i) => tr.q1 != null && tr.q3 != null ? `${tr.q1}>${tr.q3}` 
 const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl } : it.bm === "edges" && it.base ? { baseline: "line", line: it.base }
   : it.bm === "zero" || it.bm === "edges" ? { baseline: it.bm } : null;
 
-/** The records of the transition panels with the transition each names (`m|<file>|<id>`), one per trace and window, in the order of the files; then the
- * windows that follow the sample shown (integra-segue.js: `fol`, one per shown sample without a window of its own on the channel), which the engine
- * writes as rows too. */
+/** One record per transition window, then the windows following the shown sample. */
 async function records() {
   /** @type {Rec[]} */ const out = [], fols = []; const seen = new Set();
   for (const p of (typeof E !== "undefined" ? E.panels : [])) {
@@ -86,12 +70,12 @@ async function records() {
       if (!m || !f || f.gone || !baseOf(it) || seen.has(sig)) continue;
       const list = await getMrm(+m[1]), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]);
       if (tr < 0) continue;
-      seen.add(sig); out.push({ p, it, k: +m[1], tr, label: labelOf(list[tr], tr), ...(src.has(it) ? { src: true } : {}) });
+      seen.add(sig); out.push({ p, it, k: +m[1], tr, rt: list[tr].rt, label: labelOf(list[tr], tr), ...(src.has(it) ? { src: true } : {}) });
     }
     if (G.SEGUE && p._a && p._a.sr) for (const it of G.SEGUE.all(p, p._a.sr)) {
       if (!it.fol || !baseOf(it)) continue;
       const list = await getMrm(it.k), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === it.key.split("|")[2]);
-      if (tr >= 0) fols.push({ p, it, k: it.k, tr, label: labelOf(list[tr], tr), fol: true });
+      if (tr >= 0) fols.push({ p, it, k: it.k, tr, rt: list[tr].rt, label: labelOf(list[tr], tr), fol: true });
     }
   }
   return out.concat(fols);
@@ -99,16 +83,19 @@ async function records() {
 
 /** The window of a record as `api/manint` reads it: a name only when the user gave one, the drop lines of a split one. @param {any} it @param {number} file @param {number} tr */
 const windowOf = (p, it, file, tr, ks, follow) => ({ file, tr, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}), ...(it.nm ? { label: it.nm } : {}), ...(it.splits && it.splits.length ? { splits: it.splits } : {}),
-  ...(it.org ? { origin: it.org, grp: it.grp } : {}), ...(follow ? { follow: true } : {}), ...(follow && it.fn ? { names: Object.fromEntries(Object.entries(it.fn).map(([key, n]) => [ks.indexOf(+String(key).split("|")[1]), n]).filter(([i]) => i >= 0)) } : {}) });
+  ...(it.org ? { ...(edited(it) ? {} : { origin: it.org }), grp: it.grp } : {}), ...(follow ? { follow: true } : {}), ...(follow && it.fn ? { names: Object.fromEntries(Object.entries(it.fn).map(([key, n]) => [ks.indexOf(+String(key).split("|")[1]), n]).filter(([i]) => i >= 0)) } : {}) });
 /** The windows JSON of the records (the followers are the engine's: only the windows drawn), files numbered in the order of `ks`. @param {Rec[]} recs @param {number[]} ks */
 const windowsOf = (recs, ks) => JSON.stringify(recs.filter(r => !r.fol).map(r => windowOf(r.p, r.it, ks.indexOf(r.k), r.tr, ks, !!r.src)));
-
-/** The record of a row: same sample and channel, the row inside its edges (the engine writes the edges at 0.001 min; a part of a split window lies
- * between them). @param {string[]} row @param {string[]} head */
+/** Snap both edges on this transition, exactly as manint::measure does. @param {Rec} r */
+function bounds(r) {
+  const { rt, it } = r, a = Math.min(it.a, it.b), b = Math.max(it.a, it.b);
+  return rt?.length ? [rt[nearIdx(rt, a)], rt[nearIdx(rt, b)]] : [a, b];
+}
+/** Split rows lie within the snapped parent. @param {string[]} row @param {string[]} head */
 function recOf(row, head) {
   const iS = col(head, "sample"), iA = col(head, "start_min"), iB = col(head, "end_min");
   const mine = st.recs.filter(r => sampleOf(E.files[r.k].file || "") === row[iS] && r.label === row[0]);
-  return live(mine.find(r => !r.fol && +Math.min(r.it.a, r.it.b).toFixed(3) <= +row[iA] && +row[iB] <= +Math.max(r.it.a, r.it.b).toFixed(3))
+  return live(mine.find(r => !r.fol && bounds(r)[0] <= +row[iA] && +row[iB] <= bounds(r)[1])
     || mine.filter(r => r.fol).sort((x, y) => Math.abs(x.it.a - +row[iA]) - Math.abs(y.it.a - +row[iA]))[0] || null);   // a window applied from another sample: the nearest one of the channel
 }
 /** The same window of two copies of a record: an undo or redo rebuilds p.ints from JSON, so the objects differ but the id stays. @param {any} a @param {any} b */
@@ -158,8 +145,11 @@ const isOpen = () => { try { return localStorage.getItem(OPEN()) !== "0"; } catc
 /** @param {boolean} v */
 const setOpen = v => { try { localStorage.setItem(OPEN(), v ? "1" : "0"); } catch (_) { /* this session only */ } };
 
+/** The analyte a row names now: the user's name, else its channel (null = the window is gone). @param {Rec} r */
+const nameNow = r => { const src = r.fol ? r.p.ints.find((/** @type {any} */ i) => i.id === r.it.srcId) : live(r)?.it; return src ? (r.fol ? G.SEGUE.name(src, r.it.key) : src.nm) || r.label : null; };
 /** A name typed in a row. By default it names the whole group (the window drawn and what follows it in the other samples), kept on the window drawn
- * (undoable, saved with the session); `only` (Alt+Enter) gives it to this sample alone (`fn` of the window drawn). @param {Rec} rec @param {string} v @param {boolean} [only] */
+ * (undoable, saved with the session); a peak of "Integrate all files" names the same peak of the other samples (same transition, same `grp`).
+ * `only` (Alt+Enter) gives it to this sample alone (`fn` of the window drawn). @param {Rec} rec @param {string} v @param {boolean} [only] */
 function rename(rec, v, only = false) {
   const nm = v.trim().slice(0, NM_MAX), p = rec.p, tgt = rec.fol ? p.ints.find((/** @type {any} */ i) => i.id === rec.it.srcId) : rec.it;
   if (!tgt) return false;
@@ -168,9 +158,11 @@ function rename(rec, v, only = false) {
   G.pushIh(p);
   if (rec.fol && only) { tgt.fn = { ...(tgt.fn || {}) }; if (nm) tgt.fn[rec.it.key] = nm; else delete tgt.fn[rec.it.key]; if (!Object.keys(tgt.fn).length) delete tgt.fn; }
   else {
-    if (nm) tgt.nm = nm; else delete tgt.nm;
+    const same = !only && !rec.fol && tgt.grp != null && tgt.org === "auto" ? p.ints.filter((/** @type {any} */ i) => i.org === "auto" && i.ion === tgt.ion && i.grp === tgt.grp) : [tgt];
+    for (const i of same) if (nm) i.nm = nm; else delete i.nm;
     if (rec.fol && tgt.fn) { delete tgt.fn[rec.it.key]; if (!Object.keys(tgt.fn).length) delete tgt.fn; }
   }
+  renameInCal(now || rec.label, nm || rec.label, st.recs.map(nameNow));
   G.draw(p); G.uiSave(); return true;
 }
 
@@ -235,8 +227,7 @@ function batchSource(row, head) {
   const id = row[col(head, "sample_id")], k = id ? st.ks[Number(id)] : undefined;
   if (k == null || row[col(head, "origin")] !== "manual") return null;
   const matches = st.recs.filter(r => !r.fol && r.k === k && r.label === row[0] && !r.it.splits?.length &&
-    +Math.min(r.it.a, r.it.b).toFixed(3) === +row[col(head, "start_min")] &&
-    +Math.max(r.it.a, r.it.b).toFixed(3) === +row[col(head, "end_min")]);
+    bounds(r)[0] === +row[col(head, "start_min")] && bounds(r)[1] === +row[col(head, "end_min")]);
   return matches.length === 1 ? live(matches[0]) : null;
 }
 const batchTargets = () => E.panels.filter(p => p && ESP.mrm(p)).flatMap(p => G.INTCMP?.committed(p) ?? p.ints ?? []).filter(i => i.batch && !i.fol);
@@ -305,14 +296,14 @@ function draw() {
   });
   // the name of a row: kept on blur or Enter, Esc gives back the name it had
   el.querySelectorAll("input[data-nm]").forEach(n => {
-    const inp = /** @type {HTMLInputElement} */ (n), at = () => recOf(body[Number(inp.dataset.nm)], head), was = inp.value, first = at();      // `at` at the event: an undo in between replaces the integration
+    const inp = /** @type {HTMLInputElement} */ (n), at = () => recOf(body[Number(inp.dataset.nm)], head), first = at(); let was = inp.value;      // `at` at the event: an undo in between replaces the integration
     if (first && st.focus === first.it) { st.focus = null; inp.focus(); }
     inp.addEventListener("keydown", e => {
       e.stopPropagation();
       if (e.key === "Escape") { e.preventDefault(); inp.value = was; inp.blur(); }
-      else if (e.key === "Enter") { e.preventDefault(); const rec = at(); if (rec && rename(rec, inp.value, e.altKey)) st.focus = rec.it; }
+      else if (e.key === "Enter") { e.preventDefault(); const rec = at(); was = inp.value; if (rec && rename(rec, inp.value, e.altKey)) st.focus = rec.it; }
     });
-    inp.addEventListener("blur", () => { const rec = at(); if (rec) rename(rec, inp.value); });
+    inp.addEventListener("blur", () => { const rec = at(); if (rec && inp.value !== was) rename(rec, inp.value); });      // only what the user typed: the redraw after an undo blurs the field too
   });
   if (X) X.bind(el);
   el.querySelectorAll("[data-batch]").forEach(b => b.addEventListener("click", () => {
@@ -328,7 +319,7 @@ function draw() {
 /** The engine rows as TSV (raw numbers, so a spreadsheet reads them) after the provenance line; «Copiato!» or the failure by the button. @param {string[][]} all @param {HTMLElement} b */
 async function copy(all, b) {
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(all.map(r => r.join("\t")).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(all.map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
   const r = b.getBoundingClientRect(); if (G.AREACOPY) G.AREACOPY.say(r.left + r.width / 2, r.bottom, ok);
 }
 
@@ -342,7 +333,7 @@ async function summaries() {
   return out;
 }
 /** One line per summary: median and largest difference, rows compared of rows. */
-const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct ?? "–", x: v.max_abs_diff_pct ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
+const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct?.toFixed(1) ?? "–", x: v.max_abs_diff_pct?.toFixed(1) ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
   const n = ++st.busy;
@@ -420,7 +411,7 @@ async function valleys(it, depth) {
  * table does not have its parts yet. Drawn as one label each (grafici.js). @param {any} it */
 function parts(it) {
   const rec = st.recs.find(r => sameInt(r.it, it)); if (!rec || !it.splits || !it.splits.length) return null;
-  const all = rows(st.csv), head = all[0] || [], c = (/** @type {string} */ n) => head.indexOf(n), f = E.files[rec.k], lo = +Math.min(it.a, it.b).toFixed(3), hi = +Math.max(it.a, it.b).toFixed(3);
+  const all = rows(st.csv), head = all[0] || [], c = (/** @type {string} */ n) => head.indexOf(n), f = E.files[rec.k], [lo, hi] = bounds(rec);
   const mine = all.slice(1).filter(r => r[c("sample")] === sampleOf(f && f.file || "") && r[0] === rec.label && +r[c("start_min")] >= lo && +r[c("end_min")] <= hi);
   const cuts = new Set(it.splits.filter((/** @type {number} */ x) => x > lo && x < hi)).size;
   return mine.length > 1 && mine.length === cuts + 1 ? mine.map(r => ({ rt: +r[c("apex_rt_min")], area: +r[c("area")], height: +r[c("height")], wait: false })) : null;
@@ -515,7 +506,7 @@ const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 async function copyList(x, y) {
   const job = await refresh(); if (!job || !st.csv) return false;
   let ok = true;
-  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(st.csv).map(r => r.join("\t")).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(st.csv).map(tsvLine).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }

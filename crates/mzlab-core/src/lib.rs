@@ -3,12 +3,12 @@
 #![forbid(unsafe_code)]
 // the unit tests compare against the standard sorts
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
-#[cfg(not(feature = "estesi"))]
+#[cfg(feature = "agilent-d")]
+pub mod agilent;
+#[cfg(not(feature = "agilent-d"))]
+#[path = "agilent/method_only.rs"]
 pub mod agilent;
 pub mod csv_safe;
-#[cfg(feature = "estesi")]
-#[path = "agilent_ext/mod.rs"]
-pub mod agilent;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod analog;
 pub mod pairing;
@@ -30,6 +30,7 @@ pub mod difference;
 pub mod diffroute;
 pub mod elements;
 pub mod formula_any;
+pub mod functions;
 pub mod nominal;
 pub mod periodic;
 pub mod entropy;
@@ -51,6 +52,12 @@ pub mod trace_fondo_spec;
 mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
 mod statcmp_test;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod ccs;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+mod mobility_axis;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod mobility_map;
 pub mod ticbg;
 mod ticbg_base;
 pub mod ticbg_route;
@@ -73,6 +80,7 @@ pub mod blocks;
 mod idxcheck;
 pub mod idxread;
 mod idxrows;
+mod idxsample;
 mod idxscan;
 mod readat;
 pub mod idxsearch;
@@ -118,6 +126,7 @@ pub mod mapcells;
 pub mod mapgrid;
 pub mod mapscan;
 pub mod mapscan_read;
+mod mapsteps;
 pub mod mapzoom;
 pub mod mapcascade;
 pub mod maproute;
@@ -142,6 +151,7 @@ pub mod msngraph;
 pub mod msnroute;
 pub mod msntree;
 pub mod filemethod;
+pub mod flexname;
 pub mod methodcheck;
 pub mod methodinfo;
 pub mod namemz;
@@ -298,6 +308,7 @@ pub mod routes_sweep;
 pub mod routes_xicbin;
 pub mod scaninfo;
 pub mod scanname;
+pub mod scanturn;
 pub mod scanstats;
 pub(crate) mod scanrow;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
@@ -321,6 +332,7 @@ pub mod specdeconv;
 pub mod specres;
 pub mod specdiff;
 pub mod specpeaks;
+mod scan_window;
 pub mod spectrum;
 pub mod subxic;
 pub mod subpeaks;

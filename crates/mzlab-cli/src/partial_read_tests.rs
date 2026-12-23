@@ -179,21 +179,113 @@ fn the_damaged_headers_of_a_read_come_back_from_the_cache_sidecar() {
     assert!(from_text("10\n4\nwarn.file.truncated\nx\n").is_none());
 }
 
-/// A run header made again from the scan index keeps its own cause in the sidecar: the second read names what the first one did.
+/// A run header made again from the scan index and a recalibration that cannot be used keep their own cause in the sidecar: the second read names what
+/// the first one did.
 #[test]
-fn a_rebuilt_run_header_comes_back_from_the_cache_sidecar() {
+fn a_cause_without_missing_scans_comes_back_from_the_cache_sidecar() {
     use crate::partial_read::{from_text, to_text, Partial};
-    use mzlab_core::readers::{Losses, HEADER_REBUILT};
-    let lost = Losses::complete(400).with_rebuilt_header(true);
-    assert!(lost.partial());
-    let p = Partial {
-        declared: lost.declared,
-        read: lost.read,
-        cause: lost.cause.to_string(),
-        losses: lost,
-        message: String::new(),
-        printed: false,
-    };
-    let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
-    assert_eq!((back.losses, back.losses.cause), (lost, HEADER_REBUILT));
+    use mzlab_core::readers::{Losses, BRUKER_RECALIBRATION, HEADER_REBUILT};
+    let whole = Losses::complete(400);
+    for (lost, cause) in [
+        (whole.with_rebuilt_header(true), HEADER_REBUILT),
+        (whole.with_lost_recalibration(true), BRUKER_RECALIBRATION),
+    ] {
+        assert!(lost.partial());
+        let p = Partial {
+            declared: lost.declared,
+            read: lost.read,
+            cause: lost.cause.to_string(),
+            losses: lost,
+            message: String::new(),
+            printed: false,
+        };
+        let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
+        assert_eq!((back.losses, back.losses.cause), (lost, cause));
+    }
+}
+
+fn check_raw_partial(path: &str, cache: &str) {
+    let (declared, read, cause) = partial_of(&run(&["file", "info", path]).stdout).unwrap();
+    assert!(read > 0. && read < declared);
+    for args in [
+        vec!["raw", "info", path, "--probe", "3"],
+        vec!["raw", "info", path, "--json", "--cache", cache],
+        vec!["raw", "info", path, "--json", "--cache", cache],
+    ] {
+        let o = run(&args);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let doc = parse(&o.stdout).unwrap();
+        let sample = &doc.get("files").unwrap().arr()[0]
+            .get("samples")
+            .unwrap()
+            .arr()[0];
+        assert_eq!(sample.get("n_scans").unwrap().f64(), Some(read));
+        let lost: Vec<_> = doc
+            .get("warnings")
+            .unwrap()
+            .arr()
+            .iter()
+            .filter(|w| w.get("key").and_then(|v| v.str()) == Some(cause.as_str()))
+            .collect();
+        assert_eq!(lost.len(), 1, "{args:?}");
+        let params = lost[0].get("params").unwrap();
+        assert_eq!(params.get("read").unwrap().f64(), Some(read));
+        assert_eq!(params.get("declared").unwrap().f64(), Some(declared));
+        assert!(o.stderr.contains(&cause) || path.ends_with(".mzML"));
+    }
+}
+
+#[test]
+fn raw_info_keeps_partial_mzxml_and_mzml_counts() {
+    let (dir, cut, full) = files("raw_partial");
+    let cache = dir.join("cache");
+    check_raw_partial(&cut, p(&cache));
+    let mzml = dir.join("cut.mzML");
+    let data = crate::tests::mzml(10.);
+    std::fs::write(&mzml, &data[..data.len() / 2]).unwrap();
+    check_raw_partial(p(&mzml), p(&cache));
+    let complete = run(&["raw", "info", &full]);
+    assert_eq!(complete.code, 0);
+    assert!(!String::from_utf8_lossy(&complete.stdout).contains("warn.file.truncated"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn raw_info_refuses_incomplete_andi_and_unsupported_mgf() {
+    use crate::convert_fixtures::andi;
+    let dir = folder("raw_rejected");
+    let cdf = andi::andi_ms(&andi::FLAT_RUN);
+    for (name, data) in [
+        ("cut.cdf", &cdf[..cdf.len() / 2]),
+        ("cut.mgf", b"BEGIN IONS\nPEPMASS=200\n70 3\n".as_slice()),
+    ] {
+        let path = dir.join(name);
+        std::fs::write(&path, data).unwrap();
+        for cmd in ["file", "raw"] {
+            let o = run(&[cmd, "info", p(&path), "--json"]);
+            assert_ne!(o.code, 0, "{cmd} {name}");
+            assert!(
+                String::from_utf8_lossy(&o.stdout).contains("error"),
+                "{cmd} {name}"
+            );
+        }
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[allow(unexpected_cfgs)]
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+mod agilent_synth;
+
+#[test]
+fn raw_info_keeps_partial_agilent_counts() {
+    let dir = folder("raw_partial_agilent");
+    let sample = dir.join("sample.D");
+    let data = sample.join("AcqData");
+    std::fs::create_dir_all(&data).unwrap();
+    let (index, peaks) = agilent_synth::encode(&agilent_synth::sample());
+    std::fs::write(data.join("MSScan.bin"), index).unwrap();
+    std::fs::write(data.join("MSPeak.bin"), &peaks[..peaks.len() - 10]).unwrap();
+    check_raw_partial(p(&sample), p(&dir.join("cache")));
+    let _ = std::fs::remove_dir_all(dir);
 }

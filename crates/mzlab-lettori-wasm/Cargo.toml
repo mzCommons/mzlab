@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
 aperti = ["lettura", "mzlab-lettori/aperti"]
+mzxml = ["lettura", "mzlab-lettori/mzxml"]
 andi = ["lettura", "mzlab-lettori/andi"]
 hdf5 = ["lettura", "mzlab-lettori/hdf5"]
 mzpeak = ["lettura", "mzlab-lettori/mzpeak"]
@@ -26,6 +27,10 @@ sciex-cold = ["sciex", "mzlab-core/wiff-method"]
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
+# `analysis.baf` alone: older instruments, so the timsTOF module does not carry it
+brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]
+# `fid` + `acqus` alone: the MALDI-TOFs of the flex series
+brukerflex = ["lettura", "mzlab-lettori/brukerflex"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti`, `mzpeak` or `hdf5` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); they call it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it

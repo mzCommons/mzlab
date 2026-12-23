@@ -14,6 +14,7 @@
 
   /** the channels of file k, asked once @param {number} k @returns {Promise<Canali>} */
   function canali(k) {
+    if (E.files[k]?._pre) return Promise.reject(new Error("pre"));      // a file still being indexed: asked again once it is open, never kept
     const key = keyOf(k);
     let w = WAIT.get(key);
     if (!w) {
@@ -90,7 +91,7 @@
   const filesOf = p => { const t = p.tab || E.tab, s = shownFor(p); return (s.length ? s : tabFiles(t)).filter((/** @type {any} */ f) => !f.gone); };
   /** loads the channels of the files of the panel; the controls are drawn again once when they arrive @param {any} p */
   function ensure(p) {
-    const fl = filesOf(p).filter((/** @type {any} */ f) => !cached(f.k));
+    const fl = filesOf(p).filter((/** @type {any} */ f) => !f._pre && !cached(f.k));
     if (!fl.length || p._canLoading) return;
     p._canLoading = true;
     Promise.all(fl.map((/** @type {any} */ f) => canali(f.k).catch(() => null))).then(() => { p._canLoading = false; if (p.el && p.el.isConnected) { ctl(p); } });
@@ -153,6 +154,7 @@
   const srmLabel = et => { const m = /^MRM\s+([\d.]+)→([\d.]+)(?:\s+@[\d.]+)?(?:\s+«(.*)»)?\s*$/.exec(et); return m ? `${m[1]}>${m[2]}${m[3] ? " " + m[3] : ""}` : et; };
   /** the text of the button: what the panel plots, «TIC + 1» for several channels @param {any} p @param {Nodo[]} tree @param {Ctx} cx */
   function summary(p, tree, cx) {
+    if (p.kind === "pda" && p.mz0 != null && window.TITOLI) return TITOLI.di({ type: "chrom", kind: "pda", mz0: p.mz0, mz1: p.mz1 });      // one wavelength band: its nm, not the name of the total trace
     if (isOther(p)) { const all = others(cx).flat(), r = (p.kind === "reg" && all.find(x => x[0] === "reg:" + p.reg)) || all.find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
     const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length && filesOf(p).every((/** @type {any} */ f) => cached(f.k)) ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
@@ -413,7 +415,7 @@
     for (const o of q.channels) { const c = find(f.k, o); if (c && (c.family === "ms" || c.family === "dd") && c.ms_level === (f.lv || 1)) return o; }
     return null;
   }
-  /** the id of the channel with this group in file f (null: none, or no group) @param {any} f @param {string | null | undefined} group */
-  const idOf = (f, group) => { const c = group && f ? find(f.k, group) : null; return c ? c.id : null; };
+  /** the id of the channel with this group in file f (null: none, or no group; the scans of a precursor, "ms2:229.1", are the same words in every file) @param {any} f @param {string | null | undefined} group */
+  const idOf = (f, group) => { if (group && group.startsWith("ms2:")) return group; const c = group && f ? find(f.k, group) : null; return c ? c.id : null; };
   /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen };
 })();

@@ -99,28 +99,27 @@ fn param(id: &str, label: &str, value: f64, units: &str) -> Option<V> {
 }
 
 fn experiment(f: &Fun) -> Option<V> {
+    // the channel records of a scanning function hold its range, not transitions
+    let mirato = f.f.mirato();
     let transitions: Vec<V> =
         f.f.channels()
             .iter()
+            .filter(|_| mirato)
             .enumerate()
             .filter_map(|(j, &(q1, q3, dw))| {
                 obj(vec![
                     ("q1", num(Some(f64::from(q1)))),
                     ("q3", num(Some(f64::from(q3)))),
                     ("dwell_ms", num(Some(f64::from(dw) * 1000.0))),
-                    (
-                        "ce_eV",
-                        num(f.ee.as_ref().and_then(|t| t.value("Collision Energy", j))),
-                    ),
+                    ("ce_eV", num(f.ee.as_ref().and_then(|t| t.energy(j)))),
                     ("name", f.names.get(j).and_then(|n| text(n))),
                     ("polarity", polarity_v(f.polarita)),
                 ])
             })
             .collect();
-    let mirato = f.f.mirato();
     let mz =
         f.f.interval()
-            .filter(|_| !mirato)
+            .filter(|_| !mirato && !f.f.optical())
             .map(|(a, b)| V::Arr(vec![V::Num(a), V::Num(b)]));
     let ce = match (f.ext.rampa, f.ext.ce) {
         (Some((a, b)), _) => Some(V::Arr(vec![V::Num(a), V::Num(b)])),
@@ -130,6 +129,11 @@ fn experiment(f: &Fun) -> Option<V> {
     obj(vec![
         ("index", Some(V::Num(f64::from(f.f.indice)))),
         ("type", Some(V::s(kind(f)))),
+        ("scan_type", (!mirato).then(|| V::s(kind(f)))),
+        (
+            "ms_level",
+            (!mirato && !f.f.optical()).then(|| V::Num(f64::from(f.livello))),
+        ),
         ("mz", mz),
         ("ce_eV", ce.filter(|_| !mirato)),
         (
@@ -286,7 +290,7 @@ fn origin(l: &mut WatersReader) -> Source {
                 bytes: m.dim,
             })
             .collect();
-    files.sort_by(|a, b| a.name.cmp(&b.name));
+    mzlab_core::sortc::slice_by(&mut files, |a, b| a.name.cmp(&b.name));
     files.truncate(FILE_MAX);
     Source {
         format: FORMAT,

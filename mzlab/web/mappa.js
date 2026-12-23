@@ -46,8 +46,8 @@ window.MAPPA = (() => {
     const ov = document.createElement("canvas"); ov.className = "mzov"; ov.setAttribute("aria-hidden", "true"); grid.appendChild(ov);
     const sp = document.createElement("canvas"); sp.className = "mzside"; sp.hidden = true; sp.setAttribute("role", "img"); grid.appendChild(sp);
     const xc = document.createElement("canvas"); xc.className = "mzbot"; xc.hidden = true; grid.appendChild(xc);
-    const { chip, live } = MAPCURSORE.dom(grid);
-    Object.assign(st(p), { ov, sp, xc, grid, chip, live });
+    const parts = MAPCURSORE.dom(grid);
+    Object.assign(st(p), { ov, sp, xc, grid }, parts);
     cv.addEventListener("focus", () => liveSync(p)); cv.addEventListener("blur", () => liveSync(p));
     // the tooltip of a label: its m/z and its S/N (intensity over the noise around it)
     sp.addEventListener("mousemove", ev => {
@@ -614,7 +614,7 @@ window.MAPPA = (() => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
     done();
     const cur = point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, nx = { ...cur }, dir = k === "ArrowRight" || k === "ArrowUp" ? 1 : -1;
-    const set = (/** @type {Record<string, any>} */ q) => { if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); };
+    const set = (/** @type {Record<string, any>} */ q) => { if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); if (s.said) s.said.textContent = T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(mzd(p)) }); };
     // the locked axis keeps the other one still
     if (ASSE.fix === "x" ? k === "ArrowUp" || k === "ArrowDown" : ASSE.fix === "y" && (k === "ArrowLeft" || k === "ArrowRight")) return;
     if (k === "ArrowUp" || k === "ArrowDown") {
@@ -771,7 +771,8 @@ window.MAPPA = (() => {
   }
   // a finger gesture has just moved the map: the mouse events that follow it are not clicks or boxes
   const touched = (/** @type {Pannello} */ p) => Date.now() - (st(p).gestAt || 0) < 700;
-  const ptText = (/** @type {Record<string, any> | null} */ q) => q ? `RT ${q.rt.toFixed(2)} min · m/z ${q.mz.toFixed(3)}${q.v != null ? " · " + T("mappa.read.int") + " " + fmtA(q.v) : ""}` : "";
+  // on a DAD map (`uv`) the vertical axis is the wavelength and the value an absorbance
+  const ptText = (/** @type {Record<string, any> | null} */ q, /** @type {any} */ uv) => q ? `${uv ? T("mappa.live.chipUv", { rt: q.rt.toFixed(2), nm: q.mz.toFixed(1) }) : `RT ${q.rt.toFixed(2)} min · m/z ${q.mz.toFixed(3)}`}${q.v != null ? " · " + T(uv ? "mappa.read.abs" : "mappa.read.int") + " " + fmtA(q.v) + (uv ? " mAU" : "") : ""}` : "";
   function extract(/** @type {Record<string, any>} */ ad, /** @type {string} */ what) {
     const q = ad.pt(); if (!q) { nearMsg(T("mapnav.nopt")); return; }
     if (what !== "spec") { if (ad.p._a.pda) wlOpen(ad.p, +q.mz.toFixed(1), +q.mz.toFixed(1), ad.p._a.f.k); else xicDirect(q.mz, ad.p); }      // on the PDA map the vertical axis is the wavelength (nm)
@@ -796,13 +797,13 @@ window.MAPPA = (() => {
     cmd("map3mz", "view", "spec", ["map3d"], { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => ad.camera(3) }),
     cmd("mapzin", "zoom", "plus", V2, { scope: "panel", menu: false, run: (/** @type {Record<string, any>} */ ad) => ad.zoomBy(0.7) }),
     cmd("mapzout", "zoom", "minus", V2, { scope: "panel", menu: false, run: (/** @type {Record<string, any>} */ ad) => ad.zoomBy(1 / 0.7) }),
-    cmd("mapcopy", "copy", "copy", V2, { available: hasPt, run: async (/** @type {Record<string, any>} */ ad) => { const q = ad.pt(); if (!q) return; try { await clipboardCopy({ "text/plain": ptText(q) }); nearMsg(T("mapnav.copied")); } catch (e) { nearMsg(T("mapnav.copyFail")); } } }),
+    cmd("mapcopy", "copy", "copy", V2, { available: hasPt, run: async (/** @type {Record<string, any>} */ ad) => { const q = ad.pt(); if (!q) return; try { await clipboardCopy({ "text/plain": ptText(q, ad.uv ?? ad.p._a?.pda) }); nearMsg(T("mapnav.copied")); } catch (e) { nearMsg(T("mapnav.copyFail")); } } }),
     cmd("maphelp", "help", "help", V2, { scope: "panel", run: (/** @type {Record<string, any>} */ ad) => help(ad.kind) })
   ];
   const runCmd = (/** @type {string} */ id, /** @type {Record<string, any>} */ ad) => AZIONI.run(id, /** @type {{ view: string, [k: string]: any }} */ (ad));
   // the items of the right-click menu (shared component: menu() in explore.js): where the commands act, then the actions of the view
   function itemsFor(/** @type {Record<string, any>} */ ad) {
-    const q = ad.pt(), hdr = ad.locked() ? T("mapnav.where.locked", { at: ptText(q) }) : q ? T("mapnav.where", { at: ptText(q) }) : T("mapnav.where.none");
+    const q = ad.pt(), at = ptText(q, ad.uv ?? ad.p._a?.pda), hdr = ad.locked() ? T("mapnav.where.locked", { at }) : q ? T("mapnav.where", { at }) : T("mapnav.where.none");
     return [{ label: hdr, dim: true }, "-", ...AZIONI.forContext(/** @type {{ view: string, [k: string]: any }} */ (ad))];
   }
   // while the menu is open the sight (spectrum, XIC) is held on the point of the click; it is let go when the menu closes (a choice such as Lock has already set s.lock)

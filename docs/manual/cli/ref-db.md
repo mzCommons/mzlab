@@ -94,7 +94,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `db ref-list`
 
-Reference-ion CSV as reflist/1.
+Reference-ion CSV.
 
 ```
 mzlab-cli db ref-list FILE.csv [--name N] [--match X]
@@ -106,7 +106,7 @@ mzlab-cli db ref-list FILE.csv [--name N] [--match X]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--name` | string | answer name; convert: file/sample |
+| `--name` | string | name; convert: file/sample |
 | `--match` | string | list compatible |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |

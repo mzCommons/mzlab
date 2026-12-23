@@ -67,7 +67,7 @@ impl Rows {
             res,
             native: self.native_id(&native, level),
             mob: None,
-            fill: None,
+            fill: extra.fill_ms.filter(|v| *v > 0.0).map(|v| v as f32),
             rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
@@ -100,6 +100,14 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
         // no window (neutral loss) is no isolation range, not a fabricated ±0.5
         m.iso = (!extra.no_window).then(|| (p - half.unwrap_or(0.5), p + half.unwrap_or(0.5)));
         m.act = Some(act.into());
+        m.ce = extra.ce;
+    } else if extra.whole_range(sp) {
+        m.precs.push(Prec {
+            act: Some("HCD"),
+            ce: extra.ce,
+            ..Prec::default()
+        });
+        m.act = Some("HCD".into());
         m.ce = extra.ce;
     }
     if m.act.is_none() {
