@@ -1,6 +1,7 @@
 {
   "AGILENT-IMS-REDUCED": {
     "branch": "claude/agilent-ims-reduced-1798055351",
+    "checkout": "b22dbf51317c41a69f8a6761aa83a313",
     "created": 1798055595,
     "expires": 1798059195,
     "lease": 3600,
