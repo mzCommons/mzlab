@@ -5,9 +5,9 @@
 import { loadModulo } from "./carica-modulo.js";
 import { load } from "./rust-msngrafo.js";
 
-/** An Agilent method folder `*.m`: the .wasm `agilentm` (crates/mzlab-agilentm-wasm), fetched at the first folder. A module that cannot be fetched fails this request only, not the engine. */
+/** An Agilent method folder `*.m`: the .wasm `filemethod` (crates/mzlab-filemethod-wasm), fetched at the first folder. A module that cannot be fetched fails this request only, not the engine. */
 async function agilentM() {
-  try { return await load("agilentm"); } catch { throw JSON.stringify({ error_key: "errori.load", params: {} }); }
+  try { return await load("filemethod"); } catch { throw JSON.stringify({ error_key: "errori.load", params: {} }); }
 }
 
 export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {

@@ -1,6 +1,6 @@
 uscita = "wasm-feat/search"
 pacchetto = "mzlab-search-wasm"
-chiavi = { search = 55 }
+chiavi = { search = 37 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 266240
