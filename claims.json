@@ -1,4 +1,21 @@
 {
+  "FEATURES-LEVELS-NOTE": {
+    "branch": "claude/features-levels-note",
+    "created": 1798005824,
+    "expires": 1798020224,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-ops/src/run/feat/lr_note.rs",
+      "crates/mzlab-ops/src/run/feat/lr_note_tests.rs",
+      "docs/agenti/flow-hr-levels.md",
+      "docs/schemi/estimates-1.json",
+      "docs/schemi/features-notes-1.json",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js"
+    ],
+    "seen": 1798005824
+  },
   "FLOW-RPT-13": {
     "branch": "claude/flow-library-revision-page-1797999937",
     "checkout": "6b97984403f5427fb1bc1d9ad8d3d67e",
