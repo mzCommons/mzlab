@@ -37,7 +37,7 @@
         const ions = f.ions.slice(i, i + PART);
         const r = await fetch("api/mobility?" + new URLSearchParams({ k: String(k), ions: JSON.stringify(ions) })), j = await r.json();
         // a part whose scans have no mobility says nothing of the others
-        if (j.error && j.error_key !== "err.mobility.none") throw G.I18N ? G.I18N.err(j) : new Error(j.error);
+        if (j.error && j.error_key !== "err.mobility.none") throw Object.assign(new Error(j.error), { key: j.error_key, params: j.params });
         out.push(j.error ? { file: f.file, error: j.error_key } : { file: f.file, answer: JSON.stringify(j) });
         tick(ions.length);
       }

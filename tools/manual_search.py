@@ -28,7 +28,7 @@ def plain(text: str) -> str:
 
 
 # The generated command pages (cli/ref-*.md) are most of the index; their entries keep the heading and the first words of the text.
-GENERATED_BODY = 200
+GENERATED_BODY = 180
 # What every command page repeats (table headings, exit codes): it matches every query the same way, so it stays out of the index.
 REPEATED = re.compile(r"Argument Kind Required |Flag Type Meaning |--out path output file |Exit codes: \d+ \([^)]*\)(?:, \d+ \([^)]*\))*\.\s*")
 
