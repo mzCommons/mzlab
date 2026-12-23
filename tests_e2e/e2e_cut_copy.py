@@ -1,6 +1,7 @@
 """An mzML copied only in part (a demo file cut in half) says so in the chart view: its row of the file list shows the percent read, the tooltip the counts and to copy the file
-again, with no «Donate this file» link; the notice is still there after a reload, and a whole file beside it has none. A file with one broken spectrum shows «Read in part»."""
-# covers: mzlab/web/lista-file, mzlab/web/lr.js
+again, with no «Donate this file» link; the notice is still there after a reload, and a whole file beside it has none. A file with one broken spectrum shows «Read in part».
+A file with MS1 and MS2 opened while it was being copied (final size, zeros at the end) is read again when it is given again whole."""
+# covers: mzlab/web/lista-file, mzlab/web/lr.js, mzlab/web/upload-helpers.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
@@ -45,6 +46,21 @@ try:
             load(pg, torn, 3); c = chip(pg, "torn")
             assert c["n"] == 1 and "part" in c["text"] and "damaged" in c["tip"], c
         step("one broken spectrum is told as damaged, not as a cut file", broken)
+        def growing():
+            pg.click("#rmall") if pg.locator("#rmall:visible").count() else pg.evaluate("removeAllFiles()")
+            whole_hr = (ES / "HRMS-0min.mzML").read_bytes(); half = len(whole_hr) // 2
+            path = variant("growing", whole_hr[:half] + bytes(len(whole_hr) - half)); names = "ST.files.map(f => f.name).filter(n => n.startsWith('growing'))"
+            def give(): pg.set_input_files("#pick", [path])
+            lack = "n => MZLAB_LR.missing.get(n)"
+            live = "E.files.filter(f => !f.gone && f.file.startsWith('growing%s.mzML')).length > 0 && !UPBUSY"
+            give(); wait_for_js(pg, live % ""); ready(pg)
+            assert pg.evaluate(lack, "growing.mzML") > 0, "read in part"
+            Path(path).write_bytes(whole_hr); give(); wait_for_js(pg, live % "_2"); ready(pg)
+            assert pg.evaluate(names) == ["growing.mzML", "growing_2.mzML"] and pg.evaluate(lack, "growing_2.mzML") == 0, pg.evaluate(names)
+            assert "only in part" in pg.inner_text("#unopen"), pg.inner_text("#unopen")
+            variant("growing_2", whole_hr); pg.set_input_files("#pick", [str(tmp / "growing_2.mzML")]); pg.wait_for_function("document.querySelector('#cartinfo').textContent.includes('already loaded')", timeout=30000)
+            assert len(pg.evaluate(names)) == 2, "a whole file given again stays a duplicate"
+        step("a file opened while it was being copied is read again when given whole", growing)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]

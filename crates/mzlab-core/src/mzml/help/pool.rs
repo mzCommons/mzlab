@@ -179,9 +179,10 @@ pub(crate) fn parse_helped<R: Read>(
     reader: R,
     f: &mut dyn FnMut(Item),
     helpers: usize,
+    whole: bool,
 ) -> Result<crate::readers::Losses> {
     if helpers == 0 {
-        return parse_with(reader, f, &mut super::Plain(Inflate::new()));
+        return parse_with(reader, f, &mut super::Plain(Inflate::new()), whole);
     }
     let (jobs, queue) = std::sync::mpsc::channel();
     let (out, results) = std::sync::mpsc::channel();
@@ -194,7 +195,7 @@ pub(crate) fn parse_helped<R: Read>(
         drop(out);
         let mut helped = Helped::new(jobs, results, helpers);
         // the helpers stop when `helped` drops the job end
-        parse_with(reader, f, &mut helped)
+        parse_with(reader, f, &mut helped, whole)
     })
 }
 

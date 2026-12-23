@@ -16,6 +16,9 @@ const MAX_UNKNOWN: usize = 20;
 /// GNPS2 hits within this mass error are the compound itself, the others are analogues (the tolerance of the campaign default).
 const GNPS_TOL_PPM: f64 = 10.0;
 
+/// The columns that hold the precursor m/z of a feature.
+const MASS: [&str; 3] = ["ionMass", "SpecMZ", "precursorMz"];
+
 fn unreadable() -> Error {
     Error::new("err.attrib.return")
 }
@@ -150,6 +153,8 @@ struct Report {
     rows: usize,
     matched: usize,
     unknown: Vec<i64>,
+    /// Ids that are rows of the table but whose precursor m/z is not the row's (a file of the other polarity or of another table): never put on the row.
+    mismatch: Vec<i64>,
 }
 
 impl Report {
@@ -183,6 +188,12 @@ impl Report {
             .int(self.unknown.len() as i64)
             .raw(",\"unknown_ids\":[");
         for (i, id) in self.unknown.iter().take(MAX_UNKNOWN).enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).int(*id);
+        }
+        o.raw("],\"mismatch\":")
+            .int(self.mismatch.len() as i64)
+            .raw(",\"mismatch_ids\":[");
+        for (i, id) in self.mismatch.iter().take(MAX_UNKNOWN).enumerate() {
             o.raw(if i > 0 { "," } else { "" }).int(*id);
         }
         o.raw("]}");
@@ -362,7 +373,13 @@ fn class_entry(o: &mut Out, t: &Table, r: usize, id: i64) {
 
 /// A `candidates/1` from the texts of result tables of SIRIUS and GNPS2. `n_rows` is the size of the table the ids must belong to; an id outside it is
 /// counted and named in `report`, never dropped in silence. A text that is none of the four tables is `err.attrib.return`.
-pub fn candidates_from(texts: &[&str], n_rows: usize) -> Result<String> {
+/// `mz_ok(row_id, mz)` says whether `mz` is a precursor of that row of the table (its own m/z, or one of the ions of its family): a hit whose file names a precursor
+/// that the row does not have is counted as `mismatch` and not returned, so a table of the other polarity cannot put its names on the wrong rows.
+pub fn candidates_from(
+    texts: &[&str],
+    n_rows: usize,
+    mz_ok: &dyn Fn(i64, f64) -> bool,
+) -> Result<String> {
     let (mut hits, mut classes, mut reports) = (Vec::new(), Out::default(), Vec::new());
     let mut c_first = true;
     for text in texts {
@@ -373,6 +390,7 @@ pub fn candidates_from(texts: &[&str], n_rows: usize) -> Result<String> {
             rows: 0,
             matched: 0,
             unknown: Vec::new(),
+            mismatch: Vec::new(),
         };
         let ids: &[&str] = if matches!(kind, Kind::Gnps) {
             &["#Scan#"]
@@ -384,6 +402,15 @@ pub fn candidates_from(texts: &[&str], n_rows: usize) -> Result<String> {
             let Some(id) = rep.see(t.id(r, ids), n_rows) else {
                 continue;
             };
+            let off = MASS
+                .iter()
+                .find_map(|c| t.num(r, c))
+                .filter(|&m| !mz_ok(id, m));
+            if off.is_some() {
+                rep.matched -= 1;
+                rep.mismatch.push(id);
+                continue;
+            }
             match kind {
                 Kind::Structure => hits.push(structure(&t, r, id)),
                 Kind::Spectral => found.push((spectral(&t, r, id), true)),

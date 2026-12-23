@@ -41,7 +41,7 @@ try:
             pg.wait_for_function("UPBUSY === 0 && ST.files.some(f => f.name === 's.mzML')", timeout=240000)
             names = pg.evaluate("ST.files.map(f => f.name)")
             assert "s.mzML" in names and not any(n.endswith((".txt", ".zip")) or n.startswith("._") for n in names), names
-            # the zip keeps every file of the .d folder (a run needs more than these two, so the page lists them as ignored); readme.txt never leaves the zip
+            # the zip keeps every file of the .d folder (a run needs more than these two, so the notice lists the files received); readme.txt never leaves the zip
             body = pg.evaluate("document.body.innerText")
             assert "MSScan.bin" in body and "readme.txt" not in body, "the .d files of the zip did not reach the page, or the text file did"
             open_first(pg, timeout=240000); ready(pg, timeout=240000)

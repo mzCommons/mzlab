@@ -202,6 +202,20 @@ fn a_bundle_folder_is_copied_and_restored_whole() {
 }
 
 #[test]
+fn the_next_start_removes_a_copy_without_a_trial_only() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = setup(tmp.path());
+    sweep(&dir);
+    assert!(
+        t.backup.exists(),
+        "a trial is open: the copy is the way back"
+    );
+    fs::remove_file(dir.join(TRIAL)).unwrap();
+    sweep(&dir);
+    assert!(!dir.join(PREV).exists());
+}
+
+#[test]
 fn confirm_only_with_an_open_trial_and_once() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join(DIR);

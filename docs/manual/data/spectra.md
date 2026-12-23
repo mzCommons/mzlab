@@ -31,4 +31,8 @@ A file recorded by direct infusion (syringe, flow injection, nanospray) opens on
 - "Peak table": the peaks in a window, to copy or to download as CSV. For the mean of several scans it also says in how many scans each ion is, how much its intensity moves (RSD), its charge and its isotope.
 - "Options…" in the right-click menu: labels, decimals, the maximum of the intensity axis and the drawing style.
 
+## Ion mobility
+
+For a file with ion mobility (timsTOF, or an mzML with mobility values), the "Ion mobility" button above the spectrum opens a map of m/z against 1/K₀ or drift time. The map covers the time window and the m/z zoom of the spectrum. Click an ion, or type its m/z, to see its mobilogram: two tops at one m/z can be two isomers. Type the charge of the ion to get its collision cross section (CCS), computed for nitrogen at 305 K. "Table" gives the values. From the command line use `mzlab-cli trace mobility`, or `mzlab-cli ion ccs` for a CCS without a file.
+
 The spectrum shows the data; naming a compound from it is your decision. At unit resolution an m/z is a candidate, not an identification.

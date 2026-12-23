@@ -357,3 +357,44 @@ fn a_list_shorter_than_the_traces_is_told() {
         .method
         .contains("_CHROMS.INF missing, left out: _CHRO002.DAT"));
 }
+
+#[test]
+fn a_header_cut_before_cal_function_leaves_out_the_uncalibrated_function() {
+    let mut all_scan = flags_folder(0x4C);
+    // Cut mid-line on the first header line, before any `$$ Cal Function` line appears.
+    *bytes(&mut all_scan, "_HEADER.TXT") = b"$$ Acquired Name: FL".to_vec();
+    let e = mzlab_lettori::open_bare(file_set(all_scan), &Limits::sito())
+        .err()
+        .expect("refused when no scanning function has a whole calibration line");
+    assert_eq!(e.key, "err.file.headerCut");
+
+    // With an MRM function alongside the scanning one, the MRM channels still load cleanly.
+    let mut mixed = folder_file();
+    *bytes(&mut mixed, "_HEADER.TXT") = b"$$ Acquired Name: SY".to_vec();
+    let r = read(mixed);
+    assert_eq!(r.losses, Losses::of(3, 0, WATERS_DAMAGED));
+    assert!(
+        r.chroms.iter().any(|c| c.contains("200.1")),
+        "{:?}",
+        r.chroms
+    );
+    assert!(
+        r.method.contains("no whole Cal Function line"),
+        "{}",
+        r.method
+    );
+}
+
+#[test]
+fn a_subnormal_channel_mz_in_functns_inf_is_reported() {
+    let mut f = folder_file();
+    // Function 2 is the second 416-byte record; slot 0 Q1 sits at offset 0xA0.
+    let at = 416 + 0xA0;
+    bytes(&mut f, "_FUNCTNS.INF")[at..at + 4].copy_from_slice(&6.0e-34f32.to_le_bytes());
+    let r = read(f);
+    assert!(
+        r.method.contains("invalid m/z in _FUNCTNS.INF"),
+        "{}",
+        r.method
+    );
+}

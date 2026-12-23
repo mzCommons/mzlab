@@ -81,7 +81,7 @@ See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `s
 
 ## `spectrum residual`
 
-MS2 minus a scaled reference.
+MS2 minus a reference.
 
 ```
 mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]
@@ -297,7 +297,7 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 | `--unlink` | bool | remove links |
 | `--ce` | string | CE, eV |
 | `--rt` | string | min: A,B or A |
-| `--note` | string | note text |
+| `--note` | string | text |
 | `--out` | path | output file |
 
 Output: JSON, schema `ms2links/1`.

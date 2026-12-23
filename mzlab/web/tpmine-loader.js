@@ -194,9 +194,12 @@
     sec.hidden = canvas.hidden = none.hidden = true;
     const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
     title.textContent = "Flow";
-    advanced.title = I18N.t("flow.page.advanced.tip");
+    const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
+    advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
+    pick.type = "file"; pick.accept = ".flowpkg"; pick.hidden = last.hidden = true;
+    pick.onchange = () => { const f = pick.files?.[0]; pick.value = ""; if (f) load(f); };
     head.className = "fp-hd"; none.className = "fp-none";
-    head.append(title, advanced);
+    head.append(title, last, open, pick, advanced);
     none.append(mk("p", "", "flow.page.none"), mk("button", "", "flow.page.data", () => openView("data")));
     page.append(head, none, host);
     sec.append(page, canvas);
@@ -206,7 +209,8 @@
     tab.onclick = () => openView("flow");
 
     let shown = false, overlay = false, opened = false;
-    const refresh = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); });
+    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last });
+    document.addEventListener("flowpkg", ev => load(/** @type {CustomEvent} */ (ev).detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
       page.hidden = overlay; canvas.hidden = !overlay;
@@ -229,8 +233,9 @@
     for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
   }
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
-   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show */
-  function flowGuide(host, none, visible, show) {
+   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
+   * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch */
+  function flowGuide(host, none, visible, show, buttons) {
     const names = () => {
       const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
@@ -246,28 +251,48 @@
     };
     // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
     let phase = "", asked = "";
+    /** a result to open as soon as the page is free @type {File | "last" | null} */ let next = null;
     /** @type {any} */ const guide = {
       host, visible, show, ensure: ensureLoaded, cancel: null,
-      /** @param {string} p */ phase(p) { phase = p; },
+      /** @param {string} p */ phase(p) { phase = p; look(); },
     };
+    // a run in progress keeps the page; the last batch is offered while its results are not in view
+    function look() {
+      /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
+      if (phase === "run" || phase === "results") buttons.last.hidden = true;
+      else lastBatch().then(there => { buttons.last.hidden = !there || phase === "run" || phase === "results"; });
+    }
+    /** @param {File | "last"} source */
+    function load(source) {
+      show();
+      if (phase === "run") return;
+      next = source;
+      // An open visit ends first: its end calls refresh, which takes `next`.
+      if (phase === "settings" || phase === "results") guide.cancel?.();
+      else { phase = ""; refresh(); }
+    }
     function refresh() {
       if (!visible()) return;
+      look();
       const selected = names(), key = selected.join("\n");
       none.hidden = !!selected.length || phase === "run" || phase === "results";
       if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
       if (phase === "run" || phase === "results" || (phase === "failed" && key === asked)) return;
       host.replaceChildren();
       asked = key; phase = "";
-      if (selected.length) guided(selected);
+      if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
+      else if (selected.length) guided(selected);
     }
     /** @param {string[]} selected */
-    async function guided(selected) {
-      phase = "settings";
+    const guided = selected => visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
+    /** @param {string} state @param {string[]} more scripts @param {() => Promise<void>} run */
+    async function visit(state, more, run) {
+      phase = state; guide.cancel = null; look();
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js");
-        // The selection can change during this download, when there is no page to cancel yet: start again from it.
-        if (names().join("\n") !== asked) { phase = ""; return refresh(); }
-        await /** @type {any} */ (reg).guidedFlow(guide, selected);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
+        if (next || (state === "settings" && names().join("\n") !== asked)) { phase = ""; return refresh(); }
+        await run();
         phase = "";
       } catch (error) {
         host.textContent = String(error);
@@ -275,7 +300,16 @@
       }
       refresh();
     }
-    return refresh;
+    return { refresh, load };
+  }
+  /** Whether a batch left its results in the storage of the browser (flow-web-batch.js). */
+  async function lastBatch() {
+    try {
+      let dir = await navigator.storage.getDirectory();
+      for (const n of ["mzlab", "flow", "batch"]) dir = await dir.getDirectoryHandle(n);
+      await dir.getFileHandle("batch.json");
+      return true;
+    } catch (_) { return false; }
   }
   function turnOn() {
     on = true; ensureUi(); flowPage();

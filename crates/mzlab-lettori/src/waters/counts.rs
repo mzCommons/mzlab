@@ -77,10 +77,22 @@ fn channel_notes(f: &Fun) -> Vec<String> {
             rows.len()
         ));
     }
-    let inf = f.f.channels().len();
+    let chans = f.f.channels();
+    let inf = chans.len();
     if n > 0 && inf != n {
         v.push(format!(
             "function {k}: {inf} channels in _FUNCTNS.INF, {n} in _FUNC{k:03}.IDX"
+        ));
+    }
+    let bad_mz = chans
+        .iter()
+        .filter(|&&(q1, q3, _)| {
+            !q1.is_finite() || q1 < 0.5 || !q3.is_finite() || (q3 != 0.0 && q3 < 0.5)
+        })
+        .count();
+    if bad_mz > 0 {
+        v.push(format!(
+            "function {k}: {bad_mz} channels with invalid m/z in _FUNCTNS.INF"
         ));
     }
     v

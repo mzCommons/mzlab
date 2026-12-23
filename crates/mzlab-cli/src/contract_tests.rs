@@ -1,7 +1,4 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
 use crate::cmd::entries;
 use crate::{
     execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
@@ -10,12 +7,13 @@ use crate::{
     spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
     Outcome,
 };
+use std::path::{Path, PathBuf};
+use std::process::Command;
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["ms2", "checks", "1", "--ms1", "/nonexistent/m"],
     &["estimate", "/nonexistent/x.mzML"],
-    &["spectrum", "ions", "/nonexistent/x.mzML"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
     &["lib", "find", "x", "/no/lib.mgf"],
@@ -237,6 +235,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["dad", "trace", "/nonexistent/x.mzML"],
     &["dad", "ms-at", "/nonexistent/x.mzML", "--rt", "1"],
+    &["trace", "mobility", "/nonexistent/x.mzML"],
     &["dad", "delay", "/nonexistent/x.mzML"],
     &["dad", "peaks", "/nonexistent/x.mzML"],
     &["dad", "purity", "/nonexistent/x.mzML", "--rt", "1,2"],
@@ -321,6 +320,7 @@ const NO_FILE: &[&str] = &[
     "db normative build",
     "ion pattern",
     "ion mz",
+    "ion ccs",
     "ion read",
     "mol search",
     "mol find",

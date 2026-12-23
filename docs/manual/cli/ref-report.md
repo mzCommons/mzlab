@@ -14,7 +14,7 @@ mzlab-cli report [--note TEXT]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--note` | string | note text |
+| `--note` | string | text |
 
 Output: Text, schema `report/1`.
 
