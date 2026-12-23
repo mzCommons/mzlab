@@ -14,8 +14,26 @@
     const path = link && g.run + "/" + link.id + ".mzfeat";
     return path && await F.batch.read(path).then(() => true, () => false) ? path : g.table.file;
   }
+  /** The table engine on the bytes of one table, in the app: the native engine is given the table once, by its SHA-256 (`feat/table` `hold`), and answers the same JSON,
+   * so the package carries no table module (#7518). @param {Uint8Array} data @param {string} samples */
+  async function native(data, samples) {
+    const mod = await import(/* webpackIgnore: true */ new URL("mzfinder/feat-desktop-pool.js", G.QTOOLS.ctx.base).href), pool = mod.createDesktopPool();
+    const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
+    if (!JSON.parse(await pool.table("hold", { sha256: sha })).held) {
+      let t = "";
+      for (let i = 0; i < data.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(data.subarray(i, i + 0x8000)));
+      await pool.table("hold", { sha256: sha, base64: btoa(t) });
+    }
+    const ask = (/** @type {string} */ kind, /** @type {any} */ p) => pool.table(kind, { samples, sha256: sha, ...p });
+    return {
+      attrib: (/** @type {any} */ request) => ask("attrib", { request: JSON.stringify(request) }),
+      row: async (/** @type {number} */ id) => JSON.parse(await ask("row", { id, spec: "" })),
+      find: async (/** @type {number} */ mz, /** @type {number} */ ppm, /** @type {number | null} */ rt = null) => JSON.parse(await ask("find_mass", { mz, ppm, rt })),
+    };
+  }
   /** The table engine on the bytes of one table. @param {any} F @param {Uint8Array} data @param {string} samples */
   async function engine(F, data, samples) {
+    if (G.MZLAB_DESKTOP) return native(data, samples);
     const ctx = await F.tpCtx("feat-worker.js");
     const url = (/** @type {string} */ name) => new URL("wasm-feat/" + name, ctx.base).href;
     const { table } = await (await fetch(url("manifest.json"))).json();
@@ -309,7 +327,7 @@
     const bytes = async () => group?.table || await F.batch.read(path);
     // The plan predates any per-file failure. Use the final engine pass for both consumers.
     const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
-    const doc = group?.attrib || JSON.parse((await engine(F, await bytes(), samples)).attrib(annot ? { annot } : {}));
+    const doc = group?.attrib || JSON.parse(await (await engine(F, await bytes(), samples)).attrib(annot ? { annot } : {}));
     U.proposals(doc, group?.files || []);
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
