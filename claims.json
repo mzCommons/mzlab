@@ -1,1 +1,21 @@
-{}
+{
+  "FLOW-ATTRIB-ORDER": {
+    "branch": "claude/flow-attrib-order",
+    "created": 1798039020,
+    "expires": 1798042620,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/table_attrib_cmd.rs",
+      "crates/mzlab-cli/src/table_attrib_cmd_tests.rs",
+      "crates/mzlab-feat/src/attrib/mod.rs",
+      "crates/mzlab-feat/src/attrib/route.rs",
+      "crates/mzlab-feat/src/view.rs",
+      "crates/mzlab-feat/tests/attrib_order.rs",
+      "docs/agenti/attrib.md",
+      "docs/schemi/attrib-1.json"
+    ],
+    "seen": 1798039020
+  }
+}
