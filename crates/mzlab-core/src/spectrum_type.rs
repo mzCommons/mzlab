@@ -281,7 +281,11 @@ struct Level {
 impl Level {
     /// One more scan of points `mz` (ascending).
     fn add(&mut self, mz: &[f64]) {
-        let (inside, total) = run_points(mz);
+        // on the axis of a time of flight the points of a heavy ion are further apart than `MAX_STEP`
+        let (inside, total) = match grid::is_flight_axis(mz) {
+            true => (mz.len(), mz.len()),
+            false => run_points(mz),
+        };
         self.scans += 1;
         self.inside += inside;
         self.short += short_run_points(mz).0;

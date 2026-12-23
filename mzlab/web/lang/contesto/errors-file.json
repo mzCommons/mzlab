@@ -62,7 +62,7 @@
   "warn.file.brukerCutBin": "Calm partial-read warning (conversion/1.loss, CLI) for a .d folder: the *_bin file is cut off, the spectra of the frames beyond the end are missing.",
   "warn.file.memberMissing": "Calm partial-read warning (conversion/1.loss, CLI): a data member of a folder is missing (Waters _FUNCnnn.DAT), its scans are missing.",
   "warn.file.recordWidth": "Calm partial-read warning (conversion/1.loss, CLI): record of an undecoded size, the scans of that function are missing.",
-  "err.file.brukerDamaged": "No placeholder in the text. The error carries {detail} (the SQLite table, the block of the _bin file or the record of analysis.baf that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
+  "err.file.brukerDamaged": "No placeholder in the text. The error carries {detail} (the SQLite table, the block of the _bin file or the record of analysis.baf or the spectrum folder (fid, acqus) that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.agilent": "No placeholder in the text. The error carries {detail} (the file of the .D folder that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.agilentCut": "Agilent .D folder copied halfway: no whole scan is left to read. {name} = name of the .D folder.",
   "err.file.agilentNoPeaks": "Agilent .D folder with the scan list but without the MSPeak.bin spectra file (missing or empty). {name} = name of the .D folder.",

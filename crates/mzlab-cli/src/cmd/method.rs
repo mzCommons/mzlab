@@ -4,7 +4,7 @@ use super::Entry;
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "method check",
-    "mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file",
+    "mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file",
     crate::method_check_cmd::run,
 )
 .schema("method_check/1")

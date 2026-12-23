@@ -2861,6 +2861,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-mobility-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-mol"
 version = "1.2.0"
 dependencies = [
@@ -3043,6 +3052,15 @@ version = "1.2.0"
 
 [[package]]
 name = "mzlab-rawxic-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "mzlab-reflist-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",

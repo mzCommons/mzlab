@@ -5,14 +5,18 @@ use mzlab_core::json::Out;
 
 /// The MS1 section a trace reads and its polarity: the one the table was detected in (`want`), else the first the file has, positive before negative.
 pub(crate) fn section_pol<R: ReadAt>(
-    index: &Index<R>,
+    index: &mut Index<R>,
     level: u8,
     want: Option<i8>,
 ) -> Option<(usize, i8)> {
     let order = want.map_or([1i8, -1].to_vec(), |p| vec![p]);
-    order
-        .into_iter()
-        .find_map(|p| index.section_of(level, Some(p)).map(|si| (si, p)))
+    order.into_iter().find_map(|p| {
+        let si = match level {
+            1 => index.survey_of(Some(p)),
+            _ => index.section_of(level, Some(p)),
+        };
+        si.map(|si| (si, p))
+    })
 }
 
 /// The window and the polarity of the traces of a table: `tol` is ppm if positive and minus Da if negative (`axis::half`), `pol` the polarity it was detected in.

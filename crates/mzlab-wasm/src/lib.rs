@@ -15,7 +15,7 @@ use std::io::Write;
 use wasm_bindgen::prelude::*;
 mod scans;
 mod cache;
-mod centroids; mod panic; mod search; mod adduct;
+mod centroids; mod panic; mod adduct;
 pub mod external;
 mod counted;
 mod zip;

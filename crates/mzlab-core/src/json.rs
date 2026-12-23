@@ -366,6 +366,23 @@ pub fn fmt_g(x: f64) -> String {
     }
 }
 
+/// Appends the values as little-endian `f32`, base64, to `out`: in pieces of a multiple of 3 bytes, so no padding falls inside and no copy of the
+/// whole array is made.
+pub(crate) fn encode_f32(vals: &[f32], out: &mut String) {
+    use base64::Engine;
+    // 3 values = 12 bytes, a multiple of 3
+    const PIECE: usize = 3 * 1024;
+    let mut bytes = Vec::with_capacity(PIECE * 4);
+    out.reserve(vals.len().saturating_mul(4).div_ceil(3) * 4);
+    for piece in vals.chunks(PIECE) {
+        bytes.clear();
+        for &val in piece {
+            bytes.extend_from_slice(&val.to_le_bytes());
+        }
+        base64::engine::general_purpose::STANDARD.encode_string(&bytes, out);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

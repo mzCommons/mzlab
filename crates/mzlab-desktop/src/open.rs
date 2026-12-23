@@ -190,7 +190,6 @@ pub fn queue_command_line(app: &AppHandle) {
 /// macOS gives the files of a double click (or «Open with») as events, also with the app already open.
 #[allow(unused_variables)]
 pub fn run_event(app: &AppHandle, event: &tauri::RunEvent) {
-    super::selfupdate_quit::run_event(app, event);
     #[cfg(target_os = "macos")]
     if let tauri::RunEvent::Opened { urls } = event {
         hand_over(

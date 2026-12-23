@@ -66,11 +66,15 @@ fn a_profile_without_its_zeros_is_centroided_after_a_conversion_too() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// The table of a centroided series keeps the names of the files and has the SHA-256 of the centroid copies: the samples of the files still give their roles.
+/// The table of a centroided series keeps the names of the files, the SHA-256 of their centroid copies and, beside it, the one of the files: their samples match
+/// by it and no file is said to be taken by name (#7113).
 #[test]
 fn the_samples_of_a_profile_series_fit_the_table_made_after_the_step() {
+    use mzlab_core::budget::sha256_hex;
     use mzlab_core::samples::{to_json, Sample};
     use mzlab_feat::blank_fold::{by_name, roles};
+    use mzlab_feat::samples::inputs_in;
+    use mzlab_feat::store::{origin_from_meta, read_table, Origin};
     let files = [
         ("a.mzML", profile(14, &PEAKS)),
         ("b.mzML", profile(14, &PEAKS[..2])),
@@ -81,23 +85,42 @@ fn the_samples_of_a_profile_series_fit_the_table_made_after_the_step() {
         {"id":"idx","step":"index.mzidx@1","in":{"source":["cen.mzml"]}},
         {"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},
         {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}}]}"#;
-    run(&d, text, "w");
-    let (_, meta) =
-        mzlab_feat::store::read_table(&std::fs::read(d.join("w/ali.mzfeat")).unwrap()).unwrap();
-    let inputs = mzlab_feat::store::origin_from_meta(&meta).inputs;
-    let mut all: Vec<Sample> = (0..2)
-        .map(|i| {
-            let sha = mzlab_core::budget::sha256_hex(&files[i].1);
-            assert_eq!(inputs[i].0, files[i].0);
-            assert_ne!(inputs[i].1, sha, "the hash of the copy");
-            Sample::new(files[i].0, &sha, i as u32 + 1)
-        })
-        .collect();
-    all[0].kind = "blank".into();
-    all[1].kind = "sample".into();
-    let doc = to_json(&all);
+    let origin = || -> Origin {
+        run(&d, text, "w");
+        let table = std::fs::read(d.join("w/ali.mzfeat")).unwrap();
+        origin_from_meta(&read_table(&table).unwrap().1)
+    };
+    let made = origin();
+    let samples = |shas: [String; 2]| {
+        let mut all: Vec<Sample> = (0..2)
+            .map(|i| Sample::new(files[i].0, &shas[i], i as u32 + 1))
+            .collect();
+        all[0].kind = "blank".into();
+        all[1].kind = "sample".into();
+        to_json(&all)
+    };
+    let shas = [sha256_hex(&files[0].1), sha256_hex(&files[1].1)];
+    for (i, sha) in shas.iter().enumerate() {
+        assert_eq!(made.inputs[i].0, files[i].0);
+        assert_ne!(&made.inputs[i].1, sha, "the hash of the copy");
+        assert_eq!(made.original(i), Some(sha.as_str()));
+    }
+    let doc = samples(shas.clone());
+    let inputs = inputs_in(made.clone(), doc.as_bytes());
     let (blank, sample, unknown) = roles(doc.as_bytes(), &inputs).unwrap();
     assert_eq!((blank, sample, unknown), (vec![0], vec![1], 0));
-    assert_eq!(by_name(doc.as_bytes(), &inputs).unwrap(), 2);
+    assert_eq!(by_name(doc.as_bytes(), &inputs).unwrap(), 0);
+
+    // the first file is replaced by one that gives the same centroids: the run in the same folder takes nothing of the old original from its cache
+    let mut other = files[0].1.clone();
+    other.push(b'\n');
+    std::fs::write(d.join("a.mzML"), &other).unwrap();
+    let again = origin();
+    assert_eq!(again.inputs, made.inputs, "the same copies");
+    assert_eq!(again.original(0), Some(sha256_hex(&other).as_str()));
+    assert_eq!(again.original(1), made.original(1));
+    // the samples written before still hold the old file: it is named
+    let inputs = inputs_in(again, doc.as_bytes());
+    assert_eq!(by_name(doc.as_bytes(), &inputs).unwrap(), 1);
     let _ = std::fs::remove_dir_all(&d);
 }
