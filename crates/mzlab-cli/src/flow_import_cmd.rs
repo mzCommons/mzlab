@@ -1,4 +1,4 @@
-//! `mzlab-cli flow import`: the table of another program (mzMine, MS-DIAL, FBMN/GNPS2) as one `flowpkg/1`, with the external id of every row and a report of
+//! `mzlab-cli flow import`: the table of another program (mzMine, MS-DIAL, FBMN/GNPS2, mzTab-M) as one `flowpkg/1`, with the external id of every row and a report of
 //! what is lost. The conversion is `mzlab_feat::import::flow`, the packing `mzlab_ops::flowpkg`: the code of the site and the app; here the files are read
 //! and written.
 
@@ -15,11 +15,11 @@ use super::{exists, field, finish, put, read};
 use crate::cmd::Entry;
 use crate::{extract, Outcome};
 
-const HELP: &str = "mzlab-cli flow import: a feature table of mzMine, MS-DIAL or GNPS2 as a Flow result that opens in mzLab.
+const HELP: &str = "mzlab-cli flow import: a feature table of mzMine, MS-DIAL, GNPS2 or mzTab-M as a Flow result that opens in mzLab.
 
 usage: mzlab-cli flow import FILE... --out FILE.flowpkg [--polarity P] [--dry-run] [--force] [--json]
 
-  FILE...       one table (mzMine full CSV, FBMN quant CSV or MS-DIAL alignment) and what goes with it: MGF, mzMine annotations, IIN edges, GNPS2 library
+  FILE...       one table (mzMine full CSV, FBMN quant CSV, MS-DIAL alignment or mzTab-M 2) and what goes with it: MGF, mzMine annotations, IIN edges, GNPS2 library
                 matches and network. Each file is told by its columns
   --out FILE    the package, the one of `flow save`; an existing one is never replaced without --force
   --polarity P  positive or negative, when the files do not say it

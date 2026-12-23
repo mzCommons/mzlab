@@ -115,7 +115,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
     r("flow bp4nta", "bp4nta study reporting tool srt nta reporting sheet checklist journal methods paper supporting information pfas confidence level charbonnet schymanski scale", &["flow record", "table pfas"]),
-    r("flow import", "import external feature table of another program mzmine ms-dial msdial gnps gnps2 fbmn quant alignment network into flow package loss report external id", &["flow open", "table long", "flow save"])
+    r("flow import", "import external feature table of another program mzmine ms-dial msdial mztab gnps gnps2 fbmn quant alignment network into flow package loss report external id", &["flow open", "table long", "flow save"])
         .ex("mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out result.flowpkg --dry-run"),
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),

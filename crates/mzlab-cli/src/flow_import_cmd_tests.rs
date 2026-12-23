@@ -43,6 +43,7 @@ fn a_table_of_each_program_goes_out_and_back() {
         ("dial", vec!["msdial/allineamento.txt"]),
         ("full", full),
         ("gnps", gnps),
+        ("mztab", vec!["mztab/invented.mztab"]),
     ];
     for (tag, files) in cases {
         let dir = folder(tag);

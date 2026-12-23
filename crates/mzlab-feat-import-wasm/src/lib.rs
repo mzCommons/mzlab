@@ -1,5 +1,5 @@
 //! wasm-bindgen bridge of the readers of external tables of `mzlab-feat` (`import`): the page stages the files with `add` (one copy each, freed by `build`)
-//! and `build` gives ONE table as JSON. A `.wasm` of its own, loaded only when the user opens a table of mzMine, FBMN/GNPS2 or MS-DIAL.
+//! and `build` gives ONE table as JSON. A `.wasm` of its own, loaded only when the user opens a table of mzMine, FBMN/GNPS2, MS-DIAL or mzTab-M.
 //! Errors are JSON `{"error_key", "params"}` strings (`columns`, `empty`, `noTable`).
 use mzlab_core::json::Out;
 use mzlab_feat::import::{self, ImportError, InFile};

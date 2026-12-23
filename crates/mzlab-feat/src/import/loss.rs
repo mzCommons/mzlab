@@ -21,6 +21,9 @@ fn words(code: &str) -> &'static str {
         "files" => "file(s) not used",
         "columns" => "column(s) not read",
         "lines" => "line(s) without an id, an m/z or a retention time",
+        "no_ms2_names" => "name(s) that the program gives without a good MS2 match",
+        "metadata" => "metadata line(s) not read",
+        "unit" => "unit that is not a peak area: the numbers are the ones of the table",
         "raw_files" => "raw file(s) with no fingerprint in the table: the traces cannot be opened",
         "no_area" => "cell(s) with no area or a zero, read as no peak",
         "cell_state" => {
@@ -45,6 +48,26 @@ fn words(code: &str) -> &'static str {
         "ion_identities" => "row(s) with an ion identity",
         "scans" => "row(s) with a number of MS2 scans",
         _ => "warning(s) of the reader",
+    }
+}
+
+/// The metadata lines of an mzTab-M file that nobody read, by name.
+fn metadata(t: &Table) -> Loss {
+    Loss {
+        code: "metadata",
+        count: t.left.metadata.0,
+        kept: false,
+        names: t.left.metadata.1.clone(),
+    }
+}
+
+/// The unit of the abundances, when it is not a peak area.
+fn unit(t: &Table) -> Loss {
+    Loss {
+        code: "unit",
+        count: usize::from(t.left.unit.is_some()),
+        kept: true,
+        names: t.left.unit.iter().cloned().collect(),
     }
 }
 
@@ -97,6 +120,8 @@ pub fn losses(t: &Table, a: &Aligned, repeated: usize) -> Vec<Loss> {
         list("files", &t.ignored),
         list("columns", &columns),
         one("lines", t.left.lines, false),
+        metadata(t),
+        unit(t),
         one("raw_files", t.samples.len(), false),
         one("no_area", a.state.len() - peaks, false),
         one("cell_state", if told { 0 } else { peaks }, false),
@@ -110,6 +135,7 @@ pub fn losses(t: &Table, a: &Aligned, repeated: usize) -> Vec<Loss> {
                 .saturating_sub(stat("annotationsMerged") + stat("lipidRowsDropped")),
             false,
         ),
+        one("no_ms2_names", t.left.unproven, false),
         one("lipid_rows", stat("lipidRowsDropped"), false),
         one("library_rows", stat("gnpsUnmatched"), false),
         one("propagated", stat("gnpsPropagated"), false),

@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {"const": "flow-import/1"},
-    "program": {"enum": ["mzmine", "msdial"], "description": "the program of the main table; GNPS2 results go with an mzMine table"},
+    "program": {"enum": ["mzmine", "msdial", "mztab"], "description": "the program of the main table; GNPS2 results go with an mzMine table"},
     "polarity": {"enum": ["positive", "negative", null]},
     "files": {
       "type": "array",
@@ -18,7 +18,7 @@
         "additionalProperties": false,
         "properties": {
           "name": {"type": "string"},
-          "kind": {"enum": ["mzmine-full", "mzmine-quant", "mzmine-annotations", "mzmine-edges", "msdial", "gnps-library", "gnps-network", "mgf", ""]},
+          "kind": {"enum": ["mzmine-full", "mzmine-quant", "mzmine-annotations", "mzmine-edges", "msdial", "mztab", "gnps-library", "gnps-network", "mgf", ""]},
           "bytes": {"type": "integer", "minimum": 0},
           "sha256": {"type": "string"},
           "used": {"type": "boolean"}

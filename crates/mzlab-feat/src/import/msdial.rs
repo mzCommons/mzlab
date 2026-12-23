@@ -169,13 +169,17 @@ fn annotation(x: &Cx, r: &[String], mz: f64, nm: &str) -> Rec {
     a
 }
 
-/// Names that are not annotations: «Unknown», «w/o MS2», «Low score», «No MS2», «null».
-fn is_placeholder(nm: &str) -> bool {
+/// A name MS-DIAL gives without an MS2 that supports it («w/o MS2», «Low score», «No MS2»): not an annotation, and the loss report counts it.
+pub(super) fn is_unproven(nm: &str) -> bool {
     let low = nm.to_lowercase();
-    low == "null"
-        || ["unknown", "w/o ms2", "low score", "no ms2"]
-            .iter()
-            .any(|p| low.starts_with(p))
+    let marks = ["w/o ms2", "low score", "no ms2"];
+    marks.iter().any(|p| low.starts_with(p))
+}
+
+/// Names that are not annotations: «Unknown», «null» and the ones without an MS2.
+pub(super) fn is_placeholder(nm: &str) -> bool {
+    let low = nm.to_lowercase();
+    low == "null" || low.starts_with("unknown") || is_unproven(nm)
 }
 
 pub fn read_msdial(text: &str, name: &str, pol: i32) -> Result<Table, ImportError> {
@@ -205,6 +209,7 @@ pub fn read_msdial(text: &str, name: &str, pol: i32) -> Result<Table, ImportErro
             ""
         };
         let ann = (!nm.is_empty() && !is_placeholder(nm)).then(|| annotation(x, r, mz, nm));
+        t.left.unproven += usize::from(is_unproven(nm));
         let f = t.add_feature(id, mz, rt);
         for (s, i) in &x.samples {
             if let Some(a) = num(cell(r, Some(*i))).filter(|a| *a != 0.0) {
