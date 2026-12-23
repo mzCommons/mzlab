@@ -2,7 +2,7 @@
 // Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
 // across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
-import { writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js";
+import { noSpace, writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js";
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
 export const poolSize = (small, cores) => { const n = Math.max(1, Math.min((cores || 2) - 1, 4)); return small ? Math.min(n, 2) : n; };
@@ -489,6 +489,7 @@ function memSink() {
 }
 // JSON { error_key, params } of the .wasm, or a JavaScript error
 function describe(e) {
+  if (e && e.name === "QuotaExceededError") e = noSpace();      // also where no file is open yet: a full disk can refuse the folder or the move of a file
   const text = String(e && e.message || e);
   try { const j = JSON.parse(typeof e === "string" ? e : text); if (j && j.error_key) return { key: j.error_key === "error.memoryBudget" ? "error.featMemory" : j.error_key, params: j.params || {}, text }; } catch (_) { /* not JSON */ }
   return { key: (e && e.key) || (e instanceof WebAssembly.RuntimeError ? "error.featWorker" : "error.featFailed"), params: (e && e.params) || {}, text };
