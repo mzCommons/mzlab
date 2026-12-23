@@ -1,16 +1,4 @@
 {
-  "EXPORT-EI-MSP": {
-    "branch": "claude/ei-export-honest",
-    "checkout": "ac80a0fb950b4d48af9be8a89d19a302",
-    "created": 1798008828,
-    "expires": 1798023228,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/errors-file.js"
-    ],
-    "seen": 1798008828
-  },
   "FLOW-LATER": {
     "branch": "claude/flow-mztab-names-179799799027623",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
