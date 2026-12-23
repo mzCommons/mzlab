@@ -93,12 +93,26 @@ struct Case {
     blocks: Vec<String>,
 }
 
+/// The plan with `spectra.centroid` before the index, as the automatic one is.
+fn with_centroids(plan: &str) -> String {
+    let index = r#"{"id":"idx","step":"index.mzidx@1","in":{"source":"#;
+    let end = plan.find(index).unwrap() + index.len();
+    let files = &plan[end..end + plan[end..].find(']').unwrap() + 1];
+    let cen = format!(r#"{{"id":"cen","step":"spectra.centroid@1","in":{{"source":{files}}}}},"#);
+    let after = format!("{cen}{index}[\"cen.mzml\"]");
+    plan.replace(&format!("{index}{files}"), &after)
+}
+
 /// A finished run with a library made of its own spectra.
-fn finished(out: &Path) -> Case {
+fn finished(out: &Path, centroids: bool) -> Case {
     let (input, run) = (fixture(out, "", &hypotheses()), out.join("done"));
     std::fs::write(input.join("lib.mgf"), "BEGIN IONS\nEND IONS\n").unwrap();
     let steps = |extra: &str| {
-        std::fs::write(input.join("plan.json"), plan(extra)).unwrap();
+        let plan = match centroids {
+            true => with_centroids(&plan(extra)),
+            false => plan(extra),
+        };
+        std::fs::write(input.join("plan.json"), plan).unwrap();
         let (p, i, o) = (input.join("plan.json"), text(&input), text(&run));
         let done = cli(&["flow", "run", text(&p), "--in", i, "--out", o]);
         assert_eq!(done.code, 0, "{}", done.stderr);
@@ -114,7 +128,7 @@ fn finished(out: &Path) -> Case {
 #[test]
 fn a_new_library_is_compared_and_the_run_is_left_as_it_was() {
     let Some(out) = series("libs") else { return };
-    let Case { input, run, blocks } = finished(&out);
+    let Case { input, run, blocks } = finished(&out, false);
     let before = state(&run);
     let ask = |target: &Path, library: &str, more: &[&str]| {
         let new = out.join("new.mgf");
@@ -175,6 +189,38 @@ fn a_new_library_is_compared_and_the_run_is_left_as_it_was() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// The index of such a run names the centroid copy it was made from, so the raw file alone does not give its bytes.
+#[test]
+fn a_package_of_the_automatic_plan_is_compared_from_its_raw_files() {
+    let Some(out) = series("libs-cen") else {
+        return;
+    };
+    let Case { input, run, blocks } = finished(&out, true);
+    let saved = out.join("run.flowpkg");
+    let samples = input.join("samples.json");
+    let list = ["--samples", text(&samples), "--out", text(&saved)];
+    let done = cli(&[&["flow", "save", text(&run)], &list[..]].concat());
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    let new = out.join("new.mgf");
+    std::fs::write(&new, blocks[1..].concat()).unwrap();
+    let ask = |target: &Path| {
+        let args = ["flow", "report", text(target), "--lib", text(&new)];
+        let done = cli(&[&args[..], &["--in", text(&input)]].concat());
+        assert_eq!(done.code, 0, "{}", done.stderr);
+        String::from_utf8(done.stdout).unwrap()
+    };
+    let packed = ask(&saved);
+    let doc = parse(packed.as_bytes()).unwrap();
+    assert_eq!(
+        members(&doc).get("lost"),
+        Some(&1),
+        "{:.300}",
+        tail(&packed)
+    );
+    assert!(packed == ask(&run));
+    let _ = std::fs::remove_dir_all(&out);
+}
+
 /// The buffer the site and the app send gives the document of the command.
 fn packed_is_the_same(input: &Path, run: &Path, library: &str, expected: &str) {
     let (parts, _) =
@@ -205,4 +251,30 @@ fn packed_is_the_same(input: &Path, run: &Path, library: &str, expected: &str) {
     ]);
     let text = mzlab_feat::flow_reports::search::revise_packed(&body).unwrap();
     assert!(text + "\n" == expected);
+
+    // what the page asks for first: every member of the package, then the spectra
+    let named: Vec<_> = parts
+        .iter()
+        .map(|p| (format!("run/{}", p.path()), &p.bytes[..]))
+        .collect();
+    let mut all: Vec<(&str, &[u8])> = named.iter().map(|p| (p.0.as_str(), p.1)).collect();
+    all.push(("prov.json", &prov));
+    let all = pack(&all);
+    let needs = mzlab_feat::flow_reports::search::needs_packed(&all).unwrap();
+    let needs = parse(needs.as_bytes()).unwrap();
+    let one = needs.get("searches").and_then(|s| s.at(0)).unwrap();
+    assert_eq!(word(one, &["instance"]), "tm");
+    assert_eq!(word(one, &["attrib"]), "attrib/gap.json");
+    assert_eq!(word(one, &["rows", "table"]), "tables/gap.mzfeat");
+    assert_eq!(word(one, &["rows", "samples"]), "samples.json");
+    let indexes = one.get("rows").and_then(|r| r.get("indexes")).unwrap();
+    let names = indexes.arr().iter().map(|i| word(i, &["name"]).to_string());
+    assert_eq!(
+        names.collect::<Vec<_>>(),
+        NAMES.map(|n| format!("{n}.mzML"))
+    );
+    let near = super::given(&[run.to_str().unwrap()]).unwrap();
+    assert!(super::packed_rows(&all, "tm", &near).unwrap() == rows);
+    assert_eq!(super::packed_rows(&all, "tm", &[]).unwrap(), "");
+    assert_eq!(super::packed_rows(&all, "lev", &near).unwrap(), "");
 }

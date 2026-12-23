@@ -21,6 +21,8 @@ Check roles, units, methods and exclusions in the attribution table. Readiness l
 
 Select an injection to open its trace. Its file must be open in Data. In the run chart a ring marks a control with a reason, a cross one without a value. Add limits, pairs and aliquots with a report inputs file (JSON).
 
+For library revisions choose the new library file, with the raw files open in Data.
+
 ## Save an inclusion list from the follow-up plan
 
 Follow-up lists the injections that answer the most open questions. A second table lists the other candidates, each with its reason.
