@@ -62,12 +62,17 @@ pub struct Head {
 }
 
 impl Head {
-    /// The level (`MS:1000511`); without one 1, or 2 for a spectrum that says it is an MSn one (`msn`).
+    /// The level (`MS:1000511`); without one 1, or 2 for a spectrum that says it is an MSn one (`msn`). A level of 0 states no level
+    /// (some converted Shimadzu files carry it on ordinary scans): it reads as 2 when the spectrum has a precursor, else 1.
     #[inline(never)]
     pub fn level(&self) -> u8 {
         // a level is a small integer; `as` saturates
         let none = 1 + u8::from(self.msn());
-        self.terms.float("MS:1000511").map_or(none, |v| v as u8)
+        match self.terms.float("MS:1000511").map(|v| v as u8) {
+            Some(0) => 1 + u8::from(!self.precursors.is_empty()),
+            Some(l) => l,
+            None => none,
+        }
     }
     /// Whether something other than the level says that the spectrum is an MSn one: a precursor or the term.
     fn msn(&self) -> bool {
@@ -75,7 +80,7 @@ impl Head {
     }
     /// Whether the header states a level or a total ion current that is no number of that kind (changed bytes): what is read in its place is not the
     /// file's, so the spectrum counts as damaged. An empty value states nothing. A retention time that is no number is a NaN (`rt`), counted by
-    /// whoever reads it.
+    /// whoever reads it, and a scan with no retention time at all counts here, because the 0 it reads is not the file's either.
     #[inline(never)]
     pub fn odd(&self) -> bool {
         let bad = |acc, ok: fn(f64) -> bool| {
@@ -88,6 +93,7 @@ impl Head {
         }) || bad("MS:1000285", |_| true)
             || self.broken
             || self.msn() && !self.terms.has("MS:1000511")
+            || !self.chromatogram && self.scans > 0 && !self.terms.has("MS:1000016")
     }
     /// The points the item declares: the `arrayLength` its two main arrays both state (it overrides the default one), else `defaultArrayLength`.
     #[inline(never)]
