@@ -6,7 +6,7 @@
 // The pure parts (dir, kind, split, pairKey, uniqueNames, readEntries) have no DOM and are tested in node (tests/test_cartella_carica.py).
 
 // members of a .D run (Agilent, Bruker): dropped without their folder they cannot be read as a run
-const LOOSE_D = /^(MSScan\.bin|MSPeak\.bin|MSProfile\.bin|analysis\.(tdf|tsf|baf)(_bin)?)$/i;
+const LOOSE_D = /^(MSScan\.bin|MSPeak\.bin|MSProfile\.bin|analysis\.(tdf|tsf|baf|yep)(_bin)?)$/i;
 const CART_CAP = 16;
 const cartCall = (o, m, ...a) => new Promise((ok, ko) => o[m](...a, ok, ko));
 // The entries are read in parallel (one IPC per file in the desktop app) with at most CART_CAP calls in flight; each walk returns its own array and the

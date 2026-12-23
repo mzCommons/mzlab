@@ -5,24 +5,24 @@
 // The other files directly under AcqData (module traces, DAD data...) go along under the key «x:» + path: the readers module of the LC/MS variants keeps them as size and SHA-1 (docs/agenti/agilent-lcms.md).
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_agilent_d.py).
 
-// A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf). The readers modules `bruker` and `brukerbaf` read it; the engine does not.
+// A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers modules `bruker`, `brukerbaf` and `brukeryep` read it; the engine does not.
 const BrukerD = {
   BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", yep: "analysis.yep", ser: "ser", fid: "fid" },
   /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
-  LEGACY: ["yep", "ser", "fid"],
-  is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || BrukerD.LEGACY.some(k => r.files[k])),
-  /** the key of a folder of a kind no reader reads: YEP (ion traps), FT-ICR (`ser`/`fid` in a `.d`) */
-  legacyKey: (/** @type {any} */ r) => r.files.yep ? "err.file.brukerYep" : "err.file.brukerFtms",
-  /** the members the module takes: `analysis.baf` with its recalibration, or the timsTOF files (a BAF beside them is not the run) */
-  taken: (/** @type {any} */ r) => Object.keys(BrukerD.BRUKER).filter(k => r.files[k] && !BrukerD.LEGACY.includes(k) && (k === "baf" || k === "ami") === !(r.files.tdf || r.files.tsf)),
-  family: (/** @type {any} */ r) => r.flex ? "brukerflex" : r.files.tdf || r.files.tsf ? "bruker" : "brukerbaf",
+  LEGACY: ["ser", "fid"],
+  is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
+  /** the members of each module: the timsTOF files, `analysis.baf` with its recalibration, `analysis.yep` */
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ bruker: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal"], brukerbaf: ["baf", "ami"], brukeryep: ["yep"] }),
+  /** the members the module takes (a BAF beside timsTOF files is not the run) */
+  taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.family(r)].filter(k => r.files[k]),
+  family: (/** @type {any} */ r) => r.flex ? "brukerflex" : r.files.tdf || r.files.tsf ? "bruker" : r.files.yep && !r.files.baf ? "brukeryep" : "brukerbaf",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
   /** a Bruker run: an error with a key, or a sample the module writes as mzML (shell.js moduloToMzml) */
   async toModulo(/** @type {any} */ r, /** @type {any} */ out, /** @type {any} */ T, /** @type {string} */ nm, /** @type {any} */ rb) {
     const M = window.LETTORI_MOD, mem = r.flex || BrukerD.taken(r).map(n => ({ name: r.name + "/" + BrukerD.BRUKER[n], blob: r.files[n] }));
     if (r.missing.length) out.errs.push([T("err.file.brukerNoBin", { name: r.name, file: r.missing[0] }), r.name]);
-    else if (!mem.length) out.errs.push([T(BrukerD.legacyKey(r)), r.name]);
+    else if (!mem.length) out.errs.push([T("err.file.brukerFtms"), r.name]);
     else if (!M) out.errs.push([T("err.file.notAccepted", { name: r.name }), r.name]);
     else if (rb && !rb.disabled && rb.nativeSamples) {
       // read as it is: the members are copied into OPFS and the engine reads them through the module of the family (lettore-esterno.js), no mzML in between

@@ -51,8 +51,10 @@ pub fn from_filter(f: &str) -> Option<String> {
     let scan = |t: &str| if t == "SIM" { "SIM" } else { "Scan" };
     let mut out = String::new();
     match w.as_slice() {
-        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`
-        [a @ ("TOF" | "FTICR"), k, ..] => {
+        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`; `brukeryep`: `ITMS MS`, `ITMS MS2 ..`
+        [a @ ("TOF" | "FTICR"), k, ..] | [a @ "ITMS", k, ..]
+            if *a != "ITMS" || k.starts_with("MS") =>
+        {
             if k.starts_with("MS") {
                 out.push_str(a);
                 out.push(' ');

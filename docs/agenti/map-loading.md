@@ -36,6 +36,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker `.d` TDF/TSF | folder | `bruker` module | native | SQLite tables, frames by offset |
 | Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `brukerbaf` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
 | Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `brukerflex` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`) |
+| Bruker YEP (ion traps) | `analysis.yep` | `brukeryep` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
 | Shimadzu | `.qgd`, `.lcd` | `shimadzu` module (conversion) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |
 | ANDI/netCDF | `.cdf`, `.nc` | `andi` module | native (`moduliToNat`) | whole columns of the scan variables |
 | UV/DAD | inside mzML or manufacturer files | `mzml_dad.rs` (`dad_matrix` read from the tail, or `MS:1000804` spectra by steps); vendors: `dad_map` of the `Lettore` trait; `channels_uv.rs` serves `uv:twc`, `uv:<nm>` | same code | `.uv` as a file: not found |
