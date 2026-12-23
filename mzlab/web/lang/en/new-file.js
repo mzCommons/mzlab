@@ -16,5 +16,16 @@ I18N.add("en", {
   "newfile.public": "Public:",
   "newfile.private": "Send it privately",
   "newfile.private.tip": "Write to us on GitHub without attaching the file: we reply with a private way to send it. The message itself is public",
-  "newfile.go": "Share"
+  "newfile.go": "Share",
+  "newfile.thanks": "Thank you!",
+  "newfile.sent": "We have it: issue #{n}.",
+  "newfile.form": "Attach the file in the page that opened.",
+  "newfile.fail": "Not sent: check the connection and try again.",
+  "newfile.d.format": "Format",
+  "newfile.d.readas": "Read as",
+  "newfile.d.tried": "Refused, tried as",
+  "newfile.d.check": "Failed check",
+  "newfile.d.instrument": "Instrument",
+  "newfile.d.scans": "Scans",
+  "newfile.d.size": "Size"
 });

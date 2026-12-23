@@ -224,3 +224,33 @@ fn a_waters_exp_is_kept_and_listed_like_a_dam() {
     drop(st);
     assert_eq!(list(&open()), first);
 }
+
+/// The page asks for a file of a version nobody verified from the same field on the site and in the app (`new-file-watch.js`).
+#[test]
+fn an_unverified_version_reaches_the_page_and_a_known_one_does_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    let version = |declared: u32| {
+        let mut raw = mzlab_rawsynth::tsq::Raw::tsq(57, 60);
+        raw.declared_version = declared;
+        let name = format!("v{declared}.raw");
+        std::fs::write(dir.path().join(&name), raw.bytes()).unwrap();
+        let (id, _) = st.pick(dir.path().join(&name)).unwrap();
+        let nat = json!({"key": format!("k{declared}"), "c": 0, "id": 1, "centroid": false, "members": [{"name": name, "fid": id}]});
+        st.rpc("lr_put", &json!({"name": name, "nat": nat}), &[])
+            .unwrap();
+        st.rpc("lr_index", &json!({"name": name}), &[]).unwrap();
+        let t = text(st.rpc("lr_metodo", &json!({"name": name}), &[]).unwrap());
+        let doc: serde_json::Value = serde_json::from_str(&t).unwrap();
+        doc["method"]["warnings"]
+            .as_array()
+            .and_then(|w| w.iter().find_map(|x| x.get("version").cloned()))
+    };
+    assert_eq!(version(57), None);
+    assert_eq!(
+        version(58),
+        Some(json!({"format": "thermo-raw", "mark": "version", "found": "58", "read_as": "57"}))
+    );
+}

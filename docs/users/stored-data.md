@@ -65,7 +65,7 @@ All in localStorage, until reset. Without them the same notice would come back a
 
 | Item | What it holds |
 |---|---|
-| `mzlab.tour.lr`, `mzlab.opening.imported`, `mzlab.browserNotice` | Guided tour, start page and browser notice already seen |
+| `mzlab.tour.lr`, `mzlab.opening.imported`, `mzlab.browserNotice`, `mzlab.newfile.asked` | Guided tour, start page and browser notice already seen, file versions already asked about |
 | `mzlab.build.last`, `mzlab.build.seen`, `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.rel.box.seen`, `mzlab.rel.pending`, `mzlab.rolled.seen`, `mzlab.upd.bad` | Date of the last update check and the versions already announced |
 | `mzlab.logo.gold` | A color of the logo |
 
