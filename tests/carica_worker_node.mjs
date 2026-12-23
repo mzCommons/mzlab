@@ -148,13 +148,13 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
     },
     promote: async (k, from, to) => { calls.push("promote:" + from + ">" + to); const f = new File([disk.get(k + "/" + from)], to); disk.delete(k + "/" + from); disk.set(k + "/" + to, f); return f; },
   };
-  let freed = 0, cancelAt = -1, checks = 0;
+  let freed = 0, cancelAt = -1, checks = 0, clock = 0;
   const fake = ({ whole = true, out = true } = {}) => cap => {
     assert.strictEqual(cap, gzCap(blob.size));
     let n = 0;
     return { push: b => { n += b.length; return out ? b.slice() : new Uint8Array(0); }, finish: () => new Uint8Array(0), whole: () => whole, written: () => out ? n : 0, free: () => { freed++; } };
   };
-  const mk = g => createPlainPut({ ARCH, impronte: { start: () => null }, prints: new Map(), cancelled: () => "CANCELLED", isCancelled: () => ++checks === cancelAt, post: () => {}, free: async () => {}, gunzip: g });
+  const mk = g => createPlainPut({ ARCH, impronte: { start: () => null }, prints: new Map(), cancelled: () => "CANCELLED", isCancelled: () => ++checks === cancelAt, post: () => {}, free: async () => {}, now: () => (clock += 200), gunzip: g });      // a clock of its own: the progress is told at most every 100 ms
   const data = new Uint8Array(3 * MB + 12345).map((_, i) => (i * 31) & 255), blob = new Blob([data]);
   // success: the inflated bytes are the stream, written as <name>.gz.part and renamed to the mzML; the room stays (lr_index releases it)
   const f = await mk(fake()).putGz({ name: "s.mzML", blob, id: 1 });
