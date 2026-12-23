@@ -3,6 +3,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxrows::nativo;
+pub use crate::idxscan::scan_number;
 use crate::idxscan::{key_prefix, strip_range};
 use crate::json::{self, Value};
 use crate::readers::Position;
@@ -519,18 +520,4 @@ impl<R: ReadAt> Index<R> {
         }
         Ok(self.touch_arrays(si))
     }
-}
-
-/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`).
-pub fn scan_number(native: &str, index: usize) -> i64 {
-    if let Some(p) = native.find("scan=") {
-        let d: String = native[p + 5..]
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect();
-        if let Ok(n) = d.parse() {
-            return n;
-        }
-    }
-    index as i64 + 1
 }

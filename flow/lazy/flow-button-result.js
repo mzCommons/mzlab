@@ -255,6 +255,11 @@
     const { instance, error_key: key, params } = g.problem, inst = plan?.plan.steps.find((/** @type {any} */ s) => s.id === instance);
     return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, U.reason(key, params)].filter(Boolean).join(" · ");
   }
+  /** The package of a group: the one it was opened from, or a new one. @param {any} F @param {any} g @param {any} group @returns {Promise<Uint8Array>} */
+  async function packed(F, g, group) {
+    await G.TPLAZY.load("flow-button-package.js");
+    return group.bytes || U.package.save(F, g, group);
+  }
   /** The button that saves a group as one file, with everything needed to open it again. A group without a record says why it has none.
    * @param {any} F @param {any} g @param {any} group @param {string} prefix */
   function saver(F, g, group, prefix) {
@@ -265,8 +270,7 @@
       b.disabled = true;
       said.textContent = I18N.t("flow.package.saving");
       try {
-        if (!group.bytes) await G.TPLAZY.load("flow-button-package.js");
-        save(prefix + "flow-" + g.group + ".flowpkg", group.bytes || await U.package.save(F, g, group));
+        save(prefix + "flow-" + g.group + ".flowpkg", await packed(F, g, group));
         said.textContent = "";
       } catch (error) { said.textContent = U.reason(error); }
       b.disabled = false;
@@ -369,7 +373,7 @@
         if (!host.isConnected) return;
         tables.push(doc);
         U.programs.mztab(out, F, { name: g.group, files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
-        U.reportPicker(host, { doc, group, samples, prefix, batch: result.json });
+        U.reportPicker(host, { doc, group, samples, prefix, batch: result.json, F, digits: group?.unit || UNIT.includes(g.preset) ? 1 : 4, saved: () => packed(F, g, group) });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
     found();

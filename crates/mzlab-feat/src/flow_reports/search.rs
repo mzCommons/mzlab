@@ -13,6 +13,8 @@ use mzlab_lib::flowmatch::{match_text_set, query_id, read_spectra, MatchJob, Nam
 
 use crate::flow_level::{level_text_with, Inputs, Params};
 
+mod needs;
+pub use needs::{needs_packed, raw_name};
 mod side;
 use side::{compounds, lost, put_back, rows, unbind, Side};
 
