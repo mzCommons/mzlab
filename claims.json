@@ -1,26 +1,4 @@
 {
-  "DAMAGED-FILES-AG": {
-    "branch": "claude/project-thread-k2ably",
-    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
-    "created": 1797987559,
-    "expires": 1798001959,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/agilent/scan_records.rs",
-      "crates/mzlab-core/src/channels/groups.rs",
-      "crates/mzlab-core/src/channels/tests.rs",
-      "crates/mzlab-core/tests/agilent_cuts.rs",
-      "crates/mzlab-lettori/src/open/mzdata.rs",
-      "crates/mzlab-lettori/src/open/mzdata_scan.rs",
-      "crates/mzlab-lettori/tests/open_mzdata.rs",
-      "mzlab/web/libreria-corpo.js",
-      "tests/libdlg_queued_node.mjs",
-      "tests/test_bridge_node.py"
-    ],
-    "seen": 1797987559
-  },
   "DIA-PSEUDO-LOCK": {
     "branch": "claude/dia-pseudo-lock",
     "checkout": "563708cca3984ee6a49de77b38364e73",
