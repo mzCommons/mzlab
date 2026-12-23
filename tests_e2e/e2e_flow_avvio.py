@@ -115,7 +115,7 @@ try:
         step("a measured value shows an empty field, and the default typed by the user stays in the plan", measured)
         def shell_late():
             assert pg.evaluate("typeof setView") == "undefined", "the page shell must still be held at this point"
-            assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is True
+            assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.evaluate("document.getElementById('v-data').hidden") is False, "Flow is inside the section of Data: the side panel serves both"
             release("shell")
             wait_for_js(pg, "typeof S !== 'undefined' && S.view === 'flow'", 60000)
             assert pg.evaluate("document.getElementById('v-flow').hidden") is False and pg.locator("#flx-root").count() == 1
