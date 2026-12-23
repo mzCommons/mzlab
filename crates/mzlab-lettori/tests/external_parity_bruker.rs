@@ -84,6 +84,43 @@ fn a_folder_with_mobility_is_the_same_through_the_session() {
     assert_eq!(mzml.matches("MS:1003008").count(), 121);
 }
 
+/// The page reads the ion mobility of a folder through the module (`Sessions::frame`), the app and the CLI from the reader: the same points of each scan.
+#[test]
+fn the_mobility_of_each_scan_is_the_same_through_the_session() {
+    use mzlab_core::source::{ReaderSource, Scansioni};
+    let open = || {
+        let folder = common_sqlite::pasef::folder_mobility(1, 400, 120, 2);
+        mzlab_lettori::open_bare(set(folder), &Limits::sito())
+            .unwrap_or_else(|e| panic!("{}", e.key))
+    };
+    let mut direct = open();
+    let mut s = Sessions::default();
+    let h = s.insert(open());
+    let n = direct.index(0).unwrap().len();
+    let mut frames = mzlab_core::mobility_frames::Frames(|k| s.frame(h, 0, k));
+    let mut of_reader = ReaderSource {
+        l: &mut *direct,
+        c: 0,
+    };
+    let mut points = 0;
+    for k in 0..n {
+        let row = mzlab_core::idxread::Scan {
+            k: Some(k),
+            ..Default::default()
+        };
+        let (a, b) = (
+            frames.mobility_points(&row).unwrap().expect("a mobility"),
+            of_reader
+                .mobility_points(&row)
+                .unwrap()
+                .expect("a mobility"),
+        );
+        assert_eq!((a.mz, a.y, a.mob, a.unit), (b.mz, b.y, b.mob, b.unit));
+        points += 1;
+    }
+    assert!(points > 10, "{points}");
+}
+
 /// The mzML, which both ways give.
 fn same_through_the_session(folder: (Vec<u8>, Vec<u8>)) -> String {
     let open = || {
@@ -117,11 +154,11 @@ fn same_through_the_session(folder: (Vec<u8>, Vec<u8>)) -> String {
     a
 }
 
-/// The folder the browser test `tests_e2e/e2e_bruker_native.py` loads is this one, committed (a few kB): it must not drift from the builder.
+/// The folder the browser test `tests_e2e/e2e_bruker_native.py` and `e2e_mobility_map.py` load is this one, committed (a few kB): it must not drift from the builder.
 /// To rewrite it: `MZLAB_WRITE_FIXTURE=1 cargo test -p mzlab-lettori --test external_parity_bruker`.
 #[test]
 fn the_browser_fixture_is_the_synthetic_folder() {
-    let (tdf, bin) = common_sqlite::pasef::folder(1, 200, 100);
+    let (tdf, bin) = common_sqlite::pasef::folder_mobility(1, 200, 100, 2);
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests_e2e/fixtures/bruker_pasef/x.d");
     if std::env::var_os("MZLAB_WRITE_FIXTURE").is_some() {

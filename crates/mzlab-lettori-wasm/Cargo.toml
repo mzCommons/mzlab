@@ -10,11 +10,13 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
-aperti = ["lettura", "mzlab-lettori/aperti"]
+# the points of a scan with their mobility, for the module `mobility` (`frame`)
+mobility = ["mzlab-lettori/mobility"]
+aperti = ["lettura", "mobility", "mzlab-lettori/aperti"]
 mzxml = ["lettura", "mzlab-lettori/mzxml"]
 andi = ["lettura", "mzlab-lettori/andi"]
-hdf5 = ["lettura", "mzlab-lettori/hdf5"]
-mzpeak = ["lettura", "mzlab-lettori/mzpeak"]
+hdf5 = ["lettura", "mobility", "mzlab-lettori/hdf5"]
+mzpeak = ["lettura", "mobility", "mzlab-lettori/mzpeak"]
 # the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
 agilent = ["lettura", "mzlab-lettori/agilent"]
@@ -22,7 +24,7 @@ sciex = ["lettura", "mzlab-lettori/sciex"]
 # with the matrix of the diode array and its views
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
-bruker = ["lettura", "mzlab-lettori/bruker"]
+bruker = ["lettura", "mobility", "mzlab-lettori/bruker"]
 # `analysis.baf` alone: older instruments, so the timsTOF module does not carry it
 brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]
 # `fid` + `acqus` alone: the MALDI-TOFs of the flex series

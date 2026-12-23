@@ -146,30 +146,42 @@ async function planDi(sample_ranges, ext, members, text) {
   return (ext.direct(names, "sample_ranges") || sample_ranges)(names, Float64Array.from(members.map(x => x.blob.size)), rd, text);
 }
 
-/** The series of the instrument log (`status:…`, `trailer:…`) of a sample of a maker's file: one session of the module is kept for them and closed when idle (a second copy of a big file is not held longer than it is used). */
+/** What the page reads of a sample of a maker's file by itself: the series of the instrument log (`status:…`, `trailer:…`) and the scans with their ion mobility. One session of the module is kept for them and closed when idle (a second copy of a big file is not held longer than it is used). */
 function registroDi(stubOf, memberFiles, ext, jerr) {
-  /** @type {{ name: string, s: any, timer: any } | null} */
+  /** @type {{ name: string, s: any, c: number, timer: any } | null} */
   let log = null;
   const IDLE = 30000;
   const close = () => { if (log) { clearTimeout(log.timer); try { log.s.close(); } catch (_) { /* already closed */ } log = null; } };
-  /** one series as the module's chromatogram JSON; the points are computed here, when asked for */
-  async function registro(/** @type {string} */ name, /** @type {string} */ id) {
+  /** the session over the sample `name`; null when it is no sample of a maker's file */
+  async function sessionOf(/** @type {string} */ name) {
     if (!log || log.name !== name) {
       close();
       const st = await stubOf(name);
-      if (!st) jerr("err.session.fileNotFound");
+      if (!st) return null;
       const files = await memberFiles(st);
       await ext.prepara(st.members.map(m => m.name), undefined, st.mod);
       const s = await viaHandles(st, files, rd => ext.open(st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), rd));      // the session outlives the handles (idle: none held); its later reads use the Blobs
       if (!s) jerr("err.route.unavailable");
-      log = { name, s, timer: 0 };
+      log = { name, s, c: st.c || 0, timer: 0 };
     }
     clearTimeout(log.timer);
     const cur = log;
     cur.timer = setTimeout(() => { if (log === cur) close(); }, IDLE);
+    return cur;
+  }
+  /** one series as the module's chromatogram JSON; the points are computed here, when asked for */
+  async function registro(/** @type {string} */ name, /** @type {string} */ id) {
+    const cur = await sessionOf(name);
+    if (!cur) jerr("err.session.fileNotFound");
     return cur.s.chromatogram(0, id);
   }
-  return { registro, forget: (/** @type {string} */ n) => { if (log && log.name === n) close(); }, forgetAll: close };
+  /** `frame(k)`: scan `k` with the ion mobility of its points (crates/mzlab-core/src/mobility_frames.rs); null when `name` is an mzML */
+  async function framesOf(/** @type {string} */ name) {
+    const cur = await sessionOf(name);
+    if (cur && !cur.s.frame) jerr("err.mobility.none");      // a family without ion mobility
+    return cur && ((/** @type {number} */ k) => cur.s.frame(cur.c, k));
+  }
+  return { registro, framesOf, forget: (/** @type {string} */ n) => { if (log && log.name === n) close(); }, forgetAll: close };
 }
 
 
@@ -443,5 +455,5 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
 
   const samples = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) => samplesDi(native_samples, ext, members, listing), plan = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {string} */ text) => planDi(sample_ranges, ext, members, text);
   const log = registroDi(stubOf, memberFiles, ext, jerr);
-  return { stubOf, settle, attach, attachStub, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
+  return { stubOf, settle, attach, attachStub, framesOf: log.framesOf, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
 }

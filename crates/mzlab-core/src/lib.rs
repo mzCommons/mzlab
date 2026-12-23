@@ -56,6 +56,9 @@ mod statcmp_test;
 pub mod ccs;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 mod mobility_axis;
+#[cfg(feature = "mobility")]
+#[warn(clippy::unwrap_used, clippy::indexing_slicing)]
+pub mod mobility_frames;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod mobility_map;
 pub mod ticbg;
