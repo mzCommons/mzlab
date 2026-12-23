@@ -51,7 +51,7 @@ I18N.add("en", {
   "build.new": "A newer build of the app exists (commit {commit}, {date})",
   "build.name": "test {date}",
   "build.settings.label": "Test builds",
-  "build.settings.title": "Also install the builds made between two releases: the newest changes, less tested. A release replaces them",
+  "build.settings.title": "Also install builds made between two releases: newer, less tested",
   "update.copy": "Copy details",
   "update.copied": "Copied",
   "update.siteNew": "New version ready",
