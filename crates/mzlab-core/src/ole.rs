@@ -67,6 +67,8 @@ impl Ole {
             ministream: vec![],
             minifat: vec![],
             streams: vec![],
+            long_heads: false,
+            added: None,
         };
         let mut difat: Vec<u32> = (0..109)
             .map(|i| u32_at(&data, 0x4C + 4 * i))
@@ -108,6 +110,7 @@ impl Ole {
                 .collect::<Result<_>>()?;
         }
         o.streams = o.paths(limits)?;
+        o.find_long_heads();
         Ok(o)
     }
 
@@ -378,7 +381,7 @@ impl Ole {
     }
 
     pub fn has(&self, path: &str) -> bool {
-        self.streams.iter().any(|(p, _)| p == path)
+        self.streams.iter().any(|(p, _)| p == path) || self.added.iter().any(|(p, _)| p == path)
     }
 
     /// The bytes of a stream (`None` when the path is not one). A later stream of the same path wins, as in a Python dict.
@@ -388,7 +391,11 @@ impl Ole {
         {
             return Some(b.clone());
         }
-        let b = self.read_stream(path)?;
+        if let Some((_, b)) = self.added.as_ref().filter(|(p, _)| p == path) {
+            return Some(b.clone());
+        }
+        let mut b = self.read_stream(path)?;
+        self.trim_head(path, &mut b);
         if b.len() >= 1 << 20 {
             *self.last_big.borrow_mut() = Some((path.to_string(), b.clone()));
         }
@@ -420,6 +427,7 @@ impl Ole {
     }
 }
 
+mod heads;
 #[cfg(feature = "wiffwrite")]
 mod inventory;
 #[cfg(feature = "wiffwrite")]
@@ -476,6 +484,9 @@ pub struct Ole {
     minifat: Vec<u32>,
     /// Path of every stream (`Dir/Sub/Name`) with its directory entry, in the order of the tree walk.
     streams: Vec<(String, usize)>,
+    long_heads: bool,
+    /// A stream added by the reader (`add_stream`).
+    added: Option<(String, Vec<u8>)>,
 }
 
 fn u16_at(d: &[u8], at: usize) -> Result<u16> {

@@ -63,6 +63,27 @@ fn a_bin_before_t0_has_no_mz() {
 }
 
 #[test]
+fn a_run_with_no_row_per_scan_reads_every_scan_with_its_one_calibration() {
+    let mut t = TofSampleData {
+        tdc_bin_time_ns: 0.5,
+        initial_a: 2.0,
+        initial_t0: 10.0,
+        scan_calibration: Vec::new(),
+        itc: Vec::new(),
+        tdc_statistics_count: 0,
+    };
+    assert_eq!(t.calibration_of(0), Some((2.0, 10.0)));
+    assert_eq!(t.calibration_of(7000), Some((2.0, 10.0)));
+    // with rows the calibration of the run never stands in for a scan that has none of its own
+    t.scan_calibration = vec![(3.0, 11.0, 0), (f64::NAN, 11.0, 0), (0.0, 11.0, 0)];
+    assert_eq!(t.calibration_of(0), Some((3.0, 11.0)));
+    assert_eq!([1, 2, 3].map(|i| t.calibration_of(i)), [None; 3]);
+    t.scan_calibration.clear();
+    t.initial_a = 0.0;
+    assert_eq!(t.calibration_of(0), None);
+}
+
+#[test]
 fn a_row_count_that_wraps_a_32_bit_length_does_not_fit() {
     // 32 + 8 * (2^29 + 1) is 40 in 32-bit arithmetic: the site would pass a check of 40 bytes that the app fails, then loop 2^29 times
     let n = (1usize << 29) + 1;
