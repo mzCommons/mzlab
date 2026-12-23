@@ -1,4 +1,18 @@
 {
+  "APP-MAC-ADHOC-SIGN": {
+    "branch": "claude/mac-adhoc-sign",
+    "created": 1798069005,
+    "expires": 1798097805,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "docs/agenti/release.md"
+    ],
+    "seen": 1798069005
+  },
   "FLOW-CONTROL-BEFORE-START": {
     "branch": "claude/flow-control-before-start",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
