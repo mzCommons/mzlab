@@ -3,6 +3,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxrows::nativo;
+pub use crate::idxscan::scan_number;
 use crate::idxscan::{key_prefix, strip_range};
 use crate::json::{self, Value};
 use crate::readers::Position;
@@ -243,6 +244,7 @@ pub struct Index<R: ReadAt> {
     pub(crate) fences: Vec<Option<Vec<f64>>>, // per section, the first m/z of each block (the `fence` array), read at the first search
     /// Each MS1 section asked for with `survey_of`, and what it gave.
     pub(crate) surveys: Vec<(usize, Option<usize>)>,
+    pub(crate) only: Option<(usize, usize)>, // while a question reads one type of scan: a section and the view in its place (`Routes::in_type`)
     /// Each section `survey_of` joined by FAIMS cycle, and the section it gave.
     pub(crate) cycles: Vec<(usize, usize)>,
     pub(crate) crcs: Vec<f64>, // the `crc32` of the 10 arrays of each section in turn (NaN when the section has none)
@@ -250,6 +252,7 @@ pub struct Index<R: ReadAt> {
     pub layout: crate::layout::Layout,
     /// The label check of this index (`lrscreen::label_check`), probed at the first ask; `Some(None)`: nothing to check.
     pub label: Option<Option<crate::rawinfo::LabelCheck>>,
+    pub(crate) part: Option<std::sync::Arc<crate::iteminfo::Part>>, // the experiment this index was narrowed to (`keep_part`)
 }
 
 /// The `len` bytes at `off`.
@@ -403,10 +406,12 @@ impl<R: ReadAt> Index<R> {
             arrays_tick: vec![0; n],
             fences: vec![None; n],
             surveys: Vec::new(),
+            only: None,
             cycles: Vec::new(),
             crcs,
             layout,
             label: None,
+            part: None,
         })
     }
 
@@ -427,10 +432,12 @@ impl<R: ReadAt> Index<R> {
             arrays_tick: vec![0; n],
             fences: vec![None; n],
             surveys: self.surveys.clone(),
+            only: None,
             cycles: self.cycles.clone(),
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,
+            part: self.part.clone(),
         }
     }
 
@@ -504,18 +511,4 @@ impl<R: ReadAt> Index<R> {
         }
         Ok(self.touch_arrays(si))
     }
-}
-
-/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`).
-pub fn scan_number(native: &str, index: usize) -> i64 {
-    if let Some(p) = native.find("scan=") {
-        let d: String = native[p + 5..]
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect();
-        if let Ok(n) = d.parse() {
-            return n;
-        }
-    }
-    index as i64 + 1
 }

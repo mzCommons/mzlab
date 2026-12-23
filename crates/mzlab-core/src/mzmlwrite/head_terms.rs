@@ -90,7 +90,7 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     }
     #[cfg(feature = "precursori")]
     t.extend(extra.cv_params.iter().map(given));
-    #[cfg(feature = "sciex")]
+    #[cfg(feature = "cv-extra")]
     for (k, v) in &extra.params {
         if let Some(acc) = k.strip_prefix("cv:") {
             t.push(term(acc, v, "", None));
@@ -100,7 +100,7 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         t.push(term("", LEVEL_UNKNOWN, "true", None));
     }
     for (k, v) in &extra.params {
-        #[cfg(feature = "sciex")]
+        #[cfg(feature = "cv-extra")]
         if k.starts_with("cv:") {
             continue;
         }

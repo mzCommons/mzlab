@@ -200,8 +200,7 @@ pub fn align_and_fill<R: ReadAt>(
         None,
         &mut Prog::off(),
     )?;
-    let shifts = crate::rtref_align::applied(files.len(), r);
-    crate::rowmeta::compute_shifted(&mut table, r.row_window(), &shifts, &mut |k, (lo, hi)| {
+    crate::rowmeta::compute_in(&mut table, r.row_window(), &mut |k, (lo, hi)| {
         let mut part = FileFeatures {
             dt: files[k].dt,
             ..FileFeatures::default()

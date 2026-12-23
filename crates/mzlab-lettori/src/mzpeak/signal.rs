@@ -10,7 +10,6 @@ use mzlab_parquet::{Column, ParquetFile};
 
 use super::bad;
 use super::container::Part;
-use super::frames::{merge_equal_mz, mobility, sort_by_mz};
 use super::grid::GridRow;
 use super::nulls;
 
@@ -114,11 +113,7 @@ impl Signal {
     /// The arrays that a reader returns for an entity: the point arrays, or the chunk values and then the other arrays of the chunk.
     pub(super) fn outputs(&self) -> Vec<&ArrayDef> {
         if !self.chunked {
-            return self
-                .defs
-                .iter()
-                .filter(|d| d.format == "point" && !mobility(&d.array_type))
-                .collect();
+            return self.defs.iter().filter(|d| d.format == "point").collect();
         }
         let main = self.defs.iter().find(|d| d.format == "chunk_values");
         let main_type = main.map(|d| d.array_type.as_str());
@@ -129,12 +124,7 @@ impl Signal {
                     && !self.has_plain(d))
         };
         main.into_iter()
-            .chain(
-                self.defs
-                    .iter()
-                    .filter(extra)
-                    .filter(|d| !mobility(&d.array_type)),
-            )
+            .chain(self.defs.iter().filter(extra))
             .collect()
     }
 
@@ -261,10 +251,6 @@ impl Signal {
                 }
             })
         });
-        sort_by_mz(&mut series);
-        if self.defs.iter().any(|d| mobility(&d.array_type)) {
-            merge_equal_mz(&mut series);
-        }
         Ok(series)
     }
 

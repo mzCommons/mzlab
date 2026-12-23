@@ -43,3 +43,17 @@ pub(crate) fn faims_cv(f: &str) -> Option<&str> {
         .next()?;
     (!v.is_empty() && v.parse::<f64>().is_ok()).then_some(v)
 }
+
+/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`).
+pub fn scan_number(native: &str, index: usize) -> i64 {
+    if let Some(p) = native.find("scan=") {
+        let d: String = native[p + 5..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if let Ok(n) = d.parse() {
+            return n;
+        }
+    }
+    index as i64 + 1
+}
