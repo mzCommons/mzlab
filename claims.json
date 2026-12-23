@@ -72,6 +72,24 @@
     ],
     "seen": 1797981244
   },
+  "DRAW-LOGP-TWO-METHODS": {
+    "branch": "claude/draw-logp-one-method-7260",
+    "created": 1797993172,
+    "expires": 1798021972,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "mzlab/web/disegno-contesto.js",
+      "mzlab/web/disegno-indigo.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "tests_e2e/e2e24.py",
+      "tests_e2e/e2e6.py",
+      "tests_e2e/e2e_draw_input.py"
+    ],
+    "seen": 1797993172
+  },
   "FLOW-FIND-MASS": {
     "branch": "claude/flow-find-mass",
     "created": 1797992790,
