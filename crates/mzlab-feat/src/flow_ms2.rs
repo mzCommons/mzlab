@@ -24,6 +24,7 @@ pub struct Table {
     pub rt: usize,
     /// The columns of the edges of the peak (`rt_range:min`, `rt_range:max`), when the table has them.
     pub edges: Option<(usize, usize)>,
+    pub charge: Option<usize>,
     pub areas: Vec<(String, usize)>,
     pub rows: Vec<Vec<String>>,
 }
@@ -54,7 +55,7 @@ fn from_mzfeat(bytes: &[u8]) -> Result<Table> {
                 fix(t.rt[r], 4),
                 edge(&t.meta.rt_lo, r),
                 edge(&t.meta.rt_hi, r),
-                String::new(),
+                t.meta.charge.get(r).map_or(String::new(), i8::to_string),
             ];
             row.extend((0..t.n_files).map(|k| area_text(crate::norm::measured(&t, r, k))));
             row
@@ -65,6 +66,7 @@ fn from_mzfeat(bytes: &[u8]) -> Result<Table> {
         mz: 1,
         rt: 2,
         edges: Some((3, 4)),
+        charge: Some(5),
         areas,
         rows,
     })
@@ -96,6 +98,7 @@ pub fn read_table(bytes: &[u8]) -> Result<Table> {
         mz: col("mz")?,
         rt: col("rt")?,
         edges: col("rt_range:min").ok().zip(col("rt_range:max").ok()),
+        charge: col("charge").ok(),
         areas,
         rows: lines
             .map(|l| l.split(',').map(String::from).collect())
@@ -305,12 +308,12 @@ fn fits(p: &Ms2Params, files: &mut [Source]) -> Result<Vec<usize>> {
     Ok(bounds)
 }
 
-/// The features of the table present in the file `file` (area above zero) as precursors, and their m/z. The RT range is `rt ± rt_tol`, wider when the peak of the
+/// The features of the table present in the file `file` (area above zero) as precursors. The RT range is `rt ± rt_tol`, wider when the peak of the
 /// table is; the edges of that peak, when the row has them, say which peak of the range is the feature.
-fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<f64>) {
+fn precursors(t: &Table, file: &str, rt_tol: f64) -> Vec<Prec> {
     let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
     let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
-    let (mut precs, mut mzs) = (Vec::new(), Vec::new());
+    let mut precs = Vec::new();
     for r in &t.rows {
         let (Some(mz), Some(rt), Some(id)) = (num(r, t.mz), num(r, t.rt), r.get(t.id)) else {
             continue;
@@ -324,16 +327,17 @@ fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<f64>) {
             .filter(|(a, b)| a < b);
         // half a width of baseline on each side of a peak wider than the tolerance
         let (lo, hi) = edges.map_or((rt, rt), |(a, b)| (1.5 * a - 0.5 * b, 1.5 * b - 0.5 * a));
+        let charge = t.charge.and_then(|k| num(r, k));
         precs.push(Prec {
             id: id.clone(),
             mz,
+            charge: charge.map_or(0, |z| z.abs() as u32),
             rt_lo_s: lo.min(rt - rt_tol) * 60.0,
             rt_hi_s: hi.max(rt + rt_tol) * 60.0,
             peak_s: edges.map(|(a, b)| (a * 60.0, b * 60.0)),
         });
-        mzs.push(mz);
     }
-    (precs, mzs)
+    precs
 }
 
 /// Whether each scan of the run is a reference scan of a Waters lock mass: they take no part in the pseudo spectra.
@@ -410,9 +414,9 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 int,
             })
             .collect();
-        let (precs, mzs) = precursors(t, stem(name), rt_tol);
+        let precs = precursors(t, stem(name), rt_tol);
         for ps in pseudo_ms2(&scans, &precs, &p) {
-            let Some(k) = precs.iter().position(|q| q.id == ps.id) else {
+            let Some(prec) = precs.iter().find(|q| q.id == ps.id) else {
                 continue;
             };
             let at = run
@@ -424,7 +428,7 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 level: 2,
                 rt: ps.apex_rt_s / 60.0,
                 polarity: at.map_or(0, |s| s.polarity),
-                precursor: Some(mzs[k]),
+                precursor: Some(prec.mz),
                 ..Spectrum::default()
             };
             let peaks: Vec<(f64, f64)> = ps.peaks.iter().map(|q| (q.0, q.1)).collect();
@@ -433,7 +437,10 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 &mut out,
                 (&title, &ps.id),
                 (&head, head.precursor),
-                Extra::default(),
+                Extra {
+                    charge: Some(prec.charge.into()),
+                    ..Extra::default()
+                },
                 &peaks,
             );
         }
