@@ -200,6 +200,24 @@
     ],
     "seen": 1797988822
   },
+  "NIGHT-0008-REDS": {
+    "branch": "claude/night-0008-reds-1797988336",
+    "created": 1797989451,
+    "expires": 1798003851,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "flow/lazy/flow-web-batch.js",
+      "mzlab/web/disegno-contesto.js",
+      "mzlab/web/disegno-indigo.js",
+      "mzlab/web/draw.js",
+      "tests_e2e/e2e24.py",
+      "tests_e2e/e2e6.py",
+      "tests_e2e/e2e_draw_input.py"
+    ],
+    "seen": 1797989451
+  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
