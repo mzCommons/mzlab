@@ -181,7 +181,7 @@ function feature(host, session, ids, name, traces, links, close) {
       sub.textContent = t("phone.feature.facts", { mz: Number(doc.mz).toFixed(4), rt: Number(doc.rt).toFixed(2), name });
       // the charts are TPRIGA's, from the traces of Rust; a feature without them says why in the place of the chart
       const why = t(traces ? "phone.feature.notIn" : "phone.feature.traces");
-      G.TPSLOTS.fill(panel, doc, tr ? { ...G.PIPEQC.traceModel(tr, w.cells, doc.mz), apexRt: doc.rt, lo: w.rt_lo, hi: w.rt_hi, missing: { spectrum: t("phone.feature.noSpec") } } : { xic: [], missing: { xic: why, spectrum: why } });
+      G.TPSLOTS.fill(panel, doc, tr ? { ...G.PIPEQC.traceModel(tr, w.cells, doc.mz), ...G.PIPEQC.peakOf(w), missing: { spectrum: t("phone.feature.noSpec") } } : { xic: [], missing: { xic: why, spectrum: why } });
       /** @type {HTMLElement[]} */ const cards = [...panel.querySelectorAll(".tpsl-card")];
       const pick = (/** @type {string} */ key, /** @type {boolean} */ focus) => {
         slot = key;
