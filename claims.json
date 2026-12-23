@@ -142,6 +142,36 @@
     ],
     "seen": 1797980817
   },
+  "LOCK-MASS-IN-XIC": {
+    "branch": "claude/dda-dia-hunt-7",
+    "created": 1797985331,
+    "expires": 1797999731,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/trace_cmd.rs",
+      "crates/mzlab-core/src/idxsample.rs",
+      "crates/mzlab-core/src/qaqc.rs",
+      "crates/mzlab-core/src/rawinfo.rs",
+      "crates/mzlab-core/src/rawscan.rs",
+      "crates/mzlab-core/src/rawxic.rs",
+      "crates/mzlab-core/src/rawxic_reader.rs",
+      "crates/mzlab-core/src/readerxic.rs",
+      "crates/mzlab-core/src/routes.rs",
+      "crates/mzlab-core/src/routes/chrom.rs",
+      "crates/mzlab-core/src/routes_sweep.rs",
+      "crates/mzlab-core/src/routes_xicbin.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/direct.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/scanturn.rs",
+      "crates/mzlab-core/src/specpeak.rs",
+      "crates/mzlab-core/src/specsum.rs",
+      "crates/mzlab-core/src/spectrum.rs",
+      "crates/mzlab-core/tests/lock_mass_trace.rs"
+    ],
+    "seen": 1797985331
+  },
   "PEAK-TABLE-UNREAD-FILE": {
     "branch": "claude/peak-table-unread-7217",
     "checkout": "a4542bfc69d441b1ae90fdb9ac23e640",
