@@ -57,9 +57,9 @@
       } catch (e) { sec.textContent = "Flow failed to load: " + (e && /** @type {any} */ (e).message || e); }
     },
   });
-  // flow-button-reports.js is loaded by the dialog only when Optional reports opens. Keep it out of idle warming.
+  // flow-button-reports.js (Optional reports) and flow-button-package.js (Save and Open) load at their first use, and flow-evidence.js (the shared opener of the evidence of a result) when a result row is opened. Keep them out of idle warming.
   // The guided action can be used without opening the canvas. Warm only on idle.
-  const guided = ["flow-button.js", "flow-button-dialog.js", "flow-button-result.js"];
+  const guided = ["flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-dialog.js", "flow-button-result.js"];
   if (T.ctx) idle(() => /** @type {any} */ (window).TPLAZY?.warm(guided, true));
   // at once, before the page's own scripts queue up: the descriptors and the modules of the shell are fetched and run (they only define things), so the first click draws
   // from what is already there; the late modules are downloaded at low priority when the page is idle, and the plan compiler (flowplan-wasm.js, whose own idle step then fetches the .wasm at low priority) is started then too, so it is ready when Flow opens

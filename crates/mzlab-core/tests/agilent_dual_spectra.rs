@@ -1,7 +1,6 @@
 //! A dual-mode TOF writes two spectra per scan record (a profile in `MSProfile.bin`, the peak list in `MSPeak.bin`) while its `MSScan.xsd` lists
 //! `SpectrumParamValues` once: the records are 256 bytes where the xsd says 192. The layout is widened to the file's record size and the spectrum
 //! that lies in the data file is read, in whatever order the two come. Invented numbers; the shape follows a public ProteoWizard test run.
-#![cfg(feature = "estesi")]
 
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 

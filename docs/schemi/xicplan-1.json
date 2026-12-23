@@ -46,6 +46,10 @@
       ],
       "description": "null: every scan of the level."
     },
+    "channel": {
+      "type": "string",
+      "description": "Only with --id: the channel whose scans are read; ms_level is then that of the channel."
+    },
     "smooth": {
       "enum": [
         3,

@@ -98,11 +98,10 @@ try:
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             for i in ("flt", "pos", "net", "pil"): assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
             kept = pg.evaluate(KEPT)
-            for i, ext in (("flt", ".filtri.json"), ("pos", ".sites.json"), ("net", ".rete.json"), ("pil", ".json")):
-                assert i + ext in kept, (i, list(kept))
+            for i in ("flt", "pos", "net", "pil"):
                 nat = [x for x in (run / "out").iterdir() if x.name.startswith(i) and not x.name.endswith(".mzidx")]
-                assert len(nat) == 1, (i, nat)
-                assert nat[0].read_text() == kept[i + ext], (i, nat[0].read_text()[:300], kept[i + ext][:300])
+                assert len(nat) == 1 and nat[0].name in kept, (i, nat, list(kept))      # the same file name on both sides
+                assert nat[0].read_text() == kept[nat[0].name], (i, nat[0].read_text()[:300], kept[nat[0].name][:300])
         step("tp.filter, tp.position, tp.network and tp.pillars in the browser give the texts of the native flow run", first)
 
         def again():

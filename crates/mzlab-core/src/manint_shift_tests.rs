@@ -76,7 +76,7 @@ fn a_move_longer_than_max_shift_is_refused_and_the_shift_is_the_evidence() {
         let m = moved(&follow(&format!(r#","max_shift":{limit}"#)));
         assert_eq!(
             (m.0.as_str(), m.1.as_str(), m.2.as_str(), m.3.as_str()),
-            ("too_far", "0.307", "2.800", "3.200"),
+            ("too_far", "0.307", "2.8", "3.2"),
             "limit {limit}: the window stays, the refused shift is written"
         );
     }

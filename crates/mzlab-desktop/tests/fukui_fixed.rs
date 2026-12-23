@@ -69,4 +69,8 @@ fn fukui_view_route_equals_the_fixture() {
     assert_eq!(drawn, fx["drawn"].as_str().unwrap());
     let view = ask("fukui_view", serde_json::from_str(&drawn).unwrap());
     assert_eq!(view, fx["view"].as_str().unwrap());
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/fukui_view_butyne.json")).unwrap();
+    let request = serde_json::from_str(fx["drawn"].as_str().unwrap()).unwrap();
+    assert_eq!(ask("fukui_view", request), fx["view"].as_str().unwrap());
 }

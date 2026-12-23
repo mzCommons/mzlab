@@ -26,6 +26,10 @@ pub const THERMO: &[(&str, &str)] = &[
         IN_METHOD,
     ),
     ("ion trap experiment settings (Scan Event N)", IN_METHOD),
+    (
+        "Q1 and Q3 isolation widths of the SRM transitions",
+        IN_METHOD,
+    ),
 ];
 
 /// Gaps of the Agilent LC/MS readers.

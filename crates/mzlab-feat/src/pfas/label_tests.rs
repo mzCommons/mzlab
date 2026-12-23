@@ -104,3 +104,37 @@ fn a_labelled_row_is_never_given_as_the_unlabelled_compound() {
         [None, Some((0, 4)), None]
     );
 }
+
+#[test]
+fn non_hill_and_zero_label_formulas_do_not_duplicate_carbons() {
+    for (f, n, want) in [
+        ("HC8F15O2", 4, "[13C]4C4HF15O2"),
+        ("FC8F14O2", 4, "[13C]4C4FF14O2"),
+        ("H2O", 0, "H2O"),
+        ("H2O", 2, "H2O"),
+        ("C8F15O2", 0, "C8F15O2"),
+    ] {
+        assert_eq!(labelled_formula(f, n), want, "f={f} n={n}");
+    }
+}
+
+#[test]
+fn a_long_13c_spaced_ladder_bounds_formula_callbacks() {
+    let rows: Vec<(f64, f64, f64)> = (0..20)
+        .map(|i| (ACID + (i as f64) * 2.0 * step(), 5.0, 1e6))
+        .collect();
+    let t = table(true, &rows);
+    let calls = std::cell::Cell::new(0usize);
+    let f = |_: f64| {
+        calls.set(calls.get() + 1);
+        Some("C8F15O2".to_string())
+    };
+    let last = rows.len() - 1;
+    let _ = Partners::new(&t).native((last, rows[last].0, rows[last].1), 3.0, &f);
+    assert!(
+        calls.get() <= rows.len(),
+        "expected at most {} formula callbacks, got {}",
+        rows.len(),
+        calls.get()
+    );
+}

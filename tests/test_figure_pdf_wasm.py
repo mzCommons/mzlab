@@ -1,4 +1,4 @@
-"""Compare the CLI file with the lazy rotte module on the same frozen scenes.
+"""Compare the CLI file with the lazy figure module on the same frozen scenes.
 The Rust input test checks the shared native adapter against a typed scene.
 """
 import json
@@ -33,9 +33,9 @@ try {
 @pytest.fixture(scope="module")
 def module(tmp_path_factory):
     folder = tmp_path_factory.mktemp("figure_pdf")
-    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rotte-wasm")
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(folder), str(wasm))
-    return str(folder / "mzlab_rotte_wasm.js")
+    return str(folder / "mzlab_figure_wasm.js")
 
 
 def request(dpi, label, points):

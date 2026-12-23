@@ -1,5 +1,6 @@
 """Guided Flow with a synthetic batch. The engine parity suite is e2e_flow_web_batch."""
 from pathlib import Path
+import re
 import sys
 from playwright.sync_api import sync_playwright, expect
 
@@ -8,8 +9,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 
 WEB = ROOT / "mzlab/web"
+# The page texts with their values, as mzlab/web/i18n.js fills them in.
+TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
 BATCH = """
-const g = {group:"one",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
+const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
  {id:"42",level:"0",state:"clue",name:"Nominal hit"},
  {id:"17",level:"L2a",name:"Alpha",rivals:[
@@ -18,35 +21,80 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
  ...["no_spectrum","no_library","no_candidate","search_failed","unrated"].map((state,i)=>({id:String(i+1),level:"0",state}))
 ]});
 const F = {
- registry:()=>({steps:[]}), goLate(){},
+ registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
+ nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}),
+ form:(inst,step,done)=>{
+  const box=document.createElement("div");
+  box.className="fl-form";
+  box.innerHTML='<label>Noise floor <input type="number"></label><button type="button">Next control</button>';
+  const input=box.querySelector("input");
+  input.value=inst.params?.floor ?? 5;
+  input.onchange=()=>{inst.params={floor:Number(input.value)};done()};
+  return box;
+ },
  batch:{
   fromData:async names=>((window.taken ??= []).push(names),{files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
-  preflight:async q=>({doc:{groups:q.files.length?[g]:[],left_out:[]},groups:[]}),
+  preflight:async q=>{
+    const n = q.tp?.candidates.length, {name, formula} = q.tp?.candidates[0] || {};
+    const tp = q.tp && (n === 1 ? {state:"found",name,formula} : n ? {state:"ambiguous",candidates:q.tp.candidates} : {state:"unknown"});
+    const group = n === 1 ? {...g,tp:{status:"planned",adduct:q.tp.adduct || "[M+H]+",expected_mz:123.45678,kinetics:"no_times"}} : g;
+    return {doc:{tp,groups:q.files.length?[group]:[],left_out:[]},groups:[]};
+  },
   start:async(q,o)=>{
+    if (window.full) throw new DOMException(window.full, "QuotaExceededError");
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
-    return {doc:{groups:[{...g,state:"complete",table:{file:"demo"}}]},groups:window.cached?[]:[
+    return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
       {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
       {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()}
  },
- planWasm:{batch:async files=>({groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[]}}),free(){}})},
- tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{getPool:async()=>({fs:{read:async()=>new Uint8Array()}})}}}
+ planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
+   {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
+   ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
+ tpCtx:async()=>QTOOLS.ctx,runners:{web:{kit:{getPool:async()=>({fs:{exists:async()=>true,read:async path=>(window.tableRead=path,new Uint8Array())}})}}}
 };
 QTOOLS.flowBoot=async()=>({F,lists:[]});
+"""
+# The search box and the archive of the molecules (molecules-field.js has its own tests).
+FIELD = """
+export function field(host, {texts, onPick}){
+ const label=document.createElement("label"), input=document.createElement("input");
+ label.append(texts.label, input);
+ host.append(label);
+ window.pickMolecule=onPick;
+ return {input};
+}
+"""
+ARCHIVE = """
+const all=[{id:"1",name:"Testamol",formula:"C5H9NO2",smiles:"C",score:0},{id:"2",name:"Twin",formula:"C6H6O",score:0},{id:"3",name:"Twin",formula:"C7H8O",score:0},{id:"4",name:"Testamolide",formula:"C9H9N",score:2}];
+export const search=async q=>all.filter(m=>m.name.startsWith(q));
+export const getMolecule=async id=>all.find(m=>m.id===id);
 """
 TABLE = """
 export default async function init(){}
 export function table_attrib(read, size, samples, request){
- const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:"Signal "+id,area:0,alternatives:[],tp:id===100?"tp":"none"}));
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:id===49?"Unknown":"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
  const {annot} = JSON.parse(request);
  if (window.cached === !!annot) throw Error("Wrong group annotations");
  if (annot) for (const a of JSON.parse(annot).rows) {
    Object.assign(rows[Number(a.id)], {name:a.name || "Unknown",level:a.level,alternatives:(a.rivals||[]).map(r=>r.name)});
  }
- return JSON.stringify({schema:"attrib/1",rows,measures:[],review:[]});
+ return JSON.stringify({schema:"attrib/1",rows,files:[{file:"dark.mzML"},{file:"light.mzML"}],measures:rows.map(r=>({id:r.id,cells:[r.id?{state:"absent",area:null}:{state:"detected",area:0},{state:r.id===3?"absent":"detected",area:r.id===3?null:r.id*1234.56789}]})),review:[]});
 }
 """
+
+
+def study(modal):
+    tab(modal, "Identify").click()
+    modal.get_by_label("Molecule to study").fill("Testamol")
+    modal.get_by_label("Molecule to study").press("Enter")
+    expect(modal.locator(".flow-tp-said")).to_contain_text("Testamol")
+
+
+def numbers(modal, row):
+    """m/z, retention time and area of a row, as the table shows them."""
+    return modal.locator(f'[data-uid="uid{row}"] td.num').all_inner_texts()[:3]
 
 
 def check_results(modal):
@@ -54,11 +102,24 @@ def check_results(modal):
     modal.get_by_text("TP (1)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(1)
     expect(modal.locator("tbody tr")).to_contain_text("Signal 100")
+    named = modal.get_by_role("button", name=re.compile("^With a name"))
+    named.click()
+    expect(modal.locator('[data-uid="uid49"]')).to_have_count(0)
+    expect(named).to_have_text("With a name (" + tab(modal, "Identify").locator("strong").inner_text().split()[0] + ")")
     modal.get_by_text("All (101)", exact=True).click()
     modal.get_by_text("Show more").click()
     expect(modal.locator("tbody tr")).to_have_count(101)
+    assert numbers(modal, 1) == ["101.1235", "1.23", "1235"], numbers(modal, 1)
+    expect(modal.locator('[data-uid="uid1"] td.num').first).to_have_attribute("title", "101.12345")
+    # The first file has no peak of the signal: the area comes from the file with the largest one.
+    expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789 · light.mzML")
+    assert [numbers(modal, row)[2] for row in (0, 3)] == ["0", "—"]
+    for name, found in [("Files", "1 file"), ("Find signals", "101 signals"), ("Export", "2 files to save")]:
+        expect(tab(modal, name)).to_contain_text(found)
     modal.get_by_text("Signal 0", exact=True).click()
-    expect(modal).to_contain_text("uid0")
+    # An open row starts with the ion and ends with the key of the row.
+    expect(modal.locator("td[colspan] p").first).to_have_text("m/z 100.1235 · [M+H]+")
+    expect(modal.locator("td[colspan] > *").last).to_have_text("Row uid0")
     modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
     detail = modal.locator("td[colspan]")
     expect(detail).to_contain_text("uid17")
@@ -78,24 +139,114 @@ def check_results(modal):
     modal.get_by_role("button", name="New run").click()
 
 
-def check_tp_option(modal):
-    tp = modal.get_by_role("checkbox", name="Search for transformation products (TP)", exact=True)
-    expect(tp).to_be_disabled()
-    expect(tp).not_to_be_checked()
-    expect(tp).to_have_accessible_description("The batch engine cannot run a TP search yet.")
-    assert tp.evaluate("""input => {
-        const box = input.getBoundingClientRect();
-        const text = input.nextElementSibling.getBoundingClientRect();
-        return text.left >= box.right && text.top < box.bottom && text.bottom > box.top;
-    }""")
-    expect(modal.get_by_text("The batch engine cannot run a TP search yet.")).to_be_visible()
-    return tp
+def check_molecule(pg, modal):
+    """The molecule of the Identify step: the text waits for its end, the page sends the records that have this name, and the engine says what it read."""
+    field, said = modal.get_by_label("Molecule to study"), modal.locator(".flow-tp-said")
+    card = tab(modal, "Identify")
+    expect(modal.locator("#flow-panel-identify select")).to_be_hidden()
+    field.press_sequentially("Nothing")
+    assert pg.evaluate("'tp' in window.asked") is False, "a letter is not a molecule yet"
+    field.press("Enter")
+    expect(said).to_contain_text("No molecule has this name")
+    expect(card).to_contain_text("Molecule not found")
+    field.fill("Twin")
+    field.press("Tab")
+    said.get_by_role("button", name="Twin · C7H8O").click()
+    expect(said).to_contain_text("Twin · C7H8OSearched from")
+    assert pg.evaluate("window.asked.tp.candidates.map(c => c.id)") == ["3"]
+    field.fill("Testamol")
+    field.press("Enter")
+    expect(said).to_contain_text("Searched from m/z 123.4568, [M+H]+")
+    expect(card).to_contain_text("Testamol")
+    assert pg.evaluate("window.asked.tp") == {"query": "Testamol", "adduct": "", "confirmed": False, "candidates": [
+        {"id": "1", "name": "Testamol", "formula": "C5H9NO2", "smiles": "C", "synonyms": ["Testamol"]}]}
+    modal.locator("#flow-panel-identify select").select_option("[M+Na]+")
+    expect(said).to_contain_text("[M+Na]+")
+    modal.get_by_label("The roles and times of the files are right").check()
+    expect(said).to_contain_text("no kinetics")
+    assert pg.evaluate("window.asked.tp.confirmed")
+    modal.get_by_text("Reset", exact=True).click()
+    expect(field).to_have_value("")
+    expect(said).to_be_hidden()
+    pg.wait_for_function("!('tp' in window.asked)")
+    pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
+    expect(said).to_contain_text("Twin · C6H6O")
+    modal.get_by_text("Reset", exact=True).click()
+    expect(card).not_to_contain_text("Twin")
+
+
+def tab(modal, name):
+    return modal.get_by_role("tab", name=re.compile("^" + name))
+
+
+def check_steps(pg, modal, width):
+    """The row of steps: one panel at a time, arrow keys, and an edit of a form that reaches the engine as a --set line."""
+    expect(modal.get_by_role("tab")).to_have_count(5)
+    expect(tab(modal, "Files")).to_contain_text("1 file")
+    tab(modal, "Files").focus()
+    pg.keyboard.press("ArrowRight")
+    expect(tab(modal, "Find signals")).to_be_focused()
+    expect(modal.get_by_role("tabpanel")).to_have_count(1)
+    expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find signals"))
+    pg.keyboard.press("End")
+    expect(tab(modal, "Export")).to_have_attribute("aria-selected", "true")
+    pg.keyboard.press("Home")
+    expect(tab(modal, "Files")).to_be_focused()
+    boxes = modal.get_by_role("tab").evaluate_all("all => all.map(b => b.getBoundingClientRect().top)")
+    assert len(set(boxes)) == (1 if width > 700 else 5), boxes
+    tab(modal, "Find signals").click()
+    field = modal.get_by_label("Noise floor")
+    field.fill("7")
+    field.press("Tab")
+    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    assert pg.evaluate("window.asked.sets") == ["det.floor=7"]
+    expect(modal.get_by_label("Noise floor")).to_have_value("7")
+    expect(modal.get_by_role("button", name="Next control")).to_be_focused()
+    modal.get_by_text("Reset", exact=True).click()
+    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    assert pg.evaluate("window.asked.sets") == []
+    tab(modal, "Files").click()
+
+
+def check_kept(pg, modal):
+    """A new run on the same files starts from the choices of the last one; Reset clears them."""
+    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    expect(tab(modal, "Identify")).to_contain_text("Testamol")
+    asked = pg.evaluate("window.asked")
+    assert asked["sets"] == ["det.floor=7"] and asked["tp"]["adduct"] == "[M+Na]+", asked
+    assert [lib["name"] for lib in asked["libraries"]] == ["small.msp"], asked["libraries"]
+    expect(modal.get_by_label("Molecule to study")).to_have_value("Testamol")
+    modal.get_by_text("Reset", exact=True).click()
+    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    pg.wait_for_function("!window.asked.sets.length && !window.asked.libraries.length && !('tp' in window.asked)")
+
+
+def check_full_disk(pg, modal, start):
+    """The text of the browser for a full disk becomes a sentence that says what to do."""
+    pg.evaluate("window.full = \"Failed to execute 'write' on 'FileSystemSyncAccessHandle': No space available for this operation\"")
+    start.click()
+    expect(modal).to_contain_text("The browser has no space left. Free space from the settings menu")
+    expect(modal).not_to_contain_text("Failed to execute")
+    pg.evaluate("window.full = ''")
+    modal.get_by_role("button", name="New run").click()
 
 
 def check_run(pg, page, modal, start):
+    tab(modal, "Find signals").click()
+    modal.get_by_label("Noise floor").fill("7")
+    modal.get_by_label("Noise floor").press("Tab")
+    study(modal)
+    modal.locator("#flow-panel-identify select").select_option("[M+Na]+")
+    modal.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
+    pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
     start.click()
     running = pg.locator("#flow-running")
     expect(running).to_contain_text("det")
+    # The same five steps say how far the run is.
+    steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
+    expect(steps).to_have_count(5)
+    expect(steps.nth(1)).to_contain_text("Running…")
+    expect(steps.nth(2)).to_contain_text("Not in this plan")
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     pg.evaluate("window.finish()")
@@ -108,13 +259,32 @@ def check_run(pg, page, modal, start):
     pg.evaluate("setView('data')")
     pg.locator("#flow-start").click()
     check_results(modal)
-    pg.evaluate("window.cached = true")
+    check_kept(pg, modal)
+    pg.evaluate("window.cached = true; window.preset = 'mrm'")
     start.click()
     expect(modal.locator("tbody tr")).to_have_count(100)
     expect(running).to_have_count(0)
     expect(pg.locator("#flow-review-title")).to_be_focused()
+    assert pg.evaluate("window.tableRead").endswith("demo")
+    # At unit resolution m/z has one decimal; a transition shows Q1 and Q3.
+    assert [numbers(modal, i)[0] for i in (1, 2)] == ["101.1", "102.1 → 50.1"]
     modal.get_by_role("button", name="New run").click()
     expect(start).to_be_visible()
+    # With a molecule the table is the one of tp.link: the same rows with their role.
+    study(modal)
+    start.click()
+    expect(tab(modal, "Identify")).to_contain_text("1 product")
+    assert pg.evaluate("window.tableRead") == "mzlab/flow/batch/one/run/tpl.mzfeat"
+    # A molecule that is not in the files: the reason, with its values, and the table stay.
+    modal.get_by_role("button", name="New run").click()
+    pg.evaluate("window.labels['err.demo'] = 'No feature at m/z {mz}, {other}'")
+    pg.evaluate("window.outcome = {state: 'partial', problem: {instance: 'tpl', error_key: 'err.demo', params: {mz: '123.4568'}}}")
+    study(modal)
+    start.click()
+    expect(modal.locator(".flow-problem")).to_have_text("tp.link · No feature at m/z 123.4568, …")
+    expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_role("button", name="New run").click()
+    check_full_disk(pg, modal, start)
 
 
 def check_slow_download(pg, modal):
@@ -139,7 +309,7 @@ def check(browser, desktop, flag, width, height):
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};</script>
-    <script>window.I18N={{add:(_,d)=>window.labels=d,t:k=>labels[k]}};</script>
+    <script>window.I18N={{add:(_,d)=>window.labels=d,{TEXT}}};</script>
     <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):
@@ -152,6 +322,8 @@ def check(browser, desktop, flag, width, height):
             return route.fulfill(json={"js": ["engine.js"]})
         if name == "manifest.json":
             return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"}})
+        if name in ("molecules-field.js", "molecules-archive.js"):
+            return route.fulfill(body=FIELD if name == "molecules-field.js" else ARCHIVE, content_type="text/javascript")
         if name in ("engine.js", "table.js"):
             return route.fulfill(body=BATCH if name == "engine.js" else TABLE, content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith("flow-button") else WEB / name
@@ -187,7 +359,11 @@ def check(browser, desktop, flag, width, height):
     expect(modal).to_contain_text("full scan")
     expect(none).to_be_hidden()
     expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
-    tp = check_tp_option(modal)
+    expect(boxes.first).to_have_accessible_name(re.compile("Full scan · high resolution · positive"))
+    check_steps(pg, modal, width)
+    tab(modal, "Identify").click()
+    check_molecule(pg, modal)
+    tab(modal, "Files").click()
     assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
     pg.evaluate("""() => {
       ST.files[1].use = false;
@@ -198,8 +374,6 @@ def check(browser, desktop, flag, width, height):
     boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()
-    expect(tp).to_be_disabled()
-    expect(tp).not_to_be_checked()
     if width == 1280:
         pg.evaluate("document.documentElement.style.zoom = '2'")
         start.scroll_into_view_if_needed()

@@ -30,21 +30,21 @@ def exercise(page, touch):
     assert tabs.evaluate("t => t.scrollWidth <= t.clientWidth"), tabs.inner_text()
     # a wider letter (another system font, the font for dyslexia) puts the names on two lines: none goes out of sight
     assert tabs.evaluate("t => { t.style.letterSpacing = '1.5px'; const all = t.scrollWidth <= t.clientWidth; t.style.letterSpacing = ''; return all; }")
+    assert tabs.get_by_role("tab").count() == 2
     if touch:
-        page.locator("#draw-fragments").tap()
-        selected(page, "fragments")
-        assert page.is_visible("#cut-line")
-        page.locator("#draw-scheme").tap()
+        page.locator("#draw-reactivity").tap()
+        selected(page, "reactivity")
+        page.locator("#draw-structure").tap()
     else:
         page.focus("#draw-structure")
-        for key, name in [("ArrowRight", "fragments"), ("End", "reactivity"), ("Home", "structure"), ("ArrowLeft", "reactivity"), ("ArrowLeft", "scheme")]:
+        for key, name in [("ArrowRight", "reactivity"), ("ArrowRight", "structure"), ("End", "reactivity"), ("Home", "structure"), ("ArrowLeft", "reactivity"), ("ArrowLeft", "structure")]:
             page.keyboard.press(key)
             selected(page, name)
             assert page.evaluate("document.activeElement.id") == "draw-" + name
-    selected(page, "scheme")
-    assert page.is_visible("#mech-arrow") and not page.is_visible("#cut-line")
+    selected(page, "structure")
+    assert not page.is_visible("#mech-arrow") and not page.is_visible("#cut-line")
     page.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#chk-card')}))")
-    selected(page, "scheme")                                                                  # the check is in the Editor menu: it opens there, the tab stays
+    selected(page, "structure")                                                                  # the check is in the Editor menu: it opens there, the tab stays
     assert page.is_visible("#chk-card-b") and page.is_visible("#draw-editor-body")
     page.click("#ex-open")   # a press on another footer button closes the menu after its click: the click must not be lost
     wait_for_js(page, "document.querySelector('#ex-dlg').open")
@@ -55,14 +55,13 @@ def exercise(page, touch):
     tool = page.frame_locator("#kframe").locator('[data-tp="bond-cuts"]')
     tool.click()
     wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")
-    selected(page, "fragments")
+    selected(page, "structure")
     assert page.is_visible("#cut-line")
-    page.click("#draw-scheme")
+    page.frame_locator("#kframe").locator("#tp-bar [data-palette]").nth(1).press("Enter")
     assert not page.is_visible("#cut-layer")
-    page.click("#mech-arrow")
     assert page.is_visible("#mech-layer")
-    page.click("#draw-structure")
-    assert not page.is_visible("#mech-layer")
+    page.click("#draw-reactivity")
+    wait_for_js(page, "document.querySelector('#mech-layer').getClientRects().length === 0")
     if page.viewport_size["width"] >= 1024:
         assert page.locator("#v-draw aside").bounding_box()["x"] < page.locator("#kframe").bounding_box()["x"]
         assert page.locator("#ex-smi").bounding_box()["width"] >= 130

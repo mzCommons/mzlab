@@ -27,25 +27,33 @@ pub(crate) fn read_peaks<R: ReadAt>(
     wanted: &[u32],
 ) -> Result<HashMap<u32, Peaks>> {
     let mut out = HashMap::new();
-    let Some(si) = index.section_of(2, Some(polarity)) else {
-        return Ok(out);
-    };
-    let ids = index.arrays(si)?.scan_ids.clone();
     let want: HashSet<u32> = wanted.iter().copied().collect();
-    let mut pos_of: HashMap<u32, u32> = HashMap::new();
-    for (p, &g) in ids.iter().enumerate() {
-        if g >= 0 && want.contains(&(g as u32)) {
-            pos_of.insert(p as u32, g as u32);
+    for pol in [Some(polarity), (polarity != 0).then_some(0)]
+        .into_iter()
+        .flatten()
+    {
+        let Some(si) = index.section_of(2, Some(pol)) else {
+            continue;
+        };
+        let ids = index.arrays(si)?.scan_ids.clone();
+        let mut pos_of: HashMap<u32, u32> = HashMap::new();
+        for (p, &g) in ids.iter().enumerate() {
+            if g >= 0 && want.contains(&(g as u32)) {
+                pos_of.insert(p as u32, g as u32);
+            }
         }
+        if pos_of.is_empty() {
+            continue;
+        }
+        let n = index.sections[si].n_peaks;
+        index.each_peak(si, 0, n, |p, mz, it| {
+            if let Some(&g) = pos_of.get(&(p as u32)) {
+                let e: &mut (Vec<f64>, Vec<f64>) = out.entry(g).or_default();
+                e.0.push(mz);
+                e.1.push(it);
+            }
+        })?;
     }
-    let n = index.sections[si].n_peaks;
-    index.each_peak(si, 0, n, |p, mz, it| {
-        if let Some(&g) = pos_of.get(&(p as u32)) {
-            let e: &mut (Vec<f64>, Vec<f64>) = out.entry(g).or_default();
-            e.0.push(mz);
-            e.1.push(it);
-        }
-    })?;
     Ok(out)
 }
 
@@ -185,12 +193,35 @@ fn best_spectra<R: ReadAt>(
             let peaks = read_peaks(&mut index, c.polarity, &wanted)?;
             for (i, g) in chosen {
                 if let Some((mz, it)) = peaks.get(&g).cloned() {
-                    out[i] = Some(Ms2 { mz, it, files: 1 });
+                    let charge = declared(&index, &[g]);
+                    out[i] = Some(Ms2 {
+                        mz,
+                        it,
+                        files: 1,
+                        charge,
+                    });
                 }
             }
         }
     }
     Ok(out)
+}
+
+/// The charge the scans `of` declare, without sign: 0 when none does or they do not agree.
+fn declared<R: ReadAt>(index: &Index<R>, of: &[u32]) -> u64 {
+    let said = of.iter().filter_map(|&g| index.scans[g as usize].charge);
+    agreed(said.map(i64::unsigned_abs))
+}
+
+/// The one value of `said`, zeros left out; 0 when there is none or more than one.
+fn agreed(said: impl Iterator<Item = u64>) -> u64 {
+    let mut known = said.filter(|z| *z > 0);
+    let first = known.next().unwrap_or(0);
+    if known.all(|z| z == first) {
+        first
+    } else {
+        0
+    }
 }
 
 fn has_peak(c: &Ctx, r: usize, k: usize) -> bool {
@@ -206,6 +237,7 @@ fn consensus_spectra<R: ReadAt>(
 ) -> Result<Vec<Option<Ms2>>> {
     let t = c.table;
     let mut per_row: Vec<Vec<(Vec<f64>, Vec<f64>)>> = vec![Vec::new(); rows.len()];
+    let mut charges: Vec<Vec<u64>> = vec![Vec::new(); rows.len()];
     for k in 0..t.n_files {
         let mine: Vec<usize> = (0..rows.len())
             .filter(|&i| {
@@ -236,12 +268,14 @@ fn consensus_spectra<R: ReadAt>(
             let (mz, rel, _) = consensus(&scans, CONS_PPM, CONS_FRAC, CONS_REL);
             if !mz.is_empty() {
                 per_row[i].push((mz, rel));
+                charges[i].push(declared(&index, &g));
             }
         }
     }
     Ok(per_row
         .into_iter()
-        .map(|files| {
+        .zip(charges)
+        .map(|(files, charges)| {
             let n = files.len() as u32;
             let (mz, rel) = match files.len() {
                 0 => return None,
@@ -256,7 +290,12 @@ fn consensus_spectra<R: ReadAt>(
                 return None;
             }
             let it = rel.iter().map(|r| 100.0 * r / mx).collect();
-            Some(Ms2 { mz, it, files: n })
+            Some(Ms2 {
+                mz,
+                it,
+                files: n,
+                charge: agreed(charges.into_iter()),
+            })
         })
         .collect())
 }

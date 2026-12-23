@@ -11,19 +11,11 @@
     const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
     return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
   }
-  function tpOption() {
-    const label = node("label");
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.disabled = true;
-    const reason = node("small", I18N.t("flow.start.tp.unavailable"));
-    reason.id = "flow-tp-reason";
-    input.setAttribute("aria-describedby", reason.id);
-    label.className = "flow-check";
-    label.append(input, node("span", I18N.t("flow.start.tp.search")));
-    const option = document.createDocumentFragment();
-    option.append(label, reason);
-    return option;
+  /** What the engine read in a file, in words @param {any} f */
+  function facts(f) {
+    const resolution = f.resolution === "hr" ? I18N.t("flow.file.high") : f.resolution === "lr" ? I18N.t("flow.file.unit") : f.resolution;
+    const kind = f.acquisition === "full" ? I18N.t("flow.file.full") : String(f.acquisition || "").toUpperCase();
+    return [kind, resolution, ...f.polarity.map((/** @type {number} */ p) => I18N.t(p < 0 ? "flow.file.negative" : "flow.file.positive"))].filter(Boolean).join(" · ");
   }
   /** @param {any} q */
   function controls(q) {
@@ -40,7 +32,7 @@
       const label = node("label");
       label.className = "flow-check";
       const text = node("span", f.name);
-      text.append(node("small", [f.acquisition, f.resolution, f.polarity.join(", ")].join(" · ")));
+      text.append(node("small", facts(f)));
       label.append(input, text);
       inputs.append(label);
       return input;
@@ -77,9 +69,50 @@
         if (panel.isConnected && dialog.open) U.mountReports(area, selected, data);
       } catch (_) { loaded = false; area.textContent = I18N.t("flow.report.failed"); }
     };
-    if (data && selected.size) panel.open = true;
+    if (selected.size) panel.open = true;
     return () => { selected.clear(); for (const c of area.querySelectorAll("input")) c.checked = false; };
   };
+  /** The groups, the roles and the files left out, with a button for the plan of each group.
+   * @param {HTMLElement} status @param {HTMLElement} plansBox @param {any} preview @param {any[]} plans @param {any[]} libraries */
+  function describe(status, plansBox, preview, plans, libraries) {
+    status.replaceChildren();
+    plansBox.replaceChildren();
+    for (const lib of libraries) status.append(node("p", lib.name + " · " + lib.bytes + I18N.t("flow.start.bytes")));
+    for (const g of preview.doc.groups) {
+      const plan = plans.find(p => p.id === g.group);
+      const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
+      status.append(node("h3", g.preset + " · " + g.reason));
+      for (const f of g.files) status.append(node("div", f.file + " · " + f.role));
+      if (estimate) status.append(node("p", I18N.t("flow.start.input") + estimate.input_mb + I18N.t("flow.start.mb.budget") + estimate.budget_mb + I18N.t("flow.start.mb")));
+      if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
+    }
+    for (const f of preview.doc.left_out) status.append(node("p", I18N.t("flow.start.excluded") + f.file + " · " + f.reason));
+    if (!plans.length) status.append(node("p", I18N.t("flow.start.no.compatible.files.selected")));
+  }
+  /** The choices of the last run. A new run on the same files starts from them, so one change does not cost all the others.
+   * @type {any} */ let last = null;
+  /** @param {any} q */
+  const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
+  /** @param {any} q @param {any} form */
+  function keep(q, { preset, checks, settings, sets, libs, molecule, dialog }) {
+    last = {
+      files: same(q), preset: preset.value, checks: checks.map((/** @type {any} */ c) => c.checked), settings: settings.value, sets: [...sets],
+      libs: [...libs.files], molecule: molecule.keep(), reports: [...choices.get(dialog)],
+    };
+  }
+  /** @param {any} q @param {any} form */
+  function recall(q, { preset, checks, settings, sets, libs, molecule, dialog }) {
+    if (last?.files !== same(q)) return;
+    preset.value = last.preset;
+    checks.forEach((/** @type {any} */ c, /** @type {number} */ i) => { c.checked = last.checks[i]; });
+    settings.value = last.settings;
+    for (const [k, v] of last.sets) sets.set(k, v);
+    const files = new DataTransfer();
+    for (const f of last.libs) files.items.add(f);
+    libs.files = files.files;
+    molecule.restore(last.molecule);
+    choices.set(dialog, new Set(last.reports));
+  }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, close, F, lists, q) {
@@ -91,6 +124,7 @@
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
       advanced.append(node("summary", I18N.t("flow.start.advanced")), options);
+      const view = U.steps.row(), sets = /** @type {Map<string, string>} */ (new Map());
       const status = node("section");
       status.setAttribute("aria-live", "polite");
       let revision = 0;
@@ -98,24 +132,40 @@
       start.className = "primary";
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
+        sets.clear();
         settings.value = libs.value = "";
+        molecule.reset();
         preset.value = "auto";
         for (const c of checks) c.checked = true;
         update();
       });
-      body.replaceChildren(pick, inputs, label, tpOption(), advanced, status);
-      const resetReports = U.reportPicker(body);
-      dialog.append(reset, start);
-      const steps = JSON.stringify(F.registry(lists).steps);
+      view.panel("files").append(pick, inputs, status);
+      const molecule = U.molecule(() => {
+        for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
+        update();
+      });
+      view.panel("identify").append(label, molecule.box);
+      const plansBox = node("div");
+      view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
+      body.replaceChildren(view.box);
+      const form = { preset, checks, settings, sets, libs, molecule, dialog };
+      recall(q, form);
+      const resetReports = U.reportPicker(view.panel("export"));
+      const actions = node("div");
+      actions.className = "flow-actions";
+      actions.append(reset, start);
+      body.before(actions);
+      const known = F.registry(lists).steps, steps = JSON.stringify(known);
       async function update() {
         const turn = ++revision;
         start.disabled = true;
         status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
         try {
           const files = q.files.filter((/** @type {any} */ _, /** @type {number} */ i) => checks[i].checked);
-          const sets = settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
           const libraries = await Promise.all(Array.from(libs.files || [], library));
-          const request = { ...q, files, preset: preset.value, sets, libraries };
+          const tp = await molecule.ask();
+          const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}) };
           if (turn !== revision || !dialog.open) return;
           const preview = await F.batch.preflight(request);
           if (turn !== revision || !dialog.open) return;
@@ -125,22 +175,13 @@
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
-          status.replaceChildren();
-          for (const lib of libraries) status.append(node("p", lib.name + " · " + lib.bytes + I18N.t("flow.start.bytes")));
-          for (const g of preview.doc.groups) {
-            const plan = plans.find(p => p.id === g.group);
-            const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
-            status.append(node("h3", g.preset + " · " + g.reason));
-            for (const f of g.files) status.append(node("div", f.file + " · " + f.role));
-            if (estimate) status.append(node("p", I18N.t("flow.start.input") + estimate.input_mb + I18N.t("flow.start.mb.budget") + estimate.budget_mb + I18N.t("flow.start.mb")));
-            if (plan) status.append(button(I18N.t("flow.start.save.plan"), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
-          }
-          for (const f of preview.doc.left_out) status.append(node("p", I18N.t("flow.start.excluded") + f.file + " · " + f.reason));
-          if (!plans.length) status.append(node("p", I18N.t("flow.start.no.compatible.files.selected")));
+          describe(status, plansBox, preview, plans, libraries);
+          U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc));
+          U.steps.forms(F, known, view, plans, sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { reset.remove(); start.remove(); resolve({ request, plans }); };
+          start.onclick = () => { keep(q, form); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
-          if (turn === revision) status.textContent = String(error);
+          if (turn === revision) status.textContent = U.reason(error);
         }
       }
       body.oninput = update;

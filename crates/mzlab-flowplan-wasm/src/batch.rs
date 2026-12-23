@@ -3,8 +3,8 @@
 use crate::input::{facts_list, options, registry};
 use crate::js_err;
 use mzlab_core::error::Result;
-use mzlab_core::flow::auto::Skipped;
-use mzlab_core::flow::batch::{Batch, Lost, Pass};
+use mzlab_core::flow::auto::{Group, Skipped};
+use mzlab_core::flow::batch::{Batch, Lost, Pass, Problem};
 use mzlab_core::flow::{plan_json, Mem, Room};
 use mzlab_core::json::{parse, Out, Value};
 use wasm_bindgen::prelude::*;
@@ -22,8 +22,8 @@ fn unread(json: &str) -> Result<Vec<Skipped>> {
     Ok(parse(json.as_bytes())?.arr().iter().map(one).collect())
 }
 
-/// `{"errors":[{"instance","file"|null,"error_key"}],"undone":[{"instance","error_key"}],"stopped","align":{"mb","via"}|null}`, the errors in the order of the plan.
-fn pass_of(json: &str) -> Result<Pass> {
+/// `{"errors":[{"instance","file"|null,"error_key","params"?}],"undone":[{"instance","error_key"}],"stopped","align":{"mb","via"}|null}`, the errors in the order of the plan.
+fn pass_of(g: &Group, json: &str) -> Result<Pass> {
     let v = parse(json.as_bytes())?;
     let mut p = Pass {
         stopped: v.get("stopped").and_then(Value::bool).unwrap_or(false),
@@ -32,7 +32,17 @@ fn pass_of(json: &str) -> Result<Pass> {
     for e in v.get("errors").map_or(&[][..], Value::arr) {
         let (file, step, error_key) = (text(e, "file"), text(e, "instance"), text(e, "error_key"));
         if file.is_empty() {
-            p.whole.get_or_insert((step, error_key));
+            let params = match e.get("params") {
+                Some(Value::Obj(kv)) => kv.as_slice(),
+                _ => &[],
+            };
+            let value = |v: &Value| v.str().unwrap_or("").to_string();
+            let problem = Problem {
+                instance: step,
+                error_key,
+                params: params.iter().map(|(n, v)| (n.clone(), value(v))).collect(),
+            };
+            p.failed(g, problem);
         } else {
             p.lost.push(Lost {
                 file,
@@ -125,8 +135,11 @@ impl FlowBatch {
 
     /// What a run of group `k` left (`pass_of`). True: the files that are left have to run again.
     pub fn report(&mut self, k: usize, pass_json: &str) -> std::result::Result<bool, JsValue> {
-        let pass = pass_of(pass_json).map_err(js_err)?;
-        Ok(k < self.groups() && self.b.report(k, pass))
+        let Some(g) = self.b.now(k) else {
+            return Ok(false);
+        };
+        let pass = pass_of(g, pass_json).map_err(js_err)?;
+        Ok(self.b.report(k, pass))
     }
 
     /// `flowbatch/1`: the memory of one job, how many run at once, and the paths written under the output folder, one per line.

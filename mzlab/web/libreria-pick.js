@@ -79,11 +79,13 @@ export async function mount(box, o) {
 }
 
 /** Explicit selection only. MoNA contains both polarities. Keep the compact library if it is already installed. */
-export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol) {
+export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol, /** @type {Set<string> | null} */ selection = null) {
   const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
   const libs = /** @type {any[]} */ (avail.cat.libraries);
-  const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental").map(p => p.polarity));
+  const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental" && state.get(p.id) !== "local").map(p => p.polarity));
   const todo = libs.filter(p => {
+    if (selection && !selection.has(p.id)) return false;
+    if (p.kind && p.kind !== "experimental") return false;
     if (state.get(p.id) === "installed" || state.get(p.id) === "local" || (pol && p.polarity !== pol)) return false;
     if (p.id === "mzlab-mona") return !pol;
     if (/^mzlab-(pos|neg)$/.test(p.id)) return !expanded.has(p.polarity);
@@ -97,22 +99,58 @@ export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol
 /** @param {HTMLElement} box
  * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean}} o */
 export function coverage(box, o) {
-  box.replaceChildren();
-  if (!o.avail.cat.libraries.some((/** @type {any} */ p) => p.profile === "expanded")) return;
-  const row = document.createElement("div"), select = document.createElement("select"), info = document.createElement("span"), go = document.createElement("button");
+  const all = coveragePlan(o.avail, 0).todo;
+  const previous = box.querySelector("details");
+  const unchecked = new Set(Array.from(box.querySelectorAll("input[data-package]:not(:checked)"), n => n.getAttribute("data-package")));
+  if (!all.length) { box.replaceChildren(); return; }
+  const details = document.createElement("details"), summary = document.createElement("summary");
+  details.open = previous?.open || false;
+  summary.textContent = I18N.t("lib.cover.title");
+  const row = document.createElement("div"), info = document.createElement("span"), go = document.createElement("button");
   row.className = "lib-ff"; info.className = "sm muted"; info.setAttribute("aria-live", "polite");
-  const title = document.createElement("b"); title.textContent = I18N.t("lib.cover.title");
-  select.setAttribute("aria-label", title.textContent);
-  select.add(new Option("ESI+ / ESI−", "0")); select.add(new Option("ESI+", "1")); select.add(new Option("ESI−", "-1"));
-  const update = () => {
-    const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, Number(select.value));
+  go.type = "button"; go.className = "go";
+  const list = document.createElement("div");
+  const checks = all.map(p => {
+    const label = document.createElement("label"), input = document.createElement("input");
+    input.type = "checkbox"; input.dataset.package = p.id; input.checked = !unchecked.has(p.id);
+    label.style.cssText = "display:flex;align-items:center;gap:8px;min-height:44px;overflow-wrap:anywhere";
+    const text = document.createElement("span"), source = document.createElement("small");
+    text.textContent = p.name;
+    source.className = "muted";
+    source.textContent = [p.source, p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−", I18N.t("lib.sum.tip", {spectra: (p.spectra || 0).toLocaleString(), mb: o.mb(p.full?.size || p.size)}), p.version].filter(Boolean).join(" · ");
+    text.append(document.createElement("br"), source);
+    label.append(input, text); list.append(label);
+    return input;
+  });
+  const groups = [0, 1, -1].map(pol => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = pol === 0 ? I18N.t("lib.cover.all") : pol === 1 ? "ESI+" : "ESI−";
+    const members = checks.filter((_, i) => !pol || all[i].polarity === pol);
+    b.disabled = !members.length;
+    b.onclick = () => {
+      checks.forEach(c => { c.checked = members.includes(c); });
+      update();
+    };
+    row.append(b);
+    return { b, members };
+  });
+  const selected = () => new Set(checks.filter(c => c.checked).map(c => c.dataset.package || ""));
+  function update() {
+    for (const { b, members } of groups) {
+      b.setAttribute("aria-pressed", String(members.length > 0 && checks.every(c => c.checked === members.includes(c))));
+    }
+    const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, 0, selected());
     const limit = o.count + slots > 16;
-    info.textContent = !todo.length ? I18N.t("lib.pick.ready") : limit ? I18N.t("lib.cover.limit") : "";
+    info.textContent = limit ? I18N.t("lib.cover.limit") : I18N.t("lib.sum.tip", {spectra: spectra.toLocaleString(), mb: o.mb(disk)});
     go.textContent = I18N.t("lib.pick.go", {mb: o.mb(bytes)});
-    go.title = [...todo.map(p => p.name), I18N.t("lib.sum.tip", {spectra: spectra.toLocaleString(), mb: o.mb(disk)})].join("\n");
     go.disabled = !todo.length || limit || o.busy();
-    go.onclick = () => { go.disabled = true; o.download(todo.map(p => p.id)); };
-  };
-  select.onchange = update; update();
-  row.append(title, select, info, go); box.append(row);
+    go.onclick = () => {
+      if (go.disabled || o.busy()) return;
+      go.disabled = true;
+      o.download(todo.map(p => p.id));
+    };
+  }
+  list.onchange = update;
+  row.append(info, go); details.append(summary, row, list); box.replaceChildren(details); update();
 }

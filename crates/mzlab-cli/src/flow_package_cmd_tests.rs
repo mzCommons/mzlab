@@ -148,3 +148,75 @@ fn nothing_is_replaced_and_a_changed_run_is_refused() {
     assert_eq!(cli(&["flow", "save", p(&out)]).code, 2);
     assert_eq!(cli(&["flow", "open"]).code, 2);
 }
+
+/// The search of transformation products ends with two outputs that are not what their kind says: the JSON marks of `tp.filter` are a `table`, the
+/// feature table of `tp.link` is a `tp`.
+#[test]
+fn a_run_with_transformation_products_is_saved_with_their_table() {
+    let dir = run("pkg_tp");
+    let out = dir.join("out");
+    let gap = std::fs::read(out.join("gap.mzfeat")).unwrap();
+    let marks = br#"{"rows":[]}"#;
+    std::fs::write(out.join("tpl.mzfeat"), &gap).unwrap();
+    std::fs::write(out.join("tpf.json"), marks).unwrap();
+    let sha = mzlab_core::budget::sha256_hex;
+    let entity = |key: &str, kind: &str, label: &str, bytes: &[u8]| {
+        let sha = sha(bytes);
+        format!(r#""{key}":{{"type":"{kind}","label":"{label}","sha256":"{sha}"}},"#)
+    };
+    let more = entity("tpl.tp", "tp", "tpl.mzfeat", &gap)
+        + &entity("tpf.table", "table", "tpf.json", marks);
+    let prov = std::fs::read_to_string(out.join("prov.json")).unwrap();
+    let at = prov.find("\"entity\"").unwrap();
+    let at = at + prov[at..].find('{').unwrap() + 1;
+    let prov = format!("{}{more}{}", &prov[..at], &prov[at..]);
+    std::fs::write(out.join("prov.json"), prov).unwrap();
+
+    let file = dir.join("tp.flowpkg");
+    let info = ok(&["flow", "save", p(&out), "--out", p(&file), "--json"]);
+    for path in ["tables/tpl.mzfeat", "tables/gap.mzfeat", "attrib/gap.json"] {
+        assert!(info.contains(&format!("\"path\":\"{path}\"")), "{path}");
+    }
+    assert!(!info.contains("tables/tpf.json") && info.contains("tpf.json"));
+    let again = dir.join("again");
+    ok(&["flow", "open", p(&file), "--out", p(&again)]);
+    assert_eq!(std::fs::read(again.join("tpf.json")).unwrap(), marks);
+}
+
+#[test]
+fn the_names_the_run_gave_go_into_the_package_and_come_back() {
+    let dir = run("pkg_names");
+    let (out, a, b) = (
+        dir.join("out"),
+        dir.join("a.flowpkg"),
+        dir.join("b.flowpkg"),
+    );
+    // the output of `annot.level`: a row with a rival, and one the user has named already
+    let annot = r#"{"format":"annot/1","rows":[{"id":"2","level":"L2","name":"Gamma","rivals":[{"name":"Delta","score":0.5,"why":"lower_score"}]},{"id":"1","level":"L3","name":"Zeta"}]}"#;
+    std::fs::write(out.join("lev.json"), annot).unwrap();
+    let sha = mzlab_core::budget::sha256_hex(annot.as_bytes());
+    let entity = format!(
+        r#""entity":{{"lev.annotations":{{"label":"lev.json","sha256":"{sha}","type":"annot"}},"#
+    );
+    let prov = std::fs::read_to_string(out.join("prov.json")).unwrap();
+    let named = prov.replacen(r#""entity":{"#, &entity, 1);
+    assert_ne!(prov, named);
+    std::fs::write(out.join("prov.json"), named).unwrap();
+
+    let info = ok(&["flow", "save", p(&out), "--out", p(&a), "--json"]);
+    let v = parse(info.as_bytes()).unwrap();
+    let shown = v.get("shown").and_then(Value::str);
+    assert_eq!(shown, Some("attrib/gap.json"));
+    assert!(matches!(v.get("problem"), Some(Value::Null)));
+    // the decision made before the names is still there
+    assert_eq!(v.get("decisions").and_then(Value::f64), Some(1.0));
+    let csv = ok(&["table", "long", p(&a), "--kind", "candidates"]);
+    for name in ["Gamma", "Delta", "Alpha"] {
+        assert!(csv.contains(name), "{name}: {csv}");
+    }
+    assert!(!csv.contains("Zeta"), "{csv}");
+    let again = dir.join("again");
+    ok(&["flow", "open", p(&a), "--out", p(&again)]);
+    ok(&["flow", "save", p(&again), "--out", p(&b)]);
+    assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+}

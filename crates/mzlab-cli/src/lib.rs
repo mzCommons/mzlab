@@ -3,6 +3,8 @@
 //! "Pipeline"), the steps are `run::detect` and `run::align`, and the CSV is the export "full" of the table (`core::table_file`), so the numbers are the ones of the page.
 
 use mzlab_core::error::Error;
+#[macro_use] // first: every module below takes its `eprintln!`
+pub mod stderr;
 mod argv;
 mod blank_ratio_cmd;
 mod catalog;

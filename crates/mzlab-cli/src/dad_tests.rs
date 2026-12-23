@@ -357,3 +357,26 @@ fn purity_is_the_engine_document_and_its_usage_errors_are_exit_2() {
     assert_eq!(o.code, 2, "{}", o.stderr);
     assert!(o.stderr.contains("noise_factor"), "{}", o.stderr);
 }
+
+/// The synthetic Thermo file with a diode array (no laboratory data): its scans are behind the reader, not in the mzML shell.
+#[test]
+fn the_ions_of_a_vendor_file_are_read_from_it() {
+    let raw = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/thermo_uv/uv_field.raw");
+    let f = raw.to_string_lossy().into_owned();
+    let answer = |a: &[&str]| {
+        let o = dad(a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        parse(&o.stdout).unwrap()
+    };
+    let v = answer(&["peaks", &f, "--offset", "0"]);
+    let peaks = v.get("peaks").unwrap().arr();
+    assert!(!peaks.is_empty());
+    for p in peaks {
+        assert!(!p.get("ions").unwrap().arr().is_empty());
+        assert!(p.get("warnings").unwrap().arr().is_empty());
+    }
+    let v = answer(&["ms-at", &f, "--rt", "1"]);
+    let mz = v.get("spectrum").and_then(|s| s.get("mz")).unwrap().arr();
+    assert!(!mz.is_empty());
+}

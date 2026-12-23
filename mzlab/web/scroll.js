@@ -172,7 +172,10 @@ const KEY = { dir: 0, n: 1, t0: 0, t: 0, raf: 0, p: null };
 const walkTarget = (play) => {
   const fp = fsPanel();
   let ap = fp || E.active;                                          // full screen: only that panel can walk
-  if (!fp && ap && ap.type === "spec" && ap.link != null) ap = E.panels.find(q => q.id === ap.link) || ap;
+  if (!fp && ap && ap.type === "spec" && ap.link != null) {
+    const s = ap; ap = E.panels.find(q => q.id === s.link) || s;
+    if (ap !== s && ap.cur == null && !ap.sel && s.r0 != null) ap.cur = (s.r0 + s.r1) / 2;      // the spectrum of the opening or of a reload has a scan, its chromatogram no cursor yet: the walk starts there
+  }
   return ap && E.panels.includes(ap) && ap._a && ap._a.sr && (ap.cur != null || (play && ap.sel)) ? ap : null;
 };
 function playStop() { FRAME.cancel(PLAY.raf); PLAY.raf = 0; PLAY.p = null; }

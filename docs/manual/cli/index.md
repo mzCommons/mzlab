@@ -39,7 +39,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 | `features` | | feature tables over a series of files |
 | `table` | `compare`, `kinetics` | work on feature tables |
 | `quant` | `targets`, `ion-ratio`, `semi`, `carryover` | target lists, quantifier/qualifier ratios, semi-quantitative estimates, carry-over in the blanks |
-| `flow` | `auto`, `batch`, `run`, `recipe` | multi-step plans; `flow auto FILE...` builds and runs one from the files (still being validated) |
+| `flow` | `auto`, `batch`, `run`, `save`, `recipe` | multi-step plans; `flow auto FILE...` builds and runs one from the files (still being validated) |
 | `ion` | `mz`, `pattern`, `formula`, `match`, `elements` | masses, isotope patterns, formulas |
 | `msn` | `graph`, `lib search`, `rules` | MSn trees and libraries |
 | `lib` | `default`, `find`, `manifest` | the spectral libraries on this computer |
@@ -49,7 +49,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 | `serve` | | serve an unzipped copy of the site to the browser of this computer only |
 | `mcp` | | serve the commands to AI assistants |
 
-Every command has `--help` with its flags, its output and its exit codes. The [command reference](reference.md) has one page per family. `flow` and `serve` are not in it yet: use their `--help`.
+Every command has `--help` with its flags, its output and its exit codes. The [command reference](reference.md) has one page per family. `flow` is not in it yet: use its `--help`.
 
 ## Examples
 

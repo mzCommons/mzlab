@@ -22,7 +22,7 @@ export function reviewButton(host, view, r) {
   trigger.onclick = async () => {
     const { q, st } = view;
     const source = q.f;
-    const scan = q.sid ?? null;
+    const scan = q.no ?? null;
     const ref = {
       file: source?.file?.name || (typeof source?.file === "string" ? source.file : source?.label) || null, scan, rtMin: q.rt ?? null,
       precursorMz: st.prec, polarity: q.pol, mode: st.sel.k === "an" ? "analog" : "identity",
@@ -42,7 +42,7 @@ export function reviewButton(host, view, r) {
       const evidence = { entropy: r.ent ?? null, cosine: r.cos ?? null, modifiedCosine: r.mcos ?? null,
         shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null };
       const levels = { proposedLevel: st.lv?.proposed ?? null, decidedLevel: st.lv?.decided || st.decided || null };   // the winner's level and the analyst's own, never merged
-      const scope = { file: source || q, query: scan == null ? q : String(scan), library: r.libId || r.lib || r, reference: id };
+      const scope = { file: source || q, query: q.sid == null ? q : String(q.sid), library: r.libId || r.lib || r, reference: id };
       const subject = st.lv?.analog || st.lv?.best;
       editReview({ id, ...ref, ...evidence, ...rankOf(st, r), ...levels, ...isoOf(st),
         checks: st.lv?.gates ?? null, warnings: (st.sel.k === "an" ? st.an : st.res)?.flags ?? null,

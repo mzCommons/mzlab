@@ -86,3 +86,16 @@ const c=require(%r);
 })()""" % str(JS)
     out = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout
     assert json.loads(out) == [True, "chosen", ["a.mzML"]]
+
+
+def test_desktop_side_opens_a_folder_dataset_as_all_its_files():
+    desk = JS.with_name("cartella-puntata-desktop.js")
+    code = """(async()=>{
+      const dirs=new WeakMap();global.CartCarica={dir:f=>dirs.get(f)??f.rel,setDir:(f,d)=>{dirs.set(f,d);return f}};global.I18N={err:e=>({message:e.error_key})};let answer;
+      global.window={MZLAB_DESKTOP:true,MZLAB_TOFILE:f=>({name:f.name.split('/').pop(),rel:f.name.split('/').slice(0,-1).join('/')+'/'}),__TAURI__:{core:{invoke:async(c,a)=>c+':'+a.path==='data_register_folder:sub/r.D'?answer:null}}};
+      const d=require(%r),x={path:'sub/r.D',name:'r.D',dir:'sub/',bundle:'d'};
+      answer=[{id:1,name:'r.D/AcqData/MSScan.bin',size:3},{id:2,name:'r.D/GC.ini',size:4}];const ok=(await d.filesOf(x)).map(f=>CartCarica.dir(f)+f.name);
+      answer=[{id:0,name:'r.D',size:0,err:JSON.stringify({error_key:'gone'})}];const bad=await d.filesOf(x).then(()=>'opened',e=>e.message);
+      return [ok,bad]})()""" % str(desk)
+    out = subprocess.run(["node", "-e", "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r));process.exit(0)})()"], check=True, capture_output=True, encoding="utf-8").stdout
+    assert json.loads(out) == [["sub/r.D/AcqData/MSScan.bin", "sub/r.D/GC.ini"], "gone"]

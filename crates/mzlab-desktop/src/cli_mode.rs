@@ -53,7 +53,7 @@ pub fn print_config(exe: &Path, rest: &[OsString], out: &mut impl std::io::Write
     let (code, stdout) = match config_answer(exe, rest) {
         Ok(t) => (0, format!("{t}\n").into_bytes()),
         Err(e) => {
-            eprintln!("error: {e}");
+            mzlab_cli::stderr::put(format_args!("error: {e}\n"));
             (2, Vec::new())
         }
     };

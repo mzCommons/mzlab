@@ -45,6 +45,8 @@ export function createSulPosto({ ARCH, tilesDrop, post, safe, lost }) {
       await ARCH.remove("files", n);
       return take(m, m.blob.size).catch(() => null);
     },
+    /** whether `again` has a copy of `n` to give back */
+    copied: (/** @type {string} */ n) => COPIED.has(n),
     /** the index of `n` is made, or refused for good */
     settled: (/** @type {string} */ n) => { COPIED.delete(n); },
     /** at start: a file read in place in a closed tab has no File any more; its index and marker go, and a file that had loaded is named */

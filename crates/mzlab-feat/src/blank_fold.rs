@@ -4,7 +4,7 @@
 use crate::aligned::Aligned;
 use crate::filters_blank::{blank_level, BlankOpts};
 use crate::norm::measured;
-use crate::samples::{by_name_only, columns, samples_of};
+use crate::samples::{columns, samples_of, taken_by_name};
 use mzlab_core::error::{Error, Result};
 
 /// The blank columns, the sample columns and the number of columns the samples do not know. A column takes its role from the file it holds (its SHA-256, else its
@@ -32,12 +32,7 @@ pub fn roles(
 /// How many columns took their role by name although the samples give another SHA-256: a converted copy, or a file that was replaced.
 pub fn by_name(samples: &[u8], inputs: &[(String, String)]) -> Result<usize> {
     let cols = columns(inputs, &samples_of(samples)?)?;
-    let pairs = cols.iter().zip(inputs);
-    Ok(pairs
-        .filter(|(c, (name, sha))| {
-            c.kind != "other" && by_name_only((name, sha), (&c.file, &c.sha256))
-        })
-        .count())
+    Ok(taken_by_name(inputs, &cols).len())
 }
 
 /// The blank and sample columns of a table that has blank files.

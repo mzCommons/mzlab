@@ -147,20 +147,25 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     crate::argv::keep_stdin_for_requests();
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
-    serve(&mut server, stdin.lock(), &mut stdout.lock());
-    Outcome::ok(Vec::new())
+    let lost = serve(&mut server, stdin.lock(), &mut stdout.lock()).err();
+    crate::stderr::after_lines(Outcome::ok(Vec::new()), lost)
 }
 
 /// The longest request line read: a call is a few KB; a longer line is refused instead of held in memory.
 pub(crate) const MAX_LINE: u64 = 8 * 1024 * 1024;
 
-/// One JSON-RPC message per line in, one per line out; a notification gets no answer. Ends when the input closes.
-pub(crate) fn serve(server: &mut Server, mut input: impl BufRead, out: &mut impl Write) {
+/// One JSON-RPC message per line in, one per line out; a notification gets no answer. Ends when the input closes, or with the error
+/// of an answer that could not be written.
+pub(crate) fn serve(
+    server: &mut Server,
+    mut input: impl BufRead,
+    out: &mut impl Write,
+) -> std::io::Result<()> {
     loop {
         let mut raw = Vec::new();
         // bytes, not `lines()`: a line that is not UTF-8 is a parse error for that line, not the end of the server
         match (&mut input).take(MAX_LINE + 1).read_until(b'\n', &mut raw) {
-            Ok(0) | Err(_) => break,
+            Ok(0) | Err(_) => return Ok(()),
             Ok(_) => {}
         }
         let too_long = raw.len() as u64 > MAX_LINE;
@@ -188,8 +193,6 @@ pub(crate) fn serve(server: &mut Server, mut input: impl BufRead, out: &mut impl
             rpc::handle(server, line.as_ref())
         };
         let Some(answer) = answer else { continue };
-        if writeln!(out, "{answer}").and_then(|_| out.flush()).is_err() {
-            break;
-        }
+        writeln!(out, "{answer}").and_then(|_| out.flush())?;
     }
 }

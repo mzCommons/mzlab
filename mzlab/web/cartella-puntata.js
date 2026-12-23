@@ -27,11 +27,20 @@ const CartPP = (() => {
     for (const [t, re] of TIPI) if (re.test(name)) return t;
     return null;
   };
-  // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing), a *.raw folder that holds _FUNC001.DAT (Waters)
+  // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing), a *.raw folder that holds _FUNC001.DAT (Waters),
+  // a Bruker flex sample (a folder of spots such as `0_B1`, or one spot: `mzlab_lettori::folder::has_spots`)
+  const subs = async h => { const out = []; for await (const [n, e] of h.entries()) out.push({ n, e, dir: e.kind === "directory" }); return out; };
+  const hasFid = async (h, depth) => { const l = await subs(h); if (l.some(x => !x.dir && x.n === "fid")) return true; for (const x of l) if (x.dir && depth && await hasFid(x.e, depth - 1)) return true; return false; };
+  const isSpot = async (name, h) => { if (/^\d+_[A-Z][A-Z\d]*\d$/.test(name)) for (const x of await subs(h)) if (x.dir && /^\d+$/.test(x.n) && await hasFid(x.e, 2)) return true; return false; };
+  async function flexOf(name, h) {
+    if (await isSpot(name, h)) return "bruker-flex";
+    for (const x of await subs(h)) if (x.dir && await isSpot(x.n, x.e)) return "bruker-flex";
+    return null;
+  }
   async function bundleOf(name, h) {
     if (/\.d$/i.test(name) && name.length > 2) return "d";
-    if (/\.raw$/i.test(name) && name.length > 4) { for await (const [n] of h.entries()) if (/^_func001\.dat$/i.test(n)) return "waters-raw"; }
-    return null;
+    if (/\.raw$/i.test(name) && name.length > 4) { for await (const [n] of h.entries()) if (/^_func001\.dat$/i.test(n)) return "waters-raw"; return null; }
+    return flexOf(name, h);
   }
   // the name a loaded run has in the list (x.D -> x.mzML as AgilentD.mzmlName / WatersRaw.mzmlName)
   const listName = x => (x.bundle ? x.name.replace(/\.(d|raw)$/i, "").replace(/#/g, "_") + ".mzML" : x.name).toLowerCase();
@@ -147,7 +156,7 @@ const CartPuntApri = (() => {
     for (const x of items) {
       try {
         if (riscaldaDi()) await riscaldaDi().claim(x.path);       // a warm-up of this very file under way finishes first; one waiting for its turn is dropped
-        if (x.bundle && !S.native) { await CartCarica.fromHandle(x.h, x.dir); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gets it as a stub like a dropped one
+        if (x.bundle) { await (S.native ? CartCarica.give(await S.native.filesOf(x), "data") : CartCarica.fromHandle(x.h, x.dir)); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gives the stubs of its files
         else {
           batch.push(CartCarica.setDir(await fileOf(x), x.dir));
           const sc = /\.wiff$/i.test(x.name) ? pairScan(S.items, x) : null;

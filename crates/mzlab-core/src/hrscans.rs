@@ -186,14 +186,8 @@ impl<R: ReadAt> Routes<R> {
         if let Some(e) = s.rt_end() {
             o.raw(",\"rt_end\":").num(round(e, 4));
         }
-        // ion mobility, only for a scan that has it: `mob` per peak (when the file gives an array as long as the peaks), `mob_scan` for the whole scan
-        if let Some(m) = mobility {
-            if let Some(v) = m.values.as_ref().filter(|v| v.len() == mz.len()) {
-                o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
-            }
-            if let Some((v, u)) = m.scan {
-                o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
-            }
+        if let Some(m) = &mobility {
+            write_mobility(&mut o, m, mz.len(), d, q.get("mobility") == Some("1"));
         }
         write_extra(&mut o, &extra);
         o.raw("}");
@@ -359,6 +353,22 @@ impl Cells {
             y.push(a.sy / div);
         }
         (mz, y)
+    }
+}
+
+/// The ion mobility of a scan that has it: `mob` per peak (when the file gives an array as long as the peaks), `mob_scan` for the whole scan. Where
+/// points of one m/z were added they are many times the peaks: they come only when asked (`mobility=1`), with their own m/z (`d` decimals) and y.
+fn write_mobility(o: &mut Out, m: &crate::mzml::Mobility, peaks: usize, d: usize, asked: bool) {
+    let points = m.apart.as_ref().filter(|_| asked);
+    let n = points.map_or(peaks, |p| p.0.len());
+    if let Some(v) = m.values.as_ref().filter(|v| v.len() == n && (asked || m.apart.is_none())) {
+        o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
+        if let Some((mz, y)) = points {
+            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").rounded(y, 1);
+        }
+    }
+    if let Some((v, u)) = m.scan {
+        o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
     }
 }
 

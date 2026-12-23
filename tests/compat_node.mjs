@@ -76,6 +76,18 @@ await check("writable: refusals are DOMExceptions (outside OPFS, keepExistingDat
   await grab(async () => { const w = await mk(["locked"]).createWritable(); await w.write("x"); await w.close(); });
   return JSON.stringify(names) === JSON.stringify(["NotSupportedError", "NotSupportedError", "NotSupportedError", "NoModificationAllowedError"]);
 });
+await check("writable: a worker that fails refuses the close() calls that wait and is ended; the next one starts a new worker", async () => {
+  const files = {}, o = opfs(files), made = [];
+  const g = { Blob, DOMException, Worker: function () {}, FileSystemFileHandle: o.FH, navigator: { storage: { getDirectory: async () => o.root } } };
+  installa(g, { worker: () => { const w = made.length ? o.worker() : { posted: [], postMessage(m) { w.posted.push(m); } }; w.ended = 0; w.terminate = () => { w.ended++; }; made.push(w); return w; } });
+  const save = async n => { const w = await Object.assign(Object.create(o.FH.prototype), o.handle([n])).createWritable(); await w.write(n); await w.close(); };
+  const both = [save("a"), save("b")].map(p => p.then(() => "saved", e => e.name + " " + e.message));
+  for (let i = 0; i < 200 && made[0]?.posted.length !== 2; i++) await new Promise(r => setTimeout(r, 1));
+  made[0].onerror({ message: "boom" });
+  const got = await Promise.race([Promise.all(both), new Promise(r => setTimeout(() => r("hangs"), 1000))]);
+  await save("c"); made[0].onerror({ message: "late" });
+  return JSON.stringify(got) === JSON.stringify(["UnknownError boom", "UnknownError boom"]) && made.length === 2 && made[0].ended === 1 && made[1].ended === 0 && files.c === "c";
+});
 await check("writable: a native createWritable is kept, and no fallback without workers", () => {
   const native = function () {};
   class A {} A.prototype.createWritable = native; A.prototype.createSyncAccessHandle = function () {};

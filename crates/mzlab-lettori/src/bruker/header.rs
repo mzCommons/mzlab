@@ -94,12 +94,13 @@ impl BrukerHeader {
             .software
             .as_ref()
             .and_then(|(n, v)| obj(vec![("name", text(n)), ("version", s(v))]));
+        let place = format!(
+            "TimsCalibration: no usable row for 1/K0 in {} frames (their spectra carry the scan range)",
+            self.no_mobility
+        );
         let nondec = obj(vec![
             ("key", Some(V::s("meta.notDecoded"))),
-            (
-                "place",
-                text("TimsCalibration: 1/K0 of each scan (the spectra carry their scan range)"),
-            ),
+            ("place", text(&place)),
         ]);
         let log = self
             .log
@@ -130,14 +131,17 @@ impl BrukerHeader {
         doc.map_or_else(String::new, |d| d.json())
     }
 
-    /// The notes of the method document: the 1/K0 not decoded (TDF), then each damaged side table; none for a TSF with nothing damaged.
+    /// The notes of the method document: the frames without 1/K0 (TDF), then each damaged side table; none for a TSF with nothing damaged.
     fn notes(&self, nondec: Option<V>) -> Option<V> {
         let db = if self.tsf {
             "analysis.tsf"
         } else {
             "analysis.tdf"
         };
-        let mut out: Vec<V> = nondec.filter(|_| !self.tsf).into_iter().collect();
+        let mut out: Vec<V> = nondec
+            .filter(|_| self.no_mobility > 0)
+            .into_iter()
+            .collect();
         let guess = self.compression_guess.iter().filter_map(|g| {
             obj(vec![
                 ("key", Some(V::s("meta.versionGuessed"))),
@@ -229,6 +233,8 @@ pub struct BrukerHeader {
     pub damaged: Vec<&'static str>,
     /// Spectra left out because their frame has no usable `MzCalibration`: counted in `warnings` as `meta.damaged`.
     pub uncalibrated: usize,
+    /// Frames of a TDF run whose `TimsCalibration` gives no 1/K0 (`mobility.rs`): told as `meta.notDecoded`.
+    pub no_mobility: usize,
     /// (table, pages, records) of the database left out because they are damaged (`Sqlite::left_out`): counted in `warnings` as `meta.damaged`.
     pub left_out: Vec<(String, usize, usize)>,
     /// The compression a `TimsCompressionType` this program does not know was read with (`guess.rs`): told as `meta.versionGuessed`.

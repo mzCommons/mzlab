@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use mzlab_core::error::Error;
 
+use crate::stderr::after_lines;
 use crate::Outcome;
 
 pub(crate) const HELP: &str = "mzlab-cli serve: the mzLab site on this PC only, for a browser that cannot open the page from a file.
@@ -260,7 +261,11 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         format!("{url}\n")
     };
     let mut out = std::io::stdout();
-    let _ = out.write_all(first.as_bytes()).and_then(|()| out.flush());
+    let said = out.write_all(first.as_bytes()).and_then(|()| out.flush());
+    let o = after_lines(Outcome::ok(Vec::new()), said.err());
+    if o.code != 0 {
+        return o; // nobody would know the address
+    }
     eprintln!("serving {} on 127.0.0.1 only; Ctrl+C stops", root.display());
     if open && !open_in_browser(&url) {
         eprintln!("the browser did not open: open {url} by hand");

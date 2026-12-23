@@ -80,6 +80,7 @@ try:
             assert "-cal_a" in names and "'-cal_a" not in names, names
             roles = pg.evaluate("MANINT.rows(MANTR.csv()).slice(1).map(r => r.join())")
             assert any("-cal_a" in r for r in roles) and not any("'-cal_a" in r for r in roles), roles
+            assert "Not checked" in row, row
             got = float(row[4])
             assert abs(got - want["conc"]) <= abs(want["conc"]) * 1e-3 + 1e-9, (row, want)
             assert "R²" in pg.locator("#qcal-dlg .qcal-cap").first.inner_text()
@@ -91,6 +92,8 @@ try:
                 try { document.querySelector('#qcal-dlg [data-qcal-xlsx]').click(); } finally { window.dlx = save; } return out; }""")
             results, curves = sheets[0], sheets[1]
             assert "-cal_a" in [row[results["head"].index("sample")] for row in results["rows"]], results["rows"]
+            for key in ("ion_ratio_eu", "ion_ratio_40"):
+                assert all(r[results["head"].index(key)] == "not checked" for r in results["rows"])
             line = dict(zip(curves["head"], curves["rows"][0]))
             assert len(curves["head"]) == len(curves["rows"][0]) and (line["model"], line["weight"], line["through_zero"]) == ("linear", "1/x", "false"), line
             # ICH: 3.3 and 10 times s(y/x) over the slope

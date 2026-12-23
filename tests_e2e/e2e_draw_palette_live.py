@@ -1,0 +1,38 @@
+"""Four menus in the actual Draw canvas, keyboard control and real cut tool."""
+# covers: mzlab/web/disegno-barra.js, mzlab/web/disegno-tavolozza.js
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from lib import Run, free_port, sync_playwright, wait_for_js
+
+with sync_playwright() as pw, TemporaryDirectory() as tmp:
+    run = Run(port=free_port(), wd=str(Path(tmp) / "wd"))
+    try:
+        page = run.page(pw, touch=False, viewport={"width": 1440, "height": 900})
+        page.click("#nav [data-v=draw]")
+        wait_for_js(page, "window.TPDraw?.ready()", 60000)
+        frame = page.frame_locator("#kframe")
+        buttons = frame.locator("#tp-bar [data-palette]")
+        buttons.first.wait_for(timeout=10000)
+        assert buttons.count() == 4
+        for i in range(4):
+            button = buttons.nth(i)
+            assert button.is_visible()
+            button.press("Alt+ArrowDown")
+            menu = frame.locator("#tp-bar [role=menu]:visible")
+            assert menu.count() == 1 and menu.get_attribute("id") == button.get_attribute("aria-controls")
+            assert menu.evaluate("m => m.getBoundingClientRect().right <= innerWidth + 1")
+            page.keyboard.press("Escape")
+            assert button.evaluate("b=>b.ownerDocument.activeElement===b")
+        buttons.first.press("Alt+ArrowDown")
+        assert buttons.first.get_attribute("aria-expanded") == "true"
+        page.click("#ex-smi")
+        assert buttons.first.get_attribute("aria-expanded") == "false"
+        assert frame.locator("#tp-bar [role=menu]:visible").count() == 0
+        buttons.first.press("Enter")
+        wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")
+        buttons.first.press("Enter")
+        wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'false'")
+        assert not [e for e in run.errs if e[0] == "pageerror"]
+        print("OK four Draw menus and cut toggle")
+    finally:
+        run.close()

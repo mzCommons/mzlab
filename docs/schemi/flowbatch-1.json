@@ -69,7 +69,7 @@
               "align": {"type": ["object", "null"], "description": "the memory the alignment asked for and the way it took (memory, slabs, refused); null before the run, the detections are not known yet", "properties": {"mb": {"type": "number"}, "via": {"type": "string"}}}
             }
           },
-          "problem": {"type": "object", "description": "why the group as a whole failed; in a `partial` group on the site, the step this browser leaves to a computer (`err.flow.unavailable`)", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}},
+          "problem": {"type": "object", "description": "why the group as a whole failed; in a `partial` group, which has its table: the step of the TP option that failed (`err.flow.link.parent`: the molecule is absent from the files), or on the site the step this browser leaves to a computer (`err.flow.unavailable`)", "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}, "params": {"type": "object", "description": "the values of the error, as text; only for a step of the TP option", "additionalProperties": {"type": "string"}}}},
           "retry": {
             "type": "object",
             "description": "what running the same command again does for the files that failed",

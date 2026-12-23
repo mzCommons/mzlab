@@ -52,7 +52,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   /** @param {any} p @param {string} kind @param {any} [snap] */
   const capture = (p, kind, snap) => kind === "int" ? (snap ?? intSnap(p))
     : kind === "fields" ? JSON.stringify(Object.fromEntries(KEYS.filter(k => p[k] !== undefined).map(k => [k, p[k]])))
-    : JSON.stringify({ zoom: p.zoom || null, zoomY: p.zoomY || null, meas: p.meas || null, rul: !!p.rul });
+    : JSON.stringify({ zoom: p.zoom || null, zoomY: p.zoomY || null, meas: p.meas || null, rul: !!p.rul, lock: p.type === "spec" && p.lock ? 1 : undefined });
   /** Puts a snapshot back and returns the one it replaced. @param {any} e @param {string} st */
   const restore = (e, st) => {
     // before = "U" + data (its weight), after = "R"
@@ -66,7 +66,8 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     else if (e.kind === "fields") { KEYS.forEach(k => { if (k in o) p[k] = o[k]; else delete p[k]; }); if (typeof ctl === "function") ctl(p); AZIONI.refresh({ view: p.type, p }); }
     else if (e.kind === "cmd") { const g = COMMANDS.handlerOf(e.cmd); const prev = g.read(p); COMMANDS.restore(e.cmd, p, st); if (!p.global) draw(p); uiSave(); return prev; }
     else { p.zoom = o.zoom; p.zoomY = o.zoomY; p._wz = 0;      // the next wheel step is a new one, not the rest of the undone burst
-      if (p.type === "spec") { p.lock = null; if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }
+      if (p.type === "spec") { p.lock = (o.lock || p.lock) && !o.zoomY ? { pending: true } : null;      // only its button frees the y scale: measured again on the view put back
+        if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }
     draw(p); uiSave(); return cur;
   };
   const label = (/** @type {any} */ e) => e.kind === "removed" ? e.what : e.kind === "cmd" ? T(e.w) : T(e.w || (e.kind === "int" ? "history.int" : e.kind === "fields" ? "history.fields" : "history.zoom"));

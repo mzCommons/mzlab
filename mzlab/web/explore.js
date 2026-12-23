@@ -318,7 +318,7 @@ function panelRec(p, notebook = false) {
     averageWindow: p.type === "spec" && !p.uv && p.r0 < p.r1 && p.averageWindow?.[0] === p.r0 && p.averageWindow?.[1] === p.r1 ? [p.r0, p.r1] : undefined,
     spectrumView: !notebook && p.type === "spec" && !p.uv ? p.spectrumView : undefined,
     spectrumFilter: !notebook && p.type === "spec" && !p.uv && p.spectrumFilter ? TABPICCHI.filters(p.spectrumFilter) : undefined,
-    uv: p.uv || undefined, uvslot: p.uvslot || undefined, lock: p.type === "spec" ? !!p.lock : undefined, sty: p.type === "spec" && p.sty ? p.sty : undefined, nrm: p.type === "spec" && p.nrm ? p.nrm : undefined, ymaxFix: p.type === "spec" && p.ymaxFix > 0 ? p.ymaxFix : undefined, rel: p.type === "spec" && typeof p.rel === "boolean" ? p.rel : undefined, sticks: p.type === "spec" && p.sticks ? true : undefined, dots: p.type === "spec" && p.dots ? true : undefined, mk: p.type === "spec" && p.mk != null ? (typeof p.mk === "number" ? p.mk : +!!p.mk) : undefined, noCont: p.type === "spec" && p.noCont ? true : undefined, thr: p.type === "spec" ? p.thr : undefined, nlab: p.type === "spec" ? p.nlab : undefined, dec: p.type === "spec" ? p.dec : undefined, meas: p.type === "spec" && p.meas ? p.meas : undefined, amp: p.amp && p.amp.length ? p.amp : undefined, tl: p.tl === undefined ? undefined : !!p.tl, overlay: p.overlay || undefined, etpk: typeof p.etpk === "boolean" ? p.etpk : undefined, lblOn: p.lblOn && p.lblOn.length ? p.lblOn : undefined, lblOff: p.lblOff && p.lblOff.length ? p.lblOff : undefined, lblz: p.type === "spec" && p.lblz ? true : undefined, lblr: p.type === "spec" && p.lblr ? true : undefined, nz: p.type === "spec" && p.nz ? true : undefined, pv: p.type === "spec" && p.pv ? p.pv : undefined, pdaAlign: p.pdaAlign || undefined, pdaDelay: p.pdaDelay ?? undefined, gdelay: p.gdelay || undefined, ms2tri: p.ms2tri || undefined, iso: p.iso || null, isoLast: p.isoLast || undefined, fondo: p.fondo && p.fondo.mode !== "none" ? p.fondo : undefined, clipDraw: p.clipDraw || undefined, mz0: p.mz0 ?? null, mz1: p.mz1 ?? null, xw: p.xw, mode: p.mode, log: p.log, hid: p.hid, bk: p.bk === "" || p.bk == null ? "" : E.files[+p.bk]?.file ?? "", adduct: p.adduct, bg: p.bg === "" || p.bg == null ? "" : p.bg === "w" || p.bg === "x" ? p.bg : E.files[+p.bg]?.file ?? "", bw0: p.bw0, bw1: p.bw1, bw2: p.bw2 ?? undefined, bw3: p.bw3 ?? undefined, bwi: p.bwi || undefined, scale: p.scale, gamma: p.scale === "gamma" ? p.gamma : undefined, norm: p.norm, corr: p.type === "map" ? p.corr : undefined, bgr: p.type === "map" && p.bgr ? p.bgr : undefined, zoomY: p.zoomY, ref: p.ref === "" || p.ref == null ? "" : E.files[+p.ref]?.file ?? "",
+    uv: p.uv || undefined, uvslot: p.uvslot || undefined, lock: p.type === "spec" ? !!p.lock : undefined, sty: p.type === "spec" && p.sty ? p.sty : undefined, nrm: p.type === "spec" && p.nrm ? p.nrm : undefined, ymaxFix: p.type === "spec" && p.ymaxFix > 0 ? p.ymaxFix : undefined, rel: p.type === "spec" && typeof p.rel === "boolean" ? p.rel : undefined, sticks: p.type === "spec" && p.sticks ? true : undefined, dots: p.type === "spec" && p.dots ? true : undefined, mk: p.type === "spec" && p.mk != null ? (typeof p.mk === "number" ? p.mk : +!!p.mk) : undefined, noCont: p.type === "spec" && p.noCont ? true : undefined, thr: p.type === "spec" ? p.thr : undefined, nlab: p.type === "spec" ? p.nlab : undefined, dec: p.type === "spec" ? p.dec : undefined, meas: p.type === "spec" && p.meas ? p.meas : undefined, amp: p.amp && p.amp.length ? p.amp : undefined, tl: p.tl === undefined ? undefined : !!p.tl, overlay: p.overlay || undefined, etpk: typeof p.etpk === "boolean" ? p.etpk : undefined, lblOn: p.lblOn && p.lblOn.length ? p.lblOn : undefined, lblOff: p.lblOff && p.lblOff.length ? p.lblOff : undefined, lblz: p.type === "spec" && p.lblz ? true : undefined, lblr: p.type === "spec" && p.lblr ? true : undefined, nz: p.type === "spec" && p.nz ? true : undefined, pv: p.type === "spec" && p.pv ? p.pv : undefined, pdaAlign: p.pdaAlign || undefined, pdaDelay: p.pdaDelay ?? undefined, gdelay: p.gdelay || undefined, ms2tri: p.ms2tri || undefined, iso: p.iso || null, isoLast: p.isoLast || undefined, fondo: p.fondo && p.fondo.mode !== "none" ? p.fondo : undefined, clipDraw: p.clipDraw || undefined, mz0: p.mz0 ?? null, mz1: p.mz1 ?? null, xw: p.xw, mode: p.mode, log: p.log, hid: p.hid, bk: p.bk === "" || p.bk == null ? "" : E.files[+p.bk]?.file ?? "", adduct: p.adduct, bg: p.bg === "" || p.bg == null ? "" : p.bg === "w" || p.bg === "x" ? p.bg : E.files[+p.bg]?.file ?? "", bw0: p.bw0, bw1: p.bw1, bw2: p.bw2 ?? undefined, bw3: p.bw3 ?? undefined, bwi: p.bwi || undefined, mapKind: p.mapKind === "pda" ? "pda" : undefined, stripMs: p.stripMs, msTrace: p.msTrace, msMz: p.msMz, msFrom: p.msFrom, msOffset: p.msOffset, _msUsed: p._msUsed, scale: p.scale, gamma: p.scale === "gamma" ? p.gamma : undefined, norm: p.norm, corr: p.type === "map" ? p.corr : undefined, bgr: p.type === "map" && p.bgr ? p.bgr : undefined, zoomY: p.zoomY, ref: p.ref === "" || p.ref == null ? "" : E.files[+p.ref]?.file ?? "",
     spectrumSlot: p.type === "spec" && !p.uv ? NBP.slot(p) : undefined,
   };
 }
@@ -347,17 +347,17 @@ function uiSave(now = false) {
     if (typeof AVVIO !== "undefined" && AVVIO.segnaSessione) AVVIO.segnaSessione(true);
     NB.session = SAMPLES_DOC.session(E.files.filter((/** @type {FileAperto} */ f) => !f.gone));
     NB.ui = {
+      ionRatio: INTOPT.ir, // The engine derives the reference and tolerances from the standards.
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), mrmIds: 1
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), mrmIds: 1
     };
     nbSave(now);
   };
   if (now) run(); else uiTimer = setTimeout(run, 800);
 }
-// when the page closes (or the tab goes to the background) save at once: the last change is not lost (not during a reset: its pagehide must not write the session marker or notebook back)
-// (nbSave too: with no file open uiSave has nothing to write, but the Disegno or Flow fields of NB may still be waiting in the 500 ms timer)
+// Flush all views on hide, even without open files. A reset must not recreate the notebook.
 const flushAll = () => { if (window.QQ_RESETTING) return; uiSave(true); nbSave(true); };
 addEventListener("pagehide", flushAll);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushAll(); });
@@ -456,7 +456,7 @@ async function methodWarn(diff = null) {
     const j = await J("api/method_warnings");
     const show = diff && !(diff.typeOnly && j.warnings.some((/** @type {Bag} */ w) => w.method === diff.method)) ? " " + diff.note : "";       // a type difference is what the notice above already says about the same method
     if (!j.warnings.length && !show) { el.hidden = true; el.innerHTML = ""; return; }
-    el.innerHTML = (j.warnings.length ? I18N.t("methwarn.title") + " " : "") + j.warnings.map((/** @type {Bag} */ w) => I18N.t("methwarn.item", { method: EH(w.method), expects: EH(w.expects), files: EH(w.files.length === 2 ? I18N.t("methwarn.and", { a: w.files[0], b: w.files[1] }) : w.files.join(", ")) })).join(" ") + show + ` <button type="button" id="methwarn-x" title="${I18N.t("methwarn.hide")}">&times;</button>`;
+    el.innerHTML = (j.warnings.length ? I18N.t("methwarn.title") + " " : "") + j.warnings.map((/** @type {Bag} */ w) => I18N.t("methwarn.item", { method: EH(w.method), expects: EH(w.expects), files: EH(w.files.length === 2 ? I18N.t("methwarn.and", { a: w.files[0], b: w.files[1] }) : w.files.join(", ")) })).join(" ") + show + ` <button type="button" id="methwarn-x" title="${I18N.t("methwarn.hide")}" aria-label="${I18N.t("methwarn.hide")}">&times;</button>`;
     el.hidden = false; Q("#methwarn-x").onclick = () => { el.hidden = true; };
   } catch (_) { /* no session or no method: nothing to say */ }
 }
@@ -519,7 +519,7 @@ async function bootSession0() {
   const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
-  const files = E.files; AWAY?.clear();
+  const files = E.files; AWAY?.clear(); HIDDEN.load(NB.ui?.hidden);
   if (NB.ui && (NB.ui.away || awayFiles(NB.ui).length)) {      // some files of the saved work are not here: their part waits aside (session-away.js)
     readingBatch.add(files);
     try { const m = await import("./session-away.js"); if (E.files !== files) return; AWAY = m; m.part(); }
@@ -587,14 +587,14 @@ function reopenPanel(sp, names = sp.names || [], gone = undefined) {
 }
 function restoreUi(resolved = new Map()) {
   const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; FOLDERS.load(u.folders); if (u.rowOrder) { ST.order = u.rowOrder; sortFiles(); renderFiles(); } }
-  // the contaminant exclusions travel with the session
   if (u && u.contEx && window.LISTE) LISTE.exclImport(u.contEx);
-  // the grouping of the MSn tree travels with the session
   if (u && u.msn && window.INF) INF.restore(u.msn);
   if (!u || !u.files) return false;
   const names = new Set(E.files.map((/** @type {FileAperto} */ f) => f.file));
   const saved = u.files.filter((/** @type {Bag} */ sf) => !sf.gone || names.has(sf.file));  // a removed file's entry only records the removal: it must not make the restore fail
   if (!saved.every((/** @type {FileAperto} */ f) => names.has(f.file))) return false;
+  INTOPT.ir = u.ionRatio === true;
+  if (typeof u.ionRatio !== "boolean" && u.panels?.some((/** @type {Bag} */ p) => p.type === "mrm" && p.ints?.length)) window.toast(I18N.t("canali.manint.ir.notSaved"));
   if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (!f || sf.gone) return; f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (/^#[0-9a-f]{6}$/i.test(sf.color || "")) { f.color = sf.color; f.colorSet = true; } }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
   saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; f.vis = sf.vis !== false; if (typeof sf.color === "string" && /^#[0-9a-f]{6}$/i.test(sf.color)) { f.color = sf.color; f.colorSet = true; } if (sf.gone) { f.gone = true; f.vis = false; } });
   if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved));

@@ -132,7 +132,7 @@ pub(super) fn csv_text(
 /// The base cells of one row, line break included.
 fn row_line(head: &str, r: &Row, samples: &[Sample], labels: &[String]) -> String {
     format!(
-        "{head},{},{},{},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{},{}\n",
+        "{head},{},{},{},{:.3},{},{},{},{},{},{},{},{},{},{},{},{}\n",
         field(&samples[r.file].0),
         minutes_text(samples[r.file].2),
         field(&labels[r.label]),

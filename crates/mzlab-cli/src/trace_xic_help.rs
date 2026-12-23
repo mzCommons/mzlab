@@ -2,7 +2,7 @@
 
 pub const HELP_XIC: &str = "mzlab-cli trace xic: the extracted ion chromatogram of one m/z or of a list, as JSON (trace/1, trace-set/1) or CSV, the answers of the page's api/xic.
 
-usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol P[ppm]|D[da]] [--smooth 3|5] [--rt A,B] [--n N | --whole] [--ms-level N] [--polarity +|-]
+usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol P[ppm]|D[da]] [--smooth 3|5] [--rt A,B] [--n N | --whole] [--id CHANNEL | --ms-level N] [--polarity +|-]
                            [--mz-offset DA|auto:MZ[@RT]] [--rt-ref MZ@RT[:S]] [--background SPEC] [--sample ID] [--format json|csv] [--out PATH] [--dry-run]
                            [--ions [--scan-type ems|epi|q1|sim|other] [--set fill_ms|dwell_ms|scan_s|step_da|mass_lo|mass_hi=V...]]
 
@@ -14,6 +14,8 @@ usage: mzlab-cli trace xic FILE (--mz M[,M...] | --sweep LO:HI:STEP) [--ppm P | 
   --n N       at most about 2N points per trace: the lowest and the highest of N equal intervals, after --rt (trace chrom's reduction); evidence.thinning
               logs the points kept and dropped, stderr too; the CSV of several ions keeps the rows any column keeps; default N = 2000 for JSON (a trace of up to 4000 points stays whole); the CSV stays whole
   --whole     every point, no cap; not with --n
+  --id ID     only the scans of a channel `file channels` lists (ms:<key>, dd:<level>); without it a run that writes full and SIM scans in turn gives the full
+              scans, or the SIM scans when only they have signal at M: evidence.scan_type says which (full, sim); not with --sweep, --ms-level, --polarity, --rt-ref, --ions
   --ms-level N the level of the scans summed (default 1)
   --polarity  the + or - part of a mixed-polarity file (a file with no such part gives an empty trace, counted in the evidence)
   --mz-offset the instrument's m/z offset (observed - true, |DA| <= 0.6): windows center on M + offset and the trace reports M; auto:MZ[@RT] measures it per file on that ion;

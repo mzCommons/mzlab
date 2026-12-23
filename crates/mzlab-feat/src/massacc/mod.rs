@@ -138,7 +138,7 @@ fn sort_warnings(w: &mut Vec<&'static str>) {
     *w = WARNINGS.iter().copied().filter(|k| w.contains(k)).collect();
 }
 
-/// `run` from what a caller has: the (name, SHA-256) of each file, the `method/1` text of each file (`""` or a missing entry when the caller has none), the samples document,
+/// `run` from what a caller has: the (name, SHA-256) of each file (empty: the one its index has; for an index of a copy, the one of the file before it), the `method/1` text of each file (`""` or a missing entry when the caller has none), the samples document,
 /// the lab list, the CSV of the user. The native command and the browser both call this one.
 #[allow(clippy::too_many_arguments)]
 pub fn check<R: ReadAt, T: ReadAt>(
@@ -151,7 +151,30 @@ pub fn check<R: ReadAt, T: ReadAt>(
     table: Option<(&mut T, u64)>,
     p: &Params,
 ) -> Result<Outcome> {
-    let flags = istd_flags(samples, names)?;
+    // refused before the long reading, not after it
+    let rows = samples.map(mzlab_core::samples::from_json).transpose()?;
+    let listed = |sha: &str| rows.iter().flatten().any(|r| r.sha256 == sha);
+    let refs = refs::prepare(refs::references(contaminants, csv)?, p.search_ppm);
+    let measured = measure_all(open, names.len(), &refs, p)?;
+    // a file goes by the SHA-256 of its index when the samples list it or the caller gives no other (the one of the file before `spectra.centroid`): by name
+    // alone, two exchanged names would exchange the flag too
+    let known: Vec<(String, String)> = names
+        .iter()
+        .zip(&measured)
+        .map(|((name, sha), m)| {
+            let own = m.first().map_or("", |m| m.sha256.as_str());
+            (
+                name.clone(),
+                if sha.is_empty() || (!own.is_empty() && listed(own)) {
+                    own
+                } else {
+                    sha
+                }
+                .to_string(),
+            )
+        })
+        .collect();
+    let (flags, by_name) = flags_of(samples, &known)?;
     let files: Vec<FileSpec> = names
         .iter()
         .zip(flags)
@@ -162,7 +185,9 @@ pub fn check<R: ReadAt, T: ReadAt>(
             lock_mass: methods.get(k).and_then(|m| measure::lock_mass(m)),
         })
         .collect();
-    run(open, &files, refs::references(contaminants, csv)?, table, p)
+    let mut out = judge(&files, &refs, &measured, table, p)?;
+    out.json = crate::samples::with_by_name(out.json, &by_name);
+    Ok(out)
 }
 
 /// The standard of one compound over the files: how much its area varies.
@@ -184,21 +209,42 @@ pub fn run<R: ReadAt, T: ReadAt>(
     p: &Params,
 ) -> Result<Outcome> {
     let refs = refs::prepare(refs, p.search_ppm);
+    let measured = measure_all(open, files.len(), &refs, p)?;
+    judge(files, &refs, &measured, table, p)
+}
+
+/// What the `n` files hold of `refs`, one file open at a time.
+fn measure_all<R: ReadAt>(
+    open: &mut dyn FnMut(usize) -> Result<Index<R>>,
+    n: usize,
+    refs: &[RefIon],
+    p: &Params,
+) -> Result<Vec<Vec<measure::FileMeasure>>> {
+    (0..n)
+        .map(|k| measure::measure(&mut open(k)?, refs, p))
+        .collect()
+}
+
+/// The results of the files from their measures, the table corrected and the report.
+fn judge<T: ReadAt>(
+    files: &[FileSpec],
+    refs: &[RefIon],
+    measured: &[Vec<measure::FileMeasure>],
+    table: Option<(&mut T, u64)>,
+    p: &Params,
+) -> Result<Outcome> {
     let mut results: Vec<FileResult> = Vec::with_capacity(files.len());
-    for (k, spec) in files.iter().enumerate() {
-        let mut index = open(k)?;
+    for (spec, m) in files.iter().zip(measured) {
         // a file that switches polarity gives one result per polarity, each with its own fit
-        for m in measure::measure(&mut index, &refs, p)? {
-            results.push(analyse::analyse_file(spec, &m, &refs, p));
-        }
+        results.extend(m.iter().map(|m| analyse::analyse_file(spec, m, refs, p)));
     }
-    let batch = batch_of(&mut results, &refs, p);
+    let batch = batch_of(&mut results, refs, p);
     let has_table = table.is_some();
     let corrected = match (table, p.model) {
         (Some((t, size)), m) if m != Model::None => Some(correct::correct(t, size, &results)?),
         _ => None,
     };
-    let json = report::write(p, &refs, &results, &batch, has_table, corrected.is_some());
+    let json = report::write(p, refs, &results, &batch, has_table, corrected.is_some());
     let mut warnings: Vec<&'static str> = results
         .iter()
         .flat_map(|r| r.warnings.iter().copied())
@@ -261,20 +307,32 @@ pub(crate) fn area_warning(batch: &[IstdBatch], p: &Params) -> bool {
 
 /// The `istd` flag of each file of `names` (name, SHA-256) from the samples document (`samples/1`): matched by SHA-256, else by file name (`samples::rows_of`; a file whose row is of another one is `error.badSamples`); no document means every file may hold standards; a document without the file means none.
 pub fn istd_flags(samples: Option<&[u8]>, names: &[(String, String)]) -> Result<Vec<bool>> {
+    Ok(flags_of(samples, names)?.0)
+}
+
+/// `istd_flags`, and the names of the files matched by name against their SHA-256.
+fn flags_of<'a>(
+    samples: Option<&[u8]>,
+    names: &'a [(String, String)],
+) -> Result<(Vec<bool>, Vec<&'a str>)> {
     let Some(bytes) = samples else {
-        return Ok(vec![true; names.len()]);
+        return Ok((vec![true; names.len()], Vec::new()));
     };
     let all = mzlab_core::samples::from_json(bytes)?;
-    names
-        .iter()
-        .enumerate()
-        .map(|(k, (name, _))| {
-            match crate::samples::rows_of(&all, |c| (&c.file, &c.sha256), names, k) {
-                Ok(rows) if rows.iter().all(|c| c.istd == rows[0].istd) => {
-                    Ok(rows.first().is_some_and(|c| c.istd))
+    let (mut flags, mut by_name) = (Vec::with_capacity(names.len()), Vec::new());
+    for (k, (name, sha)) in names.iter().enumerate() {
+        match crate::samples::rows_of(&all, |c| (&c.file, &c.sha256), names, k) {
+            Ok(rows) if rows.iter().all(|c| c.istd == rows[0].istd) => {
+                let row = rows.first();
+                flags.push(row.is_some_and(|c| c.istd));
+                if row.is_some_and(|c| {
+                    crate::samples::by_name_only((name, sha), (&c.file, &c.sha256))
+                }) {
+                    by_name.push(name.as_str());
                 }
-                _ => Err(Error::new("error.badSamples").with("file", name.clone())),
             }
-        })
-        .collect()
+            _ => return Err(Error::new("error.badSamples").with("file", name.clone())),
+        }
+    }
+    Ok((flags, by_name))
 }

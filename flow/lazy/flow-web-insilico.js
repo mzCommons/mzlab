@@ -32,7 +32,7 @@
     if (!spectra) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // no list and no package: the user is told to download the package or choose a list (flow-live-view.js shows the chip)
     if (!suspects) { await wait(x, j, inst); return {}; }
-    const key = await J().sha(spec.key + "\n" + await J().sha(suspects.text) + "\n" + await J().sha(spectra.text)), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + await J().sha(suspects.text) + "\n" + await J().sha(spectra.text)), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     const pack = isCatalogue(suspects.text);
     /** @type {any} */ let cat = null, read = null;

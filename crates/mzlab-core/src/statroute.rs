@@ -104,10 +104,15 @@ fn reference(b: &Value) -> R<Value> {
 }
 
 fn pca(b: &Value) -> R<Value> {
+    // Match table.pca before converting a fractional or out-of-range count.
+    let ncomp = num(b, "ncomp", 5.0)?;
+    if !(2.0..=20.0).contains(&ncomp) || ncomp != (ncomp as usize) as f64 {
+        return bad("ncomp must be an integer from 2 to 20");
+    }
     let o = PcaOpts {
         factor: num(b, "factor", 3.0)?, stat: string(b, "stat", "max")?, min_detect: int(b, "min_detect", 1)?, min_intensity: num(b, "min_intensity", 0.0)?,
         min_samples: int(b, "min_samples", 2)?, transform: string(b, "transform", "log")?, scaling: string(b, "scaling", "pareto")?,
-        ncomp: int(b, "ncomp", 5)?.max(1) as usize,
+        ncomp: ncomp as usize,
     };
     let g = groups(b);
     pca_analysis(&matrix(b)?, &roles(b)?, g.as_deref(), &o)

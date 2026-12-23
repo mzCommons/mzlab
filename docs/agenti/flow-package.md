@@ -30,15 +30,20 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 ## Commands
 `crates/mzlab-cli/src/flow_package_cmd.rs`, `table_long_cmd.rs`; MCP has them from the catalog.
 - `flow save RUNDIR --out FILE.flowpkg [--samples F] [--dry-run] [--force] [--json]`: takes what `prov.json` names in the run folder, never a scan file, an index or the peaks of one file. A file whose SHA-256 is not the one of the record is `err.pack.flowChanged` (exit 3).
-- It builds the `attrib/1` of the final table (`final_table` of the plan, else the last one made) and of every table that has `TABLE.attrib.json` (decisions, from `table attrib`) or `TABLE.identities.json` (the list of `--identities`) beside it. `TABLE.tags.json` (from `table tag`) goes in with its table. A decision made on another evidence of its row stays out, with a note.
+- It builds the `attrib/1` of the final table (`final_table` of the plan, else the last `.mzfeat` made, the one with the products when a molecule was given) and of every table that has `TABLE.attrib.json` (decisions, from `table attrib`) or `TABLE.identities.json` (the list of `--identities`) beside it. `TABLE.tags.json` (from `table tag`) goes in with its table. A decision made on another evidence of its row stays out, with a note.
 - `flow open FILE [--out DIR] [--in PATH...] [--force] [--json]`: checks the package and answers `flowpkg-info/1`; `--in` links the raw files by SHA-256. `--out` writes a run folder: the attribution comes back as its decisions and its identities, the tags as `TABLE.tags.json`, so `table attrib`, `flow tables` and `flow report` work there, and `flow save` gives the same bytes again.
 - `table long FILE --kind K [--table NAME] [--tsv] [--out PATH]`: the CSV of an `attrib/1` or of a package.
-- The site writes the attribution table it shows; one with another active file has other areas in its Overview, so `flow save` of the opened folder then differs from it there.
+- One rule for which files go in and what comes back: `flowpkg/folder.rs` (`gather`, `save`, `unfold`). The caller only reads the files and builds the attribution (`Build`). The attribution of the final table also gets the names of the run (its one `annot/1` output); it is made without them when that sets fewer decisions aside.
+- `flowpkg-info/1` says what to open first: `shown` (the attribution of the final table) and `problem` (the first step that failed).
+
+## In the page
+`flow/lazy/flow-button-package.js`, on demand; the work is in `worker-flow-package.js`. The app shows the same page with the same `.wasm`.
+- **Save result** (Export, one per group with a record) reads the run folder of the group in OPFS and calls `flow_package_save`, which asks the `table` `.wasm` for the attribution: the bytes are those of `flow save` on that folder.
+- **Open a result…** (`#flow-open`, also a `.flowpkg` dropped on the site: `drop-unico.js` sends the event `flowpkg`) shows the packaged `attrib/1` as it is. Nothing is computed again, and saving it gives the same file. `info` gets the SHA-256 of the files in Data; the inputs that are not there are named.
+- **Last results** (`#flow-last`) reads `mzlab/flow/batch/` as the last batch left it. It is offered when `batch.json` is there and no results are in view.
 
 ## Route
-`flowpkg::route(op, params, body)`: `write` (members packed as `zip::unpack` reads them, named by path), `read` (back to packed members), `info` (`{"have":[sha256]}`), `long` (`{"kind":...,"tab":bool}`, body = `attrib/1`). Site: lazy `.wasm` `flowpkg`, worker op `flow_package`. App: `flow/package`.
+`flowpkg::route(op, params, body)`: `save` (app and native: the packed files of a run folder, `../samples.json` beside it; in the browser it is `flow_package_save`), `write` (members packed as `zip::unpack` reads them, named by path), `read` (back to packed members), `info` (`{"have":[sha256]}`), `long` (`{"kind":...,"tab":bool}`, body = `attrib/1`). Site: lazy `.wasm` `flowpkg`. App: `flow/package`.
 Errors: `err.pack.flowRead|flowHash|flowMissing|flowMember|flowPlan|flowDecision|flowKind`, `err.pack.path|duplicate` (CLI exit 3); CLI only: `err.pack.flowChanged` (3), `err.pack.flowTable` (5), `err.pack.exists` (6).
 Tests: `flowpkg/tests.rs`, `tests/test_flow_package_wasm.py` (`.wasm` = native, Python `zipfile` and `csv` read it back), `crates/mzlab-desktop/tests/flow_package.rs` (app = engine), `crates/mzlab-cli/src/flow_package_cmd_tests.rs` (a real run saved, opened and saved again).
-
-## Not done yet (#6268)
-- The Save and Open buttons of the Flow page (FLOW-BUTTON, #6269).
+Page: `tests_e2e/e2e_flow_save_open.py`.

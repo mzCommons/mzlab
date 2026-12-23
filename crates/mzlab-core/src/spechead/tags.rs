@@ -1,6 +1,6 @@
 //! A small XML tag scanner for the header text of an mzML (cut anywhere, so not a document): element names without their namespace prefix,
 //! attributes in any order and with either quote, the five entities and character references, comments, processing instructions, CDATA.
-//! Malformed or cut markup ends the scan; the strict check is the validator's (`mzml_validate`).
+//! Cut markup ends the scan, a malformed tag with others after it is given with what it still says (`broken`); the strict check is the validator's (`mzml_validate`).
 
 use std::borrow::Cow;
 
@@ -18,6 +18,8 @@ pub struct Tag<'a> {
     pub name: &'a str,
     pub attrs: Vec<(&'a str, Cow<'a, str>)>,
     pub kind: Kind,
+    /// Malformed: a changed byte took a part of it away.
+    pub broken: bool,
 }
 
 impl Tag<'_> {
@@ -105,39 +107,65 @@ fn is_space(b: u8) -> bool {
     matches!(b, b' ' | b'\t' | b'\n' | b'\r')
 }
 
-/// The tag at the start of `s` (which begins with `<`) and the bytes it takes; `None` when it is cut or malformed.
+/// The tag at the start of `s` (which begins with `<`) and the bytes it takes, up to the next tag when it is malformed; `None` when it is cut.
 fn tag(s: &str) -> Option<(Tag<'_>, usize)> {
     let b = s.as_bytes();
     let close = b.get(1) == Some(&b'/');
-    let mut i = if close { 2 } else { 1 };
-    let n0 = i;
+    let n0 = if close { 2 } else { 1 };
+    let mut i = n0;
     while i < b.len() && !is_space(b[i]) && b[i] != b'/' && b[i] != b'>' {
         i += 1;
     }
-    if i == n0 {
-        return None;
-    }
     let name = local(&s[n0..i]);
     let mut attrs = Vec::new();
+    let whole = if i == n0 {
+        None
+    } else {
+        rest_of(s, i, close, &mut attrs)
+    };
+    let (kind, used, broken) = match whole {
+        Some((kind, used)) => (kind, used, false),
+        None => malformed(s, close)?,
+    };
+    let t = Tag {
+        name,
+        attrs,
+        kind,
+        broken,
+    };
+    Some((t, used))
+}
+
+/// The end of a malformed tag, at the tag after it; `None` when none comes after: the text is cut there, not damaged.
+#[cold]
+fn malformed(s: &str, close: bool) -> Option<(Kind, usize, bool)> {
+    let used = 1 + at(&s[1..], b'<')?;
+    let kind = if close {
+        Kind::Close
+    } else if s[..used].trim_end().ends_with("/>") {
+        Kind::Empty
+    } else {
+        Kind::Open
+    };
+    Some((kind, used, true))
+}
+
+/// The attributes of the tag `s` from byte `i`, put in `attrs`, then its kind and the bytes it takes; `None` when it is cut or malformed.
+fn rest_of<'a>(
+    s: &'a str,
+    mut i: usize,
+    close: bool,
+    attrs: &mut Vec<(&'a str, Cow<'a, str>)>,
+) -> Option<(Kind, usize)> {
+    let b = s.as_bytes();
     loop {
         while i < b.len() && is_space(b[i]) {
             i += 1;
         }
         match b.get(i)? {
-            b'>' => {
-                let kind = if close { Kind::Close } else { Kind::Open };
-                return Some((Tag { name, attrs, kind }, i + 1));
-            }
+            b'>' => return Some((if close { Kind::Close } else { Kind::Open }, i + 1)),
             b'/' if !close => {
-                if b.get(i + 1) != Some(&b'>') {
-                    return None;
-                }
-                let t = Tag {
-                    name,
-                    attrs,
-                    kind: Kind::Empty,
-                };
-                return Some((t, i + 2));
+                return (b.get(i + 1) == Some(&b'>')).then_some((Kind::Empty, i + 2));
             }
             _ if close => return None,
             _ => {}

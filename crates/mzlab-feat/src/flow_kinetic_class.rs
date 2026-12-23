@@ -167,7 +167,8 @@ pub(crate) fn classify(
     samples: Option<&[u8]>,
 ) -> Result<Classified> {
     let o = opts_of(params)?;
-    let l = load(table, name, &o.quantity, None)?;
+    let mut l = load(table, name, &o.quantity, None)?;
+    l.note_by_name(samples)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let conds = conditions(&cols);

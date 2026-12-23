@@ -8,6 +8,7 @@ I18N.add("en", {
   "lw.view.rev": "Revision",
   "lw.view.file": "File",
   "lw.view.scan": "Scan",
+  "lw.view.internalId": "Internal ID",
   "lw.view.mode": "Match type",
   "lw.view.records": "{n} of {total} revisions",
   "lw.view.columns": "Columns",

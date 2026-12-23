@@ -1,10 +1,6 @@
-// @ts-strict TPMINE-PRIVATE  Pipeline of mzFinder in the browser: the Web Workers that run the feature engine (crates/mzlab-feat-wasm, two .wasm of their own: `feat` = detection and
-// alignment, `proofs` = hypotheses and graph of the proofs) and the supervisor that drives them. One file, two roles:   - imported by the page as a module (from a Blob URL, like the other files of mzFinder): `createFeatPool(...)` is the supervisor;
-//   - started as a module Worker (the same URL): the worker below. It reads the .mzidx files with OPFS synchronous handles (`createSyncAccessHandle`: the only reads the
-//     .wasm can do while it runs, no SharedArrayBuffer) and hands the page byte arrays that are transferred, never views on the memory of the .wasm.
-// One worker = one file at a time (detection) or one series (alignment, hypotheses, proofs: sequential, in the same worker); at most min(cores - 1, 4) workers (2 on iPad);
-// the .wasm of each works within the budget of its step (`budgetMb`, shared by the steps that run at once: `shareOf`). A worker that dies (a trap of the .wasm, out of memory, a crash) is terminated and replaced, the job runs again once
-// and the page is told (`notify`); a second death rejects the job. The OPFS files written here have the name of a finished file only when complete (written as `.part`).
+// @ts-strict TPMINE-PRIVATE  mzFinder supervisor (createFeatPool) and module worker share this URL.
+// Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
+// across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
@@ -77,10 +73,12 @@ function createCore(opts) {
   function kill(slot) { slot.dead = true; slots.delete(slot); try { slot.w.terminate(); } catch (_) { /* gone */ } }
   function pump() {
     while (queue.length) {
-      let slot = [...slots].find(s => !s.busy && !s.dead);
+      const live = [...slots], at = queue.findIndex(j => !live.some(s => s.current && j.paths.some(p => s.current.paths.includes(p))));   // exclusive OPFS handle: wait without occupying a worker
+      if (at < 0) return;
+      let slot = live.find(s => !s.busy && !s.dead);
       if (!slot && slots.size < limit) { slot = spawn(); slots.add(slot); }
       if (!slot) return;
-      start(slot, queue.shift());
+      start(slot, queue.splice(at, 1)[0]);
     }
   }
   async function start(slot, job) {
@@ -99,12 +97,11 @@ function createCore(opts) {
         else job.reject(e);
       } else job.reject(e);
     }
-    pump();
-    rest();
+    pump(); rest();
   }
-  function submit(run, id) {
+  function submit(run, id, path) {
     if (st.cancelled) return Promise.reject(fail("tpmine.feat.cancelled"));
-    return new Promise((resolve, reject) => { queue.push({ run, resolve, reject, tried: false, id }); pump(); });
+    return new Promise((resolve, reject) => { queue.push({ run, resolve, reject, tried: false, id, paths: indexPaths(path) }); pump(); });
   }
   const cancelJob = makeCancel({ queue, slots, kill, fail });
   const atOnce = () => Math.min(limit, [...slots].filter(s => s.busy).length + queue.length);
@@ -157,9 +154,9 @@ function previewOps(submit, call, opts, hold) {
         const r = await call(slot, { op: "preview", path: file.path, recipe, holdMb: hold() });
         if (opts.onProgress) opts.onProgress({ phase: "preview", name: file.name, done: 1, total: 1, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         return { ...JSON.parse(r.json), ms: Math.round(performance.now() - t0), crate: slot.crate };
-      });
+      }, undefined, file.path);
     },
-    family(file, recipe) { return submit(async (slot, load) => { await load("feat"); return JSON.parse((await call(slot, { op: "family", path: file.path, name: file.name, recipe })).json); }); },
+    family(file, recipe) { return submit(async (slot, load) => { await load("feat"); return JSON.parse((await call(slot, { op: "family", path: file.path, name: file.name, recipe })).json); }, undefined, file.path); },
   };
 }
 /** drift of the RT of the parent along a series (JSON of mzlab_feat::params_drift): `stored` = the .mzfeatf of its files, `baseRtTol` = the tolerance from the peak width (NaN = none) */
@@ -179,7 +176,7 @@ function proofOps(submit, call, copy, opts, budget) {
         slot.recycle = true;                    // the memory of the .wasm is not given back: the worker is closed
         if (opts.onProgress) opts.onProgress({ phase: "hypotheses", done: 1, total: 1, ms: Math.round(performance.now() - t0), memMB: h.mem / 1048576 });
         return { state: h.state, tried: h.tried, found: h.found, registry: h.registry, ms: Math.round(performance.now() - t0) };
-      });
+      }, undefined, paths);
     },
     evidence({ table, state, minutes, parentMz, parentRt, recipe }) {
       return submit(async (slot, load) => {
@@ -198,10 +195,10 @@ function proofOps(submit, call, copy, opts, budget) {
 function rowOps(submit, call) {
   return {
     // MS2 file of the table (FBMN `.mgf`, SIRIUS `.ms`): the best MS2 of each row is read from the .mzidx of its file (OPFS). Resolves with the text. `tableFile`: CSV or mzTab-M in the polarity of the table and its files (as `flow run`).
-    ms2File: ({ table, samples, spec, sha, pol, kind, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "ms2file", table: own(table), samples, spec, sha, pol, kind, paths })).file; }), tableFile: ({ table, samples, sha, kind, view, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_file", table: own(table), samples, sha, kind, view: view || "", paths })).file; }), tableView: ({ table, samples, params }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_view", table: own(table), samples, params })).text; }), tableEntry: ({ path, file, name, made }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_entry", paths: file ? [] : [path], file, name, made: made || "" })).text; }),
+    ms2File: ({ table, samples, spec, sha, pol, kind, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "ms2file", table: own(table), samples, spec, sha, pol, kind, paths })).file; }, undefined, paths), tableFile: ({ table, samples, sha, kind, view, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_file", table: own(table), samples, sha, kind, view: view || "", paths })).file; }, undefined, paths), tableView: ({ table, samples, params }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_view", table: own(table), samples, params })).text; }), tableEntry: ({ path, file, name, made }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_entry", paths: file ? [] : [path], file, name, made: made || "" })).text; }, undefined, file ? [] : [path]),
     // XIC of every file, MS1 at the best apex and MS2 of one row (`row_traces/2`), read from the .mzidx in OPFS. Resolves with the text.
-    rowTraces: ({ table, samples, id, ppm, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtraces", table: own(table), samples, id, ppm, paths })).text; }), rowTracesSet: ({ table, samples, ids, ppm, paths, job }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtracesset", table: own(table), samples, ids, ppm, paths })).text; }, job),   // `row_traces_set/1` of the rows `ids` ([] = every row), the `.mztraces` of a phone; `job` names it for cancelJob
-    rowIsoSpectra: ({ table, samples, ids, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowisospectra", table: own(table), samples, ids, paths })).text; }),   // `{"spectra":[..]}`: the MS1 at the apex of each row ([] = every row) in each file, for `ion fit`
+    rowTraces: ({ table, samples, id, ppm, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtraces", table: own(table), samples, id, ppm, paths })).text; }, undefined, paths), rowTracesSet: ({ table, samples, ids, ppm, paths, job }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtracesset", table: own(table), samples, ids, ppm, paths })).text; }, job, paths),   // `row_traces_set/1` of the rows `ids` ([] = every row), the `.mztraces` of a phone; `job` names it for cancelJob
+    rowIsoSpectra: ({ table, samples, ids, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowisospectra", table: own(table), samples, ids, paths })).text; }, undefined, paths),   // `{"spectra":[..]}`: the MS1 at the apex of each row ([] = every row) in each file, for `ion fit`
     // Candidate elemental compositions of one feature from its MS1 spectrum (`.wasm` `untargeted`, `formula_id/1`): `mz`, `y` the spectrum, `featureMz` the monoisotopic m/z,
     // `params` the JSON text of the options (ion, z, tol_ppm, elements, nitrogen, rdb_min, max_results). Resolves with the JSON text.
     formulaId({ mz, y, featureMz, params }) {
@@ -211,13 +208,13 @@ function rowOps(submit, call) {
       });
     },
     crossPolarity: ({ pos, neg, params }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "cross_polarity", pos: own(pos), neg: own(neg), params: params || "" })).text; }),
-    interpBuild: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "interp_build", ...m, table: own(m.table) })).bytes; }),
-    interpRow: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "table_interp", ...m, table: own(m.table) })).text; }),
-    linkEvidence: m => submit(async (slot, load) => { await load("proofs"); const r = await call(slot, { op: "tp_link_evidence", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) }); slot.recycle = true; return r; }),
-    tpPost: m => submit(async (slot, load) => { await load(m.kind === "network" ? "table" : "interp"); return (await call(slot, { op: "tp_post", ...m, tp: own(m.tp), table: m.table && own(m.table), rules: m.rules && own(m.rules) })).text; }),
-    linkInterp: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "tp_link_interp", ...m, table: own(m.table) })).bytes; }),
-    digLr: m => submit(async (slot, load) => { await load("proofs"); await load("finder_lr"); return (await call(slot, { op: "dig_lr", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) })).text; }),
-    ident: (mod, op, m, full) => submit(async (slot, load) => { await load(mod); const r = await call(slot, { op, ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v instanceof Uint8Array || v instanceof ArrayBuffer ? own(v) : v])) }); return full ? r : r.text; }),   // flow-web-ident.js: flow_ms2 (`proofs`), flow_formula_ms2, flow_level (`attributio_ms2`), table_match_rows (`table`)
+    interpBuild: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "interp_build", ...m, table: own(m.table) })).bytes; }, undefined, m.paths),
+    interpRow: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "table_interp", ...m, table: own(m.table) })).text; }, undefined, m.paths),
+    linkEvidence: m => submit(async (slot, load) => { await load("proofs"); const r = await call(slot, { op: "tp_link_evidence", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) }); slot.recycle = true; return r; }, undefined, m.paths),
+    tpPost: m => submit(async (slot, load) => { await load(m.kind === "network" ? "table" : "interp"); return (await call(slot, { op: "tp_post", ...m, tp: own(m.tp), table: m.table && own(m.table), rules: m.rules && own(m.rules) })).text; }, undefined, m.paths),
+    linkInterp: m => submit(async (slot, load) => { await load("interp"); return (await call(slot, { op: "tp_link_interp", ...m, table: own(m.table) })).bytes; }, undefined, m.paths),
+    digLr: m => submit(async (slot, load) => { await load("proofs"); await load("finder_lr"); return (await call(slot, { op: "dig_lr", ...m, table: own(m.table), rules: own(m.rules), peaks: m.peaks.map(own) })).text; }, undefined, m.paths),
+    ident: (mod, op, m, full) => submit(async (slot, load) => { await load(mod); const r = await call(slot, { op, ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v instanceof Uint8Array || v instanceof ArrayBuffer ? own(v) : v])) }); return full ? r : r.text; }, undefined, m.paths || m.path),   // flow-web-ident.js: flow_ms2 (`proofs`), flow_formula_ms2, flow_level (`attributio_ms2`), table_match_rows (`table`)
   };
 }
 
@@ -225,16 +222,16 @@ export function createFeatPool(opts) {
   const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
   return {
     notify: (k, p) => (opts.notify || (() => {}))(k, p),
-    // L1-L3 of every file, in parallel; `files`: [{ name, path }] (path: OPFS path of the .mzidx), `mb` = the budget of this call (else the pool's). Resolves with the .mzfeatf bytes in the order of `files`.
+    // L1-L3 of every file, in parallel; `files`: [{ name, path, original }] (path: OPFS path of the .mzidx; `original`: the SHA-256 of the file the index holds a copy of, when it does), `mb` = the budget of this call (else the pool's). Resolves with the .mzfeatf bytes in the order of `files`.
     async detectAll(files, recipe, mb) {
       let done = 0;
       return Promise.all(files.map(f => submit(async (slot, load) => {
         await load("feat");
         const t0 = performance.now();
-        const r = await call(slot, { op: "detect", path: f.path, name: f.name, recipe, budgetMb: mb || budgetOf(opts), holdMb: hold() }, undefined, detectStep(opts, f));   // `mb` (the high level the user agreed to), else the whole budget of the page, not a share: the Rust estimate of one detection (`trace_stima`) refuses a file it cannot hold
+        const r = await call(slot, { op: "detect", path: f.path, name: f.name, original: f.original || "", recipe, budgetMb: mb || budgetOf(opts), holdMb: hold() }, undefined, detectStep(opts, f));   // `mb` (the high level the user agreed to), else the whole budget of the page, not a share: the Rust estimate of one detection (`trace_stima`) refuses a file it cannot hold
         if (opts.onProgress) opts.onProgress({ phase: "detect", name: f.name, done: ++done, total: files.length, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         if (r.weak) weak.set(r.bytes, r.weak); return r.bytes;
-      }, f.id)));
+      }, f.id, f.path)));
     },
     // The pipeline after mzmine 3.9.0 (admin mode, `.wasm` `untargeted`): the same two steps as `detectAll` and `align`; `params` = JSON string of the recipe {"engine": "untargeted", ...}.
     async detectAllUnt(files, params) {
@@ -245,7 +242,7 @@ export function createFeatPool(opts) {
         const r = await call(slot, { op: "detect_unt", path: f.path, name: f.name, params });
         if (opts.onProgress) opts.onProgress({ phase: "detect", name: f.name, done: ++done, total: files.length, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         return r.bytes;
-      })));
+      }, f.id, f.path)));
     },
     alignUnt(stored, paths, params) {
       return submit(async (slot, load) => {
@@ -254,7 +251,7 @@ export function createFeatPool(opts) {
         const r = await call(slot, { op: "align_unt", files: copy(stored), paths, params, budgetMb: budget() });
         if (opts.onProgress) opts.onProgress({ phase: "align", done: 1, total: 1, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         return r.bytes;
-      });
+      }, undefined, paths);
     },
     // The table of levels of a campaign folder (admin mode, `.wasm` `attributio`): `files` = [{ path, file }] (path relative to the folder, File of the page), `root` = folder name,
     // `kind` = "json" | "csv" | "xlsx". Resolves with { summary (object), bytes (the rendering) }.
@@ -295,7 +292,7 @@ export function createFeatPool(opts) {
         const held = stored.map(b => weak.get(b) || null), r = await call(slot, { op: "align", files: copy(stored), paths, recipe, budgetMb: budget(), weak: held.some(Boolean) ? held : undefined }, undefined, (d, t) => opts.onProgress?.({ phase: "align", done: d, total: t }));   // the step: slabs and files of gap filling, at most once per 1 %
         if (opts.onProgress) opts.onProgress({ phase: "align", done: 1, total: 1, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
         return r.bytes;
-      }, id);
+      }, id, paths);
     },
     // both phases in a row (hypotheses worker, then proofs worker). Resolves with { table, tried, found, registry, msHypotheses }.
     async proofs({ table, stored, paths, rules, parent, parentRt, minutes, parentMz, recipe }) {
@@ -303,7 +300,7 @@ export function createFeatPool(opts) {
       const e = await this.evidence({ table, state: h.state, minutes, parentMz, parentRt, recipe });
       return { table: e.table, tried: h.tried, found: h.found, registry: h.registry, msHypotheses: h.ms };
     },
-    op: (which, msg) => submit(async (slot, load) => { await load(which); return call(slot, { ...msg, which }); }),   // one call of the .wasm `which` in a worker of the pool (the cache of the detections)
+    op: (which, msg) => submit(async (slot, load) => { await load(which); return call(slot, { ...msg, which }); }, undefined, msg.paths || msg.path),   // one call of the .wasm `which` in a worker of the pool (the cache of the detections)
     // the archive worker (the only one that writes OPFS): path = "mzlab/feat/<name>"
     fs: {
       async _call(msg, transfer) {
@@ -341,28 +338,32 @@ let hypo = null, scratch = new Uint8Array(1 << 16); const blobReader = blobs => 
 async function dirOf(parts, create) {
   let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d;
 }
+// Reserve the set atomically and open it in order. Keep the original file numbers for WASM.
+const indexPath = path => path.split("/").filter(Boolean).join("/");
+const indexPaths = paths => [...new Set((Array.isArray(paths) ? paths : [paths]).filter(Boolean).map(indexPath))].sort();
 async function openSync(path) {
   const parts = path.split("/").filter(Boolean), name = parts.pop(), fh = await (await dirOf(parts, false)).getFileHandle(name);
+  let shared = true;
   for (let i = 0; ; i++) {   // a handle of a worker that has just died, or the Data tab's read lease (parked after 2 s idle, re-armed once: up to ~4 s), is released later; WebKit calls a taken file InvalidStateError
-    try { const h = await fh.createSyncAccessHandle(); return { h, size: h.getSize() }; }
-    catch (e) { if (i >= 120 || !/^(NoModificationAllowed|InvalidState)Error$/.test(e.name)) throw e; await new Promise(r => setTimeout(r, 50)); }
+    try { const h = await (shared ? (/** @type {FileSystemFileHandle & {createSyncAccessHandle(options: {mode: "read-only"}): Promise<FileSystemSyncAccessHandle>}} */ (fh)).createSyncAccessHandle({ mode: "read-only" }) : fh.createSyncAccessHandle()); return { h, size: h.getSize() }; }
+    catch (e) { if (shared && /^(TypeError|NotSupportedError)$/.test(e.name)) { shared = false; continue; }
+      if (i >= 120 || !/^(NoModificationAllowed|InvalidState)Error$/.test(e.name)) throw e; await new Promise(r => setTimeout(r, 50)); }
   }
 }
-// the readers of a list of files: read(k, offset, length) -> Uint8Array (a view of a buffer that is reused: the .wasm copies it at once)
 async function openAll(paths) {
-  const hs = [];
-  try { for (const p of paths) hs.push(await openSync(p)); } catch (e) { for (const x of hs) x.h.close(); throw e; }
+  const handles = new Map();
+  try { for (const path of indexPaths(paths)) handles.set(path, await openSync(path)); }
+  catch (e) { for (const x of handles.values()) x.h.close(); throw e; }
+  const hs = paths.map(path => handles.get(indexPath(path)));
   const read = (k, off, len) => {
     if (scratch.length < len) scratch = new Uint8Array(Math.max(len, scratch.length * 2));
     const out = scratch.subarray(0, len);
     if (hs[k].h.read(out, { at: off }) !== len) throw new Error("error.io");
     return out;
   };
-  return { read, h: hs[0]?.h, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of hs) { try { x.h.close(); } catch (_) { /* closed */ } } } };
+  return { read, h: hs[0]?.h, sizes: Float64Array.from(hs, x => x.size), close: () => { for (const x of handles.values()) { try { x.h.close(); } catch (_) { /* closed */ } } } };
 }
-// one file of a step that goes over it several times (detection and preview: up to seven passes): the first read takes the whole index, so the other passes do not
-// go back to OPFS (each read is a round trip); an index over `holdMb` (`holdOf`) is read as asked, and so
-// is one the memory cannot hold. Freed on close.
+// Cache an index for repeated passes when it fits the budget and memory.
 async function openHeld(path, holdMb) {
   const f = await openAll([path]), size = f.sizes[0];
   let held = /** @type {Uint8Array | null} */ (null), plain = size > (holdMb || 0) * 1048576;
@@ -401,7 +402,7 @@ const OPS = {
   async alias(m) { mods[m.which] = mods[m.of]; mems[m.which] = mems[m.of]; return {}; },
   async detect(m) {
     const f = await openHeld(m.path, m.holdMb), out = memSink();
-    try { mods.feat.detect_file_to(f.read, f.sizes[0], m.name, m.recipe, out.write, (d, t) => self.postMessage({ id: m.id, progress: [d, t] }), m.budgetMb || 0); return { bytes: out.bytes(), weak: weakOf(f, m.recipe) }; } finally { f.close(); }   // the .wasm calls back at most once per 1 %; the pool hands `progress` to the step of the call
+    try { mods.feat.detect_file_to(f.read, f.sizes[0], m.name, m.recipe, out.write, (d, t) => self.postMessage({ id: m.id, progress: [d, t] }), m.budgetMb || 0, m.original || ""); return { bytes: out.bytes(), weak: weakOf(f, m.recipe) }; } finally { f.close(); }   // the .wasm calls back at most once per 1 %; the pool hands `progress` to the step of the call
   },
   async interp_build(m) { const f = await openAll(m.paths), t = u8(m.table), out = memSink(); try { mods.interp.interp_build((_, off, len) => t.subarray(off, off + len), t.length, m.parent, m.registry, m.polarity, f.read, f.sizes, m.infusion, out.write); } finally { f.close(); } return { bytes: out.bytes() }; },
   async tp_link_evidence(m) { const f = await openAll(m.paths); try { const r = mods.proofs.tp_link_evidence(m.rules, m.parent, m.structure, m.hypotheses, u8(m.table), m.samples, m.recipe, m.polarity, m.budgetMb || 0, arrays(m.peaks), f.read, f.sizes), o = { table: r.table(), registry: r.registry(), parent: r.parent(), polarity: r.polarity(), infusion: r.infusion(), pairing: r.pairing() }; r.free(); return o; } finally { f.close(); } },

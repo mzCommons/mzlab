@@ -1,9 +1,9 @@
 # Bruker timsTOF reader (`.d` with `analysis.tdf` or `analysis.tsf`)
 
 `crates/mzlab-lettori/src/bruker/` (feature `bruker`, `.wasm` module `bruker`, ceiling 524 288 B; measured after `wasm_opt -Oz`: 416 514 B with `ruzstd`). Registry entries: `bruker-tdf` (members `x.d/analysis.tdf` + `analysis.tdf_bin`) and `bruker-tsf` (`analysis.tsf` + `analysis.tsf_bin`); a `-wal` next to the database, if present, is read (the last confirmed frame wins).
-- `analysis.baf` (Q-TOF before the timsTOF, FT-ICR) has its own reader, `bruker-baf`, and its own module: `docs/agenti/bruker-baf.md`.
-- Bruker folders without `analysis.tdf`/`.tsf`/`.baf` that the module does not read are recognized (`Forse`, `legacy_key` in `tdf_helpers.rs`) to say what they are: `analysis.yep` (ion traps) → `err.file.brukerYep`, `ser` or `fid` directly in the `.d` folder (FT-ICR) → `err.file.brukerFtms`, a `fid` next to `acqu`/`acqus` outside a `.d` (MALDI FLEX) → `err.file.brukerFlex`; all tell the user to export to mzML.
-- The page gives the same keys (`BrukerD.legacyKey` in `agilent-d.js`; FLEX among the ignored files, `CartCarica.flexMaldi`). YEP, FT-ICR without a BAF and FLEX stay unreadable without the SDK.
+- `analysis.baf` (Q-TOF before the timsTOF, FT-ICR) has its own reader, `bruker-baf`, and its own module: `docs/agenti/bruker-baf.md`. The MALDI samples of the flex series (`fid` with `acqus`): `docs/agenti/bruker-flex.md`.
+- Bruker folders without `analysis.tdf`/`.tsf`/`.baf` that the module does not read are recognized (`Forse`, `legacy_key` in `tdf_helpers.rs`) to say what they are: `analysis.yep` (ion traps) → `err.file.brukerYep`, `ser` or `fid` directly in the `.d` folder (FT-ICR) → `err.file.brukerFtms`, a `fid` next to `acqu`/`acqus` that is not of the flex series (NMR) → `err.file.brukerFlex`; the first two tell the user to export to mzML.
+- The page gives the same keys (`BrukerD.legacyKey` in `agilent-d.js`). YEP and FT-ICR without a BAF stay unreadable without the SDK.
 - A database without its `_bin`, a `_bin` without its database or a database that is not SQLite (empty or cut copy) are `Forse`: `open` gives `err.file.brukerNoBin` (`name` = folder, `file` = the missing file) or the SQLite error with key; the page does the same count (`BrukerD.missing` in `agilent-d.js`).
 - A frame of the index that names an absent or unusable row of `MzCalibration` (`MzCal::validate`): its m/z cannot be computed, so its spectrum leaves the index on opening and is counted (`Lettore::missing`, cause `warn.bruker.noCalibration`, `BrukerReader::uncalibrated`), the rest is read; only a run in which no frame is left is `err.file.brukerCalibration` (`frame` = `Frames.Id`).
 - A damaged or cut `.tdf`/`.tsf` or `_bin`, or one with an unread layout (SQLite page, zstd block), is `err.file.brukerDamaged` when it stops the run: the warning text does not show the reader's detail (`detail`, written by the CLI after the key). A damaged auxiliary table (`GlobalMetadata`, `TimsCalibration`, `PropertyDefinitions`, `GroupProperties`) keeps the rows read before the damage and is flagged in `Data::damaged` and in `method/1.warnings` as `meta.damaged`; the run is read.
@@ -40,26 +40,37 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - Chromatograms: TIC (MS1 from `Frames`, MS2 summed from the points at the first call of `indice`; probe, mzML, `conversion/1` and the SRM test ask for `index_without_tic`, without decoding frames: `crates/mzlab-lettori/tests/bruker_without_tic.rs`) and BPC, the maximum of the 32-bit intensities of every survey spectrum; the reader keeps the maximum of every spectrum already decoded (`maxima`, `traces.rs`), so the BPC after a full round (`.mzidx` index, mzML) decodes no frame again. Test: `bpc_equal_before_and_after_the_round_trip` (`tests/robustness_bruker.rs`).
 
 ## Spectra
-- `MsMsType` 0 (MS1): one frame is one spectrum, mobility summed.
+- `MsMsType` 0 (MS1): one frame is one spectrum, summed over the mobility ramp.
 - 8 (DDA-PASEF): one spectrum per (frame, precursor), rows of the same pair merged, scans summed, with isolation (`IsolationMz`, `IsolationWidth`) and CE; order: first scan of the window (like msconvert). In the `<precursor>` of the mzML the selected ion is `MonoisotopicMz` (or `LargestPeakMz`), the window center `IsolationMz` and the charge `Charge` of `Precursors` (a charge of 0 or empty is not written); test `tests/bruker_precursor.rs`.
 - 9 (diaPASEF): one spectrum per window of the group (`DiaFrameMsMsInfo` → `DiaFrameMsMsWindows`) and per cycle.
 - 10 (PRM-PASEF): one spectrum per row of `PrmFrameMsMsInfo`.
 - Other types: one spectrum per frame, level 2 if `FrameMsMsInfo` exists.
 - Scan ranges are half-open [start, end), from 0. The filter strings contain neither «SRM», «MRM» nor «CRM» (so they are not mistaken for triple-quadrupole traces).
-- Per-point mobility does not enter the engine. In `fields` of every spectrum are the TIMS scan range and, for TDF, the warning `meta.notDecoded` (see below).
+- The mobility of each point does not enter the engine: only the mzML has it (see Ion mobility). In `fields` of every spectrum are the TIMS scan range and its 1/K0 range.
+
+## Ion mobility (`TimsCalibration`, `ModelType` 2)
+`V = C2 + (C3 − C2)/C1·(n − C0 − C4)` and `1/K0 = 1/(C6 + C7/V)` (V·s/cm²), with `n` the 0-based scan of the ramp (`mobility.rs`). `Frames.TimsCalibration` names the row of each frame.
+- Leaving out `C0` (1 in every file seen) moves every value by one scan. Check the offset with `Precursors.ScanNumber` and combined spectra; some old public per-scan mzML files are one scan off.
+- `SpectrumExtra::frame` (`mzmlwrite/frame.rs`) carries the points before the sum, one per TOF index and scan, sorted by m/z, with the 1/K0 of each. The mzML holds them with the array `MS:1003008`, 32-bit floats (short logged floats with `--numpress`, error under 1e-4). The engine, TIC, BPC and XIC of the `.d` use the sum. A frame that does not add up to the spectrum given (filtered points, centroids) is ignored.
+- A spectrum cut from a frame has `MS:1002815` in its `<scan>`: at `Precursors.ScanNumber` for DDA-PASEF, else at the middle of its scan range.
+- No usable row (missing table, another model, constants that give no positive 1/K0 along the ramp) or TSF: the summed points are written. A TDF run then has the warning `meta.notDecoded` with the count of frames, and `conversion/1` lists the gap.
+- Cost, measured on a whole DDA-PASEF run: about 3 characters of mzML a point for the mobility (2 with `--numpress`), and more points than the sum: the file grows by about 70%. Conversion time did not change much. 64-bit mobility would take a quarter more; a higher zlib level gains 1%.
+- Read back (`mzml/peaks_mobility.rs`, any mzML with a mobility array and ascending m/z): points of equal m/z are added, so XIC, BPC and features equal those of the `.d`. `Mobility::apart` keeps the points of the file.
+- Not done: maps, CCS.
 
 ## Method and header
 `method/1` from `GlobalMetadata`, `Properties` and the calibrations (`MzCalibration`, `TimsCalibration`); `mzml_header` with `Header::run_params` = `("mzLab method/1", document)`, instrument, serial, software, `startTimeStamp` and SHA-1 of `analysis.tdf` (TDF only); components quadrupole + time-of-flight + microchannel-plate detector (the file does not name them), from which the scan table reads high resolution (`hr1`, test `a_timstof_is_high_resolution`).
 
 ## Tests
-- `cargo test -p mzlab-lettori --features bruker`: unit tests (varint, columns, calibration, TSF) and `tests/robustness_bruker.rs` (SQLite and `tdf_bin` built in the test: confirmed WAL, unconfirmed and with wrong checksum, `WITHOUT ROWID`, page cycle, long varints, fake zstd and with a huge window, lying peak counts, truncations at every step, `tdf_bin` cut inside a frame, BAF, Agilent folder); `tests/test_lettori_parita.py` (`test_bruker_with_truncated_tdf_bin_equals_cli`): same mzML from the module and from the CLI for a cut folder.
-- `tests/bruker_data.rs` (real data with `MZLAB_DATI`, skipped without it): comparison with the msconvert mzML (`combineIonMobilitySpectra`) on a DDA-PASEF run and an MRM one with compression 1: maximum difference 0.07 ppm on m/z, same intensity sums; a clean diaPASEF folder; the synthetic folders of timsrust.
+- `cargo test -p mzlab-lettori --features bruker`: unit tests (varint, columns, calibration, TSF) and `tests/robustness_bruker.rs` (SQLite and `tdf_bin` built in the test: confirmed WAL, unconfirmed and with wrong checksum, `WITHOUT ROWID`, page cycle, long varints, fake zstd and with a huge window, lying peak counts, truncations at every step, `tdf_bin` cut inside a frame, BAF, Agilent folder); `tests/test_lettori_parita.py` (`test_a_partial_bruker_folder_equals_cli`): same mzML from the module and from the CLI for a cut folder.
+- `tests/bruker_data.rs` (real data with `MZLAB_DATI`, skipped without it): comparison with the msconvert mzML (`combineIonMobilitySpectra`) on a DDA-PASEF run and an MRM one with compression 1: maximum difference 0.07 ppm on m/z, same intensity sums; a clean diaPASEF folder; the synthetic folders of timsrust; every point of the mzML we write against the combined reference, 1/K0 equal in 32 bits.
+- `tests/bruker_mobility.rs` (invented data): the 1/K0 of each point, the sum equal to the spectrum shown, output without a usable law.
 - Page: `tests/test_bruker_d.py` (node): a `.d` folder with `analysis.tdf` goes to the `bruker` family, a `.D` with `AcqData` to `agilent`; in `lettori-famiglie.js` the `bruker` row comes before `agilent` and decides from the members (`analysis.tdf`, `analysis.tsf`, `analysis.baf`), never from the extension. `agilent-d.js` (`BrukerD`) sends the folder to the module with `LETTORI_MOD.stand`.
 
 ## Not verified
 - Compression 2 has no reference mzML: it is checked only against `Precursors.LargestPeakMz` (a few ppm) and by reading real folders (DDA, MRM, diaPASEF with WAL).
 - TSF: m/z equal to that of Bruker's `.mgf` on one sample, and on an MS1 MALDI frame every peak of the vendor peak list found within 0.1 ppm; mobility not verified.
-- Inverse mobility 1/K0 (`TimsCalibration`, `ModelType` 2): the formula is not known nor derivable from the files, so it is not computed; the scan ranges are written (DEV-10 will use the points with mobility).
+- Ion mobility: other `ModelType` values of `TimsCalibration` (none seen), and any correction by `Frames.Pressure`, which is not applied.
 - BAF is not read (it needs the Bruker SDK).
 - TIC of the index: the factor `AccumulationTime/100` assumes `SummedIntensities` is normalized to 100 ms in every schema version; it is not verified on all versions (no synthetic file or document decides it), so the rule stays this one.
 - Site: a `.d` folder with `analysis.tdf`/`.tsf` is a native sample (`BrukerD.toModulo` in `agilent-d.js`, `famigliaEsterna` names `bruker`).

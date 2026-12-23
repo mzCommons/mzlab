@@ -79,7 +79,7 @@ try:
             for k in ("min_half", "max_fwhm", "max_asym"): doc["settings"].pop(k, None)
             for r in doc["rows"]:
                 for q in r["points"]: q.pop("shape_checks", None)
-            pg.evaluate(OPEN, ["off.dig.json", json.dumps(doc)]); pg.wait_for_selector(".flx-res [data-dig=rows] table")
+            pg.evaluate(OPEN, ["off.json", json.dumps(doc)]); pg.wait_for_selector(".flx-res [data-dig=rows] table")
             assert pg.locator("[data-dig=gates]").inner_text() == "Shape gates: off."
             assert "Forced by shape" not in pg.locator(".flx-res [data-dig=rows] thead").inner_text()
             assert "Shape checks" not in pg.locator(".flx-res [data-dig=points] thead").inner_text()

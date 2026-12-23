@@ -37,7 +37,7 @@ const MAPCURSORE = (() => {
     const inside = !!q && q.rt >= a.x0 && q.rt <= a.x1 && q.mz >= a.y0 && q.mz <= a.y1;
     chip.hidden = !inside; if (!inside) { live.hidden = true; return; }
     const cv = p.cv, ox = cv.offsetLeft + cv.clientLeft, oy = cv.offsetTop + cv.clientTop, x = ox + a.X(q.rt), y = oy + a.Y(q.mz), pk = c.point(p) === q && s.curPk ? s.curPk : null;
-    chip.textContent = c.T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(c.mzd(p)) }) + (pk ? " · " + c.T("mappa.live.peak", { mz: pk }) : "");
+    chip.textContent = (a.pda ? c.T("mappa.live.chipUv", { rt: q.rt.toFixed(2), nm: q.mz.toFixed(1) }) : c.T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(c.mzd(p)) })) + (pk ? " · " + c.T("mappa.live.peak", { mz: pk }) : "");
     const w = chip.offsetWidth, h = chip.offsetHeight, xr = ox + a.W - 2, yb = oy + a.H - 2;
     chip.style.left = Math.round(Math.max(ox + 2, x + 14 + w > xr ? x - 14 - w : x + 14)) + "px"; chip.style.top = Math.round(Math.max(oy + 2, y + 16 + h > yb ? y - 14 - h : y + 16)) + "px";
     const g = s.xg, xc = s.xc;      // the trace value at the cursor RT, linearly between its two nearest points

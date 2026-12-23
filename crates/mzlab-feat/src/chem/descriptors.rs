@@ -7,6 +7,10 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, round, Out, Value};
 use mzlab_mol::Mol;
 
+mod sidebar;
+#[cfg(test)]
+mod sidebar_tests;
+
 use super::analysis::analysis_out;
 use super::labels::AtomIn;
 
@@ -32,11 +36,23 @@ pub fn descriptors_json(request: &str) -> Result<String> {
         .ok_or_else(|| Error::new("error.descr.request"))?;
     let m =
         Mol::from_molfile(mf).map_err(|e| Error::new("error.descr.molfile").with("detail", e))?;
-    descriptors_of(&m)
+    match v.get("sidebar") {
+        None => measure(&m, false),
+        Some(value) => measure(
+            &m,
+            value
+                .bool()
+                .ok_or_else(|| Error::new("error.descr.request"))?,
+        ),
+    }
 }
 
 /// `descriptors/1` of a record already read (the parent card reads its structure once and asks for this and its own numbers).
 pub(super) fn descriptors_of(m: &Mol) -> Result<String> {
+    measure(m, false)
+}
+
+fn measure(m: &Mol, sidebar: bool) -> Result<String> {
     if m.atoms.len() > MAX_ATOMS {
         return Err(Error::new("error.descr.tooBig").with("max", MAX_ATOMS));
     }
@@ -69,6 +85,9 @@ pub(super) fn descriptors_of(m: &Mol) -> Result<String> {
         .opt(d.mw.map(|w| round(w, 4)))
         .raw(",\"analysis\":");
     analysis_out(&mut o, &atoms)?;
+    if sidebar {
+        sidebar::write(&mut o, m, super::labels::shape(&atoms)?.nominal);
+    }
     o.raw("}");
     Ok(o.0)
 }

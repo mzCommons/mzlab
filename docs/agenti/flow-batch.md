@@ -9,6 +9,7 @@ The `flow batch` command of `crates/mzlab-cli` (next to `flow auto` and `flow ru
 - `cells` names the unit (counts x s), the algorithm and `area_from` of the area. `preflight` has the input size, the budget of one job and, once run, the alignment memory (`mem` of `prov/1`). No times in the document: the same bytes for any `--workers`.
 - Cancel = `--max-runtime` (or Ctrl-C): running jobs finish, none starts, the lock and memory go; exit 9, the groups and files not reached are `not processed`. Exit 1: a file or a group failed; 3: a plan fails the check. A file `file info` cannot read is `left_out` (`unreadable`). Tests: `flow_batch_tests.rs`.
 - TP option: `--tp MOLECULE` (with `--tp-adduct`, `--tp-max`, `--tp-confirmed`) is read as in `flow auto` (`flow_tp_args.rs`). The document has `tp` (how the molecule was read) and, per group, the `tp` of `flowauto/1`; each group folder holds `parent.json` next to `samples.json`, an input of its plan, and a group run again keeps the molecule. A molecule that is ambiguous, unknown or impossible runs the groups without TP, exit 5. Without `--tp` the bytes do not change.
+- Only steps of the TP option fail (`tp.steps` of the group: `tp.link` stops with `err.flow.link.parent` if no row is near the molecule): the group is `partial`: `table` is there, `problem` names the step with the values of the error (`params`), exit 1.
 - MRM group: `features.mrm` and `export.table_csv`, no transition list asked (`flow-mrm.md`); the step reads the whole group in one job, so a damaged file is named by its error (`file`), taken out and the group ends `partial`. `rt_correction` is `none: MRM`.
 
 ## Core and site
@@ -17,7 +18,8 @@ Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core
 `flow/lazy/flow-web-batch.js` gives the Flow button (#6269) functions and no UI:
 - `FLOW.batch.fromData(names?)`: the files open in Data with their facts, `{ files, unreadable }`. The name, SHA-256 and size come from the index in OPFS.
 - `FLOW.batch.preflight(request)`: the `flowbatch/1` of `--dry-run` (`doc`, `json`) and one row per group: `input_mb`, `budget_mb`, `workers`, `detect` (the file whose detection asks for the most memory) and `high_mb`. `align` stays null until the detections exist, as in the CLI.
-- `FLOW.batch.start(request, { onEvent, askMore })`: runs the groups one after the other. It answers `doc`, `json` and the text files of each group, and writes `batch.json` and `<group>/run/` in the OPFS folder `mzlab/flow/batch/`. `onEvent` gets the step events of `flow:web-step` with `group`, `k` and `of`.
+- `FLOW.batch.start(request, { onEvent, askMore })`: runs the groups one after the other. It answers `doc`, `json` and the text files of each group, and writes `batch.json` and `<group>/run/` in the OPFS folder `mzlab/flow/batch/`. `<group>/run/` has the files of the steps with `plan.json`, `prov.json` and `report.json` (`flow-web-prov.js`), `samples.json` and `parent.json` stay beside it, as the CLI writes them. A stopped group, or one with a step the record does not cover, has no record (`record` is null). `onEvent` gets the step events of `flow:web-step` with `group`, `k` and `of`.
+  A start empties that folder first, and each pass of a group empties its own: after a run it holds only the files of that run.
 - `FLOW.batch.retry(o)`: the last request again. What is done comes from OPFS.
 - `FLOW.batch.cancel()`: no job starts, the workers of the running jobs are closed and their memory goes with them. `start` then resolves with the groups `stopped`.
 

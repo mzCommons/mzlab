@@ -21,12 +21,14 @@ fn leave(url: &str) -> bool {
         links::Verdict::Stay => true,
         links::Verdict::Outside(u) => {
             if let Err(e) = links::open_outside(&u) {
-                eprintln!("mzlab: the link {u} could not be opened: {e}");
+                mzlab_cli::stderr::put(format_args!(
+                    "mzlab: the link {u} could not be opened: {e}\n"
+                ));
             }
             false
         }
         links::Verdict::Refuse => {
-            eprintln!("mzlab: refused to open {url}");
+            mzlab_cli::stderr::put(format_args!("mzlab: refused to open {url}\n"));
             false
         }
     }
@@ -144,6 +146,7 @@ fn after_build(
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
     crate::update_watch::start(win);
     crate::selfupdate_app::probe(app.handle(), win);
+    crate::selfupdate_try::start(app.handle(), win);
     smoke::start(win);
     crate::menu::install(app.handle())?;
     #[cfg(target_os = "linux")]

@@ -55,12 +55,17 @@ enum Link {
     Other,
 }
 
-/// Half of the last digit of a target typed in a method («524.21» is exact to 0.005), 0 for a measured m/z.
-fn typed_half(mz: f64) -> f64 {
-    [(1.0, 0.5), (10.0, 0.05), (100.0, 0.005)]
-        .into_iter()
-        .find(|(k, _)| (mz * k - (mz * k).round()).abs() < 1e-3)
-        .map_or(0.0, |x| x.1)
+/// Half of the last digit of an unpicked target typed to two decimals in a method («524.21» is exact to 0.005), 0 for a measured m/z.
+/// The index stores `precursor` as `f64` without original text precision, so integer/1-decimal widenings (±0.5/±0.05 Da) are not inferred.
+fn typed_half(s: &Scan, mz: f64) -> f64 {
+    if s.path.is_some() {
+        return 0.0;
+    }
+    if (mz * 100.0 - (mz * 100.0).round()).abs() < 1e-6 {
+        0.005
+    } else {
+        0.0
+    }
 }
 
 /// The MS2 scans of a file in time order, and whether the isolated ion can be told from its neighbours in it.
@@ -98,7 +103,7 @@ impl Ms2Scans {
             return Link::Other;
         };
         let z = i64::from(ion.charge).abs().max(1);
-        if (p - ion.mz).abs() <= (SAME * p).max(typed_half(p)) {
+        if (p - ion.mz).abs() <= (SAME * p).max(typed_half(s, p)) {
             Link::Same
         } else if is_isotope(ion.mz, p, Some(z)) {
             Link::Isotope
@@ -124,7 +129,7 @@ impl Ms2Scans {
                     _ => return false,
                 };
                 (lo..=hi).contains(&ion.mz)
-                    && (s.polarity == ion.polarity || (ion.polarity > 0 && s.polarity == 0))
+                    && (s.polarity == ion.polarity || (ion.polarity != 0 && s.polarity == 0))
             })
             .map(|g| (g, self.link(scan(g), ion)))
             .collect();

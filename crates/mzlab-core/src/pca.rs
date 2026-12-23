@@ -153,6 +153,9 @@ fn ellipse(pts: &[[f64; 2]]) -> Option<Value> {
 
 fn ellipses(groups: &[Option<String>], sm: &[usize], f: &Fit, n: usize) -> Value {
     let mut out = Obj::new();
+    if f.k < 2 {
+        return out.done();
+    }
     let gs: Vec<String> = sm.iter().map(|&i| groups[i].clone().unwrap_or_else(|| "null".into())).collect();
     let mut seen: Vec<&String> = Vec::new();
     for g in &gs {
@@ -161,7 +164,7 @@ fn ellipses(groups: &[Option<String>], sm: &[usize], f: &Fit, n: usize) -> Value
         }
         seen.push(g);
         let pts: Vec<[f64; 2]> = (0..n).filter(|&j| gs[j] == *g).map(|j| [f.scores[j * f.k], f.scores[j * f.k + 1]]).collect();
-        if let (true, Some(e)) = (f.k >= 2, ellipse(&pts)) {
+        if let Some(e) = ellipse(&pts) {
             out.set(g, e);
         }
     }

@@ -67,7 +67,9 @@ pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident
             let (Some(id), name) = (id_of(&text(h, "query")), text(h, "name")) else {
                 continue;
             };
-            if name.is_empty() || text(h, "source") == "insilico" {
+            // a prediction of this table's own (`insilico`) is no alternative; one that another program returned (`program`) is, and keeps its source
+            let own = text(h, "source") == "insilico" && text(h, "program").is_empty();
+            if name.is_empty() || own {
                 continue;
             }
             let n = match out.iter().position(|(i, _)| *i == id) {

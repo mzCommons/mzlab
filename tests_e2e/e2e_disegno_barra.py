@@ -19,8 +19,8 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900}); ready(pg)
         def built():
             assert IN(pg, "d => d.documentElement.dataset.tpBar") == "menu"
-            assert IN(pg, "d => [...d.querySelectorAll('#tp-bar > .tpb-g > button')].map(b => b.getAttribute('aria-label')).join()") == "Rings,Charge" or True
-            assert IN(pg, "d => d.querySelectorAll('#tp-bar > .tpb-g > button[aria-haspopup=menu]').length") == 3                 # rings, charge, brackets
+            assert IN(pg, "d => d.querySelectorAll('#tp-bar button[data-palette][aria-haspopup=menu]').length") == 4
+            assert IN(pg, "d => d.querySelectorAll('#tp-bar > .tpb-g > button[aria-haspopup=menu]:not([data-palette])').length") == 3                 # rings, charge, brackets
             assert IN(pg, "d => [...d.querySelectorAll('#tp-bar > .tpb-g > button:not([aria-haspopup])')].map(b => b.dataset.tp).join()") == "variable"   # the variable bond: a plain toggle
             assert IN(pg, "d => d.querySelector('#tp-bar').getAttribute('role')") == "toolbar"
             assert IN(pg, "d => d.querySelector('[class*=BottomToolbar-module_root]').getClientRects().length") == 0, "the native rings column is hidden"
@@ -30,7 +30,7 @@ try:
             assert IN(pg, "d => d.querySelector('#tp-bar [role=menu]').hidden")
             IN(pg, "d => d.querySelector('#tp-bar [data-tp=rings]').click()")
             assert IN(pg, "d => !d.querySelector('#tp-bar [role=menu]').hidden")
-            assert IN(pg, "d => d.querySelectorAll('#tp-bar [role=menuitem]').length") == 15, "9 rings + 2 charge items + the radical mark + 3 kinds of brackets exist"
+            assert IN(pg, "d => d.querySelectorAll('#tp-bar button:not([data-palette]) + [role=menu] [role=menuitem]').length") == 15, "9 rings + 2 charge items + the radical mark + 3 kinds of brackets exist"
             assert IN(pg, "d => d.querySelector('#tp-bar [data-tp=rings]').getAttribute('aria-expanded')") == "true"
             IN(pg, "d => d.querySelector('#tp-bar [role=menu] [role=menuitem]:nth-child(3)').click()")
             pg.wait_for_timeout(300)

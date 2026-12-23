@@ -3,9 +3,9 @@
 use super::tests::{exact, line, note_of, run};
 use super::*;
 
-/// The `state` and `sn` of a row, the last two fields.
+/// The `state` and `sn` of a row, before the five ratio fields.
 fn state_sn(line: &str) -> (&str, &str) {
-    let mut f = line.rsplit(',');
+    let mut f = line.rsplit(',').skip(5);
     let sn = f.next().unwrap_or("");
     (f.next().unwrap_or(""), sn)
 }
@@ -14,7 +14,7 @@ fn state_sn(line: &str) -> (&str, &str) {
 fn every_row_has_a_state_and_the_s_n_of_its_peak() {
     let (r, s) = exact();
     let (doc, csv, _) = run(&[], &r, &s);
-    assert!(CSV_HEAD.ends_with(",note,state,sn\n"));
+    assert!(CSV_HEAD.contains(",note,state,sn,ion_ratio,"));
     for pt in doc
         .get("curves")
         .unwrap()

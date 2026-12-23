@@ -83,6 +83,24 @@ def mzxml_gz(pg):
     pg.set_input_files("#pick", str(xgz)); opened(pg)
     assert pg.evaluate(TIC) == res["xtic"], "the TIC of the .mzXML.gz is not the one of its .mzXML"
     wait_for_js(pg, OPFS.replace("return out.sort(); }", "return !out.some(n => n.startsWith('conv/gz~')); }"))
+def cut_download(pg, src, key):
+    # Stop after CRC. Its value used to be charged as the size of the XML.
+    quota = 64 << 20
+    data = src.read_bytes()
+    for padding in range(32):
+        cut = gzip.compress(data + b" " * padding, 6)[:-4]
+        if int.from_bytes(cut[-4:], "little") > 4 * quota:
+            break
+    assert int.from_bytes(cut[-4:], "little") > 4 * quota
+    path = d / (src.name + ".gz")
+    path.write_bytes(cut)
+    if BROWSER == "chromium":
+        session = pg.context.new_cdp_session(pg)
+        session.send("Storage.overrideQuotaForOrigin", {"origin": pg.evaluate("location.origin"), "quotaSize": quota})
+    pg.set_input_files("#pick", str(path))
+    opened(pg)
+    assert pg.evaluate(TIC) == res[key], src.name
+    wait_for_js(pg, OPFS.replace("return out.sort(); }", "return !out.some(n => n.endsWith('.gz.part') || n.startsWith('conv/gz~')); }"))
 def orphans(pg):
     pg.evaluate("""async () => { const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab", { create: true });
       for (const [k, n] of [["files", "o.mzML.gz.part"], ["conv", "gz~deadpage~ab.mzXML"]]) {
@@ -97,6 +115,8 @@ try:
     step("?gz=memoria takes the module's path with the same TIC; the notices are in words", lambda: run_page("?gz=memoria", memory, 8864))
     step("the plain mzXML opens (reference TIC)", lambda: run_page("", mzxml, 8865))
     step("a .mzXML.gz opens with the TIC of its mzXML and its temporary file goes", lambda: run_page("", mzxml_gz, 8866))
+    step("cut mzML fits the available room", lambda: run_page("", lambda pg: cut_download(pg, plain, "tic"), 8868))
+    step("cut mzXML fits the available room", lambda: run_page("", lambda pg: cut_download(pg, d / "x" / "x.mzXML", "xtic"), 8869))
     step("the files of a closed tab go at the next start", lambda: run_page("", orphans, 8867))
 finally:
     import shutil; shutil.rmtree(d, ignore_errors=True)

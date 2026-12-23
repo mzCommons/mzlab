@@ -92,12 +92,12 @@
   const build = async (S, x) => {
     // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them
     const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => n === stem || n.replace(/\.[^.]+$/, "") === stem);
-    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
+    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
     const stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };
-    // `hr`: a high-resolution profile file (heavy: stays with the desktop app); `size`: its bytes, for the room the centroid copy needs
-    const sizeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return { hr: !!(f && f.hr_profile), size: f && f.size || 0 }; };
+    // `size`: its bytes, for the room the centroid copy needs
+    const sizeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return { size: f && f.size || 0 }; };
     const items = files.map((/** @type {any} */ f) => { const stem = f.name.replace(/\.mzidx$/, ""), input = open.find((/** @type {string} */ n) => n && (n === stem || stemOf(n) === stem)) || stem + ".mzML"; return { input, stem, idx: f, cen: f.cen || null, mode: modeOf(input), ...sizeOf(input) }; });
     for (const stem of x.loading.keys()) if (mine(stem) && !items.some((/** @type {any} */ i) => i.stem === stem)) items.push({ input: stem + ".mzML", stem, idx: null, cen: null, mode: modeOf(stem + ".mzML"), ...sizeOf(stem + ".mzML") });
     // the files in the order of the plan's scan inputs, the order `flow run` aligns them in (a file the plan does not name follows, by name: the sort is stable)
@@ -308,8 +308,8 @@
     await replan(x);
   };
 
-  /** the record of the run of `x` (prov/1, run-report/2) for the plans of the base chain; a failure of it never fails the run @param {any} x */
-  const recordOf = async (/** @type {any} */ x) => F.webProv ? F.webProv.record(x, /** @type {any[]} */ (await call(x, "jobs"))).catch((/** @type {any} */ e) => { console.warn("record of the run:", e && e.key || e && e.message || e); return null; }) : null;
+  /** the record of the run of `x` (prov/1, run-report/2) for the plans of the base chain; a failure of it never fails the run. `x.S.keep` (the batch: flow-web-batch.js) is given the outputs of the steps, `x.record` keeps the record of a run that ends in an error @param {any} x */
+  const recordOf = async (/** @type {any} */ x) => x.record = F.webProv ? await F.webProv.record(x, /** @type {any[]} */ (await call(x, "jobs")), x.S.keep).catch((/** @type {any} */ e) => { console.warn("record of the run:", e && e.key || e && e.message || e); return null; }) : null;
   const refused = (/** @type {any} */ x, /** @type {string} */ instance) => x.errors.get(instance) || Object.assign(new Error("error.featMemory"), { key: "error.featMemory", params: {} });
   /** the error of a run that ended without its table: the first step of the plan that is blocked, and why @param {any} x */
   const notMade = x => {
@@ -364,6 +364,7 @@
     // Run is a request to get the plan done: it follows the plan again and goes on if it was paused
     if (live && live.ok && (!following || held)) { following = true; held = false; await hold(live); }
     if (!live || !live.ok) throw Object.assign(new Error("err.flow.input.missing"), { key: "err.flow.input.missing", params: {} });
+    live.record = null;
     await replan(live);
     // a plan with no scan input (a library lookup, a model) needs no file of Data: only a plan that names scan inputs waits for them
     if (!live.items.length && scans(S.plan)) throw Object.assign(new Error("err.flow.input.missing"), { key: "err.flow.input.missing", params: {} });

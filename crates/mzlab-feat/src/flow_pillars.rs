@@ -178,7 +178,8 @@ fn kinetic_inputs(
     tp: &[u8],
     samples: Option<&[u8]>,
 ) -> Result<Kin> {
-    let l = load(tp, name, &o.quantity, None)?;
+    let mut l = load(tp, name, &o.quantity, None)?;
+    l.note_by_name(samples)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let mut conds = conditions(&cols);

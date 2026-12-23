@@ -33,7 +33,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - LC/MS (module `agilent`, `agilent-lcms.md`): diode-array data (`AcqData/DAD1.cd/.cg/.sd/.sp`), module traces (pressure, flow, temperature: `*.cd`/`*.cg`), per-scan actual values (`MSActual.bin`) and the binary files that are not decoded (`MSMassCal.bin` is read, the rest not) are named in `fields` with size and SHA-1 (if under 4 MiB) and in `warnings` (`meta.notDecoded`); `detectors` comes from the method, not from the data. ChemStation `.ch`/`.uv` files do not exist in real runs.
 
 ## Bruker timsTOF `.d` (module "bruker")
-- Inverse mobility 1/K0 of every point (TIMS scan index, `TimsCalibration` `ModelType` 2, formula unknown): not computed; the scan range per spectrum and the calibration table are kept as name/value.
+- Inverse mobility 1/K0: written for every point (`bruker.md`). Not computed for a `TimsCalibration` that is missing or not `ModelType` 2; the scan range per spectrum and the calibration table are kept as name/value.
 - TSF/MALDI: image point positions, regions and other tables beyond `Frames`/`GlobalMetadata`; profiles with zero samples. Neighbouring files: `chromatography-data.sqlite`, `.mcf`, `.baf`.
 
 ## mzML with numpress (module "aperti")

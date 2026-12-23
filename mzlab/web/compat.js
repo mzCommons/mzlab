@@ -31,7 +31,12 @@ export function writableFallback(g, worker) {
   /** @type {Map<number, {ok: (v: any) => void, no: (e: any) => void}>} */ const wait = new Map();
   /** @type {any} */ let w = null;
   const send = (/** @type {string[]} */ path, /** @type {Blob} */ blob) => new Promise((ok, no) => {
-    if (!w) { w = worker(); w.onmessage = (/** @type {MessageEvent} */ e) => { const p = wait.get(e.data.id); if (!p) return; wait.delete(e.data.id); if (e.data.ok) p.ok(undefined); else p.no(new g.DOMException(e.data.message, e.data.name || "UnknownError")); }; }
+    if (!w) {
+      const me = w = worker();
+      me.onmessage = (/** @type {MessageEvent} */ e) => { const p = wait.get(e.data.id); if (!p) return; wait.delete(e.data.id); if (e.data.ok) p.ok(undefined); else p.no(new g.DOMException(e.data.message, e.data.name || "UnknownError")); };
+      // not loaded, or failed outside its own try: every close() that waits is refused, and the next one starts a new worker
+      me.onerror = (/** @type {any} */ e) => { if (w !== me) return; w = null; me.terminate(); for (const p of wait.values()) p.no(new g.DOMException((e && e.message) || "the writer stopped", "UnknownError")); wait.clear(); };
+    }
     const id = ++seq; wait.set(id, { ok, no }); w.postMessage({ id, path, blob });
   });
   /** @this {any} @param {any} opts */
@@ -127,7 +132,7 @@ export function installa(g, o = {}) {
   if (g.AbortSignal && typeof g.AbortSignal.any !== "function") { g.AbortSignal.any = (/** @type {AbortSignal[]} */ s) => anySignal(g, s); done.push("AbortSignal.any"); }
   const FH = g.FileSystemFileHandle;          // the synchronous handle exists only in workers: the writer worker checks it and answers with its error
   if (FH && FH.prototype && typeof FH.prototype.createWritable !== "function" && g.navigator && g.navigator.storage && typeof g.Worker === "function") {
-    FH.prototype.createWritable = writableFallback(g, o.worker || (() => new g.Worker(new URL("compat-scrivi-worker.js", import.meta.url))));
+    FH.prototype.createWritable = writableFallback(g, o.worker || (() => new g.Worker(new URL("compat-scrivi-worker.js", import.meta.url), { type: "module" })));
     done.push("createWritable");
   }
   const cb = g.navigator && g.navigator.clipboard;

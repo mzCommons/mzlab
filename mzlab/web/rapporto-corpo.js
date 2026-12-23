@@ -14,7 +14,7 @@ const RAPPORTO_CORPO = (() => {
   const { note, candidates, setCandidates } = window.RAPPORTO;      // the candidates of the session stay in rapporto.js
 
   // mzLab has no PSI-MS term of its own, so its mzML names the program with the generic term; the id of the conversion says that it is mzLab
-  const program = (/** @type {string[]} */ names, /** @type {string[]} */ ids) => [...new Set(ids.some(c => /^mzlab/i.test(c)) ? names.map(s => s.replace(/^custom unreleased software tool/i, "mzLab")) : names)];
+  const program = (/** @type {string[]} */ names, /** @type {string[]} */ ids) => [...new Set(ids.some(c => /^mzlab/i.test(c)) ? names.map(s => s.replace(/^custom unreleased software tool/i, window.APP_NAME)) : names)];
   async function fileInfo(f) {
     try { const j = await J(`api/fileinfo?k=${f.k}`); return { name: f.file, instrument: j.instrument || "", serial: j.serial || "", components: j.components || [], analyzers: j.analyzers || [], software: program(j.software || [], j.conversion || []),
       conversion: j.conversion || [], start: j.start || "", scans: j.scans, levels: j.levels || {}, rt: j.scans || f.rt_max == null ? j.rt || [] : [f.rt_min, f.rt_max].map(v => +v.toFixed(3)), filtri: Object.keys(j.filters || {}).length ? j.filters : undefined, mz: j.mz_range || undefined }; }

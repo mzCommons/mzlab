@@ -173,15 +173,25 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   assert.strictEqual(x.size, data.length);
   assert.ok(disk.has("conv/gz~sid~ab.mzXML"));
   assert.deepStrictEqual(calls, ["release:x.mzXML.gz"]);
-  // the room asked: ISIZE of the trailer, or 5 times the file when the trailer cannot be the size (over 4 GiB, not gzip)
-  const trailer = n => { const b = new Uint8Array(40); new DataView(b.buffer).setUint32(36, n, true); return new Blob([b]); };
-  assert.strictEqual(await gzRoom(trailer(123456)), 123456);
-  assert.strictEqual(await gzRoom(trailer(7)), 200);
-  // a mzML of 4.6 GB in a .gz of 1.4 GB: the trailer holds the size less 4 GiB. A few MB whose last member is small stay at 5 times the file
-  const big = (gz, isize) => { const t = new Uint8Array(4); new DataView(t.buffer).setUint32(0, isize, true); return { size: gz, slice: () => new Blob([t]) }; };
-  assert.strictEqual(await gzRoom(big(1.4e9, 4.6e9 % 2 ** 32)), 4.6e9);
-  assert.strictEqual(await gzRoom(big(5e9, 9.1e9 % 2 ** 32)), 9.1e9);
-  assert.strictEqual(await gzRoom(big(1e7, 5000)), 5e7);
+  // The CRC becomes a false size when the download stops before ISIZE.
+  const { gzipSync } = await import("node:zlib");
+  const gz = gzipSync("<spectrum id='1'/>".repeat(1000));
+  const cut = gz.subarray(0, -4);
+  assert.ok(cut.readUInt32LE(cut.length - 4) > 2 ** 30);
+  assert.strictEqual(await gzRoom(new Blob([cut])), cut.length);
+  assert.strictEqual(await gzRoom(new Blob([gz])), gz.length);
+  assert.strictEqual(await gzRoom({ size: 5e9 }), 1 << 20);
+  // Refusal during inflate must remove the partial file and release the hold.
+  ARCH.BIG = MB; ARCH.ROOM = 1.8;
+  const quotaError = new Error("error.quota");
+  ARCH.ensureRoom = async (n, key) => {
+    assert.ok(n >= MB);
+    assert.strictEqual(key, "short.mzML");
+    throw quotaError;
+  };
+  calls.length = 0;
+  await assert.rejects(mk(fake()).putGz({ name: "short.mzML", blob, id: 1 }), quotaError);
+  assert.deepStrictEqual(calls, ["remove:files/short.mzML.gz.part", "release:short.mzML"]);
   // the most a .gz may unpack to: over 4 GiB for a big one
   assert.strictEqual(gzCap(1000), 2 ** 32);
   assert.strictEqual(gzCap(1.4e9), 2.8e11);

@@ -176,6 +176,16 @@ def test_a_refused_write_never_quotes_a_free_space_that_would_have_held_it():
                    {"error_key": "error.quota", "params": {"serve_mb": 17, "libero_mb": 3}}]
 
 
+def test_a_refusal_of_the_browser_is_the_quota_error_and_any_other_error_is_left_alone():
+    """A file that cannot even be created throws a plain QuotaExceededError (#7197). A large source needs at least its index, a small one its copy and its index."""
+    got = run("""Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: { estimate: async () => ({ quota: 5 << 20, usage: 3 << 20 }) } } });
+  const full = new DOMException("exceeds its storage quota", "QuotaExceededError"), ask = async (e, n) => { const r = await A.quotaOf(e, n); return r && JSON.parse(r); };
+  await out(async () => [await ask(full, 100 << 20), await ask(full, 10 << 20), await ask(full), await ask(new Error("x"), 1), await ask("{}", 1), await ask(null)]);""")
+    assert got[0] == {"error_key": "error.quota", "params": {"serve_mb": 80, "libero_mb": 2}}, got
+    assert got[1]["params"] == {"serve_mb": 18, "libero_mb": 2}, got
+    assert got[2]["error_key"] == "error.quotaWrite" and got[3:] == [None, None, None], got
+
+
 def test_the_copy_reads_the_next_block_while_the_previous_one_is_written_and_hashed_in_file_order():
     got = run(FAKE_OPFS + """
   await out(async () => {
@@ -286,3 +296,22 @@ def test_a_folder_is_looked_up_once_and_a_filtered_list_asks_only_the_files_it_w
     return [first, some, one, all, looked];
   });""")
     assert got == ["busy", ["m.dam"], ["m.dam"], ["a.mzML", "m.dam", "b.mzML"], 2]
+
+
+def test_the_writer_for_old_safari_keeps_the_old_file_when_the_write_fails():
+    """compat-scrivi-worker.js stands for createWritable, which leaves the file of before until the stream closes."""
+    body = OVERWRITE + f"""
+  globalThis.self = globalThis; const got = [], replies = []; globalThis.postMessage = m => replies.push(m.ok || m.name);
+  await import({(WEB / "compat-scrivi-worker.js").as_uri()!r});
+  await out(async () => {{
+    for (const [m, fn] of Object.entries(MOVES)) for (const [quota, over] of [[Infinity, false], [0, false], [5, false], [5, true]]) for (const there of [true, false]) {{
+      files.clear(); if (there) files.set("t", old);
+      FileSystemFileHandle.prototype.move = fn; quotaLeft = quota; overCount = over; replies.length = 0;
+      await self.onmessage({{ data: {{ id: 1, path: ["d", "t"], blob: new Blob([neu]) }} }});
+      got.push([quota === Infinity, there, replies[0], [...files].map(([n, u]) => n + ":" + [...u].join(""))]);
+    }}
+    return got; }});"""
+    got = run(body)
+    assert len(got) == 24
+    for fits, there, reply, files in got:
+        assert [reply, files] == ([True, ["t:" + "2" * 9]] if fits else ["QuotaExceededError", ["t:1111"] if there else []]), got

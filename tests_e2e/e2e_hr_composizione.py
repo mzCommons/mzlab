@@ -27,6 +27,13 @@ try:
             with pg.expect_download() as d: pg.click("#cmp-xlsx")
             assert d.value.suggested_filename.endswith(".xlsx") and os.path.getsize(d.value.path()) > 1500
         step("Excel of the candidate formulas", xl)
+        def ions():
+            # glucose as the acetate anion and as the cation that lost water: the neutral column gives M
+            for pol, ion, mz in (("positive", "[M+H-H2O]+", 163.0601), ("negative", "[M+CH3COO]-", 239.077241)):
+                pg.evaluate("([mz, polarity]) => COMP.open({mz, polarity})", [mz, pol])
+                pg.wait_for_selector(f"#cmp-ion option[value='{ion}']", state="attached"); pg.select_option("#cmp-ion", ion); pg.fill("#cmp-els", "C:0-10,H:0-20,O:0-9"); pg.click("#cmp-go"); pg.wait_for_selector("#cmp-out table", timeout=15000)
+                assert pg.text_content("#cmp-out tr:nth-child(2) td:nth-child(3)").strip() == "C6H12O6", (ion, pg.inner_text("#cmp-out"))
+        step("acetate and water loss give the neutral formula", ions)
         def narrow():
             pg.fill("#cmp-els", "C:0-5,H:0-10"); pg.click("#cmp-go"); pg.wait_for_timeout(1500)
             assert "No formula within the tolerance" in pg.inner_text("#cmp-out"), pg.inner_text("#cmp-out")

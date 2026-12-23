@@ -101,10 +101,11 @@ PLAN = {"format": "mzflow/2", "inputs": inputs(LIBSHA), "steps": BASE + [
     {"id": "f1", "step": "formula.ms1@1", "in": {"features": "csv.report", "index": FILES}, "params": {"tol_ppm": 5, "max_results": 5}},
     {"id": "f2", "step": "formula.ms2@1", "in": {"spectra": "ms2.spectra", "formulas": "f1.formulas"}},
     {"id": "lv", "step": "annot.level@1", "in": {"candidates": "mat.hits", "formulas": "f1.formulas"}},
-    {"id": "lv2", "step": "annot.level@1", "in": {"candidates": ["mat.hits", "file:screen.json"], "formulas": "f1.formulas", "standards": "file:std.csv", "spectra": "ms2.spectra"}}]}
+    {"id": "lv2", "step": "annot.level@1", "in": {"candidates": ["mat.hits", "file:screen.json"], "formulas": "f1.formulas", "standards": "file:std.csv", "spectra": "ms2.spectra"}},
+    {"id": "lv3", "step": "annot.level@1", "in": {"candidates": "mat.hits"}}]}      # what an automatic run with a library writes: no formula step
 PLAN["inputs"] += [{"name": "std.csv", "sha256": sha_(STD), "type": "library"}, {"name": "screen.json", "sha256": sha_(SCREEN), "type": "candidates"}]
 out = native(PLAN, "plan")
-OUTS = ["ms2.mgf", "f1.json", "f2.json", "lv.json", "lv2.json"]
+OUTS = ["ms2.mgf", "f1.json", "f2.json", "lv.json", "lv2.json", "lv3.json"]
 NAT = {n: (out / n).read_bytes() for n in OUTS}
 WEB = json.loads(json.dumps(PLAN))
 # the page widens the one scan input of a plan to every file it holds
@@ -116,6 +117,7 @@ print("native sizes:", {k: len(v) for k, v in NAT.items()})
 levels = json.loads(NAT["lv.json"])["rows"]
 assert any(r.get("name") == "TruePair" and r["level"] not in ("0", "5") for r in levels), levels
 assert any("name" not in r for r in levels), "every feature has a match: the case without one is missing"
+assert any(r.get("name") == "TruePair" for r in json.loads(NAT["lv3.json"])["rows"]), NAT["lv3.json"][:300]
 lv2 = {r["id"]: r for r in json.loads(NAT["lv2.json"])["rows"]}
 assert (lv2[h0["SPECTRUMID"]]["level"], lv2[h0["SPECTRUMID"]]["why"]) == ("1", "standard"), lv2[h0["SPECTRUMID"]]
 assert (lv2[other["SPECTRUMID"]]["level"], lv2[other["SPECTRUMID"]]["why"]) == ("3a", "suspect_fragments"), lv2[other["SPECTRUMID"]]
@@ -196,7 +198,7 @@ def same(name, web, nat):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = open_page(b, NAMES, NAMES)
-        IDS = ["ms2", "f1", "f2", "lv", "lv2"]
+        IDS = ["ms2", "f1", "f2", "lv", "lv2", "lv3"]
         FILES_WEB = {"samples.json": SAMPLES, "lib.msp": LIB, **EXTRA}
         def first():
             r = pg.evaluate(RUN, [WEB, FILES_WEB]); check(r, IDS, "done")

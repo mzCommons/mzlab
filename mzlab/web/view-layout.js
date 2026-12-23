@@ -29,15 +29,15 @@ const range = (/** @type {unknown} */ a) => (Array.isArray(a) && a.length === 2 
 /** keeps only the members that are set */
 const clean = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
-/** one panel of the page as a `layout/1` panel (a panel of another kind, or a UV or detector trace, is left out) */
+/** one panel of the page as a `layout/1` panel (a panel of another kind, a UV or detector trace, or a UV map is left out: `layout/1` holds mass spectra only) */
 function fromPanel(/** @type {any} */ p) {
-  if (!TYPES.includes(p.type) || p._pre || p.uv || /^(pda|press|reg|an:)/.test(String(p.kind || ""))) return null;
+  if (!TYPES.includes(p.type) || p._pre || p.uv || p.mapKind === "pda" || /^(pda|press|reg|an:)/.test(String(p.kind || ""))) return null;
   const row = p.full && Number.isInteger(p.riga) && p.riga >= 0 ? p.riga : undefined;
   const o = { type: p.type, title: typeof p.title === "string" ? p.title : undefined, row };
   switch (p.type) {
   case "chrom": return clean({ ...o, trace: p.kind, rt_range: range(p.zoom), display: clean({ smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode }) });
   case "xic": return clean({ ...o, mz: (p.traces || []).map((/** @type {any} */ x) => String(x.mz)).join(" "), tol: String(p.tol ?? ""), rt_range: range(p.zoom), display: clean({ smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode }) });
-  case "mrm": return clean({ ...o, trace: p.tr, rt_range: range(p.zoom), display: clean({ log: p.log || undefined, mode: p.mode, area: p.area === false ? false : undefined }) });
+  case "mrm": return clean({ ...o, rt_range: range(p.zoom), display: clean({ transitions: p.tr?.length ? [p.tr].flat() : undefined, smooth: p.smooth || undefined, log: p.log || undefined, mode: p.mode, area: p.area === false ? false : undefined }) });
   case "spec": return clean({ ...o, level: p.level, rt_range: p.r0 != null && p.r1 != null ? [txt(p.r0), txt(p.r1)] : undefined, mz_range: range(p.zoom), display: clean({ rel: p.rel ?? undefined, sticks: p.sticks || undefined, dots: p.dots || undefined, nlab: p.nlab, thr: p.thr }) });
   default: return clean({ ...o, rt_range: range(p.zoom), mz_range: range(p.zoomY), display: clean({ scale: p.scale, norm: p.norm }) });
   }
@@ -53,6 +53,16 @@ function capture(/** @type {string} */ name) {
 const num = (/** @type {unknown} */ s) => { const v = typeof s === "string" && s.trim() !== "" ? Number(s.replace(",", ".")) : NaN; return isFinite(v) ? v : null; };
 const pair = (/** @type {any} */ a) => { const x = Array.isArray(a) ? [num(a[0]), num(a[1])] : null; return x && x[0] != null && x[1] != null && x[0] < x[1] ? x : null; };
 
+/** the choice of transitions of an MRM panel (p.tr): "" = automatic, one key, or a list. They are the keys of the chart, not channel ids, so they are a display option and not the trace. */
+const picked = (/** @type {any} */ v) => { const a = [v ?? []].flat().filter((/** @type {any} */ x) => typeof x === "string" && x); return a.length > 1 ? a : a[0] || ""; };
+/** Layouts saved before 23 Dec 2026 have those keys in `trace`, where the engine refuses a list: they open like the new ones. */
+function current(/** @type {string} */ text) {
+  let v; try { v = JSON.parse(text); } catch (_) { return text; }      // not JSON: the engine says so
+  const old = Array.isArray(v?.panels) ? v.panels.filter((/** @type {any} */ p) => p && ESP.mrm(p) && (Array.isArray(p.trace) || /^[\d.]+(>[\d.]+)?$|^__all$/.test(p.trace || ""))) : [];
+  old.forEach((/** @type {any} */ p) => { p.display = { ...p.display, transitions: [p.trace].flat() }; delete p.trace; });
+  return old.length ? JSON.stringify(v) : text;
+}
+
 /** the options addPanel takes for a layout panel, for the file index `k` (null: the panels that show every ticked file) */
 function toOptions(/** @type {any} */ lp, /** @type {number | null} */ k) {
   const d = lp.display || {}, o = /** @type {Record<string, any>} */ ({ title: typeof lp.title === "string" ? lp.title : undefined });
@@ -65,7 +75,7 @@ function toOptions(/** @type {any} */ lp, /** @type {number | null} */ k) {
     const tol = num(lp.tol); if (tol != null) o.tol = tol;
     break;
   }
-  case "mrm": Object.assign(o, { tr: lp.trace || "", zoom, log: !!d.log, mode: d.mode, area: d.area !== false }); break;
+  case "mrm": Object.assign(o, { tr: picked(d.transitions), zoom, smooth: !!d.smooth, log: !!d.log, mode: d.mode, area: d.area !== false }); break;
   case "spec": {
     const r = pair(lp.rt_range);
     Object.assign(o, { k: k ?? 0, level: Number.isInteger(lp.level) ? lp.level : undefined, r0: r ? r[0] : null, r1: r ? r[1] : null, zoom: pair(lp.mz_range),
@@ -96,6 +106,7 @@ async function check(/** @type {string} */ layout, /** @type {{ name: string, ch
 async function apply(/** @type {string} */ text, /** @type {"current" | "all"} */ scope) {
   const files = /** @type {any[]} */ (scope === "all" ? tabFiles().filter((/** @type {any} */ f) => f.vis !== false) : [E.files[E.cur]].filter(Boolean));
   if (!files.length) return { made: 0, skipped: [], problems: 0 };
+  text = current(text);
   const doc = await check(text, await Promise.all(files.map(async f => ({ name: String(f.file), channels: await channelsText(f.k ?? E.files.indexOf(f)) }))));
   if (!doc.ok) return { made: 0, skipped: [], problems: doc.problems.length };
   const layout = JSON.parse(text), skipped = /** @type {{ panel: number, type: string, reason: string, file: string }[]} */ ([]);

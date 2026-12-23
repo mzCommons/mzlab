@@ -41,7 +41,7 @@ fn a_line_that_is_not_utf8_gets_a_parse_error_and_the_server_goes_on() {
     input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
     input.push(b'\n');
     let mut out = Vec::new();
-    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    serve(&mut s, std::io::Cursor::new(input), &mut out).unwrap();
     let out = String::from_utf8(out).unwrap();
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines.len(), 3, "{out}");
@@ -57,7 +57,7 @@ fn a_request_line_over_the_limit_is_refused_and_the_server_goes_on() {
     input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
     input.push(b'\n');
     let mut out = Vec::new();
-    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    serve(&mut s, std::io::Cursor::new(input), &mut out).unwrap();
     let out = String::from_utf8(out).unwrap();
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines.len(), 2, "{out}");

@@ -77,7 +77,7 @@ impl ScanKind {
 }
 
 /// `SIM` in a filter string; a byte window, because `str::contains` links the whole substring searcher into the `.wasm`.
-fn has_sim(filter: &str) -> bool {
+pub(crate) fn has_sim(filter: &str) -> bool {
     filter.as_bytes().windows(3).any(|w| w == b"SIM")
 }
 

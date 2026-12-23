@@ -71,7 +71,7 @@ fn rows_grouped_by_channel_then_sample_whatever_the_order_drawn() {
     let r = rows(&t);
     let key: Vec<(&str, &str)> = r.iter().map(|x| (x[0].as_str(), x[1].as_str())).collect();
     assert_eq!(key, [("237.1", "s1"), ("237.1", "s2"), ("253.1", "s2")]);
-    assert_eq!((r[0][5].as_str(), r[0][6].as_str()), ("2.800", "3.200"));
+    assert_eq!((r[0][5].as_str(), r[0][6].as_str()), ("2.8", "3.2"));
     assert_eq!(
         r[0].len(),
         16,
@@ -253,7 +253,7 @@ fn a_window_split_at_its_valley_gives_a_row_per_part_that_add_up() {
         let t = table_text(&pair(), &split, false).unwrap();
         let r = rows(&t);
         assert_eq!(r.len(), 2, "{t}");
-        assert_eq!((r[0][5].as_str(), r[1][6].as_str()), ("2.700", "3.500"));
+        assert_eq!((r[0][5].as_str(), r[1][6].as_str()), ("2.7067", "3.5067"));
         assert_eq!(r[0][6], r[1][5], "the parts meet at the drop line");
         assert_eq!((r[0][10].as_str(), r[1][10].as_str()), ("drop", "drop"));
         let pv: Vec<f64> = r.iter().map(|x| x[11].parse().unwrap()).collect();
@@ -368,7 +368,7 @@ fn a_window_applied_to_the_other_samples_follows_the_apex_and_marks_no_peak() {
         "the name is the window's, in every file"
     );
     assert_eq!(col(12), ["manual", "shifted", "no_peak"]);
-    assert_eq!((col(5)[0], col(6)[0]), ("2.800", "3.200"));
+    assert_eq!((col(5)[0], col(6)[0]), ("2.8", "3.2"));
     // the drifted peak: the edges move by the apex offset (3.3 - 3.0), so the whole peak is integrated
     let (a, b): (f64, f64) = (col(5)[1].parse().unwrap(), col(6)[1].parse().unwrap());
     assert!(
@@ -380,7 +380,7 @@ fn a_window_applied_to_the_other_samples_follows_the_apex_and_marks_no_peak() {
         "{r:?}"
     );
     // no peak: the same edges, still integrated, never hidden
-    assert_eq!((col(5)[2], col(6)[2]), ("2.800", "3.200"));
+    assert_eq!((col(5)[2], col(6)[2]), ("2.8", "3.2"));
     assert!(r[2][4].parse::<f64>().unwrap() > 0.0);
 }
 
@@ -395,7 +395,7 @@ fn an_apex_inside_the_window_keeps_the_edges() {
     let r = rows(&table_text(&f, &follow_win(""), false).unwrap());
     assert_eq!(
         (r[1][5].as_str(), r[1][6].as_str(), r[1][12].as_str()),
-        ("2.800", "3.200", "applied")
+        ("2.8", "3.2", "applied")
     );
 }
 
@@ -414,7 +414,7 @@ fn a_window_of_its_own_in_a_sample_overrides_the_applied_one_there_only() {
         (c(0), c(1), c(2)),
         (("t0", "manual"), ("t3h", "manual"), ("t8h", "no_peak"))
     );
-    assert_eq!((r[1][2].as_str(), r[1][5].as_str()), ("mine", "3.200"));
+    assert_eq!((r[1][2].as_str(), r[1][5].as_str()), ("mine", "3.2"));
 }
 
 #[test]
@@ -443,12 +443,7 @@ fn rows_are_ordered_by_peak_then_sample() {
     let key: Vec<(&str, &str)> = r.iter().map(|x| (x[5].as_str(), x[1].as_str())).collect();
     assert_eq!(
         key,
-        [
-            ("2.800", "s1"),
-            ("2.800", "s2"),
-            ("4.800", "s1"),
-            ("4.800", "s2")
-        ]
+        [("2.8", "s1"), ("2.8", "s2"), ("4.8", "s1"), ("4.8", "s2")]
     );
 }
 
@@ -465,12 +460,17 @@ fn follow_text_gives_the_windows_the_table_uses() {
         (o(1, "origin").str(), o(1, "a").f64()),
         (Some("no_peak"), Some(2.8))
     );
-    // the table gives the same edges to the same rows
+    // The table snaps both proposed limits to points of the receiving trace.
     let r = rows(&table_text(&three(), &follow_win(""), false).unwrap());
-    assert_eq!(
-        r[1][5].parse::<f64>().unwrap(),
-        (o(0, "a").f64().unwrap() * 1e3).round() / 1e3
-    );
+    let (samples, _) = samples_and_keys(&three()).unwrap();
+    let rt = &samples[1].1[0].t;
+    for (col, key) in [(5, "a"), (6, "b")] {
+        let proposed = o(0, key).f64().unwrap();
+        assert_eq!(
+            r[1][col].parse::<f64>().unwrap(),
+            rt[near_idx(rt, proposed)]
+        );
+    }
 }
 
 #[test]

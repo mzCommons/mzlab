@@ -41,7 +41,11 @@ impl Sessions {
 }
 
 /// The exports of the page: only the `sciex`, `waters` and `thermo` modules have a detector, the others keep them out.
-#[cfg(any(feature = "sciex", feature = "waters", feature = "thermo"))]
+#[cfg(any(
+    all(feature = "sciex", not(feature = "sciex-cold")),
+    feature = "waters",
+    feature = "thermo"
+))]
 mod exports {
     use wasm_bindgen::prelude::*;
 
@@ -69,5 +73,9 @@ mod exports {
         with_sessions(|s| s.dad_data(h, c as usize))
     }
 }
-#[cfg(any(feature = "sciex", feature = "waters", feature = "thermo"))]
+#[cfg(any(
+    all(feature = "sciex", not(feature = "sciex-cold")),
+    feature = "waters",
+    feature = "thermo"
+))]
 pub use exports::{dad_data, dad_map, dad_propose, dad_spectrum, dad_wavelength};

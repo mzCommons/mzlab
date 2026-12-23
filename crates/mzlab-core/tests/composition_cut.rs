@@ -22,7 +22,7 @@ const SETS: [&str; 6] = [
     "N:0-50,O:0-50,S:0-50",
     "",
 ];
-const IONS: [&str; 11] = [
+const IONS: [&str; 13] = [
     "[M+H]+",
     "[M+NH4]+",
     "[M+Na]+",
@@ -30,6 +30,8 @@ const IONS: [&str; 11] = [
     "[M-H]-",
     "[M+Cl]-",
     "[M+HCOO]-",
+    "[M+CH3COO]-",
+    "[M+H-H2O]+",
     "M+.",
     "M-.",
     "[M]+",
