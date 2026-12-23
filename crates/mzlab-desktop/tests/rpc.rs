@@ -148,6 +148,40 @@ fn a_file_sent_again_with_its_date_is_not_written_again() {
     assert_eq!((std::fs::read(&path).unwrap(), ms(&path)), (b"xyz".to_vec(), t + 1), "another date: the file is written again");
 }
 
+/// Three neutral-loss scans of 44, 98 and 44 Da with one point each, the total of the scan 10, 20 and 30.
+fn neutral_loss_run() -> String {
+    let array = |term: &str, value: &str| {
+        format!("<binaryDataArray encodedLength=\"12\"><cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/><cvParam cvRef=\"MS\" accession=\"{term}\" name=\"a\"/><binary>{value}</binary></binaryDataArray>")
+    };
+    let scan = |i: usize, loss: f64| {
+        // 100.0, then 10.0, 20.0 or 30.0
+        let arrays = [array("MS:1000514", "AAAAAAAAWUA="), array("MS:1000515", ["AAAAAAAAJEA=", "AAAAAAAANEA=", "AAAAAAAAPkA="][i])].concat();
+        format!("<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"2\"/><cvParam cvRef=\"MS\" accession=\"MS:1000326\" name=\"constant neutral loss spectrum\"/><cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\"/><cvParam cvRef=\"MS\" accession=\"MS:1000127\" name=\"centroid spectrum\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/></scan></scanList><precursorList count=\"1\"><precursor><selectedIonList count=\"1\"><selectedIon><cvParam cvRef=\"MS\" accession=\"MS:1000744\" name=\"selected ion m/z\" value=\"{loss}\"/></selectedIon></selectedIonList></precursor></precursorList><binaryDataArrayList count=\"2\">{arrays}</binaryDataArrayList></spectrum>", i + 1, i + 1)
+    };
+    format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"3\" defaultDataProcessingRef=\"d\">{}{}{}</spectrumList></run></mzML>", scan(0, 44.0), scan(1, 98.0), scan(2, 44.0))
+}
+
+/// The page opens `file#NL 44` with `part`: the app answers with the scans of that experiment, as `set_part` of the wasm does.
+#[test]
+fn a_slot_of_one_experiment_answers_with_its_scans() {
+    let data = tempfile::tempdir().unwrap();
+    let file = data.path().join("nl.mzML");
+    std::fs::write(&file, neutral_loss_run()).unwrap();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    let (id, _) = st.pick(file).unwrap();
+    st.rpc("lr_put", &json!({"name": "nl.mzML", "fid": id}), &[]).unwrap();
+    st.rpc("lr_index", &json!({"name": "nl.mzML"}), &[]).unwrap();
+    let tic = |part: &str| {
+        st.rpc("idxopen", &json!({"slot": 0, "name": "nl.mzML", "pol": 0, "part": part}), &[]).unwrap();
+        text(st.rpc("route", &json!({"slot": 0, "path": "/api/chrom", "query": "?k=0&kind=tic&level=2"}), &[]).unwrap())
+    };
+    assert_eq!(tic(""), "{\"rt\":[1,2,3],\"y\":[10,20,30]}");
+    assert_eq!(tic("NL 44"), "{\"rt\":[1,3],\"y\":[10,30]}");
+    assert_eq!(tic("NL 98"), "{\"rt\":[2],\"y\":[20]}");
+}
+
 /// Registers the example, builds its index and opens it in the first slot of the page's list (1_000_001); returns the engine, the name and the keep-alive folders.
 fn indexed_example() -> (State, tempfile::TempDir, &'static str) {
     let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");

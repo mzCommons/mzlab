@@ -7,6 +7,25 @@ pub fn flow_report_payloads(readiness: &str) -> std::result::Result<String, JsVa
     mzlab_feat::flow_reports::with_payloads(readiness).map_err(crate::js_err)
 }
 
+/// Optional worker-local cache. The legacy one-shot export stays available.
+#[cfg(not(feature = "flow_emerging"))]
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct PayloadSession(mzlab_feat::flow_reports::PayloadCache);
+
+#[cfg(not(feature = "flow_emerging"))]
+#[wasm_bindgen]
+impl PayloadSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn run(&mut self, readiness: &str) -> std::result::Result<String, JsValue> {
+        self.0.run(readiness).map_err(crate::js_err)
+    }
+}
+
 /// The tracks (`emerging-map/1`) of the emerging-signals report from `{attrib, files, settings}`: the `.wasm` `flowemerging`, a module of its own
 /// so that `flowreports` (near its cap) does not grow. Errors are JSON `{"error_key","params"}` texts.
 #[cfg(feature = "flow_emerging")]

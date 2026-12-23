@@ -106,6 +106,7 @@ function header(p, s) {
 /** @param {Pannello} p */
 export function prepare(p) {
   const a = p._a, { d, f, prec } = a.data[0], y = d.y0 || d.y;
+  if (window.TITOLI?.fixedScan(f)) { a.ms2Reason = T("ctx.ms2.notProduct"); return; }
   if (a.data.length !== 1 || d.diff || p.iso?.only || d.mz.length > 5000) {
     a.ms2Reason = T(d.mz.length > 5000 ? "ctx.ms2.limit" : "ctx.ms2.single");
     return;

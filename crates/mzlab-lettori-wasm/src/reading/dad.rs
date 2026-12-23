@@ -44,7 +44,7 @@ impl Sessions {
 
 /// The exports of the page: only the `sciex`, `shimadzu`, `waters` and `thermo` modules have a detector, the others keep them out.
 #[cfg(any(
-    all(feature = "sciex", not(feature = "sciex-cold")),
+    feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
     feature = "thermo"
@@ -77,7 +77,7 @@ mod exports {
     }
 }
 #[cfg(any(
-    all(feature = "sciex", not(feature = "sciex-cold")),
+    feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
     feature = "thermo"

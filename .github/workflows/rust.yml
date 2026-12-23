@@ -375,7 +375,7 @@ jobs:
           # what the default features leave out (drawing, untargeted detection, Attributio, interp, records...): one feature set, one build
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-feat --features check,sub,sel,record,interp,untargeted,attributio,crippen,flow_formula,figura
           # the Agilent reader of the engine, compiled only without `estesi` (#6615): with the features mzlab-feat asks for, so the engine built above is reused
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core --no-default-features --features mappa-dad,precursori,statcmp,thermo,agilent-d,wiff-reader,wiff-method --test agilent_path --test agilent_datams
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core --no-default-features --features mappa-dad,precursori,statcmp,thermo,agilent-d,wiff-reader --test agilent_path --test agilent_datams
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
       # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves

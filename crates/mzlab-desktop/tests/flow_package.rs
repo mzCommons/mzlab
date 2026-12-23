@@ -59,3 +59,46 @@ fn the_app_gives_the_bytes_of_the_engine() {
         .unwrap();
     assert_eq!(e.key, "err.pack.flowRead");
 }
+
+/// The page of the app sends the packed files as the body of the POST, because `rpc` reads its whole body as JSON (`flow-button-package.js`, `F.desktopRaw`):
+/// the routes `flow/package`, `flow/library-needs` and `flow/library-revision` of `protocol.rs` must answer the bytes of the engine, and nothing else.
+#[test]
+fn the_routes_that_take_the_body_of_the_post_answer_the_bytes_of_the_engine() {
+    let state = State::new();
+    let sha = mzlab_core::budget::sha256_hex(PLAN.as_bytes());
+    let prov = format!(
+        r#"{{"schema":"prov/1","plan_sha256":"{sha}","entity":{{"file:a.mzML":{{"sha256":"aa","type":"mzml"}}}}}}"#
+    );
+    let members = pack(&[
+        ("plan.json", PLAN.as_bytes()),
+        ("prov.json", prov.as_bytes()),
+        ("tables/ali.mzfeat", &[0, 255, 1]),
+        ("attrib/ali.json", ATTRIB.as_bytes()),
+    ]);
+    let zip = ask(&state, &json!({"op": "write"}), &members);
+    let got = |route: &str, query: &str, body: &[u8]| {
+        let r = mzlab_desktop::protocol::handle_body(&state, route, query, body);
+        assert_eq!(r.status, 200, "{route}?{query}");
+        r.body
+    };
+    assert_eq!(got("flow/package", "op=write", &members), zip);
+    assert_eq!(
+        got("flow/package", "op=read", &zip),
+        route("read", "{}", &zip).unwrap()
+    );
+    let have = format!(
+        "op=info&params={}",
+        r#"{"have":["aa"]}"#.replace('"', "%22")
+    );
+    assert_eq!(
+        got("flow/package", &have, &zip),
+        route("info", r#"{"have":["aa"]}"#, &zip).unwrap()
+    );
+    // the packed run, not the package: `needs/1` reads prov.json and the files of the run
+    let wanted = mzlab_feat::flow_reports::search::needs_packed(&members).unwrap();
+    assert_eq!(got("flow/library-needs", "", &members), wanted.into_bytes());
+    // a body that is not a package: the key of the engine, never an empty answer
+    let bad = mzlab_desktop::protocol::handle_body(&state, "flow/package", "op=read", b"x");
+    assert_eq!(bad.status, 400);
+    assert!(String::from_utf8_lossy(&bad.body).contains("err.pack.flowRead"));
+}

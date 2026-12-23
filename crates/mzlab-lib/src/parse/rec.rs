@@ -271,6 +271,13 @@ pub(super) fn ri_of(c: &Rec) -> Option<f64> {
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
 }
 
+/// The record says its compound has no retention time (`RETENTIONTIME: -1`): an index next to it is an estimate, not a measure. Most records of the MS-DIAL
+/// GC-MS kit are so, and their n-alkanes, 100 times the carbon number by definition, are 150 to 310 units off (#7490).
+fn never_timed(c: &Rec) -> bool {
+    c.get(&[K::RetentionTime, K::Rt, K::RtInMinutes, K::RetentionTimeMin])
+        .is_some_and(|v| parse_float(v) < 0.0)
+}
+
 /// A GC column more polar than the 5 % phenyl ones, by its name: a wax, or the phase number that comes first («DB-17MS», «Rtx-1701», «HP-88»).
 /// A name that says neither counts as non-polar, like a record that names no column.
 fn is_polar_column(name: &str) -> bool {
@@ -414,9 +421,10 @@ pub(super) fn adduct_in_name(name: &str) -> &str {
 pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectrum> {
     c.take_beside();
     let stated = precursor_of(c);
-    let (ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
+    let (stated_ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
+    let ri = stated_ri.filter(|_| !never_timed(c));
     // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
-    let none_ok = ei || ri.is_some();
+    let none_ok = ei || stated_ri.is_some();
     // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
     let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
@@ -484,6 +492,6 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         meta,
         rt,
         ri,
-        ei: ei || (prec == 0.0 && ri.is_some()),
+        ei: ei || (prec == 0.0 && stated_ri.is_some()),
     })
 }

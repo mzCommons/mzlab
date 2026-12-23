@@ -71,7 +71,7 @@ MODULE = {"variante": ["TIC", "BPC"], "MS3": ["TIC"], "NL": ["TIC", "BPC"], "MRM
 @pytest.fixture(scope="module")
 def module(tmp_path_factory):
     d = tmp_path_factory.mktemp("cromatogrammi_modulo")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex-cold")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     build("-p", "mzlab-cli")
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(d / "in")], check=True, capture_output=True)
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_modes.py"), str(d)], check=True, capture_output=True)

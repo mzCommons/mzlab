@@ -9,7 +9,6 @@ From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the 
 - Saturation (`fragment_trace`): a strong ion saturates the detector of a TOF and is written tens of ppm too heavy at the top of its peak only. A fragment of at least 10 % of
   the base peak that does not follow the precursor is read again from `3 x frag_ppm` below to `frag_ppm` above. Without this the base peak of the best spectra of a SWATH run is
   lost while its 13C peak stays. A wider window for every fragment gives the same strong ones and more false ones.
-
 - No fragment is heavier than its precursor: the peaks above `charge x m/z` + 4.5 Da (the isotopes of the precursor) are left out, by mass and not by m/z: a fragment of a doubly charged ion can lie above its m/z. A row of unknown charge counts as charge 1 when under a quarter of the known charges of the table are 2 or more; else, and when no charge is known, nothing is cut. Without this an MSe spectrum fills with the ions that elute at the same time. The record has the charge of the row in `CHARGE`.
 - Several energies (`energies`, Agilent All Ions at 10, 20 and 40 eV): the scans of one window at different energies in turn are one cycle, and each fragment is read at the energy
   that gives it the most. Without this the trace jumps at every scan and nearly no fragment follows the precursor. A window with one energy, or that changes it once, is read as before.

@@ -66,14 +66,14 @@ fn m_plus_one(f: &FileFeatures, j: usize) -> f32 {
         .map_or(f32::NAN, |i| (f.area_win[i] / f.area_win[j]) as f32)
 }
 
-/// Computes `table.meta`. `load(k, range)` gives file `k` with at least the rows whose m/z is in `range` (all its columns). The table must be sorted by m/z.
+/// Computes `table.meta`. The RT range of a row is its RT and the median distance of the two edges from the apex: the RT of a row is in the common frame of the
+/// series (`rtmap`, `rt_ref`) and the edges of a peak are times of its file. `load(k, range)` gives file `k` with at least the rows whose m/z is in `range` (all its columns). The table must be sorted by m/z.
 pub fn compute(table: &mut Aligned, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
-    compute_shifted(table, Window { tol: WINDOW_PPM, da: 0.0 }, &[], load)
+    compute_in(table, Window { tol: WINDOW_PPM, da: 0.0 }, load)
 }
 
-/// `compute` with another window (at unit resolution, a window in Da, M+1/M is left undefined), for a table grouped in the `rt_ref` frame: each file's edges less its shift (`shifts`, empty: none), so the RT range of a row is in
-/// the frame of its RT. The peaks are still found at the apex RT of their file.
-pub(crate) fn compute_shifted(table: &mut Aligned, win: Window, shifts: &[f64], load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
+/// `compute` with another window (at unit resolution, a window in Da, M+1/M is left undefined).
+pub(crate) fn compute_in(table: &mut Aligned, win: Window, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
     debug_assert!(table.is_id_ordered(), "the rows are sorted before their summaries are computed");
     let (rows, nf) = (table.len(), table.n_files);
     let mut meta = RowMeta::default();
@@ -87,13 +87,12 @@ pub(crate) fn compute_shifted(table: &mut Aligned, win: Window, shifts: &[f64], 
             (table.mz[a] * (1.0 - 2.0 * win.tol * 1e-6) - win.da, table.mz[b - 1] * (1.0 + 2.0 * win.tol * 1e-6) + win.da + 1.1)
         };
         let n = b - a;
-        // left, right, shape, snr, fwhm of every cell, then the best peak of each row
+        // left and right from the apex, shape, snr, fwhm of every cell, then the best peak of each row
         let mut grid = filled(5 * n * nf, f32::NAN)?;
         let mut best: Vec<(f64, f32, i8, u32, f32)> = filled(n, (-1.0, f32::NAN, 0, NO_FILE, -1.0))?;
         let mut qreason = filled(n, 0u8)?;
         for k in 0..nf {
             let f = load(k, (lo, hi))?;
-            let d = shifts.get(k).map_or(0.0, |&d| d as f32);
             for r in a..b {
                 let c = table.cell(r, k);
                 if table.state[c] != CELL_DETECTED || table.apex_rt[c].is_nan() {
@@ -101,7 +100,7 @@ pub(crate) fn compute_shifted(table: &mut Aligned, win: Window, shifts: &[f64], 
                 }
                 let Some(j) = find(&f, table.mz[r], (table.apex_rt[c], table.area[c]), win) else { continue };
                 let (i, g) = (r - a, (r - a) * nf + k);
-                let cols = [f.left[j] - d, f.right[j] - d, f.shape[j], f.snr[j], f.fwhm[j]];
+                let cols = [f.left[j] - f.rt[j], f.right[j] - f.rt[j], f.shape[j], f.snr[j], f.fwhm[j]];
                 for (q, v) in cols.iter().enumerate() {
                     grid[q * n * nf + g] = *v;
                 }
@@ -122,9 +121,13 @@ pub(crate) fn compute_shifted(table: &mut Aligned, win: Window, shifts: &[f64], 
                 median(&mut v)
             };
             let (area, m1, charge, ms2_file, ms2_purity) = best[i];
+            let edge = |q: usize| {
+                let x = table.rt[a + i] + f64::from(med(q));
+                if x < 0.0 { 0.0 } else { x as f32 } // NaN: no file detected the row
+            };
             meta.push(&RowQ {
-                rt_lo: med(0),
-                rt_hi: med(1),
+                rt_lo: edge(0),
+                rt_hi: edge(1),
                 charge: if area >= 0.0 { charge } else { 0 },
                 q_shape: med(2),
                 q_snr: med(3),

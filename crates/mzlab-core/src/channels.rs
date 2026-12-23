@@ -86,7 +86,7 @@ pub struct Channel {
 /// A proposal for the default tools, never a verdict: the user's own value (CANALI-F) wins.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExperimentType {
-    /// `lc-full` | `lc-ms2-targeted` | `lc-dda` | `lc-mrm` | `msn-infusion` | `mixed` | `uv-only`
+    /// `lc-full` | `lc-ms2-targeted` | `lc-dda` | `lc-mrm` | `msn-infusion` | `ms1-infusion` | `mixed` | `uv-only`
     pub proposed: &'static str,
     pub reason: &'static str,
 }
@@ -433,12 +433,13 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
     if srm {
         return t("mixed", "srm_and_scans");
     }
-    if crate::infusion::with_msn(scans, facts.lc, name) {
-        // `with_msn` is false for a constant RT, so the reason is blocks, method_without_lc or name
-        let reason = crate::infusion::infusione(scans, facts.lc, name)
-            .map(|i| i.reason)
-            .unwrap_or("name");
-        return t("msn-infusion", reason);
+    if let Some(i) = crate::infusion::shown(scans, facts.lc, name) {
+        let proposed = if i.levels > 1 {
+            "msn-infusion"
+        } else {
+            "ms1-infusion"
+        };
+        return t(proposed, i.reason);
     }
     if ms.iter().any(|c| c.famiglia == Famiglia::Dd) {
         return t("lc-dda", "many_precursors");
@@ -449,6 +450,8 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
     t("lc-full", "ms1_only")
 }
 
+#[cfg(test)]
+mod energy_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

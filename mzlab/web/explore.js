@@ -548,9 +548,9 @@ async function bootSession0() {
   if (window.INF && INF.autoOpen) INF.autoOpen(E.files);
 }
 // the spectrum starts at the retention time with the highest intensity (of all the visible full-scan/MS2 files)
-async function apexSpectrum(/** @type {Bag} */ c, /** @type {Pannello} */ sp) {
+async function apexSpectrum(/** @type {Bag} */ c, /** @type {Pannello} */ sp, k = /** @type {number | undefined} */ (undefined)) {
   try {
-    const all = (await rawSeries(c)).filter((/** @type {Bag} */ s) => E.files[s.k] && E.files[s.k].kind !== "mrm");
+    const all = (await rawSeries(c)).filter((/** @type {Bag} */ s) => E.files[s.k] && E.files[s.k].kind !== "mrm" && (k == null || s.k === k));
     let best = null;
     for (const s of all) for (let i = 0; i < s.y.length; i++) if (!best || s.y[i] > best.v) best = { v: s.y[i], rt: s.x[i], k: s.k };
     if (!best) return;

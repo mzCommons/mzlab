@@ -8,6 +8,7 @@ pub mod codec;
 pub mod compound;
 pub mod contrib;
 pub mod decoy;
+pub mod energy;
 pub mod error;
 mod fast_ln;
 #[cfg(feature = "flow")]

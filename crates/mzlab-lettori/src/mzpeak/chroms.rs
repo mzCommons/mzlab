@@ -1,13 +1,14 @@
 //! The chromatograms of the run as mzML (`chromatograms_metadata` and its precursor table); their arrays are placeholders like those of the spectra.
 use std::fmt::Write;
 
+use super::auxiliary::Aux;
 use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::spectra::placeholder;
 use super::table::{PVal, Param, Table};
 
-/// `<chromatogramList>`: `arrays` is the number of arrays per chromatogram of `chromatograms_data` (`None`: no data file).
-pub fn build(meta: &Table, prec: Option<&Table>, arrays: Option<usize>) -> String {
+/// `<chromatogramList>`: `cols` are the arrays of `chromatograms_data` (`None`: no data file).
+pub fn build(meta: &Table, prec: Option<&Table>, cols: Option<&[&str]>, aux: &mut Aux) -> String {
     let (ids, pol, kind) = (
         meta.texts("id"),
         meta.ints("scan_polarity"),
@@ -56,12 +57,18 @@ pub fn build(meta: &Table, prec: Option<&Table>, arrays: Option<usize>) -> Strin
         {
             xml.push_str(&isolation_xml(q1));
         }
-        match arrays {
+        let points = cols.map_or(0, |_| n[k].unwrap_or(0).max(0) as usize);
+        let more = aux.fit(k, cols.unwrap_or_default(), points);
+        let (kind, all) = match cols {
+            Some(c) if points > 0 || more == 0 => ("chrom", c.len() + more),
+            _ => ("aux-chrom", more),
+        };
+        match (all > 0).then_some(all) {
             Some(a) => {
                 let _ = write!(
                     xml,
                     "<binaryDataArrayList count=\"{a}\">{}</binaryDataArrayList>",
-                    placeholder("chrom", k)
+                    placeholder(kind, k)
                 );
             }
             None => xml.push_str("<binaryDataArrayList count=\"0\"/>"),
