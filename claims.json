@@ -149,25 +149,6 @@
     ],
     "seen": 1798058667
   },
-  "WATERS-POLARITY-BINARY": {
-    "branch": "claude/waters-polarity-binary-1798053998",
-    "checkout": "bf7fc1f5fbfa46e7a3856bfbb3fd3c67",
-    "created": 1798059869,
-    "expires": 1798067069,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/waters/functions.rs",
-      "crates/mzlab-lettori/src/waters/load.rs",
-      "crates/mzlab-lettori/tests/external_parity_waters.rs",
-      "crates/mzlab-lettori/tests/waters_counts.rs",
-      "crates/mzlab-lettori/tests/waters_polarity.rs",
-      "crates/mzlab-lettori/tests/waters_synthetic.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798059869
-  },
   "WIFF-EMBEDDED-SCAN": {
     "branch": "claude/wiff-embedded-scan",
     "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
