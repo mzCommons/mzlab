@@ -6,7 +6,7 @@
 // The pure parts (dir, kind, split, pairKey, uniqueNames, readEntries) have no DOM and are tested in node (tests/test_cartella_carica.py).
 
 // members of a .D run (Agilent, Bruker): dropped without their folder they cannot be read as a run
-const LOOSE_D = /^(MSScan\.bin|MSPeak\.bin|MSProfile\.bin|analysis\.(tdf|tsf|baf)(_bin)?)$/i;
+const LOOSE_D = /^(MSScan\.bin|MSPeak\.bin|MSProfile\.bin|analysis\.(tdf|tsf|baf|yep)(_bin)?)$/i;
 const CART_CAP = 16;
 const cartCall = (o, m, ...a) => new Promise((ok, ko) => o[m](...a, ok, ko));
 // The entries are read in parallel (one IPC per file in the desktop app) with at most CART_CAP calls in flight; each walk returns its own array and the
@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|dam|exp|lcm|raw|wiff|wiff\.scan)$/i;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;

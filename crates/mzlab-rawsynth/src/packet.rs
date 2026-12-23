@@ -16,7 +16,7 @@ pub struct Profile {
     pub first: f64,
     pub step: f64,
     pub bins: u32,
-    /// The layout word (1: one m/z correction per chunk).
+    /// The layout word ([`LAYOUT`]: one m/z correction per chunk).
     pub layout: u32,
     pub chunks: Vec<ProfileChunk>,
 }
@@ -29,6 +29,8 @@ pub struct Window {
     pub centroids: Vec<(f32, f32)>,
 }
 
+/// The layout word of an Orbitrap packet: every profile chunk has an m/z correction.
+pub const LAYOUT: u32 = 0x80;
 /// The layout bit of centroids with `f64` m/z.
 pub const WIDE_MZ: u32 = 0x1_0000;
 
@@ -46,6 +48,9 @@ pub struct FtPacket {
     pub windows: Vec<Window>,
     /// Only the header: peak-list size 0, no peak list, no resolutions, no noise (an MS2 without peaks of an Astral DIA file).
     pub header_only: bool,
+    /// One word per centroid: its position in the low 20 bits, its charge in the top byte. Empty: every peak with a
+    /// resolution gets its position alone.
+    pub descriptors: Vec<u32>,
     pub resolutions: Vec<f32>,
     /// (m/z, noise, baseline).
     pub noise: Vec<[f32; 3]>,
@@ -54,6 +59,16 @@ pub struct FtPacket {
 impl FtPacket {
     fn wide(&self) -> bool {
         !self.wide_centroids.is_empty()
+    }
+
+    /// The peaks of each window.
+    fn window_peaks(&self) -> impl Iterator<Item = usize> + '_ {
+        let first = if self.wide() {
+            self.wide_centroids.len()
+        } else {
+            self.centroids.len()
+        };
+        std::iter::once(first).chain(self.windows.iter().map(|w| w.centroids.len()))
     }
 
     /// Words of the peak list: per window, a count and 2 (narrow) or 3 (wide) words a peak.
@@ -83,13 +98,19 @@ impl FtPacket {
                 .map(|c| 3 + c.values.len() as u32)
                 .sum::<u32>()
         });
-        let layout =
-            self.profile.as_ref().map_or(0, |p| p.layout) | if self.wide() { WIDE_MZ } else { 0 };
-        let (res_words, noise_words) = if self.header_only {
-            (0, 0)
+        let layout = self.profile.as_ref().map_or(LAYOUT, |p| p.layout)
+            | if self.wide() { WIDE_MZ } else { 0 };
+        // an ion-trap packet has no labels, resolutions or noise
+        let trap =
+            self.resolutions.is_empty() && self.noise.is_empty() && self.descriptors.is_empty();
+        let (labels, res_words, noise_words) = if self.header_only || trap {
+            (0, 0, 0)
         } else {
+            let n = self.resolutions.len() as u32;
+            // a count for each window, as the peak list has
             (
-                1 + self.resolutions.len() as u32,
+                self.labels().count() as u32,
+                1 + self.windows.len() as u32 + n,
                 3 * self.noise.len() as u32,
             )
         };
@@ -99,12 +120,12 @@ impl FtPacket {
             prof_words,
             self.peak_words(),
             layout,
-            0,
+            labels,
             res_words,
             noise_words,
             0,
         ] {
-            put_u32(&mut b, x); // windows, profile, peak list, layout, descriptors, resolutions, noise, unused
+            put_u32(&mut b, x); // windows, profile, peak list, layout, labels, resolutions, noise, unused
         }
         put_f32(&mut b, self.low);
         put_f32(&mut b, self.high);
@@ -130,16 +151,48 @@ impl FtPacket {
         for w in &self.windows {
             put_cents(&mut b, &w.centroids);
         }
-        put_u32(&mut b, self.resolutions.len() as u32);
-        for &r in &self.resolutions {
-            put_f32(&mut b, r);
+        if trap {
+            return b;
+        }
+        self.put_labels(&mut b);
+        b
+    }
+
+    /// The word of each peak: the ones asked for, otherwise its number (no charge, no mark).
+    fn labels(&self) -> impl Iterator<Item = u32> + '_ {
+        let plain = if self.descriptors.is_empty() {
+            self.resolutions.len() as u32
+        } else {
+            0
+        };
+        self.descriptors.iter().copied().chain(0..plain)
+    }
+
+    /// The label of each peak, the resolutions of each window, the noise.
+    fn put_labels(&self, b: &mut Vec<u8>) {
+        for d in self.labels() {
+            put_u32(b, d);
+        }
+        let mut left = &self.resolutions[..];
+        for (i, n) in self.window_peaks().enumerate() {
+            // the last window takes what is left
+            let n = if i == self.windows.len() {
+                left.len()
+            } else {
+                n.min(left.len())
+            };
+            let (own, rest) = left.split_at(n);
+            left = rest;
+            put_u32(b, n as u32);
+            for &r in own {
+                put_f32(b, r);
+            }
         }
         for node in &self.noise {
             for &x in node {
-                put_f32(&mut b, x);
+                put_f32(b, x);
             }
         }
-        b
     }
 
     /// The TIC, the base peak intensity and its m/z, from the centroids of every window (the first of equal peaks).

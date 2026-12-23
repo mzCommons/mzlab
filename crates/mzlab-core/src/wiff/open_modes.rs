@@ -22,7 +22,15 @@ pub fn open_only_id(fs: FileSet, limits: &Limits, id: Option<u32>) -> Result<Box
     open_with(fs, limits, Pick::Id(id), false)
 }
 
+/// Opens the pair to ask `variant` only (`probe.rs`): sample 0 from the heads of its blocks, the others from their method. The scan counts and the index of sample 0 are not whole.
+#[cfg(feature = "sciex")]
+pub fn open_probe(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    open_with(fs, limits, Pick::Probe, false)
+}
+
 pub(super) enum Pick {
+    #[cfg_attr(not(feature = "sciex"), allow(dead_code))]
+    Probe,
     Pos(Option<usize>),
     Id(Option<u32>),
 }

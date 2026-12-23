@@ -2,7 +2,7 @@
 //! and experiment named in the spectrum id.
 
 use super::reader::WiffReader;
-use crate::mzml::Spectrum;
+use crate::mzml::{Chromatogram, Spectrum};
 
 /// userParam of a product-ion spectrum: the collision energy spread (eV) of its experiment (`CES`), which no PSI-MS term covers.
 pub const CES_PARAM: &str = "collision energy spread (eV)";
@@ -118,6 +118,21 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
         extra.params.push((format!("cv:{acc}"), name.to_string()));
     }
     extra
+}
+
+/// The trace of the optical detector named `id` (`DAD TWC`, `DAD <nm> nm`).
+pub(super) fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram> {
+    let dad = dad?;
+    if id == "DAD TWC" || id.eq_ignore_ascii_case("pda") {
+        return Some(dad.twc_chromatogram(0));
+    }
+    let nm: f64 = id
+        .strip_prefix("DAD ")?
+        .strip_suffix(" nm")?
+        .trim()
+        .parse()
+        .ok()?;
+    dad.wavelength_chromatogram(nm, None, 0)
 }
 
 #[cfg(test)]

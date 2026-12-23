@@ -76,7 +76,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     found.push({ ...best, lib });
     for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
   }
-  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", dprec: best ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
+  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });
   // every MS2 of a file: the best result of each (the query list comes from the page)
@@ -227,8 +227,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {
       const info = infoOfImport(CARTELLA.idOf(key), file, r, meta), side = JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, r.sha256, info, blob.size)); if (side.length > CARTELLA.MAX_SIDE) throw Object.assign(new Error("sidecar too large"), { key: "lib.err.tooLarge", params: { what: "sidecar" } });   // the reader would call the entry damaged: refuse before writing
-      await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await FOLD.dir.replace(M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib");
-      await FOLD.dir.write(M + "/" + key + ".idx.json", side);
+      await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await CARTELLA.pair(FOLD.dir, M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib", M + "/" + key + ".idx.json", side);
       await foldRefresh();
       return info;
     } finally { if (opfs) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e) { /* not there */ } } }
@@ -332,7 +331,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
       // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge));
       massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
@@ -362,7 +361,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     for (let n = 0; n < m.queries.length; n++) {
       const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]); let top = -1; from.push("");
       for (const L of libs) {
-        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag));
+        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag));
         addHits(found, r, L.name); if (r && r.ent > top) { top = r.ent; from[n] = L.id; }      // the library of the best hit: the first of equals, as the sort of withAlt
       }
       rows.push(rowOf(Q, withAlt(found)));

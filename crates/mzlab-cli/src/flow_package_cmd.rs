@@ -24,9 +24,9 @@ usage: mzlab-cli flow save RUNDIR --out FILE.flowpkg [--samples FILE.json] [--dr
   --dry-run    list what the package would hold, write nothing
   --json       flowpkg-info/1: every member with its size and SHA-256, the decisions held, the inputs of the run
 inside: the plan, the record, the report, the samples, every table and output the record names, and the attribution table (attrib/1) of the final
-table and of each table with decisions (TABLE.attrib.json, written by `table attrib`) or identities (TABLE.identities.json), and the tags
-of the rows (TABLE.tags.json, written by `table tag`). Raw files, their
-indexes and the peaks of each file are not inside: the package keeps the name and SHA-256 of the raw files. The same folder gives the same bytes.
+table and of each table with decisions (TABLE.attrib.json, written by `table attrib`) or identities (TABLE.identities.json), the tags
+of the rows (TABLE.tags.json, written by `table tag`) and the results of SIRIUS and GNPS2 (TABLE.hits.json, written by `table attrib --return`).
+Raw files, their indexes and the peaks of each file are not inside: the package keeps the name and SHA-256 of the raw files. The same folder gives the same bytes.
 exit: 0 done; 2 usage; 3 a file of the run changed after the run or is not valid; 4 RUNDIR or a needed file is missing; 6 the package exists (no --force) or cannot be written
 
 example: mzlab-cli flow save run --out result.flowpkg --json";
@@ -85,7 +85,7 @@ impl Files for Folder<'_> {
 }
 
 /// The members of a run folder, with the table engine of this program; samples nobody gives are proposed from the table.
-fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> {
+pub(super) fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> {
     let given = given.map(read).transpose()?;
     folder::gather(&Folder(dir), given, &mut |table, samples, request| {
         let samples = match samples {

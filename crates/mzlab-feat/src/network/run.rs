@@ -92,6 +92,7 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
     let by_id: HashMap<u32, usize> = (0..aligned.len()).map(|r| (aligned.id(r), r)).collect();
     let pr = aligned.tp.parent_row as usize;
     let mut parent = row_of(&aligned, &tmax, pr);
+    parent.mz = aligned.tp.parent_ion_mz(&aligned);
     parent.tmax = Some(0.0);
     parent.ion_formula = meta
         .get("parent")

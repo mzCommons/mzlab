@@ -2,6 +2,7 @@
 // Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
 // across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
+import { writeNew, writeWhole } from "./feat-write.js";
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
 export const poolSize = (small, cores) => { const n = Math.max(1, Math.min((cores || 2) - 1, 4)); return small ? Math.min(n, 2) : n; };
@@ -46,7 +47,7 @@ function createCore(opts) {
     slot.lost = lost;
     return slot;
   }
-  // send a message and wait for the answer; a worker that dies answers with a fatal error
+  // send a message and wait for the answer; a worker that dies answers with a fatal error. `id` is the number of the message: a field of that name in `msg` is lost
   function call(slot, msg, transfer, step) {
     return new Promise((resolve, reject) => {
       const id = ++slot.seq;
@@ -195,9 +196,9 @@ function proofOps(submit, call, copy, opts, budget) {
 function rowOps(submit, call) {
   return {
     // MS2 file of the table (FBMN `.mgf`, SIRIUS `.ms`): the best MS2 of each row is read from the .mzidx of its file (OPFS). Resolves with the text. `tableFile`: CSV or mzTab-M in the polarity of the table and its files (as `flow run`).
-    ms2File: ({ table, samples, spec, sha, pol, kind, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "ms2file", table: own(table), samples, spec, sha, pol, kind, paths })).file; }, undefined, paths), tableFile: ({ table, samples, sha, kind, view, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_file", table: own(table), samples, sha, kind, view: view || "", paths })).file; }, undefined, paths), tableView: ({ table, samples, params }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_view", table: own(table), samples, params })).text; }), tableEntry: ({ path, file, name, made }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_entry", paths: file ? [] : [path], file, name, made: made || "" })).text; }, undefined, file ? [] : [path]),
+    ms2File: ({ table, samples, spec, sha, pol, kind, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "ms2file", table: own(table), samples, spec, sha, pol, kind, paths })).file; }, undefined, paths), tableFile: ({ table, samples, sha, kind, view, paths, manifest, blob }) => submit(async (slot, load) => { await load(manifest ? "import" : "table"); return (await call(slot, { op: "table_file", table: own(table), samples, sha, kind, view: view || "", paths, manifest, blob })).file; }, undefined, paths), tableView: ({ table, samples, params }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_view", table: own(table), samples, params })).text; }), tableEntry: ({ path, file, name, made }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "table_entry", paths: file ? [] : [path], file, name, made: made || "" })).text; }, undefined, file ? [] : [path]),
     // XIC of every file, MS1 at the best apex and MS2 of one row (`row_traces/2`), read from the .mzidx in OPFS. Resolves with the text.
-    rowTraces: ({ table, samples, id, ppm, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtraces", table: own(table), samples, id, ppm, paths })).text; }, undefined, paths), rowTracesSet: ({ table, samples, ids, ppm, paths, job }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtracesset", table: own(table), samples, ids, ppm, paths })).text; }, job, paths),   // `row_traces_set/1` of the rows `ids` ([] = every row), the `.mztraces` of a phone; `job` names it for cancelJob
+    rowTraces: ({ table, samples, id, ppm, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtraces", table: own(table), samples, row: id, ppm, paths })).text; }, undefined, paths), rowTracesSet: ({ table, samples, ids, ppm, paths, job }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowtracesset", table: own(table), samples, ids, ppm, paths })).text; }, job, paths),   // `row_traces_set/1` of the rows `ids` ([] = every row), the `.mztraces` of a phone; `job` names it for cancelJob
     rowIsoSpectra: ({ table, samples, ids, paths }) => submit(async (slot, load) => { await load("table"); return (await call(slot, { op: "rowisospectra", table: own(table), samples, ids, paths })).text; }, undefined, paths),   // `{"spectra":[..]}`: the MS1 at the apex of each row ([] = every row) in each file, for `ion fit`
     // Candidate elemental compositions of one feature from its MS1 spectrum (`.wasm` `untargeted`, `formula_id/1`): `mz`, `y` the spectrum, `featureMz` the monoisotopic m/z,
     // `params` the JSON text of the options (ion, z, tol_ppm, elements, nitrogen, rdb_min, max_results). Resolves with the JSON text.
@@ -379,12 +380,7 @@ async function openHeld(path, holdMb) {
 }
 async function writeFile(path, bytes) {
   const parts = path.split("/").filter(Boolean), name = parts.pop();
-  const dir = await dirOf(parts, true);
-  const put = async n => { const h = await (await dir.getFileHandle(n, { create: true })).createSyncAccessHandle(); try { h.truncate(0); h.write(bytes, { at: 0 }); h.flush(); } finally { h.close(); } };
-  await put(name + ".part");
-  const part = await dir.getFileHandle(name + ".part");
-  if (typeof part.move === "function") await part.move(dir, name);      // both arguments: WebKit rejects move(name), and then nothing of mzFinder is ever kept
-  else { await put(name); await dir.removeEntry(name + ".part"); }
+  await writeWhole(await dirOf(parts, true), name, bytes);
 }
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 async function init(m) {
@@ -457,8 +453,8 @@ const OPS = {
     const f = await openAll(m.paths), t = u8(m.table);
     try { return await exportTo("export-" + m.kind + ".tmp", w => mods.table.export_ms2((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.spec, m.sha, m.pol, m.kind, f.read, f.sizes, w)); } finally { f.close(); }
   },
-  async cross_polarity(m) { const p = u8(m.pos), n = u8(m.neg); return { text: mods.table.cross_polarity((_, off, len) => p.subarray(off, off + len), p.length, (_, off, len) => n.subarray(off, off + len), n.length, m.params) }; }, async table_file(m) { const f = await openAll(m.paths), t = u8(m.table); try { return await exportTo("export-" + m.kind + ".tmp", w => mods.table.export_table_auto((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.sha, m.kind, m.view || "", f.read, f.sizes, w)); } finally { f.close(); } }, async table_view(m) { const t = u8(m.table); return { text: mods.table.table_view_auto((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.params) }; },
-  async rowtracesset(m) { const f = await openAll(m.paths), t = u8(m.table); try { return { text: mods.table.table_row_traces_set((_, off, len) => t.subarray(off, off + len), t.length, m.samples, Uint32Array.from(m.ids), f.read, f.sizes, m.ppm) }; } finally { f.close(); } }, async rowtraces(m) { const f = await openAll(m.paths), t = u8(m.table); try { return { text: mods.table.table_row_traces((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.id, f.read, f.sizes, m.ppm) }; } finally { f.close(); } }, async table_entry(m) { if (m.file) { const rd = new FileReaderSync(); return { text: mods.table.table_entry((_, off, len) => new Uint8Array(rd.readAsArrayBuffer(m.file.slice(off, off + len))), m.file.size, m.name, m.made) }; } const f = await openAll(m.paths); try { return { text: mods.table.table_entry(f.read, f.sizes[0], m.name, m.made) }; } finally { f.close(); } }, async rowisospectra(m) { const f = await openAll(m.paths), t = u8(m.table); try { return { text: mods.table.table_row_iso_spectra((_, off, len) => t.subarray(off, off + len), t.length, m.samples, Uint32Array.from(m.ids), f.read, f.sizes) }; } finally { f.close(); } },
+  async cross_polarity(m) { const p = u8(m.pos), n = u8(m.neg); return { text: mods.table.cross_polarity((_, off, len) => p.subarray(off, off + len), p.length, (_, off, len) => n.subarray(off, off + len), n.length, m.params) }; }, async table_file(m) { const f = await openAll(m.paths), t = u8(m.table); try { return await exportTo("export-" + m.kind + ".tmp", w => m.manifest ? mods.import.export_mztab_evidence(t, m.samples, m.sha, m.kind, m.view || "", f.read, f.sizes, m.manifest, m.blob, w) : mods.table.export_table_auto((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.sha, m.kind, m.view || "", f.read, f.sizes, w)); } finally { f.close(); } }, async table_view(m) { const t = u8(m.table); return { text: mods.table.table_view_auto((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.params) }; },
+  async rowtracesset(m) { const f = await openAll(m.paths), t = u8(m.table); try { return { text: mods.table.table_row_traces_set((_, off, len) => t.subarray(off, off + len), t.length, m.samples, Uint32Array.from(m.ids), f.read, f.sizes, m.ppm) }; } finally { f.close(); } }, async rowtraces(m) { const f = await openAll(m.paths), t = u8(m.table); try { return { text: mods.table.table_row_traces((_, off, len) => t.subarray(off, off + len), t.length, m.samples, m.row, f.read, f.sizes, m.ppm) }; } finally { f.close(); } }, async table_entry(m) { if (m.file) { const rd = new FileReaderSync(); return { text: mods.table.table_entry((_, off, len) => new Uint8Array(rd.readAsArrayBuffer(m.file.slice(off, off + len))), m.file.size, m.name, m.made) }; } const f = await openAll(m.paths); try { return { text: mods.table.table_entry(f.read, f.sizes[0], m.name, m.made) }; } finally { f.close(); } }, async rowisospectra(m) { const f = await openAll(m.paths), t = u8(m.table); try { return { text: mods.table.table_row_iso_spectra((_, off, len) => t.subarray(off, off + len), t.length, m.samples, Uint32Array.from(m.ids), f.read, f.sizes) }; } finally { f.close(); } },
   async "fs.write"(m) { await writeFile(m.path, m.bytes); return {}; },
   async "fs.read"(m) {
     const { h, size } = await openSync(m.path);
@@ -477,7 +473,8 @@ OPS.flow_series_csv = async m => ({ text: mods.flowtab.flow_series_csv(u8(m.tabl
 OPS.flow_package = async m => ({ bytes: mods.flowpkg.flow_package(m.what, m.params, u8(m.body)) });
 OPS.flow_mrm = async m => { const r = mods.flowstat.flow_mrm(m.params, m.manifest, blobReader(m.blobs), m.budgetMb || 0); try { return { bytes: r.take_bytes(), warnings: JSON.parse(r.warnings()) }; } finally { r.free(); } };   // features.mrm (flow-web-transitions.js)
 // the sink of a step of the .wasm: write(offset, bytes) into one growing buffer (JavaScript memory, not the 256 MB of the .wasm); the step answers { bytes, sha256 }
-async function exportTo(name, run) { const h = await (await (await dirOf(["mzlab", "out"], true)).getFileHandle(name, { create: true })).createSyncAccessHandle(); let summary; try { h.truncate(0); summary = run((off, b) => { if (h.write(b, { at: off }) !== b.length) throw new Error("error.io"); }); h.flush(); } finally { h.close(); } return { file: await (await (await dirOf(["mzlab", "out"], false)).getFileHandle(name)).getFile(), summary }; }   // an export .wasm writes pieces at offset to mzlab/out/<name> (never a whole text); the page gets the File
+// an export .wasm writes pieces at offset to mzlab/out/<name> (never a whole text); the page gets the File
+async function exportTo(name, run) { const dir = await dirOf(["mzlab", "out"], true), summary = await writeNew(dir, name, run); return { file: await (await dir.getFileHandle(name)).getFile(), summary }; }
 function memSink() {
   let buf = new Uint8Array(1 << 20), n = 0;
   return {
@@ -491,7 +488,7 @@ function memSink() {
 function describe(e) {
   const text = String(e && e.message || e);
   try { const j = JSON.parse(typeof e === "string" ? e : text); if (j && j.error_key) return { key: j.error_key === "error.memoryBudget" ? "error.featMemory" : j.error_key, params: j.params || {}, text }; } catch (_) { /* not JSON */ }
-  return { key: (e && e.key) || (e instanceof WebAssembly.RuntimeError ? "error.featWorker" : "error.featFailed"), params: {}, text };
+  return { key: (e && e.key) || (e instanceof WebAssembly.RuntimeError ? "error.featWorker" : "error.featFailed"), params: (e && e.params) || {}, text };
 }
 // the Banco 2b (`.wasm` `attributio_rev`): the review of one feature, and the decisions file after a decision
 Object.assign(OPS, {

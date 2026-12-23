@@ -556,6 +556,7 @@ impl<S: Source> Library<S> {
             .get((i % RECORDS_PER_META_CHUNK) as usize)
             .ok_or_else(|| Error::corrupt("meta"))? as usize;
         let mut m = read_meta_record(&raw, &mut pos)?;
+        m.charge = (self.rec(i)?.flags >> 8) as i8;
         // packages built before the parser refused it: one key would make one compound of all of them
         if crate::inchikey::is_empty_key(&m.inchikey) {
             m.inchikey.clear();

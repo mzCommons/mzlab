@@ -12,6 +12,11 @@ For whoever launches the work from the shell or from a Flow plan; the graph desi
 ## 2. Flow steps
 Plan `mzflow/2` with the `.raw` (or mzML) input and, in order:
 - `spectra.msn_graph@2`: has the port `source` (the infusion), output `graph` (`msn-graph/1`). The compound is given with `formula` + `adduct`, or with `molecule` (name) and the port `molecules` (CSV list of molecules); the other parameters have the names of the `msn graph` flags (`ppm_formula`, `activation`, `isotopes`, `pick`, `smiles`, …); a plan saved at `@1` with the Italian names opens and runs the same.
+  Root ion (`msngraph::with_adduct`, the same rule on the site, in the app, in the CLI and in MCP; cases in `tests/data/msn_root/`): a neutral formula takes `adduct` (default `[M+H]+`), an ion such as `C8H11N4O2+` or `C8H10N4O2 [M+H]+` keeps its own.
+  With an empty `adduct` the formula is read as the ion; an adduct the graph does not know gives the warning `warn.msngrafo.badFormula`.
+  In the page `graphQuery` (`flow/lazy/flow-web-msn.js`) sends every parameter but `molecule`; `tests/test_flow_msn_params.py` fails for one left out.
+  The table and the library ask for the graph their port `graph` names (`sourceQuery`): the table keeps `interpret` and `breaks` (columns), the library drops the optional keys.
+  Bytes of a whole plan, page against CLI: cases in `tests/data/msn_root/options.json`, run by `tests/test_msngrafo_wasm.py`.
 - `msn.library_export@1` (`graph` → library): `format` msp|massbank, `levels` all|ms2, `clean`, `annotate`, `id` (record name).
 - `msn.table_export@1` (`graph` → CSV table): `view` modifications|nodes|peaks, `clean`.
 The neutral losses are in the `modifications` table, the sub-formulas in `nodes`, the peaks in `peaks`; the run's "MSn graph" view shows them without opening the CSV. Each parameter has its own `--set INSTANCE.NAME=VALUE` in `mzlab-cli flow run`.

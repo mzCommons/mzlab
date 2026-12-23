@@ -1,6 +1,7 @@
 //! Pseudo MS2 spectra from a DIA run (SWATH, MSE): for every precursor, the fragments whose ion trace follows the trace of the precursor.
 //! Pure functions on slices (no files, no threads, sums in a fixed order); used by `spectra.ms2` of the CLI with `dia_pseudo`. `docs/agenti/dia.md`.
 use crate::sortc::SortC;
+use std::ops::Range;
 
 /// One scan of the run. `iso` is the isolation window `(low, high)` of an MS2; `None` on an MS2 means all ions (MSE). Peaks sorted by m/z.
 pub struct DiaScan<'a> {
@@ -13,12 +14,15 @@ pub struct DiaScan<'a> {
     pub int: &'a [f64],
 }
 
-/// A precursor and the RT range (seconds) of its peak.
+/// A precursor and the RT range (seconds) where the traces are compared: its peak and some baseline around it. The peak alone has too few cycles: chance
+/// fragments then follow it as well as the true ones.
 pub struct Prec {
     pub id: String,
     pub mz: f64,
     pub rt_lo_s: f64,
     pub rt_hi_s: f64,
+    /// The edges (seconds) of the peak inside that range, when they are known.
+    pub peak_s: Option<(f64, f64)>,
 }
 
 pub struct DiaParams {
@@ -94,59 +98,131 @@ fn apex(v: &[f64]) -> usize {
     at
 }
 
-/// The window of the MS2 scans that holds `mz`: the one whose centre is the closest (a scan without window holds every ion, last choice).
-fn window_of(scans: &[DiaScan], mz: f64, pol: i8) -> Option<Option<(f64, f64)>> {
-    let mut best: Option<(f64, Option<(f64, f64)>)> = None;
-    for s in scans.iter().filter(|s| s.level == 2 && s.pol == pol) {
-        let dist = match s.iso {
-            Some((lo, hi)) if lo <= mz && mz <= hi => ((lo + hi) / 2.0 - mz).abs(),
-            Some(_) => continue,
-            None => f64::MAX,
+/// The isolation window of MS2 scans (none: every ion) and the scans in it.
+type Window<'a> = (Option<(f64, f64)>, Vec<&'a DiaScan<'a>>);
+
+/// The scans of one polarity in time order, sorted once for all the precursors of the run.
+struct Lane<'a> {
+    ms1: Vec<&'a DiaScan<'a>>,
+    /// The MS2 scans of each window, the windows in the order the run shows them.
+    windows: Vec<Window<'a>>,
+}
+
+impl<'a> Lane<'a> {
+    fn new(scans: &'a [DiaScan<'a>], pol: i8) -> Lane<'a> {
+        let mut lane = Lane {
+            ms1: Vec::new(),
+            windows: Vec::new(),
         };
-        if best.is_none_or(|b| dist < b.0) {
-            best = Some((dist, s.iso));
-        }
-    }
-    best.map(|b| b.1)
-}
-
-/// The trace of the precursor in the MS1 scans, interpolated linearly to the times of the cycles.
-fn precursor_trace(scans: &[DiaScan], mz: f64, ppm: f64, times: &[f64], pol: i8) -> Vec<f64> {
-    let mut ms1: Vec<(f64, f64)> = scans
-        .iter()
-        .filter(|s| s.level == 1 && s.pol == pol)
-        .map(|s| (s.rt_s, max_near(s, mz, ppm)))
-        .collect();
-    ms1.sortc_by(|a, b| a.0.total_cmp(&b.0));
-    times
-        .iter()
-        .map(|t| {
-            let at = ms1.partition_point(|p| p.0 < *t);
-            match (at.checked_sub(1).map(|k| ms1[k]), ms1.get(at)) {
-                (Some(a), Some(b)) if b.0 > a.0 => a.1 + (b.1 - a.1) * (t - a.0) / (b.0 - a.0),
-                (Some(a), None) => a.1,
-                (_, Some(b)) => b.1,
-                (None, None) => 0.0,
+        for s in scans.iter().filter(|s| s.pol == pol) {
+            if s.level == 1 {
+                lane.ms1.push(s);
+            } else if s.level == 2 {
+                match lane.windows.iter_mut().find(|w| w.0 == s.iso) {
+                    Some(w) => w.1.push(s),
+                    None => lane.windows.push((s.iso, vec![s])),
+                }
             }
-        })
-        .collect()
+        }
+        lane.ms1.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
+        for w in &mut lane.windows {
+            w.1.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
+        }
+        lane
+    }
+
+    /// The MS2 scans of the window that holds `mz`: the one whose centre is the closest (a scan without window holds every ion, last choice).
+    fn window_of(&self, mz: f64) -> Option<&[&'a DiaScan<'a>]> {
+        let mut best: Option<(f64, usize)> = None;
+        for (k, w) in self.windows.iter().enumerate() {
+            let dist = match w.0 {
+                Some((lo, hi)) if lo <= mz && mz <= hi => ((lo + hi) / 2.0 - mz).abs(),
+                Some(_) => continue,
+                None => f64::MAX,
+            };
+            if best.is_none_or(|b| dist < b.0) {
+                best = Some((dist, k));
+            }
+        }
+        best.map(|b| self.windows[b.1].1.as_slice())
+    }
+
+    /// The trace of the precursor in the MS1 scans, interpolated linearly to the times of the cycles (in time order). Only the scans around them are read.
+    fn precursor_trace(&self, mz: f64, ppm: f64, times: &[f64]) -> Vec<f64> {
+        let (Some(first), Some(last)) = (times.first(), times.last()) else {
+            return Vec::new();
+        };
+        let from = self.ms1.partition_point(|s| s.rt_s < *first);
+        let to = self.ms1.partition_point(|s| s.rt_s < *last);
+        let near = &self.ms1[from.saturating_sub(1)..(to + 1).min(self.ms1.len())];
+        let ms1: Vec<(f64, f64)> = near
+            .iter()
+            .map(|s| (s.rt_s, max_near(s, mz, ppm)))
+            .collect();
+        times
+            .iter()
+            .map(|t| {
+                let at = ms1.partition_point(|p| p.0 < *t);
+                match (at.checked_sub(1).map(|k| ms1[k]), ms1.get(at)) {
+                    (Some(a), Some(b)) if b.0 > a.0 => a.1 + (b.1 - a.1) * (t - a.0) / (b.0 - a.0),
+                    (Some(a), None) => a.1,
+                    (_, Some(b)) => b.1,
+                    (None, None) => 0.0,
+                }
+            })
+            .collect()
+    }
 }
 
-/// The pseudo spectrum of `prec` in the scans of polarity `pol`, with the height of the precursor at its apex.
-fn one(scans: &[DiaScan], prec: &Prec, p: &DiaParams, pol: i8) -> Option<(Pseudo, f64)> {
-    let win = window_of(scans, prec.mz, pol)?;
-    let mut cycles: Vec<&DiaScan> = scans
-        .iter()
-        .filter(|s| s.level == 2 && s.pol == pol && s.iso == win)
-        .filter(|s| s.rt_s >= prec.rt_lo_s && s.rt_s <= prec.rt_hi_s)
-        .collect();
+/// The apex of the peak with edges `(lo, hi)` and the cycles to compare. The apex is the highest cycle between the edges, or the maximum the trace climbs to from
+/// there: the edges are those of the aligned run, and a file may elute a little off them. On each side, from half a width past the edge, the cycles stop
+/// where the trace is again above half the apex: that is another peak of the same m/z. Nearer than that a noisy flank would leave too few cycles.
+fn own_peak(times: &[f64], xic: &[f64], (lo, hi): (f64, f64)) -> (usize, Range<usize>) {
+    let a = times.partition_point(|t| *t < lo);
+    let b = times.partition_point(|t| *t <= hi);
+    if a >= b {
+        return (apex(xic), 0..xic.len());
+    }
+    let from = a + apex(&xic[a..b]);
+    let mut top = from;
+    while top > 0 && xic[top - 1] > xic[top] {
+        top -= 1;
+    }
+    while top + 1 < xic.len() && xic[top + 1] > xic[top] {
+        top += 1;
+    }
+    let (moved, pad) = (times[top] - times[from], (hi - lo) / 2.0);
+    let other = |k: &usize| {
+        let past = times[*k] < lo + moved - pad || times[*k] > hi + moved + pad;
+        past && xic[*k] > xic[top] / 2.0
+    };
+    let start = (0..top).rev().find(other).map_or(0, |k| k + 1);
+    let end = (top..xic.len()).find(other).unwrap_or(xic.len());
+    (top, start..end)
+}
+
+/// The pseudo spectrum of `prec` in the scans of one polarity, with the height of the precursor at its apex.
+fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
+    let all = lane.window_of(prec.mz)?;
+    let from = all.partition_point(|s| s.rt_s < prec.rt_lo_s);
+    let to = all.partition_point(|s| s.rt_s <= prec.rt_hi_s);
+    let mut cycles = all.get(from..to)?;
     if cycles.len() < p.min_points.max(2) {
         return None;
     }
-    cycles.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
-    let times: Vec<f64> = cycles.iter().map(|s| s.rt_s).collect();
-    let xic = precursor_trace(scans, prec.mz, p.frag_ppm, &times, pol);
-    let top = apex(&xic);
+    let mut times: Vec<f64> = cycles.iter().map(|s| s.rt_s).collect();
+    let mut xic = lane.precursor_trace(prec.mz, p.frag_ppm, &times);
+    let mut top = apex(&xic);
+    if let Some(edges) = prec.peak_s {
+        let (at, own) = own_peak(&times, &xic, edges);
+        if own.len() < p.min_points.max(2) {
+            return None;
+        }
+        top = at - own.start;
+        cycles = &cycles[own.clone()];
+        times = times[own.clone()].to_vec();
+        xic = xic[own].to_vec();
+    }
     if xic[top] <= 0.0 {
         return None;
     }
@@ -190,12 +266,13 @@ pub fn pseudo_ms2(scans: &[DiaScan], precs: &[Prec], p: &DiaParams) -> Vec<Pseud
         }
     }
     pols.sortc_by(|a, b| b.cmp(a));
+    let lanes: Vec<Lane> = pols.iter().map(|&pol| Lane::new(scans, pol)).collect();
     precs
         .iter()
         .filter_map(|prec| {
             let mut best: Option<(Pseudo, f64)> = None;
-            for &pol in &pols {
-                if let Some(x) = one(scans, prec, p, pol)
+            for lane in &lanes {
+                if let Some(x) = one(lane, prec, p)
                     && best.as_ref().is_none_or(|b| x.1 > b.1)
                 {
                     best = Some(x);

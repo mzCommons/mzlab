@@ -1,6 +1,9 @@
 //! The ion mobility of a file (`docs/agenti/mobility-map.md`): the map of m/z against mobility over a time window (`mobility-map/1`) and the
 //! mobilogram of one ion (`mobilogram/1`). Site (`mzlab-mobility-wasm`), app and `mzlab-cli trace mobility` run `route`, so the bytes are the same.
 
+#[path = "mobility_rows.rs"]
+mod rows;
+
 use crate::ccs::Gas;
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
@@ -29,11 +32,15 @@ struct Found {
 
 /// `/api/mobility`: with `mz` the mobilogram of that ion (`tol` in Da or `ppm`), else the map (`mz0`, `mz1`, `nmz`, `nmob`). `rt0`..`rt1` in minutes
 /// (default the whole run; a window between two scans takes the nearest), `level` (default 1). With `z` (and `gas`, `temp`) the apex has its CCS.
+/// With `ions` the answer is that of many ions, each with its own window (`mobility_rows`).
 pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     r: &mut Routes<R>,
     q: &Query,
     src: &mut S,
 ) -> Result<String> {
+    if q.get("ions").is_some() {
+        return rows::route(r, q, src);
+    }
     let rt = (
         q.num("rt0")?.unwrap_or(f64::NEG_INFINITY),
         q.num("rt1")?.unwrap_or(f64::INFINITY),
@@ -206,23 +213,22 @@ fn head(schema: &str, ask: &Ask, f: &Found) -> Out {
 }
 
 /// The scans of the level (and of the polarity shown) in the window, else the one nearest to it.
-fn chosen<R: ReadAt>(r: &Routes<R>, ask: &Ask) -> Result<Vec<usize>> {
-    let of =
-        |s: &&(usize, &Scan)| s.1.level == ask.level && r.pol.is_none_or(|p| s.1.polarity == p);
+pub(crate) fn chosen<R: ReadAt>(r: &Routes<R>, level: u8, rt: (f64, f64)) -> Result<Vec<usize>> {
+    let of = |s: &&(usize, &Scan)| s.1.level == level && r.pol.is_none_or(|p| s.1.polarity == p);
     let all: Vec<(usize, &Scan)> = r.idx.scans.iter().enumerate().filter(|s| of(&s)).collect();
     let inside: Vec<usize> = all
         .iter()
-        .filter(|s| s.1.rt >= ask.rt.0 && s.1.rt <= ask.rt.1)
+        .filter(|s| s.1.rt >= rt.0 && s.1.rt <= rt.1)
         .map(|s| s.0)
         .collect();
     if !inside.is_empty() {
         return Ok(inside);
     }
-    let gap = |rt: f64| (ask.rt.0 - rt).max(rt - ask.rt.1);
+    let gap = |t: f64| (rt.0 - t).max(t - rt.1);
     let near = all
         .iter()
         .min_by(|a, b| gap(a.1.rt).total_cmp(&gap(b.1.rt)));
-    near.map(|s| vec![s.0]).ok_or_else(|| no_scans(ask.level))
+    near.map(|s| vec![s.0]).ok_or_else(|| no_scans(level))
 }
 
 fn sweep<R: ReadAt, S: Scansioni + ?Sized>(
@@ -235,7 +241,7 @@ fn sweep<R: ReadAt, S: Scansioni + ?Sized>(
 ) -> Result<Found> {
     let mut sums = Rows::new(cols);
     let (mut unit, mut rt, mut scans) = ("", (f64::INFINITY, f64::NEG_INFINITY), 0u32);
-    for k in chosen(r, ask)? {
+    for k in chosen(r, ask.level, ask.rt)? {
         let Some(sc) = r.idx.scans.get(k) else {
             continue;
         };

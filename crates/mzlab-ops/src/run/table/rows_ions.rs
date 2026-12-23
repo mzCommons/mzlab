@@ -73,12 +73,14 @@ pub(super) fn mgf<R: ReadAt>(
     };
     let (spectra, _) = ms2spec::spectra_with(&c, open, opts, blanks)?;
     let mut out = String::new();
-    for l in export_ms::mgf(&c, &spectra).lines() {
+    let mut rows = String::new();
+    export_ms::rows_to(&c, &spectra, opts.unit, &mut |p| rows.push_str(p));
+    for l in rows.lines() {
         if l.starts_with('#') {
             continue;
         }
         let tag = l
-            .strip_prefix("FEATURE_ID=")
+            .strip_prefix("ACCESSION=")
             .and_then(|n| n.parse::<usize>().ok())
             .and_then(|n| tags.get(n - 1));
         match tag {

@@ -2,9 +2,11 @@
 //! graph, the annotation levels), reduced and rounded here so the same input gives the same bytes. Never spectra, profile points, file bytes or paths.
 //! The page collects the sources; this module cuts them to a token budget and says what it cut. Used by the transport and `mzlab-cli llm context`.
 
+use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
+use crate::names::Names;
 use crate::tools::value;
 
 /// The longest TIC the assistant gets, in points.
@@ -220,6 +222,18 @@ fn msn(v: &Value) -> Value {
     ])
 }
 
+/// The plan is named by its SHA-256: a caller that hands over the text of the plan instead gets it hashed, or its names would leave with it.
+fn digest(v: &Value) -> Value {
+    match v.str() {
+        Some(s)
+            if !s.is_empty() && !(s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())) =>
+        {
+            Value::Str(sha256_hex(s.as_bytes()))
+        }
+        _ => v.clone(),
+    }
+}
+
 fn plan(v: &Value) -> Value {
     let instances = v
         .get("instances")
@@ -232,10 +246,7 @@ fn plan(v: &Value) -> Value {
         .iter()
         .map(|p| pick(p, &["error_key", "instance", "port"]));
     Value::Obj(vec![
-        (
-            "sha256".into(),
-            v.get("sha256").cloned().unwrap_or(Value::Null),
-        ),
+        ("sha256".into(), v.get("sha256").map_or(Value::Null, digest)),
         ("instances".into(), Value::Arr(instances.collect())),
         ("problems".into(), Value::Arr(problems.collect())),
     ])
@@ -307,6 +318,13 @@ pub fn build(sources: &Value, budget_tokens: u64) -> Result<String> {
     }
     let hide = sources.get("hide_names").and_then(Value::bool) == Some(true);
     let mut parts = sections(sources, hide);
+    if hide {
+        // the columns of a table and the parameters of a step hold names too
+        let mut names = Names::of_sources(sources);
+        for (_, v) in &mut parts {
+            *v = names.hide(v);
+        }
+    }
     let mut cut: Vec<&str> = Vec::new();
     let fits = |t: &str| (t.len() as u64).div_ceil(3) <= budget_tokens;
     for name in ["features", "msn", "run", "annot"] {

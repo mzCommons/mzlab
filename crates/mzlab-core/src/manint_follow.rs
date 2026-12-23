@@ -235,10 +235,12 @@ fn sign(v: &Value) -> Option<&'static str> {
 
 fn descriptor(file: &Value, t: &Value) -> Option<String> {
     let (q1, q3) = masses(t)?;
-    let polarity = sign(file.get("polarity").or_else(|| t.get("polarity"))?)?;
-    if t.get("polarity").is_some_and(|v| sign(v) != Some(polarity)) {
-        return None;
-    }
+    // a run that switches polarity says "mixed": the channel tells its own
+    let of_file = file.get("polarity").and_then(sign);
+    let polarity = match t.get("polarity") {
+        Some(own) => sign(own).filter(|p| of_file.is_none_or(|f| f == *p))?,
+        None => of_file?,
+    };
     // The manual trace's unit is an area unit. Never substitute it for intensity.
     let unit = t.get("intensity_unit")?.str()?.trim();
     if !matches!(
@@ -428,4 +430,22 @@ fn batch_identity_requires_explicit_mode_and_preserves_exact_masses() {
     assert_ne!(identity(1).get("transition"), identity(2).get("transition"));
     assert!(!identity(1).is_null() && !identity(2).is_null());
     assert!(follow_text(files, r#"{"batch_identity":false}"#).is_err());
+}
+
+#[test]
+fn a_run_that_switches_polarity_takes_the_one_of_the_channel() {
+    let answer = |file: &str, own: &str| {
+        let files = format!(
+            r#"[{{"polarity":"{file}","transitions":[{{"q1":121,"q3":77,{own}"intensity_unit":"counts"}}]}}]"#
+        );
+        let text = follow_text(&files, r#"{"batch_identity":true}"#).unwrap();
+        let id = parse(text.as_bytes()).unwrap();
+        let id = id.at(0).unwrap().get("identity").unwrap();
+        id.get("polarity").and_then(Value::str).map(str::to_string)
+    };
+    let negative = r#""polarity":"negative","#;
+    assert_eq!(answer("mixed", negative).as_deref(), Some("-"));
+    assert_eq!(answer("negative", negative).as_deref(), Some("-"));
+    assert_eq!(answer("positive", negative), None);
+    assert_eq!(answer("mixed", ""), None);
 }

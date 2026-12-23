@@ -102,6 +102,18 @@ pub fn tags_json<R: ReadAt>(
     mzlab_feat::tags::route(&t, request)
 }
 
+/// The mobility and the CCS of the rows (`request`: `mzlab_feat::row_mobility::route`): what to read in each file, or the `row-mobility/1` made from the
+/// answers of the files. The `.mzfeat` is never changed.
+pub fn mobility_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+) -> Result<String> {
+    let (t, s) = load(r, size, samples_json)?;
+    mzlab_feat::row_mobility::route(&t, &s, request)
+}
+
 /// The `attrib/1` of the table (`request`: `mzlab_feat::attrib::route`): the four views, the keys and the decisions of the run file. The `.mzfeat` is never changed.
 pub fn attrib_json<R: ReadAt>(
     r: &mut R,

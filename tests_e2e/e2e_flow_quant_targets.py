@@ -105,14 +105,14 @@ try:
             # with ions on (method values given) the card of the step carries one line per file and polarity: 5 ms = 0.005 ions per cps; without ions the card has none
             off = [e for e in pg.evaluate(RUN, [PLAN, TARGETS])["ev"] if e["passo"] == "qt"]
             assert off and not any("Ion scale" in e.get("note", "") for e in off), off
-            on = json.loads(json.dumps(PLAN)); on["steps"][1]["params"].update({"ions": True, "scan_type": "ems", "fill_ms": 5})
+            on = json.loads(json.dumps(PLAN)); on["steps"][1]["params"].update({"ions": True, "scan_type": "sim", "dwell_ms": 5})
             r = pg.evaluate(RUN, [on, TARGETS]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             done = [e for e in r["ev"] if e["passo"] == "qt" and e["stato"] == "done"]
             assert done and "note" in done[-1], r["ev"][-4:]
             lines = done[-1]["note"].splitlines()
             assert len(lines) == len(STEMS), lines
             for stem, line in zip(STEMS, lines):
-                assert line.startswith("Ion scale, " + stem) and "0.005 ions per cps from the method, ems scan" in line, line
+                assert line.startswith("Ion scale, " + stem) and "0.005 ions per cps from the method, sim scan" in line, line
         step("with ions on the card lists the factor of each file and polarity", ions)
         b.close()
 finally:
