@@ -122,6 +122,7 @@ impl MsTail<'_> {
             events: n,
             trailers: n,
             status,
+            errors: 0,
             largest: 1e9,
             mass: self.mass,
             decimals: filter_decimals(self.instrument.name()),
@@ -135,8 +136,8 @@ impl MsTail<'_> {
 pub struct RawWriter<W: Write + Seek> {
     w: BufWriter<W>,
     pos: u64,
-    version: u32,
-    controllers: Vec<Controller>,
+    pub(crate) version: u32,
+    pub(crate) controllers: Vec<Controller>,
     first_data: Option<u64>,
 }
 
@@ -167,7 +168,7 @@ impl<W: Read + Write + Seek> RawWriter<W> {
         Ok(me)
     }
 
-    fn put(&mut self, b: &[u8]) -> std::io::Result<u64> {
+    pub(crate) fn put(&mut self, b: &[u8]) -> std::io::Result<u64> {
         let at = self.pos;
         self.w.write_all(b)?;
         self.pos += b.len() as u64;
@@ -287,6 +288,7 @@ pub(crate) fn run_header_len(version: u32) -> u64 {
         events: 0,
         trailers: 0,
         status: 0,
+        errors: 0,
         largest: 0.0,
         mass: (0.0, 0.0),
         decimals: 4,

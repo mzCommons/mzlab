@@ -2,8 +2,6 @@
 //! transform, centring and scaling, SVD, stability of the loadings leaving one sample out, 95 % ellipses of the groups of replicates.
 //! Matrices are row-major `Vec<f64>`; samples × features unless said.
 
-use std::cmp::Ordering::Equal;
-
 use crate::json::Value;
 use crate::jsonb::{floats, int, text, Obj};
 use crate::statistics::{bad, blank_filter, ncols, user, StatErr, NOT_SAMPLES, R};
@@ -107,9 +105,7 @@ fn align(full: &[f64], kf: usize, sub: &[f64], ks: usize, p: usize) -> Vec<f64> 
     for j in 0..kf {
         let c: Vec<f64> = (0..ks).map(|i| dot(j, i)).collect();
         let mut order: Vec<usize> = (0..ks).filter(|&i| !used[i]).collect();
-        // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-        #[allow(clippy::disallowed_methods)]
-        order.sort_by(|&a, &b| c[b].abs().partial_cmp(&c[a].abs()).unwrap_or(Equal));
+        crate::stats::sort_indices(&mut order, &|a, b| c[b].abs().partial_cmp(&c[a].abs()));
         let Some(&i) = order.first() else { continue };
         used[i] = true;
         let sign = if c[i] >= 0.0 { 1.0 } else { -1.0 };
