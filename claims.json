@@ -1,4 +1,16 @@
 {
+  "NIGHT-0851-WIN": {
+    "branch": "claude/win-mzrun-path-1798021682",
+    "created": 1798021710,
+    "expires": 1798028910,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_mzrun_tests.rs",
+      "tests/test_cli_json.py"
+    ],
+    "seen": 1798021710
+  },
   "PAGE-MANY-SPECTRA": {
     "branch": "claude/page-many-spectra-1798010561",
     "checkout": "e60ed786caea4a27a5381003eb33e621",
