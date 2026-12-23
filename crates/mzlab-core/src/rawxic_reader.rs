@@ -12,15 +12,17 @@ use crate::rawinfo::{quantum_of, Probe};
 use crate::readers::{Reader, Skips};
 use crate::readerxic::{self, stored, Trace};
 use crate::readerxic_par::{Job, Warm};
+use crate::wiff::modes::SCAN_TYPE_PARAM;
 
 /// `rawinfo::probe_index` on the scans of a finished trace: at most `n` of them equally spaced, their points in the order of the section
-/// (stored m/z ascending over all the probed scans, equal m/z in file order).
-fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result<Probe> {
+/// (stored m/z ascending over all the probed scans, equal m/z in file order). `None` when a scan of an ion trap states its fill time: only the index
+/// has the times of every scan (`ionfill`).
+fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result<Option<Probe>> {
     let total = t.len();
     let mut p = Probe {
         level,
         n_level: total,
-        n_profile: t.profile,
+        n_profile: t.profile(),
         scans: Vec::new(),
         inten: Vec::new(),
     };
@@ -29,13 +31,18 @@ fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result
     let mut skips = Skips::default();
     let mut points: Vec<(f64, f64, usize)> = Vec::new();
     for j in 0..count {
-        let k = t.at[if count > 1 {
+        let k = t.at()[if count > 1 {
             j * (total - 1) / (count - 1)
         } else {
             0
         }] as usize;
         let s = l.scan(c, k);
         let s = cut(skips.take(l, (c, k), s)?)?;
+        let e = l.extra_mzml(&s);
+        let tag = |p: &(String, String)| p.0 == SCAN_TYPE_PARAM && matches!(&*p.1, "EMS" | "EPI");
+        if e.fill_ms.is_some() && e.params.iter().any(tag) {
+            return Ok(None);
+        }
         points.extend((0..s.mz.len()).map(|i| {
             let (mz, y) = stored(&s, i, narrow);
             (mz, y, j)
@@ -48,7 +55,7 @@ fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result
         p.inten.push(y);
     }
     p.scans = scans.into_iter().filter(|s| !s.is_empty()).collect();
-    Ok(p)
+    Ok(Some(p))
 }
 
 /// The rows and members of `ask` for sample `c` (polarity `pol`) of the file `open` opens, or `None` when the question needs the index.
@@ -81,7 +88,9 @@ pub fn direct(
         return Err(e);
     }
     let t = &state.trace;
-    let probe = probe(open()?.as_mut(), c, t, ask.level, PROBE)?;
+    let Some(probe) = probe(open()?.as_mut(), c, t, ask.level, PROBE)? else {
+        return Ok(None);
+    };
     let q = quantum_of(Some(&probe)).filter(|q| q.accepted).map(|q| q.q);
     let rt: Vec<f64> = t.raw(0).0.iter().map(|&x| round(x, 4)).collect();
     // no mass, no sweep: the index route leaves the scan time at 0
@@ -111,7 +120,7 @@ pub fn direct(
         })
         .collect();
     Ok(Some(XicOut {
-        members: members_json(ask, t.len(), dt_s, &probe, off.as_ref(), None),
+        members: members_json(ask, t.len(), dt_s, (&probe, None), off.as_ref(), None),
         rows,
     }))
 }

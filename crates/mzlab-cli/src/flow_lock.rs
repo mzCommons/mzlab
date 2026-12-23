@@ -112,7 +112,7 @@ pub(crate) fn busy_error(work: &Path, b: Busy) -> (Error, String, String) {
 
 /// Writes an output of a step whole (temporary name, then rename): a run that dies leaves the old file or none, never half of one.
 pub(crate) fn put(path: &Path, bytes: impl AsRef<[u8]>) -> mzlab_core::error::Result<()> {
-    crate::emit::write_whole(path, bytes.as_ref()).map_err(crate::flow::io)
+    crate::emit::save(path, bytes.as_ref())
 }
 
 /// The name a streamed output is written under until it is whole.
@@ -131,7 +131,7 @@ pub(crate) fn finish_part<T>(
     let done = done.and_then(|v| {
         std::fs::rename(part, path)
             .map(|_| v)
-            .map_err(crate::flow::io)
+            .map_err(|e| crate::emit::output_error(path, e))
     });
     if done.is_err() {
         let _ = std::fs::remove_file(part);
