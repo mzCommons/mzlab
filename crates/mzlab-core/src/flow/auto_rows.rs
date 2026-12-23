@@ -42,14 +42,17 @@ pub(super) fn given<'a>(r: &'a str, made: &[&str]) -> Option<&'a str> {
     }
 }
 
-/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `suspects` = a list was given, `set` = an edit names it)?
+/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `suspects` = a list was given, `identified` = a library, a list
+/// or the formulas say something of the rows, `set` = an edit names it)?
 pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -> bool {
     let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
+    let (library, suspects) = (ms2 && !opts.libraries.is_empty(), !opts.suspects.is_empty());
     match when {
         None => true,
         Some("ms2") => ms2,
-        Some("ms2+library") => ms2 && !opts.libraries.is_empty(),
-        Some("suspects") => !opts.suspects.is_empty(),
+        Some("ms2+library") => library,
+        Some("suspects") => suspects,
+        Some("identified") => library || suspects || asked(&opts.sets, "frm"),
         Some("set") => set,
         Some(_) => false,
     }

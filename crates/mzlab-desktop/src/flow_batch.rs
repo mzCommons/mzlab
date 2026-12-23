@@ -81,6 +81,11 @@ impl State {
             }
             "read" => read(&self.batch_root(), p),
             "keep" => keep(&self.batch_root(), p),
+            // the methods text of a run the page holds, `flow report --methods`
+            "methods" => text(mzlab_feat::methods::methods_text(
+                &[],
+                p["run"].as_str().unwrap_or("").as_bytes(),
+            )?),
             _ => Err(Error::new("err.route.unavailable")),
         }
     }

@@ -16,11 +16,12 @@ use crate::{extract, Outcome};
 
 pub const HELP: &str = "mzlab-cli flow report: the report of a run (run-report/2), or with --lib what a new version of its library changes.
 
-usage: mzlab-cli flow report RUNDIR [--out FILE]
+usage: mzlab-cli flow report RUNDIR [--methods] [--out FILE]
        mzlab-cli flow report REQUEST.json [--inclusion ID] [--out FILE]
        mzlab-cli flow report RUN --lib FILE... [--old-lib FILE...] [--in PATH...] [--search ID] [--out FILE]
 
   RUN             the --out folder of `flow run`, or a package of `flow save`; it is only read
+  --methods       the methods of the run in English (Markdown) for a paper, every step with its version and settings; RUNDIR can be its report.json
   --lib FILE      the new library (repeat it for a search with several files)
   --old-lib FILE  the library of the run: needed only when its saved hits cannot be the baseline (another version of mzLab made them)
   --in PATH       a folder or file with the raw files and the inputs of the run, found by their SHA-256: a package has no indexes, and

@@ -118,5 +118,6 @@
     return r.text();
   };
 
-  F.batch = { ...web, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
+  const methods = async (/** @type {string} */ run) => (await F.desktopPost("flow/batch/methods", { run }));
+  F.batch = { ...web, methods, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
 })();

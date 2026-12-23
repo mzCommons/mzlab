@@ -56,6 +56,7 @@
         {"id": "lnk", "step": "features.ms2_link@1", "when": "ms2", "in": {"index": "idx.index", "table": "gap.table"}},
         {"id": "mat", "step": "table.match@1", "when": "ms2+library", "in": {"table": "gap.table", "samples": "@samples", "index": "idx.index", "library": "@libraries"}},
         {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}},
+        {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?lvl.annot"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}}
       ]
@@ -81,7 +82,8 @@
         {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml", "features": "csv.report"}, "params": {"dia_pseudo": true}},
         {"id": "sus", "step": "screen.suspects@1", "when": "suspects", "in": {"table": "gap.table", "suspects": "@suspects", "spectra": "ms2.spectra", "formulas": "?frm.formulas"}},
         {"id": "mat", "step": "spectra.match@1", "when": "ms2+library", "in": {"query": "ms2.spectra", "library": "@libraries"}},
-        {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}}
+        {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}},
+        {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?lvl.annot"}}
       ]
     }
   ]
