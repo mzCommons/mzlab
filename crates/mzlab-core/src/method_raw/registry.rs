@@ -17,7 +17,7 @@ fn level(text: &str) -> Option<&'static str> {
 
 /// The entries of the mass spectrometer, then the ones of each other controller (pump, sampler) with its position in the file as `controller`. The
 /// controllers of one system repeat the same message: it is given once.
-pub fn all(ms: &[ErrorEntry], devices: &[(usize, Vec<ErrorEntry>)]) -> Vec<V> {
+pub fn section(ms: &[ErrorEntry], devices: &[(usize, Vec<ErrorEntry>)]) -> Option<V> {
     let mut out = entries(ms, None);
     let mut seen: Vec<(u32, &str)> = Vec::new();
     for (k, log) in devices {
@@ -29,7 +29,7 @@ pub fn all(ms: &[ErrorEntry], devices: &[(usize, Vec<ErrorEntry>)]) -> Vec<V> {
             }
         }
     }
-    out
+    Some(V::Arr(out))
 }
 
 fn entries(log: &[ErrorEntry], controller: Option<usize>) -> Vec<V> {

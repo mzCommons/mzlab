@@ -323,6 +323,19 @@ fn lc_with_script_values(mut v: V, pairs: &[script::Pair]) -> V {
     v
 }
 
+/// The names of the computer and the paths of the file, which mark a field as `identity`.
+fn ident_of(raw: &RawFileReader) -> Ident {
+    let s = &raw.seq_row;
+    Ident {
+        computer: raw.raw_file_info.computer_name.clone(),
+        paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
+            .iter()
+            .map(|p| (*p).clone())
+            .collect(),
+        ..Default::default()
+    }
+}
+
 pub fn from_raw<R: Read + Seek>(
     raw: &RawFileReader,
     source: &mut R,
@@ -335,14 +348,7 @@ pub fn from_raw<R: Read + Seek>(
     let (trailer, mut voci) = trailer_pass(raw, source);
     let devices = raw.device_logs(source);
     voci.extend(series::device_index(&devices.status));
-    let ident = Ident {
-        computer: raw.raw_file_info.computer_name.clone(),
-        paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
-            .iter()
-            .map(|p| (*p).clone())
-            .collect(),
-        ..Default::default()
-    };
+    let ident = ident_of(raw);
     let (blocks, mut warn) = method_blocks(raw, source);
     let (traces, unread) = raw.analog_traces_counted(source);
     let by = |b: Block| blocks.iter().find(|t| script::classify(t) == b);
@@ -400,10 +406,7 @@ pub fn from_raw<R: Read + Seek>(
                 &ident,
             ))),
         ),
-        (
-            "log",
-            Some(V::Arr(registry::all(&raw.error_log, &devices.errors))),
-        ),
+        ("log", registry::section(&raw.error_log, &devices.errors)),
         ("log_series", Some(V::Arr(series::sezione(&voci)))),
         ("raw", Some(V::Arr(raw_texts(&blocks)))),
         (
