@@ -52,6 +52,24 @@
     ],
     "seen": 1798046484
   },
+  "FLOW-FILE-ROLES": {
+    "branch": "claude/flow-file-roles",
+    "created": 1798046972,
+    "expires": 1798068572,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button.js",
+      "flow/lazy/flow-web-batch.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_row_evidence.py"
+    ],
+    "seen": 1798046972
+  },
   "RAW-XIC-HR-WINDOW": {
     "branch": "claude/raw-xic-hr-window",
     "checkout": "d994171f6c70467ab47034e529fca50d",
