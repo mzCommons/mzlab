@@ -1,6 +1,7 @@
 {
   "BATCH-ONE-BAD-FILE": {
     "branch": "claude/quant-targets-bad-file-7584",
+    "checkout": "e135b4860dd94a7abbd3339985239af2",
     "created": 1798060892,
     "expires": 1798075292,
     "lease": 14400,
