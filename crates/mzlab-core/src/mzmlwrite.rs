@@ -381,6 +381,10 @@ use cvparam::unit_cv_str_into;
 mod encoding;
 pub mod opaque;
 mod source_terms;
+/// The terms of the sources whose name says what they are, for the readers of a header (`scantable`).
+pub(crate) fn terms_by_name(names: &[String]) -> impl Iterator<Item = &'static str> {
+    source_terms::by_name(names).into_iter().flatten().map(|(a, _)| *a)
+}
 mod compression;
 pub use compression::compression_options;
 mod matrix;

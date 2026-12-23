@@ -30,14 +30,14 @@ const libraryWindow = (() => {
     const a = p._a, d0 = a && a.data && a.data[0]; if (!d0 || !d0.d) return null;
     const d = d0.d, y = d.y0 || d.y, f = d0.f, peaks = d.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, y[i]]).filter((/** @type {number[]} */ q) => q[1] > 0);
     const sc = d.scan || {};      // ion: the isolated ion, given only when the file's precursor is another one
-    const prec = [d.ion, sc.ion, d.prec, p._prec, p.prec, sc.prec].map(Number).find(v => Number.isFinite(v) && v > 0);
+    const prec = globalThis.TITOLI?.fixedScan(f) ? undefined : [d.ion, sc.ion, d.prec, p._prec, p.prec, sc.prec].map(Number).find(v => Number.isFinite(v) && v > 0);
     const pol = f && f.polarity === "positive" ? 1 : f && f.polarity === "negative" ? -1 : 0;
     const rt = p.r0 != null ? (p.r0 + p.r1) / 2 : null;
     const sid = p.sid ?? sc.sid, D = !p.avg?.length && sid != null && f?.k != null ? window.DDA?.ready(f.k) : null;
     const j = D?.idx.get(sid), lo = D?.lo?.[j], hi = D?.hi?.[j], dia = f?.acq?.includes("DIA");
     const picked = dia && sid != null && p.diaPeak?.sid === sid ? p.diaPeak.mz : null;
     const isolation = D ? isolationQuery(f, lo, hi, prec, picked) : null;
-    return { peaks, isolation, prec: isolation?.search_mz ?? prec, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
+    return { peaks, isolation, prec: isolation?.search_mz ?? prec ?? picked, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
   }
 
   // A DIA isolation interval is not evidence that the instrument picked its centre.

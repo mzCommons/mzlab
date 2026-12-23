@@ -49,14 +49,19 @@
     return { files, unreadable };
   };
 
-  /** the plan of the user for a group: the one that reads one of its files @param {any} q @param {string[]} files */
-  const ownOf = (q, files) => (q.plans || []).find((/** @type {any} */ o) => o.plan.inputs.some((/** @type {any} */ i) => files.includes(i.name)));
+  /** the polarity a step of the plan writes @param {any} plan @param {string} step */
+  const side = (plan, step) => plan.steps.find((/** @type {any} */ s) => s.step.startsWith(step + "@"))?.params?.polarity;
+  /** Files of both polarities are in two groups, and only their plans write the polarity of the estimate (`write_polarity` of flow/auto_plan.rs): there a plan of the user must read the same one.
+   * @param {any} mine the plan of the user @param {any} plan the one of the group */
+  const sameSide = (mine, plan) => { const p = side(plan, "features.estimate"); return p === undefined || p === (side(mine, "features.estimate") ?? side(mine, "features.detect")); };
+  /** the plan of the user for a group: the one that reads one of its files @param {any} q @param {{ files: string[], plan: any }} g */
+  const ownOf = (q, g) => (q.plans || []).find((/** @type {any} */ o) => o.plan.inputs.some((/** @type {any} */ i) => g.files.includes(i.name)) && sameSide(o.plan, g.plan));
   /** @param {any} plan @param {string} type */
   const inputOf = (plan, type) => (plan.inputs.find((/** @type {any} */ i) => i.type === type) || {}).name;
   /** gives the groups of `b` the plans of the user @param {any} b @param {any} q */
   const own = (b, q) => {
     for (let k = 0; q.plans && k < b.groups(); k++) {
-      const o = ownOf(q, JSON.parse(b.group(k)).files);
+      const o = ownOf(q, JSON.parse(b.group(k)));
       if (o) b.use_plan(k, JSON.stringify(o.plan), o.texts[inputOf(o.plan, "samples")]);
     }
     return b;
@@ -163,7 +168,7 @@
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
-      const parents = g.parent ? { "parent.json": g.parent } : {}, mine = ownOf(q, g.files);      // the TP steps read the molecule from `parents`, as the parent card writes it
+      const parents = g.parent ? { "parent.json": g.parent } : {}, mine = ownOf(q, g);      // the TP steps read the molecule from `parents`, as the parent card writes it
       if (mine) {
         Object.assign(texts, mine.texts, { [inputOf(mine.plan, "samples")]: g.samples });
         for (const i of mine.plan.inputs) if (i.type === "structure" && mine.texts[i.name]) parents[i.name] = g.parent = mine.texts[i.name];
@@ -225,5 +230,5 @@
   /** what reads a table together with the scans: the pool, and the indexes of the open files `[{ name, path }]` */
   const tables = async () => ({ pool: await kit().getPool(), files: await kit().listIdx() });
 
-  F.batch = { fromData, preflight, own, ownOf, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  F.batch = { fromData, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();

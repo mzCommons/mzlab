@@ -6,6 +6,7 @@ I18N.add("en", {
   "tabp.f.rt": "RT",
   "tabp.f.level": "MS level",
   "tabp.f.prec": "Precursor",
+  "tabp.f.prod": "Product",
   "tabp.f.ce": "Collision energy",
   "tabp.f.pol": "Polarity",
   "tabp.pos": "positive",

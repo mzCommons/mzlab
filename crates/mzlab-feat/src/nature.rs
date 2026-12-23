@@ -8,7 +8,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{write_value, Out, Value};
 use mzlab_core::scantable::Table;
 
-use crate::facts::file_facts;
+use crate::facts::{facts_in, file_facts};
 
 /// `Some(±1)` when the MS1 scans of the files lean one way, None for no files or an even mix; `unit` is true when every file is unit resolution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,13 +62,13 @@ pub fn one_kind(files: &[(String, i8, bool)]) -> Result<()> {
     Ok(())
 }
 
-/// `one_kind` of the series of `indexes`, each named after the file it was made from; `features.align` of `flow run` and of the browser call it.
-pub fn one_kind_of<R: ReadAt>(indexes: &[Index<R>]) -> Result<()> {
+/// `one_kind` of the series of `indexes` for a table of `polarity` (`None` = not said; `facts_in`), each named after the file it was made from; `features.align` of `flow run` and of the browser call it.
+pub fn one_kind_of<R: ReadAt>(indexes: &[Index<R>], polarity: Option<i8>) -> Result<()> {
     let files: Vec<(String, i8, bool)> = indexes
         .iter()
         .map(|ix| {
             let name = ix.source.get("name").and_then(Value::str).unwrap_or("");
-            (name.to_string(), file_facts(ix).polarity, ix.hr1())
+            (name.to_string(), facts_in(ix, polarity).polarity, ix.hr1())
         })
         .collect();
     one_kind(&files)

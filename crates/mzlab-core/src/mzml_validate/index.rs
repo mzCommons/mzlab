@@ -8,11 +8,18 @@ use sha1::{Digest as _, Sha1};
 
 use super::{Problem, Severity};
 
+/// Hex of a hasher's digest.
+fn hex(h: Sha1) -> String {
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
 /// A buffered reader whose SHA-1 covers exactly the bytes the parser has consumed, so the checksum can be read at the `<fileChecksum>` tag
 /// (the file checksum covers every byte up to and including that opening tag).
 pub(super) struct Tee<R: Read> {
     inner: BufReader<R>,
     sha: Sha1,
+    /// The last consumed byte, held back so the hash of the prefix without it can be read too (ProteoWizard stops before the `>` of the tag).
+    last: Option<u8>,
 }
 
 impl<R: Read> Tee<R> {
@@ -20,17 +27,22 @@ impl<R: Read> Tee<R> {
         Tee {
             inner: BufReader::with_capacity(1 << 16, r),
             sha: Sha1::new(),
+            last: None,
         }
     }
 
     /// The SHA-1 (hex) of the bytes consumed so far.
     pub fn hex(&self) -> String {
-        self.sha
-            .clone()
-            .finalize()
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect()
+        let mut h = self.sha.clone();
+        if let Some(b) = self.last {
+            h.update([b]);
+        }
+        hex(h)
+    }
+
+    /// The same without the last byte consumed: at the `<fileChecksum>` tag that is the prefix ProteoWizard hashes (it leaves the `>` out).
+    pub fn hex_before_last(&self) -> String {
+        hex(self.sha.clone())
     }
 }
 
@@ -50,7 +62,13 @@ impl<R: Read> BufRead for Tee<R> {
 
     fn consume(&mut self, amt: usize) {
         let b = self.inner.buffer();
-        self.sha.update(&b[..amt.min(b.len())]);
+        let got = &b[..amt.min(b.len())];
+        if let Some((end, rest)) = got.split_last() {
+            if let Some(held) = self.last.replace(*end) {
+                self.sha.update([held]);
+            }
+            self.sha.update(rest);
+        }
         self.inner.consume(amt);
     }
 }
@@ -71,6 +89,10 @@ pub(super) struct Idx {
     pub list_offset: Option<u64>,
     pub checksum: Option<String>,
     pub computed: Option<String>,
+    /// The same prefix without the `>` of the tag: what ProteoWizard writes (most real files).
+    pub computed_pwiz: Option<String>,
+    /// Where the whitespace before `<indexList` begins: an offset that points there is the start of that line, not a wrong offset.
+    pub list_ws_at: Option<u64>,
     pub present: bool,
 }
 
@@ -94,8 +116,11 @@ impl Idx {
             "/indexedmzML/indexList",
             out,
         );
+        // ProteoWizard points the offset at the line before `<indexList`: anything inside that run of whitespace is the same place.
+        let in_the_whitespace =
+            |at: u64, off: u64| off < at && self.list_ws_at.is_some_and(|ws| ws <= off);
         match (self.list_at, self.list_offset) {
-            (Some(at), Some(off)) if at != off => out.push(problem(
+            (Some(at), Some(off)) if at != off && !in_the_whitespace(at, off) => out.push(problem(
                 "/indexedmzML/indexListOffset",
                 "index.listOffset",
                 format!("indexListOffset is {off} and the index list starts at {at}"),
@@ -108,15 +133,20 @@ impl Idx {
             )),
             _ => {}
         }
+        let pwiz = self.computed_pwiz.as_deref().unwrap_or("");
         match (&self.checksum, &self.computed) {
-            (Some(c), Some(h)) if !c.trim().eq_ignore_ascii_case(h) => out.push(problem(
-                "/indexedmzML/fileChecksum",
-                "index.checksum",
-                format!(
-                    "fileChecksum is {} and the SHA-1 of the file is {h}",
-                    c.trim()
-                ),
-            )),
+            (Some(c), Some(h))
+                if !c.trim().eq_ignore_ascii_case(h) && !c.trim().eq_ignore_ascii_case(pwiz) =>
+            {
+                out.push(problem(
+                    "/indexedmzML/fileChecksum",
+                    "index.checksum",
+                    format!(
+                        "fileChecksum is {} and the SHA-1 of the file is {h}",
+                        c.trim()
+                    ),
+                ))
+            }
             (None, _) | (_, None) => out.push(problem(
                 "/indexedmzML",
                 "required",

@@ -129,6 +129,18 @@
               "polarity": {
                 "type": "string"
               },
+              "polarity_scans": {
+                "type": "object",
+                "properties": {
+                  "positive": {
+                    "type": "integer"
+                  },
+                  "negative": {
+                    "type": "integer"
+                  }
+                },
+                "description": "Only for an item with scans of both polarities: how many of each. Flow plans such an item once for each polarity."
+              },
               "precursors": {
                 "type": "array",
                 "items": {
