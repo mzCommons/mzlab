@@ -301,6 +301,7 @@
   },
   "WIFF-PROBE-LIGHT": {
     "branch": "claude/wiff-probe-light-1797990000",
+    "checkout": "e8fb78e8c81f4dc893dca28cb9702646",
     "created": 1797992038,
     "expires": 1798002838,
     "lease": 10800,
