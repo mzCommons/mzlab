@@ -8,9 +8,17 @@ const BASE = { sample: "sample", t0: "sample", blank: "blank", dark: "sample", i
 export function sessionFiles(items, ok, labels = []) {
   const seen = new Set(), lab = new Map((Array.isArray(labels) ? labels : []).filter(x => x && x.file).map(x => [x.file, x.label]));
   return (Array.isArray(items) ? items : []).filter(x => x && x.file)
-    .map(x => (x.kind ? { file: x.file, label: lab.get(x.file) ?? null, type: BASE[x.kind] || "sample", time: x.time_min, conc: x.concentration, cunit: x.concentration_unit ?? "mg/L", rep: x.rep } : x))
+    .map(x => (x.kind ? { file: x.file, label: lab.get(x.file) ?? null, type: BASE[x.kind] || "sample", time: x.time_min, conc: x.concentration, cunit: x.concentration_unit ?? "mg/L", rep: x.rep, sha256: x.sha256 } : x))
     .map(x => (String(x.file).includes("#") ? { ...x, file: String(x.file).split("#")[0], label: null } : x))
     .filter(x => ok(x.file) && !seen.has(x.file) && seen.add(x.file));
+}
+
+/** The items the engine makes of a file. `sha256`: the content a saved work knew; when another file has the name now, what the work says is not about it and the file is read as a new one.
+ *  @param {(m: any) => Promise<any>} rpc @param {any} r @returns {Promise<any[]>} */
+export async function itemsOf(rpc, { file, sha256, ...sample }) {
+  const made = async (/** @type {any} */ x) => JSON.parse((await rpc({ op: "lr_items", name: file, sample: x })).info);
+  const out = await made(sample), now = out[0]?.info.sha256;
+  return now && sha256 && now !== sha256 ? made({}) : out;
 }
 
 /** The items of the session in the order of `names`: the index of a file in the engine is its place in the list of the page. @param {any[]} items @param {string[]} names */

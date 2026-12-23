@@ -153,6 +153,16 @@ def other_work(pg):
     drop_file(pg, "FullScan-0min"); pg.set_input_files("#pick", [str(EX / FULL[1])])
     wait_for_js(pg, "E.files.length === 1 && OPENNOW.busy() === 0 && E.panels.length === 2", 60000); assert not pg.evaluate("E.panels.some(p => p.note)"), "the panels of the missing file do not open on another one"
     pg.wait_for_selector("#session-away"); pg.set_input_files("#pick", [str(EX / FULL[0])]); wait_for_js(pg, "E.files.length === 2 && E.panels.some(p => p.note === 'old work')", 60000)
+def roles_by_content(pg):
+    """The saved work holds the SHA-256 of each file: written with the two exchanged it is the work of two files that swapped names, with an unknown one that of a replaced file."""
+    show(pg, FULL); pg.evaluate("() => { SAMPLES.apply([{ file: E.files[0].file, role: 'blank' }]); uiSave(true); }"); wait_for_js(pg, "nbLast === JSON.stringify(NB)")
+    state = "Promise.all([E.files.map(f => [f.file, SAMPLES.kindOf(f), f.type]), fetch('api/session').then(r => r.json()).then(j => j.session.map(s => s.type)), [...document.querySelectorAll('.toast-msg[role=alert]')].map(x => x.innerText).join()])"
+    def again(change, want):
+        pg.evaluate("async change => { const n = await (await fetch('api/notebook')).json(), e = n.session; if (change === 'swap') [e[0].sha256, e[1].sha256] = [e[1].sha256, e[0].sha256]; else e.find(x => x.kind === 'blank').sha256 = 'f'.repeat(64); n._t = n._f.session = Date.now(); window.uiSave = window.nbSave = () => {}; await fetch('api/notebook', { method: 'POST', body: JSON.stringify(n) }); }", change)
+        pg.goto(pg.url.split("#")[0] + "static/version.js"); pg.goto(pg.url.split("static/")[0]); ready_page(pg); wait_for_js(pg, "E.files.length === 2 && E.panels.length > 0", 60000)
+        got = pg.evaluate(state); assert got[:2] == want[:2] and (want[2] in got[2] if want[2] else not got[2]), (got, want)
+    again("swap", [[[FULL[0], "sample", "sample"], [FULL[1], "blank", "blank"]], ["sample", "blank"], ""])
+    again("replace", [[[FULL[0], "sample", "sample"], [FULL[1], "sample", "sample"]], ["sample", "sample"], FULL[0]])
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -177,6 +187,7 @@ step("two tabs saving at the same moment, one closed: every change stays", close
 step("a hidden transition numbered another way: the same masses stay hidden", lambda: session(8893, hidden_renumbered))
 step("no panel open: names and colours of the files come back", lambda: session(8889, no_panel))
 step("another file opened while the saved one is missing: the usual panels, the old ones come back with their file", lambda: session(8890, other_work))
+step("a saved role goes to the file with its content, never to another file with its name", lambda: session(8894, roles_by_content))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]

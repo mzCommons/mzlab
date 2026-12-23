@@ -19,8 +19,9 @@ export function part() {
     open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
   const stay = files.filter(f => f.gone || isHere(f.file)), missing = files.filter(f => !stay.includes(f));
-  away = missing.length || wait.length ? { files: missing, panels: wait, session: session.filter(s => missing.some(f => f.file === s.file)), idle: idle || oldIdle } : null;
-  W.SAMPLES.restore(session.filter(s => isHere(s.file)));
+  // the roles go by content (samples.js): one whose file is not here waits, also when another file has its name
+  const used = W.SAMPLES.restore(session), left = session.filter(s => !used.has(s));
+  away = missing.length || wait.length ? { files: missing, panels: wait, session: left.filter(s => missing.some(f => f.file === s.file) || isHere(s.file)), idle: idle || oldIdle } : null;
   const cur = stay.findIndex(f => f.file === names[u.cur || 0]);
   NB.ui = { ...u, files: stay, cur: Math.max(0, cur), panels: open, away: away || undefined };
   notice();
@@ -41,12 +42,12 @@ export function save() {
 export function back() {
   const a = away; if (!a) return;
   const here = a.files.filter(f => isHere(f.file)), ready = a.idle && !here.length ? [] : a.panels.filter(canOpen); if (!here.length && !ready.length) return;
-  a.idle = false; W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
+  a.idle = false; const used = W.SAMPLES.restore(a.session);
   for (const sf of here) {
     const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);
     Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
   }
-  a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
+  a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !used.has(s)); a.panels = a.panels.filter(sp => !ready.includes(sp));
   const made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
   for (const [sp, p] of made) for (const r of REL) { const q = made.get(sp.to?.[r]) || sp.to?.[r]; p[r] = E.panels.includes(q) ? q.id : null; }
   made.forEach(p => { if (p.type === "spec" && p.link) ctl(p); });
