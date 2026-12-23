@@ -1,6 +1,7 @@
 {
   "APP-UPDATE-BUILDS": {
     "branch": "claude/app-main-builds",
+    "checkout": "1d13ad689fbc4dad90ca7710b3397409",
     "created": 1798065541,
     "expires": 1798094341,
     "lease": 28800,
