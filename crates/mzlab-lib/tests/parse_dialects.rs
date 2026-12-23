@@ -134,23 +134,117 @@ fn thousands_and_ambiguous_commas_never_shift_by_1000x() {
             s.prec
         );
     }
+    // File has unambiguous thousands comma: ambiguous 1,234 reads as 1234.0 (even when evidence is in a later record).
+    let (out, st) = parse_all(
+        Format::Msp,
+        b"Name: First\nPrecursorMZ: 1,234\nIon_mode: P\nNum Peaks: 1\n100.5 50\n\nName: Second\nPrecursorMZ: 1,234.5\nIon_mode: P\nNum Peaks: 1\n100.5 1,234\n",
+    );
+    assert_eq!(out.len(), 2);
+    assert_eq!(out[0].prec, 1234.0);
+    assert_eq!(out[1].prec, 1234.5);
+    assert_eq!(out[1].it, [1234.0]);
+    assert_eq!((st.comma_ambig, st.comma_mixed), (0, false));
+
+    // File has unambiguous decimal comma: 250,123 reads as 250.123 with no warning.
     for (fmt, text) in [
         (
             Format::Msp,
-            "Name: A\nPrecursorMZ: 1,234\nIon_mode: P\nNum Peaks: 1\n100.5 50\n",
+            "Name: A\nPrecursorMZ: 250,123\nIon_mode: P\nNum Peaks: 2\n100,025 2000\n150,5 1000\n",
         ),
         (
-            Format::Mgf,
-            "BEGIN IONS\nPEPMASS=1,234\nIONMODE=Positive\n100.5 50\nEND IONS\n",
+            Format::Msp,
+            "Name: B\nPrecursorMZ: 250,123\nIon_mode: P\nNum Peaks: 2\n0,123 2000\n150,500 1000\n",
+        ),
+        (
+            Format::Msp,
+            "Name: C\nPrecursorMZ: 250,123\nIon_mode: P\nNum Peaks: 2\n1.234,5 2000\n150,500 1000\n",
         ),
     ] {
         let (out, st) = parse_all(fmt, text.as_bytes());
-        assert!(out.is_empty() && st.no_prec == 1, "{text}: {out:?} {st:?}");
+        assert_eq!(out.len(), 1, "{text}");
+        assert!((out[0].prec - 250.123).abs() < 1e-9, "{text}: {}", out[0].prec);
+        assert_eq!((st.comma_ambig, st.comma_mixed), (0, false), "{text}: {st:?}");
     }
-    let s = one(
+}
+
+#[test]
+fn three_decimal_commas_mixed_files_and_separators_follow_file_context() {
+    // Whole MSP and MGF files where every number has a comma and three decimals: same decimal reading as main, counted and warned.
+    let msp3 = "Name: One\nPrecursorMZ: 250,123\nIon_mode: P\nNum Peaks: 2\n100,025 2000\n150,500 1000\n\nName: Two\nPrecursorMZ: 310,456\nIon_mode: N\nNum Peaks: 1\n120,001 500\n";
+    let (out, st) = parse_all(Format::Msp, msp3.as_bytes());
+    assert_eq!(out.len(), 2);
+    assert!((out[0].prec - 250.123).abs() < 1e-9);
+    assert_eq!(out[0].mz, [100.025, 150.5]);
+    assert!((out[1].prec - 310.456).abs() < 1e-9);
+    assert_eq!(out[1].mz, [120.001]);
+    assert!(st.comma_ambig > 0 && !st.comma_mixed, "{st:?}");
+    let ws = mzlab_lib::parse::parse_warnings(Format::Msp, msp3.as_bytes());
+    assert!(ws.iter().any(|w| w.contains("250,123")), "{ws:?}");
+
+    let mgf3 = "BEGIN IONS\nTITLE=One\nPEPMASS=250,123 5000\nIONMODE=Positive\n100,025 2000\n150,500 1000\nEND IONS\nBEGIN IONS\nTITLE=Two\nPEPMASS=310,456\nIONMODE=Negative\n120,001 500\nEND IONS\n";
+    let (out, st) = parse_all(Format::Mgf, mgf3.as_bytes());
+    assert_eq!(out.len(), 2);
+    assert!((out[0].prec - 250.123).abs() < 1e-9);
+    assert_eq!(out[0].mz, [100.025, 150.5]);
+    assert!((out[1].prec - 310.456).abs() < 1e-9);
+    assert_eq!(out[1].mz, [120.001]);
+    assert!(st.comma_ambig > 0 && !st.comma_mixed, "{st:?}");
+    let ws = mzlab_lib::parse::parse_warnings(Format::Mgf, mgf3.as_bytes());
+    assert!(ws.iter().any(|w| w.contains("250,123")), "{ws:?}");
+
+    // Mixed file: clear values read by their own form, comma_mixed flagged.
+    let mixed =
+        "Name: M\nPrecursorMZ: 1,234.5\nIon_mode: P\nNum Peaks: 2\n100,25 50\n120.0 1,234\n";
+    let (out, st) = parse_all(Format::Msp, mixed.as_bytes());
+    assert_eq!(out[0].prec, 1234.5);
+    assert_eq!(out[0].mz, [100.25, 120.0]);
+    assert_eq!(out[0].it, [50.0, 1.234]);
+    assert!(st.comma_mixed, "{st:?}");
+
+    // Signs, exponents, and comma-as-peak-separator (`100.5,20`) keep main's reading; compound name commas do not poison evidence.
+    let sep = "Name: 1,2,3-triazole 1,234.5\nPrecursorMZ: +250,123\nIon_mode: P\nNum Peaks: 3\n100.5,20\n120,0 1,5e-3\n130,0 1,234e2\n";
+    let (out, st) = parse_all(Format::Msp, sep.as_bytes());
+    assert_eq!(out[0].prec, 250.123);
+    assert_eq!(out[0].mz, [100.5, 120.0, 130.0]);
+    assert_eq!(out[0].it, [20.0, 0.0015, 123.4]);
+    assert!(!st.comma_mixed, "{st:?}");
+}
+
+#[test]
+fn charge_conflict_count_mismatch_half_peak_and_unclosed_mgf_are_counted_and_kept() {
+    // Contradictory polarity and charge sign (MSP and MGF).
+    let (_, st_msp) = parse_all(
         Format::Msp,
-        "Name: A\nPrecursorMZ: 200.5\nIon_mode: P\nNum Peaks: 3\n100.5 1,234.5\n120.0 1,234\n150.2 50\n",
+        b"Name: A\nPrecursorMZ: 200.5\nIon_mode: Positive\nCharge: 2-\nNum Peaks: 1\n100.0 50\n",
     );
-    assert_eq!(s.mz, [100.5, 150.2]);
-    assert_eq!(s.it, [1234.5, 50.0]);
+    assert_eq!(st_msp.charge_conflict, 1);
+    let (_, st_mgf) = parse_all(
+        Format::Mgf,
+        b"BEGIN IONS\nTITLE=A\nPEPMASS=200.5\nIONMODE=Positive\nCHARGE=2-\n100.0 50\nEND IONS\n",
+    );
+    assert_eq!(st_mgf.charge_conflict, 1);
+
+    // Wrong Num Peaks (MSP) and PK$NUM_PEAK (MassBank), plus mid-peak cut: peaks stay usable and anomalies are counted.
+    let (out, st) = parse_all(
+        Format::Msp,
+        b"Name: A\nPrecursorMZ: 200.5\nIon_mode: P\nNum Peaks: 10\n100.0 50\n120.0 30\n150.2\n",
+    );
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].mz, [100.0, 120.0]);
+    assert_eq!((st.count_mismatch, st.half_peak), (1, 1));
+
+    let mb = b"ACCESSION: MB01\nCH$NAME: A\nMS$FOCUSED_ION: PRECURSOR_M/Z 200.5\nAC$MASS_SPECTROMETRY: ION_MODE POSITIVE\nPK$NUM_PEAK: 10\nPK$PEAK: m/z int. rel.int.\n  100.0 50 999\n  120.0 30 600\n//\n";
+    let (out, st) = parse_all(Format::MassBank, mb);
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].mz, [100.0, 120.0]);
+    assert_eq!(st.count_mismatch, 1);
+
+    // Unclosed last MGF record: counted as broken, readable peaks kept.
+    let (out, st) = parse_all(
+        Format::Mgf,
+        b"BEGIN IONS\nTITLE=Cut\nPEPMASS=200.5\nIONMODE=Positive\n100.0 50\n120.0 30\n",
+    );
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].mz, [100.0, 120.0]);
+    assert_eq!(st.broken, 1);
 }

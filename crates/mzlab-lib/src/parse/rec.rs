@@ -66,6 +66,7 @@ impl Default for Rec {
             extra_peaks: false,
             stated: 0,
             pairs: 0,
+            half_peaks: 0,
             beside: Vec::new(),
         }
     }
@@ -78,9 +79,10 @@ pub(super) struct Rec {
     pub(super) mz: Vec<f64>,
     pub(super) it: Vec<f64>,
     pub(super) extra_peaks: bool,
-    /// `Num Peaks` of the record, and the pairs read as the first two numbers of a line.
+    /// `Num Peaks` / `PK$NUM_PEAK` of the record, and the pairs read as the first two numbers of a line.
     pub(super) stated: usize,
     pairs: usize,
+    pub(super) half_peaks: usize,
     /// The other pairs of the lines made of numbers only, `41 120  42 30`: peaks when the stated count says so (`take_beside`), else further columns.
     beside: Vec<(f64, f64)>,
 }
@@ -92,7 +94,7 @@ impl Rec {
         self.mz.clear();
         self.it.clear();
         self.extra_peaks = false;
-        (self.stated, self.pairs) = (0, 0);
+        (self.stated, self.pairs, self.half_peaks) = (0, 0, 0);
         self.beside.clear();
     }
 
@@ -141,7 +143,13 @@ impl Rec {
     /// Peak text: segments split by «;», the first two numbers of each (JS `LibParser.peak`).
     /// A line that starts with «(» is the AMDIS `.msl` layout, `(41 120) (42 30)`: there each pair is a segment.
     /// Text in quotes is an annotation: its numbers and «;» are not peaks. `70:12 71:5` holds one pair per word.
-    pub(super) fn peaks_text(&mut self, line: &str) {
+    pub(super) fn peaks_text(
+        &mut self,
+        line: &str,
+        mode: CommaMode,
+        ev: &mut CommaEvidence,
+        stats: &mut Stats,
+    ) {
         let line = &unquoted(line);
         let sep = if line.trim_start().starts_with('(') {
             '('
@@ -163,25 +171,29 @@ impl Rec {
                 continue;
             }
             self.further_pairs(seg);
-            // «100,5 10,2» or «100.5 1,234.5»: parse each token directly so thousands/decimal commas stay exact
-            if seg.contains(',') {
-                let mut ws = seg.split_whitespace();
-                if let (Some(w0), Some(w1), None) = (ws.next(), ws.next(), ws.next()) {
-                    let (m, i) = (parse_float_token(w0), parse_float_token(w1));
-                    if m.is_finite() && i.is_finite() {
-                        self.pairs += 1;
-                        self.peak(m, i);
-                    }
-                    continue;
+            // «100,5 10,2» or «100.5 1,234.5»: 2-token comma segments use CommaMode; «100.5,20» falls through to find_number twice.
+            if let Some(pair) = comma_peak_pair(seg, mode, ev, stats) {
+                if let Some((m, i)) = pair {
+                    self.pairs += 1;
+                    self.peak(m, i);
                 }
+                continue;
             }
             let b = seg.as_bytes();
             let mut pos = 0;
-            if let (Some((_, m)), Some((_, i))) =
-                (find_number(b, &mut pos), find_number(b, &mut pos))
-            {
-                self.pairs += 1;
-                self.peak(m, i);
+            match (find_number(b, &mut pos), find_number(b, &mut pos)) {
+                (Some((_, m)), Some((_, i))) => {
+                    self.pairs += 1;
+                    self.peak(m, i);
+                }
+                (Some(_), None)
+                    // Only count a clean single-number segment (e.g. a record cut mid-peak «150.2»).
+                    if seg.split_whitespace().count() == 1
+                        && seg.trim().trim_end_matches(')').parse::<f64>().is_ok() =>
+                {
+                    self.half_peaks += 1;
+                }
+                _ => {}
             }
         }
     }
@@ -221,22 +233,32 @@ fn unquoted(line: &str) -> std::borrow::Cow<'_, str> {
 }
 
 /// The first positive precursor of the record: some sources write 0 in one field and the value in another.
-fn precursor_of(c: &Rec) -> Option<f64> {
+fn precursor_of(
+    c: &Rec,
+    mode: CommaMode,
+    ev: &mut CommaEvidence,
+    stats: &mut Stats,
+) -> Option<f64> {
     [K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass]
         .iter()
         .filter_map(|k| c.get(&[*k]))
-        .map(parse_float)
+        .map(|raw| parse_float_noted(raw, mode, ev, stats))
         .find(|p| p.is_finite() && *p > 0.0)
 }
 
 /// The retention time of a record in minutes: minute keys as they are (a trailing «s»/«sec» unit means seconds), «rtinseconds» (MGF) divided by 60.
-pub(super) fn rt_minutes(c: &Rec) -> Option<f64> {
-    let secs = parse_float(c.get(&[K::RtInSeconds]).unwrap_or(""));
+pub(super) fn rt_minutes(
+    c: &Rec,
+    mode: CommaMode,
+    ev: &mut CommaEvidence,
+    stats: &mut Stats,
+) -> Option<f64> {
+    let secs = parse_float_noted(c.get(&[K::RtInSeconds]).unwrap_or(""), mode, ev, stats);
     if secs.is_finite() && secs >= 0.0 {
         return Some(secs / 60.0);
     }
     let raw = c.get(&[K::RetentionTime, K::Rt, K::RtInMinutes, K::RetentionTimeMin])?;
-    let v = parse_float(raw);
+    let v = parse_float_noted(raw, mode, ev, stats);
     if !v.is_finite() || v < 0.0 {
         return None;
     }
@@ -259,7 +281,12 @@ pub(super) fn rt_minutes(c: &Rec) -> Option<f64> {
 /// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RTI` and `RETENTION_INDEX`; a plausible positive number only.
 /// A value given per column type (`SemiStdNP=1200/3/15 StdNP=1190/…`, NIST exports) counts for the non-polar columns only, semi-standard first:
 /// an index of a polar column is on another scale and would give a false difference. The same for a record that names a more polar column.
-pub(super) fn ri_of(c: &Rec) -> Option<f64> {
+pub(super) fn ri_of(
+    c: &Rec,
+    mode: CommaMode,
+    ev: &mut CommaEvidence,
+    stats: &mut Stats,
+) -> Option<f64> {
     if c.get(&[K::ColumnName]).is_some_and(is_polar_column) {
         return None;
     }
@@ -276,7 +303,8 @@ pub(super) fn ri_of(c: &Rec) -> Option<f64> {
             k.eq_ignore_ascii_case(col).then_some(v)
         })
     };
-    let v = parse_float(of("SemiStdNP").or_else(|| of("StdNP")).unwrap_or(raw));
+    let chosen = of("SemiStdNP").or_else(|| of("StdNP")).unwrap_or(raw);
+    let v = parse_float_noted(chosen, mode, ev, stats);
     (v.is_finite() && v > 0.0 && v < 20_000.0).then_some(v)
 }
 
@@ -364,7 +392,7 @@ fn is_plain_ei(c: &Rec) -> bool {
             .iter()
             .any(|w| instrument.contains(w))
         && mode.is_none_or(|m| !m.trim_start().starts_with(['n', 'N']))
-        && adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
+        && pol::adduct_in_name(c.get(&[K::Name]).unwrap_or("")).is_empty()
 }
 
 /// Whether the record says it is a full scan (`Spectrum_type: MS1`, `MSLEVEL: 1`) or the fragments of a chosen ion (`MS2`, `MSLEVEL: 2`); `None` when it
@@ -397,41 +425,25 @@ pub(super) fn is_placeholder(v: &str) -> bool {
         .any(|p| v.eq_ignore_ascii_case(p))
 }
 
-/// The adduct that ends a name («… M+H», «… [M-H]-», «… [M+Na]+»), or nothing: a real adduct starts with M, a sign and has an element letter («M-3» is not one).
-pub(super) fn adduct_in_name(name: &str) -> &str {
-    let t = name.split_whitespace().next_back().unwrap_or("");
-    let core = t.trim_start_matches('[');
-    let b = core.as_bytes();
-    let ok = b.len() >= 3
-        && b.first() == Some(&b'M')
-        && matches!(b.get(1), Some(b'+' | b'-'))
-        && b.iter().all(|c| {
-            c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'[' | b']' | b'(' | b')' | b'*')
-        })
-        && b.iter().skip(2).any(u8::is_ascii_uppercase)
-        && t.len() != name.trim().len()
-        // «4-CHLORO M-CRESOL» ends in a name, not in an adduct
-        && (core.contains('(') || crate::compound::is_adduct_word(t));
-    if ok {
-        t
-    } else {
-        ""
-    }
-}
-
 /// Turns a record into a spectrum or counts why not; `msp` = the record comes from the MSP family, where an EI record may not name its ionisation.
-pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectrum> {
+pub(super) fn finish(
+    c: &mut Rec,
+    stats: &mut Stats,
+    msp: bool,
+    mode: CommaMode,
+    ev: &mut CommaEvidence,
+) -> Option<Spectrum> {
     c.take_beside();
-    let stated = precursor_of(c);
-    let (ri, ei) = (ri_of(c), is_ei(c) || (msp && is_plain_ei(c)));
-    // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
-    let none_ok = ei || ri.is_some();
-    // a full EI scan can state its molecular ion as the precursor: the EI search reads only the entries with none
+    let stated = precursor_of(c, mode, ev, stats);
+    let (ri, ei) = (
+        ri_of(c, mode, ev, stats),
+        is_ei(c) || (msp && is_plain_ei(c)),
+    );
     let prec = if ei && full_scan(c).unwrap_or_else(|| is_molecular_ion(c)) {
         0.0
     } else if let Some(p) = stated {
         p
-    } else if none_ok {
+    } else if ei || ri.is_some() {
         0.0
     } else {
         stats.dropped += 1;
@@ -451,26 +463,25 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         K::ChName,
         K::RecordTitle,
     ]);
-    // GNPS writes the adduct only at the end of the name («Caffeine M+H»): the effective adduct is known before the polarity is
-    let adduct = c
+    let raw_add = c
         .get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
-        // the MGF of MS-DIAL names the adduct in `ION`
         .or_else(|| c.get(&[K::Ion]).filter(|v| v.trim_start().starts_with('[')))
         .unwrap_or("");
-    let adduct = if adduct.is_empty() {
-        adduct_in_name(&name).to_string()
+    let adduct = if raw_add.is_empty() {
+        pol::adduct_in_name(&name).to_string()
     } else {
-        adduct.to_string()
+        raw_add.to_string()
     };
-    // an explicit mode or charge field still wins over the adduct
-    let pol = pol_from(
+    let (pol, charge, conflict) = pol::pol_and_charge(
         c.get(&[K::IonMode, K::Polarity, K::IonizationMode])
             .unwrap_or(""),
         &adduct,
         c.get(&[K::Charge]).unwrap_or(""),
     );
+    stats.charge_conflict += u64::from(conflict);
+    stats.count_mismatch += u64::from(!c.extra_peaks && c.stated > 0 && c.mz.len() != c.stated);
     let meta = Meta {
-        charge: pol::charge(c.get(&[K::Charge]).unwrap_or(""), &adduct, pol),
+        charge,
         name,
         adduct: limit(&adduct),
         ce: energy_of(c),
@@ -482,9 +493,10 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats, msp: bool) -> Option<Spectr
         authors: credits_of(c),
         license: g(&[K::License, K::Licence]),
     };
-    let rt = rt_minutes(c);
+    let rt = rt_minutes(c, mode, ev, stats);
     stats.read += 1;
     stats.cut += c.extra_peaks as u64;
+    stats.half_peak += c.half_peaks as u64;
     Some(Spectrum {
         prec,
         pol,
