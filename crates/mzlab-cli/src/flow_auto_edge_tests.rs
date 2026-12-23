@@ -205,18 +205,21 @@ fn when_every_file_is_left_out_auto_and_batch_say_which_and_why() {
 
 #[test]
 fn no_plan_names_every_file_and_what_the_preset_takes() {
-    let files = [f("a.mzML", "dda", "lr", 1), f("b.mzML", "mrm", "hr", 1)];
+    let files = [f("a.mzML", "sim", "hr", 1), f("b.mzML", "mrm", "hr", 1)];
     let text = super::none_planned(&run(&files, "q1"));
     for part in [
         "2 of 2 files left out",
-        "  a.mzML: preset_mismatch, preset q1 does not take dda at lr resolution; it takes full, sim, epi, ms2-targeted at lr resolution\n",
+        "  a.mzML: preset_mismatch, preset q1 does not take sim at hr resolution; it takes full, dda, sim, epi, ms2-targeted at lr resolution\n",
         "  b.mzML: preset_mismatch, preset q1 does not take mrm at hr resolution",
     ] {
         assert!(text.contains(part), "{text}");
     }
     // the choice of the program says the same as the preset asked by name
     let auto = super::none_planned(&run(&files[..1], "auto"));
-    assert!(auto.contains("it takes full, sim, epi"), "{auto}");
+    assert!(
+        auto.contains("it takes full, dda, ms2-targeted at hr"),
+        "{auto}"
+    );
 }
 
 #[test]

@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/brukerbaf"
-pacchetto = "mzlab-lettori-wasm"
-feature = "brukerbaf"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 409600
-misura = 385864
-nota = "new module: analysis.baf, older instruments, loaded at the first one"

@@ -21,6 +21,13 @@ impl Section {
 }
 
 impl<R: ReadAt> Index<R> {
+    /// The CRC-32 the index records of the ten arrays of section `si`: what the section holds, whatever the file is called. `None` for an index written
+    /// before the sums and for a view, whose peaks are not all those of the arrays.
+    pub fn whole_sums(&self, si: usize) -> Option<[f64; 10]> {
+        let sums: [f64; 10] = self.crcs.get(si * 10..si * 10 + 10)?.try_into().ok()?;
+        (!self.sections.get(si)?.is_view() && !sums.iter().any(|x| x.is_nan())).then_some(sums)
+    }
+
     /// The m/z window the method declares for the survey scans (`run.scan_window`); None for an index that does not say.
     pub fn declared_window(&self) -> Option<(f64, f64)> {
         let w = self.run.get("scan_window")?;

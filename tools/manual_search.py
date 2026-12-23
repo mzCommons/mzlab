@@ -66,5 +66,22 @@ def sections(page: str, source: str) -> list[list[str]]:
     return [[u, i, t, h, clip(plain("\n".join(body)), page)] for u, i, t, h, body in out if h or body]
 
 
+HEAD = "window.MZ_DOCS="
+
+
 def data_js(entries: list[list[str]]) -> str:
-    return "window.MZ_DOCS=" + json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    """The script. A page has many entries: only its first one carries the URL and the title, the others leave them empty."""
+    rows, page = [], None
+    for url, *rest in entries:
+        rows.append(["", rest[0], "", *rest[2:]] if url == page else [url, *rest])
+        page = url
+    return HEAD + json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+
+def read_js(data: str) -> list[list[str]]:
+    """The entries of a script written by data_js, whole again (docs/manual/search.js does the same in the browser)."""
+    rows = json.loads(data.removeprefix(HEAD).rstrip(";\n"))
+    for prev, row in zip(rows, rows[1:]):
+        if not row[0]:
+            row[0], row[2] = prev[0], prev[2]
+    return rows
