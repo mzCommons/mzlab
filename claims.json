@@ -61,6 +61,31 @@
     ],
     "seen": 1798047517
   },
+  "SHIMADZU-ITTOF": {
+    "branch": "claude/shimadzu-ittof-1798048942",
+    "created": 1798049000,
+    "expires": 1798059800,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/not_carried.rs",
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/meta.rs",
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/prop.rs",
+      "crates/mzlab-lettori/tests/common/mod.rs",
+      "crates/mzlab-lettori/tests/external_parity_shimadzu.rs",
+      "crates/mzlab-lettori/tests/robustness_shimadzu.rs",
+      "docs/agenti/reader-coverage.md",
+      "docs/agenti/readers-module.md",
+      "docs/agenti/shimadzu-qtof.md",
+      "docs/agenti/shimadzu.md",
+      "docs/reader-coverage.md",
+      "tools/shimadzu_sintetico.py"
+    ],
+    "seen": 1798049000
+  },
   "UV-CHANNEL-SIGNAL": {
     "branch": "claude/uv-channel-site",
     "checkout": "24a69b8af71e4824ae108c4f5a8628b6",
