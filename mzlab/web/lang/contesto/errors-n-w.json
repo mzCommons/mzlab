@@ -113,6 +113,7 @@
   "error.memoryBudgetFase.whole": "A vendor format that is read whole (.wiff, .lcd/.qgd, Agilent .d, Waters .raw, Bruker) exceeds the fixed limit of the site (192 MB). {stima_mb} = MB to hold, {budget_mb} = limit in MB.",
   "error.memoryBudgetFase.whole.native": "Like error.memoryBudgetFase.whole, but in the desktop app (limit 1024 MB). {stima_mb} = MB to hold, {budget_mb} = limit in MB.",
   "error.poolLowered": "One-time note: the indexing pool reduces its workers because of insufficient memory. {from} = workers before, {to} = workers after.",
+  "err.stat.kmd.unit": "Kendrick input error. {allowed} lists the supported repeating units as chemical formulas.",
   "err.stat.pca.few": "Error: too few samples for the PCA. {min} = minimum, {n} = samples available.",
   "error.quota": "Error when loading a large file: the browser's space is not enough. {serve_mb} = MB needed (file + index), {libero_mb} = MB free.",
   "error.quotaWrite": "Error when the browser rejects a write although it reports free space (full disk, private window). {scritti_mb} = MB already written when it stopped, {serve_mb} = MB of the whole file, {libero_mb} = MB the browser reports as free.",

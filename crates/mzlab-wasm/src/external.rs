@@ -11,7 +11,8 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry,
-    BRUKER_RECALIBRATION, EVENTS_REFUSED, HEADER_REBUILT, RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED,
+    BRUKER_RECALIBRATION, CHECKSUM, EVENTS_REFUSED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED,
+    SPECTRUM_DAMAGED, TRUNCATED,
 };
 use mzlab_core::readers::{DETECTOR_LOST, WIFF_NO_MASSES};
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
@@ -420,6 +421,9 @@ impl<M: Module> Reader for ExternalReader<M> {
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
             WIFF_NO_MASSES => Losses::complete(n).with_unnamed(lacking),
+            // the module counts the members (`read_report`); the cause is what crosses, so the read stays partial here too
+            CHECKSUM => Losses::of(n + lacking, n, CHECKSUM).with_members(1, CHECKSUM),
+            MEMBER_MISSING if lacking == 0 => Losses::complete(n).with_members(1, MEMBER_MISSING),
             k => Losses::of(n + lacking, n, cause_key(k).unwrap_or(TRUNCATED)),
         })
     }

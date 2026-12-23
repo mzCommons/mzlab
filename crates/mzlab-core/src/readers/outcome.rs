@@ -22,6 +22,8 @@ pub struct Losses {
     /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`), or MRM
     /// traces of a `.wiff` with no masses (`with_unnamed`).
     pub headers: usize,
+    /// Members of an archive or a folder (mzPeak) that are missing or whose bytes do not match their checksum: what was read may lack data or hold wrong values.
+    pub members: usize,
     /// Detectors of a Thermo `.raw` (UV, diode array, pressure) the file declares and does not give (`warn.raw.detectorLost`): the scans are read.
     pub detectors: usize,
 }
@@ -37,6 +39,7 @@ impl Losses {
             traces: 0,
             rewidth: 0,
             headers: 0,
+            members: 0,
             detectors: 0,
         }
     }
@@ -51,6 +54,7 @@ impl Losses {
             traces: 0,
             rewidth: 0,
             headers: 0,
+            members: 0,
             detectors: 0,
         }
     }
@@ -117,6 +121,14 @@ impl Losses {
                 self.cause
             },
             headers: self.read,
+            ..self
+        }
+    }
+    /// The same read of an archive with `n` members missing or damaged: the read is partial even when no spectrum lacks, for `cause`.
+    pub fn with_members(self, n: usize, cause: &'static str) -> Losses {
+        Losses {
+            members: n,
+            cause: if n > 0 { cause } else { self.cause },
             ..self
         }
     }
@@ -221,7 +233,11 @@ impl Losses {
         }
     }
     pub fn partial(&self) -> bool {
-        self.read < self.declared || self.traces > 0 || self.headers > 0 || self.detectors > 0
+        self.read < self.declared
+            || self.traces > 0
+            || self.headers > 0
+            || self.detectors > 0
+            || self.members > 0
     }
     pub fn lost(&self) -> usize {
         self.declared - self.read
@@ -256,6 +272,14 @@ impl Losses {
         } else {
             String::new()
         };
+        let members = if self.members > 0 {
+            format!(
+                ", parts of the archive missing or damaged: {}",
+                self.members
+            )
+        } else {
+            String::new()
+        };
         let detectors = if self.detectors > 0 {
             format!(", detectors not read: {}", self.detectors)
         } else {
@@ -264,7 +288,7 @@ impl Losses {
         let width = self.width_notice(file);
         let partial = self.partial().then(|| {
             format!(
-                "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}",
+                "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}{members}",
                 self.cause,
                 file.display(),
                 self.read,
@@ -292,6 +316,9 @@ impl Losses {
         }
         if self.headers > 0 {
             v.push(("headers".into(), Value::Num(self.headers as f64)));
+        }
+        if self.members > 0 {
+            v.push(("members".into(), Value::Num(self.members as f64)));
         }
         if self.detectors > 0 {
             v.push(("detectors".into(), Value::Num(self.detectors as f64)));
@@ -359,7 +386,10 @@ pub const BRUKER_RECALIBRATION: &str = "warn.bruker.recalibration";
 /// Cause of the scans a run lists without their scan event: the table of events was refused, the scans are read with level and polarity unknown.
 pub const EVENTS_REFUSED: &str = "warn.raw.eventsRefused";
 
-/// Cause of the scans of a Waters function whose `_FUNCnnn.DAT` is not in the folder.
+/// Cause of a read of an archive with a member whose bytes do not match the checksum of the ZIP: opened, but some values may be wrong.
+pub const CHECKSUM: &str = "warn.file.checksum";
+
+/// Cause of the scans of a Waters function whose `_FUNCnnn.DAT` is not in the folder, or of an archive (mzPeak) that lacks a member its index lists.
 pub const MEMBER_MISSING: &str = "warn.file.memberMissing";
 
 /// Cause of the scans of a Waters function whose DAT record width is none of the decoded ones.
@@ -382,6 +412,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         HEADER_REBUILT,
         DETECTOR_LOST,
         MEMBER_MISSING,
+        CHECKSUM,
         RECORD_WIDTH,
         WATERS_DAMAGED,
         AGILENT_DAMAGED,
