@@ -49,16 +49,21 @@ def test_a_baf_beside_timstof_data_is_not_the_run():
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
-    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus'])]))" % json.dumps(names)
+    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
-    assert json.loads(out) == ["bruker", "agilent", "brukerbaf", "brukerflex"]
+    assert json.loads(out) == ["bruker", "agilent", "brukerbaf", "brukerflex", "brukeryep"]
 
 
-def test_legacy_bruker_folders_name_their_kind():
-    """YEP and FT-ICR get the same keys as `bruker::tdf_helpers::legacy_key` (crates/mzlab-lettori/tests/robustness_bruker.rs)."""
-    code = """(()=>{const g=a.group([F('analysis.yep','t/y.d/'),F('ser','t/f.d/'),F('fid','t/g.d/'),F('acqus','t/g.d/')]);
-      return g.runs.map(r=>[r.name,r.bruker,a.BrukerD.legacyKey(r)])})()"""
-    assert run(code) == [["y.d", True, "err.file.brukerYep"], ["f.d", True, "err.file.brukerFtms"], ["g.d", True, "err.file.brukerFtms"]]
+def test_an_ion_trap_folder_is_a_run_of_its_module():
+    code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('desktop.ini','t/y.d/'),F('analysis.yep','t/z.d/'),F('analysis.baf','t/z.d/')])
+      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.family(r)]))()"""
+    assert run(code) == [[True, [], ["yep"], "brukeryep"], [True, [], ["baf"], "brukerbaf"]]
+
+
+def test_an_ftms_folder_without_a_baf_has_nothing_to_read():
+    """No module takes `ser` or `fid` of a `.d`: the page says it is an FT-ICR run (as `bruker::tdf_helpers::legacy_key`)."""
+    code = """(()=>a.group([F('ser','t/f.d/'),F('fid','t/g.d/'),F('acqus','t/g.d/')]).runs.map(r=>[r.name,r.bruker,a.BrukerD.taken(r)]))()"""
+    assert run(code) == [["f.d", True, []], ["g.d", True, []]]
 
 
 def test_a_flex_sample_is_one_run_whatever_its_spots():

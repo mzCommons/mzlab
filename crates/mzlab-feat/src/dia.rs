@@ -1,6 +1,7 @@
 //! Pseudo MS2 spectra from a DIA run (SWATH, MSE): for every precursor, the fragments whose ion trace follows the trace of the precursor.
 //! Pure functions on slices (no files, no threads, sums in a fixed order); used by `spectra.ms2` of the CLI with `dia_pseudo`. `docs/agenti/dia.md`.
 use crate::sortc::SortC;
+use std::ops::Range;
 
 /// One scan of the run. `iso` is the isolation window `(low, high)` of an MS2; `None` on an MS2 means all ions (MSE). Peaks sorted by m/z.
 pub struct DiaScan<'a> {
@@ -13,12 +14,15 @@ pub struct DiaScan<'a> {
     pub int: &'a [f64],
 }
 
-/// A precursor and the RT range (seconds) of its peak.
+/// A precursor and the RT range (seconds) where the traces are compared: its peak and some baseline around it. The peak alone has too few cycles: chance
+/// fragments then follow it as well as the true ones.
 pub struct Prec {
     pub id: String,
     pub mz: f64,
     pub rt_lo_s: f64,
     pub rt_hi_s: f64,
+    /// The edges (seconds) of the peak inside that range, when they are known.
+    pub peak_s: Option<(f64, f64)>,
 }
 
 pub struct DiaParams {
@@ -170,18 +174,55 @@ impl<'a> Lane<'a> {
     }
 }
 
+/// The apex of the peak with edges `(lo, hi)` and the cycles to compare. The apex is the highest cycle between the edges, or the maximum the trace climbs to from
+/// there: the edges are those of the aligned run, and a file may elute a little off them. On each side, from half a width past the edge, the cycles stop
+/// where the trace is again above half the apex: that is another peak of the same m/z. Nearer than that a noisy flank would leave too few cycles.
+fn own_peak(times: &[f64], xic: &[f64], (lo, hi): (f64, f64)) -> (usize, Range<usize>) {
+    let a = times.partition_point(|t| *t < lo);
+    let b = times.partition_point(|t| *t <= hi);
+    if a >= b {
+        return (apex(xic), 0..xic.len());
+    }
+    let from = a + apex(&xic[a..b]);
+    let mut top = from;
+    while top > 0 && xic[top - 1] > xic[top] {
+        top -= 1;
+    }
+    while top + 1 < xic.len() && xic[top + 1] > xic[top] {
+        top += 1;
+    }
+    let (moved, pad) = (times[top] - times[from], (hi - lo) / 2.0);
+    let other = |k: &usize| {
+        let past = times[*k] < lo + moved - pad || times[*k] > hi + moved + pad;
+        past && xic[*k] > xic[top] / 2.0
+    };
+    let start = (0..top).rev().find(other).map_or(0, |k| k + 1);
+    let end = (top..xic.len()).find(other).unwrap_or(xic.len());
+    (top, start..end)
+}
+
 /// The pseudo spectrum of `prec` in the scans of one polarity, with the height of the precursor at its apex.
 fn one(lane: &Lane, prec: &Prec, p: &DiaParams) -> Option<(Pseudo, f64)> {
     let all = lane.window_of(prec.mz)?;
     let from = all.partition_point(|s| s.rt_s < prec.rt_lo_s);
     let to = all.partition_point(|s| s.rt_s <= prec.rt_hi_s);
-    let cycles = all.get(from..to)?;
+    let mut cycles = all.get(from..to)?;
     if cycles.len() < p.min_points.max(2) {
         return None;
     }
-    let times: Vec<f64> = cycles.iter().map(|s| s.rt_s).collect();
-    let xic = lane.precursor_trace(prec.mz, p.frag_ppm, &times);
-    let top = apex(&xic);
+    let mut times: Vec<f64> = cycles.iter().map(|s| s.rt_s).collect();
+    let mut xic = lane.precursor_trace(prec.mz, p.frag_ppm, &times);
+    let mut top = apex(&xic);
+    if let Some(edges) = prec.peak_s {
+        let (at, own) = own_peak(&times, &xic, edges);
+        if own.len() < p.min_points.max(2) {
+            return None;
+        }
+        top = at - own.start;
+        cycles = &cycles[own.clone()];
+        times = times[own.clone()].to_vec();
+        xic = xic[own].to_vec();
+    }
     if xic[top] <= 0.0 {
         return None;
     }

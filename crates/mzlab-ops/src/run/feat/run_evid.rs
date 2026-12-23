@@ -5,8 +5,9 @@ use mzlab_core::budget::{MemBudget, WriteAt};
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Value;
+use mzlab_feat::evid::parent_at::t0_files;
 use mzlab_feat::evid::producers::{FeatIndex, Peaks};
-use mzlab_feat::evid::rowfacts::{row_facts, row_near};
+use mzlab_feat::evid::rowfacts::{parent_near, row_facts};
 use mzlab_feat::evid::rowproofs::{row_signs, signs_of, Signs};
 use mzlab_feat::evid::{
     identities, sort_graph, Facts, GraphStream, HeldGraph, Identity, Inputs, Kinetics, PointsTable,
@@ -73,7 +74,7 @@ type RowMeasures = (
 fn measured_facts<O: ReadAt>(
     aligned: &mzlab_feat::table::Aligned,
     hypo: &HypoRun,
-    parent: Option<(f64, f64)>,
+    (parent, t0): (Option<(f64, f64)>, &[usize]),
     unit: bool,
     spec: (&Recipe, Option<&TpRoles>),
     src: RowSources<O>,
@@ -118,7 +119,7 @@ fn measured_facts<O: ReadAt>(
     .collect();
     let idx: Vec<FeatIndex> = feats.iter().map(FeatIndex::new).collect();
     let (facts, parent_spec) = time("proofs: row facts", || {
-        row_facts(aligned, &hypo.registry, parent, &spectra, &idx, unit)
+        row_facts(aligned, &hypo.registry, parent, &spectra, &idx, unit, t0)
     });
     let ions = spec.1.map_or_else(Vec::new, |ro| {
         infusion_ions(&feats, &ro.infusion, spec.0.detect.min_height, unit)
@@ -130,7 +131,7 @@ fn measured_facts<O: ReadAt>(
 fn measured_or_none<O: ReadAt>(
     aligned: &Aligned,
     hypo: &HypoRun,
-    parent: Option<(f64, f64)>,
+    parent: (Option<(f64, f64)>, &[usize]),
     spec: (&Recipe, Option<&TpRoles>),
     src: Option<RowSources<O>>,
     budget: &MemBudget,
@@ -186,9 +187,10 @@ fn parent_series(
     aligned: &mzlab_feat::table::Aligned,
     parent: Option<(f64, f64)>,
     treated: &[usize],
+    t0: &[usize],
 ) -> Vec<f64> {
     parent
-        .and_then(|(mz, rt)| row_near(aligned, mz, rt, 0.3))
+        .and_then(|p| parent_near(aligned, p, t0))
         .map(|row| {
             treated
                 .iter()
@@ -217,9 +219,10 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
     let origin = origin_from_meta(&meta);
     let minutes = roles.map_or(minutes, |ro| &ro.minutes);
     let (treated, controls) = TpRoles::kinetic_files(minutes, roles);
+    let t0 = t0_files(minutes);
     let times: Vec<f64> = treated.iter().map(|&k| minutes[k]).collect();
     let (forms, chain) = (FormBank::new(&times), ChainBank::new(&times, K_PARENT_MIN));
-    let y = parent_series(&aligned, parent, &treated);
+    let y = parent_series(&aligned, parent, &treated, &t0);
     let setup = Setup {
         times: &times,
         forms: &forms,
@@ -230,7 +233,7 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
     let (facts, fragments, spectra, infusion) = measured_or_none(
         &aligned,
         hypo,
-        parent,
+        (parent, &t0),
         (r, roles),
         src,
         budget,

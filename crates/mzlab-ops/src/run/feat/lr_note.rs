@@ -24,6 +24,12 @@ pub const CENTROIDED_HR: &str = "note.features.centroidedHr";
 /// `scans`, `runs` (share of points in runs, %) and `fine` (share of fine-grid spacings, %).
 pub const LABEL_MISMATCH: &str = "warn.features.profileLabel";
 
+/// Key of the notice for a high-resolution file whose counts are far below the levels in use (a time-of-flight file under the constants of an Orbitrap):
+/// parameters `floor` and `min_height` in use, `own_floor` and `own_min` measured on the noise of the file.
+pub const LEVELS_HIGH: &str = "warn.features.levelsHigh";
+/// The minimum height in use is far above the measured one from this ratio.
+const LEVELS_RATIO: f64 = 10.0;
+
 /// A notice: a lang key and its whole-number parameters, in the order the text names them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Notice {
@@ -111,6 +117,23 @@ fn screened<R: ReadAt>(
     n
 }
 
+/// The notice `LEVELS_HIGH` of a high-resolution file, when it holds.
+fn levels_high<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<Notice> {
+    let d = &recipe.detect;
+    let si = index.survey_of(d.polarity)?;
+    let own = mzlab_feat::params_height::high_levels(index, si).ok()??;
+    let whole = |x: f64| x.round().max(1.0) as usize;
+    (d.min_height >= LEVELS_RATIO * own.min_height).then(|| Notice {
+        key: LEVELS_HIGH,
+        params: vec![
+            ("floor", whole(d.floor)),
+            ("min_height", whole(d.min_height)),
+            ("own_floor", whole(own.floor)),
+            ("own_min", whole(own.min_height)),
+        ],
+    })
+}
+
 /// The note of the file `index` measured with `recipe`.
 pub fn note_of<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Note {
     let ms1 = || index.scans.iter().filter(|s| s.level == 1);
@@ -134,12 +157,16 @@ pub fn note_of<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Note {
             min_height: d.min_height,
             profile,
             scans,
-            notices: screened(
-                notices_keyed(profile, scans, PROFILE_HR),
-                recipe,
-                index,
-                CENTROIDED_HR,
-            ),
+            notices: {
+                let mut n = screened(
+                    notices_keyed(profile, scans, PROFILE_HR),
+                    recipe,
+                    index,
+                    CENTROIDED_HR,
+                );
+                n.extend(levels_high(recipe, index));
+                n
+            },
         },
     }
 }
@@ -195,3 +222,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "lr_note_tests.rs"]
+mod levels_tests;

@@ -7,7 +7,7 @@ use mzlab_core::json::{parse, Value};
 use super::tools::{tool_entries, NOT_TOOLS};
 use super::{rpc, Server, Share};
 
-pub(super) fn server(tag: &str, share: Share) -> Server {
+pub(crate) fn server(tag: &str, share: Share) -> Server {
     let dir = std::env::temp_dir().join(format!("mzlab_mcp_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -19,19 +19,19 @@ pub(super) fn server(tag: &str, share: Share) -> Server {
     }
 }
 
-pub(super) fn ask(s: &mut Server, line: &str) -> Value {
+pub(crate) fn ask(s: &mut Server, line: &str) -> Value {
     parse(rpc::handle(s, line).expect("an answer").as_bytes()).unwrap()
 }
 
 /// `tools/call` of `tool` with `args` (JSON text): the `result` member.
-pub(super) fn call(s: &mut Server, tool: &str, args: &str) -> Value {
+pub(crate) fn call(s: &mut Server, tool: &str, args: &str) -> Value {
     let line = format!(
         r#"{{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{{"name":"{tool}","arguments":{args}}}}}"#
     );
     ask(s, &line).get("result").expect("a result").clone()
 }
 
-pub(super) fn text_of(r: &Value) -> String {
+pub(crate) fn text_of(r: &Value) -> String {
     r.get("content")
         .unwrap()
         .at(0)
