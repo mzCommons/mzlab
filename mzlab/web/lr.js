@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { inOrder, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -180,14 +180,14 @@ export function createLr({ rb, notify = () => {} }) {
       const n = safeName(s.file);
       if (!n) return fail("err.file.notAccepted", { name: s.file }, `file type not accepted: ${s.file}`);
       if (!files.has(n)) return fail("err.session.fileNotFound", { name: n }, `file not found: ${n}`);
-      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null });
+      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null, sha256: s.sha256 || "" });
     }
     if (!rows.length) return fail("err.session.noFiles", {}, "add at least one file");
     if (Array.isArray(body.all) && body.all.length > rows.length && !body.append && await mixesResolutions(rpc, body.all.map(safeName), n => n && files.has(n), n => files.get(n))) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
     const add = [], appended = !!(body.append && items);
     let h = appended ? hr : false, l = appended ? lr : false;
     for (const r of rows) {
-      const out = JSON.parse((await rpc({ op: "lr_items", name: r.file, sample: { label: r.label, type: r.type, time: r.time, conc: r.conc, cunit: r.cunit, rep: r.rep } })).info);
+      const out = await itemsOf(rpc, r);
       for (const it of out) add.push(it.info);
       if (out.some(it => it.hr)) h = true; else l = true;
       if (h && l) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
