@@ -10,11 +10,8 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
+# every open format in one module
 aperti = ["lettura", "mzlab-lettori/aperti"]
-mzxml = ["lettura", "mzlab-lettori/mzxml"]
-andi = ["lettura", "mzlab-lettori/andi"]
-hdf5 = ["lettura", "mzlab-lettori/hdf5"]
-mzpeak = ["lettura", "mzlab-lettori/mzpeak"]
 # the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
 agilent = ["lettura", "mzlab-lettori/agilent"]
@@ -29,7 +26,7 @@ brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]
 brukerflex = ["lettura", "mzlab-lettori/brukerflex"]
 # `Analysis.yep` alone: the ion traps
 brukeryep = ["lettura", "mzlab-lettori/brukeryep"]
-# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti`, `mzpeak` or `hdf5` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); they call it through `globalThis.mzlabZstd`
+# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); it calls it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it
 lettura = []

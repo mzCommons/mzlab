@@ -281,7 +281,7 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
 const LETT_FORCE=/[?&]lettori=modulo\b/.test(location.search);
 /** the family whose module takes `f` ("" = none): a sample the engine refused, a file with an extension only a module reads, a dataset the module of its family says the engine cannot do (probe) */
 async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCarica} */ f){
-  if(f.mzlabModulo)return f.mzlabModulo.fam;if(f.mzlabGz)return "";const n=f.name.toLowerCase();if(n.endsWith(".mzxml.gz"))return "mzxml";      // gzToEngine kept it: inflated into OPFS, then read as an mzXML
+  if(f.mzlabModulo)return f.mzlabModulo.fam;if(f.mzlabGz)return "";const n=f.name.toLowerCase();if(n.endsWith(".mzxml.gz"))return "aperti";      // gzToEngine kept it: inflated into OPFS, then read as an mzXML
   if(M.extensions().some((/** @type {string} */ e)=>n.endsWith(e)))return M.famigliaDi([n]);
   // an mzML with numpress arrays: the engine refuses it (err.file.numpress), the module writes it again with zlib
   if(n.endsWith(".mzml")&&!f.mzlabNat){const v=await M.variante(f);if(v)return v}
