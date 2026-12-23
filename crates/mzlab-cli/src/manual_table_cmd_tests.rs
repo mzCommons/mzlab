@@ -89,7 +89,8 @@ fn one_row_per_window_grouped_by_channel_at_the_peaks_written() {
     for (g, w) in apex.iter().zip(want) {
         assert!((g - w).abs() <= 0.014, "{apex:?} vs {want:?}");
     }
-    assert_eq!((r[1][10], r[2][10]), ("edges", "zero"));
+    // a window that names no baseline is measured from its edges
+    assert_eq!((r[1][10], r[2][10]), ("edges", "edges"));
     assert!(
         r[1..].iter().all(|x| x[5].parse::<f64>().unwrap() > 0.0),
         "{t}"

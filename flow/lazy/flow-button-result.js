@@ -384,6 +384,10 @@
     const order = inTime(doc.files, samples);
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
     async function evidence(cell, r, rivals, cells) {
+      if (group?.origin) {
+        cell.append(node("p", I18N.t("flow.import.id", { program: group.origin.program, id: group.origin.ids.get(r.id) ?? "—" })));
+        return measured(cell, r, doc.files, order, cells);
+      }
       const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
       cell.append(place);
       measured(cell, r, doc.files, order, cells);
@@ -406,8 +410,8 @@
     }
     host.append(box);
     draw();
-    // SIRIUS and GNPS2 need accurate masses: a unit-resolution group has the block only to show what a saved result holds.
-    if (!unit || hits) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, pol: polarityOf(plan), engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
+    // SIRIUS and GNPS2 need accurate masses and the raw files: an imported table has no block, a unit-resolution group has the block only to show what a saved result holds.
+    if (!group?.origin && (!unit || hits)) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, pol: polarityOf(plan), engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
     return { doc, samples, files, bytes };
   }
   /** The polarity a plan detects with: the answer of the user for files that declare none. @param {any} plan @returns {number | undefined} */
@@ -470,7 +474,7 @@
         const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
-        U.programs.mztab(out, F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
+        if (!group?.origin) U.programs.mztab(out, F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json, F, digits: group?.unit || UNIT.includes(g.preset) ? 1 : 4, saved: () => packed(F, g, group) });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }

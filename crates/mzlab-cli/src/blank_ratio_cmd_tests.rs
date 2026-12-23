@@ -58,7 +58,7 @@ fn help_and_bad_input_have_their_own_exits() {
             "--to",
             "2",
             "--baseline",
-            "edges"
+            "nowhere"
         ]))
         .code,
         0

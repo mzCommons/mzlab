@@ -1,4 +1,4 @@
-//! A gzip-compressed mzML or mzXML (`x.mzML.gz`, `x.mzXML.gz`, the forms public repositories serve) as a `Lettore`. The desktop app and the CLI inflate it to a temp file (`mzml_gz_spill`, no limit but free disk); the page's fallback inflates into memory (at most `Limits::byte`) and it is read by the reader of the open format (`mzml_numpress`, which also reads plain arrays, or `mzxml`). The page streams the gzip into OPFS instead (`mzlab_core::gunzip`), and its module `aperti` carries only the mzML voice (the fallback without OPFS).
+//! A gzip-compressed mzML or mzXML (`x.mzML.gz`, `x.mzXML.gz`, the forms public repositories serve) as a `Lettore`. The desktop app and the CLI inflate it to a temp file (`mzml_gz_spill`, at most `gunzip::most` of its size and the free disk); the page's fallback inflates into memory (at most `Limits::byte`) and it is read by the reader of the open format (`mzml_numpress`, which also reads plain arrays, or `mzxml`). The page streams the gzip into OPFS instead (`mzlab_core::gunzip`), and its module `aperti` carries only the mzML voice (the fallback without OPFS).
 
 use std::io::Read;
 

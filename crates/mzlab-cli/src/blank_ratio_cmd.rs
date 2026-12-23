@@ -34,9 +34,9 @@ pub(crate) fn ratio(src: &str, blanks: &[String], from: f64, to: f64, base: Base
         .iter()
         .map(|(n, (x, y))| Named { name: n, rt: x, y })
         .collect();
-    match blank_ratio_json(&sample, &named, from, to, base) {
+    match blank_ratio_json(&sample, &named, from, to, base, None) {
         Some(t) => Outcome::ok(format!("{t}\n").into_bytes()),
-        None => Outcome::fail("peak area --blank: needs finite bounds and a zero or line baseline"),
+        None => Outcome::fail("peak area --blank: needs finite bounds"),
     }
 }
 
