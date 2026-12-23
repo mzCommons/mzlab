@@ -1,6 +1,7 @@
 // @ts-check
 // One saved Flow result (`flowpkg/1`), written or read off the UI thread. The package and its rules are the `flowpkg` .wasm; the attribution table comes from `table`.
 //   { op: "save", body }        the packed files of a run folder: answers { bytes }
+//   { op: "import", what, polarity, body }   the packed tables of another program: `report` answers { info }, a flow-import/1; `result` answers { bytes }, the package
 //   { op: "write", body }       the packed members of a package: answers { bytes }
 //   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
 //   { op: "needs" | "revise", body }  a packed run (and a new library): answers { text }, what the page must bring or `library-revision/1` (docs/agenti/flow-library-revision.md)
@@ -14,11 +15,14 @@ self.onmessage = async ({ data }) => {
       return;
     }
     const pack = await load("flowpkg");
-    if (data.op === "save") {
+    if (data.op === "save" || data.op === "import") {
+      const from = data.op === "import" ? await load("import") : null, report = data.what === "report";
+      const body = from ? from.flow_import(report ? "report" : "folder", data.polarity, data.body) : data.body;
+      if (report) { self.postMessage({ info: new TextDecoder().decode(body) }); return; }
       const table = await load("table");
       const attrib = (/** @type {Uint8Array} */ t, /** @type {string} */ samples, /** @type {string} */ request) =>
         table.table_attrib((/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => t.subarray(off, off + len), t.length, samples, request);
-      const bytes = pack.flow_package_save(data.body, attrib);
+      const bytes = pack.flow_package_save(body, attrib);
       self.postMessage({ bytes }, [bytes.buffer]);
       return;
     }

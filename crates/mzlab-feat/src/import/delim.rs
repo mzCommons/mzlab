@@ -1,6 +1,7 @@
 //! Delimited text (streaming over a string) and the tolerant reading of cells: the rules of `eachRow`, `num`, `txt` and `colMap` of the table readers.
 
 use super::ImportError;
+use std::cell::RefCell;
 
 /// A JavaScript `trim`: the white space of the language plus the byte order mark.
 pub fn jstrim(s: &str) -> &str {
@@ -61,8 +62,8 @@ pub fn cell(r: &[String], i: Option<usize>) -> &str {
     i.and_then(|i| r.get(i)).map_or("", |s| s.as_str())
 }
 
-/// Position of each column name (lower case, first one wins).
-pub struct Cols(Vec<(String, usize)>);
+/// Position of each column name (lower case, first one wins) and the columns a reader asked for.
+pub struct Cols(Vec<(String, usize)>, RefCell<Vec<usize>>);
 
 impl Cols {
     pub fn new(hdr: &[String]) -> Cols {
@@ -73,14 +74,22 @@ impl Cols {
                 v.push((k, i));
             }
         }
-        Cols(v)
+        Cols(v, RefCell::default())
     }
     /// The first of `names` (in order of preference, exact, case-insensitive) that the header has.
     pub fn pick(&self, names: &[&str]) -> Option<usize> {
-        names.iter().find_map(|n| {
+        let i = names.iter().find_map(|n| {
             let k = n.to_lowercase();
             self.0.iter().find(|(x, _)| *x == k).map(|(_, i)| *i)
-        })
+        });
+        self.1.borrow_mut().extend(i);
+        i
+    }
+    /// The named columns of the header `h` that nobody asked for with `pick` and that are not in `read`.
+    pub fn unread(&self, h: &[String], read: &[usize]) -> Vec<String> {
+        let asked = self.1.borrow();
+        let left = |i: &usize| !h[*i].is_empty() && !asked.contains(i) && !read.contains(i);
+        (0..h.len()).filter(left).map(|i| h[i].clone()).collect()
     }
 }
 
