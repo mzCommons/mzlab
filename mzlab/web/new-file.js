@@ -12,7 +12,7 @@ const LEVELS = ["details", "header", "file"];
 /** The private way of docs/users/send-files.md: a message without the file; the answer says how to send it, and the file stays in the private collection. */
 const PRIVATE = "https://github.com/mzCommons/mzlab/discussions/new?category=offer-files";
 const CSS = `#${ID}{width:min(384px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:20px;overscroll-behavior:contain}
-#${ID} h2{margin:0 40px 8px 0;font-size:1.25rem;line-height:1.25;text-wrap:balance;outline:0}#${ID} p{margin:0 0 20px;font-size:1rem;line-height:1.45}
+#${ID} h2{margin:0 40px 8px 0;font-size:1.25rem;line-height:1.25;outline:0}#${ID} p{margin:0 0 20px;font-size:1rem;line-height:1.45}
 #${ID} fieldset{border:0;padding:3px;margin:0 0 10px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:6px}
 #${ID} label{position:relative;display:grid;place-items:center;min-height:36px;border-radius:4px;cursor:pointer;font-size:.9375rem;font-weight:600;color:var(--muted);touch-action:manipulation}#${ID} label:hover{color:var(--ink)}
 #${ID} label:has(:checked){background:var(--panel);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}#${ID} label input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}#${ID} label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
