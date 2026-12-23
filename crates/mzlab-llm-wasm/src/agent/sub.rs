@@ -33,6 +33,21 @@ impl Agent {
         self.st.set_phase_prompt(phase_file).map_err(fail)
     }
 
+    /// «Hide file names»: the names of `names_json` (`{"files","inputs","samples","patterns"}`, `mzlab_llm::names`) leave as aliases from now on.
+    pub fn set_names(&mut self, names_json: &str) -> Result<(), String> {
+        self.st
+            .set_names(&parse(names_json.as_bytes()).map_err(fail)?);
+        Ok(())
+    }
+
+    /// The input of a reader (JSON) without the hidden names: the page gives this text, and no other, to `Assist.request` and `Assist.check`.
+    pub fn hide(&mut self, input_json: &str) -> Result<String, String> {
+        let v = self.st.hide(parse(input_json.as_bytes()).map_err(fail)?);
+        let mut o = mzlab_core::json::Out::default();
+        mzlab_llm::tools::value(&mut o, &v);
+        Ok(o.0)
+    }
+
     /// What the router sees of the session (`phase`, `files_open`, `plan`, `pending_questions`), before a user message.
     pub fn set_assist_state(&mut self, state_json: &str) -> Result<(), String> {
         self.st

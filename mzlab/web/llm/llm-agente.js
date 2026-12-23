@@ -15,8 +15,8 @@ import { conv, ownerLabels, pretty } from "./llm-sezione.js";
 
 /** @typedef {{show: (text: string) => void, log: (line: any) => void, sending: (request: any) => void, call: (id: string, name: string, args: any) => Promise<{ok: boolean, content: any}>,
  *   ask: (id: string, summary: string, name: string, args: any) => Promise<boolean>, done: (outcome: string) => void,
- *   readerInput?: (role: string) => Promise<object | null> | object | null, reader?: (info: {role: string, status: "accepted" | "dropped" | "failed" | "skipped", problems?: any[], summary?: any}) => void, readerStage?: (role: string, stage: "queued" | "running" | "cancelled") => void}} Host
- * `readerInput(role)` gives the sources a reader may see, keyed by source (`{"inspection/1": ...}`), or null when the page has none (the reader is skipped); `reader` hears how each one ended and `readerStage` where it is (queued, running, cancelled by a Stop). */
+ *   names?: () => Promise<object> | object, readerInput?: (role: string) => Promise<object | null> | object | null, reader?: (info: {role: string, status: "accepted" | "dropped" | "failed" | "skipped", problems?: any[], summary?: any}) => void, readerStage?: (role: string, stage: "queued" | "running" | "cancelled") => void}} Host
+ * `names()` gives the names the page holds now (`{files, inputs, samples, patterns}`), asked only with «Hide file names» and then required; `readerInput(role)` gives the sources a reader may see, keyed by source (`{"inspection/1": ...}`), or null when the page has none (the reader is skipped); `reader` hears how each one ended and `readerStage` where it is (queued, running, cancelled by a Stop). */
 
 /** a recording for tests: `MZLAB_LLM_AGENT.replay(text, strict)` answers the requests of the next conversation */
 /** @type {{text: string, strict: boolean} | null} */ let recording = null;
@@ -32,7 +32,8 @@ export class AgentRun {
   constructor(host, opts = {}) {
     this.host = host;
     this.settings = readSettings();
-    this.hideNames = !!opts.hideNames || this.settings.hideNames;
+    this.forced = !!opts.hideNames;
+    /** whether the machine has the names of the page */ this.hiding = false;
     this.worker = new Worker(new URL("./llm-worker.js", import.meta.url), { type: "module" });
     /** @type {Map<string, {ok: (m: any) => void, no: (e: any) => void}>} */ this.calls = new Map();
     this.n = 0;
@@ -68,8 +69,22 @@ export class AgentRun {
 
   /** turns the subagents on: `steps` = the `step/1` descriptors of the registry of the page (the limits that `set_param` is checked against) */
   async enableAssist(steps) { await this.rpc({ op: "assist.on", provider: this.settings.provider, steps: JSON.stringify(steps) }); this.assist = true; }
+  /** «Hide file names» as it is now: the switch counts also in a conversation that has already begun */
+  get hideNames() { return this.forced || readSettings().hideNames; }
+  /** «Hide file names»: the machine gets the names of the page before any text that may hold them (a message, the result of a tool, the input of a reader) and puts an alias in place of
+   * each, also in what the conversation already holds (Rust, `names.rs`). A page that cannot say its names sends nothing */
+  async sayNames() {
+    if (!this.hideNames) {
+      if (this.hiding) { this.hiding = false; await this.rpc({ op: "agent.names", names: "null" }); }
+      return;
+    }
+    const names = this.host.names ? await this.host.names() : null;
+    if (!names) throw { key: "err.llm.module", params: { reason: "names" } };
+    this.hiding = true;
+    await this.rpc({ op: "agent.names", names: JSON.stringify(names) });
+  }
   /** what the router sees of the session before a user message: {phase, files_open, plan, pending_questions} @param {object} state */
-  async assistState(state) { await this.rpc({ op: "assist.state", state: JSON.stringify(state) }); }
+  async assistState(state) { await this.sayNames(); await this.rpc({ op: "assist.state", state: JSON.stringify(state) }); }
   /** tokens [in, out] of the machine and of the subagents together */
   totalUsage() { return [this.usage[0] + this.subUsage[0], this.usage[1] + this.subUsage[1]]; }
 
@@ -77,7 +92,7 @@ export class AgentRun {
   async user(text, context = "") {
     this.running = true; this.turns++; this.stopped = false;
     this.done = new Promise(ok => { this.finish = ok; });
-    try { await this.pump(await this.rpc({ op: "agent.in", kind: "user", text, context })); } catch (e) { this.host.done("error:" + asError(e).key); this.end("error:" + asError(e).key); }
+    try { await this.sayNames(); await this.pump(await this.rpc({ op: "agent.in", kind: "user", text, context })); } catch (e) { this.host.done("error:" + asError(e).key); this.end("error:" + asError(e).key); }
     return this.done;
   }
   /** @param {string} o */
@@ -105,6 +120,7 @@ export class AgentRun {
     else if (o.o === "sub") await this.runSub(o);
     else if (o.o === "call") {
       const r = await h.call(o.id, o.name, o.args);
+      await this.sayNames();
       await this.pump(await this.rpc({ op: "agent.in", kind: "result", callId: o.id, ok: r.ok, content: JSON.stringify(r.content) }));
     } else if (o.o === "ask") {
       const yes = await h.ask(o.id, o.summary, o.name || "", o.args || null);
@@ -156,7 +172,9 @@ export class AgentRun {
     const h = this.host, say = (/** @type {any} */ info) => { if (h.reader) h.reader({ role, ...info }); };
     const src = h.readerInput ? await h.readerInput(role) : null;
     if (!src) return say({ status: "skipped" });
-    const input = JSON.stringify(src);
+    let input = JSON.stringify(src);
+    await this.sayNames();
+    input = (await this.rpc({ op: "agent.hide", input })).input;
     if (h.readerStage) h.readerStage(role, "running");
     try {
       let req = (await this.rpc({ op: "assist.request", role, input })).request;
