@@ -148,3 +148,104 @@ fn a_file_the_app_does_not_hold_is_left_out_with_the_reason() {
     assert_eq!(d["left_out"][0]["file"], "gone.mzML");
     assert_eq!(d["left_out"][0]["reason"], "unreadable");
 }
+
+/// A plan the user made in Advanced runs as `flow batch --plan` runs it; what SIRIUS or GNPS2 said of its table is kept beside it until the next start.
+#[test]
+fn the_plan_of_the_user_and_the_results_beside_a_table_are_those_of_the_command() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (st, mut q) = opened(root);
+    let at = |n: &str| root.join(n).display().to_string();
+    let files = [at(FILES[0].0), at(FILES[1].0)];
+    let mine = at("mine");
+    cli(&[
+        "flow",
+        "auto",
+        &files[0],
+        &files[1],
+        "--set",
+        "det.min_height=90000",
+        "--out",
+        &mine,
+    ]);
+    let (name, plan) = tree(&root.join("mine"))
+        .into_iter()
+        .find(|(n, _)| n.ends_with("mzflow.json"))
+        .unwrap();
+    let plan_file = root.join("mine").join(&name);
+    let samples = std::fs::read_to_string(plan_file.with_file_name("samples.json")).unwrap();
+    let samples = samples.replacen("\"sample\"", "\"qc\"", 1);
+    std::fs::write(plan_file.with_file_name("samples.json"), &samples).unwrap();
+    q["sets"] = json!([]);
+    q["plans"] = json!([{ "group": "g1", "plan": String::from_utf8(plan).unwrap(), "texts": { "samples.json": samples } }]);
+    let room: Value = serde_json::from_str(&call(&st, "room", &json!({}))).unwrap();
+    let got = call(&st, "start", &q);
+    let (mb, workers) = (room["mb"].to_string(), room["workers"].to_string());
+    let pick = format!("g1={}", plan_file.display());
+    let args = [
+        "flow",
+        "batch",
+        &files[0],
+        &files[1],
+        "--plan",
+        &pick,
+        "--budget-mb",
+        &mb,
+        "--workers",
+        &workers,
+        "--out",
+        &at("cli"),
+        "--json",
+    ];
+    assert_eq!(got, String::from_utf8(cli(&args)).unwrap());
+    assert!(got.contains("\"own_plan\":true"), "{got}");
+    let (app, want) = (tree(&root.join("flow/batch")), tree(&root.join("cli")));
+    assert_eq!(app["g1/run/csv.csv"], want["g1/run/csv.csv"]);
+    assert_eq!(app["g1/samples.json"], samples.as_bytes());
+
+    let table = app.keys().find(|n| n.ends_with(".mzfeat")).unwrap();
+    let hits = table.replace(".mzfeat", ".hits.json");
+    let keep = |p: &str, t: Value| st.rpc("flow/batch/keep", &json!({ "path": p, "text": t }), &[]);
+    let there = || root.join("flow/batch").join(&hits).exists();
+    keep(&hits, json!("{}\n")).unwrap();
+    assert!(there());
+    keep(&hits, Value::Null).unwrap();
+    assert!(!there());
+    keep(&hits, Value::Null).unwrap();
+    for bad in [
+        table.as_str(),
+        "g1/run/none.hits.json",
+        "../batch/g1/run/x.hits.json",
+        "",
+    ] {
+        assert!(keep(bad, json!("x")).is_err(), "{bad}");
+    }
+    keep(&hits, json!("{}\n")).unwrap();
+    call(&st, "start", &q);
+    assert!(!there(), "the rows can be others after a new run");
+}
+
+/// `installed:ID` is the file of the Libraries folder, and it must be the one the page named by its SHA-256.
+#[test]
+fn an_installed_library_is_searched_from_its_folder() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let (st, mut q) = opened(dir.path());
+    let libs = dir.path().join("libs");
+    std::fs::create_dir_all(&libs).unwrap();
+    st.libs.set_root(libs.clone());
+    // full scans have no MS2, so no step reads the library: only its place and its hash count here
+    std::fs::write(libs.join("own.mzlib"), "a package").unwrap();
+    let sha = mzlab_core::budget::sha256_hex(&std::fs::read(libs.join("own.mzlib")).unwrap());
+    q["libraries"] =
+        json!([{ "name": "own.mzlib", "sha256": sha, "text": "installed:f:own.mzlib" }]);
+    let d: Value = serde_json::from_str(&call(&st, "start", &q)).unwrap();
+    assert_eq!(d["groups"][0]["state"], "complete", "{d}");
+    q["libraries"][0]["sha256"] = "00".into();
+    let e = st.rpc("flow/batch/start", &q, &[]).err().unwrap();
+    assert_eq!(e.key, "err.flow.library.changed");
+    q["libraries"][0]["text"] = "installed:f:gone.mzlib".into();
+    let e = st.rpc("flow/batch/start", &q, &[]).err().unwrap();
+    assert_eq!(e.key, "err.flow.library.missing");
+}

@@ -25,7 +25,7 @@ sciex = ["lettura", "mzlab-lettori/sciex"]
 sciex-cold = ["sciex", "mzlab-core/wiff-method"]
 # with the matrix of the diode array and its views
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
-shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
+shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
 # `analysis.baf` alone: older instruments, so the timsTOF module does not carry it
 brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]

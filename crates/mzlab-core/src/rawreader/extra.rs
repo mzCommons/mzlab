@@ -398,7 +398,8 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         observed: true,
         ..SpectrumExtra::default()
     };
-    e.ic = super::header::config_of(l, &s.filter);
+    // from the metadata: the site hands over a scan without its filter (`scan_data`)
+    e.ic = super::header::config_of(l, m.filter.as_deref().unwrap_or(&s.filter));
     e.scan_params = scan_terms(
         params.as_ref().and_then(|p| p.orbitrap_resolution()),
         m.has_event.then_some(m.scan_event),

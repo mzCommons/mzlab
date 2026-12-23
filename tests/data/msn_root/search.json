@@ -1,0 +1,13 @@
+[
+  {"name": "no parameter: the defaults of the step", "params": {}},
+  {"name": "a peak window of its own", "params": {"tol_da": 0.01}},
+  {"name": "a peak window of zero is the default one", "params": {"tol_da": 0}},
+  {"name": "the precursor window in ppm", "params": {"precursor_ppm": 60}},
+  {"name": "the precursor window in Da takes the place of the one in ppm", "params": {"precursor_da": 0.5}},
+  {"name": "one candidate kept", "params": {"precursor_da": 0.5, "top_n": 1}},
+  {"name": "more shared peaks than there are", "params": {"min_evidence": 500}},
+  {"name": "a part of the name, in any case", "params": {"name_contains": "std-0002"}},
+  {"name": "a name that no entry has", "params": {"name_contains": "zzz"}},
+  {"name": "the candidates of the other algorithms", "params": {"tree_output": "candidates"}},
+  {"name": "everything at once", "params": {"tree_output": "candidates", "name_contains": "STD", "precursor_da": 0.5, "tol_da": 0.05, "min_evidence": 2, "top_n": 3}}
+]

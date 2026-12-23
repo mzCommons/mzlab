@@ -19,38 +19,38 @@ fn source_term(kind: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-/// The detector that goes with an analyzer of a Thermo instrument: image current for the Orbitrap, an electron multiplier for traps, quadrupoles
+/// The detector that goes with an analyzer of a Thermo instrument: image current for the Orbitrap and the ion cyclotron resonance cell, an electron multiplier for traps, quadrupoles
 /// and the Astral analyzer (as msconvert writes it).
 fn detector_term(analyzer: &str) -> Option<(&'static str, &'static str)> {
     match analyzer {
-        "MS:1000484" => Some(("MS:1000624", "inductive detector")),
-        "MS:1000264" | "MS:1000081" | "MS:1003379" => Some(("MS:1000253", "electron multiplier")),
+        "MS:1000484" | "MS:1000079" => Some(("MS:1000624", "inductive detector")),
+        "MS:1000264" | "MS:1000082" | "MS:1000081" | "MS:1003379" => {
+            Some(("MS:1000253", "electron multiplier"))
+        }
         _ => None,
     }
 }
 
 /// The components of the instrument: the source of the first scan filter, the analyzers the scan events use, one detector per kind of analyzer.
-/// A kind the file does not say stays out (the writer then puts the generic term).
+/// A kind the file does not say stays out (the writer then puts the generic term). `stages`: the analyzers of one kind in a row (`RunTerms::stages`).
 fn components(
     source: Option<&str>,
     analyzers: &[(&'static str, &'static str)],
+    stages: usize,
 ) -> Vec<(String, String, String)> {
+    let part = |kind: &str, t: (&str, &str)| (kind.to_string(), t.0.to_string(), t.1.to_string());
     let mut out: Vec<(String, String, String)> = Vec::new();
-    let mut put = |kind: &str, t: (&str, &str)| {
-        let c = (kind.to_string(), t.0.to_string(), t.1.to_string());
+    out.extend(source.and_then(source_term).map(|t| part("source", t)));
+    for a in analyzers {
+        let c = part("analyzer", *a);
+        if !out.contains(&c) {
+            out.extend(std::iter::repeat_n(c, stages));
+        }
+    }
+    for t in analyzers.iter().filter_map(|a| detector_term(a.0)) {
+        let c = part("detector", t);
         if !out.contains(&c) {
             out.push(c);
-        }
-    };
-    if let Some(t) = source.and_then(source_term) {
-        put("source", t);
-    }
-    for a in analyzers {
-        put("analyzer", *a);
-    }
-    for a in analyzers {
-        if let Some(t) = detector_term(a.0) {
-            put("detector", t);
         }
     }
     out
@@ -67,7 +67,7 @@ fn configs(
     }
     analyzers
         .iter()
-        .map(|a| components(source, std::slice::from_ref(a)))
+        .map(|a| components(source, std::slice::from_ref(a), 1))
         .collect()
 }
 
@@ -99,9 +99,10 @@ pub(super) fn config_of(l: &mut RawReader, filter: &str) -> u8 {
     let Some(t) = filter_analyzer_term(filter) else {
         return 0;
     };
+    // the filter word FTMS is also the one of an LTQ FT, whose cell has its own term
     order
         .iter()
-        .position(|a| *a == t)
+        .position(|a| *a == t || (t == "MS:1000484" && *a == "MS:1000079"))
         .map_or(0, |i| u8::try_from(i + 1).unwrap_or(0))
 }
 
@@ -166,7 +167,7 @@ fn file_header(l: &mut RawReader) -> Header {
             ("MS:1000768".into(), "Thermo nativeID format".into()),
         ],
         instrument: Some(instrument(&l.raw, t.instrument)),
-        components: components(source_of(l), &t.analyzers),
+        components: components(source_of(l), &t.analyzers, t.stages),
         configs: configs(source_of(l), &t.analyzers),
         serial: inst_id(l, 2),
         extra_software: acquisition_software(l),
@@ -200,7 +201,7 @@ fn table_header(l: &mut RawReader) -> Header {
             ("MS:1000768".into(), "Thermo nativeID format".into()),
         ],
         instrument: Some(instrument(&l.raw, t.instrument)),
-        components: components(source_of(l), &t.analyzers),
+        components: components(source_of(l), &t.analyzers, t.stages),
         extra_software: acquisition_software(l),
         no_ms1,
         content,
@@ -219,72 +220,4 @@ pub(super) fn leggera(l: &mut RawReader, c: usize) -> Result<Option<Header>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{components, spectrum_kinds};
-
-    #[test]
-    fn file_content_lists_the_levels_the_run_has() {
-        let rows = |levels: &[u8]| -> Vec<crate::readers::ScanEntry> {
-            levels
-                .iter()
-                .map(|&l| crate::readers::ScanEntry {
-                    livello: l,
-                    id: String::new(),
-                    rt: 0.0,
-                    polarita: 1,
-                    tic: 0.0,
-                    base_peak: None,
-                    filtro: String::new(),
-                    precursore: None,
-                    position: None,
-                })
-                .collect()
-        };
-        let msn = vec![("MS:1000580".to_string(), "MSn spectrum".to_string())];
-        assert_eq!(spectrum_kinds(&rows(&[1, 1])), (false, Vec::new()));
-        assert_eq!(spectrum_kinds(&rows(&[1, 2, 3])), (false, msn.clone()));
-        assert_eq!(spectrum_kinds(&rows(&[2, 2])), (true, msn));
-        // levels the file does not say: the writer's default stays
-        assert_eq!(spectrum_kinds(&rows(&[0, 0])), (false, Vec::new()));
-    }
-
-    fn kinds(c: &[(String, String, String)]) -> Vec<(&str, &str)> {
-        c.iter().map(|c| (c.0.as_str(), c.2.as_str())).collect()
-    }
-
-    #[test]
-    fn a_hybrid_names_its_source_and_one_detector_per_analyzer() {
-        let c = components(
-            Some("NSI"),
-            &[("MS:1000484", "orbitrap"), ("MS:1000264", "ion trap")],
-        );
-        assert_eq!(
-            kinds(&c),
-            [
-                ("source", "nanoelectrospray"),
-                ("analyzer", "orbitrap"),
-                ("analyzer", "ion trap"),
-                ("detector", "inductive detector"),
-                ("detector", "electron multiplier"),
-            ]
-        );
-    }
-
-    #[test]
-    fn what_the_file_does_not_say_is_left_to_the_generic_term() {
-        // No filter word for the source, an analyzer with no known detector: nothing is made up.
-        let c = components(None, &[("MS:1000084", "time-of-flight")]);
-        assert_eq!(kinds(&c), [("analyzer", "time-of-flight")]);
-        let c = components(
-            Some("XYZ"),
-            &[("MS:1000081", "quadrupole"), ("MS:1000081", "quadrupole")],
-        );
-        assert_eq!(
-            kinds(&c),
-            [
-                ("analyzer", "quadrupole"),
-                ("detector", "electron multiplier")
-            ]
-        );
-    }
-}
+mod tests;

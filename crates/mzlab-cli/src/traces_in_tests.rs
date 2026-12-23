@@ -179,10 +179,17 @@ fn the_samples_of_one_multi_sample_file_keep_their_numbers() {
         .map(|s| s["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["x.wiff#1", "x.wiff#2"]);
+    // both samples say which file they come from
+    assert!(v
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|s| s["source"] == "x.wiff"));
     // a file of one sample (null) keeps its plain name
     let one = d.join("one.json");
     std::fs::write(&one, doc(1).replace("\"sample\":1", "\"sample\":null")).unwrap();
     let v: serde_json::Value =
         serde_json::from_str(&crate::traces_in::read(&[one]).unwrap()).unwrap();
     assert_eq!(v[0]["name"], "x.wiff");
+    assert!(v[0].get("source").is_none());
 }
