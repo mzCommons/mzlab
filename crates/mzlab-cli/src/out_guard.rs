@@ -79,8 +79,7 @@ fn split<'a>(command: &str, args: &'a [String]) -> (Vec<Wanted<'a>>, Vec<&'a str
 
 /// A folder that holds one acquisition: its members are not places for an answer.
 fn is_dataset_dir(p: &Path) -> bool {
-    let n = p.to_string_lossy().to_lowercase();
-    p.is_dir() && (n.ends_with(".d") || n.ends_with(".raw"))
+    mzlab_lettori::folder::is_run(p)
 }
 
 /// The input `out` collides with: the input itself, its `.wiff`/`.wiff.scan` companion, or a path inside a `.D`/`.d`/`.raw` folder.

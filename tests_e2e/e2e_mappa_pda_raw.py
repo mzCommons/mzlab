@@ -1,7 +1,8 @@
 """RT x nm map of the PDA of a Thermo .raw in the browser: the `thermo` module gives the optical detector to the engine, the map offers the PDA choice, draws the matrix with
 the wavelength axis in nm, and the total absorbance is a UV trace. Synthetic file (tests/data/thermo_uv, written by crates/mzlab-lettori/tests/thermo_pda.rs), no laboratory data."""
-# covers: mzlab/web/uv-spettro.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/uv-spettro.js, mzlab/web/lr.js, mzlab/web/conversione.js
+import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
 from lib import *
 AXE = axe_path()
 RUN = "axe.run(%s, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length]))"
@@ -69,6 +70,25 @@ try:
             pg.add_script_tag(path=AXE)
             v = pg.evaluate(RUN % "'#dpanels'"); assert not v, v
         step("axe-core: no serious or critical violation on the PDA map panel", axe)
+    r.close()
+    # the same file cut after its scans (#7074): it opens, and its row and its chip say that the detector is lost, never that scans are missing
+    cut = Path(tempfile.mkdtemp(prefix="pdacut_")) / "uv_cut.raw"; b = (ROOT / "tests/data/thermo_uv/uv_field.raw").read_bytes(); cut.write_bytes(b[:len(b) * 9 // 10])
+    r = Run(port=8872, wd="/tmp/wd_mappa_pda_cut")
+    with sync_playwright() as p:
+        pg = r.page(p)
+        pg.set_input_files("#pick", str(cut))
+        def said():
+            wait_for_js(pg, "CONVROWS.rows.length === 1 && CONVROWS.rows[0].state === 'done'", 60000)
+            t = pg.evaluate("CONVROWS.label(CONVROWS.rows[0])")
+            assert "20 scans" in t and "1 detector of the file" in t and "all the scans are read" in t and "Read " not in t, t
+            tip = pg.locator("[data-partial]").first.get_attribute("title")
+            assert "1 detector of the file" in tip and "ends before the rest" not in tip, tip
+        step("a .raw cut before its diode array opens and says that a detector is lost", said)
+        def scans():
+            pg.click("text=Load data"); ready(pg)
+            assert pg.evaluate("[E.files.length, !!E.files[0].pda]") == [1, False]
+        step("its scans are read, without the PDA", scans)
+        if os.environ.get("SHOT"): pg.screenshot(path=os.environ["SHOT"])
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

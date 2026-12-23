@@ -58,8 +58,8 @@ LANES = {
     ],
     "wasm-a": [
         # the engine and the small route modules (one mzlab-core), the libraries (mzlab-core without features), the MSn figure
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm",
-              "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-sequence-wasm", "mzlab-agilentm-wasm", "mzlab-estimate-wasm", "mzlab-figure-wasm", "mzlab-functions-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-zip-wasm", "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-ion-wasm", "mzlab-cascadefig-wasm", "mzlab-specdeconv-wasm",
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-mobility-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm",
+              "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-sequence-wasm", "mzlab-agilentm-wasm", "mzlab-estimate-wasm", "mzlab-figure-wasm", "mzlab-functions-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-reflist-wasm", "mzlab-zip-wasm", "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-ion-wasm", "mzlab-cascadefig-wasm", "mzlab-specdeconv-wasm",
               "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
         _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
@@ -70,7 +70,7 @@ LANES = {
         _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "mzxml", "zstd", "bruker", "brukerbaf", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "mzxml", "zstd", "bruker", "brukerbaf", "brukerflex", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
 }
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {

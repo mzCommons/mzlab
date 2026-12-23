@@ -403,3 +403,32 @@ fn a_reference_name_guarded_against_formulas_keeps_its_name() {
     let ions = massacc::refs::from_csv("name,ion,rt\n'-d5 standard,300.1234,5\n").unwrap();
     assert_eq!(ions[0].name, "-d5 standard");
 }
+
+/// Flow gives the SHA-256 of the file before `spectra.centroid`: the samples of that file match, the ones of the index still do, any other is named (#7113).
+#[test]
+fn a_centroided_copy_goes_by_the_sha256_of_its_original() {
+    use mzlab_core::samples::{to_json, Sample};
+    let peaks: Vec<(f64, f64)> = MZ.iter().map(|&m| (m, 1e6)).collect();
+    let own = mzlab_feat::series::source_sha256(&index_of(&peaks));
+    let original = "5a".repeat(32);
+    let named = |given: &str, in_samples: &str| {
+        let doc = to_json(&[Sample::new("a.mzML", in_samples, 1)]);
+        let out = massacc::check::<_, Slice>(
+            &mut |_| Ok(index_of(&peaks)),
+            &[("a.mzML".into(), given.into())],
+            &[],
+            Some(doc.as_bytes()),
+            include_bytes!("../../../mzlab/web/contaminanti.json"),
+            None,
+            None,
+            &Params::default(),
+        );
+        out.unwrap().json.contains("files_by_name")
+    };
+    assert!(!own.is_empty());
+    assert!(!named(&original, &original));
+    assert!(!named(&original, &own));
+    assert!(!named("", &own));
+    assert!(named(&original, &"7b".repeat(32)));
+    assert!(named("", &original));
+}

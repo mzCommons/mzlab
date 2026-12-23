@@ -185,6 +185,10 @@ impl State {
                 Some(r) if r.has_scans() => text(r.scaninfo(f("sid") as usize, &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 _ => text(""),
             },
+            "mobility" => match eng.idx.get_mut(&u("slot")) {
+                Some(r) => text(mzlab_core::mobility_map::route(r, &q(), &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
+                None => text(""),
+            },
             "mzmlroute" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) => opt(r.mzml_route(s("path"), &q(), &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 None => text(""),

@@ -1,7 +1,7 @@
 //! The two `.mzidx` of a sample whose scans may be profile (as they are, and centroided) from one decoding of its scans, with the fingerprints of the
 //! members asked for at the end, as `index_reader_with`.
 
-use super::{sample_of, sorgente, table, with_lost, Fingerprint};
+use super::{sample_of, sorgente, table, with_centroids, with_lost, Fingerprint};
 use crate::error::Result;
 use crate::mzidx_reader;
 use crate::readers::Reader as _;
@@ -58,7 +58,7 @@ pub fn index_reader_twice(
         true,
         Some(&mut late),
     )?;
-    p_cen.table.source_json = src;
+    p_cen.table.source_json = with_centroids(src, l.centroids_note(c));
     let st_cen = crate::mzidx::build_after(
         &p_cen.table,
         first_cen,

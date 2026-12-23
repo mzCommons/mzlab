@@ -10,6 +10,7 @@
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
 | Bruker | `.d` folders (timsTOF, TSF, and `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX) | reader module, fetched when needed |
+| Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`) | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Bruker `.yep`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.

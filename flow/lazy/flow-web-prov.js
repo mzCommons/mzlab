@@ -79,6 +79,13 @@
     const budgetMb = Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0, registry = JSON.stringify(x.registry);
     /** the facts of a job from the indexes and the stored files it read @param {any} inst @param {string[]} paths @param {string[]} [stored] */
     const metaOf = (inst, paths, stored) => read({ op: "meta", rotte: p.rotteWasm, paths, ...(stored ? { stored } : {}), plan: c.text, registry, instance: inst.id, budgetMb });
+    /** what the centroids of a profile file were made with: the index keeps it (a maker's file, made in one decoding), or the key of the copy of a profile mzML (rust-flow-centroid.js); null for an index of an earlier version @param {string} path */
+    const noteOf = async path => {
+      const kept = (await read({ op: "source", paths: [path] })).centroids, mark = path.replace(/\.cen\.mzidx$/, ".cen.key");
+      if (kept || mark === path || !await F.liveJobs.has(p, mark)) return kept || null;
+      const text = new TextDecoder().decode(await p.fs.read(mark)).split("\n")[1];
+      return text ? JSON.parse(text) : null;
+    };
     const portsOf = (/** @type {any} */ inst) => Object.entries(F.stepOf(reg, inst).out).map(([port, o]) => ({ port, type: /** @type {any} */ (o).type }));
     const fileOut = async (/** @type {any} */ inst, /** @type {string} */ path, /** @type {string} */ ext) => {
       const s = await read({ op: "sha", paths: [path] });
@@ -100,7 +107,7 @@
       }
       return out;
     };
-    return { first, metaOf, portsOf, fileOut, textOuts };
+    return { first, noteOf, metaOf, portsOf, fileOut, textOuts };
   };
 
   /** the table of an alignment or a gap filling @param {any} c @param {any} j @param {any} inst */
@@ -123,19 +130,24 @@
 
   /** the outputs, estimates, memory and warnings of a job that ended well, as `record_prov` reads them; null when this browser does not hold them @param {any} c @param {any} j */
   const resultOf = async (c, j) => {
-    const { x, p, sources } = c, { first, metaOf, portsOf, fileOut, textOuts } = c.of, D = F.liveJobs.DIR;
+    const { x, p, sources } = c, { first, noteOf, metaOf, portsOf, fileOut, textOuts } = c.of, D = F.liveJobs.DIR;
     const inst = x.inst(j.instance), id = base(inst), key = x.keys.get(x.jk(j)), it = j.item ? x.item(j.item) : null;
     if (id === "spectra.centroid") {
-      // a file of centroids is copied as it is by `flow run`; the centroids of a profile file, or the mzML of a file a reader opens, are kept here as an index only
-      if (!await F.webIdent.passes(x, it)) return null;
-      const s = sources.get(it.input);
-      return { outputs: [{ ...portsOf(inst)[0], sha256: s.sha256, bytes: s.size, ext: "mzML" }], file: { via: "passthrough" } };
+      if (!it || !x.source(it)) return null;
+      const s = sources.get(it.input), { path } = x.source(it);
+      // a file of centroids is copied as it is by `flow run`
+      if (await F.webIdent.passes(x, it)) return { outputs: [{ ...portsOf(inst)[0], sha256: s.sha256, bytes: s.size, ext: "mzML" }], file: { via: "passthrough" } };
+      // the mzML `flow run` writes of a profile file, or of a file a reader opens, is kept here as its index only: the record names what is kept
+      const note = x.profile(it) ? await noteOf(path) : { file: { via: "passthrough" }, estimates: [], warnings: [] };
+      if (!note) return null;
+      if (s.lost) { note.warnings.push(s.lost.cause); note.file.lost = s.lost; }
+      return { outputs: [await fileOut(inst, path, "mzidx")], ...note };
     }
     if (id === "index.mzidx") {
       if (!it) return null;
       // a partial read the index says (`source.lost`): the record reads it as `flow run` records it (`run_web.rs`)
       const s = sources.get(it.input) || {};
-      return { outputs: [await fileOut(inst, it.idx.path, "mzidx")], ...(s.lost ? { lost: s.lost } : {}) };
+      return { outputs: [await fileOut(inst, x.source(it).path, "mzidx")], ...(s.lost && !F.findStep(x.plan, "spectra.centroid") ? { lost: s.lost } : {}) };      // after spectra.centroid the loss is said there: the index reads its mzML
     }
     if (id === "features.detect") {
       if (!it || !key) return null;

@@ -13,6 +13,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("raw-profile/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("ion mz", "mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion, signed shift", crate::plain::ion_mz_cmd::run).schema("ion_mz/1").exits(&[0, 1, 2, 6]),
+    Entry::new("ion ccs", "mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0", crate::plain::ccs_cmd::run).schema("ccs/1").exits(&[0, 2, 6]),
     Entry::new("ion pattern", "mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern", crate::ion_pattern_cmd::run).schema("ion_pattern/1").exits(&[0, 1, 2, 6]),
     Entry::new("ion fit", "mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum", crate::ion_pattern_cmd::fit::run).schema("iso-fit/1").exits(&[0, 1, 2, 4]),
     Entry::new("ion formula", "mzlab-cli ion formula MZ   formulas of an m/z", crate::plain::ion_composition_cmd::run).exits(&[0, 2, 4, 6]),
@@ -42,6 +43,6 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol open", "mzlab-cli mol open FILE|- [--check]   editor text of a file", crate::plain::mol_open_cmd::run).schema("open/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol cut", "mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   bond-cut pieces", crate::mol_cut_cmd::run).schema("cut/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol mech", "mzlab-cli mol mech REQUEST.json|-   arrow check", crate::plain::mol_mech_cmd::run).schema("mechanism/1").exits(&[0, 1, 2, 4, 6]),
-    Entry::new("mol find", "mzlab-cli mol find QUERY [--db FILE]   compound by name, formula, mass", crate::plain::mol_find_cmd::run).schema("mol-find/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol find", "mzlab-cli mol find QUERY [--db FILE]   find a compound", crate::plain::mol_find_cmd::run).schema("mol-find/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol search", "mzlab-cli mol search --sub QUERY TARGET...   substructure search", crate::mol_search_cmd::run).exits(&[0, 1, 2, 4, 6]),
 ];
