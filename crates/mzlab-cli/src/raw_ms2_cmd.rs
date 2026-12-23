@@ -273,7 +273,7 @@ fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
     extract::with_tmp("raw", |tmp| {
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
-        // `checks` is the route `/api/rawchecks` (the lazy `rawchecks` module on the site), not `raw_ms2`
+        // `checks` is the route `/api/rawchecks` (the lazy `raw` module on the site), not `raw_ms2`
         let out = if a.ask.op == mzlab_core::rawms2::Op::Checks {
             s.routes.ms2_checks(&a.ask)?
         } else {

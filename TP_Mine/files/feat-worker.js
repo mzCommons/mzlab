@@ -222,6 +222,8 @@ function rowOps(submit, call) {
 export function createFeatPool(opts) {
   const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
   return {
+    // for a page that stores the .mzfeatf and reads it again: `take` gives the weak candidates of the bytes of `detectAll` (or null), `give` puts them beside the bytes read back
+    weak: { take: b => { const w = weak.get(b) || null; weak.delete(b); return w; }, give: (b, w) => { weak.set(b, w); } },
     notify: (k, p) => (opts.notify || (() => {}))(k, p),
     // L1-L3 of every file, in parallel; `files`: [{ name, path, original }] (path: OPFS path of the .mzidx; `original`: the SHA-256 of the file the index holds a copy of, when it does), `mb` = the budget of this call (else the pool's). Resolves with the .mzfeatf bytes in the order of `files`.
     async detectAll(files, recipe, mb) {
@@ -322,6 +324,7 @@ export function createFeatPool(opts) {
     },
     resume() { st.cancelled = false; },
     cancelJob, get onJob() { return opts.onJob; }, set onJob(f) { opts.onJob = f; },
+    free() { if (!queue.length) for (const s of [...slots]) if (!s.busy) kill(s); },      // closes the workers with nothing to do before the idle time: a .wasm keeps the memory of its largest job
     setBudget(mb) { const was = opts.budgetMb; opts.budgetMb = mb; return was; },
     get onProgress() { return opts.onProgress; },
     set onProgress(f) { opts.onProgress = f; },

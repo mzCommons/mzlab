@@ -105,12 +105,12 @@
             "description": "Number of scans or points of the trace."
           },
           "rt_start_min": {
-            "type": "number",
-            "description": "First retention time, minutes (0 when the channel is empty)."
+            "type": ["number", "null"],
+            "description": "First retention time, minutes (0 when the channel is empty, null when the file states no retention time)."
           },
           "rt_end_min": {
-            "type": "number",
-            "description": "Last retention time, minutes (0 when the channel is empty)."
+            "type": ["number", "null"],
+            "description": "Last retention time, minutes (0 when the channel is empty, null when the file states no retention time)."
           },
           "has_spectra": {
             "type": "boolean",

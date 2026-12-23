@@ -9,6 +9,21 @@
     el.textContent = text;
     return el;
   }
+  /** `el` with a text whose formulas and ions are written as in print, with subscripts and the charge as a superscript.
+   * @param {HTMLElement} el @param {string} text @param {{ formulas?: string[], ions?: string[] }} known the ones in the text */
+  function chem(el, text, { formulas = [], ions = [] }) {
+    const { fmtFormula, fmtAdduct } = /** @type {any} */ (window);
+    let parts = /** @type {(string | Node)[]} */ ([text]);
+    for (const [words, write] of /** @type {[string[], ((word: string) => string) | undefined][]} */ ([[formulas, fmtFormula], [ions, fmtAdduct]])) for (const word of write ? new Set(words.filter(Boolean)) : []) {
+      parts = parts.flatMap(part => typeof part !== "string" ? [part] : part.split(word).flatMap((/** @type {string} */ piece, /** @type {number} */ i) => {
+        const span = document.createElement("span");
+        if (i) span.innerHTML = /** @type {any} */ (write)(word);   // the two functions escape what they write
+        return i ? [span, piece] : [piece];
+      }));
+    }
+    el.replaceChildren(...parts);
+    return el;
+  }
   /** @param {string} title @param {() => void} fn */
   function button(title, fn) {
     const b = document.createElement("button");
@@ -34,7 +49,7 @@
     if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
     return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
   }
-  T.guided = { node, button, save, reason };
+  T.guided = { node, chem, button, save, reason };
 
   /** The box of one visit: a dialog that is never modal. The settings and the results read its `open`, `close()` and "close" event.
    * @param {any} guide @param {string} heading */
@@ -94,6 +109,9 @@
       await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
+      const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
+      document.addEventListener("samples", named);
+      closed.then(() => document.removeEventListener("samples", named));
       const choice = await Promise.race([T.guided.configure(d, body, F, lists, q), closed.then(() => null)]);
       if (!choice) return;
       d.close();

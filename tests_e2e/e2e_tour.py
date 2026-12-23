@@ -160,7 +160,7 @@ try:
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
         assert "Step 7 of 7 · Your data" in hd, hd
-        assert ttl == "The XIC you extracted", ttl
+        assert ttl == "The XIC panel", ttl
         assert pg.is_visible(".pnl.xic"), "new xic panel exists"
         assert pg.is_visible("#tour-btn-cont") and pg.is_visible("#tour-btn-fine-cap1"), "end of chapter 1 choices visible"
         steps.append(("chapter 1 steps 1-7: auto-advance on TIC click and XIC extraction, targets correct", "ok"))

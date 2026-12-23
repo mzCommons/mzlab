@@ -95,13 +95,14 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
     out
 }
 
-/// The JSON of `/api/scaninfo` for scan `sid` of `scans` (the rows of the index); the header fields come from the source (the mzML by offset).
-pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], sid: usize, mzml: &mut M) -> Result<String> {
+/// The JSON of `/api/scaninfo` for scan `sid` of `scans` (the rows of the index); the header fields come from the source (the mzML by offset). `timed`: the file states
+/// retention times (`Index::no_times`).
+pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, mzml: &mut M) -> Result<String> {
     let sc = scans.get(sid).ok_or_else(|| Error::new("err.scan.outside"))?;
     let fields = mzml.scan_header(sc)?;
     let mut o = Out::default();
     o.raw("{\"sid\":").int(sid as i64).raw(",\"no\":").int(sc.number(sid)).raw(",\"filter\":").str(&sc.filter);
-    o.raw(",\"rt\":").num(round(sc.rt, 4)).raw(",\"level\":").int(sc.level as i64);
+    o.raw(",\"rt\":").opt(timed.then(|| round(sc.rt, 4))).raw(",\"level\":").int(sc.level as i64);
     o.raw(",\"polarity\":").str(match sc.polarity {
         1 => "positive",
         -1 => "negative",
@@ -158,6 +159,6 @@ mod tests {
 
     #[test]
     fn outside() {
-        assert_eq!(scaninfo(&[], 0, &mut Vec::<u8>::new()).unwrap_err().key, "err.scan.outside");
+        assert_eq!(scaninfo(&[], true, 0, &mut Vec::<u8>::new()).unwrap_err().key, "err.scan.outside");
     }
 }

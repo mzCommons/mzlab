@@ -145,6 +145,8 @@ pub struct Table {
     pub declared: usize,
     /// Where the optical (DAD) spectra of the list start and end: they are not rows.
     pub optical: Vec<(u64, u64)>,
+    /// No scan of the file states a retention time: every `rt` is a 0 that stands for "not stated".
+    pub no_times: bool,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -174,8 +176,9 @@ impl Table {
             format!(",\"scan_window\":[{a:?},{b:?}]")
         });
         let list = crate::chromlist::run_part(self.chromatograms.as_deref());
+        let untimed = ["", ",\"no_times\":true"][usize::from(self.no_times)];
         format!(
-            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}}}",
+            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}}}",
             self.nce, self.hr1, self.n_chromatograms
         )
     }
@@ -664,14 +667,14 @@ pub fn read<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
     read_in(r, size, None)
 }
 
-/// `read` as the headers are written, without the two looks at the peaks (`undeclared`): for a reader that only takes the spans and the header fields.
-pub fn read_written<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
+/// `read` as the headers are written, without the two looks at the peaks (`undeclared`): for a reader that only takes the spans and the header fields; with what it lost.
+pub fn read_written<R: ReadAt>(r: &mut R, size: u64) -> Result<Counted> {
     let mut src = Source {
         r,
         size,
         spare: Vec::new(),
     };
-    Ok(counted(&mut src, None)?.0)
+    counted(&mut src, None)
 }
 
 /// `read` that refuses in order (`error.memoryBudget`, phase `table`) when the rows would not fit in `budget`: the estimate (`stima`) is made from the
@@ -680,7 +683,7 @@ pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> R
     Ok(read_counted(r, size, budget)?.0)
 }
 
-pub(crate) type Counted = (Table, crate::readers::Losses);
+pub type Counted = (Table, crate::readers::Losses);
 
 /// Preserve the reason for a short count for both immediate and deferred upload metadata.
 pub(crate) fn read_counted<R: ReadAt>(
@@ -730,7 +733,7 @@ fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Re
     };
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
-    let odd = rows.odd;
+    let odd = rows.odd_rows();
     let (table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {
@@ -738,8 +741,9 @@ fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Re
     } else {
         crate::readers::TRUNCATED
     };
-    let losses =
-        crate::readers::Losses::of(table.declared, read, cause).with_damaged(damaged + odd, 0);
+    let losses = crate::readers::Losses::of(table.declared, read, cause)
+        .with_damaged(damaged + odd, 0)
+        .with_no_times(table.no_times);
     Ok((table, losses))
 }
 

@@ -325,7 +325,7 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
 }
 
 /// The SVG of a `raw-profile/1` text (the CLI's document or the route's): the one drawing of the CLI (`--figure`), the app (`figure=1`) and the
-/// site (`raw_profile_figure` of the `.wasm` `rawiso`, which already holds the drawing primitives). A text that is not JSON is `err.raw.profile.param`.
+/// site (`raw_profile_figure` of the lazy `.wasm` `raw`). A text that is not JSON is `err.raw.profile.param`.
 pub fn figure_text(doc: &str) -> Result<String> {
     let v = parse(doc.as_bytes()).map_err(|_| {
         Error::new("err.raw.profile.param")
