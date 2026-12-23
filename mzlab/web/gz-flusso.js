@@ -1,18 +1,10 @@
 // @ts-check
 // A .mzML.gz or .mzXML.gz picked on the site (docs/agenti/readers-open.md, «gzip»): the worker of the engine inflates it piece by piece into OPFS (`rust-carica.js` putGz /
-// gunzipTo), never whole in memory. An mzML becomes a plain upload (a stand-in File named without .gz); an mzXML becomes a temporary .mzXML of conv/ that the readers module reads.
+// gunzipTo), never whole in memory. An mzML becomes a plain upload (a stand-in File named without .gz); an mzXML becomes a sample read as it is, as a plain .mzXML does.
 // Without the stream (no sync handles of OPFS, `?gz=memoria`) a .mzML.gz takes the older path, inflated in memory by the module `aperti`, with a notice. Loaded by shell.js.
 
 const W = /** @type {any} */ (window);
 const FORCE_MEMORY = /[?&]gz=memoria\b/.test(location.search);
-/** the page's own id in the names of its temporary files: a later start removes the files of pages whose lock is free (rust-worker.js gzOrphans) */
-const SID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-let locked = false;
-const holdSession = () => {
-  if (locked || !navigator.locks) return;
-  locked = true;
-  navigator.locks.request("mzlab-gzses:" + SID, () => new Promise(() => {})).catch(() => { locked = false; });
-};
 /** sizes from which the in-memory path warns (the module holds the whole inflated file) */
 const WARN_BYTES = 50 << 20;
 
@@ -27,11 +19,6 @@ async function head(/** @type {Blob} */ f, /** @type {number} */ n) {
   rd.cancel().catch(() => {});
   return new TextDecoder().decode(new Uint8Array(await new Blob(parts).slice(0, n).arrayBuffer()));
 }
-
-const engineError = (/** @type {any} */ r) => {
-  let j = null; try { j = JSON.parse(r.error); } catch (_) { /* a text */ }
-  return Object.assign(new Error(j ? j.error_key : String(r.error || "engine lost")), j ? { json: { error: j.error_key, ...j } } : {});
-};
 
 export const GZFLUSSO = {
   isGz: (/** @type {string} */ name) => /\.(mzml|mzxml)\.gz$/i.test(name),
@@ -56,26 +43,11 @@ export const GZFLUSSO = {
     Object.defineProperty(s, "mzlabGz", { value: { name: f.name, size: f.size } });
     return s;
   },
-  /** the .mzXML of a .mzXML.gz, inflated into conv/ by the worker (a File of OPFS, `mzlabTemp` = its name there); `onp(frac)` follows the bytes read; `signal` cancels */
-  async mzxml(/** @type {File} */ f, /** @type {(frac: number) => void} */ onp, /** @type {AbortSignal | undefined} */ signal) {
-    const rb = W.MZLAB_RUST_READY ? await W.MZLAB_RUST_READY : null;
-    if (!rb || rb.disabled) throw Object.assign(new Error("err.file.gzStream"), { json: { error: "err.file.gzStream", error_key: "err.file.gzStream", params: {} } });
-    holdSession();
-    const name = f.name.replace(/\.gz$/i, ""), dest = `gz~${SID}~${Math.random().toString(36).slice(2, 8)}.mzXML`;
-    const stop = () => { rb.rpc({ op: "lr_cancel", names: [f.name] }); };
-    if (signal) signal.addEventListener("abort", stop, { once: true });
-    try {
-      const r = await rb.rpc({ op: "lr_gunzip", name: f.name, blob: f, dest }, (/** @type {{ frac: number }} */ p) => onp(p.frac));
-      if (signal && signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
-      if (r.dead || r.error) throw engineError(r);
-      const out = new File([r.files[0][1]], name);
-      Object.defineProperty(out, "mzlabTemp", { value: dest });
-      return out;
-    } finally { if (signal) signal.removeEventListener("abort", stop); }
-  },
-  /** the temporary .mzXML is no longer needed (its mzML is written) */
-  async drop(/** @type {string} */ dest) {
-    try { await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("conv")).removeEntry(dest); } catch (_) { /* gone, or a later start removes it */ }
+  /** the sample `name` of a .mzXML.gz: read as a .mzXML given plain (nativo.js), but the worker inflates its member into the storage in place of copying it (`gz`, rust-nativo.js `put`) */
+  native(/** @type {File} */ f, /** @type {string} */ name) {
+    const s = NATIVO.sample(name, NATIVO.key(f.name), [{ name: f.name.replace(/\.gz$/i, ""), blob: f, gz: true }], 0, 1, false);
+    CONV.meta.delete(name);      // no sample name to ask the reader for: it cannot open the .gz
+    return s;
   },
   /** the notice of the in-memory path for a big .mzML.gz (the whole inflated file must fit in the memory of the module), else "" */
   memoryNote(/** @type {File} */ f) {

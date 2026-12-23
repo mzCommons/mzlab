@@ -141,7 +141,9 @@ impl<R: ReadAt> Routes<R> {
         let (only, kind) = (self.msn.opts.only, self.msn.opts.kind);
         // a scan asked by its number or by its channel may be one of a lock mass; the mean of a level takes none, though its scans keep their places
         let lock_too = fl.is_some() || only.is_some() || self.idx.trace_section(level, self.pol) == Some(si);
-        let in_window = |j: usize| (lock_too || !self.idx.scans[ar.scan_ids[j] as usize].is_lock()) && ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
+        // likewise the scans of the other type in a run that takes turns (`scanturn.rs`)
+        let typed = if fl.is_none() && only.is_none() { self.scans_of_mean(level, (lo, hi))? } else { None };
+        let in_window = |j: usize| typed.as_ref().is_none_or(|t| t[ar.scan_ids[j] as usize]) && (lock_too || !self.idx.scans[ar.scan_ids[j] as usize].is_lock()) && ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
             && kind.is_none_or(|p| self.idx.scans[ar.scan_ids[j] as usize].profile == p);
         let ok: Vec<bool> = (0..ar.rt.len())
             .map(|j| in_window(j) && keep(j, &self.idx))

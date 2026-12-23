@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import zipfile
 
 import pytest
 from cargo_util import cli_bin
@@ -54,6 +55,7 @@ CASES = {
     "spectrum get": "msn.mzML --scan 1",
     "spectrum list": "msn.mzML",
     "spectrum header": "msn.mzML --scan 1",
+    "spectrum ions": "msn.mzML",
     "estimate": "msn.mzML",
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",
@@ -68,13 +70,82 @@ CASES = {
     "llm tools": "--json",
     "msn lib build": "",
     "file convert": "",
+    "table compare": "tablediff/a.mzfeat --ref s1",
+    "quant semi": "tablediff/a.mzfeat --standards standards.csv",
+    "quant carryover": "areas.csv --samples RUN/../samples.json",
+    "sample design propose": "msn.mzML",
+    "sample design canonical": "design.json",
+    "trace chrom": "msn.mzML --id tic",
+    "layout check": "layout.json",
+    "file figure": "scene.json --format svg",
+    "table long": "RUN/../saved.mzflow --kind areas",
+    "flow report": "RUN",
+    "flow record": "RUN --roles RUN/../samples.json",
+    "flow bp4nta": "RUN/../record.json",
+    "flow save": "RUN --force",
+    "flow archive": "RUN --force",
 }
+# Commands whose --out is a folder: a file already in it stays, and no other file has a final name.
+FOLDERS = {
+    "flow auto": "msn.mzML",
+    "flow batch": "msn.mzML",
+    "flow run": "RUN/plan.json --in RUN/../samples.json --in msn.mzML",
+    "flow open": "RUN/../saved.mzflow",
+    "layout render": "layout.json msn.mzML",
+    "file pack": "msn.mzML",
+    "file unpack": "RUN/../pack/p.pack.json",
+    "file unzip": "msn.zip",
+}
+# Not run here, with the reason; they write through the same `emit` as the others.
+ELSEWHERE = {
+    "quant ion-ratio": "needs a set of MRM files",
+    "raw log": "needs a vendor file",
+    "method check": "needs a vendor method",
+    "db normative build": "downloads its sources",
+}
+SMALL = {
+    "standards.csv": "id,conc\n1,10\n2,20\n",
+    "areas.csv": "file,id,area,state\nmsn.mzML,1,10,detected\n",
+    "design.json": '{"schema":"design/1","conditions":[{"name":"a","replicates":3,"levels":{}}],"reference":null,'
+                   '"comparisons":[],"factors":[],"batches":[]}',
+    "layout.json": '{"schema":"layout/1","name":"x","panels":[{"type":"chrom"}]}',
+    "scene.json": '{"dpi":300,"scene":{"width":600,"height":300,"background":null,"primitives":[{"Polyline":'
+                  '{"points":[[12,90],[36,24]],"width":1,"color":[0,0,0]}}]}}',
+}
+
+
+@pytest.fixture(scope="module")
+def flow_run(binary, tmp_path_factory):
+    """The run folder of one small Flow batch, with what the other commands make from it beside it."""
+    base = tmp_path_factory.mktemp("flow")
+    shutil.copy(MZML, base / "msn.mzML")
+
+    def cli(*args):
+        env = dict(os.environ, MZLAB_CACHE=str(base / "cache"))
+        return subprocess.run([binary, *args], cwd=base, env=env, check=True, capture_output=True).stdout
+    cli("flow", "batch", "msn.mzML", "--out", "batch")
+    group = base / "batch/g1"
+    cli("flow", "save", str(group / "run"), "--out", str(group / "saved.mzflow"))
+    cli("file", "pack", "msn.mzML", "--name", "p", "--out", str(group / "pack"))
+    (group / "record.json").write_bytes(cli("flow", "record", str(group / "run"), "--roles", str(group / "samples.json")))
+    return group / "run"
+
+
+def filled(words, run):
+    return [w.replace("RUN", str(run), 1) if w.startswith("RUN") else w for w in words.split()]
+
+
+def small_files(folder):
+    for name, text in SMALL.items():
+        (folder / name).write_text(text)
+    with zipfile.ZipFile(folder / "msn.zip", "w") as z:
+        z.write(MZML, "msn.mzML")
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX file limits and directory permissions")
 @pytest.mark.parametrize("mode", ["short", "readonly"])
 @pytest.mark.parametrize("command", CASES)
-def test_keep_previous_output(binary, tmp_path, command, mode):
+def test_keep_previous_output(binary, flow_run, tmp_path, command, mode):
     if mode == "readonly" and os.geteuid() == 0:
         pytest.skip("root can write through directory permissions")
     folder = tmp_path / "results"
@@ -82,7 +153,9 @@ def test_keep_previous_output(binary, tmp_path, command, mode):
     data = ROOT / "crates/mzlab-feat/tests/data"
     if command == "file sequence":
         data = ROOT / "crates/mzlab-cli/tests/data"
-    args = command.split() + [str(data / x) if "/" in x else x for x in CASES[command].split()]
+    words = filled(CASES[command], flow_run)
+    args = command.split() + [str(data / x) if "/" in x and not x.startswith("/") else x for x in words]
+    small_files(tmp_path)
     shutil.copy(MZML, tmp_path / "msn.mzML")
     if command.startswith("quant "):
         (tmp_path / "targets.csv").write_text("id,mz,rt,rt_min,rt_max\n1,100,1,0,2\n")
@@ -103,7 +176,7 @@ def test_keep_previous_output(binary, tmp_path, command, mode):
     argv = [binary, *args, "--out", str(target)]
     # Avoid limiting the index/cache writes that precede --out. For these
     # commands inject ENOSPC at the destination only, through a device.
-    device = mode == "short" and command not in {"file convert", "msn lib build", "llm tools"}
+    device = mode == "short" and command not in {"file convert", "msn lib build", "llm tools", "flow save", "flow archive"}
     env = dict(os.environ, MZLAB_CACHE=str(tmp_path / "cache"))
     if device:
         if not Path("/dev/full").is_char_device():
@@ -128,6 +201,56 @@ def test_keep_previous_output(binary, tmp_path, command, mode):
     else:
         assert target.read_bytes() == OLD
     assert not list(folder.rglob("*.part"))
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file limits and directory permissions")
+@pytest.mark.parametrize("mode", ["short", "readonly"])
+@pytest.mark.parametrize("command", FOLDERS)
+def test_a_folder_that_cannot_be_written(binary, flow_run, tmp_path, command, mode):
+    if mode == "readonly" and os.geteuid() == 0:
+        pytest.skip("root can write through directory permissions")
+    shutil.copy(MZML, tmp_path / "msn.mzML")
+    small_files(tmp_path)
+    folder = tmp_path / "results"
+    folder.mkdir()
+    (folder / "previous.json").write_bytes(OLD)
+    argv = [binary, *command.split(), *filled(FOLDERS[command], flow_run), "--out", str(folder)]
+    if mode == "readonly":
+        folder.chmod(0o555)
+    else:
+        argv = [sys.executable, "-c", LIMIT, "64", *argv]
+    try:
+        result = subprocess.run(argv, cwd=tmp_path, env=dict(os.environ, MZLAB_CACHE=str(tmp_path / "cache")), capture_output=True, text=True)
+    finally:
+        folder.chmod(0o755)
+    assert result.returncode == 6, (result.stdout[-500:], result.stderr[-500:])
+    assert "err.cli.out" in result.stderr or "err.run.output" in result.stderr
+    assert (folder / "previous.json").read_bytes() == OLD
+    # the lock of a run is empty and stays: it is no output
+    assert [f.name for f in folder.rglob("*") if f.is_file() and f.name != "run.lock"] == ["previous.json"]
+
+
+def test_a_plan_written_again_keeps_the_old_one(binary, flow_run, tmp_path):
+    """`flow auto` over the plan a person may have edited: a disk that fills up leaves it whole."""
+    shutil.copy(MZML, tmp_path / "msn.mzML")
+    argv = [binary, "flow", "auto", "msn.mzML", "--out", "plans"]
+    env = dict(os.environ, MZLAB_CACHE=str(tmp_path / "cache"))
+    subprocess.run(argv, cwd=tmp_path, env=env, check=True, capture_output=True)
+    plan = tmp_path / "plans/g1/mzflow.json"
+    plan.write_bytes(OLD)
+    if os.name != "posix":
+        pytest.skip("POSIX file limits")
+    result = subprocess.run([sys.executable, "-c", LIMIT, "64", *argv], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert result.returncode == 6, result.stderr[-500:]
+    assert plan.read_bytes() == OLD
+    assert not list((tmp_path / "plans").rglob("*.part"))
+
+
+def test_every_command_with_an_output_is_here(binary):
+    rows = json.loads(subprocess.check_output([binary, "commands", "--json"]))["commands"]
+    here = (*CASES, *FOLDERS, *ELSEWHERE)
+    missing = [r["synopsis"] for r in rows if "--out " in r["synopsis"] and not r["synopsis"].removeprefix("mzlab-cli ").startswith(here)]
+    assert not missing, f"add each to CASES or FOLDERS: {missing}"
 
 
 def test_catalog_advertises_output_errors(binary):

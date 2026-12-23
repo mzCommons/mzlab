@@ -141,7 +141,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
 
-Output: Text, schema `libmatch/1`.
+Output: JSON, schema `libmatch/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
@@ -198,6 +198,34 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--form
 Output: JSON, schema `scanlist/1`.
 
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `spectrum ions`
+
+Ions of a mean spectrum.
+
+```
+mzlab-cli spectrum ions FILE [--rt A,B] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rt` | string | min: A,B or A |
+| `--ms-level` | string | MS level (1) |
+| `--precursor` | string | m/z |
+| `--min-rel` | string | lowest % |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--format` | json\|csv | format |
+| `--out` | path | output file |
+
+Output: JSON, schema `spectrum-ions/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`spectrum get`](#spectrum-get), `ion match`, `features`.
 
 ## `spectrum header`
 

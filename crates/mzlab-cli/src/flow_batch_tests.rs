@@ -21,10 +21,12 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         resolution: "lr".into(),
         polarity: vec![1],
         lc: "inst".into(),
+        mixed: false,
         windows_ok: false,
         samples: 1,
         sample: String::new(),
         functions: String::new(),
+        polarity_from: String::new(),
     }
 }
 
@@ -32,6 +34,8 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
 mod mrm;
 #[path = "flow_batch_plan_tests.rs"]
 mod own;
+#[path = "flow_batch_polarity_tests.rs"]
+mod polarity;
 #[path = "flow_batch_tp_tests.rs"]
 mod tp;
 

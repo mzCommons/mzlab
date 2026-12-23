@@ -1,7 +1,7 @@
 //! What the engine gave for a Thermo `.raw` while the reader was linked in it, for tests_e2e/e2e_thermo_modulo.py: `raw_reference <file.raw> <out.mzML>` writes the mzML as «Download .mzML» does
-//! (the indexed `readers_mzml::Conversion` over `rawlettore`) and prints the JSON `{scans, tic: {rt, y}, scan: {k, id, mz, y}}`: the TIC of the MS1 scans (from the index) and the scan in the middle of the index.
+//! (the indexed `readers_mzml::Conversion` over `rawlettore`, with its options: no computer or folder name of the run) and prints the JSON `{scans, tic: {rt, y}, scan: {k, id, mz, y}}`: the TIC of the MS1 scans (from the index) and the scan in the middle of the index.
 use mzlab_core::readers::{FileSet, Limits, Member};
-use mzlab_core::{json::Out, rawreader, readers_mzml};
+use mzlab_core::{json::Out, mzmlwrite::compression_options, rawreader, readers_mzml};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -43,6 +43,7 @@ fn main() {
     let out = std::fs::File::create(dst).expect("create");
     let conv = readers_mzml::Conversion {
         steps: Some(&[]),
+        opz: compression_options("standard").expect("the choice of the download"),
         ..readers_mzml::Conversion::default()
     };
     conv.write(&mut *l, 0, std::io::BufWriter::new(out), &mut |_, _| {})

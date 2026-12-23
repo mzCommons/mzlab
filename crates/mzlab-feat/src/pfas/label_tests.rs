@@ -10,6 +10,8 @@ fn table(areas: bool, rows: &[(f64, f64, f64)]) -> Table {
         id: 0,
         mz: 1,
         rt: 2,
+        edges: None,
+        charge: None,
         areas: if areas { vec![("s".into(), 3)] } else { vec![] },
         rows: rows
             .iter()

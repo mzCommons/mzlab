@@ -14,13 +14,13 @@
 
 const MAGIC = 0x4d5a4c31;                       // "MZL1"
 const pad8 = (/** @type {number} */ n) => (n + 7) & ~7;
-function libraryCatalogTitles(/** @type {{id:string,name?:string}[]} */ packages, /** @type {{tipo:string,file:string}[]} */ infos) {
+function libraryCatalogTitles(/** @type {{id:string,name?:string,energies?:object,replicates?:string,repeats_left_out?:number}[]} */ packages, /** @type {{tipo:string,file:string}[]} */ infos) {
   // Presentation only. Keep the file stem in the engine and in saved evidence.
   const titles = new Map();
   for (const p of packages) {
-    if (typeof p.name === "string" && p.name.trim()) titles.set(p.id + ".mzlib", p.name.trim());
+    if (typeof p.name === "string" && p.name.trim()) titles.set(p.id + ".mzlib", { catalogName: p.name.trim(), holds: { energies: p.energies, replicates: p.replicates, repeats_left_out: p.repeats_left_out } });
   }
-  return infos.map(i => i.tipo === "pacchetto" && titles.has(i.file) ? { ...i, catalogName: titles.get(i.file) } : i);
+  return infos.map(i => i.tipo === "pacchetto" && titles.has(i.file) ? { ...i, ...titles.get(i.file) } : i);
 }
 function unpackIndex(/** @type {ArrayBuffer} */ buf) {
   const h = new Uint32Array(buf, 0, 4); if (h[0] !== MAGIC) throw Object.assign(new Error("invalid archive"), { key: "lib.err.archive" });
@@ -76,7 +76,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     found.push({ ...best, lib });
     for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
   }
-  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", dprec: best ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
+  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });
   // every MS2 of a file: the best result of each (the query list comes from the page)
@@ -234,7 +234,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   }
   // the catalog of the packages: from the site (only when the user asks) or handed over by the app; kept in the folder for the states of the next visit
   async function catalogCmd(/** @type {LibMsg} */ m) {
-    if (!FOLD.dir) throw Object.assign(new Error("no folder"), { key: "lib.dl.err.io", params: { detail: "folder" } });
+    if (!FOLD.dir) throw Object.assign(new Error("no folder"), { key: "lib.dl.err.noStore" });
     if (!(m.cached && FOLD.cat)) {
       let text;
       if (m.cat) text = JSON.stringify(m.cat);
@@ -255,7 +255,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the packages the user ticked, one after the other; a failure of one does not stop the others (a cancel does)
   async function downloadCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     if (!FOLD.dir || !FOLD.cat) throw Object.assign(new Error("no catalog"), { key: "lib.dl.err.nocatalog" });
-    DL.abort = new AbortController(); const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
+    DL.abort = new AbortController(); try { await catalogCmd({}); } catch (e) { /* no connection: the list of the window */ }      // as the app: a site published again meanwhile has other pieces than the list of an open window
+    const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
     try {
       for (const id of m.ids) {
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
@@ -331,7 +332,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
       // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge));
       massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
@@ -361,7 +362,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     for (let n = 0; n < m.queries.length; n++) {
       const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]); let top = -1; from.push("");
       for (const L of libs) {
-        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag));
+        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag));
         addHits(found, r, L.name); if (r && r.ent > top) { top = r.ent; from[n] = L.id; }      // the library of the best hit: the first of equals, as the sort of withAlt
       }
       rows.push(rowOf(Q, withAlt(found)));

@@ -9,7 +9,7 @@
    provider, the licence name and link, the record link and a note that the data were changed) are kept (never NC, never GNPS / MoNA / HMDB / NIST:
    those only come from the user). The 61 records of the lab standards (tests/golden/librerie/massbank_unito, CC BY) are a package of their own.
 3. One package per polarity ("mzLab ESI+", "mzLab ESI−", ids `mzlab-pos` and `mzlab-neg`) holds the lab standards, MassBank, MSnLib and GNPS (GNPS cut to its
-   30 highest peaks per spectrum). The Rust builder (crates/mzlab-lib, example `build`) leaves out repeats (same compound and spectrum, then near-repeats of one
+   30 highest peaks per spectrum; its records with only a SMILES get their InChIKey from tools/library_smiles_keys.py). The Rust builder (crates/mzlab-lib, example `build`) leaves out repeats (same compound and spectrum, then near-repeats of one
    compound and precursor) and writes a SLIM file: no Flash index (two thirds of the old bytes). The reader adds the index after the download
    (`complete_index`, example `complete`); the catalog gives the size and SHA-256 of that complete file in `full`, so the result is checked.
    The slim file is cut into pieces of 4 MiB with a SHA-256 each (resumable download without Range, checked piece by piece, no change to the CSP) and described in
@@ -40,6 +40,7 @@ import librerie_ei as ei
 import librerie_extra as extra
 import librerie_recupero as recovery
 import librerie_trasporto as wire
+import library_smiles_keys as smiles_keys
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -129,8 +130,15 @@ def with_ionisation_line(text: str) -> str:
     return re.sub(r"^(AC\$MASS_SPECTROMETRY:\s*ION_MODE\s+.*)$", r"\1\nAC$MASS_SPECTROMETRY: IONIZATION EI", text, count=1, flags=re.M)
 
 
+def withdrawn(text: str) -> bool:
+    """MassBank keeps the records it has withdrawn, with a `DEPRECATED:` line that says why (wrong measurement, wrong structure, duplicate): never a reference."""
+    return _field(text, "DEPRECATED:") is not None
+
+
 def keep(text: str):
     """(class, licence) of a MassBank record that goes into the packages, else None; the class is `pos` or `neg` (ESI MS2) or `ei` (GC-EI: positive, no precursor)."""
+    if withdrawn(text):
+        return None
     lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return None
@@ -147,6 +155,8 @@ def keep(text: str):
 
 def reject_reason(text: str) -> str | None:
     """Why `keep` leaves a record out (a short label that names the value at fault), or None when it is kept; the audit uses it to explain the GC-EI gap (#5441)."""
+    if withdrawn(text):
+        return "withdrawn by MassBank"
     lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return f"licence text `{lic or 'none'}`" if lic and ei.classify(lic) in ei.FREE else f"licence {ei.classify(lic)}"
@@ -285,7 +295,10 @@ def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dic
             "license": terms if only_msn else "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
-            "repeats_left_out": rep["merged"], **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+            "repeats_left_out": rep["merged"], "replicates": "kept" if profile else "merged",
+            # a GC-EI spectrum has no collision energy; `energies` is absent in the report of another builder
+            **({"energies": rep["energies"]} if "energies" in rep and lib_id != "mzlab-ei" else {}),
+            **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -370,6 +383,20 @@ def merged_records(work: Path) -> dict[str, int]:
     return n
 
 
+def add_extra(pol: str, cache: Path | None, packages: dict, work: Path, make_key, inputs: list, parts: list) -> None:
+    """Adds the MSnLib, GNPS, ... inputs of one polarity; the GNPS records with only a SMILES get their InChIKey here (`library_smiles_keys.py`)."""
+    for lib_id, _name, _sign, _kind, _ver, src, _link, _spdx, attribution in extra.PACKAGES:
+        p = packages.get(lib_id)
+        if not lib_id.endswith("-" + pol) or not p or not p["records"]:
+            continue
+        path, cap = cache / p["file"], None
+        if src == "GNPS":
+            path, cap = smiles_keys.complete(path, work / p["file"], make_key), GNPS_TOP_PEAKS
+            attribution += smiles_keys.NOTE if make_key else ""
+        inputs.append((path, cap))
+        parts.append({"source": src, "records": p["records"], "attribution": attribution})
+
+
 def build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, completer, work, version, out_dir, transport, libs):
     from librerie_ampliate import profiles
     for key, title, tag, files, origins in profiles(pol, inputs, parts, extra_cache, prov["packages"]):
@@ -410,6 +437,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             prov["packages"].update(ei.prepare(extra_cache, extra.fetch, local))
             prov["packages"].update(ei.prepare_lc(extra_cache, extra.fetch, None if extra_sources is None else extra_sources.get("mona_lc", [])))
         n_lab = merged_records(work)
+        make_key = smiles_keys.maker()
         if out_dir.exists():
             shutil.rmtree(out_dir)
         out_dir.mkdir(parents=True)
@@ -424,11 +452,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             if stats[pol]["n"]:
                 inputs.append((work / f"{pol}.txt", None))
                 parts.append({"source": "MassBank Europe", "records": stats[pol]["n"], "attribution": ATTRIBUTION + (" " + DLDE_ATTRIBUTION if stats[pol]["licenses"].get(DLDE) else "")})
-            for lib_id, _name, _sign, _kind, _ver, src, _link, _spdx, attribution in extra.PACKAGES:
-                p = prov["packages"].get(lib_id)
-                if lib_id.endswith("-" + pol) and p and p["records"]:
-                    inputs.append((extra_cache / p["file"], GNPS_TOP_PEAKS if src == "GNPS" else None))
-                    parts.append({"source": src, "records": p["records"], "attribution": attribution})
+            add_extra(pol, extra_cache, prov["packages"], work, make_key, inputs, parts)
             recovery.add(inputs, parts, completed.get(pol))
             if not inputs:
                 continue

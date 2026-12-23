@@ -19,6 +19,7 @@ pub(crate) struct Facts {
     pub res: Option<f64>,
     pub profile: bool,
     pub lock: bool,
+    pub sim: bool,
 }
 
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
@@ -195,7 +196,7 @@ impl Walker {
             to.rt.push(f.rt);
             to.at.push(k as u32);
             to.profile += usize::from(f.profile);
-            to.sim.push(crate::ionscale::has_sim(&s.filter));
+            to.sim.push(f.sim);
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
                 to.wide.push(sum(&s, w, false, sorted));
@@ -291,12 +292,17 @@ impl Trace {
         (p.rt.clone(), y)
     }
 
+    /// The turns of the scans of the trace (`scanturn`); `None` when full and SIM scans do not take turns.
+    pub fn turns(&self) -> Option<Vec<crate::scanturn::Turn>> {
+        (self.level == 1)
+            .then(|| crate::scanturn::turns(&self.points().sim))
+            .flatten()
+    }
+
     /// The trace of window `w` in one type of scan, not rounded: `Routes::xic_raw` of the scans covered.
     pub fn one(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
         let (rt, y) = self.raw(w);
-        let turns = (self.level == 1)
-            .then(|| crate::scanturn::turns(&self.points().sim))
-            .flatten();
+        let turns = self.turns();
         crate::scanturn::one_type(turns.as_deref(), rt, y)
     }
 

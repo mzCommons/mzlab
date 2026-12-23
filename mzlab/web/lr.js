@@ -33,7 +33,6 @@ const earlyTics = new Map();
 async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
   const apex = earlyTics.get(name)?.apex;      // read with the TIC: its scan and, from the table of an mzML (`k`), the first MS2 of it
   if (apex && q.k == null && (q.parent == null ? q.rt === apex.rt : q.parent === apex.k)) return (q.parent == null ? apex.buf : apex.child) || null;
-  if (apex && apex.k == null) return null;
   return rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null);
 }
 
@@ -74,6 +73,10 @@ const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type 
 function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
   try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
 }
+/** Why the conversion of a vendor file lost something (`losses.cause` of its read report): the index of the converted mzML, which is whole, cannot say it. */
+function convertedCause(/** @type {string} */ name) {
+  try { return JSON.parse(window.LETTORI_MOD?.report?.get(name) || "{}").losses?.cause || ""; } catch (_) { return ""; }
+}
 /** The causes that count although every scan was read: an archive with a member missing or damaged. */
 const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
@@ -83,12 +86,17 @@ const NOTE_KEYS = {
   "warn.file.damaged": "conv.row.damaged",
   "warn.file.damagedTrace": "conv.row.damagedTrace",
   "warn.file.arrayWidth": "conv.row.arrayWidth",
+  "warn.wiff.noMasses": "conv.row.noMasses",
+  "warn.wiff.directory": "conv.row.wiffParts",
   "warn.raw.headerRebuilt": "conv.row.headerRebuilt",
   "warn.raw.detectorLost": "conv.row.detectorLost",
   "warn.file.memberMissing": "conv.row.memberMissing",
   "warn.file.checksum": "conv.row.checksum",
   "warn.agilent.damaged": "conv.row.leftOut",
+  "warn.agilent.noPeaks": "conv.row.noPeaks",
+  "warn.agilent.noProfile": "conv.row.noProfile",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
+  "warn.shimadzu.profile": "conv.row.profileUnread",
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
@@ -120,7 +128,7 @@ const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
     async load() { try { from = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "sources" })).info).value || "{}"); } catch (_) { from = {}; } },
     /** `src`: how the module wrote `n` (conversione.js `CONV.sources`), nothing for a file opened as it is */
     async note(/** @type {string} */ n, /** @type {any} */ src) {
-      const name = src ? String((src.gz || src.mem?.[0])?.name || "").split("/")[0] : "";
+      const name = src ? String(src.mem?.[0]?.name || "").split("/")[0] : "";
       if (name === (from[n] || "")) return;
       if (name) from[n] = name; else delete from[n];
       await save();
@@ -184,7 +192,7 @@ export function createLr({ rb, notify = () => {} }) {
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
       if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
       else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const made = hit || await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p)), ix = hit || JSON.parse(made.info || "{}"); for (const [nm, file] of made.files || []) rb.noteUpload(nm, file);      /* files: the index did not fit beside the copy, the file is read in place */
-        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || ""); if (had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); await origins.note(n, nat || typeof CONV === "undefined" ? null : CONV.sources.get(n)); }
+        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || convertedCause(n)); if (had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); await origins.note(n, nat || typeof CONV === "undefined" ? null : CONV.sources.get(n)); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)

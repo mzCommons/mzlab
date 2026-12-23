@@ -97,11 +97,24 @@ pub struct TpBlock {
     pub via: Vec<u8>,
     pub kinship: Vec<u8>,
     pub parent_row: u32,
+    /// m/z of the ion of the parent when it is a member of its row (the reference ion is then a fragment of it); None when it is the reference ion.
+    pub parent_mz: Option<f64>,
     pub params: TpParams,
     /// Present when gate 1 read the roles (`build_by_role`).
     pub roles: Option<RoleCounts>,
     /// Formula candidates of the rows formed and not explained, sorted by row (`candidati`); a lead, never a verdict.
     pub fit_candidates: Vec<(u32, Vec<FitCandidate>)>,
+    /// The arc that explains each row of `VIA_NETWORK`, a source always before the rows it explains.
+    pub network: Vec<NetworkLink>,
+}
+
+/// Row `row` comes from row `from` (both from 0) by the rule `rule`, which changes the formula by `delta`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NetworkLink {
+    pub row: u32,
+    pub from: u32,
+    pub rule: String,
+    pub delta: String,
 }
 
 impl TpBlock {
@@ -115,6 +128,11 @@ impl TpBlock {
 
     pub fn heap_bytes(&self) -> usize {
         self.status.capacity() * 4
+    }
+
+    /// The m/z of the ion of the parent, which is not the one of its row when the parent is a member of it. The table has to hold the parent.
+    pub fn parent_ion_mz(&self, t: &crate::aligned::Aligned) -> f64 {
+        self.parent_mz.unwrap_or(t.mz[self.parent_row as usize])
     }
 
     /// Rows with `status`.

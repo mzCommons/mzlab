@@ -122,6 +122,7 @@ pub mod labmethods;
 pub mod kinetics;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod jsonb;
+pub mod lockmass;
 pub mod lr;
 pub mod mapcells;
 pub mod mapgrid;

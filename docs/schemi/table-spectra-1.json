@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "table-spectra/1",
+  "title": "table-spectra/1: the MS2 file of the rows of a feature table, `mzlab-cli table spectra`",
+  "description": "Printed by `mzlab-cli table spectra --json` or `--dry-run` (crates/mzlab-cli/src/table_spectra_cmd.rs): what the file holds and where its spectra were read. The file is the one of `export_ms2` of the .wasm `table` and of `feat/table` `ms2` of the app.",
+  "type": "object",
+  "required": [
+    "schema",
+    "format",
+    "polarity",
+    "rows",
+    "spectra",
+    "files",
+    "bytes",
+    "sha256"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "table-spectra/1"
+    },
+    "format": {
+      "enum": [
+        "mgf",
+        "unit",
+        "sirius"
+      ]
+    },
+    "polarity": {
+      "enum": [
+        1,
+        -1
+      ],
+      "description": "The polarity of the table, else the one of its files."
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows of the table."
+    },
+    "spectra": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Rows with a spectrum in the file."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "index"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Name of the raw file, in the order of the table."
+          },
+          "index": {
+            "type": "string",
+            "description": "Path of its .mzidx."
+          }
+        }
+      }
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sha256": {
+      "type": "string",
+      "description": "SHA-256 of the file."
+    },
+    "text": {
+      "type": "string",
+      "description": "The file itself; only with --json and no --out."
+    }
+  }
+}

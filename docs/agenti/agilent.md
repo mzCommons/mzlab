@@ -114,7 +114,7 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 
 ## As `Lettore` (`src/agilent/reader.rs`, `tests/agilent_reader.rs`)
 - Registered in `LETTORI` as `agilent-d` (extension `.d`). The members of the `FileSet` have the folder's names (`AcqData/MSScan.bin`, `acqmeth.txt`, …; a prefix `x.D/` gives the run name). `riconosci`: `Si` with an `MSScan.bin` whose head has a plausible record offset (byte 88) and an `MSPeak.bin`, `Forse` without `MSPeak.bin`; a `data.ms` (or `MSD1.MS`) with the bytes `01 32` is `Si`. Nothing else counts, the extension alone does not.
-- `open` reads whole only the index and the small files (counted against `Limiti::byte`, the entries against `Limiti::voci`); `MSPeak.bin` stays a `ReadAt`: `scansione(0, k)` reads only the bytes of scan `k` (same `Spectrum` as `AgilentD::run`, tested on all runs). A run with only `data.ms` is served from the text read at opening.
+- `open` reads whole only the index and the small files (counted against `Limiti::byte`, the entries against `Limiti::voci`); they come in transfers of at most 1 MiB, and a cancelled read (`err.load.cancelled`, `err.flow.cancelled`) stops the open also when the member is optional (`tests/agilent_open_reads.rs`); `MSPeak.bin` stays a `ReadAt`: `scansione(0, k)` reads only the bytes of scan `k` (same `Spectrum` as `AgilentD::run`, tested on all runs). A run with only `data.ms` is served from the text read at opening.
 - `indice`: the scans with points, with `Posizione` in `MSPeak.bin`; the SIM filter has no ions (they are in the spectrum). `intestazione`: every field of the record (also the extra ones of the xsd) with the CV where there is one. `cromatogrammi`: TIC, BPC and a SIC for each ion of the SIM groups of the method; the SIC is computed by reading the SIM scans on request. `metodo`: the `method/1` document without the SHA-1 of `MSPeak.bin` (not everything is read to compute it).
 
 ## How it becomes `Run`/mzML
@@ -122,7 +122,7 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 - Level = `MSLevel`, precursor = `MzOfInterest` only if level ≥ 2 and > 0, polarity: code 0 → +1, 1 → −1 (not seen), other → 0; filter "EI Scan" or "EI SIM 95.1,108.1,135.1" (EI if `Contents.xml` says GC, or without it the type text of `data.ms`). TIC = `TIC` of the level-1 records. The errors are `err.file.notAgilentD` (`MSScan.bin` missing), `err.file.agilent` with `detail` (record size, spectrum format, spectrum outside `MSPeak.bin`, non-numeric value, with the step to take) and `err.file.agilentCut` (`name`: truncated copy with no whole scan): never a guess.
 - Truncated copy (`scan::parse`): the whole scans remain, the others go in `missing`. It is a cut only if `MSTS.xml` announces more scans than the whole records of `MSScan.bin` (without `MSTS.xml` a piece of record at the end stays `err.file.agilent`) or if the records with points beyond the end of `MSPeak.bin` are the last ones.
 - A scan with no points (`PointCount` 0, not an MRM visit) is an empty spectrum with its time, level and polarity, as msconvert writes it; `points_of` gives no bytes read for it.
-- Damaged record (`scan::parse`): a record without time, of zeros, out of the order of time (`leave_out_of_time`) or with points outside `MSPeak.bin` before good records is damaged: left out and counted in `AgilentD::damaged`, cause `warn.agilent.damaged` (`AgilentD::losses`; loading row `conv.row.leftOut`), the other scans are read. No whole scan: `err.file.agilentCut`, or `err.file.agilentNoPeaks` if `MSPeak.bin` is missing or empty. Test: `crates/mzlab-core/tests/agilent_cuts.rs`, `tests/test_lettori_parita.py`.
+- Damaged record (`scan::parse`): a record without time, of zeros, out of the order of time (`leave_out_of_time`) or with points outside `MSPeak.bin` before good records is damaged: left out and counted in `AgilentD::damaged`, cause `warn.agilent.damaged` (`AgilentD::losses`; loading row `conv.row.leftOut`), the other scans are read. No whole scan: `err.file.agilentCut`, or `err.file.agilentNoPeaks` if the data file of the records is missing or empty; without `MSScan.bin`, `err.file.agilentNoScan`. Test: `crates/mzlab-core/tests/agilent_cuts.rs`, `tests/test_lettori_parita.py`.
 - Damaged points (`points_check.rs`): a scan whose intensities do not add up to its `TIC`, or whose m/z do not ascend from `MinX` to `MaxX` (GC/MS: divided by 20), is refused (`err.file.agilent`: left out and counted). Each kind of scan is held to a statement only when most of 9 scans spread over the run keep it (`learn`). A position of zero or less is refused always. A record with no points may have a `TIC` (its peaks were cut): it stays an empty spectrum. Not seen: a moved m/z that stays in order. Test: `agilent_damaged_points.rs`.
 - Ancillary files (`MSTS.xml`, `Devices.xml`, `Contents.xml`, `MSTree2.bin`, `acqmeth.txt`, `sample_info.xml`, `sequence.xml`; also `MSMassCal.bin`, `DefaultMassCal.xml`, `AcqMethod.xml` and the members of `AcqData`): one that cannot be read (I/O, byte budget) is left out and named in `method/1.warnings` (`meta.damaged`, `AgilentD::notes`), the run is read; only `MSScan.bin`, `MSScan.xsd` and `data.ms` stop it.
 
@@ -133,6 +133,20 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 - Browser test: `tests_e2e/e2e_agilent.py` (synthetic folder of `tools/agilent_sintetico.py`: two `.D` and an mzML, warning, TIC, no request to Pyodide), `tests_e2e/e2e_lettori.py`, `tests_e2e/e2e_agilent_riaggiunto.py` (the same folder again stays one sample: `docs/agenti/native-reading.md`). A `.D` dragged or chosen without "Load a folder" (loose files) is not recognised; the desktop uses the same native readers.
 - Weight: the reader is in the engine (no on-demand loading); the `.wasm` limit is in `pages.yml`.
 - Memory: whole `MSScan.bin` (184 bytes per scan) plus the records (about 130 bytes): 100,000 scans = about 30 MB of the 192 MB budget; if the allocation fails the error is `error.memoryBudget`. Spectra pass one at a time; no mzML is in memory during loading.
+
+## Opening times (23 December 2026, 4 vCPU cloud)
+Four public Q-TOF folders, medians. Site: Chromium 153, 3-4 openings each; app: the engine without the window, 9-15 openings. Cold = files out of the page cache (site: also a new browser profile); a cloud disk is fast, so cold and warm are close.
+
+| Folder | Site: chart / spectrum / ready (s) | Site: peak memory (MB) | App: chart / one scan / index (s) | App: peak memory (MB) |
+|---|---|---|---|---|
+| centroid, 6-17 MB, cold | 0.7-0.8 / 0.8 / 1.2-1.4 | 258-289 | 0.02-0.03 / 0.02-0.03 / 0.1-0.2 | 41-66 |
+| the same, warm | 0.5-0.6 / 0.6-0.7 / 1.0-1.2 | 296-331 | 0.01-0.02 / 0.01-0.03 / 0.1 | 41-69 |
+| profile, 48 MB, cold | 1.1 / 10.6 / 9.7 | 398 | 0.15 / 0.17 / 3.1 | 297 |
+| the same, warm | 1.0 / 10.1 / 9.4 | 484 | 0.16 / 0.17 / 3.3 | 298 |
+
+- On the profile folder the site shows the spectrum only after the index; the app reads one scan at once. A QQQ folder with only transitions has no scan to show early.
+- Transfers of at most 1 MiB cost 5-9 more reads on the site and no measurable time.
+- App, «Cancel» 0.2 s after the start of the 48 MB folder: the build ends in 3 ms (median of 9), 1.4-1.5 s when only the writes looked at the flag. The site ends the worker.
 
 ## Not verified
 - A layout the reader does not know (xsd with nested types, another spectrum format or number of bytes per point) gives `err.file.agilent` with the numbers found, never a guess.

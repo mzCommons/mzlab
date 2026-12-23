@@ -12,7 +12,7 @@ mod share;
 mod tools;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod tests_args;
 #[cfg(test)]
@@ -134,7 +134,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         }
     };
     // a file a plan or a value names without its folder is one of the root, not of wherever the client started this program
-    if let Err(e) = std::env::set_current_dir(&root) {
+    if let Err(e) = std::env::set_current_dir(paths::everyday(&root.to_string_lossy())) {
         let e = Error::new("err.cli.out")
             .with("path", root.display())
             .with("detail", e);

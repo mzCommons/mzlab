@@ -25,7 +25,7 @@ let touched = false;      // a cursor that moves with no gesture (the page laid 
 /** @type {{ rt: number, d: Scan } | null} */ let seen = null;      // the last scan read
 /** @type {Map<number, Scan>} */ const kids = new Map();
 /** @type {Set<number>} */ const missing = new Set();                // times whose scan only the index can give
-/** @type {null | { name: string, rt: number, zoom: number[] | null, moved: boolean, survey?: any, product?: any }} */ let handed = null;      // what was shown, for the first layout of its file
+/** @type {null | { name: string, rt: number, zoom: number[] | null, sel: number[] | null, moved: boolean, survey?: any, product?: any }} */ let handed = null;      // what was shown, for the first layout of its file
 // an XIC asked while the file is indexed: the field in the panel header and its panel (xic-provvisorio.js)
 const XP = createXicProv({ pre: () => pre, name: () => shownKey });
 
@@ -100,7 +100,7 @@ function ask(/** @type {string} */ u) {
 }
 /** the scans of the TIC between two times */
 const inside = (/** @type {number} */ a, /** @type {number} */ b) => trace().rt.reduce((n, t) => n + (t >= a && t <= b ? 1 : 0), 0);
-// as `api/spectrum`: one scan, or none between two scans (the page then asks the nearest one)
+// as `api/spectrum`: one scan, or none between two scans or when a click holds several, in a run with many scans a second (the page then asks the nearest one)
 async function spectrum(/** @type {number} */ a, /** @type {number} */ b) {
   const t = trace(), i = nearIdx(t.rt, (a + b) / 2), none = { mode: "centroid", mz: [], y: [], scans: 0, i0: null, n: t.rt.length };
   if (inside(a, b) !== 1) return none;
@@ -125,11 +125,11 @@ function product(/** @type {Scan} */ d) {
   return { sid: h.k, no: h.no ?? h.k + 1, parent: h.parent, parent_no: h.no0 ?? h.parent + 1, rt: h.rt, level: h.level, prec: h.prec, lo: h.lo ?? null, hi: h.hi ?? null,
     act: h.act ?? null, ce: h.ce ?? null, nce: !!h.nce, filter: h.filter, ...points(d) };
 }
-/** what a provisional spectrum says while only the index can answer: an average, or a time whose scan cannot be read yet */
+/** what a provisional spectrum says while only the index can answer: the average of a dragged range (`averageWindow`, set by pushLinked; a click that covers several scans takes the nearest), or a time whose scan cannot be read yet */
 function late(/** @type {any} */ p) {
   if (p !== sp || p.r0 == null) return "";
   const t = trace(), mid = (p.r0 + p.r1) / 2;
-  return inside(p.r0, p.r1) > 1 || missing.has(t.rt[nearIdx(t.rt, mid)]) ? T("load.sprov.pending", { rt: I18N.fix(mid, 2) }) : "";
+  return p.averageWindow && inside(p.r0, p.r1) > 1 || missing.has(t.rt[nearIdx(t.rt, mid)]) ? T("load.sprov.pending", { rt: I18N.fix(mid, 2) }) : "";
 }
 
 // ---- the MS² of the survey scan shown
@@ -237,7 +237,7 @@ function refit() {
 function remember() {
   if (!pre || !shownKey || pre.cur == null) { handed = null; return; }
   const manual = !!child?.h.manual, current = !!survey && !late(sp);
-  handed = { name: shownKey, rt: pre.cur, zoom: sp.zoom, moved: manual || touched && pre.cur !== start, survey: current ? survey?.h : null, product: current ? child?.h : null };
+  handed = { name: shownKey, rt: pre.cur, zoom: sp.zoom, sel: pre.sel || null, moved: manual || !!pre.sel || touched && pre.cur !== start, survey: current ? survey?.h : null, product: current ? child?.h : null };
 }
 function forget() {
   turn++; seq++; pre = sp = s2 = survey = child = seen = start = null; kids.clear(); missing.clear(); shownKey = "";
@@ -247,6 +247,7 @@ function drop() {
   if (!pre) { if (shownKey) forget(); return; }
   remember(); if (handed && !handed.moved) handed = null;
   const ps = [s2, sp, pre];
+  lock(panels(), false);      // an infusion gets new panels: their bar must not stay locked
   XP.drop(); forget();
   ps.forEach(p => { if (p && E.panels.includes(p)) closePanel(p); });
   if (E.files.some((/** @type {any} */ f) => f._pre)) { E.files = E.files.filter((/** @type {any} */ f) => !f._pre); FILEIDX.forget(); }
@@ -347,8 +348,9 @@ function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {File
   if (!h || !f || fileBase(f.file) !== fileBase(h.name) || !h.moved && tabFiles(c.tab).filter((/** @type {any} */ x) => x.vis).length > 1) { free(); return false; }
   const rt = h.rt, dt = Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005);
   c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: h.zoom });
+  c.sel = h.sel; if (h.sel) Object.assign(sp, { r0: h.sel[0], r1: h.sel[1], averageWindow: [...h.sel] });      // a range dragged while the file was indexed: its average, as in an open file
   ctl(sp); draw(c); uiSave();
-  if (h.survey && sp.level === 1 && E.files?.[f.k] === f) resolveSurvey(c, sp, product, f, h).catch(() => { /* An unavailable product stays with the indexed DDA selection. */ }).finally(free);
+  if (!h.sel && h.survey && sp.level === 1 && E.files?.[f.k] === f) resolveSurvey(c, sp, product, f, h).catch(() => { /* An unavailable product stays with the indexed DDA selection. */ }).finally(free);
   else { free(); draw(sp); }
   return true;
 }

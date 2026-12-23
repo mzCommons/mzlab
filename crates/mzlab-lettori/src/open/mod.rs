@@ -12,6 +12,8 @@ mod mzml_gz_spill;
 #[cfg(not(target_arch = "wasm32"))]
 pub use mzml_gz_spill::room;
 mod mzml_extra;
+#[cfg(feature = "mobility")]
+mod mzml_frame;
 mod mzml_header;
 pub mod mzml_numpress;
 mod mzml_opaque;

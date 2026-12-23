@@ -101,6 +101,7 @@ def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
     assert ei["contributors"] == {"MassBank Europe": 3} and ei["index"] == "rebuild"
     assert ei["optional"] is True and "optional" not in by["mzlab-pos"] and "optional" not in by["mzlab-neg"]     # the default pick never takes it
     assert by["mzlab-pos"]["contributors"]["MassBank Europe"] == 3 and by["mzlab-neg"]["contributors"]["MassBank Europe"] == 3     # no EI record leaks into the ESI packages
+    assert "energies" not in ei and "energies" in by["mzlab-pos"]     # electron ionisation has no collision energy
     text = (out / "mzlab-ei" / "LICENSE.txt").read_text(encoding="utf-8")
     assert "GNPS spectra were cut" not in text and "BfG" in text
     assert lp.keep(ei_record("1", "CC BY")) == ("ei", "CC BY") and lp.keep(ei_record("1", "CC BY-NC")) is None
@@ -234,6 +235,14 @@ def test_the_hand_written_catalog_passes_its_check_and_the_check_catches_mistake
     assert lp.check_sources([{k: v for k, v in first.items() if k != "kind"}]) != []
 
 
+def test_a_record_withdrawn_by_massbank_stays_out():
+    """`DEPRECATED:` marks a wrong measurement or structure: such a record is in the release, never in a package."""
+    for text in (record("1", "CC BY"), ei_record("2", "CC BY")):
+        gone = text.replace("RECORD_TITLE:", "DEPRECATED: 2020-01-01 wrong annotation\nRECORD_TITLE:")
+        assert lp.keep(text) and lp.keep(gone) is None
+        assert lp.reject_reason(gone) == "withdrawn by MassBank"
+
+
 def test_reject_reason_names_why_a_record_stays_out():
     """One record per reason (#5441); a kept record has no reason, and `keep` and `reject_reason` agree on every one."""
     base = ei_record("1", "CC BY")
@@ -287,8 +296,11 @@ def test_free_mona_lc_records_make_an_optional_package_of_both_polarities(tmp_pa
 
 
 def test_expanded_preserves_replicates_without_changing_defaults(tmp_path, zip_path):
-    go(tmp_path, zip_path, expanded=True)
+    cat, _ = go(tmp_path, zip_path, expanded=True)
     calls = (tmp_path / "calls.txt").read_text().splitlines()
     for i in (0, 2):
         assert calls[i].endswith("--dedup --near --slim")
         assert calls[i + 1] == calls[i].replace("--dedup --near ", "")
+    by = {x["id"]: x for x in cat["libraries"]}
+    assert by["mzlab-pos"]["replicates"] == "merged" and by["mzlab-expanded-pos"]["replicates"] == "kept"
+    assert by["mzlab-pos"]["energies"] == {"one": by["mzlab-pos"]["spectra"], "several": 0, "unstated": 0}      # the counts of the builder
