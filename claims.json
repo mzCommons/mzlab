@@ -73,28 +73,6 @@
     ],
     "seen": 1798032714
   },
-  "NIGHT-1148-REDS": {
-    "branch": "claude/night-1148-reds-1798029574",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798032206,
-    "expires": 1798039406,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-live-jobs.js",
-      "tests/test_library_smiles_keys.py",
-      "tests_e2e/e2e_flow_avvio.py",
-      "tests_e2e/e2e_flow_index_lock.py",
-      "tests_e2e/e2e_library_coverage.py",
-      "tests_e2e/e2e_library_transport.py",
-      "tests_e2e/e2e_libreria_scarica.py",
-      "tests_e2e/e2e_nat_sul_posto.py",
-      "tests_e2e/e2e_wiff_240.py",
-      "tests_e2e/e2e_zip.py",
-      "tests_e2e/lib_faults.py"
-    ],
-    "seen": 1798032206
-  },
   "QAQC-ON": {
     "branch": "claude/project-thread-h1tztv",
     "checkout": "790c4088552b4711a8ef19d03e3a5c8a",
