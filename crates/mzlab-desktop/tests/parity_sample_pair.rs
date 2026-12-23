@@ -1,5 +1,5 @@
 //! The pairing check of `mzlab-cli sample pair --json` in the app: the route `lr_samples` / `pair` (what the Flow sample grid posts to
-//! `api/samples/pair`) answers the bytes of `tests/dati/sample_pair.json`, which the lazy `.wasm` `samplepair` and the CLI are held to as well
+//! `api/samples/pair`) answers the bytes of `tests/dati/sample_pair.json`, which the lazy `.wasm` `search` and the CLI are held to as well
 //! (tests/test_sample_pair_wasm.py). Synthetic names only.
 
 use mzlab_core::json::{parse, write_value, Out};

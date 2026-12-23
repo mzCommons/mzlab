@@ -2,7 +2,7 @@ uscita = "wasm-feat/flowemerging"
 pacchetto = "mzlab-feat-wasm"
 feature = "flow_emerging"
 senza_default = true
-chiavi = { flowemerging = 68 }
+chiavi = { flowemerging = 60 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 139264

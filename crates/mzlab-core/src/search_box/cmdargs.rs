@@ -104,17 +104,3 @@ pub(super) fn answer(q: &Req, out: &mut Answer) -> bool {
         _ => false,
     }
 }
-
-/// Whether a text has the shape of one of these commands (the light search module hands it to `calc`).
-pub(super) fn looks_like(t: &[Tok]) -> bool {
-    use Tok::{Num, Word};
-    match t {
-        [Num(n, _), Word(d)] => *n == 3.0 && is(d, "d"),
-        [Word(c), Num(..)] => is(c, "spectrum"),
-        [Word(c), Word(w)] => is(c, "export") && is(w, "mzml"),
-        [Word(c), Word(w), Word(f)] => is(c, "export") && is(w, "table") && is(f, "csv"),
-        [Word(c), Num(..), Word(_), Num(..)] => is(c, "spectrum") || is(c, "map"),
-        [Word(c), Word(_), Num(..), Word(_), Num(..)] => is(c, "zoom"),
-        _ => false,
-    }
-}

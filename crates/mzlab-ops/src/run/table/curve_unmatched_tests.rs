@@ -1,5 +1,5 @@
 //! The table of «Integrate peaks in all selected files»: a channel has the peak of the analyte in every sample (`auto`) and lone peaks of one sample at other
-//! times (`unmatched`), which were a second peak of the analyte and stopped the whole line; a dilution applied is in the log.
+//! times (`unmatched`), which were a second peak of the analyte and stopped the whole line; two matched peaks in one sample stop only that sample; a dilution applied is in the log.
 
 use super::{line, note_of, run};
 use mzlab_core::json::Value;
@@ -78,4 +78,41 @@ fn a_dilution_is_in_the_log() {
         rows(&doc, "dilution"),
         [("u".to_string(), "10".to_string())]
     );
+}
+
+/// An isomer beside the analyte in s2 and u: the two samples have no number, the line of the others and the other channel stand.
+#[test]
+fn several_peaks_in_one_sample_stop_that_sample_only() {
+    let resp = format!(
+        "{HEAD}200>100,s1,,100,9,9,1,2,auto\n200>100,s2,,200,9,9,1,2,auto\n200>100,s2,,55,9,9,3,4,auto\n200>100,s3,,400,9,9,1,2,auto\n\
+         200>100,u,,90,9,9,1,2,auto\n200>100,u,,91,9,9,3,4,auto\n200>100,u,,92,9,9,5,6,auto\n\
+         300>100,s1,,10,9,9,1,2,auto\n300>100,s2,,20,9,9,1,2,auto\n300>100,s3,,40,9,9,1,2,auto\n300>100,u,,30,9,9,1,2,auto\n"
+    );
+    let (doc, csv, warn) = run(&[("weight", "1")], &resp, STDS);
+    let c = doc.get("curves").unwrap().at(0).unwrap();
+    assert_eq!(c.get("n").and_then(Value::f64), Some(2.0));
+    assert_eq!(note_of(line(&csv, "200>100,s2,")), "several_peaks");
+    let u: Vec<&str> = line(&csv, "200>100,u,").split(',').collect();
+    assert!(u[4].is_empty() && u[7].is_empty(), "{csv}");
+    assert_eq!((u[10], u[11]), ("several_peaks", "detected"));
+    let other: Vec<&str> = line(&csv, "300>100,u,").split(',').collect();
+    assert!((other[7].parse::<f64>().unwrap() - 3.0).abs() < 1e-9);
+    let want = [("s2", "2"), ("u", "3")].map(|(a, b)| (a.to_string(), b.to_string()));
+    assert_eq!(rows(&doc, "several_peaks")[..2], want);
+    assert!(warn.contains(&"warn.flow.curve.several".to_string()));
+    // no standard left: the note still says what to correct
+    let all = resp
+        .replace("200>100,s3,", "200>100,s2,")
+        .replace("200>100,s1,", "200>100,s2,");
+    let (_, csv, _) = run(&[("weight", "1")], &all, STDS);
+    assert_eq!(note_of(line(&csv, "200>100,s2,")), "several_peaks");
+    assert_eq!(note_of(line(&csv, "200>100,u,")), "several_peaks");
+    // as the internal standard: no ratio in those samples
+    let (_, csv, _) = run(&[("weight", "1"), ("istd", "200>100")], &resp, STDS);
+    assert_eq!(note_of(line(&csv, "300>100,s2,")), "several_peaks");
+    assert_ne!(note_of(line(&csv, "300>100,s1,")), "several_peaks");
+    // the same rows in a table without bounds, written by hand, are a mistake
+    let hand = "analyte,sample,area\nA,s1,1\nA,s1,2\n";
+    let e = super::super::curve_text(&[], hand.as_bytes(), STDS.as_bytes()).unwrap_err();
+    assert_eq!(e.key, "err.flow.curve.duplicate");
 }
