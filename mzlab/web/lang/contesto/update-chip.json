@@ -27,6 +27,7 @@
   "nb.lost.copyFailed": "Download could not start. Do not close this tab.",
   "nb.lost.retry": "Button in that notice: writes the notebook again.",
   "nb.lost.still": "Line in that notice after Try again failed once more.",
+  "session.away.other": "One of the names listed in session.away: the saved file is not here, a file with other content has its name. {file} = its name.",
   "session.away": "Notice at the bottom right when a saved work opens and some of its files are missing or cannot be read. {files} = their names. The rest of the work is open.",
   "selfupdate.busy": "Update box text when the app is converting, indexing or running something. {n} = number of jobs, {what} = their kinds, such as '2 conversions, 1 flow run'.",
   "selfupdate.busy.wait": "Button: keep the jobs running and install the new version by itself when the last one ends.",

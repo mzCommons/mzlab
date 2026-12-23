@@ -1238,5 +1238,395 @@
         }
       ]
     }
+  },
+  {
+    "expect": [
+      "cmp||err.flow.param.range|param=mz_tolerance_da",
+      "cmp||err.flow.param.range|param=mz_tolerance_ppm",
+      "cmp||err.flow.param.range|param=rt_tolerance_min"
+    ],
+    "name": "the three tolerances of a comparison below zero",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "mz_tolerance_da": -1,
+            "mz_tolerance_ppm": -1,
+            "rt_tolerance_min": -1,
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "cmp||err.flow.param.type|param=mz_tolerance_da",
+      "cmp||err.flow.param.type|param=mz_tolerance_ppm",
+      "cmp||err.flow.param.type|param=rt_tolerance_min"
+    ],
+    "name": "the three tolerances written as the text NaN",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "mz_tolerance_da": "NaN",
+            "mz_tolerance_ppm": "NaN",
+            "rt_tolerance_min": "NaN",
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "cmp||err.flow.param.type|param=mz_tolerance_da",
+      "cmp||err.flow.param.type|param=mz_tolerance_ppm",
+      "cmp||err.flow.param.type|param=rt_tolerance_min"
+    ],
+    "name": "the three tolerances written with a decimal comma",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "mz_tolerance_da": "0,2",
+            "mz_tolerance_ppm": "0,2",
+            "rt_tolerance_min": "0,2",
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "cmp||err.flow.param.type|param=mz_tolerance_da",
+      "cmp||err.flow.param.type|param=mz_tolerance_ppm",
+      "cmp||err.flow.param.range|param=rt_tolerance_min"
+    ],
+    "name": "a tolerance that is null, one that is true and one just below zero",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "mz_tolerance_da": true,
+            "mz_tolerance_ppm": null,
+            "rt_tolerance_min": -1e-9,
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [],
+    "name": "the three tolerances of a comparison at zero, the lower limit",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "mz_tolerance_da": 0,
+            "mz_tolerance_ppm": 0,
+            "rt_tolerance_min": 0,
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [],
+    "name": "the three tolerances of a comparison above zero",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "mz_tolerance_da": 0.3,
+            "mz_tolerance_ppm": 5,
+            "rt_tolerance_min": 0.2,
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "cmp||err.flow.param.unknown|param=tolerance"
+    ],
+    "name": "a parameter the comparison does not have",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "step": "spectra.match@1",
+            "tolerance": 1,
+            "variants": [
+              {
+                "algorithm": "spectral_entropy"
+              },
+              {
+                "algorithm": "modified_cosine",
+                "label": "mod"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "cmp||err.flow.compare.few|",
+      "cmp||err.flow.param.range|param=rt_tolerance_min"
+    ],
+    "name": "a tolerance out of range comes after the problems of the variants",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "q.mgf",
+          "type": "spectra"
+        },
+        {
+          "name": "lib.msp",
+          "type": "library"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp",
+          "in": {
+            "library": "file:lib.msp",
+            "query": "file:q.mgf"
+          },
+          "params": {
+            "rt_tolerance_min": -1,
+            "step": "spectra.match@1",
+            "variants": [
+              {
+                "algorithm": "cosine"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
+  },
+  {
+    "expect": [
+      "cmp_aln||err.flow.param.range|param=rt_tolerance_min"
+    ],
+    "name": "a comparison of alignments with a negative retention time tolerance",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "p.json",
+          "type": "peaks"
+        }
+      ],
+      "steps": [
+        {
+          "id": "cmp_aln",
+          "in": {
+            "peaks": [
+              "file:p.json"
+            ]
+          },
+          "params": {
+            "mz_tolerance_ppm": 5,
+            "rt_tolerance_min": -1,
+            "step": "features.align@1",
+            "variants": [
+              {
+                "algorithm": "groups",
+                "label": "A"
+              },
+              {
+                "algorithm": "join",
+                "label": "B"
+              }
+            ]
+          },
+          "step": "meta.compare@1"
+        }
+      ]
+    }
   }
 ]

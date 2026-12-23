@@ -137,6 +137,13 @@ try:
                 assert smi() == "CCO", (name, smi(), note())
         step("a molfile saved as UTF-16 (either byte order) or UTF-8 with a byte order mark is read", utf16)
 
+        def overlap():
+            """Ketcher answers only one of two overlapping calls: a molfile asked while the drawing changes used to wait forever."""
+            for smiles in ("CCN", "CCCO", "CCCN", "CCO"):
+                clear(); pg.evaluate(f"""s => {{ window.__mol = ''; {KJ}.setMolecule(s).then(() => {KJ}.getMolfile()).then(m => {{ window.__mol = m; }}); }}""", smiles)
+                wait_for_js(pg, "window.__mol.includes('M  END')", timeout=15000)
+        step("a molfile asked for right after a change of the drawing is answered", overlap)
+
         SAVED_O = """/"label":\\s*"O"/.test(NB.ket || '')"""                 # the autosave runs once the changes have stopped
         def double_draw():
             clear(); wait_for_js(pg, "!" + SAVED_O, timeout=15000)

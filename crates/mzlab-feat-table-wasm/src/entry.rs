@@ -62,3 +62,20 @@ pub fn table_tags(
     )
     .map_err(js_err)
 }
+
+/// The mobility and the CCS of the rows (`request`: `mzlab_feat::row_mobility::route`): the ions to ask of each file, or the `row-mobility/1` of their answers.
+#[wasm_bindgen]
+pub fn table_mobility(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    request: &str,
+) -> std::result::Result<String, JsValue> {
+    core::mobility_json(
+        &mut table_reader(table_read),
+        size as u64,
+        samples_json,
+        request,
+    )
+    .map_err(js_err)
+}
