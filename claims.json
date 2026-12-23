@@ -25,6 +25,7 @@
   },
   "FLOW-ALIGN-SWITCHES": {
     "branch": "claude/flow-align-switches-1798039608",
+    "checkout": "2669284a5de441ac8d73e82206caf2ee",
     "created": 1798045082,
     "expires": 1798066682,
     "lease": 21600,
