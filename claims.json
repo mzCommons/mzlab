@@ -1,4 +1,20 @@
 {
+  "BATCH-ONE-BAD-FILE": {
+    "branch": "claude/quant-targets-bad-file-7584",
+    "created": 1798060892,
+    "expires": 1798075292,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/quant_targets_batch.rs",
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-cli/tests/quant_targets_bad_file.rs",
+      "crates/mzlab-cli/tests/quant_targets_damaged_cli.rs",
+      "crates/mzlab-feat/src/quant_targets/run.rs",
+      "docs/agenti/quant-targets.md"
+    ],
+    "seen": 1798060892
+  },
   "FILELIST-ON2": {
     "branch": "claude/filelist-on2-7661",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
