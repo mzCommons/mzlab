@@ -150,6 +150,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_rust": {"sito"},
     "e2e_sequence": {"sito"},  # the lazy module `sequence` is one of the ROUTES that tools/prepara_sito.py builds
     "e2e_shimadzu": {"sito"},
+    "e2e_source_changed": {"sito"},
     "e2e_specchio": {"sito"},
     "e2e_startup_packs": {"sito"},
     "e2e_struct_ai": {"wasm"},
