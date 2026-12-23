@@ -238,6 +238,7 @@
   },
   "REFERENCE-STRICT": {
     "branch": "claude/reference-strict",
+    "checkout": "d154790b891345b2bd3ec6490e15d1a5",
     "created": 1798017145,
     "expires": 1798031545,
     "lease": 14400,
