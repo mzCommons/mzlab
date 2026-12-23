@@ -375,12 +375,11 @@ pub(super) fn group(
     }
     let mine = sets_of_plan(&plan, &opts.sets);
     apply_sets(&mut plan, reg, &mine)?;
-    let row_notes = auto_rows::settle(&mut plan, &list);
+    let mut notes = auto_rows::settle(&mut plan, &list);
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
-    let mut notes = row_notes;
     notes.extend(library_note(
         &plan,
         def,

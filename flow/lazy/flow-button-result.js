@@ -274,8 +274,7 @@
     host.append(filters, view);
     /** @param {any[]} rows */
     function draw(rows) {
-      const grid = document.createElement("table");
-      const head = grid.createTHead().insertRow();
+      const grid = document.createElement("table"), head = grid.createTHead().insertRow();
       for (const h of heads(levels, trend?.head)) {
         h.scope = "col";
         head.append(h);
