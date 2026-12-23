@@ -33,7 +33,7 @@ Double click on the UV trace, or right click and choose "UV spectrum at RT". The
 - Drag over a peak, then right click and choose "Mean UV spectrum of selection" for the average.
 - Double click on the UV spectrum to open the trace at that wavelength.
 
-The UV cell and the mass spectrometer are at different points of the tubing, so the same compound arrives at two slightly different times. "Align DAD and mass" takes this delay into account: tick it in "Display options" of a UV trace, or under "More panel actions" in the right-click menu of an MRM panel. Chromatograms of the same view with "Sync zoom" on share the delay: change it in one panel and the others follow.
+The UV cell and the mass spectrometer are at different points of the tubing, so the same compound arrives at two slightly different times. "Align DAD and mass" takes this delay into account: tick it in "Display options" of a UV trace, or under "More panel actions" in the right-click menu of an MRM panel. Chromatograms of the same view linked with the chain button share the delay: change it in one panel and the others follow.
 
 ## Peak purity
 

@@ -15,7 +15,7 @@ import build_manual
 
 def check(page, home, width, height):
     page.set_viewport_size(dict(width=width, height=height))
-    page.goto(home + "?sito=docs")
+    page.goto(home)
     page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
     button = page.locator("button[data-help=header]")
     button.click()
@@ -27,6 +27,13 @@ def check(page, home, width, height):
     frame = page.frame_locator("#docs-panel iframe")
     expect(frame.locator("h1").first).to_be_visible()
     assert panel.evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert panel.evaluate("e => e.getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom - 1"), "the header of the program does not cover the bar of the panel"
+    panel.locator("button").click(trial=True)
+    assert frame.locator("h1").first.evaluate("e => e.getBoundingClientRect().top") < 160, "the text comes first, not the list of pages"
+    assert frame.locator("html").evaluate("e => [...e.classList].join()") == "framed", "the light theme of the program"
+    expect(frame.locator(".top .open")).to_be_hidden()
+    frame.locator(".top .contents").click()
+    expect(frame.locator("#contents a").first).to_be_in_viewport()
     if axe_path():
         page.add_script_tag(path=axe_path())
         errors = page.evaluate("""async () => (await axe.run('#docs-panel')).violations
@@ -57,9 +64,18 @@ if __name__ == "__main__":
             home = f"http://127.0.0.1:{server.port}/"
             page.route(home + "docs/**", lambda route: route.fulfill(path=Path(dest) / route.request.url.split("/docs/")[1]))
             page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
-            expect(page.locator("#docslink, #docs-panel")).to_have_count(0)
+            expect(page.locator("#docslink")).to_be_visible()
+            expect(page.locator("#docs-panel")).to_have_count(0)
             for size in [(1280, 800), (1440, 900), (820, 1180), (1180, 820)]:
                 check(page, home, *size)
+            page.emulate_media(color_scheme="dark")
+            page.locator("#docslink").click()
+            expect(page.frame_locator("#docs-panel iframe").locator("body")).to_have_css("background-color", "rgb(242, 245, 249)")   # a dark computer, a light program
+            page.keyboard.press("Escape")
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+            page.locator("#docslink").click()
+            expect(page.frame_locator("#docs-panel iframe").locator("body")).to_have_css("background-color", "rgb(20, 23, 27)")
+            page.keyboard.press("Escape")
             page.evaluate("window.MZLAB_DESKTOP = true")
             page.locator("button[data-help=header]").click()
             online = page.locator("#helppop a[data-docs]")

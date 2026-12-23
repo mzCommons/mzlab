@@ -2,6 +2,16 @@
    Without this script the pages work as before: the box is built here. Keys: "/" focuses it, arrows and Enter pick, Esc closes. */
 (function () {
   "use strict";
+  // in the side panel of mzLab: a short header, the theme of the program (not that of the computer), and every address outside the documentation opens in a new tab (other sites refuse a frame)
+  if (window.parent !== window) {
+    document.documentElement.classList.add("framed");
+    try { if (/dark/.test(getComputedStyle(window.parent.document.documentElement).colorScheme)) document.documentElement.classList.add("dark"); } catch (e) { /* another origin: light */ }
+    var home = new URL((document.currentScript.getAttribute("data-root") || "") || ".", window.location.href).href;
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a[href]");
+      if (a && a.href.indexOf(home) !== 0) { a.target = "_blank"; a.rel = "noopener"; }
+    });
+  }
   var docs = window.MZ_DOCS;
   var me = document.currentScript;
   var top = document.querySelector("header.top");
