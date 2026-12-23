@@ -41,6 +41,8 @@ try:
         pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
+        # the bar can ask while the file is still being read (`_pre`): the answer must come all the same once the file is open
+        pg.evaluate("window.askedEarly = 0; setInterval(() => { if (E.files[0]?._pre) { window.askedEarly++; EI_FILES.any(); } }, 5)")
         pg.set_input_files("#pickdir", str(top / "gcsynth.D"))
         pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= 1 && {CHROM} && {CHROM}._a && {CHROM}._a.sr && {CHROM}._a.sr.length && E.files.some(f => f && !f.gone)", timeout=120000)      # the chart is drawn from the engine's session before the page's file list holds the file
         ctx = f"(()=>{{const p={CHROM};return {{view:'chrom',p,k:p._a.sr[0].k,x:0}}}})()"
@@ -60,6 +62,10 @@ try:
             t = Path(d.value.path()).read_text()
             assert d.value.suggested_filename.endswith("_amdis.msp"), d.value.suggested_filename
             assert t.startswith("Name: Peak A\nRT: ") and "Num Peaks: " in t and "; " in t, t[:300]
+        def known_as_ei():
+            pg.wait_for_function("EI_FILES.any()", timeout=20000)
+            assert pg.evaluate("askedEarly") > 0, "the file was never seen while it was being read: the test does not try the case"
+        step("a file asked about while it was being read is known as EI once open", known_as_ei)
         step("one integrated peak of the EI file: the AMDIS library is downloaded", writes_the_library)
         def msp_of_an_ei_file():
             # the MSP of the MS/MS of a GC file: no [M+H]+ is assumed, the record says EI; another file keeps the ion of its polarity

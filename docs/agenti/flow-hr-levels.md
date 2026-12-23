@@ -9,6 +9,8 @@ The steps `features.detect`, `features.align` and `features.gapfill` of a plan t
 | `det.mz_tol` | scatter of the centroids of the ions the detection keeps, on the weak ones (up to 3 times the measured minimum height; all of them when those are too few), 4 robust sigmas (`mzscatter.rs`) | 6 to 40 ppm |
 | `ali.ppm`, `ali.max_ppm_span`, `gap.ppm` | offset of each file against the one with most features, and scatter inside a file, on the ions the files share (`mztol.rs`) | from 5, 10 and 5 ppm to 20, 40 and 20 ppm |
 
+- Fourier-transform files with uneven scans (`noise_of`, #7346): the noise is written divided by the fill time, so it rises with the ion current. When the lump is wider than 0.45 decades its mode lies on real ions. The mode is then the median noise of the single scans (the 20th percentile of each, a scan counting for its peaks), if lower. Estimate step, detection and preview share the function.
+- On a Fourier-transform file a tolerance above 10 ppm (`mzscatter::FOURIER_MAX`) comes from neighbours in the windows read: the constant stays.
 - `Recipe::set_mz_tol` scales the channels, the isotope steps, the quality and split windows and the family windows with `det.mz_tol`, each at its old ratio. At 6 ppm nothing changes and the recipe text is the old one.
 - The scatter grows as an ion gets weaker, several times over on a time-of-flight file. A tolerance read on the strong ions breaks the traces of the others.
 - They are read on the scans of the polarity the plan writes, or on all MS1 scans when it writes none, as the detection does (`run_levels.rs`).
@@ -17,4 +19,4 @@ The steps `features.detect`, `features.align` and `features.gapfill` of a plan t
 - One code for site, app and CLI: every alignment path goes through `mztol::resolved` (`resolved_tables` for tables in memory). A new path must do the same, or its bytes differ.
 - The unit axis is not touched: see `mzfeat-lr.md`.
 - Isotopes (`isogroup.rs`): the step of two 13C must fit the averagine, and a step of +2/z at charge 2 or more needs the M+1 peak. So a labelled 13C ion two units above a weak neighbour keeps its own row.
-- Tests: `mzscatter_tests.rs`, `mztol_tests.rs`, `isotopes_tests.rs`, `flow_area_tests.rs`, `flow_parity_data_tests.rs`.
+- Tests: `params_height_tests.rs`, `mzscatter_tests.rs`, `mztol_tests.rs`, `isotopes_tests.rs`, `flow_area_tests.rs`, `flow_parity_data_tests.rs`.

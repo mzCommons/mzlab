@@ -552,7 +552,7 @@ pub fn item_info<R: ReadAt>(
             _ => crate::acquisition::mode(kind, dda, &modes, sim_only, p2.hr),
         });
     let fixes = crate::functions::corrections(&idx.run);
-    let by_user = fixes.iter().any(|c| c.lock);
+    let by_user = fixes.iter().any(|c| c.read == crate::functions::Reading::Lock);
     crate::acquisition::why_json(&mut o, why.map(|(m, r)| (m, if by_user && m == crate::idxread::LOCK { "set_by_user" } else { r })));
     if !fixes.is_empty() {
         o.raw(",\"functions\":").str(&crate::functions::text(&fixes));
