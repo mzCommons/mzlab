@@ -41,7 +41,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters
-       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow report RUNDIR [--library F...] [--out FILE]   run report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
@@ -237,7 +237,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters
-       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow report RUNDIR [--library F...] [--out FILE]   run report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
@@ -433,7 +433,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters
-       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow report RUNDIR [--library F...] [--out FILE]   run report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
@@ -603,7 +603,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters
-       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow report RUNDIR [--library F...] [--out FILE]   run report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
@@ -626,7 +626,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters
-       mzlab-cli flow report RUNDIR [--out FILE]   run report
+       mzlab-cli flow report RUNDIR [--library F...] [--out FILE]   run report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP
@@ -1447,7 +1447,7 @@ exit codes: 0 valid, 2 usage, 3 the plan is not valid (also a step that has no n
 === mzlab-cli flow report --help
 exit 0
 --- stdout
-usage: mzlab-cli flow report RUNDIR [--out FILE]   run report
+usage: mzlab-cli flow report RUNDIR [--library F...] [--out FILE]   run report
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
