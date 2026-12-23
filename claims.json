@@ -1,38 +1,4 @@
 {
-  "FAIMS-TRACE-CYCLE": {
-    "branch": "claude/faims-trace-cycle",
-    "checkout": "575b3f40c65f4b4dac4fe329d640e7ef",
-    "created": 1798064079,
-    "expires": 1798078479,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/trace_cmd.rs",
-      "crates/mzlab-core/src/idxcycle.rs",
-      "crates/mzlab-core/src/idxcycle_tests.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxsample.rs",
-      "crates/mzlab-core/src/qaqc.rs",
-      "crates/mzlab-core/src/rawms2/xic.rs",
-      "crates/mzlab-core/src/rawxic.rs",
-      "crates/mzlab-core/src/rawxic_json.rs",
-      "crates/mzlab-core/src/rawxic_reader.rs",
-      "crates/mzlab-core/src/readerxic.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/routes/chrom.rs",
-      "crates/mzlab-core/src/routes/nearest_scan.rs",
-      "crates/mzlab-core/src/routes_sweep.rs",
-      "crates/mzlab-core/src/routes_xicbin.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/specpeak.rs",
-      "crates/mzlab-core/tests/faims_trace.rs",
-      "crates/mzlab-wasm/src/xicbin.rs",
-      "docs/agenti/faims.md",
-      "docs/agenti/index/faims.md",
-      "mzlab/web/eventi.js"
-    ],
-    "seen": 1798064079
-  },
   "FILELIST-ON2": {
     "branch": "claude/filelist-on2-7661",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
