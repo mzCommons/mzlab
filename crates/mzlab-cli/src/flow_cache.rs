@@ -202,6 +202,10 @@ impl Cache {
             return None;
         }
         if let Some(l) = &e.lineage {
+            let mut places = l.first.iter().chain(&l.index).chain(&l.peaks);
+            if !places.all(|p| self.knows(r, p)) {
+                return None;
+            }
             // the position of the file in the plan may have changed since the entry was made
             let mut l = l.clone();
             l.item = job.item;
@@ -221,6 +225,15 @@ impl Cache {
             extra: take_extra(r, job, &self.work, &e.extra)?,
             more: take_more(r, job, &self.work, &e.more)?,
         })
+    }
+
+    /// Whether a file named by the lineage of an entry is one this run may read: under the run folder, or an input of the plan.
+    fn knows(&self, r: &FileRunner, p: &Path) -> bool {
+        let below = |dir: &Path| {
+            let name = p.strip_prefix(dir).ok().and_then(Path::to_str);
+            name.is_some_and(|n| crate::fence::below(dir, n).is_some())
+        };
+        below(&self.work) || below(&whole(&r.dir)) || r.inputs.values().any(|q| whole(q) == p)
     }
 }
 
@@ -322,9 +335,16 @@ impl Cache {
     }
 }
 
-/// A path of the run folder as written in the index: relative to the folder.
+/// A path as written in the index: relative to the run folder, or whole for an input of the plan that is elsewhere.
 fn rel(work: &Path, p: &Path) -> Value {
-    s(&p.strip_prefix(work).unwrap_or(p).to_string_lossy())
+    match p.strip_prefix(work) {
+        Ok(p) => s(&p.to_string_lossy()),
+        Err(_) => s(&whole(p).to_string_lossy()),
+    }
+}
+
+fn whole(p: &Path) -> PathBuf {
+    std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf())
 }
 
 fn paths(work: &Path, v: Option<&Value>) -> Vec<PathBuf> {

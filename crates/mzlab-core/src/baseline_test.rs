@@ -93,7 +93,7 @@ fn the_parameters_and_the_page_measure() {
     let num = |v: &'static [(&'static str, f64)]| {
         move |k: &str| v.iter().find(|(n, _)| *n == k).map(|(_, x)| *x)
     };
-    assert_eq!(Baseline::from_params(None, num(&[])), Ok(Baseline::Zero));
+    assert_eq!(Baseline::from_params(None, num(&[])), Ok(Baseline::Edges));
     assert_eq!(
         Baseline::from_params(Some("zero"), num(&[])),
         Ok(Baseline::Zero)
@@ -146,16 +146,17 @@ fn the_json_of_the_page() {
 }
 
 #[test]
-fn no_mode_named_measures_from_zero_with_the_sloped_background_inside() {
+fn no_mode_named_leaves_the_sloped_background_out_and_zero_counts_it() {
     // a Gaussian on the background 1000 + 4000 t: from zero the area holds the trapezoid of the background, the edge line takes it out
     let (c, s, h, w) = (3.0, 0.05, 1.0e5, 0.4);
     let (rt, g) = gauss(c, s, h, w, 0.001);
     let bg = |t: f64| 1000.0 + 4000.0 * t;
     let y: Vec<f64> = rt.iter().zip(&g).map(|(t, v)| v + bg(*t)).collect();
     let none = Baseline::from_params(None, |_| None).unwrap();
-    assert_eq!((none, super::DEFAULT.name()), (Baseline::Zero, "zero"));
+    assert_eq!((none, super::DEFAULT.name()), (Baseline::Edges, "edges"));
+    let zero = Baseline::from_params(Some("zero"), |_| None).unwrap();
     let n = rt.len() - 1;
-    let z = integrate(&rt, &y, 0, n, |t| none.at(t, 0.0).unwrap());
+    let z = integrate(&rt, &y, 0, n, |t| zero.at(t, 0.0).unwrap());
     let back = (bg(c - w) + bg(c + w)) / 2.0 * 2.0 * w;
     let want = g_int(s, h, w) + back;
     assert!((z.area - want).abs() < 1e-6 * want, "{} {want}", z.area);

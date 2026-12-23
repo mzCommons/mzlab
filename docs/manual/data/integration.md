@@ -14,9 +14,9 @@ Choose the manual integration icon and drag over the interval. In MRM panels no 
 
 ## Where the area starts
 
-A UV (DAD) peak is measured from its base: the straight line between its two edges. The solvent moves the whole absorbance, sometimes below zero, and that is no part of the peak. A mass peak that you click is measured from zero.
+A peak is measured from its base: the straight line between its two edges. The background under it, chemical noise in a mass trace or solvent in a UV trace, is no part of the area. The table names the baseline of each peak.
 
-To change it for one peak, press B on it, or right click and choose "Baseline…": the line between the edges, zero, or a line you set.
+To change it for one peak, press B on it, or right click and choose "Baseline…": the line between the edges, zero, or a line you set. To change it for every new peak, choose it under "New integrations" in the peak detection settings. Peaks you had already integrated keep their numbers.
 
 ## Signal-to-noise
 

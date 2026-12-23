@@ -24,7 +24,7 @@ const PROFILO_CORPO = (() => {
   async function resolveMz(text) {
     const s = String(text || "").trim().replace(",", ".");
     if (/^\d+(\.\d+)?$/.test(s)) return { mz: parseFloat(s), formula: null };
-    const j = await getFormula(s, "[M+H]+");
+    const j = await getFormula(s, defAdduct(series()));
     return { mz: isHr() ? j.mz5 : j.mz, formula: j.formula };
   }
   // height and area of the peak of the ion at `rt` (minutes) in one file, as the integration of the XIC panel does; null where there is no peak

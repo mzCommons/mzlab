@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/andi"
-pacchetto = "mzlab-lettori-wasm"
-feature = "andi"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 348160
-misura = 344093
-nota = "zlib-rs +30 KB, measured rounded to 256 B"

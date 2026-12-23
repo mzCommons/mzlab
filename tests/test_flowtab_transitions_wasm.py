@@ -1,4 +1,4 @@
-"""chrom.transitions@2 on a trace with a one-point spike: `flow_transitions` of the flowtab .wasm (through Node, as the page calls it) gives the bytes of `mzlab-cli flow run`,
+"""chrom.transitions@3 on a trace with a one-point spike: `flow_transitions` of the flowtab .wasm (through Node, as the page calls it) gives the bytes of `mzlab-cli flow run`,
 and both list the two real peaks of the channel (2.0 and 4.0 min) that the spike at 5.0 min used to hide from the candidates. With the shape gates on, both write the same
 `bad_shape`/`forced` rows and refuse a gate out of its range with the same key (`flow run` exit 1). Synthetic mzML from tools/dati_sintetici.
 Skipped without cargo, wasm-bindgen, node or numpy on a local machine; in CI it fails instead."""
@@ -52,7 +52,7 @@ def wasm(pkg, files, params):
 
 def native(files, tmp_path, params):
     plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "mzml"} for n in SAMPLES],
-            "steps": [{"id": "tr", "step": "chrom.transitions@2", "in": {"source": ["file:" + n for n in SAMPLES]}, "params": {**params, "transitions": TABLE}}]}
+            "steps": [{"id": "tr", "step": "chrom.transitions@3", "in": {"source": ["file:" + n for n in SAMPLES]}, "params": {**params, "transitions": TABLE}}]}
     (tmp_path / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
     cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(files), "--out", str(tmp_path / "out"))
     return (tmp_path / "out" / "tr.csv").read_text(encoding="utf-8")
@@ -86,7 +86,7 @@ def test_shape_gates_give_the_same_forced_rows_and_the_same_refusal(pkg, files, 
         wasm(pkg, files, bad)
     assert json.loads(w.value.stderr)["error_key"] == "err.transitions.param"
     plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "mzml"} for n in SAMPLES],
-            "steps": [{"id": "tr", "step": "chrom.transitions@2", "in": {"source": ["file:" + n for n in SAMPLES]}, "params": {**bad, "transitions": TABLE}}]}
+            "steps": [{"id": "tr", "step": "chrom.transitions@3", "in": {"source": ["file:" + n for n in SAMPLES]}, "params": {**bad, "transitions": TABLE}}]}
     (tmp_path / "bad.json").write_text(json.dumps(plan), encoding="utf-8")
     with pytest.raises(CommandError) as c:
         cli("flow", "run", str(tmp_path / "bad.json"), "--in", str(files), "--out", str(tmp_path / "bad"), "--json")

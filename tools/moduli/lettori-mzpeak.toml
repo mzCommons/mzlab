@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/mzpeak"
-pacchetto = "mzlab-lettori-wasm"
-feature = "mzpeak"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 692224
-misura = 664600
-nota = "mzPeak 0.9 on the minimal Parquet reader (docs/agenti/readers-mzpeak.md): the mzML reader and the indexed-mzML writer of the family `aperti` are linked in; zstd pages go to the module `zstd` of the page (`zstd_hook`). Measured 664,600 B local (binaryen 133) with the grid encoding (658,026 B before); the cap is the first measure plus 5 %, rounded up to 4 KiB."

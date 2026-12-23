@@ -28,8 +28,8 @@ pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, mode: u32, line: &[f64])
 }
 
 /// The sample against procedural blanks (`blank_ratio::blank_ratio_json`, the bytes of `mzlab-cli peak area --blank`): the sample is `rt`/`y`, the blanks
-/// are laid end to end in `brt`/`by`, `lens` = the number of points of each, `names` = the names joined by the unit separator U+001F, the sample's first. `ask` = `[a, b, 1]` (zero) or
-/// `[a, b, 2, t0, y0, t1, y1]` (a line; the edges have no fixed line). Empty for another mode, a bad bound or a `lens` that does not add up.
+/// are laid end to end in `brt`/`by`, `lens` = the number of points of each, `names` = the names joined by the unit separator U+001F, the sample's first. `ask` = `[a, b, 1]` (zero),
+/// `[a, b, 2, t0, y0, t1, y1]` (a line), `[a, b, 3]` (each trace between its own edges) or `[a, b, 3, t0, y0, t1, y1]` (the same, the sample from that line). Empty for another mode, a bad bound or a `lens` that does not add up.
 pub fn blank_ratio(
     rt: &[f64],
     y: &[f64],
@@ -39,9 +39,14 @@ pub fn blank_ratio(
     lens: &[f64],
     names: &str,
 ) -> String {
-    let (a, b, base) = match *ask {
-        [a, b, 1.0] => (a, b, Baseline::Zero),
-        [a, b, 2.0, t0, y0, t1, y1] => (a, b, Baseline::Line { t0, y0, t1, y1 }),
+    let (a, b, base, own) = match *ask {
+        [a, b, 1.0] => (a, b, Baseline::Zero, None),
+        [a, b, 2.0, t0, y0, t1, y1] => (a, b, Baseline::Line { t0, y0, t1, y1 }, None),
+        [a, b, 3.0] => (a, b, Baseline::Edges, None),
+        [a, b, 3.0, t0, y0, t1, y1] => {
+            let line = Baseline::Line { t0, y0, t1, y1 };
+            (a, b, Baseline::Edges, Some(line))
+        }
         _ => return String::new(),
     };
     let names: Vec<&str> = names.split('\u{1f}').collect();
@@ -73,7 +78,7 @@ pub fn blank_ratio(
         rt,
         y,
     };
-    blank_ratio_json(&sample, &blanks, a, b, base).unwrap_or_default()
+    blank_ratio_json(&sample, &blanks, a, b, base, own).unwrap_or_default()
 }
 
 /// The point one end of the window goes to (`intwin::move_end_json`): `cur` that end, `other` the other one, `at` the pointer (NaN: move `step`
