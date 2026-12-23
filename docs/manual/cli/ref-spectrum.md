@@ -141,7 +141,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
 
-Output: Text, schema `libmatch/1`.
+Output: JSON, schema `libmatch/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 

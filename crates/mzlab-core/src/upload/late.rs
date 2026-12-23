@@ -9,7 +9,7 @@ use crate::idxread::ReadAt;
 use crate::json::Out;
 use crate::mzidx::ScanTable;
 use crate::readers::Losses;
-use crate::scantable::{self, Table};
+use crate::scantable::{self, Columns, Table};
 use crate::window::Windowed;
 
 /// As `prepare_in`, keeping the parser's counts and cause for the run record.
@@ -52,7 +52,16 @@ pub(super) fn source_text(
 }
 
 pub(super) fn table_with(mut t: Table, source_json: String) -> ScanTable {
-    let (json, c) = t.drain_json();
+    let rows = t.drain_json();
+    scan_table(&t, rows, source_json)
+}
+
+/// The table of the builder from the rows of `t`, already written.
+pub(super) fn scan_table(
+    t: &Table,
+    (json, c): (String, Columns),
+    source_json: String,
+) -> ScanTable {
     let run = t.run_json();
     ScanTable {
         level: c.level,
