@@ -6,6 +6,8 @@
   var me = document.currentScript;
   var top = document.querySelector("header.top");
   if (!docs || !me || !top) return;
+  // the index writes the URL and the title of a page once: its other entries take them from the one before
+  for (var k = 1; k < docs.length; k++) if (!docs[k][0]) { docs[k][0] = docs[k - 1][0]; docs[k][2] = docs[k - 1][2]; }
   var root = me.getAttribute("data-root") || "";
   var MAX = 10;
 
