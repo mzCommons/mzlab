@@ -1,6 +1,7 @@
 {
   "FLOW-ALIGN-BUDGET": {
     "branch": "claude/flow-web-budget-1798044324",
+    "checkout": "77e4a6b959944b26b912a32c35ab2dac",
     "created": 1798049300,
     "expires": 1798056500,
     "lease": 7200,
