@@ -215,21 +215,5 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798046754
-  },
-  "WIFF-QSTAR-CALIBRATION": {
-    "branch": "claude/wiff-qstar-calibration",
-    "checkout": "ba1142b7bb394e13a5083ddc9c959e83",
-    "created": 1798046920,
-    "expires": 1798057720,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/dad.rs",
-      "crates/mzlab-core/src/wiff/dad_tests.rs",
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "crates/mzlab-core/src/wiff/tof.rs",
-      "docs/agenti/wiff-tof-check.md"
-    ],
-    "seen": 1798046920
   }
 }
