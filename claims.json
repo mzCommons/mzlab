@@ -1,6 +1,7 @@
 {
   "FEATURES-LEVELS-NOTE": {
     "branch": "claude/features-levels-note",
+    "checkout": "c68c9d8569fe4854aeb11b1b50f767ef",
     "created": 1798005824,
     "expires": 1798020224,
     "lease": 14400,
