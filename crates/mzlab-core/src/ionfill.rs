@@ -5,7 +5,10 @@
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::ionscale::Factor;
-use crate::ionstat::{quantum, QUANTUM_MAX_IONS, QUANTUM_MIN_N, QUANTUM_SUPPORT, QUANTUM_TOL};
+use crate::ionstat::{
+    quantum, Quantum, QUANTUM_MAX_IONS, QUANTUM_MIN_N, QUANTUM_SUPPORT, QUANTUM_TOL,
+};
+use crate::rawxic::PROBE;
 use crate::routes::Routes;
 
 /// Relative gap below which two fill times are one (the file states them to 4 decimals of a ms).
@@ -20,6 +23,16 @@ pub(crate) enum Fills {
     PerScan(f64),
     /// Times that change, and scans without one: no count can be given.
     Partial,
+}
+
+/// How the intensities of a level turn into counts: `None` when its scans state no fill times that change (the quantum of the probe holds for all).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Filled {
+    /// The quantum at `reference`; `None`: the ions cannot be counted.
+    pub quantum: Option<Quantum>,
+    /// The fill time (ms) of the scans the quantum holds for.
+    pub reference: Option<f64>,
+    pub weights: Option<Vec<f64>>,
 }
 
 /// The trace `y` with each scan times its weight (`weights_of`); as it is without weights.
@@ -62,6 +75,31 @@ impl<R: ReadAt> Routes<R> {
             .collect())
     }
 
+    /// The counting of the trap scans of `level` filled for different times.
+    pub(crate) fn filled(&mut self, level: u8) -> Result<Option<Filled>> {
+        if !self.scan_kind(level).trap() {
+            return Ok(None);
+        }
+        let reference = match self.fills(level)? {
+            Fills::One => return Ok(None),
+            Fills::PerScan(t) => Some(t),
+            Fills::Partial => None,
+        };
+        let quantum = match reference {
+            Some(t) => self.quantum_at(level, t, PROBE)?,
+            None => None,
+        };
+        let weights = match (reference, &quantum) {
+            (Some(t), Some(_)) => Some(self.fill_weights(level, t)?),
+            _ => None,
+        };
+        Ok(Some(Filled {
+            quantum,
+            reference,
+            weights,
+        }))
+    }
+
     /// The weights of the scans of `level` for `factor`, `None` when it holds for every scan as it is.
     pub(crate) fn weights_of(
         &mut self,
@@ -80,7 +118,7 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         reference: f64,
         n: usize,
-    ) -> Result<Option<f64>> {
+    ) -> Result<Option<Quantum>> {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return Ok(None);
         };
@@ -113,10 +151,17 @@ impl<R: ReadAt> Routes<R> {
         let on = |v: &&f64| (**v - v.round()).abs() <= QUANTUM_TOL;
         let support = ions.iter().filter(on).count() as f64;
         crate::sortc::by(&mut ions, |a, b| a.total_cmp(b));
-        let ok = ions.len() >= QUANTUM_MIN_N
+        let level = ions.get(ions.len() / 2).copied().unwrap_or(0.0);
+        let accepted = ions.len() >= QUANTUM_MIN_N
             && support >= QUANTUM_SUPPORT * ions.len() as f64
-            && ions[ions.len() / 2] <= QUANTUM_MAX_IONS;
-        Ok(ok.then_some(q))
+            && level <= QUANTUM_MAX_IONS;
+        Ok(accepted.then_some(Quantum {
+            q,
+            support: support / ions.len() as f64,
+            n_positive: ions.len(),
+            level,
+            accepted,
+        }))
     }
 }
 

@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::ionfill::{weigh, Fills};
+use crate::ionfill::Fills;
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
@@ -14,7 +14,7 @@ use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 
-use crate::rawxic_judge::step_seconds;
+use crate::rawxic_judge::{judge_filled, step_seconds};
 
 /// `raw xic` with no index (native: one reader per thread).
 #[cfg(not(target_arch = "wasm32"))]
@@ -315,7 +315,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The scan type of the scans of `level` in this sample (`ScanKind::of`).
-    fn scan_kind(&mut self, level: u8) -> ScanKind {
+    pub(crate) fn scan_kind(&mut self, level: u8) -> ScanKind {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return ScanKind::Other;
         };
@@ -361,7 +361,7 @@ impl<R: ReadAt> Routes<R> {
             Fills::One => ionscale::factor(kind, facts, q),
             Fills::PerScan(t) => self
                 .quantum_at(level, t, PROBE)?
-                .map(|q| ionscale::Factor::per_scan(kind, q, t)),
+                .map(|q| ionscale::Factor::per_scan(kind, q.q, t)),
             Fills::Partial => None,
         };
         Ok((f, kind, named.is_some()))
@@ -384,7 +384,8 @@ impl<R: ReadAt> Routes<R> {
         self.idx.section_of(level, self.pol).is_some()
     }
 
-    fn raw_xic_at(&mut self, ask: &Ask) -> Result<XicOut> {
+    /// The m/z offset the question asks for, set on this sample.
+    fn shift(&mut self, ask: &Ask) -> Result<Option<crate::mzcal::Offset>> {
         let off = ask
             .offset
             .as_ref()
@@ -393,11 +394,20 @@ impl<R: ReadAt> Routes<R> {
         if let Some(o) = &off {
             self.mz_off = o.da;
         }
+        Ok(off)
+    }
+
+    fn raw_xic_at(&mut self, ask: &Ask) -> Result<XicOut> {
+        let off = self.shift(ask)?;
         let applied = off.as_ref().is_some_and(|o| o.da != 0.0);
         let probe = self.probe(ask.level, PROBE)?;
         let quant = crate::rawinfo::quantum_of(Some(&probe));
         let q = quant.filter(|q| q.accepted).map(|q| q.q);
         let scale = self.ion_scale(ask, q)?;
+        // trap scans filled for different times count with a quantum and a weight of their own
+        let filled = self.filled(ask.level)?;
+        let q = filled.as_ref().map_or(q, |f| f.quantum.map(|q| q.q));
+        let own = filled.as_ref().and_then(|f| f.weights.as_deref());
         let factor = scale.as_ref().and_then(|s| s.0.as_ref());
         let seconds = factor.map(|f| f.seconds);
         let weights = self.weights_of(ask.level, factor)?;
@@ -432,14 +442,14 @@ impl<R: ReadAt> Routes<R> {
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {
-                    judge(&rt, &y, ask.rt, q, &ask.t)
+                    judge_filled(&rt, &y, ask.rt, (q, own), &ask.t)
                 };
                 let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();
-                    let y = weigh(y, weights.as_deref());
-                    row += &ions_row_json(&judge(&rt, &y, ask.rt, Some(1.0 / sec), &ask.t), sec);
+                    let by = (Some(1.0 / sec), weights.as_deref());
+                    row += &ions_row_json(&judge_filled(&rt, &y, ask.rt, by, &ask.t), sec);
                 }
                 rows[i] = Some(row);
             }
@@ -451,7 +461,7 @@ impl<R: ReadAt> Routes<R> {
                 ask,
                 n,
                 dt_s,
-                &probe,
+                (&probe, filled.as_ref()),
                 off.as_ref(),
                 scale.as_ref().map(|s| (s.0.as_ref(), s.1, s.2)),
             ),
