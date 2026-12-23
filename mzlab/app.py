@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .explore import Session, sniff
+from .explore import Session, is_ei, sniff
 from .i18n import UserError, message
 from .peaks import mean_digits, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
@@ -20,11 +20,6 @@ from .project import guess_conc, guess_sample
 
 
 UPLOAD_SUFFIXES = (".mzml", ".dam")
-
-
-def names_ei(filt: str) -> bool:
-    """A scan filter names electron ionisation: EI as a word of its own (the Rust rule is `ei.rs`)."""
-    return "ei" in filt.lower().split()
 
 
 def _method_summary(m: dict | None) -> dict | str:
@@ -513,7 +508,7 @@ class App:
             except Exception:  # noqa: BLE001
                 pass
         out.pop("mz", None)
-        if any(names_ei(s.filter or "") for s in it.run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in out["components"]):
+        if is_ei(it.run, out["components"]):
             out["ei"] = True
         return out
 

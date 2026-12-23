@@ -54,6 +54,11 @@ def part_label(part: dict, scans) -> str:
     return name + part["tag"].removeprefix(head)
 
 
+def is_ei(run, components) -> bool:
+    """Electron ionisation: a scan filter with EI as a word of its own, or the source in the header (the Rust rule is `ei.rs`)."""
+    return any("ei" in (s.filter or "").lower().split() for s in run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in components)
+
+
 class Item:
     def __init__(self, file: str, label: str | None, time, typ: str, path: Path, conc: float | None = None, cunit: str | None = None,
                  part: dict | None = None, run: Run | None = None):
@@ -189,7 +194,8 @@ class Item:
             md = r.__dict__.get("_md")
             if md is None:
                 md = r.__dict__["_md"] = r.metadata()
-            return {"prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
+            ei = {"ei": True} if is_ei(r, md.get("components", [])) else {}      # only when true, as in Rust
+            return {**ei, "prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
                     "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("", ""))[0] not in ("DIA", "PRM"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
                     "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
