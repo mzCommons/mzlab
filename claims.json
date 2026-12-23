@@ -128,29 +128,6 @@
     ],
     "seen": 1797988129
   },
-  "FLOW-HASH-ROUTE": {
-    "branch": "claude/flow-hash-route",
-    "checkout": "ee0c07e948a54a10bdfc02243f4870b8",
-    "created": 1797987468,
-    "expires": 1798016268,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-form.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/draw.js",
-      "mzlab/web/stato.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_disegno_tablet_ketcher.py",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_nascosto.py",
-      "tests_e2e/e2e_indirizzi.py"
-    ],
-    "seen": 1797987468
-  },
   "FLOW-RECORD-LEVEL": {
     "branch": "claude/flow-record-level",
     "checkout": "a555d613ceb44aa08bf1f0eae4a4fe63",
