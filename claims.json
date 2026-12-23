@@ -54,6 +54,7 @@
   },
   "NATIVE-CLICK-EARLY": {
     "branch": "claude/native-click-early-1798002119",
+    "checkout": "f4f2f7e46208406ca6e930d93be0485d",
     "created": 1798004505,
     "expires": 1798018905,
     "lease": 14400,
