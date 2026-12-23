@@ -200,6 +200,23 @@
     ],
     "seen": 1797988231
   },
+  "LIB-SOURCE-RECOVERY": {
+    "branch": "claude/lib-source-recovery",
+    "created": 1797988822,
+    "expires": 1798010422,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/examples/audit_losses.rs",
+      "crates/mzlab-lib/examples/compare_builds.rs",
+      "docs/agenti/index/library-sources.md",
+      "docs/agenti/library-sources.md",
+      "tests/test_librerie_recupero.py",
+      "tools/librerie_pacchetti.py",
+      "tools/librerie_recupero.py"
+    ],
+    "seen": 1797988822
+  },
   "QUANT-TARGETS-CUT-FILE": {
     "branch": "claude/quant-targets-cut-7240",
     "created": 1797988378,
