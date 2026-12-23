@@ -31,8 +31,9 @@ import { retryLost } from "./engine-recupera.js";
 /** @type {Map<string, any>} */
 const earlyTics = new Map();
 async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
-  const apex = earlyTics.get(name)?.apex;
-  if (apex) return q.k == null && q.parent == null && q.rt === apex.rt ? apex.buf : null;
+  const apex = earlyTics.get(name)?.apex;      // read with the TIC: its scan and, from the table of an mzML (`k`), the first MS2 of it
+  if (apex && q.k == null && (q.parent == null ? q.rt === apex.rt : q.parent === apex.k)) return (q.parent == null ? apex.buf : apex.child) || null;
+  if (apex && apex.k == null) return null;
   return rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null);
 }
 
@@ -73,6 +74,19 @@ const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type 
 function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
   try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
 }
+/** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
+const NOTE_KEYS = {
+  "warn.raw.eventsRefused": "conv.row.noEvent",
+  "warn.raw.damaged": "conv.row.damaged",
+  "warn.file.damaged": "conv.row.damaged",
+  "warn.file.damagedTrace": "conv.row.damagedTrace",
+  "warn.file.arrayWidth": "conv.row.arrayWidth",
+  "warn.raw.headerRebuilt": "conv.row.headerRebuilt",
+  "warn.raw.detectorLost": "conv.row.detectorLost",
+  "warn.agilent.damaged": "conv.row.leftOut",
+  "warn.bruker.noCalibration": "conv.row.noCalibration",
+  "warn.bruker.recalibration": "conv.row.recalibration",
+};
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
 const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes) => ({
   async load() {
@@ -92,7 +106,7 @@ export function createLr({ rb, notify = () => {} }) {
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
   const mr = createMethodRoutes({ rpc: m => rpc(m), json: (o, st) => json(o, st), items: () => items });      // the methods (.dam) and how the items were acquired
   const missing = new Map(), causes = new Map();      // name -> scans its index lacks (a truncated data file, `build_mzidx_native`) and why (`Losses::cause`: a .raw may hold them without their event; noteKey = the row text then, not a cut file): for the row of the loading, not part of the row of App.files()
-  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => ({ "warn.raw.eventsRefused": "conv.row.noEvent", "warn.raw.damaged": "conv.row.damaged", "warn.file.damaged": "conv.row.damaged", "warn.file.damagedTrace": "conv.row.damagedTrace", "warn.file.arrayWidth": "conv.row.arrayWidth", "warn.raw.headerRebuilt": "conv.row.headerRebuilt", "warn.agilent.damaged": "conv.row.leftOut", "warn.bruker.noCalibration": "conv.row.noCalibration", "warn.bruker.recalibration": "conv.row.recalibration" })[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
+  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => NOTE_KEYS[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
   const rpc = async (msg, onp) => {
     const tr = /** @type {any} */ (window).MZLAB_TRACE, t0 = tr ? performance.now() : 0;      // tests: where the time goes
     const r = await rb.rpc(msg, onp);
