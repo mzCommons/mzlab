@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        os: [macos-14, macos-15, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -19,6 +19,7 @@ jobs:
       - run: gh run download 51442182117 -n mzlab-desktop-macOS -D bundle -R mzCommons/mzlab
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: curl -fsSL -o published.dmg https://github.com/mzCommons/mzlab/releases/download/v1.2.0/mzLab-1.2.0-Mac.dmg
       - run: bash probe.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
