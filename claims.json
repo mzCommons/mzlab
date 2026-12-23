@@ -255,5 +255,22 @@
       "tests_e2e/e2e_damaged_auto.py"
     ],
     "seen": 1797985245
+  },
+  "SESSION-PANELS-BY-CONTENT": {
+    "branch": "claude/session-panels-content-7236",
+    "created": 1797986928,
+    "expires": 1798015728,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/saved-work.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/file-index.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/session-away.js",
+      "tests/test_sample_file_identity.py",
+      "tests_e2e/e2e_session_files.py"
+    ],
+    "seen": 1797986928
   }
 }
