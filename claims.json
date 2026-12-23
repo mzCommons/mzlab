@@ -1,4 +1,28 @@
 {
+  "LIB-SOURCE-RECOVERY": {
+    "branch": "claude/library-round-trips-6251",
+    "created": 1798005229,
+    "expires": 1798034029,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/parity_libmatch.rs",
+      "crates/mzlab-lib/Cargo.toml",
+      "crates/mzlab-lib/examples/round_trip.rs",
+      "crates/mzlab-lib/src/libinfo.rs",
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/src/spec.rs",
+      "crates/mzlab-lib/tests/round_trip.rs",
+      "docs/agenti/index/library-sources.md",
+      "docs/agenti/library-sources.md",
+      "tests/test_libmatch_wasm.py",
+      "tests/test_librerie_pacchetti.py",
+      "tools/librerie_extra.py",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1798005229
+  },
   "LLM-TOOLS-NO-HANDLER": {
     "branch": "claude/assistant-tools-show-2",
     "checkout": "aac9d7ea6b8b4ee5b3c2fdeb29c29542",
