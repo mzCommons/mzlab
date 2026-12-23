@@ -161,6 +161,7 @@
   },
   "UTF16-BOM-TABLES": {
     "branch": "ag/utf16-tables",
+    "checkout": "b1b0ba2f066d48eaa05b3c896fd96dc7",
     "created": 1798037299,
     "expires": 1798051699,
     "lease": 14400,
