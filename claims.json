@@ -21,6 +21,7 @@
   },
   "FIRST-SPECTRUM-NOW": {
     "branch": "claude/first-spectrum-now-1797998519",
+    "checkout": "cac9e5b71f7d424cb0c25636abb1b30a",
     "created": 1797999428,
     "expires": 1798013828,
     "lease": 14400,
