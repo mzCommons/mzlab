@@ -290,5 +290,16 @@
       "tests_e2e/e2e_session_files.py"
     ],
     "seen": 1797986928
+  },
+  "TEST-FILL-TIME-FILE": {
+    "branch": "claude/trap-fill-test-file",
+    "created": 1797988185,
+    "expires": 1797995385,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/method_tests.rs"
+    ],
+    "seen": 1797988185
   }
 }
