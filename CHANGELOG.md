@@ -7,7 +7,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
-- Flow and `flow auto` / `flow batch` no longer leave out a file that switches polarity: it goes in two groups, one for its positive and one for its negative scans, with the same tables as two files of one polarity. A few stray scans (under 1 in 20) do not make a group.
 - **Areas and S/N change** in «Integrate every peak shown» and `peak auto-lr` (SIM/MRM). A tall peak no longer lifts the baseline under itself: its area is higher, by about 1 % on long quiet traces and up to about 20 % where the old baseline stood far above an empty background. A peak made of few ions is no longer cut into pieces, and a tall peak no longer hides or invents small ones. Traces whose background moves (UV, analog, pressure) keep the old rules. Integrate a whole series again with one version before you compare its areas.
 - S/N of a peak on a trace that is zero between its peaks no longer falls when a taller peak is in the same trace. `sn_zone` with the baseline at zero counts the height from the mean of the noise stretch, so a constant background is no longer read as signal.
 - Apex, width and plates on a sloped baseline: the apex is the highest point above the line, and a line under zero is held at zero.
@@ -15,6 +14,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - MRM series with several precursors: each precursor now has its own quantifier and reference time, so the transitions of a second precursor are no longer judged as qualifiers of the first. Series with one precursor give the same bytes.
 - Feature detection with `algorithm=centwave`: a peak wider than the narrowest one of `peak_width_s` was cut to that width, so it lost up to 60 % of its area or was not listed at all. It now keeps its own width. With `broad_peaks` on, a narrow peak on a band no longer spoils the area of the band, and a band is one row. Areas and row counts of tables made with `centwave` change; the default algorithm does not.
 - Feature detection with `algorithm=centwave`: the noise of a single scan no longer splits a wide peak into several rows. Two peaks stay apart when the valley between them is deeper than the noise around it, so a small shoulder in a very noisy trace can now join its neighbour.
+- Flow and `flow auto` / `flow batch` no longer leave out a file that switches polarity: it goes in two groups, one for its positive and one for its negative scans, with the same tables as two files of one polarity. A few stray scans (under 1 in 20) do not make a group.
 - Feature table of an MRM series: the limits of a wide peak of few counts could stop at a wiggle on its flat top, which left a few percent of its area. They now reach the feet of the peak. Peaks with clear feet keep the same area.
 - Mass accuracy check: the area of an internal standard no longer counts the empty time between two signals, and its width no longer reaches for a signal far away. Areas change a little for every standard and much for one with stray signals.
 
