@@ -18,9 +18,9 @@ use crate::readers::{Position, ScanEntry};
 pub const PROTOCOLLO: u32 = 8;
 
 mod extra;
-pub use extra::{decode_extra, encode_extra};
 #[cfg(feature = "mobility")]
 pub(crate) use extra::encode_frame;
+pub use extra::{decode_extra, encode_extra};
 #[cfg(feature = "mappa-dad")]
 mod dad;
 #[cfg(feature = "mappa-dad")]
