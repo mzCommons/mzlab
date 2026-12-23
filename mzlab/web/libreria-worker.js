@@ -394,7 +394,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     download: (m, reqId) => downloadCmd(m, reqId),
     cancel: () => { if (DL.abort) DL.abort.abort(); return {}; }, ...SCARICA.auto.commands({ FOLD, setFolder, catalogCmd, reader: SCARICA.READER }),      // autoplan: the weekly update (LIB-UPDATE-AUTO), always on
     list: listCmd,
-    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { const isQ = isFull(e) || (typeof e === "string" && (() => { try { const j = JSON.parse(e); return j && j.error_key === "lib.err.io" && j.params && j.params.detail === "quota"; } catch (_) { return false; } })()); if (!isQ) throw e; const er = await fullError(m.file.size); if (er.params.libero_mb * 1048576 >= m.file.size) { er.key = "error.quotaWrite"; er.params = { serve_mb: er.params.serve_mb, scritti_mb: 0, libero_mb: er.params.libero_mb }; } throw er; } },
+    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,
     remove: m => LIBPKG.hold(true, async () => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; }),
     search: m => LIBPKG.hold(false, () => runSearch(m)),

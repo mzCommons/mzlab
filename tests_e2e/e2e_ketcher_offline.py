@@ -95,16 +95,20 @@ def check_quota_error(b, url, origin, big_msp):
         pg.evaluate("() => window.LIB.open()")
         pg.wait_for_selector("#lib-file", state="attached", timeout=20000)
         pg.set_input_files("#lib-file", str(small_msp))
-        pg.wait_for_function("() => (document.querySelector('#lib-st')?.innerText || '').includes('mzlab_ketcher_offline_small')", timeout=20000)
+        pg.wait_for_function("() => (document.querySelector('#lib-st')?.innerText || '').includes('mzlab_ketcher_offline_small') && !document.querySelector('#lib-st progress')", timeout=20000)
+        assert not pg.locator("#lib-st .err").count(), pg.locator("#lib-st").inner_text()
         used = pg.evaluate("() => navigator.storage.estimate().then(e => e.usage || 0)")
         cdp.send("Storage.overrideQuotaForOrigin", {"origin": origin, "quotaSize": used + 512 * 1024})
         pg.set_input_files("#lib-file", str(big_msp))
         pg.wait_for_function("() => { const s = document.querySelector('#lib-st'); return s && s.innerText.includes('mzlab_ketcher_offline_big') && !s.querySelector('progress'); }", timeout=45000)
         err_txt = pg.locator("#lib-st").inner_text()
-        assert ("not enough space" in err_txt.lower() or "stopped after" in err_txt.lower()), f"expected quota error, got: {err_txt!r}"
+        # Chromium may report a fixed amount of free room: then the message says that the write stopped although the browser claims room
+        free = pg.evaluate("() => navigator.storage.estimate().then(e => e.quota - e.usage)")
+        words = "the browser stopped after" if free >= big_msp.stat().st_size else "not enough space"
+        assert words in err_txt.lower(), f"expected quota error, got: {err_txt!r}"
         assert "reading or writing the library file failed" not in err_txt.lower(), err_txt
         cdp.send("Storage.overrideQuotaForOrigin", {"origin": origin})
-        print("  PASS 3: library import quota failure reports space message:", err_txt.strip())
+        print("  PASS 3: library import with no room left says so:", err_txt.strip())
     finally:
         small_msp.unlink(missing_ok=True)
         ctx.close()
