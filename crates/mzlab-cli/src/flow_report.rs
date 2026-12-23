@@ -52,12 +52,13 @@ pub fn report(dir: &Path) -> Result<String> {
 
 /// `flow report RUNDIR [--out FILE]`: the report on stdout or in FILE; `--json` is the same document (it is JSON already).
 pub fn run(args: Vec<String>) -> Outcome {
-    let mut inputs = false;
+    let (mut inputs, mut map) = (false, false);
     let mut it = args.into_iter();
     let (mut dir, mut out) = (None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--inputs" if !inputs => inputs = true,
+            "--map" if !map => map = true,
             "--out" => match it.next() {
                 Some(p) => out = Some(PathBuf::from(p)),
                 None => return Outcome::fail("--out needs a path"),
@@ -70,14 +71,21 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(dir) = dir else {
         return Outcome::fail("usage: mzlab-cli flow report RUNDIR [--out FILE]");
     };
+    if map && !inputs {
+        return Outcome::fail("--map needs --inputs");
+    }
     if inputs {
         // MCP removes trailing whitespace. Emit exactly the same payload
         // across all transports, leaving the old folder mode untouched.
         let path = Path::new(&dir);
         let answer = std::fs::read(path)
             .map_err(io(path))
-            .and_then(|bytes| mzlab_feat::flow_reports::run(&bytes))
-            .and_then(|doc| mzlab_feat::flow_reports::with_payloads(&doc));
+            .and_then(|bytes| match map {
+                // the tracks of the emerging-signals report (`emerging-map/1`), not the readiness of the reports
+                true => mzlab_feat::flow_reports::emerging_map(&bytes),
+                false => mzlab_feat::flow_reports::run(&bytes)
+                    .and_then(|doc| mzlab_feat::flow_reports::with_payloads(&doc)),
+            });
         return match answer {
             Ok(text) => crate::emit(text, &out),
             Err(e) => Outcome::fail_error(&e),
