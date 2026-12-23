@@ -17,10 +17,7 @@ fn folder(height: u32, step: f64) -> FileSet {
         sha1: None,
     };
     FileSet {
-        members: vec![
-            m("analysis.tdf", tdf),
-            m("analysis.tdf_bin", bin),
-        ],
+        members: vec![m("analysis.tdf", tdf), m("analysis.tdf_bin", bin)],
     }
 }
 
@@ -87,5 +84,21 @@ fn a_plain_diapasef_run_stays_as_it_is() {
             l.index(0).unwrap().len(),
             CYCLES * (1 + (SCANS / height) as usize)
         );
+    }
+}
+
+/// `tests/data/bruker_sweep/moving.d` is this folder, for the test of the centroid step of Flow; `MZLAB_WRITE_FIXTURE=1` writes it again.
+#[test]
+fn the_folder_on_disk_is_the_one_made_here() {
+    let at = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/bruker_sweep/moving.d");
+    let (tdf, bin) = sweep::folder(1, 1.0);
+    for (name, bytes) in [("analysis.tdf", tdf), ("analysis.tdf_bin", bin)] {
+        let file = at.join(name);
+        if std::env::var_os("MZLAB_WRITE_FIXTURE").is_some() {
+            std::fs::create_dir_all(&at).unwrap();
+            std::fs::write(&file, &bytes).unwrap();
+        }
+        assert!(std::fs::read(&file).unwrap() == bytes, "{name}");
     }
 }

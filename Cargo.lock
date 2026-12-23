@@ -2530,7 +2530,6 @@ dependencies = [
  "mzlab-rawsynth",
  "resvg",
  "rustls",
- "ruzstd",
  "serde_json",
  "sha2 0.11.3",
  "tempfile",

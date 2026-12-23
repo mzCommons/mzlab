@@ -39,8 +39,6 @@ png = ["dep:resvg"]
 # the entry points of `fuzz/ingressi_text.rs` in the ordinary tests
 mzlab-mol = { path = "../mzlab-mol" }
 tempfile = "3"
-# the zstd blocks of the synthetic Bruker folder (`mzlab-lettori/tests/common_sqlite`)
-ruzstd = "0.9"
 # the synthetic Thermo `.raw` files of the tests
 mzlab-rawsynth = { path = "../mzlab-rawsynth" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
