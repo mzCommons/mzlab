@@ -10,22 +10,44 @@ fn spectra(text: &str) -> Vec<&str> {
     body.split_inclusive("</spectrum>").collect()
 }
 
-/// The positive file with a scan of the negative one after each of its own, for the first `n`.
-fn switching(file: usize, n: usize) -> String {
-    let (pos, neg) = (one(file, 1, true), one(file, -1, true));
-    let (a, b) = (spectra(&pos), spectra(&neg));
-    let mut all = Vec::new();
-    for (i, s) in a.iter().enumerate() {
-        all.push(*s);
-        all.extend(b.get(i).filter(|_| i < n));
+/// The spectra of one polarity of a file. The even files lack the last negative survey scan and the odd ones the last positive one, so in the files
+/// that switch the prevalent polarity is not the same.
+fn part(text: &str, file: usize, polarity: i8) -> Vec<&str> {
+    let mut all = spectra(text);
+    if (file % 2 == 0) == (polarity < 0) {
+        let level1 = |s: &&str| s.contains("name=\"ms level\" value=\"1\"");
+        all.truncate(all.iter().rposition(level1).unwrap());
     }
-    let head = &pos[..pos.find("<spectrumList").unwrap()];
+    all
+}
+
+/// The head of `text` with the spectra `all`.
+fn file_of(text: &str, all: &[&str]) -> String {
+    let head = &text[..text.find("<spectrumList").unwrap()];
     let mut x = format!("{head}<spectrumList count=\"{}\">", all.len());
     for (i, s) in all.iter().enumerate() {
         let rest = &s[s.find(" defaultArrayLength").unwrap()..];
         x += &format!("<spectrum index=\"{i}\" id=\"scan={}\"{rest}", i + 1);
     }
     x + "</spectrumList></run></mzML>"
+}
+
+/// The positive file with a scan of the negative one after each of its own, for the first `n`.
+fn switching(file: usize, n: usize) -> String {
+    let (pos, neg) = (one(file, 1, true), one(file, -1, true));
+    let (a, b) = (part(&pos, file, 1), part(&neg, file, -1));
+    let mut all = Vec::new();
+    for i in 0..a.len().max(b.len()) {
+        all.extend(a.get(i));
+        all.extend(b.get(i).filter(|_| i < n));
+    }
+    file_of(&pos, &all)
+}
+
+/// The file with only the scans of one polarity.
+fn alone(file: usize, polarity: i8) -> String {
+    let text = one(file, polarity, true);
+    file_of(&text, &part(&text, file, polarity))
 }
 
 /// The command on the series that `text` writes.
@@ -68,8 +90,8 @@ fn files_of_both_polarities_give_the_tables_of_the_files_of_one() {
         assert_eq!(g.get("files").unwrap().arr().len(), NAMES.len());
     }
     for (g, out, pol) in [("both/g1", "pos", 1), ("both/g2", "neg", -1)] {
-        let alone = run(&d, out, &|k| one(k, pol, true));
-        assert_eq!(groups(&alone).len(), 1);
+        let doc = run(&d, out, &|k| alone(k, pol));
+        assert_eq!(groups(&doc).len(), 1);
         let (a, b) = (tables(&d, g), tables(&d, &format!("{out}/g1")));
         assert!(a[0].lines().count() > 3);
         assert_eq!(a, b, "{out}");
@@ -81,7 +103,7 @@ fn a_few_scans_of_the_other_polarity_are_not_a_group() {
     let d = dir("stray");
     let doc = run(&d, "stray", &|k| switching(k, 10));
     assert_eq!(groups(&doc).len(), 1);
-    let alone = run(&d, "pos", &|k| one(k, 1, true));
-    assert_eq!(groups(&alone).len(), 1);
+    let doc = run(&d, "pos", &|k| alone(k, 1));
+    assert_eq!(groups(&doc).len(), 1);
     assert_eq!(tables(&d, "stray/g1"), tables(&d, "pos/g1"));
 }
