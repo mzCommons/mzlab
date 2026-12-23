@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mobility-map/1",
+  "title": "mobility-map/1: map of m/z against ion mobility",
+  "description": "The answer of `mzlab-cli trace mobility FILE` and of the page's api/mobility without `mz` (crates/mzlab-core/src/mobility_map.rs, same bytes in the site, the app and the CLI). `data` holds nmob rows of nmz little-endian float32 in base64: the intensities added over the scans of the window, a row for `steps` steps of the mobility ramp.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "unit",
+    "level",
+    "rt0",
+    "rt1",
+    "scans",
+    "mz0",
+    "mz1",
+    "nmz",
+    "nmob",
+    "steps",
+    "sum",
+    "mob",
+    "data"
+  ],
+  "properties": {
+    "schema": {
+      "const": "mobility-map/1"
+    },
+    "unit": {
+      "enum": [
+        "k0",
+        "ms"
+      ],
+      "description": "k0: 1/K0 in V s/cm2; ms: drift time in milliseconds"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rt0": {
+      "type": "number"
+    },
+    "rt1": {
+      "type": "number"
+    },
+    "scans": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "scans of the window that have a mobility"
+    },
+    "mz0": {
+      "type": "number"
+    },
+    "mz1": {
+      "type": "number"
+    },
+    "nmz": {
+      "type": "integer"
+    },
+    "nmob": {
+      "type": "integer"
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sum": {
+      "type": "number",
+      "description": "total intensity of the map"
+    },
+    "mob": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "centre of each row"
+    },
+    "data": {
+      "type": "string",
+      "contentEncoding": "base64"
+    }
+  }
+}

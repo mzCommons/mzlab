@@ -1,0 +1,8 @@
+uscita = "wasm-feat/mobility"
+pacchetto = "mzlab-mobility-wasm"
+chiavi = { mobility = 75 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 282624
+misura = 268560
+nota = "Map of m/z against ion mobility, mobilogram of an ion and its CCS (api/mobility)"

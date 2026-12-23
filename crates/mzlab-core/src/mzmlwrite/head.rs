@@ -105,7 +105,7 @@ pub(super) fn spectrum_type(
 }
 
 /// The userParam that says the file does not give the level of the spectrum.
-pub(super) const LEVEL_UNKNOWN: &str = "mzlab.ms_level_unknown";
+pub(crate) const LEVEL_UNKNOWN: &str = "mzlab.ms_level_unknown";
 
 /// `spectrum_head` appended to `s`.
 pub(crate) fn spectrum_head_into(

@@ -28,6 +28,7 @@ fn read(b: &[u8]) -> (Vec<(String, usize)>, usize, Losses) {
             }
         },
         2,
+        false,
     )
     .unwrap();
     assert_eq!((&helped, same), (&spectra, l));

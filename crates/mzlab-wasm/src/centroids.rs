@@ -8,7 +8,7 @@ use crate::{error_json, js_blocks, BlockWriter, Engine};
 #[wasm_bindgen]
 impl Engine {
     /// A profile mzML of `size` bytes (read through `read(offset, length)`, twice, never held) as a copy with one point per peak, sent to `sink(Uint8Array)`; `progress(done, total)` counts the spectra.
-    /// Returns false (nothing sent) when the file has no profile spectrum.
+    /// Returns the note of the centroids (`centroids::Note::json`), "" (nothing sent) when the file has no profile spectrum.
     pub fn mzml_to_centroids(
         &mut self,
         name: &str,
@@ -16,7 +16,7 @@ impl Engine {
         read: Function,
         sink: Function,
         progress: Function,
-    ) -> Result<bool, JsValue> {
+    ) -> Result<String, JsValue> {
         let mut out = BlockWriter {
             sink,
             buf: Vec::new(),
@@ -28,16 +28,19 @@ impl Engine {
                 &(total as f64).into(),
             ))
         };
-        let did = mzlab_core::centroids::mzml_to_centroids(
+        let did = mzlab_core::centroids::mzml_to_centroids_with(
             || Ok(js_blocks(read.clone(), size as u64)),
             &mut out,
             name,
+            mzlab_core::centroids::Over::default(),
             &mut tell,
         )
         .map_err(|e| error_json(&e))?;
         out.flush().map_err(|_| {
             error_json(&mzlab_core::Error::new("err.file.mzmlWrite").with("detail", "write"))
         })?;
-        Ok(did)
+        Ok(did.map_or_else(String::new, |e| {
+            mzlab_core::centroids::Note::of(&e, false).json()
+        }))
     }
 }

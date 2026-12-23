@@ -27,7 +27,7 @@ pub struct Inputs {
 
 /// The inputs of `index` under `r`: none (all zero) when the file has no MS1 scans of the polarity, which detects nothing.
 pub fn inputs<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Inputs> {
-    let Some(si) = index.section_of(1, r.detect.polarity) else {
+    let Some(si) = index.survey_of(r.detect.polarity) else {
         return Ok(Inputs {
             scans: 0,
             peaks: 0,

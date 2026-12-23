@@ -1,0 +1,9 @@
+uscita = "wasm-lettori/brukerflex"
+pacchetto = "mzlab-lettori-wasm"
+feature = "brukerflex"
+senza_default = true
+wasm_opt = "@estesi"
+parte = "lettori"
+tetto = 356352
+misura = 336555
+nota = "new module: Bruker flex (MALDI) samples, loaded at the first one"

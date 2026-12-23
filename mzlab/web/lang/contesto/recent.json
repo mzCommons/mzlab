@@ -10,6 +10,9 @@
   "session.reopen": "Button on the start page of the desktop app: reopens the files of the last run. {n} = number of files (2 or more).",
   "session.reopen.one": "The same button when the last session had a single file.",
   "session.reopen.note": "Small line under the button. Tells that the work of the last run is kept, and until when: a later run that opened other files replaces it.",
-  "session.missing": "Notice after reopening the last session when some files were moved or deleted. {names} = their file names, comma separated.",
+  "session.missing": "Line under the button that reopens the last session, and notice after it, when some files were moved or deleted. {names} = their file names, comma separated.",
+  "session.missing.more": "The same with more than three files missing: {names} = the first three names, {n} = how many others.",
+  "session.gone": "Line on the start page in place of the button that reopens the last session, when none of its files is where it was. {names} = their file names, comma separated.",
+  "session.gone.more": "The same with more than three files: {names} = the first three names, {n} = how many others.",
   "session.failed": "Notice when reopening the last session failed."
 }

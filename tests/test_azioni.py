@@ -201,7 +201,7 @@ TOOLS = {
     "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
     "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xblk dl more max close",
     "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
-    "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf tabp more max close",
+    "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf tabp imob more max close",
     "map": "fit xic dl more max close",
 }
 # the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
