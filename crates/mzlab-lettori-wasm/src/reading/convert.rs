@@ -140,7 +140,7 @@ pub fn to_mzml_with(
     out.flush().map_err(|_| coded("err.file.mzmlWrite"))?;
     // asked once the scans are read: the ones whose data did not decode are counted then
     let losses = l.losses(c as usize).map_err(|e| error_json(&e))?;
-    let lacking = losses.lost();
+    let lacking = losses.shown();
     // the account of this read for the page, asked with `last_report` right after (the same document as `read_report` of a session)
     let mut o = mzlab_core::json::Out::default();
     mzlab_core::json::write_value(

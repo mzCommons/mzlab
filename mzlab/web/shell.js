@@ -211,7 +211,7 @@ async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep
 async function numpressToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD;if(!rb||rb.disabled||!rb.nativo||window.MZLAB_DESKTOP||!M)return files;return NATIVO.numpress(files,async(/** @type {FileCarica} */ f)=>(await M.variante(f))==="aperti")}
 // the desktop app reads the formats of the readers modules natively (NATIVO.desktop): its Files are stubs, a module of the page would get no bytes; an mzML of the disk asks the native side, one of the page its first bytes
 // the site does the same for the one-file formats the engine reads through a module without an mzML in between (SITE_NAT); a file the module refuses (an `.lcd` with only UV data) goes on to rule R, which tells why
-const SITE_NAT=[".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata"];
+const SITE_NAT=[".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzmlb",".mz5"];
 async function moduliToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD,desk=!!window.MZLAB_DESKTOP;if(!rb||rb.disabled||!rb.nativo||!M||(!desk&&(LETT_FORCE||!rb.nativeSamples)))return files;
   const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)],stub=(/** @type {FileCarica} */ f)=>/id=\d+/.test(f.type||"");
   return NATIVO.desktop(files,desk?M.extensions():SITE_NAT,async(/** @type {FileCarica} */ f)=>desk&&(stub(f)||(await M.variante(f))==="aperti"),async(/** @type {{ name: string, blob: Blob }[]} */ m)=>!desk&&await NATIVO.optical(m[0])?{samples:[]}:rb.nativeSamples(m),(/** @type {string} */ n)=>{const nm=M.mzmlName(n.replace(/\.gz$/i,""),taken);taken.push(nm);return nm})}
@@ -414,6 +414,8 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
     IDXTELL.set(f.name,onIdx);
     try{const j=await sendFile("api/upload?name="+encodeURIComponent(f.name),f,(/** @type {number} */ a,/** @type {number} */ b)=>{const pc=Math.min(99,mono());CONVROWS.set(f.name,"index",pc);if(pn)pn.index(f.name,pc)});
       if(j.error)throw I18N.err(j);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(j.files,true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam&&typeof methodWarn==="function")methodWarn();if(!isDam)OPENNOW.add(f.name);
+      // nothing in it can be drawn, so it does not open: said like a file that failed, never left out in silence (an empty sample of a .wiff has its own words, WHY)
+      if(x?.kind==="empty"&&!WHY.has(f.name)){const m=I18N.t("files.drop.nothing");(rep.errs[m]=rep.errs[m]||[]).push(f.name)}
       LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
     catch(e_){const e=/** @type {Lanciato} */(e_);LOADFAIL.add(f.name);if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}
       // no room in the browser: no error of its own, it counts in the one message of the batch

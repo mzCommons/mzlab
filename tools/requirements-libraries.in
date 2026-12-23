@@ -1,0 +1,4 @@
+# RDKit for the jobs that build the spectral-library packages (pages.yml, release.yml): InChIKeys from the SMILES of the source, tools/library_smiles_keys.py.
+# Another version can give other keys: the packages are built again when the hashed file changes. Regenerate it:
+# uv pip compile --universal --generate-hashes --python-version 3.13 tools/requirements-libraries.in -o tools/requirements-libraries.txt
+rdkit==2026.9.3

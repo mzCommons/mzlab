@@ -66,6 +66,8 @@ I18N.add("en", {
   "conv.row.detectorLost": "{n, plural, one {1 detector} other {# detectors}} of the file (UV, diode array, pressure) could not be read; all the scans are read",
   "conv.row.damagedTrace": "{n} chromatograms or parts outside the scans damaged: left out, the scans are read",
   "conv.row.damaged": "{n} of {read} scans damaged: left without their points, the other scans are read",
+  "conv.row.noMasses": "{n} MRM transitions without their masses: the method in the .wiff is missing or damaged, the traces are read",
+  "conv.row.wiffParts": "partial read: {n} parts of the .wiff cannot be found, its inner list is damaged",
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
   "conv.row.recalibration": "Calibrator.ami cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",
