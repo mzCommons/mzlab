@@ -118,6 +118,14 @@
     molecule.restore(last.molecule);
     choices.set(dialog, new Set(last.reports));
   }
+  /** The bar of the main buttons, above the settings. @param {HTMLElement} body @param {HTMLElement[]} buttons */
+  function bar(body, ...buttons) {
+    const box = node("div");
+    box.className = "flow-actions";
+    box.append(...buttons);
+    body.before(box);
+    return box;
+  }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {HTMLElement} close
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, close, F, lists, q) {
@@ -164,10 +172,7 @@
       const form = { preset, checks, settings, sets, libs, installed, molecule, dialog, link };
       recall(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
-      const actions = node("div");
-      actions.className = "flow-actions";
-      actions.append(reset, start);
-      body.before(actions);
+      const actions = bar(body, reset, start);
       async function update() {
         const turn = ++revision;
         start.disabled = true;
