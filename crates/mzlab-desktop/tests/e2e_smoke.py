@@ -71,7 +71,9 @@ def check_flow(f: dict | None) -> list[str]:
     """The Flow batch the page ran on the open files: every group complete, with a table that has rows."""
     if f is None:
         return ["the report carries no Flow run"]
-    if f.get("skipped"):                   # the app folder of a build without the plan module: CI always builds it, a local folder may not
+    if f.get("skipped"):                   # a local folder may hold no plan module; CI builds it, so there its absence is a failure
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            return [f"Flow not run: {f['skipped']} (the job builds that module: see desktop.yml)"]
         print(f"Flow not run: {f['skipped']}")
         return []
     if f.get("error"):
