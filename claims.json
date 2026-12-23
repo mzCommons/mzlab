@@ -160,6 +160,24 @@
     ],
     "seen": 1798019497
   },
+  "UV-LONG-RUN-MEAN": {
+    "branch": "claude/uv-daily",
+    "created": 1798019896,
+    "expires": 1798030696,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/dad.md",
+      "mzlab/web/eventi.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/mappa-render.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/uv-spettro.js",
+      "mzlab/web/visualizza.js",
+      "tests_e2e/e2e_uv_long_run.py"
+    ],
+    "seen": 1798019896
+  },
   "WASM-TABLE-ROOM": {
     "branch": "claude/table-wasm-room-1798017432",
     "checkout": "e78192880f1f40e7a799f6b159d889fd",
