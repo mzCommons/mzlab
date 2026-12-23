@@ -76,18 +76,5 @@
       "tools/tipi/worker.json"
     ],
     "seen": 1797998425
-  },
-  "FLOW-RECORD-MATCH": {
-    "branch": "claude/flow-prov-match",
-    "checkout": "cb93a67615714fdf9792628ef1e2f4f0",
-    "created": 1797998665,
-    "expires": 1798002265,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-web-prov.js",
-      "tests_e2e/e2e_flow_web_prov.py"
-    ],
-    "seen": 1797998665
   }
 }
