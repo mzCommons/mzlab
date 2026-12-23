@@ -3,7 +3,8 @@
 use crate::input::{facts_list, options, registry};
 use crate::js_err;
 use mzlab_core::error::Result;
-use mzlab_core::flow::auto::{Group, Skipped};
+use mzlab_core::flow::auto::Group;
+use mzlab_core::flow::auto_input::unread;
 use mzlab_core::flow::batch::{Batch, Lost, Pass, Problem};
 use mzlab_core::flow::{plan_json, Mem, Room};
 use mzlab_core::json::{parse, Out, Value};
@@ -11,15 +12,6 @@ use wasm_bindgen::prelude::*;
 
 fn text(v: &Value, k: &str) -> String {
     v.get(k).and_then(Value::str).unwrap_or("").to_string()
-}
-
-fn unread(json: &str) -> Result<Vec<Skipped>> {
-    let one = |v: &Value| Skipped {
-        file: text(v, "file"),
-        reason: "unreadable",
-        detail: text(v, "detail"),
-    };
-    Ok(parse(json.as_bytes())?.arr().iter().map(one).collect())
 }
 
 /// `{"errors":[{"instance","file"|null,"error_key","params"?}],"undone":[{"instance","error_key"}],"stopped","align":{"mb","via"}|null}`, the errors in the order of the plan.

@@ -47,10 +47,11 @@ pub(crate) fn options(
     (has_blank, has_chan): (bool, bool),
 ) -> std::result::Result<Option<PeakOpt>, String> {
     let Some(mode) = p.get("--peak") else {
-        for f in ["--set", "--precursor"] {
-            if p.get(f).is_some() {
-                return Err(format!("{f} goes with --peak auto"));
-            }
+        if p.get("--set").is_some() {
+            return Err("--set goes with --peak auto".into());
+        }
+        if p.get("--precursor").is_some() && !matches!(at, At::Window(..)) {
+            return Err("--precursor picks the scans of a window: give --rt A,B".into());
         }
         return Ok(None);
     };

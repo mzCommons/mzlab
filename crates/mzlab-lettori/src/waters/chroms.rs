@@ -12,7 +12,7 @@ const UNITS: &str = "number of detector counts";
 
 /// The id of a channel of an SRM function: `SRM SIC Q1=277.1 Q3=71 ce=34 polarity=negative function=1 offset=0 name=ALA` (a SIR channel: `SIC 277.1 function=… offset=…`).
 /// `srm` tells the two apart: see `product`.
-/// Q1 and Q3 are the shortest decimals that give back the `f32` of `_FUNCTNS.INF`; `polarity=negative` only when `_extern.inf` says so, as in the other SRM readers.
+/// Q1 and Q3 are the shortest decimals that give back the `f32` of `_FUNCTNS.INF`; `polarity=` only when `_extern.inf` says one, as in the other SRM readers.
 fn channel_id(
     f: &Fun,
     j: usize,
@@ -29,8 +29,10 @@ fn channel_id(
     if let Some(ce) = ce.filter(|&x| x > 0.0) {
         id.push_str(&format!(" ce={ce}"));
     }
-    if f.polarita < 0 {
-        id.push_str(" polarity=negative");
+    match f.polarita {
+        0 => {}
+        p if p < 0 => id.push_str(" polarity=negative"),
+        _ => id.push_str(" polarity=positive"),
     }
     id.push_str(&format!(" function={} offset={j}", f.f.indice));
     if !name.is_empty() {

@@ -1,5 +1,5 @@
 //! The `commands/2` document: one object per command from the usage line. The whole listing is compact (what is shared or derivable is said once
-//! at the top, a lone stdout member and the exit codes are strings); `commands PATH...` gives every command in full, so the 32,000 B budget holds.
+//! at the top, stdout and the exit codes are strings); `commands PATH...` gives every command in full, so the 32,000 B budget holds.
 
 use std::collections::BTreeMap;
 
@@ -18,12 +18,17 @@ fn shared_help() -> BTreeMap<String, &'static str> {
     for e in entries() {
         for f in usage_of(e).flags {
             let h = help_of(&f.name);
-            if !h.is_empty() {
+            if !h.is_empty() && !is_name(&f.name, h) {
                 help.insert(f.name, h);
             }
         }
     }
     help
+}
+
+/// Whether the help says no more than the name (`--dpi`: `dpi`): `flag_help` leaves it out and `flag_help_note` says so.
+fn is_name(flag: &str, help: &str) -> bool {
+    flag.strip_prefix("--") == Some(help)
 }
 
 /// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) that two or more commands carry and all give the same type: said once at the top of the compact listing (`flag_type`).
@@ -134,7 +139,7 @@ fn flag_json(f: &Flag, show: Show) -> Value {
     o.done()
 }
 
-/// The stdout of `name`: its format and the schema the entry names.
+/// The stdout of `name`: its format, the schema the entry names and whether it reads `--json`; an empty string in the compact listing when there is nothing to say.
 fn stdout_json(e: &Entry, compact: bool) -> Value {
     let json = crate::cmd::json_by_default(e.name);
     let format = if json {
@@ -145,23 +150,29 @@ fn stdout_json(e: &Entry, compact: bool) -> Value {
         "text"
     };
     let json_flag = !json && crate::cmd::reads_json(e.name);
-    let mut o = Obj::new();
-    // the compact listing says once what a command with a `json_flag` prints without it (`stdout_note`): text
-    if !(compact && (json || json_flag && format == "text")) {
-        o = o.put("format", text(format));
-    }
+    // the compact listing says once which format is meant when none is written (`stdout_note`): json, or text with a `--json`
+    let format = (!compact || !(json || json_flag && format == "text")).then_some(format);
     // like every other member, a schema that is not there is left out
-    if !e.schema.is_empty() {
-        o = o.put("schema", text(e.schema));
+    let schema = (!e.schema.is_empty()).then_some(e.schema);
+    if compact {
+        // one string of words, told apart by their form: a format has no `/`, a schema has one, `--json` stands for `json_flag`
+        let words: Vec<&str> = [format, schema, json_flag.then_some("--json")]
+            .into_iter()
+            .flatten()
+            .collect();
+        return text(&words.join(" "));
+    }
+    let mut o = Obj::new();
+    if let Some(f) = format {
+        o = o.put("format", text(f));
+    }
+    if let Some(s) = schema {
+        o = o.put("schema", text(s));
     }
     if json_flag {
         o = o.b("json_flag", true);
     }
-    // the compact listing writes a stdout that is only a schema or only a format as that string (`stdout_note`): a schema has a `/`, a format none
-    match o.done() {
-        Value::Obj(m) if compact && m.len() == 1 && m[0].0 != "json_flag" => m[0].1.clone(),
-        v => v,
-    }
+    o.done()
 }
 
 /// The exit codes of `e`: the row's own list, else read from what the usage line shows: every command can end 0, 1 or 2; 3 for a plan or a verdict,
@@ -270,7 +281,8 @@ fn flags_json(
     all.iter()
         .filter(|f| !(compact && implied(f)))
         .map(|f| {
-            let shared = compact && help.contains_key(&f.name);
+            let shared =
+                compact && (help.contains_key(&f.name) || is_name(&f.name, help_of(&f.name)));
             // the type is the flag's own, else its `flag_type`, else the one its value placeholder gives (`flag_help_note`)
             let typed = compact
                 && match types.get(&f.name) {
@@ -440,10 +452,10 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
                     .done(),
             )
-            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: synopsis operands, optional in [] (), repeat with ..., path if the name has FILE PATH DIR TRACE RECORD PLAN GRAPH MOLFILE REQUEST CSV INPUT OUT RUNDIR TABLE REG CASES LINES .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
+            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help, else the name; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: synopsis operands, optional in [] (), repeat with ..., path if the name has FILE PATH DIR TRACE RECORD PLAN GRAPH MOLFILE REQUEST CSV INPUT OUT RUNDIR TABLE REG CASES LINES .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
             .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
-            .put("stdout_note", text("default json (text with json_flag); absent: no schema; string: schema if /, else format"));
+            .put("stdout_note", text("words: format, schema (has /), --json (flag read); no format: json, text with --json; absent: json, no schema"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

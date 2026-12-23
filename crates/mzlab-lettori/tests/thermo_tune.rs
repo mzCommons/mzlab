@@ -42,13 +42,13 @@ fn file(tune: &[f32]) -> Vec<u8> {
     if !tune.is_empty() {
         let records: Vec<u8> = tune.iter().flat_map(|v| v.to_le_bytes()).collect();
         let fields = [
-            (GAP, "Tune File Values"),
-            (GAP, "POSITIVE POLARITY"),
-            (F32, "Tube Lens (V):"),
-            (GAP, "NEGATIVE POLARITY"),
-            (F32, "Tube Lens (V):"),
+            (GAP, 0, "Tune File Values"),
+            (GAP, 0, "POSITIVE POLARITY"),
+            (F32, 0, "Tube Lens (V):"),
+            (GAP, 0, "NEGATIVE POLARITY"),
+            (F32, 0, "Tube Lens (V):"),
         ];
-        ms.tune(&schema(&fields), &records);
+        ms.tune(&fields, records);
     }
     let trailer = schema(&[
         (F32, "Ion Injection Time (ms):"),
