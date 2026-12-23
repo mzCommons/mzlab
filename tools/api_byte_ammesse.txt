@@ -56,3 +56,6 @@ mzlab-feat-wasm/run_package.rs::flow_package
 mzlab-feat-wasm/run_package.rs::flow_package_save
 # a table of another program as a run folder (one series' table, no raw data): `flow_package_save` takes it whole, so the page hands it from one module to the other
 mzlab-feat-import-wasm/lib.rs::flow_import
+# first window on an mzML: ONE scan (at most 250,000 points, 4 MB; usually some KB), handed by the worker to the page as it is
+mzlab-wasm/first_mzml.rs::scan
+mzlab-wasm/first_mzml.rs::child

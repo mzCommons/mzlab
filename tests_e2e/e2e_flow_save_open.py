@@ -166,7 +166,7 @@ try:
             box.get_by_role("button", name="Remove these results").click(); expect(pg.get_by_role("button", name="SIRIUS and GNPS2 (2)")).to_have_count(0); assert save(pg)[1] == made["pkg"]
             pg.get_by_role("tab", name="Identify").click(); box.locator("input").set_input_files(files); back(pg); assert save(pg)[1] == whole
             pg.get_by_role("tab", name="Identify").click(); box.locator("input").set_input_files({"name": "x.tsv", "mimeType": "text/plain", "buffer": b"a\tb\n1\t2\n"})
-            expect(box.get_by_role("status")).not_to_have_text(""); expect(box).not_to_contain_text("err."); expect(pg.get_by_role("button", name="SIRIUS and GNPS2 (2)")).to_have_count(1)
+            expect(box.get_by_role("status")).to_have_text(re.compile("^This file is not a result table")); expect(pg.get_by_role("button", name="SIRIUS and GNPS2 (2)")).to_have_count(1)
             assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"); pg.context.close()
         step("SIRIUS and GNPS2: spectra out with the row IDs, their names back on the rows, in the saved file too", programs)
         b.close()

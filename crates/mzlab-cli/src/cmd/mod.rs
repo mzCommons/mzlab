@@ -100,6 +100,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table row",
     "table slots",
     "table tag",
+    "table mobility",
     "table attrib",
     "table kinetics",
     "table uv",

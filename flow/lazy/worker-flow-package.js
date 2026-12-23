@@ -25,6 +25,11 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ bytes }, [bytes.buffer]);
       return;
     }
+    if (data.op === "write") {
+      const bytes = pack.flow_package("write", "{}", data.body);
+      self.postMessage({ bytes }, [bytes.buffer]);
+      return;
+    }
     const info = new TextDecoder().decode(pack.flow_package("info", JSON.stringify({ have: data.have }), data.body));
     const bytes = pack.flow_package("read", "{}", data.body);
     self.postMessage({ info, bytes }, [bytes.buffer]);

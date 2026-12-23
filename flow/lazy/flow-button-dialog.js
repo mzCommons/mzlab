@@ -87,6 +87,7 @@
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
       status.append(node("h3", g.preset + " · " + g.reason));
       for (const f of g.files) status.append(node("div", f.file + " · " + f.role));
+      for (const n of g.notes || []) status.append(node("p", n));
       if (estimate) status.append(node("p", I18N.t("flow.start.input") + estimate.input_mb + I18N.t("flow.start.mb.budget") + estimate.budget_mb + I18N.t("flow.start.mb")));
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }

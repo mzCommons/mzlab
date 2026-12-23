@@ -42,6 +42,7 @@ pub(crate) struct Spec {
     pub prec: Option<f64>,
     pub polarity: i64,
     pub charge: i64,
+    pub charge_known: bool,
     pub adduct: Option<String>,
     pub ce: Option<f64>,
     pub nce: bool,
@@ -127,6 +128,7 @@ fn spec_of(v: &Value) -> Result<Spec> {
         peaks: peaks_of(v)?,
         prec: num_of(v.get("prec")),
         polarity: num_of(v.get("polarity")).map_or(1, |p| if p == 0.0 { 1 } else { p as i64 }),
+        charge_known: num_of(v.get("charge")).is_some_and(|c| c != 0.),
         charge: num_of(v.get("charge")).map_or(1, |c| if c == 0.0 { 1 } else { (c as i64).abs() }),
         adduct: text_of(v.get("adduct")).filter(|a| !a.trim().is_empty()),
         ce: num_of(v.get("ce")),
@@ -248,14 +250,36 @@ fn unknown(format: &str) -> Error {
 }
 
 fn by_spectra(format: &str, params: &Value, spectra: &[Spec]) -> Result<Written> {
-    Ok(match format {
+    let mut result = match format {
         "mgf" => text::mgf(params, spectra),
         "msp" => text::msp(params, spectra),
         "sirius" => text::sirius(params, spectra),
         "amdis" => amdis::amdis(params, spectra),
         "massbank" => massbank::record(params, spectra),
         _ => return Err(unknown(format)),
-    })
+    };
+    if matches!(format, "mgf" | "msp") {
+        for s in spectra.iter().filter(|s| s.charge_known) {
+            let Some(a) = s
+                .adduct
+                .as_deref()
+                .or_else(|| params.get("adduct").and_then(Value::str))
+            else {
+                continue;
+            };
+            let z = if s.polarity < 0 { -s.charge } else { s.charge };
+            if crate::spec::adduct_charge(a).is_some_and(|n| i64::from(n) != z) {
+                result.warnings.push(Note(
+                    "warn.export.chargeMismatch",
+                    vec![
+                        ("adduct", a.trim().to_string()),
+                        ("charge", format!("{z:+}")),
+                    ],
+                ));
+            }
+        }
+    }
+    Ok(result)
 }
 
 fn document(format: &str, w: &Written) -> Result<String> {

@@ -28,7 +28,7 @@ export default async function init() {}
 export function flow_report_payloads(readiness) {
  const result = JSON.parse(readiness);
  for (const n of result.nodes) if (n.status !== "failed")
-   n.payload = {detected:1,eligible:2,method:"median"};
+   n.payload = {detected:1,eligible:2,method:"median",statistic:"median",rows:[]};
  const evidence = "SUMMARY";
  if (evidence) result.nodes.find(n => n.id === "blank").summary = {ran:true, evidence,
    guidance:evidence === "complete" ? [] : [{code:"missing_order", action:"Check injection order.",batch:"B1"}]};
@@ -120,7 +120,7 @@ def serve_reports(page, requests, unexpected, evidence):
             scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
-        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "worker-flow")) else WEB / name
+        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "flow-report", "worker-flow")) else WEB / name
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     page.context.route("**/*", serve)

@@ -139,7 +139,7 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}
 #flow-review .flow-table td{overflow-wrap:break-word}
 #flow-review .flow-table td:first-child{min-width:7rem}
-#flow-review .flow-detail{position:sticky;left:.4rem;max-width:calc(100vw - 4rem);overflow-wrap:anywhere}
+#flow-review .flow-detail{position:sticky;left:.4rem;width:fit-content;max-width:calc(100vw - 4rem);overflow-wrap:anywhere}
 @media(max-width:700px){
   /* a setting under its name, so a choice is read whole */
   #flow-review .fl-form{grid-template-columns:minmax(0,1fr)}

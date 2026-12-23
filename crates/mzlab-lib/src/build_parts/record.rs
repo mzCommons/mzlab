@@ -27,6 +27,8 @@ pub(super) fn record_into(rec: &mut Vec<u8>, s: &Spectrum, q: &[(u32, f64)], mx:
     let rt = s.rt.filter(|r| r.is_finite() && *r >= 0.0 && *r < 1e5);
     let ri = s.ri.filter(|r| r.is_finite() && *r > 0.0 && *r < 1e5);
     let mut flags = if q.len() < 3 { FLAG_FEW_PEAKS } else { 0 };
+    // The high byte was zero in older records. Keep record lengths and string offsets unchanged.
+    flags |= (s.meta.charge as u8 as u16) << 8;
     if rt.is_some() {
         flags |= FLAG_HAS_RT;
     }

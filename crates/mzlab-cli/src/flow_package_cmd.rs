@@ -89,7 +89,7 @@ impl Files for Folder<'_> {
 }
 
 /// The members of a run folder, with the table engine of this program; samples nobody gives are proposed from the table.
-fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> {
+pub(super) fn gather(dir: &Path, given: Option<&Path>) -> Result<(Vec<Part>, Vec<String>)> {
     let given = given.map(read).transpose()?;
     folder::gather(&Folder(dir), given, &mut |table, samples, request| {
         let samples = match samples {
