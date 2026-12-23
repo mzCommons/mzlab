@@ -9,8 +9,12 @@ mod common;
 mod common_baf;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
+#[path = "../tests/common_ims/mod.rs"]
+mod common_ims;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
+#[path = "../tests/common_uimf/mod.rs"]
+mod common_uimf;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
 
@@ -95,6 +99,10 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
             w(&name, bytes);
         }
     }
+    // an Agilent run with ion mobility: four frames of six drift bins
+    for (name, bytes) in common_ims::folder(&common_ims::frames(), 1) {
+        w(&format!("agilent_ims/{name}"), bytes);
+    }
     // an ion-trap run: MS, MS2 in both polarities, MS3, a spectrum of lines alone
     for (name, bytes) in common_yep::members("invented.d", common_yep::file(&common_yep::run())) {
         w(&format!("bruker_yep/{name}"), bytes);
@@ -116,5 +124,13 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
             common_baf::every_kind().bytes(),
         );
         w(&format!("{folder}/Calibrator.ami"), ami);
+    }
+    // an ion-mobility run in both layouts of the parameters
+    for (name, old) in [("rows", false), ("columns", true)] {
+        let run = common_uimf::Run {
+            old,
+            ..common_uimf::run()
+        };
+        w(&format!("uimf/{name}.uimf"), common_uimf::file(&run));
     }
 }

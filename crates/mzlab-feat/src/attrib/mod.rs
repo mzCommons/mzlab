@@ -20,6 +20,7 @@ use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
 use crate::tp_block::{ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED};
+use crate::view::Order;
 use decide::Decisions;
 
 pub const SCHEMA: &str = "attrib/1";
@@ -158,6 +159,8 @@ struct Views<'a> {
     blanks: Vec<usize>,
     real: Vec<usize>,
     active: usize,
+    /// The rows in the order of the answer.
+    order: Vec<usize>,
 }
 
 impl Views<'_> {
@@ -173,7 +176,7 @@ impl Views<'_> {
     /// The Overview: one entry per row.
     fn overview(&self, o: &mut Out) {
         let t = self.t;
-        for r in 0..t.len() {
+        for (i, &r) in self.order.iter().enumerate() {
             let who = self.ident_of(r);
             let (d, ta, fi) = t.state_counts(r);
             let cell = t.cell(r, self.active.min(t.n_files.saturating_sub(1)));
@@ -182,7 +185,7 @@ impl Views<'_> {
                 (Some(b), Some(s)) if s > 0.0 => Some(b / s),
                 _ => None,
             };
-            o.raw(if r > 0 { "," } else { "" })
+            o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"row_uid\":")
@@ -248,8 +251,8 @@ impl Views<'_> {
     /// The Measures: one cell per file in every row.
     fn measures(&self, o: &mut Out) {
         let t = self.t;
-        for r in 0..t.len() {
-            o.raw(if r > 0 { "," } else { "" })
+        for (i, &r) in self.order.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"cells\":[");
@@ -310,8 +313,8 @@ impl Views<'_> {
     /// The Evidence of each row.
     fn evidence(&self, o: &mut Out) {
         let t = self.t;
-        for r in 0..t.len() {
-            o.raw(if r > 0 { "," } else { "" })
+        for (i, &r) in self.order.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"neutral_mass\":")
@@ -415,13 +418,15 @@ fn notices(o: &mut Out, dropped: &[String], review: &[(String, &str)]) {
 }
 
 /// `attrib/1` of a table. `who`: the identification of each row id; `decisions`: those of the run file (the ones whose evidence changed are dropped and
-/// named in `notices`); `active`: the file whose area the Overview shows. The table is not changed.
+/// named in `notices`); `active`: the file whose area the Overview shows; `order`: the order of
+/// the rows in Overview, Measures and Evidence. The table is not changed.
 pub(crate) fn document(
     t: &Aligned,
     samples: &[Sample],
     who: &[(u32, Ident)],
     decisions: &mut Decisions,
     active: usize,
+    order: Order,
 ) -> String {
     let uids: Vec<String> = samples.iter().map(keys::file_uid).collect();
     let (rows_uid, collisions) = keys::row_uids(t, &uids);
@@ -438,6 +443,7 @@ pub(crate) fn document(
         blanks: kind("blank"),
         real: kind("sample"),
         active,
+        order: order.all(t),
     };
     v.evid = (0..t.len())
         .map(|r| evidence_of(t, r, &v.ident_of(r)))
@@ -481,6 +487,14 @@ pub(crate) fn document(
         .raw(",\"decisions\":")
         .raw(&decisions.to_json());
     v.keys(&mut o);
+    if order != Order::Table {
+        // where each entry of `rows` sits in the table (from 0), for documents that name a row by its position
+        o.raw(",\"order\":[");
+        for (i, r) in v.order.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).int(*r as i64);
+        }
+        o.raw("]");
+    }
     o.raw("}");
     o.0
 }

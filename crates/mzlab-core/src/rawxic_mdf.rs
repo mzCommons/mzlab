@@ -1,7 +1,7 @@
 //! `/api/mdf` (`mzlab-cli raw mdf`, `docs/agenti/for-agents.md`): the mass-defect-filtered chromatogram. The mass defect of a peak is its m/z minus the
 //! integer below it, so 250.95 has 0.95. The trace sums, in every scan of one level, the peaks whose defect lies in `md=LO-HI` and whose m/z lies in
 //! `mz0..mz1`: one m/z window `N+LO .. N+HI` per integer `N`, each summed by the same code as `/api/chrom` (the window edges are those of `/api/xic`).
-//! The CLI, the app and the site (the lazy `.wasm` `rawxic`) answer through here, so the bytes are one.
+//! The CLI, the app and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 use crate::error::Result;
 use crate::idxread::ReadAt;

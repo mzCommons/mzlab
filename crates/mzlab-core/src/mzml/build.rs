@@ -59,7 +59,7 @@ fn kind_of(t: &spechead::Terms) -> (ArrayKind, &'static str, String) {
                 }
                 continue;
             }
-            acc => match mobility_of(acc) {
+            acc => match super::mobility_of_array(acc, &term.unit_acc) {
                 Some(u) => {
                     mobility = u;
                     ArrayKind::Mobility

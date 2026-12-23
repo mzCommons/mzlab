@@ -414,6 +414,7 @@ I18N.add("en", {
   "disp.pdaDelay": "DAD → mass delay (min): {input}",
   "disp.pdaDelay.title": "DAD delay to the mass spectrometer, measured from the file's peaks",
   "disp.pdaDelay.found": "Measured: {delay} min, {n} peaks (correlation {corr})",
+  "disp.pdaDelay.weak": "Not sure: {delay} min has too few matching peaks (correlation {corr}), so 0 is used. Type the delay if you know it.",
   "disp.pdaDelay.none": "No measure available for this file.",
   "disp.pdaAlign": "Align DAD and mass",
   "disp.pdaAlign.title": "Shifts the time axis of the DAD",

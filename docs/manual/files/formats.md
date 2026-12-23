@@ -6,11 +6,12 @@
 | Other open formats | `.mzXML`, `.mzData`, netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
 | Thermo | `.raw` | directly, in the site and in the app |
 | SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files |
-| Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
+| Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
 | Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`) | reader module, fetched when needed |
+| UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.

@@ -67,6 +67,16 @@ fn the_cli_gives_the_bytes_of_the_engine_and_keeps_the_decision_in_the_run_file(
         !c.dir.join("t.attrib.json").exists(),
         "a build writes nothing"
     );
+    let (code, out, err) = run(&[t.to_str().unwrap(), "--order", "evidence"]);
+    assert_eq!(code, 0, "{err}");
+    let want = core::attrib_json(
+        &mut c.table.clone(),
+        c.table.len() as u64,
+        &c.samples,
+        "{\"op\":\"build\",\"order\":\"evidence\"}",
+    )
+    .unwrap();
+    assert_eq!(out, want + "\n");
     let (code, _, err) = run(&[
         t.to_str().unwrap(),
         "--decide",
@@ -105,6 +115,7 @@ fn a_dry_run_writes_nothing_and_errors_have_their_exit_codes() {
     assert_eq!(run(&[t, "--decide", "1", "--level", "L9"]).0, 3);
     assert_eq!(run(&[t, "--decide", "99999", "--level", "L2"]).0, 5);
     assert_eq!(run(&["--dry-run"]).0, 2);
+    assert_eq!(run(&[t, "--order", "mz"]).0, 2);
 }
 
 #[test]

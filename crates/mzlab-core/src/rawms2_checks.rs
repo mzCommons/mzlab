@@ -86,7 +86,7 @@ struct Pick {
 
 impl<R: ReadAt> Routes<R> {
     /// `/api/rawchecks?precursor=P[&rt=A,B][&formula=F1,F2][&z=N][&tol=DA|&ppm=P]`: the members, summary and rows of `raw-ms2/1` with `op=checks`.
-    /// Not part of `raw_ms2_route`: the isotope code stays out of the `rawms2` module and goes in the module `rawchecks`, which loads at the first request.
+    /// A route of its own beside `raw_ms2_route`, which carries no isotope code.
     pub fn raw_checks_route(&mut self, q: &Query) -> Result<Option<String>> {
         let mut x = Query(q.0.clone());
         x.0.retain(|(k, _)| k != "op");
@@ -120,7 +120,7 @@ impl<R: ReadAt> Routes<R> {
             formulas: vec![],
             z: None,
         });
-        // read here and not in `Checks::of`, so that `rawms2`, which parses the question, does not link the formula reader
+        // read here and not in `Checks::of`, so that the parser of the question, which `raw_ms2_route` shares, does not link the formula reader
         if let Some(f) = want.formulas.iter().find(|f| ion_of(f, 1).is_none()) {
             return Err(bad("formula", f));
         }

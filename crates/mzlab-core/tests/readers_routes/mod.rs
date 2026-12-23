@@ -119,6 +119,7 @@ fn same_scans(
         let want_pairs = mb.r.l.scan_header(c, k).unwrap();
         let want_json = mzlab_core::scaninfo::scaninfo(
             std::slice::from_ref(&rb.idx.scans[sid]),
+            true,
             0,
             &mut mzlab_core::source::ReaderSource { l: &mut *mb.r.l, c },
         )

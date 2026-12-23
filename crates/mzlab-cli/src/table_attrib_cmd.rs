@@ -14,7 +14,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table attrib: the attribution table of a feature table (attrib/1) and the decisions on its rows.
 
-usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--annot FILE] [--hits FILE] [--return FILE...] [--actor A] [--samples FILE.json] [--dry-run] [--json] [--out PATH]
+usage: mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L --reason TEXT --date D] [--clear ID] [--decisions FILE] [--identities FILE] [--annot FILE] [--hits FILE] [--return FILE...] [--actor A] [--samples FILE.json] [--order table|evidence] [--dry-run] [--json] [--out PATH]
 
 One row per aligned ion signal; the views Overview, Measures, Evidence and Review share the rows. Rows and files have stable keys (row_uid, file_uid): a decision follows its row through a sort, a filter, a rename and a gap fill, and no longer counts, with a notice, when the evidence of the row changes; it stays in the decisions file, set aside, and counts again when that evidence is back.
 
@@ -31,6 +31,7 @@ One row per aligned ion signal; the views Overview, Measures, Evidence and Revie
   --return FILE     read back a result table of SIRIUS 6 (structure_identifications, canopus_structure_summary, spectral_matches) or GNPS2 (merged_results_with_gnps); repeat for each file. The answer is a candidates/1 (its `report` counts the ids that are not rows of TABLE), not an attrib/1; give it to a later run as `hits`, or write it to TABLE.hits.json (--out) and `flow save` keeps it
   --actor A         who decides: user (default), agent (an AI agent: say so) or auto; only the user changes or clears a decision of the user
   --samples F       a samples/1 document (default: proposed from the file names)
+  --order O         the order of the rows: table (default) or evidence (the rows detected in two or more files first, then the others; the highest first in both)
   --dry-run         print the document and write nothing
   --json            accepted: the answer is always JSON (attrib/1; its `decisions` is the text kept in the run file)
   --out PATH        write the attrib/1 there instead of the standard output
@@ -59,6 +60,7 @@ struct Job {
     returns: Vec<std::path::PathBuf>,
     actor: String,
     samples: Option<std::path::PathBuf>,
+    order: String,
     dry: bool,
     out: Option<std::path::PathBuf>,
 }
@@ -85,6 +87,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--return",
         "--actor",
         "--samples",
+        "--order",
         "--out",
     ];
     let Some(p) = extract::parse(args, &names, &["--dry-run"])? else {
@@ -103,6 +106,10 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         return Err("--decide and --level go together".into());
     }
     let s = |k: &str| p.get(k).unwrap_or("").to_string();
+    let order = p.get("--order").unwrap_or("table");
+    if !["table", "evidence"].contains(&order) {
+        return Err("--order is table or evidence".into());
+    }
     Ok(Ok(Job {
         table,
         decide,
@@ -117,6 +124,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         returns: p.all("--return").into_iter().map(Into::into).collect(),
         actor: p.get("--actor").unwrap_or("user").to_string(),
         samples: p.get("--samples").map(Into::into),
+        order: order.to_string(),
         dry: p.flag("--dry-run"),
         out: p.out(),
     }))
@@ -144,6 +152,8 @@ fn request(j: &Job, doc: &str) -> Result<String> {
     let mut req = Out::default();
     req.raw("{\"actor\":")
         .str(&j.actor)
+        .raw(",\"order\":")
+        .str(&j.order)
         .raw(",\"decisions\":")
         .str(doc);
     if !j.returns.is_empty() {
