@@ -253,6 +253,13 @@
     "created": 1797987248,
     "expires": 1798016048,
     "lease": 28800,
+    "notes": [
+      {
+        "at": 1797988242,
+        "by": "unknown",
+        "text": "MSN-ROOT-ADDUCT (branch claude/project-thread-zffu2s) waits for tools-1.json, tools-demo-1.json and fuori_tema.jsonl: please release right after your push, I regenerate them on top"
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "crates/mzlab-core/src/kendrick.rs",
