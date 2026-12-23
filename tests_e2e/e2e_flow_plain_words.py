@@ -61,6 +61,13 @@ try:
             pg.set_input_files("#pick", [str(RAW[0])]); pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length"); pg.context.close()
         step("an empty page says what Flow makes and opens the example files", empty)
 
+        def opening():
+            pg = page(); pg.evaluate("E.files = [{file:'big.mzML', k:0, vis:true, _pre:true}]; document.dispatchEvent(new CustomEvent('filelist'))")
+            none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("still opening"); expect(pg.locator("#flow-page")).not_to_contain_text("cannot be read")
+            pg.evaluate("E.files = []"); expect(none).to_contain_text("No file is selected")          # the loading failed: no event says it
+            pg.set_input_files("#pick", [str(RAW[0])]); expect(pg.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(); pg.context.close()
+        step("a file still opening is not a file that cannot be read", opening)
+
         def left_out():
             pg = page([MUTE]); review = pg.locator("#flow-review")
             expect(review).to_contain_text("mute.mzML is left out: the file does not say if it is in positive or negative mode."); expect(review).to_contain_text("so Start is off")

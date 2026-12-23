@@ -31,7 +31,7 @@ pub fn align_to_par_progress<R: ReadAt, W: WriteAt>(
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<()> {
     let mut origin = origin_of(src)?;
-    origin.facts = facts_of(src.count(), &mut |k| open(k))?;
+    origin.facts = facts_of(src.count(), r.detect.polarity, &mut |k| open(k))?;
     let r = &mzlab_feat::mztol::resolved(src, r.clone())?;
     let (table, _) = align_and_fill_progress(src, budget, r, open, None, Some(open), progress)?;
     write_table_to(sink, &table, r, &origin, &mut (&[][..]))

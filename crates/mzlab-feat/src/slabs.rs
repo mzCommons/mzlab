@@ -242,8 +242,7 @@ fn align_inner<R: ReadAt>(
         par_open,
         &mut prog,
     )?;
-    let shifts = crate::rtref_align::applied(n, r);
-    crate::rowmeta::compute_shifted(&mut table, r.row_window(), &shifts, &mut |k, range| {
+    crate::rowmeta::compute_in(&mut table, r.row_window(), &mut |k, range| {
         let want = Want {
             lean: false,
             mz: Some(range),

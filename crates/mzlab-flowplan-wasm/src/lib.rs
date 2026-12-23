@@ -55,6 +55,9 @@ pub fn flow_facts(
     o.raw(",\"lc\":").str(&f.lc);
     o.raw(",\"windows_ok\":")
         .raw(if f.windows_ok { "true" } else { "false" });
+    if f.mixed {
+        o.raw(",\"mixed\":true");
+    }
     o.raw(",\"samples\":").int(i64::from(f.samples));
     // only when the user corrected a reading: the facts of any other file keep their bytes
     if !f.functions.is_empty() {

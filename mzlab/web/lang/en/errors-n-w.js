@@ -254,6 +254,7 @@ I18N.add("en", {
   "warn.spectrum.ceMixed": "The {side} selection holds several collision energies ({ce_values} eV), so none is stated: narrow it to one scan.",
   "warn.spectrum.ceUnknown": "The file gives no collision energy for the {side} spectrum, so the two cannot be checked against each other.",
   "warn.spectrum.precursorDiffer": "The precursors differ ({a} and {b}): these spectra are not of the same ion.",
+  "warn.shimadzu.profile": "Some scans of this .lcd are profile scans, which mzLab cannot read yet: they are left out and counted. The file is not damaged, and the rest is read and written.",
   "warn.wiff.unindexed": "The .wiff index is older than its .wiff.scan (the files were copied while the acquisition was running). Sections of data the index does not list: {n}; recovered as samples, with a name and method inferred from the previous sample: {recovered}; left out because their blocks cannot be checked: {skipped}. Copy the files again after the acquisition ends.",
   "warn.wiff.emptySample": "Empty acquisition: no scans.",
   "warn.wiff.inferredSample": "Recovered from data the .wiff index does not list: the name and the method are inferred from the previous sample, not read from the file.",

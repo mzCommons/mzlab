@@ -106,7 +106,10 @@ pub fn align_to<R: ReadAt, W: WriteAt>(
         lists.push(from_file_features(&f));
     }
     let mut ixs = (0..n).map(&mut open).collect::<Result<Vec<_>>>()?;
-    origin.facts = ixs.iter().map(mzlab_feat::facts::file_facts).collect();
+    origin.facts = ixs
+        .iter()
+        .map(|ix| mzlab_feat::facts::facts_in(ix, p.polarity))
+        .collect();
     let names: Vec<String> = origin.inputs.iter().map(|i| i.0.clone()).collect();
     let table = run_series(&lists, &mut ixs, &names, p)?;
     write_table_to(sink, &table, &recipe_of(p), &origin, &mut (&[][..]))
