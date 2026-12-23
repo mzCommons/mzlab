@@ -148,7 +148,12 @@ fn after_build(
     crate::selfupdate_app::probe(app.handle(), win);
     crate::selfupdate_try::start(app.handle(), win);
     smoke::start(win);
+    crate::smoke_quit::start(win);
     crate::menu::install(app.handle())?;
+    #[cfg(target_os = "macos")]
+    if !crate::quit_mac::install(app.handle()) {
+        eprintln!("mzlab: Quit from the Dock will not ask about unsaved work");
+    }
     #[cfg(windows)]
     crate::caption_cmd::start(app.handle(), win)?;
     #[cfg(target_os = "linux")]

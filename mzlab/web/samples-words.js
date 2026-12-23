@@ -1,7 +1,7 @@
 // @ts-check
 // The role words of a lab in the sample metadata table (samples-table.js, fold «Role words of the lab»; docs/agenti/role-words.md): `dark: dc, dk` per role,
 // kept in the notebook (NB.roleWords). «Apply words» posts the `model` op with `roles` over the table (the Rust of role_words.rs; on the site the lazy .wasm
-// `rolewords`) and writes the role of the files a word matched; its `role_words` log is the evidence shown under the words. Below it, «Suggested from name
+// `search`) and writes the role of the files a word matched; its `role_words` log is the evidence shown under the words. Below it, «Suggested from name
 // words» asks the `role_suggest` op (docs/agenti/role-lexicon.md) and lists blank, QC and wash suggestions with the word marked; nothing is written until a row is accepted. Lazy (loadScript("m:samples-words.js")).
 // RUOLI, EH, NB... are `const`s of classic scripts: global bindings read by name, not properties of window
 const t = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);

@@ -210,6 +210,10 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "nm" => ("UO:0000018", "nanometer"),
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
+        "ul/min" => ("UO:0000271", "microliters per minute"),
+        "percent" => ("UO:0000187", "percent"),
+        "celsius" => ("UO:0000027", "degree Celsius"),
+        "kelvin" => ("UO:0000012", "kelvin"),
         #[cfg(feature = "mobility")]
         "k0" => ("MS:1002814", "volt-second per square centimeter"),
         #[cfg(feature = "mobility")]
@@ -242,6 +246,8 @@ fn kind_term(kind: &str) -> (&'static str, &'static str) {
         "mz" => ("MS:1000514", "m/z array"),
         "wavelength" => ("MS:1000617", "wavelength array"),
         "pressure" => ("MS:1000821", "pressure array"),
+        "flow" => ("MS:1000820", "flow rate array"),
+        "temperature" => ("MS:1000822", "temperature array"),
         _ => ("MS:1000515", "intensity array"),
     }
 }

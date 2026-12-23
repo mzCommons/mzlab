@@ -8,7 +8,8 @@ const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
 const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.reduce((m, v) => (v < m ? v : m), Infinity);
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
-const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
+/** A number with `d` decimals, more below 1 where they would leave fewer than three digits (a LOD of 0.00141 is not 0.001). */
+const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(+v ? Math.max(d, 2 - Math.floor(Math.log10(Math.abs(+v)))) : d).replace(/\.?0+$/, "");
 const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
 const WEIGHTS = ["1", "1/x", "1/x2", "1/y", "1/y2"];
 /** The choices live in the notebook (`NB.qcal`): a corrected peak or a reload must not change the line in silence. */
@@ -71,6 +72,9 @@ async function ask() {
   return r.ok ? { cal: JSON.parse(j.calibration), csv: j.concentrations, warnings: j.warnings || [] } : { error: j.error_key || "err", params: j.params || {} };
 }
 
+/** Why a standard is out of the line, in words: the user's own reason, else the note of the engine. */
+const whyOut = (a, s, reason) => (reason === "excluded_by_user" && (last.cal.log || []).find(l => l.reason === reason && l.analyte === a && l.sample === s)?.note) || (reason ? t(`qcal.note.${reason}`) : "");
+
 /** The line of a curve as SVG: standards used (filled), left out (hollow, reason on hover), the fit from a, b, c only. */
 function plot(c) {
   const W = 340, H = 200, L = 56, B = 26, pts = (c.points || []).filter(p => p.x != null && p.y != null);
@@ -85,7 +89,7 @@ function plot(c) {
   const X = x => L + (x / x1) * (W - L - 12), Y = y => H - B - ((y - y0) / (y1 - y0 || 1)) * (H - B - 12);
   const line = c.error ? "" : `<path class="qcal-fit" style="fill:none;stroke:var(--accent);stroke-width:1.5" d="${Array.from({ length: 41 }, (_, i) => { const x = x1 * i / 40; return `${i ? "L" : "M"}${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`; }).join("")}"/>`;
   const dots = pts.map(p => h`<g class="${p.used ? "qcal-pt" : "qcal-pt qcal-out"}" transform="translate(${X(+p.x).toFixed(1)} ${Y(+p.y).toFixed(1)})" style="cursor:pointer" data-go="${p.sample}" role="button" tabindex="0">
-    <title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${p.reason || ""})`}</title>
+    <title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${whyOut(c.analyte, p.sample, p.reason)})`}</title>
     <rect x="-12" y="-12" width="24" height="24" fill="transparent"/>
     <circle r="4" style="${p.used ? "fill:var(--ink);stroke:none" : "fill:none;stroke:var(--muted);stroke-width:1.5"}"/></g>`).join("");
   return `<svg class="qcal-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="${h`${t("qcal.plot.aria", { a: c.analyte })}`}">`
@@ -96,7 +100,8 @@ function plot(c) {
 /** The caption of a curve: equation, R², n, range and the ICH limits (the method names stay on hover). */
 function caption(c) {
   if (c.error) return h`<p class="qcal-err">${t(c.error)}</p>`;
-  const eq = `y = ${fx(c.a)} + ${fx(c.b)}·x` + (+c.c ? ` + ${fx(c.c)}·x²` : "");
+  const term = v => (+v < 0 ? ` − ${fx(-v)}` : ` + ${fx(v)}`);
+  const eq = `y = ${fx(c.a)}${term(c.b)}·x` + (+c.c ? `${term(c.c)}·x²` : "");
   const lim = (arr, k) => (arr || []).filter(l => l.value != null).map(l => h`<span title="${l.method}">${t(k)} (${t(l.method.startsWith("sn_") ? "qcal.sn" : "qcal.ich")}) ${fx(l.value, 3)}</span>`).join(" · ");
   return h`<p class="qcal-cap">${eq} · R² ${fx(c.r2, 5)} · n ${String(c.n)} · ${t("qcal.range")} ${fx(c.range && c.range[0], 3)}–${fx(c.range && c.range[1], 3)} ${c.unit || ""}${raw(c.istd ? h` · ${t("qcal.istd")} ${c.istd}` : "")} ${raw(lim(c.lod, "qcal.lod"))} ${raw(lim(c.loq, "qcal.loq"))}</p>`;
 }
@@ -121,7 +126,7 @@ function results(c, rows, head) {
   const trs = mine.map(r => {
     const s = r[i("sample")], std = r[i("role")] === "standard";
     const box = std ? h`<input type="checkbox" data-use="${s}" data-a="${c.analyte}" aria-label="${t("qcal.use.aria", { s })}"${raw(ex(s) ? "" : " checked")}>` : "";
-    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}${raw(diluted(s))}</td><td>${r[i("unit")]}</td><td>${raw(ratio(r))}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td>${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
+    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}${raw(diluted(s))}</td><td>${r[i("unit")]}</td><td>${raw(ratio(r))}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td title="${r[i("note")] === "excluded_by_user" ? whyOut(c.analyte, s, r[i("note")]) : ""}">${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
   }).join("");
   return h`<table class="qq-tab qcal-tab"><thead><tr><th scope="col"><span class="sr-only">${t("qcal.h.use")}</span></th><th scope="col">${t("qcal.h.sample")}</th><th scope="col">${t("qcal.h.role")}</th><th scope="col">${t("qcal.h.signal")}</th><th scope="col" title="${t("qcal.h.resp.tip")}">${t("qcal.h.resp")}</th><th scope="col">${t("qcal.h.conc")}</th><th scope="col">${t("qcal.h.unit")}</th><th scope="col">${t("qcal.ratio")}</th><th scope="col">${t("qcal.h.acc")}</th><th scope="col">${t("qcal.h.note")}</th></tr></thead><tbody>${raw(trs)}</tbody></table>`;
 }
@@ -136,7 +141,7 @@ function controls() {
 <label title="${t("qcal.zero.tip")}"><input type="checkbox" data-k="zero"${raw(S.zero ? " checked" : "")}> ${t("qcal.zero")}</label>
 <label>${t("qcal.signal")} <select data-k="signal">${raw(opt("area", S.signal, t("qcal.signal.area")) + opt("height", S.signal, t("qcal.signal.height")))}</select></label>
 <label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-k="istd">${raw(opt("", S.istd, t("qcal.istd.none")) + names.map(n => opt(n, S.istd, n)).join("") + (S.istd && !names.includes(S.istd) ? opt(S.istd, S.istd, t("qcal.istd.gone", { a: S.istd })) : ""))}</select></label>
-<label title="${t("qcal.why.tip")}">${t("qcal.why")} <input type="text" data-k="why" maxlength="80" size="22" value="${S.why}"></label></div>`;
+<label title="${t("qcal.why.tip")}" style="display:flex;align-items:center;gap:6px">${t("qcal.why")} <input type="text" data-k="why" maxlength="80" size="22" value="${S.why}"></label></div>`;
 }
 
 /** The Excel file: the results, the lines and the log, the engine's numbers as numbers. */
