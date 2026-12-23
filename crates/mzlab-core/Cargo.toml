@@ -7,7 +7,7 @@ license.workspace = true
 
 [features]
 # the Thermo `.raw` reader (`raw`, `rawlettore`, `rawfilter`, `metodo_raw`, the `opentfraw` dependency): the engine (mzlab-wasm) leaves it off and reaches it through the `thermo` readers module
-default = ["flow-tp", "thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure"]
+default = ["flow-tp", "thermo", "agilent-d", "wiff-reader", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure"]
 # the transformation-product chain of `flow auto --tp` (`flow/auto_tp.rs`): the CLI and the app have it; the plan module of the page (`flowplan`, under a size limit) leaves it off until the page offers the option
 flow-tp = []
 thermo = ["dep:opentfraw"]
@@ -15,8 +15,6 @@ thermo = ["dep:opentfraw"]
 agilent-d = ["precursori"]
 # the SCIEX `.wiff` reader in the registry (`readers::LETTORI`, `readers_finite::wiff_sample`): the engine (mzlab-wasm) leaves it off and reaches every `.wiff` pair through the `sciex` readers module (`native_external`)
 wiff-reader = []
-# the text of the method document of a `.wiff` (`method_wiff::from_wiff`, `from_wiff_noted`, `WiffReader::method`): the CLI, the app and the tests have it; the `sciex` readers module (under a size limit: the text is 38 kB of it) leaves it off and the page asks the `sciexmetodo` module for it at the first request (`WiffReader::method` then answers `{"defer": ...}`)
-wiff-method = []
 # `compare/1` (`statcmp`, `statcmp_plan`): `table.compare` and `mzlab-cli table compare` use it; the engine and the `rotte` module (under a size limit, no compare route) leave it off with `default-features = false`
 statcmp = []
 # the SVG of the map cascade (`api/mapcascade&fig=svg`, `mapcascade/figure.rs`): the app and the CLI have it; the engine (mzlab-wasm, at its size limit) leaves it off and answers `err.request.badValue` for `fig`

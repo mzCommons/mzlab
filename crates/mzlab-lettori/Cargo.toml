@@ -18,8 +18,6 @@ hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; a module of its own, loaded at the first .mzpeak; it reuses the mzML reader of `open`
 mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:mzlab-parquet"]
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
-# the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`
-thermo-cold = ["thermo"]
 agilent = ["mzlab-core/agilent-d"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
@@ -64,7 +62,7 @@ mzlab-rawsynth = { path = "../mzlab-rawsynth" }
 # the zstd encoder of the tests of the zstd arrays
 ruzstd = { version = "0.9", default-features = true }
 # the engine side of tests/sciex_dad_method.rs: the mzML of the module read back as the engine reads it (`Mzml::dad`, `/api/uvspec`)
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["estesi", "indice", "mappa-dad", "wiff-method"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["estesi", "indice", "mappa-dad"] }
 # the tests check the keys of method/1 against its schema
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 # the scandump example (tools of the Thermo oracle bench, docs/agenti/scandump.md) reads the file with the same functions as the `thermo` module; never part of a .wasm

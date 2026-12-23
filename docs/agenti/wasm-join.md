@@ -1,0 +1,36 @@
+# Fewer, larger `.wasm` modules (WASM-JOIN, #7454, 23 Dec 2026)
+The question: 89 lazy modules beside the engine, or fewer that hold more functions each. Measured on the published site of the day and on trial unions of one commit. The caps and the rules are in `wasm-caps.md`.
+
+## What was measured
+- **Parallel or one file.** Chromium, HTTP/2, a proxy with a shared rate; 29 light modules, fetch + SHA-256 + compile, ms:
+
+  | Network | 29 files in parallel | one file of the same bytes | 29 files in a row | the joined module |
+  |---|---|---|---|---|
+  | 100 Mbps, 20 ms | 332 | 334 | 996 | 122 |
+  | 20 Mbps, 40 ms | 1,054 | 1,066 | 2,299 | 351 |
+  | 4 Mbps, 100 ms | 5,148 | 5,161 | 8,086 | 1,596 |
+
+  Parallel files are not faster than one file: they share the same line. A joined module wins because the common code (serde, the mzML index, the readers' types) is in it once, not 29 times.
+- **Compile** does not decide: 1 to 5 ms for a small module, 7 ms for the joined one of 1.7 MB (19 ms with the CPU slowed 6 times).
+- **Trial unions**, raw / gzip -9 B, separate -> joined:
+
+  | Group | Modules | Separate | Joined |
+  |---|---|---|---|
+  | reading of a scan or trace (`raw*`, `specpeak`, `manions`) | 10 | 2,247,316 / 1,101,092 | 916,015 / 403,729 |
+  | short text (`textread`, `search`, `calc`, `ion`, `cmdfuzzy`, `reflist`, `rolewords`, `samplepair`, `sequence`) | 9 | 1,649,891 / 822,216 | 638,057 / 276,296 |
+  | method and file (`filemethod`, `methodview`, `ionfacts`, `agilentm`, `functions`, `estimate`) | 6 | 626,610 / 321,167 | 322,939 / 140,489 |
+  | MSn (`msngrafo`, `msnfigura`, `msnregole`) | 3 | 1,192,679 / 541,690 | 972,938 / 418,961 |
+  | molecule (`molkit`, `parentcard`, `grafo`, `msnregole`) | 4 | 1,465,452 / 705,375 | 848,134 / 383,417 |
+  | steps of Flow on tables | 10 | 2,953,875 / 1,411,852 | 1,461,152 / 645,746 |
+  | Bruker readers (`bruker`, `brukerbaf`, `brukerflex`, `brukeryep`; separate without `brukeryep`) | 4 | 1,276,967 / 589,362 | 722,786 / 314,911 |
+  | open formats (`aperti`, `mzxml`, `andi`, `hdf5`, `mzpeak`) | 5 | 2,656,042 / 1,240,648 | 908,342 / 410,104 |
+  | `flowcal`, `flowkin` | 2 | 375,042 / 183,559 | 281,152 / 132,212 |
+- **All the modules** beside the engine: 89 -> 52 with the readers of Thermo and SCIEX, the scan and trace, short text, method, MSn and Flow groups joined. Raw 31.5 -> 25.7 MB, gzip 14.8 -> 11.8 MB, zstd packs of the offline copy 7.9 -> 6.9 MB.
+
+## Thermo and SCIEX readers (WASM-JOIN-READERS)
+`thermo-cold`, `sciex-cold` and `sciexmetodo` repeated the reader to keep the conversion to mzML and the method text out of the first download. Now each maker has one module.
+- Sizes: `lettori-thermo` 734,553 + 856,470 -> 857,945 B (gzip 327,218 + 383,943 -> 384,428 B). `lettori-sciex` 531,747 + 581,002 + 190,474 -> 610,359 B (gzip 250,584 + 275,500 + 97,653 -> 288,550 B). Packs of the whole site 9.65 -> 9.44 MB.
+- Same answers on 31 private Thermo files and 51 SCIEX files: index, scans, traces, method, header, mzML in profile and centroid.
+- The first open downloads 57 kB more (Thermo) or 38 kB more (SCIEX), and nothing at the first conversion or Method view.
+- Two workers asked for the reader at the same moment and each downloaded it. `sw.js` now shares one download (`unaVez`).
+- Open of one Thermo file of about 10 MB on a first visit, Chromium, median of 9 (5 on the slowest line), before -> after: 100 Mbps 1,021 -> 1,020 ms, 20 Mbps 1,552 -> 1,453 ms, 4 Mbps 5,445 -> 5,048 ms. The runs spread by up to 45 % around the median, so read it as "not slower". On the slow line, without the shared download, the joined module was slower (4,139 -> 4,940 ms, median of 4).
