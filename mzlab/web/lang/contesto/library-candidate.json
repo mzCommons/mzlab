@@ -1,5 +1,7 @@
 {
   "lw.view.internalId": "Internal identifier when no acquisition scan number is available.",
+  "lib.find.col.charge": "Signed precursor charge of the library spectrum. Blank when unknown.",
+  "warn.export.chargeMismatch": "Spectrum export warning. {adduct} is the selected ion and {charge} is the signed precursor charge of the scan.",
   "lw.view.short": "Tentative match to a short spectrum. {n} matched peaks out of {total} reference peaks explain {pct} percent of experimental intensity.",
   "lw.view.count": "Visible reference spectra {n} out of {total} before filtering, including members of folded groups.",
   "lw.view.records": "Review history. {n} displayed revisions out of {total} saved in this session.",

@@ -10,6 +10,8 @@ pub(super) struct Trace {
     pub(super) q1: Option<f64>,
     pub(super) q3: Option<f64>,
     pub(super) name: String,
+    /// +1 or -1, 0 when the file does not say.
+    pub(super) pol: i8,
     /// Set by a page-supplied trace: the panel, the channel's own label, the unit of its area, the concentration of the sample and its unit.
     pub(super) panel: Option<String>,
     pub(super) label: Option<String>,
@@ -40,6 +42,11 @@ pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Tr
             q1: t.get("q1").and_then(Value::f64),
             q3: t.get("q3").and_then(Value::f64),
             name: t.get("name").and_then(Value::str).unwrap_or("").to_string(),
+            pol: match t.get("polarity").and_then(Value::str) {
+                Some("positive") => 1,
+                Some("negative") => -1,
+                _ => 0,
+            },
             panel: t.get("panel").and_then(Value::str).map(str::to_string),
             label: t.get("label").and_then(Value::str).map(str::to_string),
             unit: t.get("unit").and_then(Value::str).unwrap_or("").to_string(),

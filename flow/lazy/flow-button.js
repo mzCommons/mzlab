@@ -28,7 +28,7 @@
   /** An error in words. A full disk comes as the text of the browser, wherever the write was. @param {any} error an error, or the key of one @param {any} [params] */
   function reason(error, params) {
     const raw = String(error?.message || error), key = error?.key || raw;
-    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space");
+    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
     return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
   }
   T.guided = { node, button, save, reason };

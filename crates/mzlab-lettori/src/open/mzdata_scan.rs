@@ -38,6 +38,9 @@ pub(super) struct Desc<'a> {
     /// The `<data>` tag and text of the m/z array and of the intensity array.
     pub(super) mz: Option<(Tag<'a>, &'a str)>,
     pub(super) inten: Option<(Tag<'a>, &'a str)>,
+    /// What is broken in the description (time, level, precursor m/z, method or a tag): the spectrum counts as damaged. A charge or an energy written
+    /// with its unit (`25 eV`) is only left out: the spectrum is good without it.
+    pub(super) broken: Option<&'static str>,
 }
 
 /// Which array the `<data>` that comes next belongs to.
@@ -53,9 +56,61 @@ fn num(s: &str) -> Option<f64> {
     s.trim().parse().ok().filter(|x: &f64| x.is_finite())
 }
 
+fn opt_num(s: &str, broken: &mut Option<&'static str>, why: &'static str) -> Option<f64> {
+    if s.trim().is_empty() {
+        return None;
+    }
+    let v = num(s);
+    if v.is_none() {
+        broken.get_or_insert(why);
+    }
+    v
+}
+
 /// A cvParam is named by its `name` or by the accession of the PSI vocabulary of mzData (`PSI:10000NN`).
 fn is(g: Tag, nm: &str, acc: &str) -> bool {
     attr(g, "name") == nm || attr(g, "accession") == acc
+}
+
+fn cv_param(g: Tag, d: &mut Desc<'_>, in_prec: bool) {
+    let v = attr(g, "value");
+    match d.precursors.last_mut().filter(|_| in_prec) {
+        Some(p) => {
+            if is(g, "MassToChargeRatio", "PSI:1000040") {
+                p.mz = opt_num(v, &mut d.broken, "precursor m/z is not a number");
+            } else if is(g, "ChargeState", "PSI:1000041") {
+                p.charge = num(v);
+            } else if is(g, "Intensity", "PSI:1000042") {
+                p.intensity = num(v);
+            } else if is(g, "Method", "PSI:1000044") {
+                if v.contains('\u{FFFD}') {
+                    d.broken
+                        .get_or_insert("activation method is not valid UTF-8");
+                } else {
+                    p.method = v.trim().to_string();
+                }
+            } else if is(g, "CollisionEnergy", "PSI:1000045") {
+                p.energy = num(v);
+            }
+        }
+        None => {
+            if is(g, "TimeInMinutes", "PSI:1000038") {
+                d.rt = opt_num(v, &mut d.broken, "retention time is not a number");
+            } else if is(g, "TimeInSeconds", "PSI:1000039") {
+                d.rt =
+                    d.rt.or(opt_num(v, &mut d.broken, "retention time is not a number")
+                        .map(|s| s / 60.0));
+            } else if is(g, "Polarity", "PSI:1000037") {
+                d.polarity = match v.trim().to_ascii_lowercase().as_str() {
+                    "positive" | "+" => 1,
+                    "negative" | "-" => -1,
+                    _ => 0,
+                };
+            } else if is(g, "ScanMode", "PSI:1000036") {
+                d.scan_mode = v.trim().to_string();
+            }
+        }
+    }
 }
 
 /// Reads the text of one spectrum (from its `<spectrum` to its `</spectrum>`, or a head of it that reaches the arrays).
@@ -69,6 +124,11 @@ pub(super) fn desc(t: &str) -> Result<Desc<'_>> {
             .trim()
     };
     tags(t, &mut |g, after| {
+        if g.bytes()
+            .any(|b| b < 0x20 && !matches!(b, b'\t' | b'\r' | b'\n'))
+        {
+            d.broken.get_or_insert("broken tag");
+        }
         match name(g) {
             "spectrum" if !seen => {
                 seen = true;
@@ -76,7 +136,18 @@ pub(super) fn desc(t: &str) -> Result<Desc<'_>> {
             }
             "acqSpecification" => d.profile = attr(g, "spectrumType") == "continuous",
             "spectrumInstrument" => {
-                d.level = attr(g, "msLevel").trim().parse::<u8>().ok();
+                let lv = attr(g, "msLevel").trim();
+                d.level = if lv.is_empty() {
+                    None
+                } else {
+                    match lv.parse::<u8>().ok().filter(|&n| n <= 20) {
+                        Some(n) => Some(n),
+                        None => {
+                            d.broken.get_or_insert("msLevel is not a level");
+                            None
+                        }
+                    }
+                };
                 d.window = num(attr(g, "mzRangeStart")).zip(num(attr(g, "mzRangeStop")));
             }
             "precursor" if d.precursors.len() < CAP => {
@@ -87,39 +158,7 @@ pub(super) fn desc(t: &str) -> Result<Desc<'_>> {
                 });
             }
             "/precursor" => in_prec = false,
-            "cvParam" => {
-                let v = attr(g, "value");
-                match d.precursors.last_mut().filter(|_| in_prec) {
-                    Some(p) => {
-                        if is(g, "MassToChargeRatio", "PSI:1000040") {
-                            p.mz = num(v);
-                        } else if is(g, "ChargeState", "PSI:1000041") {
-                            p.charge = num(v);
-                        } else if is(g, "Intensity", "PSI:1000042") {
-                            p.intensity = num(v);
-                        } else if is(g, "Method", "PSI:1000044") {
-                            p.method = v.trim().to_string();
-                        } else if is(g, "CollisionEnergy", "PSI:1000045") {
-                            p.energy = num(v);
-                        }
-                    }
-                    None => {
-                        if is(g, "TimeInMinutes", "PSI:1000038") {
-                            d.rt = num(v);
-                        } else if is(g, "TimeInSeconds", "PSI:1000039") {
-                            d.rt = d.rt.or(num(v).map(|s| s / 60.0));
-                        } else if is(g, "Polarity", "PSI:1000037") {
-                            d.polarity = match v.trim().to_ascii_lowercase().as_str() {
-                                "positive" | "+" => 1,
-                                "negative" | "-" => -1,
-                                _ => 0,
-                            };
-                        } else if is(g, "ScanMode", "PSI:1000036") {
-                            d.scan_mode = v.trim().to_string();
-                        }
-                    }
-                }
-            }
+            "cvParam" => cv_param(g, &mut d, in_prec),
             "mzArrayBinary" => arr = Arr::Mz,
             "intenArrayBinary" => arr = Arr::Inten,
             "supDataArrayBinary" | "supDataBinary" => arr = Arr::Other,
