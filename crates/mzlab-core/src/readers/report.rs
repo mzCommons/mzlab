@@ -87,6 +87,17 @@ fn members(l: &Losses) -> Option<Value> {
     (l.members > 0).then(|| part("archive", NOT_DECODED, &detail, l.cause))
 }
 
+/// The version as the report writes it.
+fn version_value(v: Version) -> Value {
+    Value::Obj(vec![
+        ("format".into(), s(v.format)),
+        ("mark".into(), s(v.mark)),
+        ("found".into(), s(v.found)),
+        ("read_as".into(), s(v.read_as)),
+        ("verified".into(), Value::Bool(v.verified)),
+    ])
+}
+
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
 pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Value {
     let unit = losses.unit_word();
@@ -154,19 +165,7 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
             ),
         ),
     ];
-    o.push((
-        "version".into(),
-        match version {
-            Some(v) => Value::Obj(vec![
-                ("format".into(), s(v.format)),
-                ("mark".into(), s(v.mark)),
-                ("found".into(), s(v.found)),
-                ("read_as".into(), s(v.read_as)),
-                ("verified".into(), Value::Bool(v.verified)),
-            ]),
-            None => Value::Null,
-        },
-    ));
+    o.push(("version".into(), version.map_or(Value::Null, version_value)));
     o.push(("parts".into(), Value::Arr(parts)));
     o.push(("losses".into(), losses.note()));
     Value::Obj(o)
