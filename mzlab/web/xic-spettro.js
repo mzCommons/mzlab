@@ -51,7 +51,7 @@
     const { free } = openChannels(f);
     if (!openChannel(p) && free.length && rt != null && specScans(p) === 1) {
       const far = await Promise.all(free.map((/** @type {any} */ c) => CANALI.traccia(f.k, c).then((/** @type {any} */ t) => t ? t.rt.reduce((/** @type {number} */ m, /** @type {number} */ v) => Math.min(m, Math.abs(v - rt)), Infinity) : Infinity)));
-      const i = far.indexOf(Math.min(...far));
+      const i = far.reduce((b, d, j) => d < far[b] ? j : b, 0);
       if (s.ch && s.ch.key === key && far[i] < 1e-3) s.ch.c = free[i];      // min: under the time of one scan
     }
     if (p.el && p.el.isConnected) refresh(p);
