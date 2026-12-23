@@ -1,26 +1,4 @@
 {
-  "DDA-CUT-AS-PRM": {
-    "branch": "claude/open-format-use",
-    "created": 1798011139,
-    "expires": 1798021939,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs",
-      "crates/mzlab-core/src/early_scan/mzml.rs",
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/scantable/tests_header.rs",
-      "docs/agenti/native-reading.md",
-      "docs/agenti/raw-ms2.md",
-      "mzlab/web/nativo.js",
-      "mzlab/web/shell.js",
-      "tests/test_nativo.py",
-      "tests_e2e/e2e_lettori_modulo.py"
-    ],
-    "seen": 1798011139
-  },
   "INFUSION-IONS": {
     "branch": "claude/infusion-ions",
     "checkout": "7391993bc6a24ea5b0d9df6ae6e78cb3",
