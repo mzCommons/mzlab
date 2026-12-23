@@ -11,7 +11,7 @@ import lib  # noqa: F401, E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-follow", "flow-programs", "flow-traces"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-traces"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -23,7 +23,7 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
 ]});
 const F = {
  registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
- nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}),
+ nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}), inDa:()=>false,
  form:(inst,step,done,own)=>{
   const box=document.createElement("div");
   box.className="fl-form";
@@ -91,7 +91,7 @@ export function table_attrib(read, size, samples, request){
 
 
 def study(modal):
-    tab(modal, "Identify").click()
+    modal.get_by_label("Transformation products of one molecule").check()
     modal.get_by_label("Molecule to study").fill("Testamol")
     modal.get_by_label("Molecule to study").press("Enter")
     expect(modal.locator(".flow-tp-said")).to_contain_text("Testamol")
@@ -121,8 +121,8 @@ def check_whole(modal):
 
 def check_results(modal):
     check_whole(modal)
-    expect(modal.locator("tbody tr")).to_have_count(100)
-    modal.get_by_text("TP (1)", exact=True).click()
+    # A run on a molecule opens on its products.
+    expect(modal.get_by_text("TP (1)", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(modal.locator("tbody tr")).to_have_count(1)
     expect(modal.locator("tbody tr")).to_contain_text("Signal 100")
     named = modal.get_by_role("button", name=re.compile("^With a name"))
@@ -132,7 +132,7 @@ def check_results(modal):
     modal.get_by_text("All (101)", exact=True).click()
     modal.get_by_text("Show more").click()
     expect(modal.locator("tbody tr")).to_have_count(101)
-    assert numbers(modal, 1) == ["101.1235", "1.23", "1235"], numbers(modal, 1)
+    assert numbers(modal, 1) == ["101.1235", "1.23", "1.235E+03"], numbers(modal, 1)
     expect(modal.locator('[data-uid="uid1"] td.num').first).to_have_attribute("title", "101.12345")
     # The first file has no peak of the signal: the area comes from the file with the largest one.
     expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789 · light.mzML")
@@ -141,19 +141,19 @@ def check_results(modal):
         expect(tab(modal, name)).to_contain_text(found)
     modal.get_by_text("Signal 0", exact=True).click()
     # An open row starts with the ion and ends with the key of the row.
-    expect(modal.locator("td[colspan] p").first).to_have_text("m/z 100.1235 · [M+H]+")
-    expect(modal.locator(".flow-detail > *").last).to_have_text("Row uid0")
+    expect(modal.locator("td[colspan] p").first).to_have_text("m/z 100.1235, [M+H]+")
+    expect(modal.locator(".flow-detail > *").last).to_have_text("Row ID in the reports: uid0")
     modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
     detail = modal.locator("td[colspan]")
     expect(detail).to_contain_text("uid17")
     expect(detail.locator("li")).to_have_count(2)
-    expect(detail.locator("li").first).to_have_text("Beta <candidate> · entry-b · Score 0.72 · Failed criteria: mass, entropy")
-    expect(detail.locator("li").last).to_have_text("Gamma · entry-c · Score 0 · Lower score")
+    expect(detail.locator("li").first).to_have_text("Beta <candidate>, entry-b, Score 0.72, Failed criteria: mass, entropy")
+    expect(detail.locator("li").last).to_have_text("Gamma, entry-c, Score 0, Lower score")
     expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
     expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
     assert detail.evaluate("cell => cell.scrollWidth <= cell.clientWidth + 1")
     modal.get_by_role("button", name="Nominal hit").click()
-    expect(detail).to_contain_text("Unit-resolution clue · No confidence level")
+    expect(detail).to_contain_text("Unit-resolution clue, no confidence level")
     expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
     for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
         modal.locator(f'[data-uid="uid{i}"] button').click()
@@ -163,10 +163,14 @@ def check_results(modal):
 
 
 def check_molecule(pg, modal):
-    """The molecule of the Identify step: the text waits for its end, the page sends the records that have this name, and the engine says what it read."""
+    """The molecule at the top of the settings: the text waits for its end, the page sends the records that have this name, and the engine says what it read."""
     field, said = modal.get_by_label("Molecule to study"), modal.locator(".flow-tp-said")
     card = tab(modal, "Identify")
-    expect(modal.locator("#flow-panel-identify select")).to_be_hidden()
+    expect(field).to_be_hidden()
+    modal.get_by_label("Transformation products of one molecule").check()
+    expect(field).to_be_focused()
+    expect(said).to_contain_text("Without a molecule")
+    expect(modal.locator(".flow-goal select")).to_be_hidden()
     field.press_sequentially("Nothing")
     assert pg.evaluate("'tp' in window.asked") is False, "a letter is not a molecule yet"
     field.press("Enter")
@@ -174,8 +178,9 @@ def check_molecule(pg, modal):
     expect(card).to_contain_text("Molecule not found")
     field.fill("Twin")
     field.press("Tab")
-    said.get_by_role("button", name="Twin · C7H8O").click()
-    expect(said).to_contain_text("Twin · C7H8OSearched from")
+    said.get_by_role("button", name="Twin, C7H8O").click()
+    expect(said).to_contain_text("Twin, C7H8OSearched from")
+    assert said.locator("sub").all_inner_texts()[:2] == ["7", "8"], "the numbers of a formula are subscripts"
     assert pg.evaluate("window.asked.tp.candidates.map(c => c.id)") == ["3"]
     field.fill("Testamol")
     field.press("Enter")
@@ -183,17 +188,29 @@ def check_molecule(pg, modal):
     expect(card).to_contain_text("Testamol")
     assert pg.evaluate("window.asked.tp") == {"query": "Testamol", "adduct": "", "confirmed": False, "candidates": [
         {"id": "1", "name": "Testamol", "formula": "C5H9NO2", "smiles": "C", "synonyms": ["Testamol"]}]}
-    modal.locator("#flow-panel-identify select").select_option("[M+Na]+")
+    modal.locator(".flow-goal select").select_option("[M+Na]+")
     expect(said).to_contain_text("[M+Na]+")
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
     assert pg.evaluate("window.asked.tp.confirmed")
     modal.get_by_text("Reset", exact=True).click()
     expect(field).to_have_value("")
-    expect(said).to_be_hidden()
+    expect(field).to_be_hidden()
     pg.wait_for_function("!('tp' in window.asked)")
+    # An m/z has no formula: the page says so, and nothing is searched as a molecule.
+    modal.get_by_label("Transformation products of one molecule").check()
+    field.fill("116,07")
+    field.press("Tab")
+    expect(said).to_contain_text("Products are predicted from a formula")
+    assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
-    expect(said).to_contain_text("Twin · C6H6O")
+    expect(said).to_contain_text("Twin, C6H6O")
+    # A file more or less is no new answer: the molecule stays.
+    for use in ("false", "true"):
+        pg.evaluate("ST.files[1].use = " + use + "; window.asked = null; document.dispatchEvent(new Event('change'))")
+        pg.wait_for_function("window.asked?.tp")
+        expect(field).to_have_value("Twin")
+        expect(said).to_contain_text("Twin, C6H6O")
     modal.get_by_text("Reset", exact=True).click()
     expect(card).not_to_contain_text("Twin")
 
@@ -284,7 +301,7 @@ def check_run(pg, page, modal, start, desktop):
     modal.get_by_label("Noise floor").fill("7")
     modal.get_by_label("Noise floor").press("Tab")
     study(modal)
-    modal.locator("#flow-panel-identify select").select_option("[M+Na]+")
+    modal.locator(".flow-goal select").select_option("[M+Na]+")
     modal.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
     pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
     start.click()
@@ -310,9 +327,11 @@ def check_run(pg, page, modal, start, desktop):
     check_kept(pg, modal)
     pg.evaluate("window.cached = true; window.preset = 'mrm'")
     start.click()
-    expect(modal.locator("tbody tr")).to_have_count(100)
+    expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
     expect(running).to_have_count(0)
     expect(pg.locator("#flow-review-title")).to_be_focused()
+    modal.get_by_text("All (101)", exact=True).click()
+    expect(modal.locator("tbody tr")).to_have_count(100)
     assert pg.evaluate("window.tableRead").endswith("demo")
     # At unit resolution m/z has one decimal; a transition shows Q1 and Q3.
     assert [numbers(modal, i)[0] for i in (1, 2)] == ["101.1", "102.1 → 50.1"]
@@ -330,7 +349,7 @@ def check_run(pg, page, modal, start, desktop):
     study(modal)
     start.click()
     expect(modal.locator(".flow-problem")).to_have_text("tp.link · No feature at m/z 123.4568, …")
-    expect(modal.locator("tbody tr")).to_have_count(100)
+    expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)
     check_full_disk(pg, modal, start, desktop)
@@ -345,8 +364,34 @@ def check_slow_download(pg, modal):
           E.files=[{file:"a"},{file:"a#2"},{file:"b",vis:false}]; document.dispatchEvent(new Event("filelist")); setView("flow"); }""")
     expect(modal).to_have_count(0)
     held[0].fallback()
-    expect(modal.locator("fieldset").get_by_role("checkbox")).to_have_count(1)
+    expect(modal.locator(".flow-files > summary")).to_have_text("The open file")
     assert pg.evaluate("window.taken") == [["a"]], pg.evaluate("window.taken")
+
+
+def check_files(pg, modal, none, trigger):
+    """The files open in Data are the ones on the page, also when they change while it is open; a closed list leaves some of them out."""
+    boxes, files = modal.locator(".flow-files label:not(.flow-kind) input"), modal.locator(".flow-files > summary")
+    expect(boxes).to_have_count(1)
+    assert pg.evaluate("window.taken") == [["a"]]
+    pg.evaluate("""() => {
+      window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
+      E.files.push({file:"c",vis:true});
+      document.dispatchEvent(new Event("filelist"));
+    }""")
+    expect(boxes).to_have_count(2)
+    expect(modal).to_contain_text("full scan")
+    expect(none).to_be_hidden()
+    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
+    expect(files).to_have_text("All 2 open files")
+    expect(boxes.first).to_be_hidden()
+    files.click()
+    kind = modal.get_by_label("Full scan, high resolution, positive")
+    boxes.first.uncheck()
+    expect(files).to_have_text("1 of 2 open files")
+    assert kind.evaluate("c => c.indeterminate")
+    kind.check()
+    expect(files).to_have_text("All 2 open files")
+    return boxes, files
 
 
 def check(browser, desktop, flag, width, height):
@@ -358,7 +403,8 @@ def check(browser, desktop, flag, width, height):
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};</script>
-    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d)}};</script>
+    <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
+    window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>
     <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):
@@ -389,26 +435,13 @@ def check(browser, desktop, flag, width, height):
     trigger.click()
     page = pg.locator("#flow-page")
     modal = pg.locator("#flow-review")
-    none = page.get_by_text("No file is selected")
+    none = page.get_by_text(re.compile("^No file is (open|in use)"))
     expect(none).to_be_visible()
     expect(modal).to_have_count(0)
     advanced = page.get_by_role("button", name="Advanced", exact=True)
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
-    # The files checked in Data are the ones on the page, also when they change while it is open.
-    boxes = modal.locator("fieldset").get_by_role("checkbox")
-    expect(boxes).to_have_count(1)
-    assert pg.evaluate("window.taken") == [["a"]]
-    pg.evaluate("""() => {
-      window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
-      E.files.push({file:"c",vis:true});
-      document.dispatchEvent(new Event("filelist"));
-    }""")
-    expect(boxes).to_have_count(2)
-    expect(modal).to_contain_text("full scan")
-    expect(none).to_be_hidden()
-    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
-    expect(boxes.first).to_have_accessible_name(re.compile("Full scan · high resolution · positive"))
+    boxes, files = check_files(pg, modal, none, trigger)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()
     check_molecule(pg, modal)
@@ -420,6 +453,7 @@ def check(browser, desktop, flag, width, height):
     }""")
     expect(boxes).to_have_count(1)
     start = modal.get_by_role("button", name="Start")
+    files.click()
     boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()

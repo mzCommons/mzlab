@@ -6,12 +6,12 @@ use super::*;
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::SpectrumExtra;
 
-/// `kind_of` for a row of `level`: an MS1 scan has none of its types, and the filter of a Waters folder names the lock mass at any level (`function 3 lock mass`).
+/// `kind_of` for a row of `level`: an MS1 scan has none of its types but the enhanced resolution scan (`ER`: a few narrow windows, no survey), and the filter of a Waters folder names the lock mass at any level (`function 3 lock mass`).
 pub(crate) fn kind_at(level: u8, has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
     if filter.starts_with("function ") && filter.ends_with(" lock mass") {
         return Some(crate::idxread::LOCK);
     }
-    (level > 1).then(|| super::kind_of(has, filter)).flatten()
+    super::kind_of(has, filter).filter(|k| level > 1 || *k == "ER")
 }
 
 impl Rows {
@@ -61,7 +61,7 @@ impl Rows {
             end: 0,
             at: None,
             level,
-            rt: sp.rt,
+            rt: if extra.untimed { f64::NAN } else { sp.rt },
             polarity,
             tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, None),
@@ -77,6 +77,7 @@ impl Rows {
             rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
+        self.timed += usize::from(!extra.untimed);
         self.rows.push(row);
         true
     }

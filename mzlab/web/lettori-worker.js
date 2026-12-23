@@ -1,7 +1,7 @@
 // @ts-check
 // @ts-strict
 // The worker of the readers modules (crates/mzlab-lettori-wasm, wasm-lettori/<family>/): opens the files of a family that the engine does not read and writes their mzML into OPFS (rust-opfs.js rawSink).
-// The conversion of a `.raw` (toMzml) is the module `thermo-cold`: the sessions of `thermo` do not carry the mzML writer. The conversion of a `.wiff` is `sciex-cold`: the mzML carries the method document, whose text `sciex` leaves out. An mzML with zstd arrays makes `aperti` load the module `zstd` (the decoder alone). The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
+// An mzML with zstd arrays makes `aperti` load the module `zstd` (the decoder alone). The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
 import { rawSink } from "./rust-opfs.js";
 import { loadModulo as load, forgetIfTrapped, installZstd } from "./carica-modulo.js";
 
@@ -37,7 +37,7 @@ async function run(m) {
   let sink = null, read = /** @type {ReturnType<typeof reader> | null} */ (null);
   try {
     // a module that did not download (offline, network, a file missing on the server) is told as such, not as an engine that did not load
-    const w = await load(m.op === "toMzml" && (m.fam === "thermo" || m.fam === "sciex") ? m.fam + "-cold" : m.fam).catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: m.fam, detail: String(e && e.message || e) } }); }), names = m.members.map(x => x.name), sizes = Float64Array.from(m.members.map(x => x.blob.size));
+    const w = await load(m.fam).catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: m.fam, detail: String(e && e.message || e) } }); }), names = m.members.map(x => x.name), sizes = Float64Array.from(m.members.map(x => x.blob.size));
     // before the first scan is written a reader reads its files at most about 2.6 times over (an mzXML: to find its scans, for their heads, for its SHA-1): minutes for several GB, so the row says how far it is
     const most = 2.6 * sizes.reduce((a, b) => a + b, 0); let opening = m.op === "toMzml", toldAt = performance.now();
     const blobs = m.members.map(x => x.blob), from = read = reader(blobs, bytes => {
@@ -66,8 +66,8 @@ async function run(m) {
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
     // the bridge gives a failed read as a wrong index: the file that changed is named here, as the CLI and the app do
     const err = read && read.lost >= 0 ? { error_key: "err.file.gone", params: { name: m.members[read.lost].name } } : errOf(e, m.fam);
-    // an mzML with zstd arrays, an mzPeak with zstd pages, or an mzMLb with zstd chunks: `aperti`, `mzpeak` and `hdf5` have no decoder, the module `zstd` (the decoder alone) has; it is loaded, they call it through `mzlabZstd` and reads the file again from the start
-    if ((m.fam === "aperti" || m.fam === "mzpeak" || m.fam === "hdf5") && err.error_key === "error.zstdModule" && !m.zstdTried) {
+    // an mzML with zstd arrays, an mzPeak with zstd pages, or an mzMLb with zstd chunks: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
+    if (m.fam === "aperti" && err.error_key === "error.zstdModule" && !m.zstdTried) {
       try { await installZstd(); } catch (e2) { const d = /** @type {any} */ (e2); post({ error: { error_key: "err.file.moduleLoad", params: { family: "zstd", detail: String(d && d.message || d) } } }); return; }
       return run({ ...m, zstdTried: true });         // once per request; the decoder may be there already (another request installed it)
     }

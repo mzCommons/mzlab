@@ -15,7 +15,7 @@
 ## Outcomes and proofs
 - Outcome: `reads`, `partial` (loss stated, exit 3), `refused` (keys of `UNSUPPORTED`: a format or instrument the program says it does not read), `input not whole` (keys of `NOT_WHOLE`: the deposit is cut, unfinished or lacks its data), `fails` (any other error), `crash` (panic or timeout: never seen).
 - Proof, strongest first: `reference (msconvert), N samples: equal | data equal, headers differ in <checks> | K differ in <checks>` (data = count, level, time, points, m/z, intensity, traces; headers = what a spectrum or trace says about itself), `reference: equal | differs in <checks>`, `second reader agrees | differs: <first difference>`, `none`. A run of chromatograms only (MRM) cannot be compared with the second reader, which writes spectra: its proof is `none` unless a reference exists.
-- The table is older than three readers: Bruker `analysis.baf` (`bruker-baf.md`), Shimadzu Q-TOF (`shimadzu-qtof.md`) and Bruker flex (`bruker-flex.md`). Their checks against references are in those guides; the next sweep adds their rows.
+- The table is older than four readers: Bruker `analysis.baf` (`bruker-baf.md`), Shimadzu Q-TOF (`shimadzu-qtof.md`) and LCMS-IT-TOF (`shimadzu-ittof.md`) and Bruker flex (`bruker-flex.md`). Their checks against references are in those guides; the next sweep adds their rows.
 - «second reader differs» is a question, not a verdict. Triage of 2026-12-07: Shimadzu `.qgd`/`.lcd`, its m/z are twice ours and ours match the method range and the alkane fragments (its defect); Agilent Q-TOF, it writes the scans with no peaks and we omit them without a count (ours, open); Thermo FT, it writes the profile where we write the vendor centroids (a stated choice, RE-4); Bruker TDF, same summed intensities, points merged differently, m/z within a few ppm (its fallback calibration); SCIEX, it declares its own m/z unreliable.
 
 ## State on 2026-12-22 (225 public inputs, whole sweep on `main` after 1.2.0)
@@ -64,7 +64,7 @@
 - Fixed from this run (`waters.md`): a Waters "TOF MS" function that says `MSMSMode MSMS` was written as MS1; an MRM channel with Q3 = Q1 was written as SIM. Level, count and points now equal msconvert.
 - The MS2 scans of a Waters function now carry the collision energy of their `.STS` row, the scan range and beam-type CID, as msconvert (`waters_energy.rs`). In a Fast DDA run their m/z were calibrated twice (index mark 0x5C): fixed, equal to msconvert.
 - Open: Waters SRM traces do not say positive polarity (Thermo, Agilent and Shimadzu ones do).
-- Open: Agilent All Ions runs, AG-01 again (MTBLS599).
+- Agilent All Ions runs (AG-01): fragmented scans are MS2 when the run also has scans at 0 eV (`agilent-lcms.md`); a run of fragmented scans alone stays MS1.
 - Open: Bruker TSF `.d`: msconvert writes the profile and mzLab the stored lines, so points need a centroided reference; MS/MS says "dissociation" where msconvert says CID.
 - Shimadzu triple quadrupole: msconvert smooths the traces (nearly the same sum, same times); mzLab gives the stored counts.
 - msconvert's own: MS level 0 on a Shimadzu single quadrupole (MTBLS1960); a round m/z on Agilent GC/MS (MTBLS7740) where `MSPeak.bin` and mzLab have a small offset.

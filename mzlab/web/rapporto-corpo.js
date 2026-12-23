@@ -24,7 +24,7 @@ const RAPPORTO_CORPO = (() => {
     cv_area: r.cv_area, cv_area_qc: r.cv_area_qc, mass_accuracy: r.mass_accuracy, rows: r.rows });
 
   // The JSON: from the workflow file (current session, or the one the caller passes) plus the measures
-  const qaFeat = () => !!(window.FEATURES && FEATURES.qaqc);      // QA/QC dormant: no measures, no section 4
+  const qaFeat = () => !!(window.FEATURES && FEATURES.qaqc);      // QA/QC hidden: no measures, no section 4
   async function build(wf) {
     wf = wf || WORKFLOW.buildWorkflow();
     if (window.QAQC && qaFeat()) { if (!wf.parameters.qaqc) wf.parameters.qaqc = QAQC.exportState(); }
@@ -34,8 +34,8 @@ const RAPPORTO_CORPO = (() => {
     /** @type {any} */ const qa = { ions: [], sample_blank_ratio: null, feature_mzfinder: null };
     if (window.QAQC && qaFeat()) {
       const r = await QAQC.run();
-      qa.ions = r.ions.filter(o => !o.error).map(o => ({ label: o.ion.label, function: o.ion.kind === "known" ? "known ion" : "internal standard", files: o.files, roles: o.roles, ...slim(o.r) }));
-      if (QAQC.state.ratio.text) { try { const q = await QAQC.runRatio(); qa.sample_blank_ratio = { mz: q.mz, rt: q.rt, threshold: q.thr, mean_blank_area: q.r.ratio.blank_area, files: q.files, roles: q.roles, areas: q.r.rows.map(x => (x ? x.area : 0)), ratios: q.r.ratio.rows }; } catch (_) { /* ion not found */ } }
+      qa.ions = r.ions.map(o => ({ label: o.ion.label, function: o.ion.kind === "known" ? "known ion" : "internal standard", ...(o.error ? { mz: o.ion.mz, rt: o.ion.rt, error: o.error } : { files: o.files, roles: o.roles, ...slim(o.r) }) }));
+      if (QAQC.state.ratio.text) { try { const q = await QAQC.runRatio(); qa.sample_blank_ratio = { mz: q.mz, rt: q.rt, threshold: q.thr, mean_blank_area: q.r.ratio.blank_area, files: q.files, roles: q.roles, areas: q.r.rows.map(x => (x ? x.area : 0)), limits: q.r.rows.map(x => (x ? x.limits : null)), ratios: q.r.ratio.rows }; } catch (_) { /* ion not found */ } }
       if (hr) { try { const f = await QAQC.runFeatures(); if (f) qa.feature_mzfinder = { threshold: f.thr, blanks: f.blanks, samples: f.samples, rows: f.rows }; } catch (_) { /* no table */ } }
     }
     const acq = [];
@@ -59,6 +59,8 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
   const num = (v, d = 2) => I18N.sci(v, d);
   const tab = (head, rows) => `<table><thead><tr>${head.map(h => `<th scope="col">${eh(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td${typeof c === "number" ? ' class="n"' : ""}>${eh(typeof c === "number" ? num(c, 3) : c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const roleTxt = r => (window.QAQC ? QAQC.roleName(r) : r);
+  // an area of the whole RT window carries the star of the panel, explained under the table
+  const windowed = (/** @type {number} */ area, /** @type {string | null} */ limits) => (limits === "window" ? num(area, 3) + " *" : area);
   const kv = o => Object.entries(o || {}).map(([k, v]) => [k, typeof v === "object" && v !== null ? JSON.stringify(v) : String(v)]);
 
   function html(rep) {
@@ -78,11 +80,18 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
       if (!Q.ions.length) h += `<p class="m">${eh(t("rep.s4.none"))}</p>`;
       Q.ions.forEach(i => {
         h += `<h3>${eh(i.label)} — m/z ${num(i.mz, 4)}, RT ${num(i.rt, 2)} (${eh(i.function)})</h3>`;
-        h += tab([t("qaqc.col.file"), t("qaqc.col.type"), "RT", "ΔRT", t("qaqc.col.area"), t("qaqc.col.rel"), "Δppm"], i.files.map((f, k) => { const r = i.rows[k]; return [f, roleTxt(i.roles[k]), r ? r.rt : "–", r ? r.drt : "–", r ? r.area : "–", r ? r.rel : "–", r && r.dppm != null ? r.dppm : "–"]; }));
-        h += `<p class="m">${eh(t("qaqc.sum.cv", { v: num(i.cv_area, 1) }))}${i.cv_area_qc != null ? " · " + eh(t("qaqc.sum.cvqc", { v: num(i.cv_area_qc, 1) })) : ""} · ${eh(t("qaqc.sum.drift", { v: num(i.rt_drift_per_file, 4) }))}${i.mass_accuracy ? " · " + eh(t("qaqc.sum.ppm", { mean: num(i.mass_accuracy.mean, 2), max: num(i.mass_accuracy.max_abs, 2), n: i.mass_accuracy.n })) : ""}</p>`;
+        if (i.error) { h += `<p>${eh(i.error)}</p>`; return; }
+        h += tab([t("qaqc.col.file"), t("qaqc.col.type"), "RT", "ΔRT", t("qaqc.col.area"), t("qaqc.col.rel"), "Δppm"], i.files.map((f, k) => { const r = i.rows[k]; return [f, roleTxt(i.roles[k]), r ? r.rt : "–", r ? r.drt : "–", r ? windowed(r.area, r.limits) : "–", r ? r.rel : "–", r && r.dppm != null ? r.dppm : "–"]; }));
+        if (i.rows.some(r => r && r.limits === "window")) h += `<p class="m">${eh(t("qaqc.window.note"))}</p>`;
+        const sums = [
+          i.cv_area != null && t("qaqc.sum.cv", { v: num(i.cv_area, 1) }), i.cv_area_qc != null && t("qaqc.sum.cvqc", { v: num(i.cv_area_qc, 1) }),
+          i.rt_drift_per_file != null && t("qaqc.sum.drift", { v: num(i.rt_drift_per_file, 4) }),
+          i.mass_accuracy && t("qaqc.sum.ppm", { mean: num(i.mass_accuracy.mean, 2), max: num(i.mass_accuracy.max_abs, 2), n: i.mass_accuracy.n }),
+        ].filter(Boolean);
+        if (sums.length) h += `<p class="m">${sums.map(eh).join(" · ")}</p>`;
       });
       const R = Q.sample_blank_ratio;
-      if (R) h += `<h3>${eh(t("qaqc.ratio"))}</h3><p class="m">${eh(t("qaqc.ratio.sum", { mz: num(R.mz, 4), thr: R.threshold, blank: num(R.mean_blank_area, 0) }))}</p>` + tab([t("qaqc.col.file"), t("qaqc.col.type"), t("qaqc.col.area"), t("qaqc.ratio.col"), t("qaqc.ratio.atleast", { thr: R.threshold })], R.files.map((f, k) => { const q = R.ratios[k]; return [f, roleTxt(R.roles[k]), R.areas[k], !q ? "–" : q.absent_in_blank ? t("qaqc.ratio.absent") : q.ratio, !q ? "–" : t(q.at_least ? "qaqc.yes" : "qaqc.no")]; }));
+      if (R) h += `<h3>${eh(t("qaqc.ratio"))}</h3><p class="m">${eh(t("qaqc.ratio.sum", { mz: num(R.mz, 4), thr: R.threshold, blank: num(R.mean_blank_area, 0) }))}</p>` + tab([t("qaqc.col.file"), t("qaqc.col.type"), t("qaqc.col.area"), t("qaqc.ratio.col"), t("qaqc.ratio.atleast", { thr: R.threshold })], R.files.map((f, k) => { const q = R.ratios[k]; return [f, roleTxt(R.roles[k]), windowed(R.areas[k], R.limits[k]), !q ? "–" : q.absent_in_blank ? t("qaqc.ratio.absent") : q.ratio, !q ? "–" : t(q.at_least ? "qaqc.yes" : "qaqc.no")]; })) + (R.limits.includes("window") ? `<p class="m">${eh(t("qaqc.window.note"))}</p>` : "");
       const F = Q.feature_mzfinder;
       if (F) { const n = F.rows.filter(x => x.at_least).length; h += `<h3>${eh(t("rep.feat"))}</h3><p class="m">${eh(t("qaqc.feat.sum", { n, tot: F.rows.length, thr: F.threshold, b: F.blanks.length }))}</p>`; }
     }

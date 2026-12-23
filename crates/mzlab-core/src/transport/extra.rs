@@ -1,7 +1,7 @@
 //! The extras of a scan (`mzmlwrite::SpectrumExtra`) between a readers module and the engine: one byte array per scan, little-endian, so that the
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
-//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID, 16 points with mobility)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
+//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID, 16 points with mobility, 32 that mobility is a drift time)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
 //! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms), an optional number.
@@ -98,6 +98,36 @@ impl Out {
             self.number(p.ms_level.map(f64::from));
         }
     }
+    #[cfg(feature = "mobility")]
+    fn frame(&mut self, f: &Frame) {
+        let n = f.mz.len();
+        self.0.reserve(5 + 16 * n);
+        self.count(n);
+        for x in &f.mz {
+            self.0.extend_from_slice(&x.to_le_bytes());
+        }
+        self.0.push(f.array);
+        for c in [&f.intensity, &f.mobility] {
+            match c {
+                Column::F32(v) => {
+                    self.0.push(4);
+                    self.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+                Column::F64(v) => {
+                    self.0.push(8);
+                    self.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+            }
+        }
+    }
+}
+
+/// The points of a scan with their mobility as the last part of `encode_extra` writes them, after `first`.
+#[cfg(feature = "mobility")]
+pub(crate) fn encode_frame(first: u8, f: &Frame) -> Vec<u8> {
+    let mut o = Out(vec![first]);
+    o.frame(f);
+    o.0
 }
 
 /// The extras of a scan as a block of bytes.
@@ -138,25 +168,7 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     if let Some(f) = &e.frame {
         // the flags are the first byte of the block
         o.0[0] |= FRAME;
-        let n = f.mz.len();
-        o.0.reserve(5 + 16 * n);
-        o.count(n);
-        for x in &f.mz {
-            o.0.extend_from_slice(&x.to_le_bytes());
-        }
-        o.0.push(f.array);
-        for c in [&f.intensity, &f.mobility] {
-            match c {
-                Column::F32(v) => {
-                    o.0.push(4);
-                    o.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
-                }
-                Column::F64(v) => {
-                    o.0.push(8);
-                    o.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
-                }
-            }
-        }
+        o.frame(f);
     }
     o.0
 }

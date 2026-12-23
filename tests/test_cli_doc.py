@@ -22,7 +22,7 @@ def test_the_command_list_of_the_doc_is_current():
 
 def test_the_list_names_every_command_group():
     block = cli_doc.listing([])
-    for name in ("features", "flow run|auto|batch|check", "mol label|anal", "file list", "peak auto|auto-lr|noise|candidates|edges"):
+    for name in ("features", "flow run|auto|batch|check", "mol label|anal", "file list", "peak auto|auto-lr|noise|candidates|qc|edges"):
         assert name in block
     assert "old:" not in block
     assert "canali" not in block
@@ -31,5 +31,5 @@ def test_the_list_names_every_command_group():
 
 def test_the_json_list_and_the_exit_table_come_from_the_binary():
     json_list, exits = cli_doc.listing(["json"]), cli_doc.listing(["exits"])
-    assert "`flow run|auto|batch|check|steps|tables|defaults|bp4nta|archive|save|open|verify|recipe|command`" in json_list and "`features`" in json_list
+    assert "`flow run|auto|batch|check|steps|tables|defaults|bp4nta|archive|save|open|import|verify|recipe|command`" in json_list and "`features`" in json_list
     assert "| 5 | selector not found" in exits and "| 6 |" in exits

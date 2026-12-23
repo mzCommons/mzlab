@@ -191,7 +191,7 @@ fn the_preset_then_the_file_then_the_algorithm_give_the_values() {
     let get = |k: &str| r.params.iter().find(|p| p.0 == k).unwrap().1.clone();
     assert_eq!(get("axis").str(), Some("Da"));
     assert_eq!(get("floor").f64(), Some(2500.0));
-    assert_eq!(get("min_height").f64(), Some(7_000.0));
+    assert_eq!(get("min_snr").f64(), Some(3.0));
     assert_eq!(r.algorithm, Some(("masstrace".to_string(), 1)));
     assert_eq!(r.preset.as_deref(), Some("lr"));
     // sorted keys, shortest numbers

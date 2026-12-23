@@ -151,7 +151,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     try { out = opfs ? await openSyncFile(id + ".mzlib") : memFile(); } catch (e) { await scratch.close(true); throw e; }
     let imp = null;
     try {
-      imp = new w.Importer(file.name, head, scratch.read, scratch.write);
+      imp = new w.Importer(file.name, head, scratch.read, scratch.write); if (imp.scanChunk && imp.finishScan && !/\.(json|jsonl|ndjson)$/i.test(file.name)) { const sr = file.stream().getReader(); for (;;) { const { done, value } = await sr.read(); if (done) break; imp.scanChunk(value); } imp.finishScan(); }
       const rd = file.stream().getReader(), sha = new CARTELLA.Sha256(); let read = 0, last = 0;
       for (;;) {
         const { done, value } = await rd.read(); if (done) break;
@@ -169,7 +169,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       throw e;
     }
   }
-  const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r, /** @type {{ version?: string, chrom?: string }} */ meta = {}) => ({ id, version: meta.version || "", chrom: meta.chrom || "", name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, sha256: r.sha256, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
+  const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r, /** @type {{ version?: string, chrom?: string }} */ meta = {}) => ({ id, version: meta.version || "", chrom: meta.chrom || "", name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, commaAmbig: r.commaAmbig || 0, commaMixed: !!r.commaMixed, commaFirst: r.commaFirst || "", countMismatch: r.countMismatch || 0, halfPeak: r.halfPeak || 0, chargeConflict: r.chargeConflict || 0, sha256: r.sha256, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
   async function addLibraryWasm(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {any} */ meta) {
     const { r, id, out } = await runImport(w, file, reqId, meta), info = infoOfImport(id, file, r, meta);
     try { await saveMzlib(id, info, out); } catch (e) { if (opfsOk) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e2) { /* not there */ } } throw e; }

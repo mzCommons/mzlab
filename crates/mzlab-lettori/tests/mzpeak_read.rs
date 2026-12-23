@@ -1,4 +1,4 @@
-//! The module `mzpeak` reads mzPeak 0.9 (docs/agenti/readers-mzpeak.md). The archives in `tests/data/mzpeak` come from pyarrow (`tests/mzpeak_fixtures.py`, values by formula):
+//! The module `aperti` reads mzPeak 0.9 (docs/agenti/readers-mzpeak.md). The archives in `tests/data/mzpeak` come from pyarrow (`tests/mzpeak_fixtures.py`, values by formula):
 //! the point layout with null marking, the chunk layout (delta and basic encodings), an unpacked folder, an archive of a version this reader was not written for, the ion mobility of each point and auxiliary arrays.
 //! The official examples of the format are in the private data repository (`MZLAB_DATI`), or in the folder that `MZPEAK_EXAMPLES` names; their tests are skipped without them.
 #![cfg(feature = "mzpeak")]

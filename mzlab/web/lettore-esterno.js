@@ -4,7 +4,7 @@
 // The index crosses as one Uint8Array and a scan as its head and views of its columns, read by the engine (`transport.rs`); the engine refuses a module whose `protocollo()` is not its own (err.file.wiffLoad).
 // `native_external(open)` of the engine takes `open(names, sizes, read)` -> the object of a session of the module, or null for a dataset no module reads. The module is loaded BEFORE the engine asks
 // (`prepara`, async): the engine cannot wait for a download.
-import { loadModulo, readyModulo, forgetIfTrapped, trapGuard, installZstd } from "./carica-modulo.js";
+import { loadModulo, trapGuard, installZstd } from "./carica-modulo.js";
 
 /** the family whose module reads a dataset, by the name of its members (the same rule as `LETTORI_FAM` in lettori-famiglie.js, for the families the engine reads through a module); "" when none does */
 export function famigliaEsterna(/** @type {string[]} */ names) {
@@ -20,8 +20,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
-  const open = names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata|mzmlb|mz5)$/i.exec(names[0])?.[1].toLowerCase();
-  if (open) return open === "mzpeak" ? open : open === "mzmlb" || open === "mz5" ? "hdf5" : open.startsWith("mz") ? "mzxml" : "andi";
+  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata|mzmlb|mz5)$/i.test(names[0])) return "aperti";
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -32,18 +31,6 @@ function loadError(/** @type {string} */ fam, /** @type {any} */ e) {
 
 /** the methods of a session, each through `g` */
 const wrap = (/** @type {(f: Function) => Function} */ g, /** @type {Record<string, Function>} */ o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, g(f)]));
-
-/** The `sciex` module does not carry the text of the method document (`wiff-method`, crates/mzlab-core): it answers `{"defer":"sciexmetodo",...}` and the module `sciexmetodo` writes it from the same `.wiff`
- * (`wiff_metodo_pair`, the arguments are the answer's). That module is loaded by the first `lr_metodo` (rust-metodo.js) before it asks again, so a call here that finds it not loaded gives the answer back as it
- * is. `names`, `sizes`, `read` and `sums` are those of the dataset, the `.wiff` is the member the answer names. */
-function deferredMethod(/** @type {string} */ r, /** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[]} */ sums) {
-  if (!r.startsWith('{"defer":"sciexmetodo"')) return r;
-  const mm = readyModulo("sciexmetodo");
-  if (!mm) return r;
-  const a = JSON.parse(r), at = names.indexOf(a.name), i = at >= 0 ? at : names.findIndex(n => /\.wiff$/i.test(n));
-  try { return mm.wiff_metodo_pair(names[i], sizes[i], read, i, a.sample, sums[i] || "", a.scan || 0, a.guessed || 0); }
-  catch (e) { forgetIfTrapped("sciexmetodo", e); throw e; }
-}
 
 /** @param {Function} native_external the one of the .wasm of this worker */
 export function createEsterno(native_external) {
@@ -77,10 +64,12 @@ export function createEsterno(native_external) {
       scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
       // the same, less what no row of the index reads (the trailer userParams): the index is built from it (a module of an older build has only `scan_extra`)
       ...(w.row_extra ? { row_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.row_extra(h, c, k) } : {}),
+      // the points of a scan with their ion mobility, for the `mobility` module (rust-mobility.js); the families with an ion mobility have it
+      ...(w.frame ? { frame: (/** @type {number} */ c, /** @type {number} */ k) => w.frame(h, c, k) } : {}),
       scan_header: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_header(h, c, k),
       chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),
-      method: (/** @type {number} */ c) => deferredMethod(w.method(h, c), names, sizes, read, sums),
+      method: (/** @type {number} */ c) => w.method(h, c),
       file_header: (/** @type {number} */ c) => w.file_header(h, c),
       // the spectra a truncated file declares but does not hold (a module of an older build has none)
       missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0),
@@ -109,8 +98,9 @@ export function createEsterno(native_external) {
       if (!registered) { native_external(open); registered = true; }
       // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
       // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
-      if (fam === "aperti" || fam === "mzpeak" || fam === "hdf5") await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
-      if (loaded.has(fam)) return;
+      // (an mzXML, an mzData or a netCDF never holds zstd)
+      if (fam === "aperti" && /\.(mzml|mzpeak|mzmlb|mz5)$/i.test(names[0])) await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
+      // asked every time: `loadModulo` answers with the module it has, or loads a fresh one when a conversion of this worker (rust-nativo.js) trapped it
       try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },
     /** the function `fn` of the module that reads the dataset with these members, for the routes the module answers whole (`native_samples`, `sample_ranges` of a SCIEX variant: the listing

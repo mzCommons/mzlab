@@ -74,6 +74,7 @@ Send `{"schema":"flow-report-input/1","reports":{}}` for the registry only. Each
 | `provenance` | The originating `prov/1` or `run-report/2` document. Keep it with the run. The report stores the SHA-256 of its canonical JSON. |
 | `columns` | Optional map from `aliquot`, `injection`, `pair` or `campaign` to text columns of the samples. Defaults to the same names. The file key identifies an injection without an explicit key. |
 | `quantities` | Optional object keyed by row UID and then file UID. A missing entry gives no quantitative evidence. |
+| `tables` | Optional map from a name to another table of the same run: `attrib`, `samples` and, when needed, `columns` and `quantities`. Only `agreement` reads it. |
 
 Each quantity specifies `validity` (valid, invalid or missing), `censor` (none, below_detection or below_quantification), `unit`, `limit_source`, `method_version`, `lod` and `loq`. Both limits must be finite and nonnegative. The detection limit cannot exceed the quantification limit. Give a finite `value` for a valid uncensored result. Give an `exclusion` for invalid or missing values. The engine never substitutes zero or a fraction of a limit.
 
@@ -138,7 +139,7 @@ The module loads on first use, like `flow-button-reports.js`. Guides used: Moder
 ## The tables and charts of the reports
 
 `flow/lazy/flow-report-tables.js` draws the payload of `blank` and `quality` and holds the table; `flow/lazy/flow-report-studies.js` draws
-`coverage`, `paired`, `fingerprint`, `campaigns` and `agreement`. The other reports still show the fields of the engine.
+`coverage`, `paired`, `fingerprint`, `campaigns` and `agreement`; `flow/lazy/flow-report-counts.js` draws `occurrence` and `mixtures`.
 Each file loads with the first report that needs it. It computes nothing: every number and every reason code is the engine's, and
 `flow.report.why.<code>` gives the words of a code (a code without words is shown as it is).
 
@@ -156,15 +157,33 @@ A report gets a view of its own in two steps: one line in `VIEWS` of `flow-butto
 - Fingerprints: the overlap of groups and batches comes first, then scores, distances, the signals that make each distance, loadings.
 - Campaigns: rates at the own, common and higher limit, then every sample behind them. Without `targets` the page asks for them.
 - Agreement: difference against mean, agreement by analyte, then each pair of aliquots. Both injections of a pair open.
+  Two groups of a run (a triple quadrupole and a high-resolution one) have a table each and are never merged: put the second in `tables` of the
+  request and name it in the settings, `"tables":{"<method version>":"<name>"}`. A method without a name is in the main table. Pairs match on
+  matrix and aliquot; row, unit and `file_methods` stay explicit. The result of the other reports does not depend on `tables`.
 
 A sample at 0 minutes has the role `t0`, a control for most reports. In `paired` (explicit pair and group) and in `agreement`
 (explicit aliquot and method) it counts as the sample it is.
 
+- Occurrence: the counts by analyte and by site, matrix, period and method, each with its own denominator, then every sample behind them.
+- Mixtures: each pair of analytes, then its counts by stratum. The engine compares only samples with a site: without `samples.<id>.site`
+  in the settings every pair has `no_common_coverage`.
+
+A report that failed keeps its `reason`: `invalid_settings`, `engine_error` (inputs it cannot use) or `error.memoryBudget` (too many rows for
+the memory of the target: half of 192 MB in the browser, half of 1 GB in the CLI and the app). The page gives the words of each.
+
 Except for `places`, the JSON of the page, of `mzlab-cli flow report --inputs` and of the app is the one output: the tables are a view of it.
 A new reason code in an engine needs its words in `mzlab/web/lang/en/flow-button.js` (`flow-revision.js` for the library revision).
-Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json` and `studies_result.json` of `tests/data/flow_reports/`, which
+Tests: `tests_e2e/e2e_flow_report_tables.py` draws `result.json`, `studies_result.json`, `joined_result.json` and `counts_result.json` of `tests/data/flow_reports/`, which
 `crates/mzlab-feat/tests/flow_report_tables.rs` compares with the engine. After a change of the engine, write it again with
-`mzlab-cli flow report --inputs`, from `request.json` and `studies_request.json` in that folder.
+`mzlab-cli flow report --inputs`, from the `request.json` of the same prefix in that folder.
+
+## Results kept between two runs
+
+The dialog keeps one worker until it closes, a run is cancelled or fails, or a minute passes. The worker holds a `ReportSession` (readiness)
+and a `PayloadSession` (results of the engines, `flow_reports/payload/cache.rs`). After one setting changes, only that report runs again.
+A result is reused only for the same inputs, settings, status and version; the cache computes the digests itself. It keeps one result per report,
+up to 512 KiB each, for requests up to 16 MiB: above that every report runs again. The CLI, MCP and the app run once and keep nothing.
+`report/2` and `run-report/2` are not touched by these reports.
 
 ## The follow-up plan and its inclusion lists
 

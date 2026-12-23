@@ -116,7 +116,7 @@
   "qaqc.sum.ppm": "Summary row (high resolution): mass error. {mean} = mean, {max} = maximum absolute (ppm), {n} = files measured.",
   "qaqc.chart.rt": "Accessible title of the RT shift chart. {ion} = name of the ion.",
   "qaqc.chart.area": "Accessible title of the relative area chart. {ion} = name of the ion.",
-  "qaqc.feat.sum": "Line above the Tabui features table. {n} = features reaching the threshold, {tot} = total, {thr} = threshold, {b} = blanks.",
+  "qaqc.feat.sum": "Line above the feature table. {n} = features reaching the threshold, {tot} = total, {thr} = threshold, {b} = blanks.",
   "rep.sub": "Line below the title of the study report. {name} = program name, {ver} = version, {commit} = commit, {date} = UTC date and time.",
   "rep.s1.sum": "Summary of the study design. {n} = files, {s} samples, {b} blanks, {q} QCs, {st} standards, {d} dark.",
   "rep.s3.prog": "Row of the Processing section. {name} = program, {ver} = version, {commit} = commit.",

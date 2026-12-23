@@ -22,7 +22,7 @@ usage: mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay
 
 Gives the spectrum at the UV time of the apex, the lambda-max (`basis`: difference, peak_edges or apex), the UV peak at that time with its edges and, listed and never decided,
 the other rows whose time lies inside the peak (`coeluting`). A time with no UV peak gives `peak` null, no list and the warning `no_uv_peak`.
-`delay.source` is auto, user, or none (no UV peak matched the TIC: 0 used, warning `delay_unmatched`).
+`delay.source` is auto, user, or none (too few UV peaks matched the TIC: 0 used, warning `delay_unmatched`).
 Exit codes: 0 ok; 1 data error (no DAD in the file, bad delay); 2 usage; 4 table or samples missing; 5 the id is not in the table; 6 --out cannot be written.";
 
 struct Job {
@@ -83,7 +83,7 @@ fn delay_of(j: &Job, notes: &mut String) -> Result<(f64, &'static str)> {
             "note.table.uv.delay: {min} min, estimated from {peaks} peaks, corr {corr} (auto)\n"
         )
     } else {
-        "note.table.uv.delay: no UV peak matches the TIC, 0 min used (none); give --delay MIN\n"
+        "note.table.uv.delay: too few UV peaks match the TIC, 0 min used (none); give --delay MIN\n"
             .to_string()
     };
     Ok((min, source))

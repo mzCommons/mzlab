@@ -14,7 +14,7 @@ import { createBufPool } from "./bufpool.js";
 import { createLabOps } from "./rust-worker-lab.js";
 import { createNativo, sourceOf } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
-import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
+import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, newSession, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
@@ -146,7 +146,7 @@ async function lrOpen(name) {                                             // ope
     await ARCH.lease("idx", name + ".mzidx");
     const open = openGate.same(slotOf(name), ix), attached = aheadSlots.taken(slotOf(name), open); if (!open) { openGate.drop(slotOf(name)); aheadSlots.stats.opens++; engine.open_index(slotOf(name), ix.size, readerFor(ix, ["idx", name + ".mzidx"])); openGate.mark(slotOf(name), ix); }      // the same index already parsed in the slot is not parsed again
     if (!attached && await nativo.attach(engine, name, slotOf(name))) aheadSlots.done(slotOf(name));      // a slot opened and attached while the dialog was open needs neither (rust-nativo.js `attach`: a sample of a maker's file, the routes read its reader)
-    // a new session ("reset" of the bridge: close_all + gate clear) can run while attach waits: the index is gone from the slot, so the caller would find none; open it again
+    // a new session ("reset" of the bridge: `newSession`) can run while attach waits: the index is gone from the slot, so the caller would find none; open it again
     if (openGate.same(slotOf(name), ix)) return true;
   }
 }
@@ -483,7 +483,7 @@ async function handle(ev) {
       }
       case "route": info = (m.path === "/api/rawinfo" || m.path === "/api/rawxic" || m.path === "/api/xicions" || m.path === "/api/mdf" || m.path === "/api/specsum" || m.path === "/api/rawscan" || m.path === "/api/rawms2" || m.path === "/api/rawiso" || m.path === "/api/rawchecks" || m.path === "/api/rawcomp" || m.path === "/api/specpeak" || m.path === "/api/specions") ? await rawInfo(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, methodOf: n => labOp({ op: "lr_metodo", name: n }), channelOf: (s, q) => engine.route(s, "/api/channel_scans", q) }) : engine.route(m.slot, m.path, m.query || ""); break;       // "" = not answered by the index; api/rawinfo, api/rawxic, api/specsum and api/rawscan and api/specpeak: the lazy modules `raw`, `rawxic` and `rawscan`
       case "scaninfo": info = engine.scaninfo(m.slot, m.sid, m.blob.size, readerFor(m.blob)); break;     // header of one scan: the index row + a slice of the mzML
-      case "mobility": info = await mobility(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, derivata }); break;      // api/mobility: the lazy module `mobility` reads the index and the mzML itself
+      case "mobility": info = await mobility(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor, framesOf: nativo.framesOf }); break;      // api/mobility: the lazy module `mobility` reads the index, and the mzML or the maker's file, itself
       case "mzmlroute": case "specbg": case "scanbin": return scanOp(m);                            // api/spectra, scan, scanavg, scanbin, spectrum with a background: see scanOp
       case "specexact": info = engine.spectrum_exact(m.slot, m.query || "", readerFor(m.blob)); break;   case "parentms2": info = m.members ? await nativo.parentMs2(m) : parent_ms2(m.blob.size, readerFor(m.blob), m.file, m.scan, m.sha || undefined); break;   // parentms2/1: the reference MS2 of the Flow parent card, read in blocks (a vendor file: its members)   // api/spectrum of ONE scan of a centroid HR file: exact peaks from the mzML
       case "mrm": info = engine.mrm(m.slot, m.blob.size, readerFor(m.blob)); break;                       // SRM transitions from the chromatograms of the mzML
@@ -497,7 +497,7 @@ async function handle(ev) {
       case "mrmdiff": info = mrm_diff_post(m.files, m.ref, m.query || ""); break;   case "manint": info = await manTable(m, rotte, { manual_rtref, manual_rtref_windows, manual_rtref_column }); break;   case "manrtref": info = manual_rtref(m.files, m.rtref || ""); break;   case "manionchoices": info = await manIons(m, true); break;   case "follow": info = (await rotte()).manual_follow(m.files, m.window); break;   case "mansummary": info = (await rotte()).manual_auto_summary(m.csv); break;   case "auto": info = manual_auto(m.files, m.params || "{}"); break;   case "valleys": info = (await rotte()).manual_valleys(m.files, m.window, Number(m.depth)); break;   case "masscal": info = await masscal(m.name || tileName.get(m.slot) || "", m.params, readerFor, n => labOp({ op: "lr_metodo", name: n })); break;        // api/mrm with ref, from the transitions of the files; api/manint: the table of the manual integrations (manint.rs, in the module rotte); api/masscal: the mass error of the background ions (massacc/1)
       case "idxxic": info = engine.index_xic(m.slot, m.level, m.mz, m.tol); break;   case "msngrafo": info = await msnGrafoOp(m, id); break;   // api/msn_grafo over the .mzidx and the mzML of the slot (of a maker's sample: the mzML made from it)
       case "down": lowerBudget(m); break; case "budget": BUDGET_MB = m.mb; engine.set_budget_mb(m.mb); break;   // down: one level lower by Rust's rule; budget: the value the supervisor sends at startup
-      case "close": engine.close(m.slot); blobs.delete(m.slot); tileName.delete(m.slot); break;   case "reset": engine.close_all(); openGate.clear(); blobs.clear(); tileName.clear(); break;
+      case "close": engine.close(m.slot); blobs.delete(m.slot); tileName.delete(m.slot); break;   case "reset": newSession(engine, [...blobs.keys(), ...tileName.keys()], lrSlot, openGate, m.keep); blobs.clear(); tileName.clear(); break;
       case "crash": if (m.grow) wasmMem.grow(m.grow * 16); engine.crash(); break;        // test hook: the supervisor must recover (grow = MB of memory taken first, the signature of a lack of memory)
       case "tic": out = take(2 * runCount(m)); n = engine.tic(m.slot, m.level, m.px || 0, out); break;
       case "xic": out = take(2 * runCount(m)); n = engine.xic(m.slot, m.level, m.mz, m.tol, m.px || 0, out); break;   case "idxxicbin": { const r = idxXicBin(m); if (r) { out = r.out; n = r.n; } break; }   // the XIC of the index as [rt(n), y(n)] doubles (api/xicbin)

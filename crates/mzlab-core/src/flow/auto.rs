@@ -1,15 +1,14 @@
 //! `flow auto`: the plan of the Flow button, compiled from the selected files. The files are split into groups that may be processed together (same LC method,
-//! polarity, resolution and acquisition), each group gets the preset of `data/flow-presets-1.json` that fits it, its roles come from the file names, and the
+//! polarity, resolution and acquisition), each group gets the preset of `data/flow-presets-1.json` that fits it, its roles come from the user or from the file names, and the
 //! result is one `mzflow/2` plan per group, checked against the step descriptors, with every value written and where it came from.
 //! Pure: the caller reads the files (`Facts`), the engine, the site and the CLI all call `compile` and get the same bytes.
 
 use std::collections::BTreeMap;
 
+use super::auto_roles::roles;
 use super::{apply_sets, auto_plan, auto_tp, Plan};
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
-use crate::readers::label::{labels, Member};
-use crate::samples;
 use crate::step::Step;
 
 /// The presets file (`flow-presets/1`).
@@ -43,6 +42,8 @@ pub struct Facts {
     pub sample: String,
     /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
     pub functions: String,
+    /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
+    pub role: String,
 }
 
 impl Facts {
@@ -82,12 +83,14 @@ pub struct Skipped {
     pub detail: String,
 }
 
-/// The role of a file as the name gives it; `doubtful`: no word of the name decided it, the file is a sample by default.
+/// The role of a file, from the user or from its name; `doubtful`: nobody and no word of the name decided it, the file is a sample by default.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Role {
     pub file: String,
     pub role: String,
     pub doubtful: bool,
+    /// The user chose it.
+    pub chosen: bool,
 }
 
 /// One value of the plan: where it comes from (`recipe`, `group`, `estimate` or `edit`) and why.
@@ -286,7 +289,7 @@ fn pick<'a>(
 }
 
 /// The dataset and the sample id of a plan input: `FILE@ID`, else the name alone.
-fn split(name: &str) -> (&str, u32) {
+pub(super) fn split(name: &str) -> (&str, u32) {
     name.rsplit_once('@')
         .and_then(|(n, id)| Some((n, id.parse().ok()?)))
         .unwrap_or((name, 0))
@@ -298,59 +301,6 @@ fn in_order(files: &mut Vec<&Facts>) {
         let key = |f: &Facts| (split(&f.name).0.to_string(), split(&f.name).1);
         (key(a), &a.name, &a.sha256).cmp(&(key(b), &b.name, &b.sha256))
     });
-}
-
-/// One sample of a container with several.
-fn is_sample(f: &Facts) -> bool {
-    f.samples > 1 && split(&f.name).1 > 0
-}
-
-/// The name each file has in the tables of the run: the label of its sample (`readers::label`, as `flow run` names the columns), else its own name.
-fn columns(files: &[&Facts]) -> Vec<String> {
-    let members: Vec<Member> = files
-        .iter()
-        .filter(|f| is_sample(f))
-        .map(|f| Member {
-            file: split(&f.name).0,
-            id: split(&f.name).1,
-            sample: &f.sample,
-        })
-        .collect();
-    let mut made = labels(&members).into_iter().map(|(l, _)| l);
-    let mut name = |f: &&Facts| {
-        let label = if is_sample(f) { made.next() } else { None };
-        label.unwrap_or_else(|| f.name.clone())
-    };
-    files.iter().map(&mut name).collect()
-}
-
-/// Roles from the file names (of a container, the names of its samples), never from the position: a name with no role word is a sample, marked doubtful. The samples of
-/// one container share its SHA-256, which tells none of them, so `samples/1` finds them by name alone.
-pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
-    let named: Vec<(String, String, String)> = files
-        .iter()
-        .zip(columns(files))
-        .map(|(f, column)| {
-            let sha = if is_sample(f) { "" } else { &f.sha256 };
-            (column, sha.to_string(), String::new())
-        })
-        .collect();
-    let mut list = Vec::new();
-    let mut roles = Vec::new();
-    for (f, p) in files.iter().zip(samples::propose_explained(&named)) {
-        let decided = p
-            .positions
-            .iter()
-            .any(|x| matches!(x.field, "kind" | "blank_kind" | "time" | "concentration"));
-        let role = p.sample.role().to_string();
-        roles.push(Role {
-            file: f.name.clone(),
-            doubtful: role == "sample" && !decided,
-            role,
-        });
-        list.push(p.sample);
-    }
-    (list, roles)
 }
 
 /// A blank often has no MS2 (mode `full`) while the samples of its series are DDA: with the same LC method, polarity and resolution it belongs to that group, so it
@@ -416,6 +366,10 @@ fn check_sets(groups: &[Group], sets: &[String], reg: &[Step]) -> Result<()> {
     };
     for set in sets {
         let id = set.split_once('.').map_or("", |(i, _)| i);
+        // every preset has the row filter: its edits were checked when each group was planned, and a group may have left the step out
+        if id == super::auto_rows::ID {
+            continue;
+        }
         if !groups
             .iter()
             .any(|g| g.plan.steps.iter().any(|x| x.id == id))

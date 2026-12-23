@@ -22,10 +22,10 @@ pub const BASELINES: [&str; 3] = ["zero", "edges", "line"];
 /// The header of the table.
 pub const HEAD: &str =
     "channel,sample,time_min,label,apex_rt_min,area,start_min,end_min,height,snr,baseline,overlap,pv,origin,sample_id,file,shift_min\n";
-/// Smoothing and points across the peak of the S/N (`peak1d::find_peak` around the window, the defaults of `chrom.transitions@2`).
+/// Smoothing and points across the peak of the S/N (`peak1d::find_peak` around the window, the defaults of `chrom.transitions@3`).
 const SN_SMOOTH: usize = 3;
 const SN_POINTS: usize = 3;
-/// The S/N under which a window applied to another sample finds no peak there: the `snr_min` of `chrom.transitions@2`.
+/// The S/N under which a window applied to another sample finds no peak there: the `snr_min` of `chrom.transitions@3`.
 pub const FOLLOW_SN: f64 = 3.0;
 /// The longest name the user gives a window (characters), as the page's input allows.
 pub const LABEL_MAX: usize = 40;
@@ -89,9 +89,12 @@ fn field(s: &str) -> String {
     }
 }
 
-/// The baseline of a window: `baseline` (absent = `zero`) and, for `line`, `line` = `[t0, y0, t1, y1]`.
+/// The baseline of a window: `baseline` (absent = `baseline::DEFAULT`) and, for `line`, `line` = `[t0, y0, t1, y1]`.
 fn baseline_of(w: &Value, shift: f64) -> Result<Baseline> {
-    let name = w.get("baseline").and_then(Value::str).unwrap_or("zero");
+    let name = w
+        .get("baseline")
+        .and_then(Value::str)
+        .unwrap_or(crate::baseline::DEFAULT.name());
     let bad = || Error::new("err.manint.baseline").with("baseline", name);
     match name {
         "zero" => Ok(Baseline::Zero),
@@ -336,10 +339,11 @@ pub fn valleys_text(files: &str, window: &str, depth: f64) -> Result<String> {
     let (_, tr, a, b) = channel_of(&w, &samples)?;
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
     let line = drop_line(baseline_of(&w, 0.0)?, tr, lo, hi);
+    let z = crate::baseline::floor(&tr.y);
     let d: Vec<f64> =
         tr.t.iter()
             .zip(&tr.y)
-            .map(|(&t, &y)| y - line.at(t).unwrap_or(0.0))
+            .map(|(&t, &y)| y - line.at(t, z).unwrap_or(0.0))
             .collect();
     let at: Vec<String> = valley::valleys(&d, lo, hi, depth)
         .iter()

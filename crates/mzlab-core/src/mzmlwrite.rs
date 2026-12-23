@@ -250,6 +250,8 @@ pub struct SpectrumExtra {
     pub combination: Option<u16>,
     /// Start time (minutes) of the last scan of a combined spectrum: the end of its time range, written as a second `<scan>`. `Spectrum::rt` is the start.
     pub rt_end: Option<f64>,
+    /// The file states no retention time in any scan: no scan start time is written (the `rt` of the spectrum is a 0 that stands for "not stated").
+    pub untimed: bool,
     /// cvParams of `<scan>` (ion injection time, FAIMS voltage, ...) and of `<spectrum>` (any other term with an accession).
     #[cfg(feature = "precursori")]
     pub scan_params: Vec<CvPar>,
@@ -441,7 +443,9 @@ pub mod reindex;
 #[cfg(feature = "mobility")]
 mod frame;
 #[cfg(feature = "mobility")]
-pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS};
+pub(crate) use frame::unit_of;
+#[cfg(feature = "mobility")]
+pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS, DRIFT as DRIFT_ARRAY};
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused

@@ -85,6 +85,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak candidates", "is this a real peak or a spike noise lone point support contiguous scans half height s/n local baseline gap xic lens", &["peak noise", "peak auto", "trace xic"]),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
+    r("peak qc", "qa/qc quality control internal standard control ion along a series rt drift area cv qc replicates ppm check the sequence", &["peak table", "raw masscal", "quant targets"])
+        .ex("mzlab-cli peak qc blank.mzML s1.mzML qc1.mzML --mz 364.4 --rt 14.3 --ppm 5 --ratio"),
     r("trace chrom", "chromatogram channel tic bpc sim srm trace csv whole trace every point cap thinned points dropped", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
@@ -118,6 +120,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
     r("flow bp4nta", "bp4nta study reporting tool srt nta reporting sheet checklist journal methods paper supporting information pfas confidence level charbonnet schymanski scale", &["flow record", "table pfas"]),
+    r("flow import", "import external feature table of another program mzmine ms-dial msdial mztab gnps gnps2 fbmn quant alignment network into flow package loss report external id", &["flow open", "table long", "flow save"])
+        .ex("mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out result.flowpkg --dry-run"),
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),

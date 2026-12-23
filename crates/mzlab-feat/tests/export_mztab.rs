@@ -240,3 +240,37 @@ fn cell_state_is_opt_in_and_appends_the_words() {
     assert!(rows(&on, "SMH\t")[0]
         .ends_with("opt_assay[1]_cell_state\topt_assay[2]_cell_state\topt_assay[3]_cell_state"));
 }
+
+/// The file mzLab writes is read back by its own import: the m/z and RT as written, the areas, the state of the cells and the groups.
+#[test]
+fn the_import_reads_the_file_back() {
+    let (t, mut s) = (table(), samples());
+    s[0].group = "control".into();
+    s[1].group = "dose".into();
+    s[2].group = "dose".into();
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: None,
+        table_sha256: "ab",
+        polarity: -1,
+    };
+    let back = mzlab_feat::import::read_mztab(&mztab_with(&c, true), "x.mztab", 0).unwrap();
+    assert_eq!(back.pol, -1);
+    assert_eq!(back.samples, ["blank 1", "t10", "t20"]);
+    let class: Vec<&str> = back.about.iter().map(|a| a.1.class.as_str()).collect();
+    assert_eq!(class, ["control", "dose", "dose"]);
+    assert_eq!(back.left.unit, None, "an area");
+    for (r, f) in back.features.iter().enumerate() {
+        assert!((f.mz - t.mz[r]).abs() < 1e-5 && (f.rt - t.rt[r]).abs() < 1e-3);
+        let areas: Vec<f64> = f.areas.iter().map(|a| a.1).collect();
+        let had: Vec<f64> = t.area[r * 3..r * 3 + 3]
+            .iter()
+            .copied()
+            .filter(|a| *a > 0.0)
+            .collect();
+        assert_eq!(areas, had);
+    }
+    let seen = back.features[0].detected.clone().unwrap();
+    assert_eq!(seen, ["blank 1", "t20"], "t10 was filled");
+}

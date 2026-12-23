@@ -97,6 +97,8 @@ pub struct Channels {
     /// The indices of the scans (in `idx.scans`) partitioned by leaf channel, file order inside each channel: 4 B per scan.
     pub scan_ids: Vec<u32>,
     pub experiment: ExperimentType,
+    /// The scans state no retention time (`Index::no_times`): the times of their channels are not shown.
+    pub no_times: bool,
 }
 
 /// `tic` (and `bpc` when there are scans): from the scan table, else from the TIC chromatogram, else the sum of the MRM traces.
@@ -388,6 +390,7 @@ impl Channels {
             v,
             scan_ids,
             experiment,
+            no_times: false,
         }
     }
 
@@ -450,6 +453,10 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
     t("lc-full", "ms1_only")
 }
 
+#[cfg(test)]
+mod energy_tests;
+#[cfg(test)]
+mod target_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

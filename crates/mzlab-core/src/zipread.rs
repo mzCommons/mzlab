@@ -196,6 +196,7 @@ const KNOWN: &[&str] = &[
     ".nc",
     ".lcd",
     ".qgd",
+    ".uimf",
     ".dam",
     ".exp",
     ".lcm",

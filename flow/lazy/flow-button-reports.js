@@ -7,8 +7,8 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
-  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js";
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js", emerging: EMERGING });
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js", COUNTS = "flow-report-counts.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, occurrence: COUNTS, mixtures: COUNTS, follow_up: "flow-report-follow.js", emerging: EMERGING });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -62,31 +62,44 @@
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data @param {HTMLElement} output @param {ReturnType<typeof saved>} reopen */
   function actions(area, selected, data, output, reopen) {
     const status = reopen.status, run = button(t("run"), start);
-    const cancel = button(I18N.t("flow.start.cancel"), () => { finish(t("cancelled")); run.focus(); });
+    const cancel = button(I18N.t("flow.start.cancel"), () => { abort(t("cancelled")); run.focus(); });
     const record = data.group?.record, provenance = record?.run_report || record?.prov;
     const file = supplement(area);
     let worker = /** @type {Worker | null} */ (null);
+    let idle = 0;
     area.append(reopen.label, run, cancel, status, output);
     cancel.hidden = true;
-    area.closest("dialog")?.addEventListener("close", () => worker?.terminate(), { once: true });
-    function finish(/** @type {string} */ message) {
+    area.closest("dialog")?.addEventListener("close", stop, { once: true });
+    function stop() {
+      clearTimeout(idle);
       worker?.terminate();
       worker = null;
+    }
+    function abort(/** @type {string} */ message) {
+      stop();
+      finish(message);
+    }
+    function finish(/** @type {string} */ message) {
+      if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
       cancel.hidden = true;
       status.textContent = message;
     }
-    function start() {
-      if (!selected.size) { finish(t("pick")); return; }
-      if (!provenance || !data.samples) { finish(t("noManifest")); return; }
+    async function start() {
+      if (!selected.size) { abort(t("pick")); return; }
+      if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
       run.disabled = reopen.pick.disabled = true;
       cancel.hidden = false;
       try {
-        const w = new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
+        clearTimeout(idle);
+        // in the app the native engine answers over `flow/reports`, with the same message in and out, so the package carries no report module (#7518)
+        const w = worker ?? (G.MZLAB_DESKTOP
+          ? (await import(/* webpackIgnore: true */ new URL("mzfinder/lazy/flow-reports-desktop.js", G.QTOOLS.ctx.base).href)).createReportWorker()
+          : new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" }));
         worker = w;
-        w.onerror = () => { if (worker === w) finish(t("failed")); };
+        w.onerror = () => { if (worker === w) abort(t("failed")); };
         w.onmessage = e => {
           if (worker !== w) return;
           const result = e.data.result;
@@ -94,14 +107,14 @@
           const emerging = result?.nodes?.find((/** @type {any} */ n) => n.id === "emerging");
           const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
           if (e.data.map && kept) kept.proposal = e.data.map;
-          if (!result?.nodes || !result.inputs) { finish(because(e.data.failed)); return; }
+          if (!result?.nodes || !result.inputs) { abort(because(e.data.failed)); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
-          show(output, result, provenance, file, data);
+          show(output, result, provenance, file, { ...data, doc: { ...data.doc, rows: [...(e.data.places || []), ...(data.doc?.rows || [])] } });
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
-      } catch (_) { finish(t("failed")); }
+      } catch (_) { abort(t("failed")); }
     }
     if (selected.size) start();
   }
@@ -110,8 +123,13 @@
   function because(error) {
     let e = null;
     try { e = JSON.parse(error || ""); } catch (_) { /* not an error of the engine */ }
+    // the browser stops a request or an engine that does not fit in its memory with an error of its own
+    if (!e && /RangeError|unreachable|memory/i.test(error || "")) e = { error_key: "error.memoryBudget" };
     return e?.error_key ? t("failed") + ": " + U.reason({ key: e.error_key, params: e.params, message: "" }) : t("failed");
   }
+
+  /** the words of the reason of a report that did not run @param {string} code */
+  const stopped = code => ["engine_error", "invalid_settings"].includes(code) ? t(code) : /^err/.test(code) ? U.reason({ key: code, message: code }) : code;
 
   // Report payloads vary by method. Preserve the engine's labels, units and denominators.
   /** @param {HTMLElement} host @param {any} value */
@@ -137,7 +155,7 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {any} data `doc`: the attrib/1 of the run, m/z and RT of each row; `saved` gives its package */
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {any} data `doc`: the rows of the tables, m/z and RT of each; `saved` gives its package */
   function show(out, result, provenance, file, data) {
     const { prefix = "", doc = null } = data;
     // the engine's result with the m/z and the RT of its rows, so that the evidence opens also from the saved file
@@ -173,7 +191,7 @@
         block.append(help);
       }
       if (report.no_measurements) block.append(node("p", t("empty")));
-      if (report.reason) block.append(node("p", report.reason));
+      if (report.reason) block.append(node("p", stopped(report.reason)));
       const payload = report.result ?? report.payload ?? report.data;
       if (payload != null && VIEWS[report.id]) {
         const place = node("div");
@@ -181,7 +199,7 @@
         part(place, [...new Set(["flow-evidence.js", TABLES, VIEWS[report.id]])], () => U.reportTables(place, report.id, payload, result.inputs, doc));
       }
       // without its analytes the engine has nothing to compare and gives no payload
-      if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
+      if (payload == null && ["campaigns", "agreement", "occurrence", "mixtures"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
       if (payload != null && !revision) {
         const evidence = node("details"), text = node("div");
         evidence.append(node("summary", t("method")), text);

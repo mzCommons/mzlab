@@ -26,6 +26,14 @@
   /** the text of a file the last run wrote @param {string} name */
   const read = name => post("flow/read", { name });
   F.desktopPost = post;
+  /** one call of the native engine with bytes: the routes that take the body of a POST (`flow/package`, `flow/import`, `flow/library-needs`, `flow/library-revision` of protocol.rs);
+   * answers the bytes, rejects with {key, params} @param {string} route with its query @param {Uint8Array} body */
+  const postRaw = async (route, body) => {
+    const r = await fetch(BASE + route, { method: "POST", body: /** @type {any} */ (body) });      // a Uint8Array is a body of a POST; the types of the DOM want a cast
+    if (r.status !== 200) { let e = /** @type {any} */ ({}); try { e = JSON.parse(await r.text()); } catch (_) { /* a body that is not JSON */ } throw { key: e.error_key || "err.flow.run", params: e.params || {} }; }
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  F.desktopRaw = postRaw;
   /** the bytes of a binary file the last run wrote (a .mzfeat): the route answers {base64}; any other answer is an error, so the file stays a button of the Results @param {string} name @returns {Promise<File>} */
   const readFile = async name => {
     const a = JSON.parse(await post("flow/read", { name, encoding: "base64" }));

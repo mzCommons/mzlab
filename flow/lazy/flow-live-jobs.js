@@ -13,7 +13,6 @@
   const job = (/** @type {any} */ spec) => ({ instance: spec.instance, item: spec.item ?? null });
   /** a file of OPFS is there (a folder that is gone is not an error) @param {any} p @param {string} path */
   const has = async (p, path) => { try { return await p.fs.exists(path); } catch (_) { return false; } };
-  const budgetMb = () => Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0;
 
   /** a failed or cancelled job reported to the scheduler: a cancelled one is not an error of the step @param {any} x @param {any} spec @param {any} inst @param {any} e */
   const fail = async (x, spec, inst, e) => {
@@ -95,7 +94,7 @@
       else await rb.flowCentroid(it.input, it.size || 0, "");
       // detection starts as soon as this job ends and must find the new index: without the Flow page (the map's «Feature table») `F.live.change` does not read the files again
       const made = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name), now = x.item(spec.item);
-      if (made && now) now.cen = made.cen;
+      if (made && now) { now.cen = made.cen; x.made.set(now.stem, made.cen); }      // `made`: for a list of the files being read right now
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
       F.live.change();
     });
@@ -126,9 +125,9 @@
     const src = x.source(it);
     if (!src) { await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec)); return {}; }
     if (await has(p, path)) { await x.call("cached", { job: j }); return {}; }
-    const recipe = await k.recipeOf(x.plan, x.registry, inst), jk = x.jk(spec), high = k.highMb(), budget = budgetMb();
-    // the estimate from the header of the index (`trace_stima`); without it the check of the .wasm still refuses in order
-    const est = k.stimaDetect ? await k.stimaDetect(src.path, recipe).catch(() => null) : null;
+    const recipe = await k.recipeOf(x.plan, x.registry, inst), jk = x.jk(spec), high = k.highMb(), budget = safeMb();
+    // the estimate of the memory (`trace_stima`) under the budget the pool gives a detection; without it the check of the .wasm still refuses in order
+    const est = k.stimaDetect ? await k.stimaDetect(src, recipe).catch(() => null) : null;
     const raise = !!est && est.via === "refused" && x.allowed.has(jk);
     if (est && est.via === "refused" && !raise) {
       const err = refusal(est, budget, "detect");
@@ -142,7 +141,10 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk }], recipe, raise ? high : undefined))[0];
+      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk, original: await k.originalOf(it, src) }], recipe, raise ? high : undefined))[0];
+      // the weak candidates of the detection, kept beside it as the app keeps its `.weak`: the alignment (and the record of the run) reads them and does not detect the file again
+      const weak = p.weak.take(out);
+      if (weak) await p.fs.write(DIR + spec.key + ".weak", weak).catch(() => {});      // no room: the alignment detects them
       await p.fs.write(path, out.slice());
       // the record names the preset the files decided (unit resolution runs `lr`), as `flow run` does
       const seen = ((x.plan.inputs || []).find((/** @type {any} */ i) => i.name === (it.input || src.name)) || {}).observed;
@@ -171,6 +173,13 @@
   /** the refusal of the budget with the numbers of the phase, as the pipeline reports it @param {any} est @param {number} budget @param {string} [fase] */
   const refusal = (est, budget, fase = "align") => Object.assign(new Error("error.featMemory"), { key: "error.featMemory", params: { fase, stima_mb: est.mb, budget_mb: budget, libero_mb: budget } });
 
+  /** the stored detections `keys`, each with the weak candidates kept beside it (one without them is detected again by the alignment, with the same result) @param {any} p @param {string[]} keys @returns {Promise<Uint8Array[]>} */
+  const detections = (p, keys) => Promise.all(keys.map(async key => {
+    const bytes = await p.fs.read(DIR + key + ".mzfeatf"), at = DIR + key + ".weak";
+    if (await has(p, at)) p.weak.give(bytes, await p.fs.read(at));
+    return bytes;
+  }));
+
   /** features.align and features.gapfill, each into its own table (the pool aligns and fills the gaps in one call): the estimate first; past the budget
    * the job is blocked by `permission.memory` until the user agrees (flow-live.js asks on Run), past the high level it is refused with its numbers @param {any} x @param {any} spec @param {any} inst */
   const align = async (x, spec, inst) => {
@@ -182,9 +191,9 @@
     if (await fresh(p, alKey, recipe)) { await x.call("cached", { job: j }); return {}; }
     const up = x.upstream(al);
     let stored;
-    try { stored = await Promise.all(up.map(async u => p.fs.read(DIR + u.key + ".mzfeatf"))); } catch (_) { stored = []; }
+    try { stored = await detections(p, up.map(u => u.key)); } catch (_) { stored = []; }
     if (!stored.length || stored.length !== up.length) { await x.call("started", { job: j }); await fail(x, spec, inst, Object.assign(new Error("err.flow.lineage"), { key: "err.flow.lineage", params: { step: inst.step } })); return {}; }
-    const est = await k.stima(stored, recipe), jk = x.jk(spec), high = k.highMb(), budget = budgetMb();
+    const est = await k.stima(stored, recipe), jk = x.jk(spec), high = k.highMb(), budget = safeMb();
     x.info.set(inst.id, { mb: est.mb, modo: est.via });
     const raise = est.via === "refused" && x.allowed.has(jk);
     if (est.via === "refused" && !raise) {
@@ -427,7 +436,7 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: budgetMb(), peaks, paths });
+      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: safeMb(), peaks, paths });
       const out = await p.linkInterp({ table: ev.table, parent: ev.parent, registry: ev.registry, polarity: ev.polarity, params: JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), infusion: ev.infusion, paths });
       await p.fs.write(path, out.slice());
       await p.fs.write(notes, new TextEncoder().encode(ev.pairing));
@@ -436,5 +445,5 @@
     });
   };
 
-  F.liveJobs = { msnKey, tableOf, portTexts, pack, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.background": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "features.mrm": (...a) => F.webTransitions.mrm(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "quant.semi_estimate": (...a) => F.webSemi.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "annot.hazard": (...a) => F.webSuspects.hazard(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, LATEST, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
+  F.liveJobs = { detections, msnKey, tableOf, portTexts, pack, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.background": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "features.mrm": (...a) => F.webTransitions.mrm(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "quant.semi_estimate": (...a) => F.webSemi.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "annot.hazard": (...a) => F.webSuspects.hazard(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, LATEST, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
 })();

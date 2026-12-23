@@ -28,7 +28,8 @@ usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--
                 MSP and SIRIUS take the polarity's [M+H]+ or [M-H]- and say so (warning on stderr, `warnings` and `adduct.source` in the document)
                 (not the MSP of a scan with no precursor or of a GC-MS file with an electron ionization source: that one says IONIZATION: EI)
   --set N=V     lr=true (no names in the file), name, formula, smiles, inchikey, inchi, cls, contributor, id, authors, license, instrument, itype,
-                comment, date (YYYY.MM.DD, default today, UTC); repeat the option, a value may hold commas
+                comment, date (YYYY.MM.DD, default today, UTC); repeat the option, a value may hold commas. A MassBank record uses them all,
+                MSP name, formula, inchikey and smiles, AMDIS and SIRIUS name and formula, MGF none of them
   --json        the spectrum-export/1 document on stdout instead of the file text
   --out PATH    write the file text (or the document) there
 
@@ -119,7 +120,7 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
         sc.precursor
     };
     o.raw(",\"prec\":").opt(prec);
-    o.raw(",\"rt\":").num(sc.rt);
+    o.raw(",\"rt\":").num(s.routes.idx.stated(sc.rt));
     o.raw(",\"sid\":").int(sc.number(i));
     o.raw(",\"file\":").str(&s.name);
     o.raw(",\"polarity\":").int(i64::from(sc.polarity));

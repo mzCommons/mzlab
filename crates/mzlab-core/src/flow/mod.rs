@@ -7,6 +7,8 @@ mod auto_facts;
 pub mod auto_input;
 mod auto_json;
 mod auto_plan;
+mod auto_roles;
+mod auto_rows;
 pub mod auto_tp;
 pub mod batch;
 mod batch_json;

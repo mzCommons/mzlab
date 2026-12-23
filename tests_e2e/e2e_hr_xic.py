@@ -56,7 +56,7 @@ try:
         def edit_edges():
             pid = pg.evaluate("E.panels.filter(p=>p.type==='xic').pop().id")
             pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={pid});ctl(p)}})()")
-            assert pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={pid});return [p.el.querySelectorAll('[data-o=xlo],[data-o=xhi]').length,p.el.querySelector('.xlab').textContent]}})()") == [0, "XIC \u2022 m/z 412.1364"], "HR header: only «XIC • m/z value»"
+            assert pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={pid});return [p.el.querySelectorAll('[data-o=xlo],[data-o=xhi]').length,!!p.el.querySelector('.xlab'),p.el.querySelector('.ttl').textContent.split('412.1364').length]}})()") == [0, False, 2], "HR header: the m/z once, in the title"
             # m/z and interval live in «Display options» of that chromatogram
             def item(i): return f"DISP.items.chrom.find(x=>x.id==='{i}')"
             pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={pid});{item('xtol')}.set(p,'3')}})()"); pg.wait_for_timeout(500)
@@ -65,8 +65,8 @@ try:
             t = pg.evaluate(f"E.panels.find(q=>q.id=={pid}).traces[0]"); assert abs(t["wda"] - 412.1364 * 3e-6) < 2e-5 and "ppm" not in t["label"], t
             pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={pid});{item('xmz')}.set(p,'412.1370')}})()"); pg.wait_for_timeout(500)
             t = pg.evaluate(f"E.panels.find(q=>q.id=={pid}).traces[0]"); assert abs(t["mz"] - 412.137) < 1e-6, t
-            assert pg.evaluate(f"E.panels.find(q=>q.id=={pid}).el.querySelector('.xlab').textContent") == "XIC \u2022 m/z 412.1370"
-        step("HR XIC: header «XIC • m/z value»; m/z and interval (ppm / Da) in Display options", edit_edges)
+            assert pg.evaluate(f"E.panels.find(q=>q.id=={pid}).el.querySelector('.ttl').textContent").count("412.1370") == 1
+        step("HR XIC: the header names the m/z once; m/z and interval (ppm / Da) in Display options", edit_edges)
         def no_switch():
             assert pg.evaluate("UIP.hr === undefined && !HR.on") and not pg.evaluate("!!document.querySelector('#uip-hr')")
             pid = pg.evaluate("E.panels.filter(p=>p.type==='xic')[0].id")

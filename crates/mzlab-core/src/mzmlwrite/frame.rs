@@ -4,7 +4,7 @@ use super::SpectrumExtra;
 use crate::mzml::Spectrum;
 
 /// The arrays of ion mobility of the vocabulary: accession, name. The first is what a frame holds when its reader does not say (`Frame::array`).
-pub const ARRAYS: [(&str, &str); 10] = [
+pub const ARRAYS: [(&str, &str); 11] = [
     ("MS:1003008", "raw inverse reduced ion mobility array"),
     ("MS:1003006", "mean inverse reduced ion mobility array"),
     (
@@ -18,7 +18,11 @@ pub const ARRAYS: [(&str, &str); 10] = [
     ("MS:1002816", "mean ion mobility array"),
     ("MS:1003154", "deconvoluted ion mobility array"),
     ("MS:1002893", "ion mobility array"),
+    ("MS:1003007", "raw ion mobility array"),
 ];
+
+/// The generic array with its values in ms, as msconvert writes the drift times of a drift tube.
+pub const DRIFT: u8 = 10;
 
 /// The values of the points of a frame, at the width the file has them.
 #[derive(Debug, Clone, PartialEq)]
@@ -77,6 +81,18 @@ impl Column {
     }
 }
 
+fn array_of(k: u8) -> (&'static str, &'static str) {
+    ARRAYS[usize::from(k) % ARRAYS.len()]
+}
+
+/// The unit of the mobilities of array `k`: `k0`, `ms` or empty (`mzml::mobility_of`).
+pub(crate) fn unit_of(k: u8) -> &'static str {
+    if k == DRIFT {
+        return "ms";
+    }
+    crate::mzml::mobility_of(array_of(k).0).unwrap_or("")
+}
+
 /// One point per m/z and mobility, sorted by m/z (equal m/z in the order of the mobility ramp). The three arrays have one length.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Frame {
@@ -96,12 +112,12 @@ pub(super) fn of<'a>(sp: &Spectrum, extra: &'a SpectrumExtra) -> Option<&'a Fram
 impl Frame {
     /// Accession and name of the mobility array.
     pub fn term(&self) -> (&'static str, &'static str) {
-        ARRAYS[usize::from(self.array) % ARRAYS.len()]
+        array_of(self.array)
     }
 
     /// `k0`, `ms` or empty (`mzml::mobility_of`).
     pub fn unit(&self) -> &'static str {
-        crate::mzml::mobility_of(self.term().0).unwrap_or("")
+        unit_of(self.array)
     }
 
     /// Whether these are the points of `sp`: added by equal m/z they give its m/z and intensities. A step that changed the points of the spectrum

@@ -56,6 +56,9 @@ mod statcmp_test;
 pub mod ccs;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 mod mobility_axis;
+#[cfg(feature = "mobility")]
+#[warn(clippy::unwrap_used, clippy::indexing_slicing)]
+pub mod mobility_frames;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod mobility_map;
 pub mod ticbg;
@@ -170,6 +173,7 @@ pub mod readers_session;
 pub mod conv;
 pub mod method;
 pub mod method_fit;
+pub mod version_guess;
 pub mod method_fields;
 pub mod method_mzml;
 pub mod method_origin;
@@ -212,6 +216,7 @@ pub mod peakq_lr;
 pub mod area_unit;
 pub mod peakq_lrauto;
 pub mod value_word;
+pub mod ion_judge;
 pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
@@ -225,7 +230,7 @@ pub mod shape_gates;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod rawxic_mdf;
-pub(crate) mod ionfill;
+pub mod ionfill;
 pub mod ionscale;
 pub mod quant_ions;
 pub mod ionfacts;
@@ -241,6 +246,7 @@ mod specpeak_tests;
 mod specsum_tests;
 mod rawxic_json;
 pub mod rawscan;
+mod rawscan_json;
 pub mod rawms2;
 pub mod rawms2_find;
 mod rawms2_spec;

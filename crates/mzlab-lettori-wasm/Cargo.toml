@@ -10,19 +10,12 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
+# every open format in one module
 aperti = ["lettura", "mzlab-lettori/aperti"]
-mzxml = ["lettura", "mzlab-lettori/mzxml"]
-andi = ["lettura", "mzlab-lettori/andi"]
-hdf5 = ["lettura", "mzlab-lettori/hdf5"]
-mzpeak = ["lettura", "mzlab-lettori/mzpeak"]
-# with the matrix of the diode array and its views
+# the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
-# the Thermo reader again, with the whole-file conversion to mzML (`to_mzml`, `to_mzml_with`, `last_report`): the module `thermo-cold` of the page, loaded by lettori-worker.js when «Download .mzML» of a `.raw` asks. The module `thermo` (the sessions of the engine's external reader) does not carry them
-thermo-cold = ["thermo", "mzlab-lettori/thermo-cold"]
 agilent = ["lettura", "mzlab-lettori/agilent"]
 sciex = ["lettura", "mzlab-lettori/sciex"]
-# the SCIEX reader again, with the text of the method document (the mzML of a `.wiff` carries it, `mzLab method/1`): the module `sciex-cold` of the page, loaded by lettori-worker.js when «Download .mzML» of a `.wiff` asks. The module `sciex` (the sessions of the engine) leaves the text out
-sciex-cold = ["sciex", "mzlab-core/wiff-method"]
 # with the matrix of the diode array and its views
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
@@ -31,9 +24,11 @@ bruker = ["lettura", "mzlab-lettori/bruker"]
 brukerbaf = ["lettura", "mzlab-lettori/brukerbaf"]
 # `fid` + `acqus` alone: the MALDI-TOFs of the flex series
 brukerflex = ["lettura", "mzlab-lettori/brukerflex"]
+# `.uimf`: the ion-mobility runs of the PNNL instruments
+uimf = ["lettura", "mzlab-lettori/uimf"]
 # `Analysis.yep` alone: the ion traps
 brukeryep = ["lettura", "mzlab-lettori/brukeryep"]
-# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti`, `mzpeak` or `hdf5` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); they call it through `globalThis.mzlabZstd`
+# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); it calls it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it
 lettura = []
@@ -41,8 +36,6 @@ lettura = []
 valida = ["mzlab-core/valida"]
 # the read-only .wiff inventory and verify (`mzlab-cli file inventory|verify`) alone: the module `wiffwrite` of the page
 wiffwrite = ["mzlab-core/wiffwrite"]
-# the document of the method of a `.wiff` (`method/1`, `mzlab-cli method`) alone: the module `sciexmetodo` of the page, loaded at the first Method view of a `.wiff`; the module `sciex` leaves the text out
-sciexmetodo = ["mzlab-core/estesi", "mzlab-core/wiff-method"]
 tutte = ["lettura", "mzlab-lettori/tutte"]
 
 [dependencies]

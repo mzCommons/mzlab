@@ -194,6 +194,8 @@ function mountFooter(/** @type {Element} */ side) {
   const showEditor = (/** @type {boolean} */ show) => {
     body.hidden = !show;
     editor.setAttribute("aria-expanded", String(show));
+    // open, the menu takes its place in the column: on a short screen it would stay below the edge
+    if (show) editor.closest("#draw-footer")?.scrollIntoView({ block: "end" });
   };
   editor.addEventListener("click", () => showEditor(body.hidden));
   // A press on another footer button closes the menu after its click: closing at the press moves the footer and the click is lost.

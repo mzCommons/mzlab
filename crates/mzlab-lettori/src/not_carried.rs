@@ -42,6 +42,19 @@ pub const BRUKER_FLEX: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.UIMF` files (docs/agenti/uimf.md).
+pub const UIMF: &[(&str, &str)] = &[
+    ("spectrum and drift time of each single scan", OUT_OF_MODEL),
+    (
+        "parameters of each frame beyond number, type and start (pressures, voltages, temperatures)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "residual mass error coefficients a2 to f2, and the tables of the binary logs",
+        NOT_DECODED,
+    ),
+];
+
 /// Gaps of the reader of the ion traps.
 pub const BRUKER_YEP: &[(&str, &str)] = &[
     ("line spectra beside the profiles", OUT_OF_MODEL),
@@ -74,6 +87,16 @@ pub const BRUKER_NO_MOBILITY: &[(&str, &str)] = &[
         "chromatography-data.sqlite, .mcf and .baf next to the data",
         OUT_OF_MODEL,
     ),
+];
+
+/// Gaps of the reader of an LCMS-IT-TOF `.lcd`.
+pub const SHIMADZU_ITTOF: &[(&str, &str)] = &[
+    (
+        "charge of the precursor, collision energy and isolation width, method, tuning, temperature and error logs",
+        NOT_DECODED,
+    ),
+    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
+    ("operator, computer, paths and file names", IDENTITY),
 ];
 
 /// Gaps of the reader of a Q-TOF `.lcd`.

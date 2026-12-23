@@ -56,7 +56,7 @@ def test_only_a_record_without_a_usable_key_or_inchi_gets_one(lines, how):
 
 def test_the_copy_keeps_every_record_and_the_cache_is_not_touched(tmp_path):
     src, said = tmp_path / "gnps-pos.mgf", []
-    src.write_text("".join("\n".join(r) + "\n\n" for r in (rec("SMILES=CCO", "NAME=5\u00b2"), rec("INCHIKEY=" + OWN), rec())), encoding="utf-8")
+    src.write_text("".join("\n".join(r) + "\n\n" for r in (rec("SMILES=CCO", "NAME=5\u00b2"), rec("INCHIKEY=" + OWN), rec())), encoding="utf-8", newline="\n")      # the library files have LF, on Windows too
     before = src.read_bytes()
     (tmp_path / "w").mkdir()
     out = sk.complete(src, tmp_path / "w" / src.name, Stand(), said.append)

@@ -29,7 +29,7 @@
   /** The words of the page for the codes of the engine. A code it does not know shows as it is. */
   const say = {
     preset: (/** @type {string} */ id) => PRESETS[id] ? I18N.t(PRESETS[id]) : id,
-    role: (/** @type {string} */ role) => role === "t0" ? I18N.t("flow.role.start") : role,
+    role: (/** @type {string} */ role) => role === "t0" ? I18N.t("flow.role.start") : ["sample", "blank", "dark", "infusion", "std", "qc"].includes(role) ? I18N.t("export.int.role." + role) : role,
     state: (/** @type {string} */ state) => ENDED[state] ? I18N.t(ENDED[state]) : state,
     /** @param {any} f a file of `left_out` */
     left: f => I18N.t("flow.left.out", { file: f.file, why: LEFT[f.reason] ? I18N.t(LEFT[f.reason], { other: f.detail || "?" }) : f.reason }),
@@ -150,6 +150,7 @@
       if (plans.length > 1) host.append(node("p", I18N.t("flow.step.groups", { n: plans.length })));
       return [id, host];
     }));
+    const byId = new Map(steps.map(s => [s.id, s]));
     for (const { plan } of plans) for (const inst of plan.steps) {
       const host = hosts[stage(inst.step)], step = steps.find(s => s.id === inst.step.split("@")[0]);
       if (!host || !step || seen.has(inst.id)) continue;
@@ -163,7 +164,7 @@
       }, {
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
-      }), note);
+      }, F.inDa(plan, byId)), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
       let rest = host.querySelector(".flow-rest");
       if (!rest) {
@@ -176,7 +177,10 @@
       rest.append(box);
     }
     for (const host of Object.values(hosts)) { const rest = host.querySelector(".flow-rest"); if (rest) host.append(rest); }   // last, whatever the order of the plan
-    for (const host of Object.values(hosts)) if (!host.querySelector("section")) host.append(node("p", I18N.t(plans.length ? "flow.step.none.why" : "flow.canvas.card.why")));
+    for (const [id, host] of Object.entries(hosts)) {
+      if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
+      host.append(node("p", I18N.t(plans.length ? "flow.step.none.why" : "flow.canvas.card.why")));
+    }
     if (at >= 0) controls()[at]?.focus();
   }
 
@@ -246,7 +250,7 @@
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }));
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && count("flow.tp.card.products.one", "flow.tp.card.products", products), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.
@@ -259,7 +263,7 @@
       line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(" · ")));
       view.panel(id).append(line);
     }
-    for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t("flow.step.none.why")));
+    for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : "flow.step.none.why")));
   }
   U.words = say;
   U.steps = { row, used, unsearched, noLibrary, forms, plan, progress, found, named, record, stage, word };

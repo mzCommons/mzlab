@@ -3,6 +3,8 @@
 //! many full-scan files are integrated in one call. Any other shape is refused: an empty table must never come from a misread file.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::ionfill::Exposure;
+use mzlab_core::ionscale::ScanKind;
 use mzlab_core::json::{parse, Out, Value};
 
 fn list(v: &Value) -> Option<&[Value]> {
@@ -142,8 +144,39 @@ pub(crate) fn read(paths: &[std::path::PathBuf]) -> Result<String> {
 pub(crate) struct SampleScale {
     pub scan_type: Option<String>,
     pub seconds: Vec<Option<f64>>,
-    /// The factor of the traces holds for one fill time and their scans have others (`ion_scale.fill_ref_ms`).
-    pub varies: bool,
+    /// Per trace, what each scan has of that factor, when it holds for one fill time and the scans have others (`ion_scale.fill_ref_ms`).
+    pub exposure: Vec<Option<Exposure>>,
+    /// Trap scans for which `trace xic --ions` found no factor.
+    pub uncounted: bool,
+}
+
+/// The exposure of a trace of `trace xic --ions` with `fill_ref_ms`: at each point with a signal, its `ions` over its cps at the factor.
+fn exposure(t: &Value) -> Option<Exposure> {
+    let s = t.get("evidence")?.get("ion_scale")?;
+    s.get("fill_ref_ms")?;
+    let factor = s.get("ions_per_cps")?.f64()?;
+    let list = |k: &str| t.get(k).map_or(&[][..], Value::arr).iter();
+    let mut e = Exposure::default();
+    for (p, n) in list("points").zip(list("ions")) {
+        let at = |k: usize| p.arr().get(k).and_then(Value::f64);
+        if let (Some(x), Some(y), Some(n)) = (at(0), at(1).filter(|y| *y > 0.0), n.f64()) {
+            e.rt.push(x);
+            e.weight.push(n / (y * factor));
+        }
+    }
+    Some(e)
+}
+
+/// Whether `trace xic --ions` looked for the factor of these trap scans and found none.
+fn no_count(t: &Value) -> bool {
+    let Some(e) = t.get("evidence") else {
+        return false;
+    };
+    let kind = (e.get("ion_scale_choice")).and_then(|c| c.get("scan_type").and_then(Value::str));
+    matches!(e.get("ion_scale"), Some(Value::Null))
+        && kind
+            .and_then(ScanKind::parse)
+            .is_some_and(|k| matches!(k, ScanKind::Ems | ScanKind::Epi))
 }
 
 /// The ion scale each sample of `read(paths)` brings (the `ion_scale` that `trace xic --ions` writes in the evidence of every trace), in the same order.
@@ -172,12 +205,12 @@ pub(crate) fn scales(paths: &[std::path::PathBuf]) -> Result<Vec<SampleScale>> {
             let scan_type = traces.iter().find_map(|t| {
                 sc(t).and_then(|s| s.get("scan_type").and_then(Value::str).map(str::to_string))
             });
-            let varies =
-                (traces.iter()).any(|t| sc(t).is_some_and(|s| s.get("fill_ref_ms").is_some()));
+            let uncounted = traces.iter().any(|t| no_count(t));
             out.push(SampleScale {
                 scan_type,
                 seconds,
-                varies,
+                exposure: traces.iter().map(|t| exposure(t)).collect(),
+                uncounted,
             });
         }
     }

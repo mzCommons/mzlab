@@ -30,8 +30,26 @@
     return files;
   }
 
+  /** The same jobs on the native engine of the app, which carries the rules of the package: no module of the site, which the package of the app does not hold (#7518).
+   * `open` is two routes there (`info` and `read`), as the worker of the site answers both at once. @param {any} job */
+  const native = async job => {
+    const F = /** @type {any} */ (globalThis).FLOW, call = (/** @type {string} */ route, /** @type {Uint8Array} */ body) => F.desktopRaw(route, body);
+    if (job.op === "needs" || job.op === "revise") {
+      return { text: dec.decode(await call("flow/library-" + (job.op === "needs" ? "needs" : "revision"), job.body)) };
+    }
+    if (job.op === "open") {
+      const params = encodeURIComponent(JSON.stringify({ have: job.have || [] }));
+      return { info: dec.decode(await call("flow/package?op=info&params=" + params, job.body)), bytes: await call("flow/package?op=read", job.body) };
+    }
+    if (job.op === "import") {
+      const read = (/** @type {string} */ op) => call("flow/import?op=" + op + "&polarity=" + job.polarity, job.body);
+      return job.what === "report" ? { info: dec.decode(await read("report")) } : { bytes: await call("flow/package?op=save", await read("folder")) };
+    }
+    return { bytes: await call("flow/package?op=" + job.op, job.body) };
+  };
+
   /** One job of the worker. An error of the engine comes back with its key. @param {any} job @returns {Promise<any>} */
-  const ask = job => new Promise((resolve, reject) => {
+  const ask = job => G.MZLAB_DESKTOP ? native(job) : new Promise((resolve, reject) => {
     const w = new Worker(new URL("mzfinder/lazy/worker-flow-package.js", G.QTOOLS.ctx.base), { type: "module" });
     const end = (/** @type {() => void} */ done) => { w.terminate(); done(); };
     w.onerror = () => end(() => reject(Error(I18N.t("flow.package.failed"))));
@@ -102,15 +120,19 @@
     const id = file.name.replace(/\.flowpkg$/i, ""), attrib = JSON.parse(text(info.shown) || ""), plan = JSON.parse(text("plan.json") || ""), samples = text("samples.json");
     const kinds = new Map((samples ? JSON.parse(samples).samples : []).map((/** @type {any} */ s) => [s.file, s.kind]));
     const stem = info.shown.replace(/^attrib\/|\.json$/g, "");
+    const list = text("outputs/import.json");
+    if (list) await G.TPLAZY.load("flow-button-import.js");
+    const origin = list && U.table.origin(list);
     const group = {
       group: id, samples, attrib, bytes, stem, table: members.get("tables/" + stem + ".mzfeat")?.slice(), hits: text("hits/" + stem + ".json"), record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
       files: info.files.filter((/** @type {any} */ f) => f.role === "output").map((/** @type {any} */ f) => ({ name: f.path.split("/").pop(), text: text(f.path) })),
+      origin,
       // the steps of unit-resolution files have their own presets, and only they read transitions
       unit: plan.steps.some((/** @type {any} */ s) => s.preset === "lr" || s.preset === "unit" || s.step.startsWith("features.mrm@")),
     };
     const doc = { groups: [{ group: id, state: info.problem ? "partial" : "complete", problem: info.problem, table: {}, files: attrib.files.map((/** @type {any} */ f) => ({ file: f.file, role: kinds.get(f.file), state: "done" })) }] };
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
-    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
+    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
   }
   /** The members of a package by their path, and what the engine says of it. @param {Uint8Array} bytes */
   async function members(bytes) {
@@ -120,5 +142,5 @@
   /** One question on a saved run and its library (`needs`, `revise`): the text of the engine. @param {string} op @param {[string, Uint8Array][]} files @returns {Promise<string>} */
   const library = async (op, files) => (await ask({ op, body: pack(files) })).text;
 
-  U.package = { save, open, last, put, members, pack, library };
+  U.package = { save, open, last, put, members, pack, ask, library };
 })();

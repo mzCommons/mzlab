@@ -38,8 +38,8 @@
       "type": "string"
     },
     "rt": {
-      "type": "number",
-      "description": "Retention time, minutes."
+      "type": ["number", "null"],
+      "description": "Retention time, minutes; null when the file states no retention time."
     },
     "level": {
       "type": "integer"

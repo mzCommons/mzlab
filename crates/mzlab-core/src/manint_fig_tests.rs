@@ -132,7 +132,7 @@ fn changing_the_noise_zone_only_changes_manual_snr() {
     }]}]"#;
     let row = |zone: &str| {
         let doc = format!(
-            r#"{{"windows":[{{"file":0,"tr":0,"a":12,"b":16,"noise":{zone}}}],"columns":["sn"]}}"#
+            r#"{{"windows":[{{"file":0,"tr":0,"a":12,"b":16,"baseline":"zero","noise":{zone}}}],"columns":["sn"]}}"#
         );
         let csv = table_text(files, &doc, false).unwrap();
         let mut lines = csv.lines();

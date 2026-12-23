@@ -1,7 +1,7 @@
 //! What names a library record and its makers: the InChIKey, the identifier at the source, the credits its licence asks to keep and the collision energy.
 
 use super::rec::{is_placeholder, Rec, K};
-use super::{limit, PUBLICATION_NOTE};
+use super::{limit, Meta, PUBLICATION_NOTE};
 
 /// `AAAAAAAAAAAAAA-BBBBBBBBBB-N`, or its first block alone: `INCHIAUX` can also hold other text.
 fn looks_like_key(v: &str) -> bool {
@@ -84,4 +84,21 @@ pub(super) fn accession_of(c: &Rec) -> String {
         Some(u) if id.bytes().all(|b| b.is_ascii_digit()) => u,
         _ => id,
     })
+}
+
+pub(super) fn build_meta(c: &Rec, name: String, adduct: &str, charge: i8) -> Meta {
+    let g = |keys: &[K]| limit(c.get(keys).unwrap_or(""));
+    Meta {
+        charge,
+        name,
+        adduct: limit(adduct),
+        ce: energy_of(c),
+        instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
+        formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula, K::Form]),
+        inchikey: inchikey_of(c),
+        smiles: smiles_of(c),
+        accession: accession_of(c),
+        authors: credits_of(c),
+        license: g(&[K::License, K::Licence]),
+    }
 }

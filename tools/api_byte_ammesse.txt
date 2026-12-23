@@ -13,6 +13,8 @@ mzlab-lettori-wasm/reading.rs::index
 mzlab-lettori-wasm/reading.rs::scan
 # EXT-ROW-EXTRA: the few row fields of one scan (a smaller block than `scan_extra`, which predates this guard)
 mzlab-lettori-wasm/reading.rs::row_extra
+# MOBILITY-NO-MZML: one scan with the mobility of its points, handed once to the module `mobility` (as `scan`)
+mzlab-lettori-wasm/reading.rs::frame
 # W2: the export/import ZIP is built in one pass and handed to the worker once; the old size+write pair parsed it twice and copied it in and out
 mzlab-wasm/zip.rs::zip
 mzlab-wasm/zip.rs::unzip
@@ -55,6 +57,8 @@ mzlab-wasm/items.rs::item_pda_matrix
 mzlab-feat-wasm/run_package.rs::flow_package
 # the same package, built from the run folder in OPFS (Save result): the same single download
 mzlab-feat-wasm/run_package.rs::flow_package_save
+# a table of another program as a run folder (one series' table, no raw data): `flow_package_save` takes it whole, so the page hands it from one module to the other
+mzlab-feat-import-wasm/lib.rs::flow_import
 # first window on an mzML: ONE scan (at most 250,000 points, 4 MB; usually some KB), handed by the worker to the page as it is
 mzlab-wasm/first_mzml.rs::scan
 mzlab-wasm/first_mzml.rs::child

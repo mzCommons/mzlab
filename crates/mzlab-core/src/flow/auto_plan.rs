@@ -1,7 +1,9 @@
 //! The plan of one group of `flow auto`: the steps of the preset with the placeholders filled, the edits of the user applied, the check against the
 //! descriptors, and the list of values with their origin.
 
-use super::auto::{roles, Decision, Facts, Group, Options, PresetDef};
+use super::auto::{Decision, Facts, Group, Options, PresetDef};
+use super::auto_roles::roles;
+use super::auto_rows::{self, refs, wanted};
 use super::auto_tp::{self, Parent};
 use super::{apply_sets, check, parse, Plan, Platform, Ref};
 use crate::budget::sha256_hex;
@@ -56,31 +58,6 @@ fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra:
     o.0
 }
 
-/// A reference of the preset: `@files`, `@samples`, `@libraries` or `inst.port`.
-fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
-    match r {
-        "@files" => members.iter().map(|f| format!("file:{}", f.name)).collect(),
-        "@samples" => vec!["file:samples.json".into()],
-        "@libraries" => opts
-            .libraries
-            .iter()
-            .map(|l| format!("file:{}", l.name))
-            .collect(),
-        other => vec![other.into()],
-    }
-}
-
-/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`)?
-fn wanted(when: Option<&str>, acq: &str, has_library: bool) -> bool {
-    let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
-    match when {
-        None => true,
-        Some("ms2") => ms2,
-        Some("ms2+library") => ms2 && has_library,
-        Some(_) => false,
-    }
-}
-
 /// The readings of Waters functions the user set in these files: said once when every file has the same, else each with the name of its file.
 fn functions_of(members: &[&Facts]) -> String {
     let first = members.first().map_or("", |f| f.functions.as_str());
@@ -113,7 +90,8 @@ fn plan_text(
     let mut first = true;
     for s in &def.steps {
         let when = s.get("when").and_then(|v| v.str());
-        if !wanted(when, acq, !opts.libraries.is_empty()) {
+        let set = auto_rows::asked(&opts.sets);
+        if !wanted(when, acq, !opts.libraries.is_empty(), set) {
             continue;
         }
         let g = |k: &str| s.get(k).and_then(|v| v.str()).unwrap_or("");
@@ -395,11 +373,12 @@ pub(super) fn group(
     }
     let mine = sets_of_plan(&plan, &opts.sets);
     apply_sets(&mut plan, reg, &mine)?;
+    let row_notes = auto_rows::settle(&mut plan, &list);
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
-    let mut notes = Vec::new();
+    let mut notes = row_notes;
     notes.extend(library_note(
         &plan,
         def,
@@ -481,7 +460,7 @@ fn library_note(plan: &Plan, def: &PresetDef, acq: &str, opts: &Options) -> Opti
     let when = |s: &Value| s.get("when").and_then(|v| v.str()) == Some("ms2+library");
     let has_step = def.steps.iter().any(when);
     if opts.libraries.is_empty() {
-        let left_out = has_step && wanted(Some("ms2"), acq, false);
+        let left_out = has_step && wanted(Some("ms2"), acq, false, false);
         return left_out
             .then(|| "no library given: the match of the spectra is left out".to_string());
     }

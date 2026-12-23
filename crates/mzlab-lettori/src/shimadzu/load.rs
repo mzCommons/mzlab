@@ -29,6 +29,8 @@ pub(super) enum Fam {
     Tlm,
     /// `QTFL RawData` of a `.lcd` of a Q-TOF: read by `qtof`, not here.
     QTof,
+    /// `TTFL Raw Data` of a `.lcd` of an LCMS-IT-TOF: read by `ittof`, not here.
+    ItTof,
 }
 
 impl Fam {
@@ -38,6 +40,7 @@ impl Fam {
             Fam::Lc => "Mass Raw Data",
             Fam::Tlm => "TLM Raw Data",
             Fam::QTof => "QTFL RawData",
+            Fam::ItTof => super::ittof::STORAGE,
         }
     }
 }

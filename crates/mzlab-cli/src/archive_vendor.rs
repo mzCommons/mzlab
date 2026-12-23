@@ -2,7 +2,7 @@
 //! (their bytes as they are, the format and its maker in the note), and an `.mzML.gz` unzipped and then kept or given an index like any mzML.
 //! The vendor file is the true original, the mzML the readable copy (docs/agenti/archive.md).
 
-use std::io::{BufReader, BufWriter, Write};
+use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
 use super::gather::{Body, Gather, Member};
@@ -26,6 +26,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",
+        "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
         _ => "a mass spectrometry file read by mzLab",
@@ -69,9 +70,17 @@ impl Gather<'_> {
         }
         let to = self.work.join(format!("gz-{}.mzML", self.members.len()));
         let unzipped = std::fs::File::open(&p).and_then(|f| {
-            let mut r = mzlab_core::gunzip::Members::new(BufReader::new(f));
+            let cap = mzlab_core::gunzip::most(f.metadata()?.len());
+            let r = mzlab_core::gunzip::Members::new(BufReader::new(f));
             let mut w = BufWriter::new(std::fs::File::create(&to)?);
-            std::io::copy(&mut r, &mut w)?;
+            if std::io::copy(&mut r.take(cap.saturating_add(1)), &mut w)? > cap {
+                drop(w);
+                let _ = std::fs::remove_file(&to);
+                let gb = cap / 1_000_000_000;
+                return Err(std::io::Error::other(format!(
+                    "it unpacks to more than {gb} GB"
+                )));
+            }
             w.flush()
         });
         if let Err(e) = unzipped {

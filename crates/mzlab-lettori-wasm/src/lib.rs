@@ -6,27 +6,21 @@ mod reading;
 pub use reading::*;
 #[cfg(all(feature = "lettura", feature = "thermo"))]
 mod early_tic;
-// `sciex-cold` only writes the mzML of a sample: the listing of a pair and the views of its detector are in `sciex`
-#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
+#[cfg(feature = "sciex")]
 mod open_part;
-#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
+#[cfg(feature = "sciex")]
 pub use open_part::{native_samples, open_part, sample_ranges};
-#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
+#[cfg(feature = "sciex")]
 mod wiff_method;
-#[cfg(all(feature = "sciex", not(feature = "sciex-cold")))]
-pub use wiff_method::wiff_needs2;
-#[cfg(any(feature = "wiffwrite", feature = "sciexmetodo"))]
+#[cfg(feature = "sciex")]
+pub use wiff_method::{wiff_metodo, wiff_needs2};
+#[cfg(feature = "wiffwrite")]
 mod jsmember;
-#[cfg(feature = "sciexmetodo")]
-mod sciexmetodo;
 #[cfg(feature = "valida")]
 mod validate;
 #[cfg(feature = "wiffwrite")]
 mod wiffwrite;
-#[cfg(all(
-    any(feature = "aperti", feature = "mzpeak", feature = "hdf5"),
-    not(feature = "zstd")
-))]
+#[cfg(all(feature = "aperti", not(feature = "zstd")))]
 mod zstd_call;
 #[cfg(all(feature = "zstd", not(feature = "lettura")))]
 mod zstd_decoder;

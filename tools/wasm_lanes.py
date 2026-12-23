@@ -19,8 +19,8 @@ LANES = {
         # mzlab-feat without it; ms2annot is a variant of its own
         "flowcompare flowemerging flowkinclass flowpillars flowpkg flowreports flowtab flowtrend quanttargets import llm msnfigura ms2annot flowplan",
         # the viewer's modules (one variant of mzlab-core) at one and at two codegen units
-        "agilentm calc estimate figure filemethod ion ionfacts isofit manions methodview rawcomp rawiso rawms2 rawprofile rawscan rawxic reflist rolewords rotte samplepair search sequence "
-        "specdeconv specpeak specions textread ticfondo mobility cmdfuzzy raw rawchecks dad",
+        "agilentm calc estimate figure filemethod ion ionfacts isofit methodview reflist rolewords rotte samplepair search sequence "
+        "specdeconv textread ticfondo mobility cmdfuzzy raw dad",
         "flowstat formula msngrafo msnregole flowtp cascadefig",
     ),
     "b": (
@@ -30,10 +30,10 @@ LANES = {
         "untargeted pack zip",
     ),
     "lettori": (
-        "lettori-andi lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
-        "lettori-aperti lettori-mzxml lettori-bruker lettori-brukerbaf lettori-hdf5 lettori-mzpeak lettori-valida",
-        "lettori-thermo lettori-thermo-cold lettori-agilent",
-        "lettori-sciex lettori-sciex-cold lettori-sciexmetodo",
+        "lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
+        "lettori-aperti lettori-bruker lettori-brukerbaf lettori-valida",
+        "lettori-thermo lettori-agilent",
+        "lettori-sciex",
     ),
 }
 

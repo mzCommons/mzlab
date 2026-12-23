@@ -30,6 +30,7 @@ mod selfupdate_quit;
 mod selfupdate_try;
 mod selfupdate_wait;
 mod smoke;
+mod smoke_flow;
 mod smoke_quit;
 mod startup;
 mod update_watch;

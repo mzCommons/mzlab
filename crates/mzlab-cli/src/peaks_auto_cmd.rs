@@ -2,7 +2,7 @@
 //! function behind the one-click integration of the page (`QUALITA.autoIntegrate`). The `--set` names are the snake_case of the page settings (`PK`).
 
 use mzlab_core::area_unit::AreaUnit;
-use mzlab_core::baseline::{integrate_held, Baseline};
+use mzlab_core::baseline::{floor, integrate_held, Baseline};
 use mzlab_core::peakq_auto::{auto_integrate, AutoParams, AutoPeak};
 use mzlab_core::peakq_auto_click::hr_click;
 use mzlab_core::peakq_click::ClickGuard;
@@ -17,14 +17,14 @@ usage: mzlab-cli peak auto TRACE.csv|- [--from MIN] [--to MIN] [--baseline zero|
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
   --from/--to  the stretch whose apexes count (default: the whole trace)
-  --baseline   the baseline of the area of every peak: zero (default: any background under the peak is part of the area), edges (the line b0-b1
-               found at the peak ends) or line (with --set base_y0, base_t0, base_y1, base_t1, see peak area --help)
+  --baseline   the baseline of the area of every peak: edges (default: the line b0-b1 found at the peak ends), zero (any background under the
+               peak is part of the area) or line (with --set base_y0, base_t0, base_y1, base_t1, see peak area --help)
   --area-unit  s = counts x s (default, as peak area), min = counts x min (the old unit)
   --set        numbers only; the page dialog: hr_smooth (points, odd), hr_sn; engine only: hr_prom (% of the tallest), hr_scans, hr_half (points, 0 = auto), hr_slope (%),
                and with --baseline line: base_y0, base_t0, base_y1, base_t1
   output       {\"schema\":\"peak-auto/1\",\"peaks\":[{\"t0\":MIN,\"t1\":MIN,\"b0\":COUNTS,\"b1\":COUNTS,\"area\":COUNTS_S,\"baseline\":MODE}...],\"choices\":[...]}; with edges b0/b1 are the detection baseline
                ends, with line the line at t0 and t1; with zero or line each peak also has \"below\" (COUNTS_S, the part under the line) and its area is the
-               signed one against that line. With zero (the default) b0/b1 are not written (the area is measured from 0) and \"choices\" says so; base_*
+               signed one against that line. With zero b0/b1 are not written (the area is measured from 0) and \"choices\" says so; base_*
                numbers with a baseline other than line are an error (exit 2)
   --set click=1  the page click: every peak with evidence and the guard of peak edges {ok,peaks:[{ok,t0,t1,b0,b1,apex,points,area,height,noise,sn,
                  refused,forced}],params,definitions}; exit 1 when no peak is kept; min_points=5 min_sn=3, force=1 keeps refused peaks
@@ -60,7 +60,7 @@ fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
 
 /// One peak as JSON: edges keep the detection baseline ends; zero omits b0/b1 (logged in `choices`); a line writes its own ends.
 fn peak_json(x: &[f64], y: &[f64], k: &AutoPeak, base: &Baseline, f: f64) -> String {
-    if base.at(0.0).is_none() {
+    if base.line_at(0.0).is_none() {
         return format!(
             "{{\"t0\":{},\"t1\":{},\"b0\":{},\"b1\":{},\"area\":{},\"baseline\":\"edges\"}}",
             x[k.lo],
@@ -70,8 +70,9 @@ fn peak_json(x: &[f64], y: &[f64], k: &AutoPeak, base: &Baseline, f: f64) -> Str
             k.area * f
         );
     }
-    let at = |t: f64| base.at(t).unwrap_or(0.0);
-    let r = integrate_held(x, y, k.lo, k.hi, at, base.corner());
+    let z = floor(y);
+    let at = |t: f64| base.at(t, z).unwrap_or(0.0);
+    let r = integrate_held(x, y, k.lo, k.hi, at, base.corner(z));
     let ends = if base.name() == "zero" {
         String::new()
     } else {

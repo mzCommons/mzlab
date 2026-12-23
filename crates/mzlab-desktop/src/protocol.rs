@@ -165,6 +165,37 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             let step = decode(q.get("step").unwrap_or(&""));
             raw(state.library_rows(&step, body).map(String::into_bytes))
         }
+        // the package of a run and the search of a saved one with a new library: the same two routes of `rpc`, with the packed files as the body of the POST,
+        // because `rpc` reads its whole body as JSON and these carry bytes (the page of the app: flow-button-package.js)
+        "flow/package" => raw(mzlab_ops::flowpkg::native(
+            &decode(q.get("op").unwrap_or(&"")),
+            &decode(q.get("params").unwrap_or(&"{}")),
+            body,
+        )),
+        // the reports of a run: `rpc` reads its whole body as JSON, and the body here is the report input itself, so `op` (run, progress, cancel, map) and
+        // `run` travel in the query (the page of the app: flow-reports-desktop.js)
+        "flow/reports" => {
+            let mut p = serde_json::Map::new();
+            if let Some(op) = q.get("op") {
+                p.insert("op".into(), serde_json::Value::String(decode(op)));
+            }
+            if let Some(run) = q.get("run").and_then(|r| r.parse::<u64>().ok()) {
+                p.insert("run".into(), serde_json::Value::from(run));
+            }
+            match state.rpc("flow/reports", &serde_json::Value::Object(p), body) {
+                Ok(crate::rpc::Answer::Text(t)) => raw(Ok(t.into_bytes())),
+                Ok(crate::rpc::Answer::Bytes(b)) => raw(Ok(b)),
+                Err(e) => error(&e),
+            }
+        }
+        // the packed tables of another program: `op=report` (flow-import/1) or `op=folder`, the run folder that `flow/package?op=save` takes
+        "flow/import" => raw(mzlab_feat::import::flow::route(
+            &decode(q.get("op").unwrap_or(&"")),
+            &decode(q.get("polarity").unwrap_or(&"")),
+            body,
+        )),
+        "flow/library-revision" => raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes)),
+        "flow/library-needs" => raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes)),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
         r if r.starts_with("lib/") => lib_route(state, &r[4..], &q, body),
         r if r.starts_with("normative/") => normative_route(state, &r[10..], &q, body),

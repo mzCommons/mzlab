@@ -411,9 +411,11 @@ impl State {
             "flow/liste" => return text(mzlab_feat::lists::route(&p.to_string())?),     // checks a list of the user and gives its SHA-256 (`liste::route`)
             "flow/line" => return text(mzlab_core::flow::line_route(&p.to_string(), Some(&mzlab_cli::flow::steps()))?),   // the short line of a plan, or the plan with its --set applied
             "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::native(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
+            "flow/import" => return Ok(Answer::Bytes(mzlab_feat::import::flow::route(p["op"].as_str().unwrap_or(""), p["polarity"].as_str().unwrap_or(""), body)?)),   // the table of another program as a run folder, the `.wasm`'s bytes
             "flow/progress" => return self.flow_progress(p),
             "flow/reports" => return self.flow_reports(p, body),
             "flow/report" => return self.flow_report(p),
+            "flow/library-needs" => return text(mzlab_feat::flow_reports::search::needs_packed(body)?),   // what a saved run must bring to be searched again (`needs/1`)
             "flow/library-revision" => return text(mzlab_feat::flow_reports::search::revise_packed(body)?),   // a saved run searched with a new library, the `.wasm`'s bytes
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)
             "flow/run" => return self.flow_run(p),                                      // a whole plan: it does not hold the engine

@@ -1,7 +1,7 @@
 //! `raw profile` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how one mass changes with time in each series. It reads the `raw xic` rows of the
 //! files (never measures again), orders them by the `samples/1` time of each file and names the shape of each series (absent, sporadic, flat,
 //! rise, decay, rise_fall, irregular) with the numbers and thresholds that decided it (`shape_rule`). The CLI, the app (op `rawprofile`) and
-//! the lazy `.wasm` `rawprofile` all call `profile`, so their bytes are one.
+//! the lazy `.wasm` `raw` all call `profile`, so their bytes are one.
 
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
@@ -153,6 +153,17 @@ fn num(v: &Value, k: &str) -> Option<f64> {
     v.get(k).and_then(|x| x.f64())
 }
 
+/// The area of one ion: the quantum over one scan. With `fill_ref_ms` (trap scans filled for different times) an ion of each scan has its own cps,
+/// so it is the area of the row over its ions; none without ions.
+fn area_per_count(row: &Value, members: &Value) -> Option<f64> {
+    let q = members.get("ion_quantum")?;
+    if q.get("fill_ref_ms").is_some() {
+        let per = num(row, "area")? / num(row, "counts_net").filter(|&n| n > 0.0)?;
+        return Some(per).filter(|&p| p > 0.0);
+    }
+    Some(num(q, "cps")? * num(members, "scan_time_s")?)
+}
+
 /// One row of a series: where the file sits, its verdict and value, the counting sigma and the upper limit (area only).
 fn row_json(x: &In, s: &Sample, (role, name): (&str, &str), ask: &Ask) -> (String, f64, bool) {
     let (row, m) = (x.row, x.members);
@@ -162,12 +173,10 @@ fn row_json(x: &In, s: &Sample, (role, name): (&str, &str), ask: &Ask) -> (Strin
         .and_then(|v| v.str())
         .unwrap_or("no_data");
     let value = num(row, qk);
-    let q = m.get("ion_quantum").and_then(|v| num(v, "cps"));
     let sigma = num(row, "counts_sigma")
-        .zip(q)
-        .zip(num(m, "scan_time_s"))
+        .zip(area_per_count(row, m))
         .filter(|_| ask.area)
-        .map(|((c, q), dt)| round(c * q * dt, 3));
+        .map(|(c, a)| round(c * a, 3));
     let ul = num(row, "ul_area").filter(|_| ask.area && verdict == "nothing");
     let mut o = Out::default();
     o.raw("{\"series\":").str(name).raw(",\"role\":").str(role);
@@ -297,7 +306,7 @@ pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
 
 /// The site and app entry: `answers` = `[{"file", "answer", "sha256"?}]` with each `answer` the `/api/rawxic` text of one sample (one mass), `samples` a
 /// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance`. `figure=1` is checked
-/// here and drawn by `route_text` (app) or by `figure_text` in the `.wasm` `rawiso` (site), so the `.wasm` `rawprofile` links no drawing code.
+/// here and drawn by `route_text` (app) or by `figure_text` (site).
 pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
     let ask = Ask::of(&Query::parse(query))?;
     let cs = crate::samples::from_json(samples.as_bytes())?;

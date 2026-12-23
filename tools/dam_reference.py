@@ -254,6 +254,10 @@ def traces():
     out.append({"ta": ta[:10], "ya": ta[:10], "tb": tb, "yb": tb})
     out.append({"ta": ta[:500], "ya": peaks(ta[:500], cs, 0), "tb": tb[:500], "yb": peaks(tb[:500], cs, 0.05)})
     out.append({"ta": ta, "ya": np.full(len(ta), 3.0), "tb": tb, "yb": np.full(len(tb), 7.0)})
+    # a strong ion with no UV band near the largest UV peak, then only that ion: the correlation is highest on it
+    few, ion = [(3.0, 100.0, 0.05), (5.5, 90.0, 0.05), (8.2, 250.0, 0.05)], [(8.2 + 0.55, 300.0, 0.05)]
+    for ms in ([(c + 0.05, h, w) for c, h, w in few] + ion, ion):
+        out.append({"ta": ta, "ya": peaks(ta, few, 0.0), "tb": tb, "yb": peaks(tb, ms, 0.0) * 1000})
     return out
 
 

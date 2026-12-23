@@ -98,7 +98,8 @@
     if (shellReady()) { setView(id); return; }
     const first = early === null;
     early = id;
-    for (const s of document.querySelectorAll("section[id^='v-']")) /** @type {HTMLElement} */ (s).hidden = s.id !== "v-" + id;
+    for (const s of document.querySelectorAll("section[id^='v-']")) /** @type {HTMLElement} */ (s).hidden = s.id !== "v-" + id && !(id === "flow" && s.id === "v-data");      // Flow is inside Data: the side panel serves both
+    document.documentElement.classList.toggle("in-flow", id === "flow");
     for (const k of ["start", "cancadd"]) { const e = document.getElementById(k); if (e) e.hidden = true; }
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", /** @type {HTMLElement} */ (x).dataset.v === id));
     document.dispatchEvent(new CustomEvent("tpview", { detail: { view: id } }));
@@ -191,36 +192,37 @@
       return e;
     };
     const sec = mk("section", "v-flow"), page = mk("div", "flow-page"), head = mk("div", ""), none = mk("div", ""), host = mk("div", "flow-guided"), canvas = mk("div", "flow-canvas");
-    sec.setAttribute("role", "main");
+    sec.setAttribute("aria-label", "Flow");
     sec.hidden = canvas.hidden = none.hidden = true;
     const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
     title.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
     advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
-    pick.type = "file"; pick.accept = ".flowpkg"; pick.hidden = last.hidden = true;
-    pick.onchange = () => { const f = pick.files?.[0]; pick.value = ""; if (f) load(f); };
+    pick.type = "file"; pick.accept = ".flowpkg,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
+    // one saved result, or the tables of another program: they are read together
+    pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.flowpkg$/i.test(f.name)) || all); };
     head.className = "fp-hd"; none.className = "fp-none";
     head.append(title, last, open, pick, advanced);
     const examples = mk("button", "", "load.demo.button", () => {
       const menu = document.getElementById("demobtn");
-      openView("data");
+      if (!menu?.checkVisibility?.()) openView("data");      // the panel beside the page has the same menu
       if (menu?.getAttribute("aria-expanded") === "false") menu.click();
       menu?.focus();
     });
     const said = mk("p", "", "flow.page.none");
     said.setAttribute("role", "status");
-    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.data", () => openView("data")), " ", examples);
+    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvas);
-    const draw = document.getElementById("v-draw");
-    if (draw) draw.after(sec); else document.body.append(sec);
+    (document.getElementById("v-data") || document.body).append(sec);      // beside the side panel, in the place of the work area
     /** @type {HTMLElement} */ (tab.closest("header") || document.body).prepend(back);
     tab.onclick = () => openView("flow");
 
     let shown = false, overlay = false, opened = false;
+    const at = (/** @type {string} */ event, /** @type {(ev: any) => void} */ run) => document.addEventListener(event, run);
     const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said);
-    document.addEventListener("flowpkg", ev => load(/** @type {CustomEvent} */ (ev).detail));   // dropped on the window (drop-unico.js)
+    at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
       page.hidden = overlay; canvas.hidden = !overlay;
@@ -239,8 +241,8 @@
       });
     }
     function closeCanvas() { overlay = false; layout(); refresh(); advanced.focus(); }
-    document.addEventListener("tpview", ev => { shown = /** @type {CustomEvent} */ (ev).detail.view === "flow"; layout(); });
-    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { document.addEventListener(event, refresh); document.addEventListener(event, offer); }
+    at("tpview", ev => { shown = ev.detail.view === "flow"; layout(); });
+    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { at(event, refresh); at(event, offer); }
     if (atFlow()) openView("flow");                               // its own address: the section did not exist when the shell read it
   }
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
@@ -248,23 +250,23 @@
    * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason */
   function flowGuide(host, none, visible, show, buttons, said) {
     // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
-    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || typeof E !== "undefined" && (E.files || []).some((/** @type {any} */ f) => f?._pre);
+    const open = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || open().some(f => f?._pre);
     let waits = 0;
     /** No event tells that a loading ended without a file: the line is read again until then. */
     function reason() {
       clearTimeout(waits);
       if (none.hidden || !visible()) return;
-      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : "flow.page.none");
+      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : open().length ? "flow.page.unused" : "flow.page.none");
       if (said.textContent !== text) said.textContent = text;
       if (busy) waits = window.setTimeout(reason, 500);
     }
     const names = () => {
-      const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
       // Data opens only the first trace by default. A checked file still belongs to the batch.
       const selected = new Map(rows.map(r => [r.name, r.use]));
       const names = new Set();
-      for (const f of files) {
+      for (const f of open()) {
         if (!f || f.gone || f._pre || !f.file) continue;
         const name = String(f.file).split("#")[0];
         if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
@@ -273,7 +275,8 @@
     };
     // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
     let phase = "", asked = "";
-    /** a result to open as soon as the page is free @type {File | "last" | null} */ let next = null;
+    const held = () => phase === "run" || phase === "results";
+    /** a result to open as soon as the page is free @type {File | File[] | "last" | null} */ let next = null;
     /** @type {any} */ const guide = {
       host, visible, show, ensure: ensureLoaded, cancel: null,
       /** @param {string} p */ phase(p) { phase = p; look(); },
@@ -281,10 +284,10 @@
     // a run in progress keeps the page; the last batch is offered while its results are not in view
     function look() {
       /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
-      if (phase === "run" || phase === "results") buttons.last.hidden = true;
-      else lastBatch().then(there => { buttons.last.hidden = !there || phase === "run" || phase === "results"; });
+      if (held()) buttons.last.hidden = true;
+      else lastBatch().then(there => { buttons.last.hidden = !there || held(); });
     }
-    /** @param {File | "last"} source */
+    /** @param {File | File[] | "last"} source */
     function load(source) {
       show();
       if (phase === "run") return;
@@ -297,22 +300,20 @@
       if (!visible()) return;
       look();
       const selected = names(), key = selected.join("\n");
-      none.hidden = !!selected.length || phase === "run" || phase === "results";
+      none.hidden = !!selected.length || held();
       reason();
       if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
-      if (phase === "run" || phase === "results" || (phase === "failed" && key === asked)) return;
+      if (held() || (phase === "failed" && key === asked)) return;
       host.replaceChildren();
       asked = key; phase = "";
       if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
-      else if (selected.length) guided(selected);
+      else if (selected.length) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
     }
-    /** @param {string[]} selected */
-    const guided = selected => visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
     /** @param {string} state @param {string[]} more scripts @param {() => Promise<void>} run */
     async function visit(state, more, run) {
       phase = state; guide.cancel = null; look();
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-files.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
         if (next || (state === "settings" && names().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();
@@ -345,7 +346,7 @@
     if (pending) openView(pending);
     if (!canvasEnabled) return;                                   // no download before Flow is used
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
-    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
+    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ (window.requestIdleCallback || (f => setTimeout(f, 1000)))(run, { timeout: 3000 }); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay
     const t0 = Date.now();
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);
