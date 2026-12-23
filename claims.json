@@ -1,6 +1,7 @@
 {
   "CONV-SOURCE-CHANGED-WEB": {
     "branch": "claude/conv-source-changed-web",
+    "checkout": "71925016b87c40b4a4f0e1f7956cb59b",
     "created": 1797985828,
     "expires": 1798000228,
     "lease": 14400,
