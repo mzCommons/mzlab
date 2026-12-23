@@ -2,6 +2,7 @@
 // Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
 // across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
+import { writeNew, writeWhole } from "./feat-write.js";
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
 export const poolSize = (small, cores) => { const n = Math.max(1, Math.min((cores || 2) - 1, 4)); return small ? Math.min(n, 2) : n; };
@@ -379,12 +380,7 @@ async function openHeld(path, holdMb) {
 }
 async function writeFile(path, bytes) {
   const parts = path.split("/").filter(Boolean), name = parts.pop();
-  const dir = await dirOf(parts, true);
-  const put = async n => { const h = await (await dir.getFileHandle(n, { create: true })).createSyncAccessHandle(); try { h.truncate(0); h.write(bytes, { at: 0 }); h.flush(); } finally { h.close(); } };
-  await put(name + ".part");
-  const part = await dir.getFileHandle(name + ".part");
-  if (typeof part.move === "function") await part.move(dir, name);      // both arguments: WebKit rejects move(name), and then nothing of mzFinder is ever kept
-  else { await put(name); await dir.removeEntry(name + ".part"); }
+  await writeWhole(await dirOf(parts, true), name, bytes);
 }
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 async function init(m) {
@@ -477,7 +473,8 @@ OPS.flow_series_csv = async m => ({ text: mods.flowtab.flow_series_csv(u8(m.tabl
 OPS.flow_package = async m => ({ bytes: mods.flowpkg.flow_package(m.what, m.params, u8(m.body)) });
 OPS.flow_mrm = async m => { const r = mods.flowstat.flow_mrm(m.params, m.manifest, blobReader(m.blobs), m.budgetMb || 0); try { return { bytes: r.take_bytes(), warnings: JSON.parse(r.warnings()) }; } finally { r.free(); } };   // features.mrm (flow-web-transitions.js)
 // the sink of a step of the .wasm: write(offset, bytes) into one growing buffer (JavaScript memory, not the 256 MB of the .wasm); the step answers { bytes, sha256 }
-async function exportTo(name, run) { const h = await (await (await dirOf(["mzlab", "out"], true)).getFileHandle(name, { create: true })).createSyncAccessHandle(); let summary; try { h.truncate(0); summary = run((off, b) => { if (h.write(b, { at: off }) !== b.length) throw new Error("error.io"); }); h.flush(); } finally { h.close(); } return { file: await (await (await dirOf(["mzlab", "out"], false)).getFileHandle(name)).getFile(), summary }; }   // an export .wasm writes pieces at offset to mzlab/out/<name> (never a whole text); the page gets the File
+// an export .wasm writes pieces at offset to mzlab/out/<name> (never a whole text); the page gets the File
+async function exportTo(name, run) { const dir = await dirOf(["mzlab", "out"], true), summary = await writeNew(dir, name, run); return { file: await (await dir.getFileHandle(name)).getFile(), summary }; }
 function memSink() {
   let buf = new Uint8Array(1 << 20), n = 0;
   return {
@@ -491,7 +488,7 @@ function memSink() {
 function describe(e) {
   const text = String(e && e.message || e);
   try { const j = JSON.parse(typeof e === "string" ? e : text); if (j && j.error_key) return { key: j.error_key === "error.memoryBudget" ? "error.featMemory" : j.error_key, params: j.params || {}, text }; } catch (_) { /* not JSON */ }
-  return { key: (e && e.key) || (e instanceof WebAssembly.RuntimeError ? "error.featWorker" : "error.featFailed"), params: {}, text };
+  return { key: (e && e.key) || (e instanceof WebAssembly.RuntimeError ? "error.featWorker" : "error.featFailed"), params: (e && e.params) || {}, text };
 }
 // the Banco 2b (`.wasm` `attributio_rev`): the review of one feature, and the decisions file after a decision
 Object.assign(OPS, {

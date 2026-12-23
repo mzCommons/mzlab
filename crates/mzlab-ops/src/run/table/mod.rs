@@ -9,6 +9,7 @@ mod curve_route_tests;
 mod curve_write;
 mod feature;
 pub mod filterspec;
+pub mod find_mass;
 pub mod iso;
 pub mod kinetics;
 mod kinetics_formation;

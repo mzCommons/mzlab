@@ -2592,6 +2592,9 @@ dependencies = [
  "mzlab-llm",
  "mzlab-ops",
  "mzlab-rawsynth",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rayon",
  "serde",
  "serde_json",
@@ -2605,6 +2608,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "windows",
 ]
 
 [[package]]

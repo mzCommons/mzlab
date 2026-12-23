@@ -41,6 +41,7 @@
     "../../mzlab/web/sw.js",
     "../../TP_Mine/files/feat-run.js",
     "../../TP_Mine/files/feat-worker.js",
+    "../../TP_Mine/files/feat-write.js",
     "../../TP_Mine/files/finder-idx.js",
     "../../TP_Mine/files/finder-ruoli.js",
     "../../TP_Mine/files/finder-tabella.js",

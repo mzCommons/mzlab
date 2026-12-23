@@ -10,6 +10,7 @@
 - [Running mzLab from a USB stick](usb.md)
 - [What is validated](validation.md)
 - [Privacy](privacy.md)
+- [What mzLab keeps in your browser](stored-data.md)
 - [Sharing a file mzLab cannot read](send-files.md)
 - [Trial for a QTRAP lab](trial.md)
 - [Accessibility](accessibility.md)

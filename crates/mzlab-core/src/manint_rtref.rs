@@ -29,7 +29,8 @@ pub fn measure_all(files: &str, spec: Spec) -> Result<Vec<Ref>> {
         .iter()
         .map(|f| {
             let (channel, shift) = sample_shift(f, spec);
-            let file = f.get("name").and_then(Value::str).unwrap_or("").to_string();
+            let name = f.get("name").and_then(Value::str).unwrap_or("");
+            let file = crate::manint::source_of(f, name).to_string();
             Ref {
                 file,
                 channel,

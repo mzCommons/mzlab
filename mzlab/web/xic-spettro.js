@@ -17,8 +17,8 @@
   const live = p => { const s = ST.get(p); return s && s.xp && E.panels.includes(s.xp) ? s.xp : null; };
   /** the file of the spectrum @param {any} p */
   const specFile = p => p._a && p._a.data && p._a.data[0] ? p._a.data[0].f : null;
-  /** an infusion has no real chromatogram: the XIC button and the lens of its spectrum are off (the kind of the engine, infusion.rs, or the same words in the file name) @param {any} p */
-  const infusion = p => { const f = specFile(p); return !!f && (f.kind === "infusion" || !f.manual && /infus|fia|direct|syringe/i.test(String(f.label || f.name || "").split(/[\\/]/).pop() || "") || (!!window.CANALI && ESP.predefinito(CANALI.tipo(f)).lente === false)); };      // the table of the types of experiment (esperimenti.js) says whether the lens is proposed
+  /** an infusion has no real chromatogram: the XIC button and the lens of its spectrum are off (the kind of the engine, infusion.rs, or its words in the file name: "fia" as a word, not in "Sofia") @param {any} p */
+  const infusion = p => { const f = specFile(p); return !!f && (f.kind === "infusion" || !f.manual && /infus|syringe|(^|[^a-z])(fia(?![a-z])|direct[ _-]?inj)/i.test(String(f.label || f.name || "").split(/[\\/]/).pop() || "") || (!!window.CANALI && ESP.predefinito(CANALI.tipo(f)).lente === false)); };      // the table of the types of experiment (esperimenti.js) says whether the lens is proposed
   /** the XIC lens (the preview on peak hover and its switch) exists on the MS1 spectrum of a file, at any resolution (unit resolution reads the same window as the XIC button: n-0.2 to n+0.8): not on MS2, not on infusion @param {any} p */
   /** an MSn spectrum: its ions are read in the MS2 scans of its precursor (frag), not in the survey @param {any} p */
   const ms2 = p => p.level >= 2;

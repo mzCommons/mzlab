@@ -192,6 +192,11 @@ pub fn qgd_mrm(n: usize) -> Vec<u8> {
 
 /// An LCMS-2020 `.lcd`: `n` scans of event 0 (a scan) then `n` of event 1 (three ions, SIM).
 pub fn lcd2020(n: usize) -> Vec<u8> {
+    lcd2020_with(n, Vec::new())
+}
+
+/// The same run with more streams.
+pub fn lcd2020_with(n: usize, more: Vec<(&str, Vec<u8>)>) -> Vec<u8> {
     let mut raw = Vec::new();
     let mut off = Vec::new();
     let mut tic = Vec::new();
@@ -217,7 +222,7 @@ pub fn lcd2020(n: usize) -> Vec<u8> {
         raw.extend(r);
     }
     let m = 2 * n as u32;
-    ole(&[
+    let mut all = vec![
         ("Mass Raw Data/MS Raw Data", raw),
         ("Mass Raw Data/Spectrum Index", u32s(&off)),
         (
@@ -226,7 +231,9 @@ pub fn lcd2020(n: usize) -> Vec<u8> {
         ),
         ("Mass Raw Data/TIC Data", u64s(&tic)),
         ("LSS Raw Data/x", vec![1, 2, 3]),
-    ])
+    ];
+    all.extend(more);
+    ole(&all)
 }
 
 fn tlm_record(event: u32, neg: bool, pts: &[(u32, u32, u32)]) -> Vec<u8> {

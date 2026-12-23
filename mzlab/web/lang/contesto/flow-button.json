@@ -8,6 +8,8 @@
   "flow.left.kind": "Reason after flow.left.out; {other} = kind of data the program read, such as uv.",
   "flow.left.out": "Settings of the Flow page, a file that cannot run; {file} = its name, {why} = one of the flow.left sentences.",
   "flow.libs.over": "Step Identify of the Flow page; {n} = most libraries in one search, {names} = file names of the installed libraries left out.",
+  "flow.mass.count": "Guided Flow mass search. {n} is the number of matching families, each shown once.",
+  "flow.mass.family": "Describes an observed ion in guided Flow. {name} is its family name or row identifier.",
   "flow.outputs.steps": "Closed list in the panel Export of the results of Flow; {n} = number of files it holds.",
   "flow.outputs.table": "Panel Export of the results of Flow; {name} = file name of the table, such as csv.csv.",
   "flow.package.no.traces": "Note above the table of a saved result opened in the Flow page without its raw files; {files} = names of the files to open in Data.",

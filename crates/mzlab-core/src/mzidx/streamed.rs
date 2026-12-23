@@ -87,7 +87,7 @@ pub fn build_mzml_streamed<R: Read, S: Read + Seek>(
                     &mut *c,
                 )
             };
-            build_after(&t, before, &mut pass, out, budget, false, None)
+            build_after(&t, before, &mut pass, out, budget, false, None, None)
                 .map(|st| (counted(st, damaged), true))
         }
         other => {

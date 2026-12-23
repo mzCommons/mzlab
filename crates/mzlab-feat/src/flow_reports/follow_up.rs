@@ -1,8 +1,9 @@
 //! Review-only plan. settings supplies upstream payload snapshots and explicit
 //! candidates. Each action costs one aliquot from its named inventory, and
 //! covers questions identified by (row_uid, question). Recompute marginal
-//! coverage after every choice. Never emit instrument commands or files.
-use super::{array, bad, key, Result, Value};
+//! coverage after every choice. Never emit instrument commands or files. A
+//! recommended MS2 action keeps its targets: `follow_list` writes the reviewed one.
+use super::{array, bad, input::rows_by_uid, key, Result, Value};
 use mzlab_core::jsonb::{text, Obj};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -76,6 +77,24 @@ struct Choice<'a> {
     stock: &'a str,
     cost: f64,
     covers: BTreeSet<Question<'a>>,
+    targets: Vec<Value>,
+}
+/// The checked targets of an MS2 action, with the name the table gives each row.
+fn kept(targets: &[Value], rows: &BTreeMap<&str, &Value>) -> Vec<Value> {
+    let copy = |t: &Value| {
+        let mut o = Obj::new().put("row_uid", text(label(t, "row_uid")));
+        let row = rows.get(label(t, "row_uid"));
+        if let Some(name) = row.and_then(|r| r.get("name")?.str()) {
+            o.set("name", text(name));
+        }
+        for k in ["mz", "charge", "start_min", "end_min"] {
+            if let Some(v) = t.get(k) {
+                o.set(k, v.clone());
+            }
+        }
+        o.done()
+    };
+    targets.iter().map(copy).collect()
 }
 fn assessment(candidate: &Value, s: &Value) -> &'static str {
     if !matches!(
@@ -106,7 +125,9 @@ fn assessment(candidate: &Value, s: &Value) -> &'static str {
         else {
             return "missing_window";
         };
-        if l >= h || mz <= 0. || label(t, "row_uid").is_empty() {
+        // The charge is optional, a wrong one is not dropped in silence.
+        let charge = t.get("charge").is_none() || count(t, "charge").is_some_and(|z| z > 0);
+        if l >= h || mz <= 0. || !charge || label(t, "row_uid").is_empty() {
             return "invalid_target";
         }
         windows.push((l, h));
@@ -155,16 +176,17 @@ fn rank(
         }
         let added: BTreeSet<_> = remaining.intersection(&c.covers).copied().collect();
         remaining.retain(|q| !added.contains(q));
-        plan.push(
-            Obj::new()
-                .put("id", text(id))
-                .put("action", text(c.action))
-                .put("stock", text(c.stock))
-                .n("cost", c.cost)
-                .put("new_questions", links(&added))
-                .i("remaining", remaining.len() as i64)
-                .done(),
-        );
+        let mut o = Obj::new()
+            .put("id", text(id))
+            .put("action", text(c.action))
+            .put("stock", text(c.stock))
+            .n("cost", c.cost)
+            .put("new_questions", links(&added))
+            .i("remaining", remaining.len() as i64);
+        if !c.targets.is_empty() {
+            o.set("targets", Value::Arr(c.targets));
+        }
+        plan.push(o.done());
     }
     for c in pool.values() {
         rejected.push(reject(
@@ -189,15 +211,12 @@ fn rank(
 }
 
 pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
-    let rows: BTreeSet<_> = array(inputs, "rows")?
-        .iter()
-        .map(|r| key(r, "row_uid"))
-        .collect::<Result<_>>()?;
+    let rows = rows_by_uid(inputs)?;
     let mut open = questions(settings);
     for q in many(settings, "questions") {
         open.insert((key(q, "row_uid")?, key(q, "question")?));
     }
-    if open.iter().any(|(id, _)| !rows.contains(id)) {
+    if open.iter().any(|(id, _)| !rows.contains_key(id)) {
         return Err(bad());
     }
     let mut stock = BTreeMap::new();
@@ -232,13 +251,18 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
                 .iter()
                 .map(|t| label(t, "row_uid"))
                 .collect();
-            if targets.iter().any(|r| !rows.contains(r))
+            if targets.iter().any(|r| !rows.contains_key(r))
                 || covers.iter().any(|(r, _)| !targets.contains(r))
             {
                 rejected.push(reject(id, "unlinked_target"));
                 continue;
             }
         }
+        let targets = if action == "ms2" {
+            kept(many(c, "targets"), &rows)
+        } else {
+            vec![]
+        };
         pool.insert(
             id,
             Choice {
@@ -247,6 +271,7 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
                 stock: label(c, "stock"),
                 cost: qty(c, "cost").ok_or_else(bad)?,
                 covers,
+                targets,
             },
         );
     }
