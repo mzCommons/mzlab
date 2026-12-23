@@ -68,6 +68,10 @@ export function changesNote(name, changes, t) {
   return changes.length ? t("draw.import.changed", { name, what: changes.map(c => t(c.key, c.params)).join("; ") }) : "";
 }
 
+let mounted = /** @type {(file: File) => Promise<void>} */ (async () => {});
+/** Structure files dropped outside the canvas, or before the editor was in, one after the other: call it once Ketcher has started. @param {File[]} files */
+export async function addFiles(files) { for (const f of files) await window.sayLoading(mounted(f)); }
+
 /** Wires the three routes on the editor document.
  * @param {Document} doc @param {any} k Ketcher
  * @param {{ t: (key: string, p?: Record<string, any>) => string, note: (text: string) => void, done: () => void, isName?: (text: string) => boolean | Promise<boolean> }} ui `done` runs after a structure was drawn; `isName` tells one line that is a compound name, which Ketcher would draw as query atoms */
@@ -89,16 +93,17 @@ export function mountImport(doc, k, ui) {
     try { r = await engineOrRaw(new TextEncoder().encode(text)); } catch (err_) { note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); return; }
     await add(r.text, "", changesNote(t("draw.import.pasted"), r.changes, t));
   };
+  /** A dropped file: on the canvas, or anywhere else on the Draw page (drop-unico.js). */
+  const addFile = async (/** @type {File} */ file) => {
+    let r;
+    try { await checkSize(file.size); r = await engineOrRaw(new Uint8Array(await file.arrayBuffer())); } catch (err_) { note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); return; }   // a file over the size limit is told, not dropped; an engine that is not there is not in the way
+    if (r.text.trim()) await add(r.text, file.name, changesNote(file.name, r.changes, t)); else note(t("draw.import.unreadable", { name: file.name }));
+  };
   doc.body.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); });
   doc.body.addEventListener("drop", async e => {
     e.preventDefault(); e.stopPropagation();
     const dt = /** @type {DataTransfer} */ (e.dataTransfer), file = dt.files[0];
-    if (file) {
-      let r;
-      try { await checkSize(file.size); r = await engineOrRaw(new Uint8Array(await file.arrayBuffer())); } catch (err_) { note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); return; }   // a file over the size limit is told, not dropped; an engine that is not there is not in the way
-      if (r.text.trim()) await add(r.text, file.name, changesNote(file.name, r.changes, t)); else note(t("draw.import.unreadable", { name: file.name }));
-      return;
-    }
+    if (file) { await window.sayLoading(addFile(file)); return; }
     const text = dt.getData("text/plain");
     if (text) await addText(text);
   });
@@ -110,7 +115,7 @@ export function mountImport(doc, k, ui) {
     const text = (e.clipboardData && e.clipboardData.getData("text/plain")) || "";
     if (!isCdxml(text)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    addText(text);
+    window.sayLoading(addText(text));
   }, true);
   // Ketcher's Open dialog: a .cdxml that needs a change is swapped for the changed copy before Ketcher's own handler reads the input, which then gets the event again
   const seen = new WeakSet();
@@ -124,4 +129,5 @@ export function mountImport(doc, k, ui) {
     } catch (err_) { if (!(/** @type {any} */ (err_)).unavailable) note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); }   // Ketcher then reads the file as it is
     seen.add(input); input.dispatchEvent(new w.Event("change", { bubbles: true })); seen.delete(input);
   }, true);
+  mounted = addFile;
 }
