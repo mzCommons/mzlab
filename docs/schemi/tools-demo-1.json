@@ -1081,8 +1081,7 @@
                   {
                     "type":"number",
                     "minimum":0,
-                    "default":0,
-                    "description":"A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off"
+                    "description":"A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off; left empty, 5 where the levels of a unit-resolution file are measured, else 0"
                   },
                   {
                     "type":"number",

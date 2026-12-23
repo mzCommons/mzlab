@@ -72,7 +72,7 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `order` of table.filter)
   // (the parameter `functions` of index.mzidx)
   // (the parameter `min_sigma` of features.detect)
-  if (tools.includes("8550e8d25608adfa0ecbd7765b62079d6698d5f49b126c88e3e535120a53366d")) {
+  if (tools.includes("29bac8f38064a11d9c182d7aacca5300a3ca65dffa0381954d6593e9fdf66647")) {
     tools.push("1ab68f668e949bb1ab58ba30c9b57d58f85122f388857a3e5ca3cddb3a2b399f");
   }
   // (the description of the root ion of spectra.msn_graph)

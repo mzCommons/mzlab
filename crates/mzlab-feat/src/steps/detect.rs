@@ -290,9 +290,9 @@ fn noise_gates() -> Vec<Param> {
             .advanced(),
         Param::number("min_sigma", "Minimum significance")
             .min(0.0)
-            .default_num(0.0)
-            .doc("A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off")
-            .tip("Drops features that random noise can make. On by default (5) for the measured levels of unit-resolution data.")
+            .estimate()
+            .doc("A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off; left empty, 5 where the levels of a unit-resolution file are measured, else 0")
+            .tip("Drops features that random noise can make; left empty, 5 on unit-resolution data and 0 at high resolution.")
             .advanced(),
         grid_touch_param(),
     ]
