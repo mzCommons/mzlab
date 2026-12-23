@@ -29,6 +29,7 @@
   },
   "QAQC-ONE-PEAK": {
     "branch": "claude/qaqc-one-peak",
+    "checkout": "790c4088552b4711a8ef19d03e3a5c8a",
     "created": 1798043808,
     "expires": 1798051008,
     "lease": 7200,
