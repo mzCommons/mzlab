@@ -4,14 +4,13 @@
 
 use super::{early_then_open, StopAt, PIECE};
 use crate::idx_progress::Board;
+use crate::natives_tests::agilent_synth;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{tic_ms1, FileSet, Limits, Member};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
-#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
-mod agilent_synth;
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
 
