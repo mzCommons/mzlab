@@ -21,8 +21,8 @@ esac
 # `textread` and `calc` too: each request is a short text or a list of texts, not a file. 15-17 % smaller, same results; the slowest case measured, a filter
 # over 20,000 rows, takes 29-34 ms instead of 17-24 (WASM-NEAR-CAP, docs/agenti/wasm-potential.md section 14).
 # `flowplan` and `flowtp` (one package): names and small JSON in, one call per plan; 23-24 % smaller, 1,000 files in 57 ms instead of 42 (section 15).
-# `lettori-shimadzu` too: 12 % smaller, 6 % slower on real files (section 16).
-case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
-# `lettori-thermo` at "s": 7 % smaller. "z" saves 7 % more but the method of a file takes 40 % longer (section 17).
+# `lettori-shimadzu` and `lettori-sciexmetodo` too: 12 and 16 % smaller, 6 % slower on real files (section 16).
+case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
+# `lettori-thermo` and `lettori-thermo-cold` at "s": 7 % smaller. "z" saves 7 % more but the method of a file takes 40 % longer (section 17).
 case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

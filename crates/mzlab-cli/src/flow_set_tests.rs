@@ -43,3 +43,24 @@ fn flow_run_takes_the_run_folder_the_plan_was_made_from() {
     assert_eq!(itself.stdout, above.stdout);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_companions_of_macos_do_not_change_a_run() {
+    let dir = std::env::temp_dir().join(format!("mzlab_mac_companions_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let copy = dir.join("x.d");
+    std::fs::create_dir_all(&copy).unwrap();
+    for e in std::fs::read_dir(run_folder()).unwrap().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        std::fs::copy(e.path(), copy.join(&name)).unwrap();
+        std::fs::write(copy.join(format!("._{name}")), [0, 5, 22, 7].repeat(1000)).unwrap();
+    }
+    let mzml = |from: &Path, to: &str| {
+        let out = dir.join(to);
+        let o = text(&["file", "convert", p(from), "--out", p(&out)]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        std::fs::read(out.join("x.mzML")).unwrap()
+    };
+    assert!(mzml(&run_folder(), "clean") == mzml(&copy, "copied"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

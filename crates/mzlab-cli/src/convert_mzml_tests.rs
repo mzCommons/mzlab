@@ -81,3 +81,16 @@ fn an_mzml_named_as_an_input_is_still_refused() {
     let o = convert(&[p(&src.join("c.mzML")), "--out", p(&dir.join("out"))]);
     assert_eq!(o.code, 4, "{}", o.stderr);
 }
+
+#[test]
+fn hidden_names_in_a_folder_are_not_datasets() {
+    let dir = folder("hidden_names");
+    let src = makers(&dir, false);
+    std::fs::write(src.join("._a.mzXML"), "\0\u{5}\u{16}\u{7}Mac OS X").unwrap();
+    std::fs::create_dir(src.join("__MACOSX")).unwrap();
+    std::fs::write(src.join("__MACOSX/a.mzXML"), "no run").unwrap();
+    let out = dir.join("out");
+    let o = convert(&[p(&src), "--out", p(&out), "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(names(&out), ["a.mzML", "b.mzML"]);
+}
