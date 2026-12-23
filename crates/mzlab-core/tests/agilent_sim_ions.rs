@@ -91,3 +91,19 @@ fn the_sim_scans_are_read_once_for_all_the_ions() {
         "the other ions re-read MSPeak.bin"
     );
 }
+
+/// A GC/MS folder holds the saved method too (`AcqData/X.M/acqmeth.txt`), first in a sorted listing: the ions are those of the run's own file.
+#[test]
+fn the_method_of_the_run_wins_over_the_saved_one() {
+    let saved = METHOD.replace("(71.0,10) (99.0,10)", "");
+    for first in [true, false] {
+        let mut fs = set(&Rc::new(Cell::new(0)));
+        fs.members[2] = conv_help::member("x.D/acqmeth.txt", &utf16(METHOD));
+        let at = if first { 0 } else { 3 };
+        let m = conv_help::member("x.D/AcqData/SIM.M/acqmeth.txt", &utf16(&saved));
+        fs.members.insert(at, m);
+        let back = mzml::read(&conv_help::mzml(fs)[..]).unwrap();
+        let ids: Vec<_> = back.chromatograms.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids, ["TIC", "BPC", "SIC 57.00", "SIC 71.00"], "{first}");
+    }
+}
