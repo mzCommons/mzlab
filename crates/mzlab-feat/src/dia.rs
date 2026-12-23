@@ -221,11 +221,12 @@ impl Cycle {
 /// The most energies a window can take in turn; more are the ramp of a run that sets one for each precursor.
 const MAX_ENERGIES: usize = 8;
 
+/// The cycles of `energies` with their polarity and window, and the scans left as they are.
+type Turns<'a> = (Vec<(i8, Option<(f64, f64)>, Cycle)>, Vec<DiaScan<'a>>);
+
 /// The turns of the windows scanned at several collision energies one after the other (All Ions at 10, 20 and 40 eV): the scans of one turn are one cycle, with
 /// each fragment at the energy that gives it the most. Read as they are, the trace of a fragment would jump at every scan. Returns the cycles of
 /// those windows with their polarity and window, and the other scans.
-type Turns<'a> = (Vec<(i8, Option<(f64, f64)>, Cycle)>, Vec<DiaScan<'a>>);
-
 fn energies<'a>(scans: &[DiaScan<'a>]) -> Turns<'a> {
     let (mut turns, mut rest) = (Vec::new(), Vec::new());
     let mut groups: Vec<Vec<&DiaScan<'a>>> = Vec::new();
