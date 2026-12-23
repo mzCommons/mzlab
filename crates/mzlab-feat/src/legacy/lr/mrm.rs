@@ -5,7 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{round, Out};
-use mzlab_core::manint::TOL_2021_808;
+use mzlab_core::manint::{same_compound, TOL_2021_808};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::peakq_lr::near_idx;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak};
@@ -54,6 +54,8 @@ pub struct Trace {
     pub q3: f64,
     pub ce: Option<f64>,
     pub name: String,
+    /// +1 or -1, 0 when the file does not say.
+    pub pol: i8,
     pub rt: Vec<f64>,
     pub y: Vec<f64>,
 }
@@ -90,6 +92,7 @@ pub fn file_from_traces(f: &FileLr, traces: Vec<srm::Trace>) -> MrmFile {
                 q3: t.q3,
                 ce: t.ce,
                 name: t.name,
+                pol: t.pol,
                 rt: t.t,
                 y: t.y,
             })
@@ -108,8 +111,32 @@ struct Ion {
     right: Option<f64>,
 }
 
-fn key(t: &Trace) -> String {
-    format!("{}>{}", g(t.q1), g(t.q3))
+/// The names of the transitions: `Q1>Q3`, then ` #2`, ` #3` for the next ones of the same masses (one per time window).
+fn keys(head: &[Trace]) -> Vec<String> {
+    let of = |t: &Trace| format!("{}>{}", g(t.q1), g(t.q3));
+    (0..head.len())
+        .map(|i| {
+            let k = of(&head[i]);
+            match head[..i].iter().filter(|o| of(o) == k).count() {
+                0 => k,
+                n => format!("{k} #{}", n + 1),
+            }
+        })
+        .collect()
+}
+
+/// Whether two channels are the same transition: masses, polarity and compound.
+fn same_channel(a: &Trace, b: &Trace) -> bool {
+    a.q1 == b.q1 && a.q3 == b.q3 && a.pol * b.pol >= 0 && same_compound(&a.name, &b.name)
+}
+
+/// The trace of `f` for the transition `head[i]`: the n-th of its channel when a file has the same transition in more than one time window.
+fn trace_of<'a>(f: &'a MrmFile, head: &[Trace], i: usize) -> Option<&'a Trace> {
+    let n = head[..i]
+        .iter()
+        .filter(|o| same_channel(o, &head[i]))
+        .count();
+    f.traces.iter().filter(|t| same_channel(t, &head[i])).nth(n)
 }
 
 /// `f"{v:g}"` for an m/z.
@@ -154,7 +181,7 @@ fn level(y: &[f64], i: usize, up: bool) -> f64 {
 /// a part of the peak, a different one for every transition, and the ratio was wrong. The limits are the ones of the automatic integration; a
 /// transition too weak for it takes the window of another transition of the same precursor; without either the limits of `find_peak` stay.
 fn whole_peaks(f: &MrmFile, head: &[Trace], qidx: &[usize], row: &mut [Ion]) {
-    let of = |i: usize| (f.traces.iter()).find(|t| t.q1 == head[i].q1 && t.q3 == head[i].q3);
+    let of = |i: usize| trace_of(f, head, i);
     let found: Vec<Option<LrAutoPeak>> = (0..row.len())
         .map(|i| of(i).zip(row[i].rt).and_then(|(t, at)| auto_peak(t, at)))
         .collect();
@@ -184,20 +211,41 @@ fn whole_peaks(f: &MrmFile, head: &[Trace], qidx: &[usize], row: &mut [Ion]) {
     }
 }
 
+/// Whether two transitions can be a quantifier and a qualifier.
+fn one_compound(a: &Trace, b: &Trace) -> bool {
+    let meet = match (&a.rt[..], &b.rt[..]) {
+        ([a0, a1], [b0, b1]) => a0 <= b1 && b0 <= a1,
+        _ => true,
+    };
+    a.q1 == b.q1 && meet && a.pol * b.pol >= 0 && same_compound(&a.name, &b.name)
+}
+
 /// The transitions, the quantifier index of each one and the reference time of that quantifier.
 type Plan = (Vec<Trace>, Vec<usize>, Vec<Option<f64>>);
 
-/// The transitions (quantifier first: those named `quant...`, then by Q1 and Q3), the quantifier index of each one (the first transition of its precursor,
-/// so a series with several Q1 gets one quantifier per precursor) and the reference time of that quantifier.
+/// The transitions (quantifier first: those named `quant...`, then by Q1 and Q3), the quantifier index of each one (the first transition of its compound:
+/// same Q1, names that do not say two compounds, no opposite polarity, time windows that meet) and the reference time of that quantifier.
 fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
     let mut head: Vec<Trace> = Vec::new();
-    for t in files.iter().flat_map(|f| &f.traces) {
-        if !head.iter().any(|h| h.q1 == t.q1 && h.q3 == t.q3) {
-            head.push(Trace {
-                rt: vec![],
-                y: vec![],
-                ..t.clone()
-            });
+    for f in files {
+        for (i, t) in f.traces.iter().enumerate() {
+            let n = (f.traces[..i].iter())
+                .filter(|o| same_channel(o, t))
+                .count();
+            if head.iter().filter(|h| same_channel(h, t)).count() <= n {
+                head.push(Trace {
+                    // the first and the last time only: the window of the channel
+                    rt: t
+                        .rt
+                        .first()
+                        .into_iter()
+                        .chain(t.rt.last())
+                        .copied()
+                        .collect(),
+                    y: vec![],
+                    ..t.clone()
+                });
+            }
         }
     }
     if head.is_empty() {
@@ -211,12 +259,13 @@ fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
     });
     let qidx: Vec<usize> = head
         .iter()
-        .map(|h| head.iter().position(|o| o.q1 == h.q1).unwrap_or(0))
+        .enumerate()
+        .map(|(i, h)| head.iter().position(|o| one_compound(o, h)).unwrap_or(i))
         .collect();
-    let rt_of = |q: &Trace| {
+    let rt_of = |q: usize| {
         files
             .iter()
-            .filter_map(|f| f.traces.iter().find(|t| t.q1 == q.q1 && t.q3 == q.q3))
+            .filter_map(|f| trace_of(f, &head, q))
             .filter_map(|t| find_peak(&t.rt, &t.y, None, rt_tol, SMOOTH, MIN_POINTS))
             .fold(None::<Found>, |b, p| match b {
                 Some(x) if x.height >= p.height => Some(x),
@@ -224,7 +273,7 @@ fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
             })
             .map(|p| p.apex_rt)
     };
-    let rts = (0..head.len()).map(|n| rt_of(&head[qidx[n]])).collect();
+    let rts = (0..head.len()).map(|n| rt_of(qidx[n])).collect();
     Some((head, qidx, rts))
 }
 
@@ -265,14 +314,13 @@ fn ion_json(o: &mut Out, i: &Ion) {
 /// The JSON of the MRM tables, or `None` when no file has a transition. `rt_tol` in minutes.
 pub fn analyse(files: &[MrmFile], rt_tol: f64) -> Option<String> {
     let (head, qidx, rts) = plan(files, rt_tol)?;
-    let names: Vec<String> = head.iter().map(key).collect();
+    let names = keys(&head);
     let rows: Vec<Vec<Ion>> = files
         .iter()
         .map(|f| {
-            let mut row: Vec<Ion> = (head.iter().enumerate())
-                .map(|(i, h)| {
-                    let tr = f.traces.iter().find(|t| t.q1 == h.q1 && t.q3 == h.q3);
-                    ion_of(tr.zip(rts[i]).and_then(|(t, c)| {
+            let mut row: Vec<Ion> = (0..head.len())
+                .map(|i| {
+                    ion_of(trace_of(f, &head, i).zip(rts[i]).and_then(|(t, c)| {
                         find_peak(&t.rt, &t.y, Some(c), rt_tol, SMOOTH, MIN_POINTS)
                     }))
                 })

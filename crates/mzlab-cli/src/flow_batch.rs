@@ -22,7 +22,7 @@ use crate::Outcome;
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
 usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--workers N] [--budget-mb N]
-                            [--max-runtime TIME] [--fresh] [--dry-run] [--json]
+                            [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME] [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
   --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
@@ -30,7 +30,10 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--li
   --preset P       auto (default), q1, mrm, hrms or dia
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
-  --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp` (also --tp-adduct, --tp-max, --tp-confirmed)
+  --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
+  --tp-adduct A    the adduct of its products (default: by the polarity of the group)
+  --tp-max N       formulas kept per generation (default 100)
+  --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
   --max-runtime T  stop starting jobs after T (90s, 20m, 2h) in the whole batch: the groups and files not reached are `not processed`; exit 9
@@ -59,6 +62,8 @@ struct Args {
     fresh: bool,
     dry: bool,
     json: bool,
+    /// Set by the page of the app (`page.rs`).
+    host: Option<page::Host>,
 }
 
 fn args_of(args: Vec<String>) -> Result<Args, String> {
@@ -80,6 +85,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         fresh: false,
         dry: false,
         json: false,
+        host: None,
     };
     let mut it = args.into_iter();
     while let Some(x) = it.next() {
@@ -141,11 +147,22 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    /// The limit for the next run: what is left of `--max-runtime`.
+    /// The limit for the next run: what is left of `--max-runtime`, or the Cancel of the page.
     fn limit(&self) -> Option<Limit> {
-        let total = self.a.max_runtime?;
+        let stop = self.a.host.as_ref().map(|h| h.stop.clone());
+        if self.a.max_runtime.is_none() && stop.is_none() {
+            return None;
+        }
+        let total = self.a.max_runtime.unwrap_or(f64::INFINITY);
         let left = total - ((self.a.clock)() - self.a.start);
-        Some(Limit::new(left.max(0.000_001), self.a.clock.clone()))
+        Some(Limit::new(left.max(0.000_001), self.a.clock.clone()).or_when(stop))
+    }
+
+    /// The time is up, or the page asked to stop: no other group starts.
+    fn over(&self) -> bool {
+        let a = self.a;
+        a.host.as_ref().is_some_and(page::Host::stopped)
+            || a.max_runtime.is_some_and(|t| (a.clock)() - a.start >= t)
     }
 
     fn found(&self, dir: &Path, names: &[String]) -> HashMap<String, PathBuf> {
@@ -248,7 +265,14 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
         let workers = ctx.a.workers.min(g.files.len().max(1) * plan.steps.len());
         let opts = (fresh, ctx.a.budget_mb, Style::default(), ctx.limit());
         let out = dir.join("run");
-        let ran = crate::flow_out::write_run_kept(&plan, &ready, found, out, workers, None, opts).1;
+        let host = ctx.a.host.as_ref();
+        let tell = |line: &str| {
+            host.inspect(|h| (h.tell)(&g.id, line));
+        };
+        let told: Option<crate::flow_out::Tell> = host.map(|_| &tell as _);
+        let ran =
+            crate::flow_out::write_run_kept(&plan, &ready, found, out, (workers, told), None, opts)
+                .1;
         fresh = false;
         let Some(run) = ran else {
             return batch.refuse(k, false, "err.cli.out");
@@ -280,7 +304,10 @@ pub(super) fn run(args: Vec<String>) -> Outcome {
 /// The batch for files whose facts are known (`unreadable`: the files `file info` could not read, left out with the reason).
 fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> Outcome {
     let mut opts = a.opts.clone();
-    if let Err(o) = tp_args::resolve(&mut opts) {
+    // the page has looked the molecule up already, and the user may have chosen among the records
+    if a.host.is_none()
+        && let Err(o) = tp_args::resolve(&mut opts)
+    {
         return o;
     }
     let mut libs = Vec::new();
@@ -304,27 +331,26 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         facts,
         libs,
     };
-    let late = |c: &Ctx| {
-        c.a.max_runtime
-            .is_some_and(|t| (c.a.clock)() - c.a.start >= t)
-    };
     for k in 0..batch.auto.groups.len() {
         match () {
             () if a.dry => break,
-            () if late(&ctx) => batch.unreached(k),
+            () if ctx.over() => batch.unreached(k),
             () => run_group(&ctx, &mut batch, k),
         }
     }
     answer(&ctx, &batch)
 }
 
+/// The automatic budget of one job when `workers` run at once.
+fn share_mb(workers: usize) -> f64 {
+    mzlab_core::budget_auto::share_mb(mzlab_core::budget_auto::native_auto_mb(), workers)
+}
+
 /// The document, the text form and the exit code; `batch.json` is written unless the run was a dry one.
 fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     let a = ctx.a;
-    let share =
-        || mzlab_core::budget_auto::share_mb(mzlab_core::budget_auto::native_auto_mb(), a.workers);
     let room = Room {
-        budget_mb: a.budget_mb.unwrap_or_else(share),
+        budget_mb: a.budget_mb.unwrap_or_else(|| share_mb(a.workers)),
         workers: a.workers,
     };
     let doc = batch.json(room, &|p| ctx.out.join(p).exists());
@@ -345,6 +371,9 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
     }
     res
 }
+
+#[path = "flow_batch_page.rs"]
+pub mod page;
 
 #[cfg(test)]
 #[path = "flow_batch_tests.rs"]

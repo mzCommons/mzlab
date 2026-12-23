@@ -59,6 +59,18 @@ fn headers(l: &Losses) -> Option<Value> {
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }
 
+/// The part of the detectors the file declares and that cannot be read.
+fn detectors(l: &Losses) -> Option<Value> {
+    let detail = format!("detectors not read: {}", l.detectors);
+    (l.detectors > 0).then(|| part("detectors", SKIPPED, &detail, l.cause))
+}
+
+/// The part of the archive members (mzPeak) that are missing or damaged.
+fn members(l: &Losses) -> Option<Value> {
+    let detail = format!("parts of the archive missing or damaged: {}", l.members);
+    (l.members > 0).then(|| part("archive", NOT_DECODED, &detail, l.cause))
+}
+
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
 pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Value {
     let unit = losses.unit_word();
@@ -86,6 +98,8 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
         ));
     }
     parts.extend(headers(losses));
+    parts.extend(detectors(losses));
+    parts.extend(members(losses));
     if let Some(v) = version.filter(|v| !v.verified) {
         parts.push(part(
             "version",

@@ -131,6 +131,18 @@ html:not(.flow-canvas) #flow-back{display:none}
 #flow-review table{width:100%;text-align:left;font-variant-numeric:tabular-nums}
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-review .num{text-align:right}
+/* words and numbers stay whole: the table scrolls in its box when they do not fit; the evidence of a row keeps the width of the screen */
+#flow-review .flow-table{overflow-x:auto}
+#flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}
+#flow-review .flow-table td{overflow-wrap:break-word}
+#flow-review .flow-table td:first-child{min-width:7rem}
+#flow-review .flow-detail{position:sticky;left:.4rem;width:fit-content;max-width:calc(100vw - 4rem);overflow-wrap:anywhere}
+@media(max-width:700px){
+  /* a setting under its name, so a choice is read whole */
+  #flow-review .fl-form{grid-template-columns:minmax(0,1fr)}
+  #flow-review .fl-form>*,#flow-review .fl-form .fl-tipnote{grid-column:1}
+  #flow-review .fl-form>span:empty{display:none}
+}
 #flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
 
 @media(max-width:1150px){

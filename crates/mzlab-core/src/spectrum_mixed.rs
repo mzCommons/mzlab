@@ -83,7 +83,16 @@ impl<R: ReadAt> Routes<R> {
             r.binned_cells(level, lo, hi, prec, filt, rint(step))
         })?;
         (p.mz, p.y) = profile_peaks(&p.mz, &p.y, 0.002);
-        let c = self.of_kind(false, |r| r.binned_cells(level, lo, hi, prec, filt, cell))?;
+        let c = self.of_kind(false, |r| {
+            r.binned_lines(
+                level,
+                (lo, hi),
+                prec,
+                filt,
+                cell,
+                l.hr.on.then_some(l.hr.ppm),
+            )
+        })?;
         // each side is the mean of its scans, or their sum (`mode=sum`)
         let sum = self.msn.opts.sum;
         let weight = |n: usize| if sum { 1.0 } else { n as f64 };

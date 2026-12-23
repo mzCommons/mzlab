@@ -169,3 +169,42 @@ fn no_plan_names_every_file_and_what_the_preset_takes() {
     let auto = super::none_planned(&run(&files[..1], "auto"));
     assert!(auto.contains("it takes full, sim, epi"), "{auto}");
 }
+
+#[test]
+fn a_library_that_no_step_reads_is_said_with_the_reason() {
+    let notes = |acq: &str, res: &str, library: bool| {
+        let lib = Library {
+            name: "lib.mzlib".into(),
+            sha256: "ab".repeat(32),
+            bytes: Some(5),
+        };
+        let opts = Options {
+            preset: "auto".into(),
+            libraries: library.then_some(lib).into_iter().collect(),
+            ..Options::default()
+        };
+        let a = compile(&[f("a.mzML", acq, res, 1)], &opts, &crate::flow::steps()).unwrap();
+        let list = a.groups[0].notes.iter();
+        let said: Vec<_> = list.filter(|n| n.contains("library")).cloned().collect();
+        let text = super::text_of(&a);
+        assert!(said
+            .iter()
+            .all(|n| text.contains(&format!("  note: {n}\n"))));
+        said.join("; ")
+    };
+    let (q1, mrm) = ("preset q1 has no library", "preset mrm has no library");
+    for (acq, res, said) in [
+        ("full", "lr", q1),
+        ("mrm", "lr", mrm),
+        ("full", "hr", "no MS2"),
+    ] {
+        let n = notes(acq, res, true);
+        assert!(
+            n.contains("the library is not used") && n.contains(said),
+            "{acq} {res}: {n}"
+        );
+        assert_eq!(notes(acq, res, false), "", "{acq} {res}");
+    }
+    assert_eq!(notes("dda", "hr", true), "");
+    assert!(notes("dda", "hr", false).contains("no library given"));
+}
