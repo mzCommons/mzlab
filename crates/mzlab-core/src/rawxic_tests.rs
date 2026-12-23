@@ -151,6 +151,11 @@ fn the_normal_quantile_matches_the_tables() {
 
 /// An index of 120 MS1 scans every 0.02 min whose ions of 200 cps at m/z 250.3 form a peak of five scans at about 2.7 min.
 fn mzidx() -> Vec<u8> {
+    mzidx_of("", 700.7)
+}
+
+/// The same scans with the scan filter `filter`, and a constant ion of 2000 cps at `near`.
+fn mzidx_of(filter: &str, near: f64) -> Vec<u8> {
     let mut w = MzmlWriter::new(
         Vec::new(),
         &Header {
@@ -168,8 +173,9 @@ fn mzidx() -> Vec<u8> {
             level: 1,
             rt: 1.0 + i as f64 * 0.02,
             polarity: 1,
-            mz: vec![150.3, 250.3],
-            intensity: vec![200.0, if on { 600.0 } else { 0.0 }],
+            filter: filter.into(),
+            mz: vec![150.3, 250.3, near],
+            intensity: vec![200.0, if on { 600.0 } else { 0.0 }, 2000.0],
             ..Default::default()
         };
         w.spectrum(&s).unwrap();
@@ -346,4 +352,46 @@ fn a_shape_gate_keeps_a_failing_peak_as_a_trace_with_the_failed_check_and_off_ch
     assert_eq!(t.gates.set("max_asym", "0.5"), Some(false));
     assert_eq!(t.gates.set("min_half", "1.5"), Some(false));
     assert_eq!(t.gates.set("min_sn", "1"), None);
+}
+
+/// With no `da` a high-resolution analyzer takes 10 ppm: the ion 0.2 away stays out of the trace. A mass written with one digit keeps what it leaves open.
+#[test]
+fn the_default_window_follows_the_analyzer_and_the_digits_of_the_mass() {
+    let ask = |filter: &str, query: &str| {
+        let idx = mzidx_of(filter, 250.5);
+        let n = idx.len() as u64;
+        let mut r = Routes::new(Index::open(idx, n).unwrap());
+        let q = Query::parse(&format!("rt=2.5,3.0&{query}"));
+        let out = r.raw_xic(&Ask::of(&q).unwrap()).unwrap();
+        let v = parse(format!("{{{},\"rows\":[{}]}}", out.members, out.rows.join(",")).as_bytes());
+        v.unwrap()
+    };
+    let window = |v: &crate::json::Value| {
+        let row = &v.get("rows").unwrap().arr()[0];
+        let w: Vec<f64> = row
+            .get("window")
+            .unwrap()
+            .arr()
+            .iter()
+            .filter_map(|x| x.f64())
+            .collect();
+        (w[0], w[1], row.get("height").and_then(|h| h.f64()))
+    };
+    const FT: &str = "FTMS + p ESI Full ms [100.0000-800.0000]";
+    let v = ask(FT, "mz=250.3000");
+    assert_eq!(window(&v), (250.2975, 250.3025, Some(600.0)));
+    let t = v.get("tolerance").unwrap();
+    assert_eq!(t.get("unit").unwrap().str(), Some("ppm"));
+    assert_eq!(t.get("analyzer").unwrap().str(), Some("FTMS"));
+    assert_eq!(window(&ask(FT, "mz=250.3")), (250.25, 250.35, Some(600.0)));
+    // the window asked for, and unit resolution, are as before
+    for (filter, query) in [
+        (FT, "mz=250.3&da=0.5"),
+        ("ITMS + p ESI Full ms [100.00-800.00]", "mz=250.3"),
+    ] {
+        let v = ask(filter, query);
+        let (lo, hi, _) = window(&v);
+        assert_eq!((lo, hi), (249.8, 250.8));
+        assert!(v.get("tolerance").is_none());
+    }
 }

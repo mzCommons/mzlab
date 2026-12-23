@@ -27,14 +27,14 @@ sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori", "mobility"]
-# `analysis.baf`, the older Q-TOF and FT-ICR runs of the same maker: a module of its own, loaded at the first one
+bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf"]
+# the older runs of the same maker, in the same module of the page: `analysis.baf` (Q-TOF and FT-ICR)
 brukerbaf = ["mzlab-core/precursori", "dep:libm"]
-# `fid` + `acqus`, the MALDI-TOFs of the flex series: a module of its own, loaded at the first sample
+# `fid` + `acqus`, the MALDI-TOFs of the flex series
 brukerflex = ["mzlab-core/precursori", "dep:libm"]
-# `.UIMF`, the ion-mobility runs of the PNNL instruments, on the SQLite reader of `bruker/`: a module of its own, loaded at the first one
+# `.UIMF`, the ion-mobility runs of the PNNL instruments, on the SQLite reader of `bruker/`, in the same module of the page
 uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
-# `Analysis.yep`, the ion traps esquire, HCT and amaZon: a module of its own, loaded at the first one
+# `Analysis.yep`, the ion traps esquire, HCT and amaZon
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
