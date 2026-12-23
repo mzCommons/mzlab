@@ -6,6 +6,7 @@
 
 pub mod decide;
 mod from_annot;
+pub(crate) use from_annot::MAX_ALTERNATIVES;
 mod history;
 pub(crate) mod hit_name;
 pub mod keys;
