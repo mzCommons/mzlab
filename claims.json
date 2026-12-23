@@ -53,18 +53,5 @@
       "mzlab/web/lr.js"
     ],
     "seen": 1798026392
-  },
-  "THERMO-E2E-REDS": {
-    "branch": "claude/thermo-e2e-reds-179802612031343",
-    "checkout": "25b90eeaabdf4b76912b5257a7a170ae",
-    "created": 1798026197,
-    "expires": 1798040597,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/examples/raw_reference.rs",
-      "tests_e2e/e2e_thermo_modulo.py"
-    ],
-    "seen": 1798026197
   }
 }
