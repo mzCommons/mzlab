@@ -1,6 +1,7 @@
 {
   "FLOW-LR-NOISE": {
     "branch": "claude/flow-lr-noise-rows",
+    "checkout": "cb0f45b9fd524d349b5a0f8dea478c5b",
     "created": 1798038335,
     "expires": 1798041935,
     "lease": 3600,
