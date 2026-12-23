@@ -208,6 +208,33 @@
     ],
     "seen": 1798038575
   },
+  "TIMS-BINS-ONE-PEAK": {
+    "branch": "claude/tims-bins-7550",
+    "created": 1798038944,
+    "expires": 1798067744,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/features_note_tests.rs",
+      "crates/mzlab-cli/src/features_report.rs",
+      "crates/mzlab-core/src/centroids/bins.rs",
+      "crates/mzlab-core/src/centroids/bins_index.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/tests_bins.rs",
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-feat/src/lrscreen.rs",
+      "crates/mzlab-feat/tests/lean_centroids.rs",
+      "crates/mzlab-feat/tests/tof_bins.rs",
+      "crates/mzlab-ops/src/run/feat/lr_note.rs",
+      "docs/agenti/bruker.md",
+      "docs/agenti/mzfeat-lr.md",
+      "docs/schemi/estimates-1.json",
+      "docs/schemi/features-notes-1.json",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js"
+    ],
+    "seen": 1798038944
+  },
   "WASM-ONE-DOWNLOAD": {
     "branch": "claude/wasm-one-download-1798036000",
     "checkout": "85466ffeb07548daaa08948e8ed4226d",
