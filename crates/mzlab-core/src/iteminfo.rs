@@ -404,9 +404,7 @@ pub fn item_info<R: ReadAt>(
             "ms2" => "ms2",
             _ => "mrm",
         },
-        None if all.len() > n1 && msn.as_ref().is_some_and(|m| m.reason != "constant_rt") => {
-            "infusion"
-        }
+        None if msn.as_ref().is_some_and(|m| m.reason != "constant_rt") => "infusion",
         None if all.len() - n1 > 0 => "ms2",
         None if n1 > 0 => "full",
         None if facts.srm > 0 => "mrm",
@@ -499,7 +497,7 @@ pub fn item_info<R: ReadAt>(
         .str(kind)
         .raw(",\"scan_names\":[");
     // the maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM
-    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let (lo, hi) = match kind { "full" => (1, 1), "infusion" if all.len() == n1 => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
     let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
     for (i, n) in named.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
