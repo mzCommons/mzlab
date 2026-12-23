@@ -3,25 +3,39 @@
 
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzml::Spectrum;
-use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
 use mzlab_core::routes::Query;
 
 use crate::extract::tests::{dir, doc_points, page_routes, route_points, run};
 
-/// 60 scans: the even ones (full) measure 91 and 120, the odd ones (SIM) 120 and 350 at ten times the counts.
 fn file() -> String {
+    file_said("tx_turn", true)
+}
+
+/// 60 scans: the even ones (full) measure 91 and 120, the odd ones (SIM) 120 and 350 at ten times the counts. Not `named`: no filter
+/// text, only the term of each spectrum, as msconvert writes an Agilent run.
+fn file_said(place: &str, named: bool) -> String {
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     w.open_spectra(60).unwrap();
     for i in 0..60 {
         let sim = i % 2 == 1;
-        w.spectrum(&Spectrum {
+        let extra = SpectrumExtra {
+            sim,
+            ..Default::default()
+        };
+        let sp = Spectrum {
             index: i,
             id: format!("scan={}", i + 1),
             level: 1,
             rt: 2.0 + 0.01 * i as f64,
             polarity: 1,
             profile: false,
-            filter: if sim { "EI SIM" } else { "EI scan" }.into(),
+            filter: match (named, sim) {
+                (false, _) => "",
+                (_, true) => "EI SIM",
+                _ => "EI scan",
+            }
+            .into(),
             precursor: None,
             mz: if sim {
                 vec![120.0, 350.0]
@@ -34,11 +48,11 @@ fn file() -> String {
                 vec![40.0, 50.0]
             },
             wide: None,
-        })
-        .unwrap();
+        };
+        w.spectrum_with(&sp, &extra).unwrap();
     }
     w.close_spectra().unwrap();
-    let f = dir("tx_turn").join("a.mzML");
+    let f = dir(place).join("a.mzML");
     std::fs::write(&f, w.finish().unwrap()).unwrap();
     f.to_string_lossy().into_owned()
 }
@@ -132,4 +146,21 @@ fn a_channel_gives_its_scans_as_the_page_does() {
     };
     assert_eq!(code(&["--id", "ms:none"]), 5);
     assert_eq!(code(&["--id", "ms:EI SIM", "--ms-level", "1"]), 2);
+}
+
+#[test]
+fn a_file_that_says_sim_only_with_the_term_gives_the_same_traces() {
+    let (f, t) = (file(), file_said("tx_term", false));
+    for mz in ["91", "120", "350"] {
+        let of = |f: &str| doc(&["trace", "xic", f, "--mz", mz, "--da", "0.3"]);
+        let (a, b) = (of(&f), of(&t));
+        assert_eq!(doc_points(&a), doc_points(&b), "{mz}");
+        assert_eq!(evidence(&a, "scan_type"), evidence(&b, "scan_type"), "{mz}");
+    }
+    let info = doc(&["file", "info", &t]);
+    assert!(info.contains("\"acq\":[\"MS1\",\"SIM\"]"), "{info}");
+    let list = doc(&["file", "channels", &t]);
+    for id in ["ms:ms1", "ms:SIM"] {
+        assert!(list.contains(&format!("\"id\":\"{id}\"")), "{list}");
+    }
 }

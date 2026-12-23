@@ -94,7 +94,7 @@ mzlab-cli raw log FILE --series ID [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--series` | string | status:... or trailer:... |
+| `--series` | string | status:, device: or trailer:... |
 | `--out` | path | output file |
 
 Output: JSON, schema `raw-log/1`.

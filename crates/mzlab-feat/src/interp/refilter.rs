@@ -57,8 +57,10 @@ fn mass_error(r: &Value, mz_row: f64, hyps: &[Hyp], meta: &Value, p: &FilterPara
     if *p == FilterParams::default() {
         return r.get("hidden").and_then(Value::str) == Some("F5");
     }
+    // a change read on another ion of the family says nothing on the mass of this one
     let formula = r
         .get("change")
+        .filter(|c| c.get("on").is_none())
         .and_then(|c| c.get("neutral_formula"))
         .and_then(Value::str);
     let ms1 = r.get("ms1");

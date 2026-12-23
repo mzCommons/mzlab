@@ -329,14 +329,15 @@ async function sweepDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promis
 /** runs fn while holding the dataset's shared Web Lock (directly where the browser has none) */
 export const held = (/** @type {string} */ key, /** @type {() => Promise<any>} */ fn) => { const L = locks(); return L ? L.request(LOCK + key, { mode: "shared" }, fn) : fn(); };
 
-/** The writer of «Download .mzML» for a stub: a .wiff sample is written by the `sciex` module with the options of `mzlab-cli file convert` (no optical matrix), the engine alone
+/** The writer of «Download .mzML» for a stub: a .wiff sample is written by the `sciex` module with the options of `mzlab-cli file convert`, a Thermo `.raw` by `thermo` when the UV spectra or the detector delay are asked for (the engine writes neither); the engine alone
  * leaves out what `estesi` writes (SRM dwell and energy, the isolated m/z and window of a SWATH or MRM-HR scan, TIC and BPC of a Full Scan); the other samples by the engine. Rejects with `err.file.moduleLoad`. */
-async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_to_mzml, delay = "") {      // delay: the `--dad-delay` of «Download .mzML», carried by the `sciex` module only (the engine's writer has none: the page notes it was not applied)
-  if (!st.members.some(x => /\.wiff$/i.test(x.name)))
+async function writerOf(/** @type {Stub} */ st, /** @type {Function} */ native_to_mzml, delay = "", dad = false) {      // delay, dad: `--dad-delay` and `conv.dad` of «Download .mzML», which the engine's writer does not have (the page notes a delay not applied)
+  const wiff = st.members.some(x => /\.wiff$/i.test(x.name)), raw = st.members.length === 1 && /\.raw$/i.test(st.members[0].name) && (dad || !!delay);
+  if (!wiff && !raw)
     return (/** @type {any[]} */ ...a) => native_to_mzml(a[0], a[1], a[2], a[3], st.centroid, a[4], a[5], a[6]);
-  const w = await loadModulo("sciex").catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: "sciex", detail: String(e && e.message || e) } }); });
-  const write = trapGuard("sciex", w.to_mzml_with);     // a trapped module is not used for the next sample
-  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], false, a[4], delay, a[5], a[6], !!st.centroid);
+  const fam = wiff ? "sciex" : "thermo", w = await loadModulo(fam).catch(e => { throw JSON.stringify({ error_key: "err.file.moduleLoad", params: { family: fam, detail: String(e && e.message || e) } }); });
+  const write = trapGuard(fam, w.to_mzml_with);     // a trapped module is not used for the next sample
+  return (/** @type {any[]} */ ...a) => write(a[0], a[1], a[2], a[3], dad, a[4], delay, a[5], a[6], !!st.centroid);
 }
 
 const quotaErr = (/** @type {any} */ e) => /quota/i.test(typeof e === "string" ? e : String(e && (e.name || e.message)));
@@ -418,7 +419,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     if (!own) jerr("err.session.fileNotFound");
     const st = m.centroid ? { ...own, centroid: true } : own, files = await memberFiles(/** @type {Stub} */ (st));
     await ext.prepara(/** @type {Stub} */ (st).members.map(x => x.name), /** @type {Stub} */ (st).members, /** @type {Stub} */ (st).mod);
-    const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "");
+    const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "", !!m.dad);
     const sink = await rawSink(m.dest, m.cap || 0);
     let written = 0, last = 0, scans = 0, scansTotal = null;
     const tick = (/** @type {boolean} */ force) => { const t = performance.now(); if (force || t - last > TICK) { last = t; post({ written, scans, scansTotal }); } };

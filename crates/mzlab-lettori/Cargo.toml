@@ -17,7 +17,8 @@ andi = []
 hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; a module of its own, loaded at the first .mzpeak; it reuses the mzML reader of `open`
 mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:mzlab-parquet"]
-thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
+# with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
+thermo = ["mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
 agilent = ["mzlab-core/agilent-d"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
