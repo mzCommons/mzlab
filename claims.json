@@ -1,1 +1,33 @@
-{}
+{
+  "PAGE-MANY-SPECTRA": {
+    "branch": "claude/page-many-spectra-1798010561",
+    "created": 1798018472,
+    "expires": 1798032872,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/early_scan/mzml.rs",
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-core/src/idxrows.rs",
+      "crates/mzlab-core/src/infusion.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/iteminfo/parts.rs",
+      "crates/mzlab-core/src/iteminfo/whole.rs",
+      "crates/mzlab-core/src/json.rs",
+      "crates/mzlab-core/src/json_members.rs",
+      "crates/mzlab-core/src/json_members_tests.rs",
+      "crates/mzlab-core/src/lr.rs",
+      "crates/mzlab-core/src/scanrow.rs",
+      "crates/mzlab-core/src/sniff.rs",
+      "docs/agenti/memory-limits.md",
+      "mzlab/web/rust-bridge.js",
+      "mzlab/web/rust-carica.js",
+      "mzlab/web/rust-worker.js",
+      "tests/bridge_node.mjs",
+      "tests/carica_worker_node.mjs",
+      "tests/index_ahead_node.mjs"
+    ],
+    "seen": 1798018472
+  }
+}
