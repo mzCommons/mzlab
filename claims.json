@@ -44,27 +44,6 @@
     ],
     "seen": 1798058493
   },
-  "QUANCURVE-SEVERAL": {
-    "branch": "claude/curve-hunt",
-    "created": 1798060228,
-    "expires": 1798067428,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_limits.rs",
-      "crates/mzlab-ops/src/run/table/curve_params.rs",
-      "crates/mzlab-ops/src/run/table/curve_read.rs",
-      "crates/mzlab-ops/src/run/table/curve_unmatched_tests.rs",
-      "crates/mzlab-ops/src/run/table/mod.rs",
-      "docs/agenti/calibration.md",
-      "mzlab/web/lang/en/errors-flow.js",
-      "mzlab/web/lang/en/qcal.js",
-      "mzlab/web/quancurve.js",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1798060228
-  },
   "WASM-JOIN-TEXT": {
     "branch": "claude/wasm-join-text-1798025824",
     "checkout": "ab20cc0e33224618a682fca0f103404e",
