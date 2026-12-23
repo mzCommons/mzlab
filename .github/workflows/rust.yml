@@ -112,6 +112,11 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: fmt and clippy against the base (tools/controlla_rust.py, tools/clippy_base.json)
         run: python3 tools/controlla_rust.py
+      # `rust-det` does not run on a pull request: without this check a module gated out of WASI breaks the build of main unseen
+      - name: The CLI compiles for WASI (what rust-det runs under node)
+        run: |
+          rustup target add wasm32-wasip1
+          cargo check --locked --target wasm32-wasip1 -p mzlab-cli --example flow
       # a dependency that no source of the crate names is dropped from its Cargo.toml (cargo-machete)
       - name: Unused dependencies (cargo machete)
         run: |
