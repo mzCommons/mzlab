@@ -134,10 +134,10 @@ const RESET = (function () {
 
   // ---- «Start new session»: the one entry to every reset (header button, reminder): a short question with two ways to clear (the milder one first) and a close X (Esc too)
   function ask() {
-    const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab, sub) => `<button type="button" class="rs-big ${cls}" data-reset="${m}"><b>${lab}</b><span>${sub}</span></button>`;
+    const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab, tip) => `<button type="button" class="rs-big ${cls}" data-reset="${m}" title="${tip}"><b>${lab}</b></button>`;
     document.getElementById("resetdlg")?.remove();
     const d = document.createElement("dialog"); d.id = "resetdlg"; d.setAttribute("aria-labelledby", "rs-t");
-    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.sub"))}${btn("all", "rs-red", T("reset.all.btn"), T("reset.all.sub"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
+    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.tip"))}${btn("all", "rs-red", T("reset.all.btn"), T("reset.all.tip"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
     document.body.appendChild(d);
     d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (!b.dataset.reset) { d.close(); return; }
       // «Files» is «Remove all files» (lista-file.js): the same function, in this page, with Undo; the ?reset=files route (wipe and reload) stays for the address and the tests
