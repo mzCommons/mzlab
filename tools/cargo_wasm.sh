@@ -25,5 +25,6 @@ esac
 case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
 # `lettori-thermo` and `lettori-thermo-cold` at "s": 7 % smaller. "z" saves 7 % more but the method of a file takes 40 % longer (section 17).
 # `raw` too (WASM-JOIN-RAW): 7 % smaller, every function in the same time on real files (docs/agenti/wasm-join.md).
-case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-lettori-wasm "*"--features thermo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `lettori-aperti` too (WASM-JOIN-OPEN): 4 % smaller, same time on real files.
+case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features aperti"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"
