@@ -1,16 +1,4 @@
 {
-  "APP-UPDATE-BUILDS": {
-    "branch": "claude/app-builds-switch-test",
-    "checkout": "07c749855d6841df8946e1f9b823862d",
-    "created": 1798069994,
-    "expires": 1798098794,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/selfupdate_try.rs"
-    ],
-    "seen": 1798069994
-  },
   "FLOW-CONTROL-BEFORE-START": {
     "branch": "claude/flow-control-before-start",
     "checkout": "d154790b891345b2bd3ec6490e15d1a5",
