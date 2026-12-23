@@ -55,7 +55,8 @@ Reading the table:
   - When the index is damaged too, the file is refused (`err.file.rawDamaged`). So it is with an event count of zero over a table that holds an event per scan.
   - An error log address after the scan events loses the trailer values only: every scan is read and counted as a damaged header (`warn.raw.headerDamaged`).
   - Junk over the names and paths between the scan numbers and the addresses changes no scan and says nothing.
-- `file items` and `file index` are in `partial_read::PARTIAL` like `file info`: a cut or damaged file gives the whole answer on stdout and exit 3 with the counts on stderr. The catalog lists exit 3 for both.
+- A cut after the scans takes the detectors that follow them (UV, diode array, pressure). Every scan is read, the exit code is 3 and the cause is `warn.raw.detectorLost` with the number of detectors not read. A detector whose layout is damaged counts the same way.
+- `file items`, `file index` and `file channels` are in `partial_read::PARTIAL` like `file info`: a cut or damaged file gives the whole answer on stdout and exit 3 with the counts on stderr. The catalog lists exit 3 for all three.
 
 ## What the bench found
 

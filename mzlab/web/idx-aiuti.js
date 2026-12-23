@@ -68,8 +68,8 @@ export async function creaAiuti(n, module) {
 // `build_mzidx`), as the page draws it before the index exists. Used by idx-worker.js, which prepares the table itself.
 /**
  * @param {Uint8Array[]|null|undefined} inputs the eight inputs of the builder (levels, polarities, rt, tic, ...)
- * @param {(k: number) => ArrayBuffer | undefined} [readApex] physical row of the first highest MS1, before filtering
- * @returns {{ rt: number[], tic: number[], y: number[], apex?: {rt: number, buf: ArrayBuffer} }|null}
+ * @param {(k: number) => { buf: ArrayBuffer, child: ArrayBuffer | null } | undefined} [readApex] physical row of the first highest MS1, before filtering: its scan and the first MS2 of it
+ * @returns {{ rt: number[], tic: number[], y: number[], apex?: { rt: number, k: number, buf: ArrayBuffer, child: ArrayBuffer | null } }|null}
  */
 export function earlyTicInputs(inputs, readApex) {
   if (!inputs || !inputs[2] || !inputs[3]) return null;
@@ -84,8 +84,8 @@ export function earlyTicInputs(inputs, readApex) {
     if (best < 0 || ta[i] > ta[best]) best = i;
   }
   if (readApex && rt.length > 1 && Number.isFinite(ra[best]) && Number.isFinite(ta[best]) && ta[best] > 0) {
-    const buf = readApex(best);
-    if (buf?.byteLength) return { rt, tic, y: tic, apex: { rt: ra[best], buf } };
+    const got = readApex(best);
+    if (got?.buf.byteLength) return { rt, tic, y: tic, apex: { rt: ra[best], k: best, ...got } };
   }
   return { rt, tic, y: tic };
 }

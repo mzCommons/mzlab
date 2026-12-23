@@ -20,7 +20,7 @@ fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result
     let mut p = Probe {
         level,
         n_level: total,
-        n_profile: t.profile,
+        n_profile: t.profile(),
         scans: Vec::new(),
         inten: Vec::new(),
     };
@@ -29,7 +29,7 @@ fn probe(l: &mut dyn Reader, c: usize, t: &Trace, level: u8, n: usize) -> Result
     let mut skips = Skips::default();
     let mut points: Vec<(f64, f64, usize)> = Vec::new();
     for j in 0..count {
-        let k = t.at[if count > 1 {
+        let k = t.at()[if count > 1 {
             j * (total - 1) / (count - 1)
         } else {
             0

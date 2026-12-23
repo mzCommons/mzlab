@@ -100,6 +100,10 @@
   /** what detecting the index at the OPFS `path` asks for: { mb, via } from the Rust rule (`trace_stima`), read from its header @param {string} path @param {string} recipe */
   const stimaDetect = async (path, recipe) => ask({ op: "detect", paths: [path], recipe });
 
+  /** the SHA-256 of the file a series item is, when the index `src` its steps read holds a copy of it (the centroids of `spectra.centroid`): what `flow run` hands from the
+   * centroid step to the detection. Empty for an item read as it is @param {any} it @param {any} src @returns {Promise<string>} */
+  const originalOf = async (it, src) => (!it || !it.idx || !src || src === it.idx ? "" : (await ask({ op: "source", paths: [it.idx.path] })).sha256 || "");
+
   /** the recipe text the pool runs the job of `inst` with (`flow_job_recipe` of the `rotte` .wasm, the recipe `flow run` builds from the lineage of the job: its line of the plan, presets
    * included); with `filled` (the default) an alignment a gap filling reads takes the recipe of that filling, since the pool aligns and fills in one call @param {any} plan @param {any} registry @param {any} inst @param {boolean} [filled] */
   const recipeOf = (plan, registry, inst, filled = true) => {
@@ -127,6 +131,6 @@
   const preflight = async S => (!available() || !F.live ? null : F.live.preflight(S));
 
   /** the pieces the live session uses: the pool of workers, the list of the indexes, the estimates, the recipe */
-  const kit = { getPool, listIdx, ask, stima, stimaDetect, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
+  const kit = { getPool, listIdx, ask, stima, stimaDetect, originalOf, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
   F.runners.web = { name: "This browser", available, run, preflight, small, highMb, recipeOf, kit };
 })();

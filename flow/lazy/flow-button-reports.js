@@ -6,6 +6,9 @@
   const { node, button, save } = U;
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
+  // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -66,7 +69,7 @@
           if (!result?.nodes || !result.inputs) { finish(t("failed")); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
-          show(output, result, provenance, file, data.prefix);
+          show(output, result, provenance, file, data.prefix, data.doc);
           if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
@@ -99,8 +102,8 @@
     append();
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file @param {string} prefix */
-  function show(out, result, provenance, file, prefix = "") {
+  /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement} file @param {string} prefix @param {any} [doc] the attrib/1 of the run: m/z and RT of each row */
+  function show(out, result, provenance, file, prefix = "", doc = null) {
     out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify(result))),
       button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
     for (const report of result.nodes) {
@@ -126,6 +129,14 @@
       if (report.no_measurements) block.append(node("p", t("empty")));
       if (report.reason) block.append(node("p", report.reason));
       const payload = report.result ?? report.payload ?? report.data;
+      if (payload != null && VIEWS[report.id]) {
+        const place = node("div");
+        block.append(place);
+        G.TPLAZY.load(...new Set(["flow-evidence.js", TABLES, VIEWS[report.id]])).then(() => U.reportTables(place, report.id, payload, result.inputs, doc))
+          .catch(() => { place.textContent = t("failed"); });
+      }
+      // without its analytes the engine has nothing to compare and gives no payload
+      if (payload == null && ["campaigns", "agreement"].includes(report.id) && ["ready", "partial"].includes(report.status)) block.append(node("p", t("chooseTargets")));
       if (payload != null) {
         const evidence = node("details"), text = node("div");
         evidence.append(node("summary", t("method")), text);
@@ -134,11 +145,11 @@
       }
       out.append(block);
     }
-    rows(out, result, prefix);
+    rows(out, result, prefix, new Map((doc?.rows || []).map((/** @type {any} */ r) => [r.row_uid, r])));
   }
 
-  /** @param {HTMLElement} out @param {any} result @param {string} prefix */
-  function rows(out, result, prefix) {
+  /** @param {HTMLElement} out @param {any} result @param {string} prefix @param {Map<string, any>} at the attrib row of each row key */
+  function rows(out, result, prefix, at) {
     const search = document.createElement("input"), list = node("div"), count = node("p");
     const back = button(t("previous"), () => { offset -= size; draw(); });
     const next = button(t("next"), () => { offset += size; draw(); });
@@ -176,18 +187,18 @@
         pick.dataset.row = r.row_uid;
         pick.setAttribute("aria-expanded", String(selected === r.row_uid));
         list.append(pick, detail);
-        if (selected === r.row_uid) injections(detail, r, result.inputs.files);
+        if (selected === r.row_uid) injections(detail, r, result.inputs.files, at.get(r.row_uid));
       }
     }
     draw();
   }
 
-  /** @param {HTMLElement} host @param {any} row @param {any[]} files */
-  function injections(host, row, files) {
+  /** @param {HTMLElement} host @param {any} row @param {any[]} files @param {any} [place] the attrib row: m/z and RT */
+  function injections(host, row, files, place) {
     const grid = document.createElement("table"), head = grid.createTHead().insertRow();
     const index = new Map(files.map(f => [f.file_uid, f]));
     grid.createCaption().textContent = row.row_uid;
-    for (const key of ["file", "methodName", "signal", "area", "excluded"]) {
+    for (const key of ["file", "methodName", "signal", "area", "excluded", "open"]) {
       const th = node("th", t(key));
       th.scope = "col";
       head.append(th);
@@ -207,7 +218,24 @@
       else label.textContent = f.file;
       for (const v of [f.method, cell.signal, cell.area, [f.sample_exclusion, cell.detection_exclusion].filter(Boolean).join(", ")])
         tr.insertCell().textContent = v === 0 ? "0" : v || "—";
+      evidence(tr.insertCell(), f.file, place);
     }
     host.append(grid);
+  }
+
+  /** The buttons that open the evidence of one injection of this row; the shared opener lives in flow-evidence.js. @param {HTMLElement} cell @param {string} name @param {any} [place] */
+  const LABEL = /** @type {Record<string, string>} */ ({ xic: "openXic", spectrum: "openSpectrum", qc: "openQc" });
+  function evidence(cell, name, place) {
+    const status = node("span");
+    status.setAttribute("role", "status");
+    G.TPLAZY.load("flow-evidence.js").then(() => {
+      const E = U.evidence, at = { file: name, mz: place?.mz, rt: place?.rt };
+      const can = E.kinds(at);
+      if (!can.length) { cell.textContent = "—"; return; }
+      for (const kind of can) cell.append(button(t(LABEL[kind]), async () => {
+        status.textContent = (await E.open({ kind, ...at })) ? "" : t("openFailed");
+      }));
+      cell.append(status);
+    }).catch(() => { cell.textContent = "—"; });
   }
 })();

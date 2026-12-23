@@ -210,11 +210,12 @@ const SCARICA = (() => {
     if (head.minReader > READER) { await dir.remove(newRel); throw err("lib.dl.err.version", { id: pkg.id }); }
     const installed = await SCARICA_INDICE(dir, { ...pkg, transport: wire === pkg ? undefined : pkg.transport }, newRel, drop, complete, onProgress, signal);
     await (exclusive || (fn => fn()))(async () => {      // the swap alone in the worker: no search holds the freed handle, the folder cannot change
-      await cancelledAfter(dir, newRel, signal); if (beforeReplace) await beforeReplace();      // a cancel here leaves the installed library as it is
-      const final = pkg.id + ".mzlib"; await dir.replace(newRel, final);
-      const f = await dir.file(final), pos = pkg.polarity === 1 ? pkg.spectra : 0, neg = pkg.polarity === -1 ? pkg.spectra : 0;
-      await dir.write(`${META}/${final}.pkg.json`, JSON.stringify({ id: pkg.id, version: pkg.version, sha256: installed, size: f.size, mtime: f.lastModified,
-        info: { n: pkg.spectra || head.n, pos, neg, dropped: 0, peaks: pkg.peaks || head.peaks, date: f.lastModified } }));
+      await cancelledAfter(dir, newRel, signal);      // a cancel here leaves the installed library as it is
+      const final = pkg.id + ".mzlib", side = `${META}/${final}.pkg.json`, pos = pkg.polarity === 1 ? pkg.spectra : 0, neg = pkg.polarity === -1 ? pkg.spectra : 0;
+      const record = (/** @type {{ size: number, lastModified: number }} */ f) => JSON.stringify({ id: pkg.id, version: pkg.version, sha256: installed, size: f.size, mtime: f.lastModified,
+        info: { n: pkg.spectra || head.n, pos, neg, dropped: 0, peaks: pkg.peaks || head.peaks, date: f.lastModified } });
+      const ready = await dir.file(newRel); await CARTELLA.pair(dir, newRel, final, side, record(ready), beforeReplace);
+      const f = await dir.file(final); if (f.lastModified !== ready.lastModified) { try { await dir.write(side, record(f)); } catch (e) { /* the swap was a copy: the next scan settles the date with the hash */ } }
     });
     for (let i = 0; i < n; i++) await dir.remove(pieceRel(pkg.id, i));
   }
