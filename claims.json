@@ -38,6 +38,7 @@
   },
   "MASSCAL-FEW-IONS": {
     "branch": "claude/masscal-fit-7695",
+    "checkout": "02ad3241fe964ba9862b7a0bf7a961ee",
     "created": 1798061991,
     "expires": 1798090791,
     "lease": 28800,
