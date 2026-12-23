@@ -39,6 +39,7 @@ One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open,
 | App: provisional TIC of a native `.raw` build from the scan head before the reader opens whole (`idxbuild_nat::early_then_open`, RAW-OPEN-PREVIEW-APP); `raw_times` «early TIC», best of 5, 4 vCPU | 0.017 s (PXD077492, 31.8 MB), 0.041 s (synthetic 890 MB, 24 000 scans) | 0.003 s; 0.009 s | −80 % |
 | App: `guscio` of a native sample made ready while its index is built (APP-OPEN-ENTRY, `natives_warm.rs`); synthetic `.raw` 890 MB, 24 000 scans, 4 vCPU cloud, release, `examples/entry_times.rs`, 5 alternate runs, median: `lr_entry` | 0.304 s | 0.210 s | −31 % |
 | Same runs: `lr_index` (the warm thread runs beside the decoders; within the noise of the runs) | 1.495 s | 1.447 s | −3 % |
+| `probe` of the `sciex` module from the block heads (WIFF-PROBE-LIGHT), headless Chromium, `File` reads, N=10 interleaved, median; synthetic 32 MB survey run (on real TOF and QTRAP pairs, known from their method, about −90 % and at most 1 MB of the `.wiff.scan` read) | 225 ms | 93 ms | −59 % |
 
 ## Parent-scan lookup (synthetic, 50,000 scans, all MS2)
 
