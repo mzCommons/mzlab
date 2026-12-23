@@ -33,18 +33,18 @@ impl<'a> Cursor<'a> {
         self.0 = b;
         Some(a)
     }
+    #[inline(never)]
     fn u32(&mut self) -> Option<u32> {
         Some(u32::from_le_bytes(self.take(4)?.try_into().ok()?))
     }
-    fn f64(&mut self) -> Option<f64> {
-        Some(f64::from_le_bytes(self.take(8)?.try_into().ok()?))
+    fn u64(&mut self) -> Option<u64> {
+        Some(u64::from_le_bytes(self.take(8)?.try_into().ok()?))
     }
-    fn usize(&mut self, bytes: usize) -> Option<usize> {
-        let mut b = [0; 8];
-        b.get_mut(..bytes)?.copy_from_slice(self.take(bytes)?);
-        usize::try_from(u64::from_le_bytes(b)).ok()
+    fn f64(&mut self) -> Option<f64> {
+        self.u64().map(f64::from_bits)
     }
     /// One length byte and the text.
+    #[inline(never)]
     fn text(&mut self) -> Option<String> {
         let n = usize::from(*self.take(1)?.first()?);
         Some(String::from_utf8_lossy(self.take(n)?).trim().to_string())
@@ -74,7 +74,7 @@ fn signals(cd: &[u8]) -> Option<Vec<Signal>> {
     for _ in 0..c.u32()? {
         let (channel, name) = (c.text()?, c.text()?);
         c.u32()?; // 1 or 2, with the same layout
-        let (at, points) = (c.usize(8)?, c.usize(4)?);
+        let (at, points) = (usize::try_from(c.u64()?).ok()?, c.u32()? as usize);
         c.is(&TIME_AXIS)?;
         c.is(&VALUES)?;
         let unit = c.text()?;
@@ -93,16 +93,19 @@ fn signals(cd: &[u8]) -> Option<Vec<Signal>> {
 /// The times and the values of a signal, as many as a cut `.cg` still holds.
 fn points(cg: &[u8], s: &Signal) -> (Vec<f64>, Vec<f64>) {
     let mut c = Cursor(cg.get(s.at..).unwrap_or(&[]));
-    let (Some(first), Some(step)) = (c.f64(), c.f64()) else {
-        return Default::default();
-    };
-    (c.0.chunks_exact(8).take(s.points).enumerate())
-        .filter_map(|(k, b)| {
-            let v = f64::from_le_bytes(b.try_into().ok()?);
-            Some((first + k as f64 * step, v))
-        })
-        .filter(|(t, v)| t.is_finite() && v.is_finite())
-        .unzip()
+    let (first, step) = (c.f64(), c.f64());
+    let (mut time, mut y) = (Vec::new(), Vec::new());
+    if let (Some(first), Some(step)) = (first, step) {
+        for k in 0..s.points {
+            let Some(v) = c.f64() else { break };
+            let t = first + k as f64 * step;
+            if t.is_finite() && v.is_finite() {
+                time.push(t);
+                y.push(v);
+            }
+        }
+    }
+    (time, y)
 }
 
 fn trace(module: &str, s: Signal, (time, mut intensity): (Vec<f64>, Vec<f64>)) -> Chromatogram {

@@ -176,9 +176,9 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
     let mut sizes = Vec::new();
     for (i, rel) in lc_extras(fs) {
         let dim = fs.members[i].dim;
-        let trace = rel.get(rel.len() - 3..).is_some_and(|e| {
-            e.eq_ignore_ascii_case(".cd") || e.eq_ignore_ascii_case(".cg")
-        });
+        let trace = rel
+            .get(rel.len() - 3..)
+            .is_some_and(|e| e.eq_ignore_ascii_case(".cd") || e.eq_ignore_ascii_case(".cg"));
         if (dim > UNDECODED_MAX && !trace) || dim > *left {
             sizes.push((rel, dim));
         } else {

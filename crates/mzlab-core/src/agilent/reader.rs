@@ -264,10 +264,7 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
     }
     if let Some(k) = l.d.traces.iter().position(|h| h.id == id) {
         let index = 2 + l.sim_ions().len() + l.srm()?.len() + k;
-        return Ok(Chromatogram {
-            index,
-            ..l.d.traces[k].clone()
-        });
+        return l.d.module_trace(k, index).ok_or_else(bad);
     }
     if id.starts_with("SRM SIC ") {
         return l
