@@ -27,7 +27,7 @@ Open a row to see what its numbers and its name rest on.
 
 - **XIC** draws the signal in every file on one scale. The shaded band is the integrated peak and the dashed line its apex. Blanks are dashed and grey, so you can compare them with the samples.
 - **MS2** is the spectrum that Flow searched in the library. A row without one says so.
-- **MS2 against the library** replaces it when the run had a library: your spectrum above, the library spectrum below, the shared peaks in colour. Choose another candidate to see how much worse, or how little, it fits.
+- **MS2 against the library** replaces it when the run had a library: your spectrum above, the library spectrum below, the shared peaks in colour. Choose another candidate to see how well it fits.
 
 The drawings come from the indexes of your files. If they are missing, the row names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
 
