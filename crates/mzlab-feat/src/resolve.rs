@@ -278,7 +278,7 @@ pub fn assess_and_resolve<R: ReadAt>(
         },
     )?;
     let mut out = Resolved::default();
-    let Some(si) = index.section_of(1, p.polarity) else {
+    let Some(si) = index.survey_of(p.polarity) else {
         return Ok(out);
     };
     if found.pieces.is_empty() && found.multi.is_empty() {

@@ -7,6 +7,8 @@ from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
+The address is `#/flow`: a reload, Back and Forward open the page again (`stato.js` has the names, `flowPage()` opens it when the start address asks for it).
+
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
 Data checkboxes select open files. Trace visibility is the fallback for files without a Data checkbox. The page follows them until Start;
@@ -23,12 +25,16 @@ The molecule of Identify (`flow-button-tp.js`) is the `tp` of the batch request.
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
 After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
 
+A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
+
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
 
 The engine supplies file facts, roles, exclusions, steps, values and keys.
 See [batch](flow-batch.md) and [attribution](attrib.md).
 The UI reads the group table in OPFS using the existing table module. No new Wasm module.
 The result keeps engine order and displays one expanded signal at a time.
+In a narrow window the result table scrolls sideways in its own focusable region (`.flow-table`) and its numbers and headers stay whole. The open row stays in view (`.flow-detail`).
+"Back to default" is shown only beside a value that the user changed: `flow-form.js` gets this from `own` (`edited`, `reset`), because the plan of the engine writes every value.
 
 The synthetic test in tests_e2e/e2e_flow_button.py isolates the interface from the engine; e2e_flow_nascosto.py checks the page, the canvas and the opt-out on the site.
 In the other tests a click on the Flow tab goes on to the canvas (`tests_e2e/lib_flow_page.py`); a test of the page clicks `#flow-start`.

@@ -52,6 +52,12 @@ START = """async ([names, how]) => {
   } catch (e) { return { err: { key: e.key, params: e.params, msg: String(e && e.stack || e) }, ev }; }
 }"""
 READ = """async p => { let d = await navigator.storage.getDirectory(); const parts = p.split('/'), n = parts.pop(); for (const x of parts) d = await d.getDirectoryHandle(x); return (await (await d.getFileHandle(n)).getFile()).text(); }"""
+# every file of the output folder of the batches, by its path in it; STRAY puts there what an earlier run could have left
+FOLDER = """async () => {
+  const out = [], walk = async (d, at) => { for await (const [n, h] of d.entries()) if (h.kind === 'file') out.push(at + n); else await walk(h, at + n + '/'); };
+  let d = await navigator.storage.getDirectory(); for (const x of ['mzlab', 'flow', 'batch']) d = await d.getDirectoryHandle(x);
+  await walk(d, ''); return out.sort(); }"""
+STRAY = """async paths => { const p = await FLOW.runners.web.kit.getPool(); for (const x of paths) await p.fs.write('mzlab/flow/batch/' + x, new TextEncoder().encode('old')); }"""
 ROOM = "async () => ({ mb: Number(MZLAB_RUST.budgetMb || (MZLAB_RUST.choice && MZLAB_RUST.choice.mb)) || 0, workers: (await FLOW.runners.web.kit.getPool()).limit })"
 INDEXES = "async () => (await FLOW.runners.web.kit.listIdx()).map(f => f.name)"
 CLEAR = """async () => { const m = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'); await m.removeEntry('flow', { recursive: true }).catch(() => {}); }"""
@@ -103,13 +109,18 @@ try:
             assert len(csv) > 100; same(r["files"]["csv.csv"], csv)
             same(pg.evaluate(READ, "mzlab/flow/batch/" + g["group"] + "/run/csv.csv"), csv)
             same(pg.evaluate(READ, "mzlab/flow/batch/batch.json"), r["json"])
+            full["folder"] = pg.evaluate(FOLDER)
+            cli = {f.relative_to(tmp / "full").as_posix() for f in (tmp / "full").rglob("*") if f.is_file()}
+            assert len(full["folder"]) > 4 and set(full["folder"]) <= cli, (sorted(set(full["folder"]) - cli), sorted(cli))      # no name the CLI does not write
         step("batch.json and the CSV of the browser are the files of the native batch", whole)
 
         def again():
+            g = full["doc"]["groups"][0]["group"]; pg.evaluate(STRAY, [g + "/run/det-gone.mzfeatf", g + "/parent.json", "gone/run/csv.csv", "gone/run/prov.json"])
             r = pg.evaluate(START, [NAMES, "retry"]); assert not r.get("err"), r.get("err")
+            assert pg.evaluate(FOLDER) == full["folder"], (pg.evaluate(FOLDER), full["folder"])
             assert not [e for e in r["ev"] if e[1] == "det" and e[2] == "running" and e[4] != "reused"], r["ev"]
             same(r["json"], full["json"]); same(r["files"]["csv.csv"], full["files"]["csv.csv"])
-        step("the same batch again is taken from OPFS", again)
+        step("the same batch again is taken from OPFS, and its folder holds only its own files", again)
 
         def partial():
             pg.evaluate(CLEAR); idx = next(n for n in pg.evaluate(INDEXES) if n.startswith("FullScan_t10"))

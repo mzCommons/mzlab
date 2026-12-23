@@ -92,7 +92,7 @@
   const build = async (S, x) => {
     // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them
     const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => n === stem || n.replace(/\.[^.]+$/, "") === stem);
-    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
+    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
     const stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };

@@ -2497,8 +2497,8 @@ dependencies = [
  "mzlab-feat",
  "mzlab-mol",
  "nalgebra",
- "sci-form-conformer",
  "sci-form-core",
+ "sci-form-embed",
  "sci-form-ff",
  "sci-form-qm",
  "serde_json",
@@ -2861,6 +2861,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-mobility-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-mol"
 version = "1.2.0"
 dependencies = [
@@ -3043,6 +3052,15 @@ version = "1.2.0"
 
 [[package]]
 name = "mzlab-rawxic-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "mzlab-reflist-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
@@ -4443,6 +4461,18 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "sci-form-embed"
+version = "3.3.0"
+dependencies = [
+ "libm",
+ "nalgebra",
+ "petgraph",
+ "sci-form-conformer",
+ "sci-form-core",
+ "sci-form-ff",
 ]
 
 [[package]]

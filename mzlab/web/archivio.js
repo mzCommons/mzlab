@@ -84,6 +84,19 @@ export const dir = (/** @type {string} */ kind) => {
   if (!p) { p = root().then(r => r.getDirectoryHandle(kind, { create: true })).catch(e => { dirs.delete(kind); throw e; }); dirs.set(kind, p); }
   return p;
 };
+// A reset in another tab removes the folders: the handles kept here are then dead, and every use of them fails (NotFoundError; WebKit: UnknownError, «unknown transient reason»).
+// `use` gets one more try with the folder asked for again; a full disk or a file in use is no reason for it.
+/** @template T @param {string} kind @param {(d: FileSystemDirectoryHandle) => Promise<T>} use @returns {Promise<T>} */
+const inDir = async (kind, use) => {
+  const d = await dir(kind);
+  try { return await use(d); }
+  catch (e_) {
+    const e = /** @type {Lanciato} */ (e_);
+    if (e && (e.name === "QuotaExceededError" || e.name === "NoModificationAllowedError")) throw e;
+    rootP = null; dirs.clear();
+    return use(await dir(kind));
+  }
+};
 
 // Writes all of `data` at `at` into a sync handle. A full disk (or the quota of the origin) does not always throw: write() can return fewer bytes than asked, and a file silently
 // cut short is unreadable later ("this file cannot be read"). A short write or a QuotaExceededError is the error.quota of the page, with the room needed and left.
@@ -107,6 +120,12 @@ export async function quotaError(/** @type {number} */ needed, written = 0) {
   const e = await estimate(), free = e && e.quota ? Math.max(0, e.quota - e.usage) : 0, mb = (/** @type {number} */ b) => Math.floor(b / 1048576), serve_mb = Math.ceil(needed / 1048576);
   if (free >= needed - written) return fail("error.quotaWrite", { serve_mb, scritti_mb: mb(written), libero_mb: mb(free) });
   return fail("error.quota", { serve_mb, libero_mb: mb(free + written) });
+}
+// a browser refusal for lack of room outside the writes above (a file could not even be created or emptied) as that same error; null for anything else. `source` = bytes of the file
+// being loaded: a large one is read in place when its copy does not fit, so what it needs at least is its index
+export async function quotaOf(/** @type {any} */ e, source = 0) {
+  if (!e || typeof e !== "object" || e.name !== "QuotaExceededError") return null;
+  return quotaError(Math.max(1048576, source * (source < BIG ? ROOM : ROOM - 1)));
 }
 // `total` = the size of the whole file when known (else the end of this piece)
 export async function writeAll(/** @type {FileSystemSyncAccessHandle} */ ah, /** @type {Uint8Array} */ data, /** @type {number} */ at, total = 0) {
@@ -140,8 +159,10 @@ export async function replaceFile(/** @type {FileSystemDirectoryHandle} */ d, /*
 /** @param {(ah: FileSystemSyncAccessHandle) => Promise<number>} fill */
 const staged = (/** @type {string} */ kind, /** @type {string} */ name, fill) => locked(kind, name, async () => {
   await dropLease(kind, name);
-  const d = await dir(kind), old = await isThere(d, name), at = old ? name + ".new.part" : name;
-  const ah = await (await d.getFileHandle(at, { create: true })).createSyncAccessHandle();
+  const { d, old, at, ah } = await inDir(kind, async d => {
+    const old = await isThere(d, name), at = old ? name + ".new.part" : name;
+    return { d, old, at, ah: await (await d.getFileHandle(at, { create: true })).createSyncAccessHandle() };
+  });
   try {
     ah.truncate(0);
     const size = await fill(ah);
@@ -221,7 +242,7 @@ export async function put(/** @type {string} */ kind, /** @type {string} */ name
 // a file written under a temporary name (by a worker of the pool) takes its final name; a half-written file never has it
 export const promote = (/** @type {string} */ kind, /** @type {string} */ from, /** @type {string} */ to) => locked(kind, to, async () => {
   await dropLease(kind, from); await dropLease(kind, to);
-  const d = await dir(kind);
+  const d = await inDir(kind, async d => { await d.getFileHandle(from); return d; });
   // a file of a newer program (another tab, a later version of the page) is never replaced by an older one
   if (kind === "idx" || kind === "feat") {
     const old = await d.getFileHandle(to).then(h => h.getFile(), () => null), info = old && await infoDi(kind, old).catch(() => null);
@@ -252,7 +273,7 @@ async function openLease(/** @type {Lease} */ l) {
       try { ah = await sah(l.fh || (l.fh = await (await (l.dh || (l.dh = await dir(l.kind)))).getFileHandle(l.name)), l.kind); }
       catch (e_) { const e = /** @type {Lanciato} */ (e_);
         if (!l.fh || (e && e.name === "NoModificationAllowedError")) { l.fh = l.dh = null; throw e; }
-        l.fh = l.dh = null; l.dh = await dir(l.kind); ah = await sah(l.fh = await l.dh.getFileHandle(l.name), l.kind);
+        l.fh = l.dh = null; ah = await inDir(l.kind, async d => sah(l.fh = await (l.dh = d).getFileHandle(l.name), l.kind));
       }
       // dropped while it was opening: never keep a handle nobody owns
       if (l.dead) { try { ah.close(); } catch (_) { /* already closed */ } return; }
@@ -287,16 +308,15 @@ export function leaseRead(/** @type {string} */ kind, /** @type {string} */ name
 }
 
 export async function get(/** @type {string} */ kind, /** @type {string} */ name) {
-  try { return await (await (await dir(kind)).getFileHandle(name)).getFile(); } catch (_) { return null; }
+  try { return await inDir(kind, async d => (await d.getFileHandle(name)).getFile()); } catch (_) { return null; }
 }
 
 // the file of files/ an entry of idx/ belongs to: its index, centroid index and key (rust-flow-centroid.js), and the parts of an index still being written
 export const idxOwner = (/** @type {string} */ name) => name.replace(/((\.cen)?\.(mzidx(\.sp)?(\.part)?|key)|\.sul)$/, "");
 /** the files of a folder; `want(name)` chooses them before their size and date are asked (one trip per file: with 200 files open, the whole folder costs hundreds) */
 export async function list(/** @type {string} */ kind, /** @type {((name: string) => boolean) | undefined} */ want = undefined) {
-  const out = [], d = await dir(kind);
-  for await (const [name, h] of d.entries()) {
-    if (h.kind !== "file" || (want && !want(name))) continue;
+  const out = [], entries = await inDir(kind, async d => { const all = []; for await (const [name, h] of d.entries()) if (h.kind === "file" && !(want && !want(name))) all.push({ name, h }); return all; });
+  for (const { name, h } of entries) {
     try { const f = await /** @type {FileSystemFileHandle} */ (h).getFile(); out.push({ name, size: f.size, lastModified: f.lastModified }); } catch (_) { /* vanished meanwhile */ }
   }
   return out;
@@ -304,7 +324,7 @@ export async function list(/** @type {string} */ kind, /** @type {((name: string
 
 export async function remove(/** @type {string} */ kind, /** @type {string} */ name) {
   await dropLease(kind, name);
-  try { await (await dir(kind)).removeEntry(name); told("del", kind, name, 0); return true; } catch (_) { return false; }
+  try { await inDir(kind, d => d.removeEntry(name)); told("del", kind, name, 0); return true; } catch (_) { return false; }
 }
 
 // removes kind/name that the worker of a builder stopped by «Cancel» may still hold for a moment (its handles close after terminate): tried again while it is there, about 5 s at most

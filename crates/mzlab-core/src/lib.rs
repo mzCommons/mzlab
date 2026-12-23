@@ -52,6 +52,12 @@ pub mod trace_fondo_spec;
 mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
 mod statcmp_test;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod ccs;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+mod mobility_axis;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod mobility_map;
 pub mod ticbg;
 mod ticbg_base;
 pub mod ticbg_route;
@@ -74,6 +80,7 @@ pub mod blocks;
 mod idxcheck;
 pub mod idxread;
 mod idxrows;
+mod idxsample;
 mod idxscan;
 mod readat;
 pub mod idxsearch;
@@ -145,6 +152,7 @@ pub mod msngraph;
 pub mod msnroute;
 pub mod msntree;
 pub mod filemethod;
+pub mod flexname;
 pub mod methodcheck;
 pub mod methodinfo;
 pub mod namemz;

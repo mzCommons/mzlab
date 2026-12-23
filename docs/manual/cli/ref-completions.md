@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json completions`. Every command also has `
 
 ## `completions bash`
 
-Bash completion script.
+Bash script.
 
 ```
 mzlab-cli completions bash
@@ -30,7 +30,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 
 ## `completions fish`
 
-Fish completion script.
+Fish script.
 
 ```
 mzlab-cli completions fish

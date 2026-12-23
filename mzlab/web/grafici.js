@@ -29,12 +29,12 @@ async function diffTrace(p, s, o0) {
       () => J(`api/chrom?k=${s.k}&kind=${p.kind}&level=${lv}` + (p.mz0 != null ? `&mz0=${p.mz0}` : "") + (p.mz1 != null ? `&mz1=${p.mz1}` : "") + (prec ? `&prec=${prec}` : "") + FT(p.filt) + SUBREF.qs(o)));
   }
   const j = await memo(`dm${s.k}${SUBREF.qs(o)}`, () => J(`api/mrm?k=${s.k}${SUBREF.qs(o)}`));
-  const t = j.files[0].transitions.map((q, i) => ({ ...q, idx: i })).find(q => trKey(q) === s.ion);
+  const t = SIMUI.numbered(j.files[0].transitions).find(q => trKey(q) === s.ion);
   return t && !t.nodiff ? t : null;
 }
-// The key of a transition: «Q1>Q3», or Q1 alone for a SIM ion (no Q3)
-/** @param {{q1?: any, q3?: any, idx?: number}} t */
-const trKey = t => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}`;
+// The key of a transition: «Q1>Q3» («Q1>Q3 #2» for the second channel of a file with those masses: another time window, energy or polarity), or Q1 alone for a SIM ion (no Q3)
+/** @param {{q1?: any, q3?: any, idx?: number, dup?: number}} t */
+const trKey = t => t.q3 == null ? (t.q1 == null ? `i${t.idx}` : String(t.q1)) : `${t.q1}>${t.q3}${t.dup ? ` #${t.dup}` : ""}`;
 async function corrected(p, all) {
   const so = window.SUBREF && p.type !== "spec" && p.type !== "map" ? SUBREF.eff(p) : null, fo = p.fondo;
   if (!so && (!fo || fo.mode === "none")) return all;
@@ -268,7 +268,7 @@ function legend(p, all, note = "") {
   if (p.type === "xic") {
     // one trace: the trace is in the title of the panel and the legend lists only the files; several traces: two levels, the traces in bold, then the files
     const files = scanFiles(shownFor(p)), one = p.traces.length === 1;
-    const trs = one ? "" : `<span class="lvl">` + p.traces.map(t => `<span class="tr${off(p.hid["t" + t.mz])}"><span class="tg" data-h="t${t.mz}" tabindex="0" role="button" data-lk="t${t.id}">${SIMUI.swatch(p, "t" + t.id, !p.hid["t" + t.mz])}</span><b data-t="${t.id}" tabindex="0" role="button" title="${I18N.t("leg.ion.hint")}">${fmtFormula(t.label)}</b> ${t.w == null ? `<span>(${t.mz} ±${p.tol})</span>` : ""}<button data-r="${t.id}" title="${I18N.t("xic.remove.title")}">&times;</button></span>`).join("") + `</span>`;
+    const trs = one ? "" : `<span class="lvl">` + p.traces.map(t => `<span class="tr${off(p.hid["t" + t.mz])}"><span class="tg" data-h="t${t.mz}" tabindex="0" role="button" data-lk="t${t.id}">${SIMUI.swatch(p, "t" + t.id, !p.hid["t" + t.mz])}</span><b data-t="${t.id}" tabindex="0" role="button" title="${I18N.t("leg.ion.hint")}">${fmtFormula(t.label)}</b> ${t.w == null ? `<span>(${t.mz} ±${p.tol})</span>` : ""}<button data-r="${t.id}" title="${I18N.t("xic.remove.title")}" aria-label="${EH(I18N.t("xic.remove.title") + ": " + t.label)}">&times;</button></span>`).join("") + `</span>`;
     const fl = files.map((f, fi) => one ? `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz])}${files.length > 1 && f.k === E.cur ? " act" : ""}" data-h="x|${f.k}|${p.traces[0].mz}" tabindex="0" role="button" data-lk="f${f.k}">${SIMUI.swatch(p, "f" + f.k, !p.hid["x|" + f.k + "|" + p.traces[0].mz])}${oneFile() ? "" : EH(f.label)}${legPol(f)}</span>`
       : `<span class="tg${off(p.hid["x|" + f.k + "|" + p.traces[0].mz] && p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}" data-hf="${f.k}" tabindex="0" role="button" data-lk="f${f.k}" title="${I18N.t("leg.fileAll.title")}">${SIMUI.swatch(p, "f" + f.k, !p.traces.every(t => p.hid["x|" + f.k + "|" + t.mz]))}${oneFile() ? "" : EH(f.label)}</span>`).join("");
     p.leg.innerHTML = trs + (one ? fl : `<span class="lvl sm">${I18N.t("leg.files")}</span>${fl}`);

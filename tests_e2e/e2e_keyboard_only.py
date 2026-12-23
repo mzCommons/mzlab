@@ -58,6 +58,10 @@ try:
             got = pg.evaluate("['mz0', 'mz1', 'rt0', 'rt1'].map(k => document.querySelector(`[data-o=${k}]`)?.getAttribute('aria-label'))"); assert got == ["m/z from", "m/z to", "RT from", "RT to"], got
             assert name("#dpanels .pnl .hd .x") == "Close panel" and name("#bigx") == name("#refx") == name("#calcx") == "Close"
             assert pg.locator("#dpanels .pnl [data-a=dl]").first.get_attribute("aria-haspopup") == "menu"
+            old = pg.evaluate("E.panels.map(p => p.id)"); pg.evaluate("openXic(null, { mz: 200.1 })"); rows.nth(1).fill("250.1"); pg.click("#xic-go"); NEW = f"E.panels.find(p => !{old}.includes(p.id))"
+            wait_for_js(pg, f"{NEW}?.leg?.querySelectorAll('button[data-r]').length === 2"); ready(pg)
+            gone = pg.evaluate(f"[...{NEW}.leg.querySelectorAll('button[data-r]')].map(b => b.getAttribute('aria-label'))"); assert gone == ["Remove ion: m/z 199.8–200.8", "Remove ion: m/z 249.8–250.8"], gone
+            pg.evaluate(f"{NEW}.el.querySelector('.hd .x').click()")
         step("fields and close buttons have their own names", names)
 
         def arrows():

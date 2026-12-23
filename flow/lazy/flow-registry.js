@@ -34,11 +34,11 @@
   /** the format of an input file by its name (check.rs file_format): only the extensions whose format is certain @param {string} name */
   F.fileFormat = name => { const n = name.toLowerCase(); return n.endsWith(".mzfeat") ? "mzfeat" : n.endsWith(".csv") ? "csv" : null; };
 
-  /** @param {any[][]} lists step/1 arrays (any package order) @returns {{steps: any[], byId: Map<string, any>}} */
+  /** @param {any[][]} lists step/1 arrays (any package order) @returns {{steps: any[], byId: Map<string, any>, compare: any}} `compare` = the descriptor of meta.compare, or null */
   F.registry = lists => {
     // an id listed twice keeps its first descriptor; meta.compare is made by the page (F.stepOf), not a step to pick
     const steps = lists.flat().filter((s, k, all) => s.id !== "meta.compare" && all.findIndex(o => o.id === s.id) === k);
-    return { steps, byId: new Map(steps.map(s => [s.id, s])) };
+    return { steps, byId: new Map(steps.map(s => [s.id, s])), compare: lists.flat().find(s => s.id === "meta.compare") || null };
   };
   /** the presets of a step (an object by id in the descriptor) as a list @param {any} step @returns {any[]} */
   F.presetList = step => Object.entries(step.presets || {}).map(([id, p]) => ({ id, ...(/** @type {any} */ (p)) }));

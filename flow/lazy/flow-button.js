@@ -17,31 +17,30 @@
     b.onclick = fn;
     return b;
   }
-  /** @param {string} name @param {string} text */
-  function save(name, text) {
+  /** @param {string} name @param {BlobPart} content */
+  function save(name, content) {
     const a = document.createElement("a");
     a.download = name;
-    a.href = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
+    a.href = URL.createObjectURL(new Blob([content], { type: "application/octet-stream" }));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
   /** An error in words. A full disk comes as the text of the browser, wherever the write was. @param {any} error an error, or the key of one @param {any} [params] */
   function reason(error, params) {
     const raw = String(error?.message || error), key = error?.key || raw;
-    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space");
+    if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
     return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
   }
   T.guided = { node, button, save, reason };
 
-  /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
-   * The box is a dialog that is never modal: the settings and the results read its `open`, `close()` and "close" event.
-   * @param {any} guide the page (tpmine-loader.js) @param {string[]} names */
-  T.guidedFlow = async (guide, names) => {
+  /** The box of one visit: a dialog that is never modal. The settings and the results read its `open`, `close()` and "close" event.
+   * @param {any} guide @param {string} heading */
+  function visit(guide, heading) {
     const d = document.createElement("dialog");
     d.id = "flow-review";
     d.dataset.keep = d.dataset.page = "1"; // Part of the page: no corner X, no Escape or click outside that closes it (dialog-comune.js, closable.js).
     d.setAttribute("aria-labelledby", "flow-review-title");
-    const title = node("h2", I18N.t("flow.page.settings"));
+    const title = node("h2", I18N.t(heading));
     title.id = "flow-review-title";
     title.tabIndex = -1;
     const body = node("div", I18N.t("flow.start.reading.the.selected.files"));
@@ -51,6 +50,37 @@
     const closed = new Promise(resolve => d.onclose = resolve);
     guide.cancel = () => d.close();
     d.open = true; // Not show(): the page must not take the focus from the menu.
+    return { d, title, body, again, closed };
+  }
+
+  /** A result that already exists: a saved file, or the last batch in the storage of the browser. @param {any} guide @param {File | "last"} source */
+  T.guidedOpen = async (guide, source) => {
+    const { d, title, body, again, closed } = visit(guide, "flow.start.flow.results");
+    body.textContent = I18N.t("flow.package.opening");
+    d.append(again);
+    try {
+      await guide.ensure();
+      const { F, lists } = await T.flowBoot(T.ctx);
+      F.goLate();
+      await F.whenLate;
+      F.registry(lists); // the names of the steps
+      const { result, plans, note } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
+      if (!d.open) return;
+      if (source !== "last") title.append(" · " + source.name);
+      body.replaceChildren();
+      await T.guided.results(body, result, F, plans);
+      if (note) body.prepend(node("p", note));
+      if (guide.visible()) title.focus();
+    } catch (error) {
+      body.replaceChildren(node("p", I18N.t("flow.package.cannot.open") + reason(error)));
+    }
+    if (d.open) await closed;
+  };
+
+  /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
+   * @param {any} guide the page (tpmine-loader.js) @param {string[]} names */
+  T.guidedFlow = async (guide, names) => {
+    const { d, title, body, again, closed } = visit(guide, "flow.page.settings");
     try {
       await guide.ensure();
       if (!d.open) return;

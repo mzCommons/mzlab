@@ -74,7 +74,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "LAB-A",
         [
             "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
-            "e66d3ac3e5ad38a0ae3203b0afb28489a963f13976f83e7dc3512a6f43d6a368",
+            "e01718c6d43994a085975d37ebcc2c21f3eea84ea7f7aa2cc96ee995b55673e8",
             "c5ff1f46267bde1583337b8bc0e95f70491f5f260f08a1d8b7c445cfa3bc5c7d",
             "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
@@ -83,7 +83,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "PXD077492",
         [
             "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
-            "e2dda54b187ff6b418d543306ab927ce00ff912791cce129c3e6646b53a3a825",
+            "00bb94e47b2cad1ce6f73c76af769fef07ebd990501c7601dc1cd1a5c806ed16",
             "defaa5647471a87cc9a477f3a99096d239610bad2f5017d677363e19f2e9f0d0",
             "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
         ],

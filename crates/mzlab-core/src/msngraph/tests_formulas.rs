@@ -103,6 +103,33 @@ fn the_ion_can_be_typed_in_several_ways() {
 }
 
 #[test]
+fn a_neutral_formula_takes_the_adduct_and_an_ion_keeps_its_own() {
+    for (formula, adduct, want) in [
+        ("C8H10N4O2", "[M+Na]+", "C8H10N4O2 [M+Na]+"),
+        (" C8H10N4O2 ", " +H ", "C8H10N4O2 +H"),
+        ("C7[13C]H10N4O2", "[M+H]+", "C7[13C]H10N4O2 [M+H]+"),
+        ("C8H10N4O2", "unknown_option", "C8H10N4O2 unknown_option"),
+        ("C8H10N4O2", "", "C8H10N4O2"),
+        ("C8H11N4O2+", "[M+Na]+", "C8H11N4O2+"),
+        ("C8H9N4O2-", "[M+H]+", "C8H9N4O2-"),
+        ("C8H10N4O2+Na", "[M+H]+", "C8H10N4O2+Na"),
+        ("C8H11N4O2 [M]+", "[M+H]+", "C8H11N4O2 [M]+"),
+        (" ", "[M+H]+", ""),
+    ] {
+        assert_eq!(with_adduct(formula, adduct), want);
+    }
+    // the unknown adduct is refused with a warning, never read as part of the formula
+    let g = shifted_graph(
+        &con(&with_adduct("C8H10N4O2", "unknown_option")),
+        &[0, 1, 2, 3],
+        false,
+        0.0,
+    )
+    .0;
+    assert_eq!(keys(&g), vec![("warn.msngrafo.badFormula", None)]);
+}
+
+#[test]
 fn an_ion_of_the_other_polarity_or_unreadable_is_noted() {
     for (t, k) in [
         ("C8H10N4O2 [M-H]-", "warn.msngrafo.polarity"),

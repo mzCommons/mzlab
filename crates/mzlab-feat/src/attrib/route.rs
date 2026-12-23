@@ -53,7 +53,14 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
             .iter()
             .filter_map(Value::str)
             .collect();
-        return returned::candidates_from(&files, t.len());
+        let mz_ok = |id: i64, m: f64| {
+            let r = id as usize - 1;
+            let near = |x: f64| (x - m).abs() <= 0.05;
+            near(t.mz[r])
+                || (t.member_start.len() > r + 1
+                    && t.member_mz[t.members(r)].iter().any(|&x| near(x)))
+        };
+        return returned::candidates_from(&files, t.len(), &mz_ok);
     }
     let mut who = identities(&v)?;
     let s = |k: &str| v.get(k).and_then(Value::str).unwrap_or("");
@@ -106,6 +113,7 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
                 reason: s("reason"),
                 date: s("date"),
                 actor: by,
+                peaks: keys::founding_peaks(t, r, &uids),
             })?;
         }
     } else if op != "build" {

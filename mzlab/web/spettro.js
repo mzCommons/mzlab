@@ -7,6 +7,8 @@
 //  - table of the peaks, ready for Excel (copy as TSV + HTML, or .xlsx)
 //  - zoom history (Ctrl/Cmd+Z), whole view (Backspace), linked time axes, one-line description of the scan
 
+/** The ion mobility box, loaded at first use. Here for azioni-barra.js: a script with an import() of its own leaves the start-up packs. */
+const imsMap = async () => /** @type {any} */ (window).IMSMAP ||= await import("./ims-map.js");
 const IC_RULER = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5" width="13" height="6" rx="1"/><path d="M4.5 5v2.4M7.5 5v3.2M10.5 5v2.4M13 5v1.6"/></svg>';
 // linked chromatograms: two traces crossed by one cursor line (same zoom and cursor)
 const IC_SYNC = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6.5h2C4.5 6.5 4.5 2 6 2s1.5 4.5 3 4.5h6M1 14h2c1.5 0 1.5-4.5 3-4.5S7.5 14 9 14h6" stroke-width="1.2"/><path d="M11.5 1v14" stroke-width="1.8"/></svg>';

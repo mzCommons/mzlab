@@ -13,5 +13,8 @@ I18N.add("en", {
   "session.drawing": "Reopen last drawing",
   "session.drawing.busy": "Draw already holds a structure. Save or clear it first.",
   "session.missing": "Not found, left out: {names}",
+  "session.missing.more": "Not found, left out: {names} and {n} more",
+  "session.gone": "The files of the last session are not where they were: {names}. Put them back in their folder to reopen it.",
+  "session.gone.more": "The files of the last session are not where they were: {names} and {n} more. Put them back in their folder to reopen it.",
   "session.failed": "The last session could not be reopened."
 });

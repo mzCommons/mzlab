@@ -406,6 +406,9 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         if starts_with_ci(t, "END IONS") {
             if self.cur.is_some() {
                 self.emit();
+            } else {
+                // A closing marker without the opening one is a broken record, not a global setting.
+                self.drop_broken();
             }
             return;
         }
@@ -488,8 +491,12 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             "AC$CHROMATOGRAPHY" => {
                 if let Some(x) = sub(v, "RETENTION_TIME") {
                     c.field(K::RetentionTime, &x);
-                } else if let Some(x) = sub(v, "KOVATS_RI") {
+                } else if let Some(x) = sub(v, "KOVATS_RTI").or_else(|| sub(v, "KOVATS_RI")) {
                     c.field(K::KovatsRi, &x);
+                } else if let Some(x) = sub(v, "RETENTION_INDEX") {
+                    c.field(K::RetentionIndex, &x);
+                } else if let Some(x) = sub(v, "COLUMN_NAME") {
+                    c.field(K::ColumnName, &x);
                 }
             }
             "AC$MASS_SPECTROMETRY" => {

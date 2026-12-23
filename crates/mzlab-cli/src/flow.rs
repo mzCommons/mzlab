@@ -13,18 +13,17 @@ use mzlab_core::flow::{Artifact, Job, Outcome, Runner};
 use mzlab_core::json::Value;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
+pub use crate::cmd::flow::flow_batch::page as batch_page;
 use crate::flow_base::table_job;
 use crate::flow_digl::uv::uv_job;
-use crate::flow_estimate::estimate_job;
-use crate::flow_formula::formula_job;
 pub(crate) use crate::flow_made::Made;
-use crate::flow_match::match_job;
 use crate::flow_msngraph::job as msn_graph_job;
 use crate::flow_out::limit::Limit;
 pub use crate::flow_out::{probe_plan, run_plan_cached, run_plan_notify};
 use crate::flow_read::{load, named, Loaded};
 pub use crate::flow_run::{fill_inputs, prov_text, run_plan};
 use crate::{flow_cache::Cache, flow_pace::Watch};
+use crate::{flow_estimate::estimate_job, flow_formula::formula_job, flow_match::match_job};
 use crate::{flow_insilico::insilico_job, flow_level::level_job};
 use crate::{flow_reactivity::reactivity_job, flow_stats::stats_job};
 
@@ -251,6 +250,8 @@ impl FileRunner {
 pub(crate) struct Lineage {
     /// Name of the file the index was made from (the sample name of the detection).
     pub name: String,
+    /// SHA-256 of that file when a step made a copy of it before the index (`spectra.centroid`), else empty.
+    pub original: String,
     /// The instance and item that made an index.
     pub instance: String,
     pub item: Option<usize>,
@@ -466,7 +467,7 @@ impl Runner for FileRunner {
             (m.reset)();
         }
         let start = Instant::now();
-        let key = self.cache.as_ref().map(|_| Cache::key(job));
+        let key = self.cache.as_ref().map(|_| Cache::key(self, job));
         let hit = self
             .cache
             .as_ref()

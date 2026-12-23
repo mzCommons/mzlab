@@ -51,14 +51,14 @@
   const cut = (/** @type {number} */ x) => (Number.isInteger(x) ? String(x) : String(+x.toFixed(4)));
 
   /** the files open in the Data tab as the entries `from_file` reads (polarity, ranges, scans, instrument) */
-  const fileInfo = () => (typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []).filter((/** @type {any} */ f) => f && !f.gone && f.file).map((/** @type {any} */ f) => ({
+  const fileInfo = () => (typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []).filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file).map((/** @type {any} */ f) => ({
     name: String(f.file), sha256: f.sha256 || "", polarity: f.polarity === "positive" ? [1] : f.polarity === "negative" ? [-1] : f.polarity === "mixed" ? [1, -1] : [], rt_min: f.rt_min ?? null, rt_max: f.rt_max ?? null,
     mz_min: f.mz_min ?? null, mz_max: f.mz_max ?? null, scans: (f.ms1 || 0) + (f.ms2 || 0) || null, instrument: f.instrument || "" }));
 
   /** the rows of Data with what their names say added (`propose`: series, matrix, group, kind of blank, and role, time and replicate where Data's user has not set them);
    * what was set in the Data tab (a role, a time, a replicate) stays @param {any} v3 */
   const withNames = async v3 => {
-    const open = (typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []).filter((/** @type {any} */ f) => f && !f.gone && f.file), by = new Map(open.map((/** @type {any} */ f) => [String(f.file).split("#")[0], f]));
+    const open = (typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []).filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file), by = new Map(open.map((/** @type {any} */ f) => [String(f.file).split("#")[0], f]));
     let prop;
     try { prop = await call("propose", { files: open.map((/** @type {any} */ f) => ({ name: String(f.file).split("#")[0], sha256: f.sha256 || "", kind: f.kind === "infusion" ? "msn" : "" })) }); } catch (_) { return v3; }
     const named = new Map(prop.samples.map((/** @type {any} */ p) => [p.file, p]));

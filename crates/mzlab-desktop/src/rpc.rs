@@ -185,6 +185,10 @@ impl State {
                 Some(r) if r.has_scans() => text(r.scaninfo(f("sid") as usize, &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 _ => text(""),
             },
+            "mobility" => match eng.idx.get_mut(&u("slot")) {
+                Some(r) => text(mzlab_core::mobility_map::route(r, &q(), &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
+                None => text(""),
+            },
             "mzmlroute" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) => opt(r.mzml_route(s("path"), &q(), &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 None => text(""),
@@ -406,12 +410,14 @@ impl State {
             "flow/read" => return self.flow_read(p),
             "flow/liste" => return text(mzlab_feat::lists::route(&p.to_string())?),     // checks a list of the user and gives its SHA-256 (`liste::route`)
             "flow/line" => return text(mzlab_core::flow::line_route(&p.to_string(), Some(&mzlab_cli::flow::steps()))?),   // the short line of a plan, or the plan with its --set applied
-            "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::route(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
+            "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::native(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
             "flow/progress" => return self.flow_progress(p),
             "flow/reports" => return self.flow_reports(p, body),
             "flow/report" => return self.flow_report(p),
+            "flow/library-revision" => return text(mzlab_feat::flow_reports::search::revise_packed(body)?),   // a saved run searched with a new library, the `.wasm`'s bytes
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)
             "flow/run" => return self.flow_run(p),                                      // a whole plan: it does not hold the engine
+            _ if op.starts_with("flow/batch/") => return self.flow_batch(&op[11..], p),   // the batch of the Flow page (`flow_batch.rs`)
             _ if op.starts_with("flow/live/") => return self.flow_live(&op[10..], p),   // a plan that takes changes while it runs (`flow_live.rs`)
             _ => {}
         }

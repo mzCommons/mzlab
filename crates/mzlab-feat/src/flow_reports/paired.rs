@@ -1,6 +1,8 @@
 //! One independent pair per explicit pair ID, with group labels from settings
 //! reference and treatment. Area by default. For measure=quantity require unit
 //! and method_version across the entire series. Never infer removal or kinetics.
+//! A time zero is a control for the other reports. Here it is the usual
+//! "before": an explicit pair ID and group make it a member of its pair.
 //! Two-sided exact sign test (ties omitted), BH across all requested rows,
 //! counting untestable rows in family size. SE refers to the mean difference.
 use super::bad;
@@ -31,12 +33,15 @@ fn layout<'a>(files: &'a [Value], groups: [&str; 2]) -> Result<(Pairs<'a>, Vec<V
         if id.is_empty() || !ids.insert(id) {
             return Err(bad());
         }
-        if tag(f, "role") != "sample" {
-            continue;
-        }
         let pair = tag(f, "pair");
         let sample = tag(f, "sample");
         let side = groups.iter().position(|g| *g == tag(f, "group"));
+        if tag(f, "role") != "sample" {
+            if !pair.is_empty() && side.is_some() {
+                skipped.push(text(id));
+            }
+            continue;
+        }
         if pair.is_empty()
             || side.is_none()
             || sample.is_empty()
@@ -53,6 +58,49 @@ fn layout<'a>(files: &'a [Value], groups: [&str; 2]) -> Result<(Pairs<'a>, Vec<V
         }
     }
     Ok((pairs, skipped))
+}
+
+/// The files with each time zero that names a pair and one of the two groups read as a sample. One injection per physical sample, the original
+/// and the earliest first; a sample the shared projection already represents keeps that injection.
+fn with_time_zero(files: &[Value], groups: [&str; 2]) -> Vec<Value> {
+    let mut out = files.to_vec();
+    let named = |f: &Value| {
+        !tag(f, "pair").is_empty()
+            && !tag(f, "sample").is_empty()
+            && groups.contains(&tag(f, "group"))
+    };
+    let mut seen: BTreeSet<&str> = files
+        .iter()
+        .filter(|f| tag(f, "role") == "sample" && tag(f, "sample_exclusion").is_empty())
+        .map(|f| tag(f, "sample"))
+        .collect();
+    let mut zero: Vec<usize> = (0..files.len())
+        .filter(|i| tag(&files[*i], "role") == "t0" && named(&files[*i]))
+        .collect();
+    let rank = |i: usize| {
+        let f = &files[i];
+        let again = f.get("reinjection").and_then(Value::bool) == Some(true);
+        let order = f.get("order").and_then(Value::f64).unwrap_or(0.);
+        (again, order, tag(f, "file_uid"))
+    };
+    sortc::slice_by(&mut zero, |a, b| {
+        let (x, y) = (rank(*a), rank(*b));
+        x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)).then(x.2.cmp(y.2))
+    });
+    for i in zero {
+        if seen.insert(tag(&files[i], "sample"))
+            && let Value::Obj(fields) = &mut out[i]
+        {
+            for (name, v) in fields.iter_mut() {
+                match name.as_str() {
+                    "role" => *v = text("sample"),
+                    "sample_exclusion" => *v = text(""),
+                    _ => (),
+                }
+            }
+        }
+    }
+    out
 }
 
 // Sum the lower binomial tail relative to its largest term. Avoid underflow
@@ -197,8 +245,8 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         }
         _ => return Err(bad()),
     };
-    let files = list(inputs, "files")?;
-    let (pairs, skipped) = layout(files, groups)?;
+    let files = with_time_zero(list(inputs, "files")?, groups);
+    let (pairs, skipped) = layout(&files, groups)?;
     let by_id = files.iter().map(|f| (tag(f, "file_uid"), f)).collect();
     let mut rows = vec![];
     let mut tests = vec![];
@@ -357,4 +405,53 @@ fn paired_quantities_are_on_the_sample_scale() {
     ] {
         assert_eq!(run(&invalid).get("n"), Some(&num(0.)));
     }
+}
+#[test]
+fn a_time_zero_is_the_before_of_its_pair() {
+    let settings = super::parse(br#"{"reference":"before","treatment":"after"}"#).unwrap();
+    let file = |id: &str, pair: &str, sample: &str, group: &str, role: &str, order: u32| {
+        let out = if role == "sample" { "" } else { "control" };
+        format!(
+            r#"{{"file_uid":"{id}","pair":"{pair}","sample":"{sample}","group":"{group}","role":"{role}","sample_exclusion":"{out}","order":{order},"reinjection":false}}"#
+        )
+    };
+    let files = [
+        file("a", "1", "A", "before", "t0", 3),
+        file("b", "1", "B", "after", "sample", 4),
+        // the same vial again, earlier: one injection represents it
+        file("c", "1", "A", "before", "t0", 1),
+        // a time zero of a sample that the after side already represents, one without a pair, and a control
+        file("d", "2", "E", "before", "t0", 5),
+        file("e", "2", "E", "after", "sample", 6),
+        file("f", "", "F", "before", "t0", 7),
+        file("g", "2", "G", "before", "qc", 8),
+    ];
+    let cells: Vec<_> = ["a", "b", "c", "d", "e", "f", "g"]
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            format!(
+                r#"{{"file_uid":"{id}","signal":"detected","area":{}}}"#,
+                i + 1
+            )
+        })
+        .collect();
+    let src = format!(
+        r#"{{"files":[{}],"rows":[{{"row_uid":"r","cells":[{}]}}]}}"#,
+        files.join(","),
+        cells.join(",")
+    );
+    let report = evaluate(&super::parse(src.as_bytes()).unwrap(), &settings).unwrap();
+    let r = &list(&report, "rows").unwrap()[0];
+    // pair 1: area 2 after, area 3 of the earliest time zero before
+    assert_eq!(r.get("n"), Some(&num(1.)));
+    assert_eq!(r.get("mean_difference"), Some(&num(-1.)));
+    let pairs = list(r, "pairs").unwrap();
+    assert_eq!(tag(&pairs[1], "exclusion"), "missing_member");
+    let out: Vec<_> = list(&report, "excluded_files")
+        .unwrap()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert_eq!(out, ["a", "d", "g"]);
 }

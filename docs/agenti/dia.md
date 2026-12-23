@@ -1,6 +1,6 @@
 # MS2 pseudo-spectra from DIA (`dia.rs`)
 
-From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the fragments whose trace follows that of the precursor. Off by default; no MCR deconvolution (`deconvolve.rs` stays DDA-only).
+From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the fragments whose trace follows that of the precursor. Off by default in the step, on in the `dia` preset of `flow auto` (`features` = `csv.report`, then `spectra.match` and `annot.level` when a library is given); no MCR deconvolution (`deconvolve.rs` stays DDA-only).
 
 ## Engine: `crates/mzlab-feat/src/dia.rs`
 - Pure functions on slices (`DiaScan`, `Prec`, `DiaParams`), no files or threads, sums in a fixed order: native and WASM give the same bits. `pseudo_ms2(scans, precs, params) -> Vec<Pseudo>`; peaks `(m/z, intensity at the apex, correlation)` in m/z order. Scans must have their peaks in m/z order.
@@ -21,4 +21,6 @@ recall 0.981 (true fragments with apex intensity >= 3x noise), precision 0.995, 
 ## Limits
 - Isomers that elute together (apex delta 0): the fragments end up in both (asserted by the test).
 - Overlapping windows: the window with the nearest centre wins, they are not merged.
-- Unit resolution and real data not tested: synthetic data only.
+- Unit resolution not tested. Real files tried: Waters MSe (all ions), Thermo Astral and Bruker diaPASEF windows.
+
+A DIA run with a gradient is an infusion only if its name says so without doubt (`infus`, `syringe`): `direct` or `fia` in the name of the file is not enough (`words_of` in `infusion.rs`).
