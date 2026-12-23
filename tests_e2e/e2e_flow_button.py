@@ -51,7 +51,8 @@ const F = {
       {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()},
   // an output of the last batch, by its path in the folder of the batch
-  read:async path=>{ if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); }
+  read:async path=>{ if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); },
+  tables:async()=>({pool:{},files:[]})      // no index: an open row says which file to open
  },
  planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
    {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
