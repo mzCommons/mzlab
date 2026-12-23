@@ -2,8 +2,8 @@
 //! ProteoWizard: one `TIC` and one `BPC` for the whole sample, with a point for every index row of the experiments that give a TIC (the index TIC of the
 //! row, and for a row that holds no scan a zero), then one SRM / SIM chromatogram per transition, the device traces (`devices.rs`) and the DAD TWC.
 use super::modes::{
-    self, CODE_FULL, CODE_MRM, CODE_MS3, CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION, CODE_PRODUCT,
-    CODE_Q1,
+    self, CODE_ER, CODE_FULL, CODE_MRM, CODE_MS3, CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION,
+    CODE_PRODUCT, CODE_Q1,
 };
 use super::{Record, Wiff};
 use crate::mzml::{ChromKind, Chromatogram};
@@ -24,7 +24,14 @@ impl Wiff {
         self.is_tof(e)
             || matches!(
                 self.code(e),
-                Some(CODE_FULL | CODE_Q1 | CODE_PRECURSOR_ION | CODE_NEUTRAL_LOSS | CODE_PRODUCT)
+                Some(
+                    CODE_FULL
+                        | CODE_Q1
+                        | CODE_PRECURSOR_ION
+                        | CODE_NEUTRAL_LOSS
+                        | CODE_PRODUCT
+                        | CODE_ER
+                )
             )
     }
 

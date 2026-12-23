@@ -1,4 +1,4 @@
-"""Shimadzu files in the page (crates/mzlab-lettori/src/shimadzu, module `shimadzu`, rule R of shell.js upload0): a synthetic .qgd, a quadrupole .lcd and a Q-TOF .lcd (tools/shimadzu_sintetico.py, invented numbers, no laboratory data)
+"""Shimadzu files in the page (crates/mzlab-lettori/src/shimadzu, module `shimadzu`, rule R of shell.js upload0): a synthetic .qgd, a quadrupole .lcd, a Q-TOF .lcd and an LCMS-IT-TOF .lcd (tools/shimadzu_sintetico.py, invented numbers, no laboratory data)
 dropped in the start page are native samples read by the engine through the module `shimadzu` (shell.js moduliToNat, no mzML in OPFS), are listed as mzML, and give the TIC the container states (the sum of each scan's counts); «Download .mzML»
 writes an indexed mzML on request; an .lcd with only UV data is refused with a notice and is not listed; a .lcdx is still «cannot be opened»; MZLAB_LR_MISS stays empty; only the shimadzu module is downloaded. Needs the site and the modules: python tools/build_site.py, tools/build_lettori_wasm.sh (MZLAB_PIPE_SITE=<built site> reuses a site).
 Run from the repo root: python3 tests_e2e/e2e_shimadzu.py"""
@@ -25,10 +25,10 @@ if not reuse:
     assert (src / "manifest.json").exists(), "build it: tools/build_lettori_wasm.sh site/static"
     shutil.copytree(src, site / "static" / "wasm-lettori", dirs_exist_ok=True)
 N = 12
-qgd, qtic = sz.qgd(N); lcd, ltic = sz.lcd(N); tof, ttic = sz.qtof(N)
+qgd, qtic = sz.qgd(N); lcd, ltic = sz.lcd(N); tof, ttic = sz.qtof(N); trap, itic = sz.ittof(N)
 files = {"gc.qgd": qgd, "lc.lcd": lcd, "tof.lcd": tof}
 for nm, b in files.items(): (tmp / nm).write_bytes(b)
-(tmp / "uv.lcd").write_bytes(sz.pda()); (tmp / "x.lcdx").write_bytes(b"not a container")
+(tmp / "uv.lcd").write_bytes(sz.pda()); (tmp / "trap.lcd").write_bytes(trap); (tmp / "x.lcdx").write_bytes(b"not a container")
 
 PORT = lib.free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -87,16 +87,17 @@ try:
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "shimadzu" in fams and fams <= {"shimadzu", "manifest.json"}, asked
         step("only the shimadzu module is downloaded", one_module)
-        def qtof():
-            pg3 = page(b); pg3.set_input_files("#pick", [str(tmp / "tof.lcd")])
+        def high(name, tics):
+            pg3 = page(b); pg3.set_input_files("#pick", [str(tmp / name)])
             pg3.wait_for_function("ST.files.length === 1 && ST.files[0].kind", timeout=120000)
             assert pg3.evaluate("ST.files[0].hr") is True, pg3.evaluate("ST.files[0]")
             pg3.click("#opbtn"); pg3.wait_for_selector(".pnl.chrom canvas", timeout=120000)
             pg3.wait_for_function("E.files.length === 1 && E.pending.length === 0", timeout=120000)
             r = pg3.evaluate(TIC, 0); y = r.get("y")
-            assert y and len(y) == N and all(abs(a - c) <= 1e-3 * c for a, c in zip(y, ttic)), (r, ttic[:3])
+            assert y and len(y) == N and all(abs(a - c) <= 1e-3 * c for a, c in zip(y, tics)), (r, tics[:3])
             assert r["miss"] == 0, r["miss"]
-        step("a Q-TOF .lcd alone opens as high resolution with the sum of the profile points of each scan", qtof)
+        step("a Q-TOF .lcd alone opens as high resolution with the sum of the profile points of each scan", lambda: high("tof.lcd", ttic))
+        step("an LCMS-IT-TOF .lcd alone opens as high resolution with the total the file keeps for each scan", lambda: high("trap.lcd", itic))
         def lcdx():
             pg2 = page(b); pg2.set_input_files("#pick", [str(tmp / "x.lcdx")])
             pg2.wait_for_function("document.querySelector('#unopen') && !document.querySelector('#unopen').hidden", timeout=15000)

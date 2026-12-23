@@ -230,7 +230,8 @@ document.addEventListener("keydown", e => {
   if (window.DDA && DDA.key(e, dir)) return;
   e.preventDefault();
   // active panel with a cursor: arrows = previous/next scan; otherwise arrows change file
-  const ap = walkTarget(false);
+  const ap = walkTarget(false), on = fsPanel() || E.active, sp = on?.type === "spec" ? on : on && !ap ? E.panels.find(q => q.type === "spec" && q.link === on.id) : null;
+  if (sp && sp.dda == null && E.files[sp.k]?.no_times) { loadScript("m:banco-scans.js").then(() => /** @type {any} */ (window).BENCH_SCANS.step(sp, dir * (e.shiftKey ? 5 : 1))); return; }
   if (!ap) { if (!fsPanel()) goFile(dir); return; }
   // the automatic repeat of the system is ignored: the loop below paces a held key
   if (e.repeat) return;

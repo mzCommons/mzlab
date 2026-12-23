@@ -40,10 +40,9 @@ fn interp(t: &[f64], y: &[f64], at: f64) -> Option<f64> {
 
 /// The members of an `xic` answer after the head and the match: the product window, the quantum and the thresholds of the judge.
 fn xic_members(o: &mut Out, x: &crate::rawxic::Ask, qjson: &str) {
-    o.raw(",\"da\":")
-        .num(x.da)
-        .raw(",\"ion_quantum\":")
-        .raw(qjson);
+    o.raw(",\"da\":").num(x.da);
+    crate::rawxic_json::window_json(o, x);
+    o.raw(",\"ion_quantum\":").raw(qjson);
     let t = &x.t;
     o.raw(",\"thresholds\":{\"min_sn\":")
         .num(t.min_sn)
@@ -129,6 +128,7 @@ impl<R: ReadAt> Routes<R> {
             .xic
             .as_ref()
             .ok_or_else(|| crate::rawms2::bad("product", ""))?;
+        let x = &x.for_analyzer(self.level_analyzer(crate::rawms2::LEVEL)?);
         let p = ask.precursor.unwrap_or(f64::NAN);
         let g = self.ms2_groups(ask, None)?;
         let grp = pick(&g, p)?;
@@ -142,14 +142,17 @@ impl<R: ReadAt> Routes<R> {
             let ar = self.idx.arrays(si)?;
             grp.pos.iter().map(|&j| round(ar.rt[j], 4)).collect()
         };
-        let ys = self.traces(si, &grp.pos, &x.mz, x.da)?;
+        let ys = self.traces(si, &grp.pos, &x.windows(0.0))?;
         // the centre of a DIA window is no ion: only the ion the question names has an MS1 trace to compare with
         let ion = match ask.mz {
             Some(m) => Some(m),
             None => (!self.wide(si, &grp.pos)?).then_some(grp.mz),
         };
         let ms1 = match ion {
-            Some(m) => self.ms1_trace(m, x.da, x.rt)?,
+            Some(m) => {
+                let half = self.survey_half(x, m)?;
+                self.ms1_trace(m, half, x.rt)?
+            }
             None => None,
         };
         let dt_s = crate::rawxic_judge::step_seconds(&rt);
@@ -160,7 +163,7 @@ impl<R: ReadAt> Routes<R> {
             peaks += usize::from(j.verdict == "peak");
             traces += usize::from(j.verdict == "trace");
             let mut row =
-                crate::rawxic_json::row_json(m, x.da, x.rt, &j, (dt_s, q), false, &x.t.gates);
+                crate::rawxic_json::row_json(m, x.half(k), x.rt, &j, (dt_s, q), false, &x.t.gates);
             row.pop();
             rows.push(row + &to_precursor(&rt, &y, x.rt, ms1.as_ref()));
         }

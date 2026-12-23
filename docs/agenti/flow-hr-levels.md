@@ -19,4 +19,8 @@ The steps `features.detect`, `features.align` and `features.gapfill` of a plan t
 - One code for site, app and CLI: every alignment path goes through `mztol::resolved` (`resolved_tables` for tables in memory). A new path must do the same, or its bytes differ.
 - The unit axis is not touched: see `mzfeat-lr.md`.
 - Isotopes (`isogroup.rs`): the step of two 13C must fit the averagine, and a step of +2/z at charge 2 or more needs the M+1 peak. So a labelled 13C ion two units above a weak neighbour keeps its own row.
+- **Measured once** (`mzlab_feat::known`): the noise, the scatter and the mass defect of a section are kept for the next step that makes the recipe of the same file.
+  - The key is the CRC-32 of the ten arrays of the section (`Index::whole_sums`), never a name. An index with no sums and a view (lock mass, one experiment, joined FAIMS cycles) are measured each time.
+  - `flow run` keeps them for its process. In the page `known_take` and `known_put` of the `hr` `.wasm` pass them between the workers (`TP_Mine/files/feat-known.js`; `pool.known` is the store of the page, used by `kit.ask` too).
+  - A new number measured on a section goes through `known::or_measure` with a question of its own. Tests: `known_tests.rs`, `test_feat_known.py`.
 - Tests: `params_height_tests.rs`, `mzscatter_tests.rs`, `mztol_tests.rs`, `isotopes_tests.rs`, `flow_area_tests.rs`, `flow_parity_data_tests.rs`.

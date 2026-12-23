@@ -17,6 +17,8 @@ pub struct Entry {
     pub tic: f64,
     /// The point count of a scan block; 0 for an empty scan and for an MRM block.
     pub points: f64,
+    /// The row says its block is a scan (flag 1 at +16; 0 for an MRM cycle, 5 for an experiment the cycle skipped, 6 for a TOF scan).
+    pub scan: bool,
 }
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
@@ -59,6 +61,7 @@ pub fn parse(data: &[u8]) -> Vec<Entry> {
             time_ms: f64_at(r, 8),
             tic: f64_at(r, 18),
             points: f64_at(r, 26),
+            scan: r.get(16) == Some(&1),
         })
         .collect()
 }
@@ -95,6 +98,7 @@ pub(super) fn place(
             cycle: k / n_exp,
             experiment: k % n_exp,
             points: if ida { f64::NAN } else { e.points },
+            scan: e.scan,
             tof: None,
         });
     }

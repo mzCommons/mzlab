@@ -24,24 +24,24 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. | `external_parity_agilent.rs` |
 | bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. | `bruker_without_tic.rs` |
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
-| bruker-baf | brukerbaf | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
-| bruker-flex | brukerflex | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
-| uimf | uimf | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
-| bruker-yep | brukeryep | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
+| bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
+| bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| uimf | bruker | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
-| andi-ms | andi | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
+| andi-ms | aperti | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |
 | mzml-gz | aperti | T | R | .mzML.gz streamed to plain mzML in browser storage. The in-memory and Numpress module routes use N when indexed natively. | `open_gz.rs` |
-| mzxml-gz | mzxml | N | R | .mzXML.gz streamed to mzXML in browser storage, then read as a plain mzXML. The gzip reader entry itself is native. | `open_gz.rs` |
+| mzxml-gz | aperti | N | R | .mzXML.gz streamed to mzXML in browser storage, then read as a plain mzXML. The gzip reader entry itself is native. | `open_gz.rs` |
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. | `open_wrapped.rs` |
-| mzxml | mzxml | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
-| mzdata | mzxml | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
-| mzmlb | hdf5 | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
-| mz5 | hdf5 | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
-| mzpeak | mzpeak | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
+| mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
+| mzdata | aperti | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
+| mzmlb | aperti | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
+| mz5 | aperti | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
+| mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
 Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 

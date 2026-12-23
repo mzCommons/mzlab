@@ -122,6 +122,24 @@ fn sciex_enhanced_modes_have_their_own_type() {
     );
 }
 
+/// An enhanced resolution scan is at level 1 in the files of SCIEX: it keeps its type there and has a channel of its own, so a trace through the survey
+/// never takes its points; the other types stay an MS1 scan with no type.
+#[test]
+fn an_enhanced_resolution_scan_at_level_1_is_apart_from_the_survey() {
+    let term = |acc: &str| format!("<cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"x\"/>");
+    let sp = vec![
+        spectrum(0, 1, 1.0, "", "", None),
+        spectrum(1, 1, 2.0, &term("MS:1000791"), "", None),
+        spectrum(2, 1, 3.0, &term("MS:1000789"), "", None),
+    ];
+    let (idx, _) = index_of(mzml(&sp));
+    assert_eq!(kinds(&idx.scans), vec![None, Some("ER"), None]);
+    let narrow: Vec<bool> = idx.scans.iter().map(Scan::is_narrow).collect();
+    assert_eq!(narrow, [false, true, false]);
+    let keys: Vec<String> = idx.scans.iter().map(Scan::key).collect();
+    assert_eq!(keys, ["ms1", "ms1 er", "ms1"]);
+}
+
 #[test]
 fn ms3_spectrum_with_two_precursors_is_level_3_with_the_parent_stage() {
     let prec = |mz: f64, r: &str| {
@@ -321,7 +339,11 @@ fn an_experiment_answers_with_its_own_scans() {
     for (n, tag) in ["MS2", "PREC", "NL 44", "NL_98"].into_iter().enumerate() {
         let first = [4, 1, 2, 3][n];
         let mut r = Routes::new(index_of(bytes.clone()).0);
+        let whole = r.idx.section_of(2, None).unwrap();
         r.idx.keep_part(tag);
+        // the arrays of the file are those of every experiment: their sums do not name the scans of one
+        let view = r.idx.section_of(2, None).unwrap();
+        assert!(r.idx.whole_sums(whole).is_some() && r.idx.whole_sums(view).is_none());
         let list = ask(&mut r, "/api/scanlist", "level=2");
         let sid: Vec<String> = (0..4).map(|i| (first + 4 * i).to_string()).collect();
         assert!(
