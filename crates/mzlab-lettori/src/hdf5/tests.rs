@@ -84,3 +84,11 @@ fn a_range_of_a_table_stops_at_its_end() {
     assert_eq!(read(2, u64::MAX), [2, 3]);
     assert!(read(3, 1).is_empty() && read(9, u64::MAX).is_empty());
 }
+
+#[test]
+fn a_datatype_of_size_zero_is_refused() {
+    use super::value::parse_type;
+    let int = |size: u8| [0x10, 8, 0, 0, size, 0, 0, 0, 0, 0, 8, 0];
+    assert!(parse_type(&int(1), 8, 0).is_ok());
+    assert!(parse_type(&int(0), 8, 0).is_err());
+}
