@@ -139,6 +139,8 @@ pub(crate) fn read(paths: &[std::path::PathBuf]) -> Result<String> {
 pub(crate) struct SampleScale {
     pub scan_type: Option<String>,
     pub seconds: Vec<Option<f64>>,
+    /// The factor of the traces holds for one fill time and their scans have others (`ion_scale.fill_ref_ms`).
+    pub varies: bool,
 }
 
 /// The ion scale each sample of `read(paths)` brings (the `ion_scale` that `trace xic --ions` writes in the evidence of every trace), in the same order.
@@ -167,7 +169,13 @@ pub(crate) fn scales(paths: &[std::path::PathBuf]) -> Result<Vec<SampleScale>> {
             let scan_type = traces.iter().find_map(|t| {
                 sc(t).and_then(|s| s.get("scan_type").and_then(Value::str).map(str::to_string))
             });
-            out.push(SampleScale { scan_type, seconds });
+            let varies =
+                (traces.iter()).any(|t| sc(t).is_some_and(|s| s.get("fill_ref_ms").is_some()));
+            out.push(SampleScale {
+                scan_type,
+                seconds,
+                varies,
+            });
         }
     }
     Ok(out)

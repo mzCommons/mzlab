@@ -185,11 +185,13 @@ const LIB = (() => {
   const body = () => loading || (loading = loadScript("libreria-corpo.js").then(() => /** @type {Bag} */ (window).LIBCORE({ queryOf, profOf, mirror, whatIs })).catch((/** @type {unknown} */ e) => { loading = null; throw e; }));
   /** @type {Bag} */ let core = /** @type {any} */ (null);
   const fwd = (/** @type {string} */ name) => async (/** @type {unknown[]} */ ...a) => { core = core || await body(); return core[name](...a); };
-  const searchFrom = fwd("searchFrom");
+  /** the search needs its window, its worker and its .wasm: «Loading…» (carica.js) until they are in @template T @param {Promise<T>} job @returns {Promise<T>} */
+  const told = job => window.sayLoading(job);
+  const searchFrom = (/** @type {unknown[]} */ ...a) => told(fwd("searchFrom")(...a));
   // «What is it?» and «Identify all the MS2»: the master/detail window of libreria-finestra.js, loaded on first use
   const win = async () => { await loadScript("m:libreria-finestra.js"); return /** @type {Bag} */ (window).LIBWIN; };
-  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = async (p, q0) => (await win()).whatIs(p, q0);
-  const identifyAll = async (/** @type {number} */ k) => (await win()).identifyAll(k);
+  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = (p, q0) => told(win().then(w => w.whatIs(p, q0)));
+  const identifyAll = async (/** @type {number} */ k) => (await told(win())).identifyAll(k);
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level >= 2 && !c.p.uv,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
@@ -209,7 +211,7 @@ const LIB = (() => {
   // for the tests: the state of the engine, and a way to kill it
   const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
-  return { hasLib, open: fwd("open"), addFiles: fwd("addFiles"), queryOf, isolationQuery, libraryWindow, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
+  return { hasLib, open: (/** @type {unknown[]} */ ...a) => told(fwd("open")(...a)), addFiles: fwd("addFiles"), queryOf, isolationQuery, libraryWindow, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();
 window.LIB = LIB;
 
