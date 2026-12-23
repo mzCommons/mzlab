@@ -72,20 +72,6 @@
     ],
     "seen": 1797994003
   },
-  "FLOW-DROP-DESKTOP": {
-    "branch": "claude/flow-drop-desktop-1797992486",
-    "checkout": "32e4650da1f94c5c8f5a473e3f8e372e",
-    "created": 1797993934,
-    "expires": 1798008334,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/tests/e2e_shim_flow_drop.py"
-    ],
-    "seen": 1797993934
-  },
   "FLOW-FIND-MASS": {
     "branch": "claude/flow-find-mass",
     "checkout": "94e49048ad6f486c8f830e7cd99a3136",
