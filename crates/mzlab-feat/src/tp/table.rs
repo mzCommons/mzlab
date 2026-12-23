@@ -87,6 +87,17 @@ pub fn table_json_cond(
     rows: Option<&[usize]>,
     cond: Option<(&[mzlab_core::samples::Sample], &[super::RowInfo])>,
 ) -> Result<String> {
+    table_json_with(t, s, rows, cond, &[])
+}
+
+/// `table_json_cond` with the modification of the rows (`interp_read::changes`, by id): each goes after `blank_ratio`, and a row not in the list has no such key.
+pub fn table_json_with(
+    t: &Aligned,
+    s: &[Sample],
+    rows: Option<&[usize]>,
+    cond: Option<(&[mzlab_core::samples::Sample], &[super::RowInfo])>,
+    changes: &[(u32, String)],
+) -> Result<String> {
     let has_block = !t.tp.is_empty() && t.tp.len() == t.len();
     if rows.is_none() && !has_block {
         return Err(Error::new("error.tpNoBlock"));
@@ -140,6 +151,7 @@ pub fn table_json_cond(
             t0: &t0,
             blank: &blank,
             keep: None,
+            changes,
         };
         if let Some(c) = strongest(t, r, &conds) {
             (cx.keep, cx.t0, cx.blank) = (Some(c.keep.as_slice()), &c.t0, &c.blank);
@@ -228,6 +240,7 @@ struct Cx<'a> {
     blank: &'a [usize],
     /// With conditions: the treated files of the condition the row is read in (the others count 0).
     keep: Option<&'a [bool]>,
+    changes: &'a [(u32, String)],
 }
 
 fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
@@ -238,6 +251,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         t0,
         blank,
         keep,
+        changes,
     } = *cx;
     let kept = |k: usize| keep.is_none_or(|v| v[k]);
     let series: Vec<f64> = tr_files
@@ -300,6 +314,9 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         .opt((max_a > 0.0).then(|| round(m_t0 / max_a, 4)));
     o.raw(",\"blank_ratio\":")
         .opt((max_a > 0.0).then(|| round(m_bl / max_a, 4)));
+    if let Some((_, c)) = changes.iter().find(|x| x.0 == t.id(r)) {
+        o.raw(c);
+    }
     o.raw(",\"series\":").floats(&series);
     if has_block {
         o.raw(",\"fit_candidates\":");
