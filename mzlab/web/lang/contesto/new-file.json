@@ -1,0 +1,5 @@
+{
+  "newfile.what": "Dialog for a file of a version mzLab has never met: what was found and why we ask. {maker} = maker, {format} = file extension, {version} = version in the file, {nearest} = newest known version.",
+  "newfile.opened": "Same dialog: the file was read with the layout of the version {nearest}.",
+  "newfile.file.preview": "Same dialog, preview of what is shared: the file itself, attached by the user in the form. {size} = file size with its unit."
+}
