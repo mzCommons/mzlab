@@ -16,6 +16,7 @@ pub mod lcms;
 mod lcprofile;
 pub mod meta;
 pub mod method;
+mod module_traces;
 mod peak;
 mod points_check;
 pub mod quant;
@@ -147,6 +148,8 @@ pub struct AgilentD {
     pub(crate) two_files: bool,
     /// Parts of the folder left out because they could not be read or decode (a side member, damaged MRM visits): `meta.damaged` in `warnings`.
     pub(crate) notes: Vec<String>,
+    /// The traces of the LC modules (`module_traces`): pressure, flow, temperatures, wavelengths.
+    pub(crate) traces: Vec<crate::mzml::Chromatogram>,
     /// What the records are seen to state about their points (`learn`).
     pub(crate) rules: Vec<points_check::Rule>,
 }
@@ -243,6 +246,7 @@ impl AgilentD {
             no_file: None,
             two_files: f.ms_peak_len > 0 && f.ms_profile_len > 0,
             notes,
+            traces: Vec::new(),
             rules: Vec::new(),
         }
     }

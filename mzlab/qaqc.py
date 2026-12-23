@@ -15,21 +15,48 @@ def ppm_error(observed: float, theoretical: float) -> float:
     return (observed - theoretical) / theoretical * 1e6
 
 
-def peak_in_window(rt, y, rt_expected: float, half_window: float) -> dict | None:
-    """Apex RT, area (trapezoid above the straight line between the window edges) and height of the highest point within
-    rt_expected +- half_window (minutes); None when the window holds fewer than 3 scans or no signal."""
+def _edge3(y, i: int) -> float:
+    """Level of the trace at the end `i` of a window: the mean of the point and its neighbours, never below zero."""
+    return max(0.0, float(np.mean(y[max(0, i - 1):i + 2])))
+
+
+def _above(d, w) -> float:
+    """Area of the trapezoids `d` (heights over the baseline) of widths `w`, only the part above the baseline."""
+    total = 0.0
+    for d0, d1, h in zip(d[:-1], d[1:], w):
+        if d0 <= 0 and d1 <= 0:
+            continue
+        if d0 < 0 or d1 < 0:                      # the segment crosses the baseline: a triangle is left
+            top = max(d0, d1)
+            total += top * h * (top / (abs(d0) + abs(d1))) / 2
+        else:
+            total += (d0 + d1) / 2 * h
+    return float(total)
+
+
+def peak_in_window(rt, y, rt_expected: float, half_window: float, line=None, signed: bool = False) -> dict | None:
+    """Apex RT, area (counts x s) and height of the ion above a baseline; None when the window rt_expected +- half_window (minutes) holds
+    fewer than 3 scans or no signal. `line` = [t0, y0, t1, y1], the limits of the peak and the baseline there: the peak detection is Rust only, the
+    reference measures what it found (`signed`: the part under the baseline is taken off, as at high resolution). Without `line` the whole window is
+    measured, the part above the line between its ends."""
     rt, y = np.asarray(rt, float), np.asarray(y, float)
-    m = (rt >= rt_expected - half_window) & (rt <= rt_expected + half_window)
-    if m.sum() < 3 or not np.any(y[m] > 0):
+    m = np.flatnonzero((rt >= rt_expected - half_window) & (rt <= rt_expected + half_window))
+    if len(m) < 3 or not np.any(y[m] > 0):
         return None
-    t, v = rt[m], y[m]
-    base = np.linspace(v[0], v[-1], len(v))
-    net = np.clip(v - base, 0, None)
+    if line is None:
+        i0, i1 = int(m[0]), int(m[-1])
+        base = [float(rt[i0]), _edge3(y, i0), float(rt[i1]), _edge3(y, i1)]
+    else:
+        i0, i1 = (int(np.argmin(np.abs(rt - t))) for t in (line[0], line[2]))
+        base = [float(v) for v in line]
+    t, v = rt[i0:i1 + 1], y[i0:i1 + 1]
+    net = v - (base[1] + (base[3] - base[1]) * (t - t[0]) / (t[-1] - t[0]))
     i = int(np.argmax(net))
     if net[i] <= 0:
         return None
-    area = float(np.sum((net[1:] + net[:-1]) * np.diff(t)) / 2)
-    return {"apex": float(t[i]), "area": area, "height": float(net[i]), "i0": int(np.flatnonzero(m)[0]), "i1": int(np.flatnonzero(m)[-1])}
+    w = np.diff(t)
+    area = float(np.sum((net[1:] + net[:-1]) / 2 * w)) if signed and line is not None else _above(net, w)
+    return {"apex": float(t[i]), "area": area * 60, "height": float(net[i]), "i0": i0, "i1": i1, "limits": "window" if line is None else "peak", "line": base}
 
 
 def cv_percent(values) -> float | None:

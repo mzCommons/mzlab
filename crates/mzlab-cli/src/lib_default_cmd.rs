@@ -15,7 +15,7 @@ pub const HELP: &str = "mzlab-cli lib default: the library packages to download 
 
 usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
 
-  FILE...         the open files: their MS2 scans (level 2 and up, with a precursor) decide the polarity; only positive: ESI+, only negative: ESI-,
+  FILE...         the open files: their MS2 scans (level 2 and up, MSe and All Ions too) decide the polarity; only positive: ESI+, only negative: ESI-,
                   both: both; no file, or none with a known polarity: both. GC/MS files (electron ionisation) only: no LC package (`gc_ei`)
   --catalog PATH  `static/librerie/catalogo.json` of the site (a file, or an https address that is read with one GET and nothing else sent)
   --dry-run       this command only says what would be downloaded; with it nothing is written, not even --out (the answer goes to stdout)
@@ -52,13 +52,7 @@ fn ms2_scans(f: &Path) -> Result<Option<(u64, u64, u64)>> {
             return Ok(None);
         }
         let mut n = (0, 0, 0);
-        for sc in s
-            .routes
-            .idx
-            .scans
-            .iter()
-            .filter(|x| x.level >= 2 && x.precursor.is_some())
-        {
+        for sc in s.routes.idx.scans.iter().filter(|x| x.level >= 2) {
             match sc.polarity.signum() {
                 1 => n.0 += 1,
                 -1 => n.1 += 1,

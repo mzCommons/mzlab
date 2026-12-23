@@ -76,6 +76,16 @@ try:
             print(f"MISURA clic_flow: tab 1 + 4 steps + export 1 = {n['click']} clicks + {n['key']} keys = {total}; with the {ADMIN} clicks of the logo {total + ADMIN}")
             assert total <= CEILING, n
         step("export gives mzflow/2 in the order of the run, in few clicks", export)
+        def export_names():
+            """With files open in Data the saved plan names them, so `flow run` finds them; the plan on the page keeps its empty input."""
+            pg.evaluate("window.__files = E.files; E.files = [{ file: 'one.raw', k: 1 }, { file: 'two.raw', k: 2 }]")
+            try:
+                with pg.expect_download() as d: pg.click('button[aria-label="Export plan as mzflow/2 JSON"]')
+            finally: pg.evaluate("E.files = window.__files")
+            plan = json.loads(Path(d.value.path()).read_text())
+            assert [i["name"] for i in plan["inputs"]] == ["one.raw", "two.raw"] and plan["steps"][0]["in"] == {"raw": ["file:one.raw", "file:two.raw"]}, plan
+            assert pg.evaluate("FLOW.current.plan.inputs.map(i => i.name)") == ["input1.raw"]
+        step("the exported plan names the files open in Data", export_names)
         def problems():
             pg.click('button[aria-label="Remove input input1.raw"]')
             wait_for_js(pg, "document.querySelector('#fl-status').textContent.includes('problem')")
@@ -167,7 +177,7 @@ try:
             assert ids == ["tp", "table", "lrtable", "identify", "msn", "bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"], ids; pg.click(".flx-more summary"); assert pg.locator(".flx-more .flx-tc").first.is_visible()
             assert pg.evaluate("[...document.querySelectorAll('.flx-tc small:not(.flx-help)')].every(s => s.textContent.startsWith('Good for:'))")
             pg.click('.flx-tc[data-tpl="identify"]')
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 7"); assert pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", "the focus fell with the card"
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 8"); assert pg.evaluate("document.activeElement.title || document.activeElement.dataset.tip") == "Start from template", "the focus fell with the card"
             assert "Ready" in pg.inner_text("#flx-status"), pg.inner_text("#flx-status")
             n = pg.evaluate("window.__n"); total = n["click"] + n["key"]
             print(f"MISURA clic_canvas: tab 1 + Advanced 1 + templates 2 = {total} clicks to a complete valid chain; with the {ADMIN} clicks of the logo {total + ADMIN}")
@@ -175,8 +185,8 @@ try:
             assert total <= 4, n      # Flow, Advanced, More templates, the template: the canvas is one click behind the page of Flow (owner, 22 Dec 2026)
         step("canvas: one template click gives a complete valid chain", template)
         def inspector():
-            pg.click('.fln:has-text("Match to library")')
-            wait_for_js(pg, "document.querySelector('.fl-insp h3') && document.querySelector('.fl-insp h3').textContent === 'Match to library'")
+            pg.click('.fln:has-text("Match table rows to library")')
+            wait_for_js(pg, "document.querySelector('.fl-insp h3') && document.querySelector('.fl-insp h3').textContent === 'Match table rows to library'")
             assert "What this step does" not in pg.inner_text(".fl-insp") and "Ready." not in pg.inner_text(".fl-insp") and pg.locator(".fl-insp button:has-text('Remove step')").count() == 1
             pg.click('.fln:has-text("Import data")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Import data'")
             # the Import inspector holds the sample table, whose «Remove rows» is not a step removal
@@ -184,16 +194,16 @@ try:
         step("canvas: the inspector explains the step; the base cannot be removed", inspector)
         def needs_and_fix():
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Regulatory lists")')
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 9")
             pg.click('.fln:has-text("Regulatory lists")')
             assert pg.locator(".fln.sel .fln-chip.ok").count() == 1
-            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
+            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
             assert "Removed" in pg.inner_text("#flx-live")
-            pg.click('#flx-live button:has-text("Undo")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
-            pg.click('button[aria-label="Redo undone change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
-            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
-            pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
-            pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
+            pg.click('#flx-live button:has-text("Undo")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 9")
+            pg.click('button[aria-label="Redo undone change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
+            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 9")
+            pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
+            pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 9 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
             choose_table_during_refresh(pg)
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
             pg.click('.fln:has-text("Confidence level")')
@@ -255,7 +265,7 @@ try:
         def identification_views():
             # JSON results of the identification steps become tables; an MGF file gets a list, a stick chart and its peak table
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Match to a spectral library")'); pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")')
-            pg.click('.fln:has-text("Match to library")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Match to library'")
+            pg.click('.fln:has-text("Match table rows to library")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Match table rows to library'")
             hits = b'{"format":"candidates/1","hits":[{"query":"q1","name":"Caffeine","formula":"C8H10N4O2","score":0.9123,"shared":5,"mass_ppm":1.2,"source":"lib","algorithm":"cosine"}]}'
             pg.set_input_files('.fl-insp input[type=file][accept]', files=[{"name": "hits.json", "mimeType": "application/json", "buffer": hits}])
             wait_for_js(pg, "document.querySelectorAll('.flx-res-body .flx-table tbody tr').length === 1")
@@ -318,7 +328,7 @@ try:
             # the run ended with a .mzfeat made: the Feature table opens by itself (0 clicks) with the roles of the sample list of the plan and «Not in blank» on
             pg.evaluate("""async () => {
               PIPET.mount = (box, o) => { window.__fo = o; box.innerHTML = '<button data-fc="blank" aria-pressed="false">Not in blank</button>'; box.firstChild.onclick = e => e.target.setAttribute("aria-pressed", "true"); };
-              const S = FLOW.current, inp = FLOW.addInput(S.plan, "samples");
+              const S = FLOW.current, inp = S.plan.inputs.find(i => i.type === "samples") || FLOW.addInput(S.plan, "samples");     // the identification template brings its own list
               S.samples = { [inp.name]: { schema: "samples/1", samples: [{ file: "a.mzML", kind: "blank", time_min: null }, { file: "b.mzML", kind: "sample", time_min: 5 }] } };
               const meta = new TextEncoder().encode(JSON.stringify({ rows: 3, files: 2, inputs: [{ name: "a.mzidx" }, { name: "b.mzidx" }], arrays: [] }));
               const head = new Uint8Array(16); head.set(new TextEncoder().encode("MZFEAT01")); new DataView(head.buffer).setBigUint64(8, BigInt(meta.length), true);
@@ -360,7 +370,9 @@ try:
             pg.evaluate("() => window.__fix.run()")
             wait_for_js(pg, "FLOW.current.plan.inputs.some(i => i.type === 'samples' && i.sha256.length === 64) && Object.values(FLOW.current.samples)[0].samples.length === 2")
             print("MISURA click_samples: 1 click (the remedy) from a step that asks for the list to the list filled from Data")
-            pg.evaluate("() => { E.files = window.__e; }")
+            # the other steps of the plan that read the list take the new one, so the plan can run again
+            pg.evaluate("""() => { const S = FLOW.current, name = S.plan.inputs.find(i => i.type === 'samples').name; E.files = window.__e;
+              for (const s of S.plan.steps) for (const p of FLOW.ports(FLOW.stepOf(S.reg, s).in)) if (p.type === 'samples' && !p.optional && !FLOW.refs(s, p.name).length) FLOW.setPort(s, p, ['file:' + name]); S.refresh(); }""")
         step("the remedy of a step that needs the sample list fills it from Data in one click", samples_fix)
 
         def selection():

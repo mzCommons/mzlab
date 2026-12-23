@@ -151,6 +151,15 @@ impl Head {
             .filter(|_| self.scans > 1 && n == self.scans)?;
         Some(t.float().unwrap_or(0.0) * RtUnit::of(t).minutes())
     }
+    /// Whether the header states a retention time (mzML does not require one); an empty value states nothing.
+    pub fn states_time(&self) -> bool {
+        (self.terms.get("MS:1000016")).is_some_and(|t| !t.value.is_empty())
+    }
+    /// Whether the header says something of its scan but not its retention time: a gap in a file whose other scans state one. An empty
+    /// `<spectrum/>` says nothing, and a spectrum that declares no point has no data to place in time: nothing of them is lost.
+    pub fn lacks_time(&self) -> bool {
+        self.rt().is_none() && !self.terms.0.is_empty() && self.declared() != Some(0)
+    }
     /// The retention time in minutes (0 when absent).
     #[inline(never)]
     pub fn rt_minutes(&self) -> f64 {

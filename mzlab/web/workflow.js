@@ -29,7 +29,7 @@ async function scanRecord(p, item, data) {
   if (!w) return data;
   const { t, on, lv } = w;
   const a = on[0], b = on[on.length - 1], q = lv > 1 ? t.prec[a] : null;
-  data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = (t.rt[a] + t.rt[b]) / 2;
+  data.sid = data.spec.sid = a === b ? t.no[a] : `${t.no[a]}-${t.no[b]}`; data.spec.rt = t.rt[a] == null ? null : (t.rt[a] + t.rt[b]) / 2;
   if (q != null && on.every(j => Math.abs(t.prec[j] - q) <= precTol(data.isLr))) data.spec.prec = q;          // the mass the scans state, not the rounded one of the menu
   if (lv > 1 && !data.isLr) {          // the charge they share, as the CLI writes it
     const D = await J(`api/dda?k=${item.f?.k ?? p.k}`).catch(() => null), z = D && D.sid ? on.map(j => D.z[D.sid.indexOf(t.sid[j])]) : [];

@@ -148,8 +148,13 @@ function installMenu(box, button, items, menu, current, previous, options) {
     const x = across ? bounds.left : bounds.right + 4;
     const y = across ? bounds.bottom + 4 : bounds.top;
     menu.style.cssText = "position:fixed;max-height:95vh;max-width:95vw;overflow:auto;margin:0;z-index:10";
-    menu.style.left = Math.max(0, Math.min(x, doc.documentElement.clientWidth - menu.offsetWidth)) + "px";
-    menu.style.top = Math.max(0, Math.min(y, doc.documentElement.clientHeight - menu.offsetHeight)) + "px";
+    // the toolbar is zoomed: a px of its style is not a px of the screen, so the scale and the origin are measured
+    menu.style.left = menu.style.top = "0px";
+    const from = menu.getBoundingClientRect();
+    menu.style.left = menu.style.top = "100px";
+    const scale = (menu.getBoundingClientRect().top - from.top) / 100 || 1, view = doc.documentElement;
+    menu.style.left = (Math.max(0, Math.min(x, view.clientWidth - from.width)) - from.left) / scale + "px";
+    menu.style.top = (Math.max(0, Math.min(y, view.clientHeight - from.height)) - from.top) / scale + "px";
     // Pointer events outside the editor frame reach the host document only.
     window.CLOSABLE?.add(menu, () => { hide(); button.focus(); }, button, { x: false });
     items[current()].focus();

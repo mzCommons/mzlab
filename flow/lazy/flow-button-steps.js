@@ -150,6 +150,7 @@
       if (plans.length > 1) host.append(node("p", I18N.t("flow.step.groups", { n: plans.length })));
       return [id, host];
     }));
+    const byId = new Map(steps.map(s => [s.id, s]));
     for (const { plan } of plans) for (const inst of plan.steps) {
       const host = hosts[stage(inst.step)], step = steps.find(s => s.id === inst.step.split("@")[0]);
       if (!host || !step || seen.has(inst.id)) continue;
@@ -163,7 +164,7 @@
       }, {
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
-      }), note);
+      }, F.inDa(plan, byId)), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
       let rest = host.querySelector(".flow-rest");
       if (!rest) {
