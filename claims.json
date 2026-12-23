@@ -43,6 +43,7 @@
   },
   "XIC-NAME-WORDS": {
     "branch": "claude/xic-name-words",
+    "checkout": "e528c2478d864625af2e0d1686a9d50b",
     "created": 1798005121,
     "expires": 1798019521,
     "lease": 14400,
