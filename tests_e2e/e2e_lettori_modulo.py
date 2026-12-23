@@ -66,7 +66,7 @@ def opened(pg):
     pg.set_input_files("#pickdir", str(top))
     pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
     pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-    pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+    pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
 
 def page(b, query):
     pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
@@ -139,7 +139,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / folder))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             return pg.evaluate(NP)
         def numpress_opens():
             res["npa"] = one("npa"); res["npb"] = one("npb")
@@ -163,7 +163,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "npa"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             r = pg.evaluate(MZNP)
             assert r == {"writer": False, "spectra": 40, "numpress": False, "plain": True}, r
         step("a numpress mzML is read as it is (the module writes no mzML) and «Download .mzML» gives the plain one", numpress_as_is)
@@ -171,7 +171,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "npt"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn")
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             assert li.count() == 1, pg.inner_text("#flist")
             n = int(li.get_attribute("data-cvmiss")); assert 0 < n < 40, n
@@ -186,7 +186,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "xmlt"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn")
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             # the list is drawn again while the loading ends (the row can be absent for one frame): wait for the row and read its number in the same step
             wait_for_js(pg, "() => document.querySelectorAll('#flist .cvsum li[data-cvmiss]').length === 1")
@@ -207,7 +207,7 @@ try:
                 pg.set_input_files("#pickdir", str(tmp / d))
                 pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
                 pg.click("#opbtn")
-                pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+                pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             load("pkbad")
             wait_for_js(pg, "() => document.querySelectorAll('#dfiles [data-partial]').length >= 1")
             chip = pg.locator('#dfiles [data-partial]').first
@@ -230,7 +230,7 @@ try:
             for path, native in ((tmp / "xml" / "x.mzXML", True), (tmp / "cdf" / "c.cdf", True), (data / "synth_zstd.mzpeak", True), (data / "synth_uv.mzpeak", False),
                          *((ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "hdf5" / n, True) for n in ("synth.mzMLb", "synth_zstd.mzMLb", "synth.mz5"))):
                 pg = page(b, ""); pg.set_input_files("#pick", str(path))
-                pg.wait_for_function("ST.files.length === 1 && E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+                pg.wait_for_function("ST.files.length === 1 && E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
                 r = pg.evaluate("""async () => { const rb = await window.MZLAB_RUST_READY, n = ST.files[0].name, uv = await fetch("api/uvspec?k=0&rt0=0&rt1=1");
                   return { native: !!rb.isNative(n), converted: CONV.files.has(n), y: (await (await fetch("api/chrom?k=0&level=1")).json()).y.length, uv: uv.ok }; }""")
                 assert r["native"] is native and r["converted"] is not native and r["y"] >= 2 and r["uv"] is not native, (path.name, r)
