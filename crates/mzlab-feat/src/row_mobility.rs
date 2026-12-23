@@ -120,7 +120,7 @@ fn ask_of(t: &Aligned, row: usize, z0: u32) -> Option<Ask> {
     let c = t.cell(row, file);
     let (apex, half) = (f64::from(t.apex_rt[c]), f64::from(t.width[c]) / 2.0);
     let meta = (!t.meta.is_empty()).then(|| t.meta.get(row));
-    let edges = meta.map(|m| (f64::from(m.rt_lo), f64::from(m.rt_hi)));
+    let edges = meta.map(|_| t.range_in(row, file));
     let rt = match edges.filter(|e| e.0 <= e.1) {
         _ if apex.is_finite() && half.is_finite() => (apex - half, apex + half),
         Some(e) => e,

@@ -38,7 +38,7 @@
     "tp": {"type": "object", "description": "Only with --tp: how the molecule was read. found (one record), formula (no structure), ambiguous (several records, the user chooses), unknown or impossible; the last three leave the TP chain out", "required": ["state"], "properties": {"state": {"enum": ["found", "formula", "ambiguous", "unknown", "impossible"]}, "name": {"type": "string"}, "id": {"type": "string"}, "formula": {"type": "string"}, "structure": {"type": "boolean"}, "reason": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "formula": {"type": "string"}}}}}},
     "skipped": {
       "type": "array",
-      "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"enum": ["duplicate", "duplicate_name", "not_lc_ms", "unknown_acquisition", "unknown_resolution", "unknown_polarity", "both_polarities", "no_preset", "preset_mismatch", "preset_unknown", "unreadable"]}, "detail": {"type": "string"}}}
+      "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"enum": ["duplicate", "duplicate_name", "not_lc_ms", "unknown_acquisition", "unknown_resolution", "unknown_polarity", "no_preset", "preset_mismatch", "preset_unknown", "unreadable"]}, "detail": {"type": "string"}}}
     }
   },
   "additionalProperties": false

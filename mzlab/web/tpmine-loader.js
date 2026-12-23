@@ -208,7 +208,9 @@
       if (menu?.getAttribute("aria-expanded") === "false") menu.click();
       menu?.focus();
     });
-    none.append(mk("p", "", "flow.page.what"), mk("p", "", "flow.page.none"), mk("button", "", "flow.page.data", () => openView("data")), " ", examples);
+    const said = mk("p", "", "flow.page.none");
+    said.setAttribute("role", "status");
+    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.data", () => openView("data")), " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvas);
@@ -218,7 +220,7 @@
     tab.onclick = () => openView("flow");
 
     let shown = false, overlay = false, opened = false;
-    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last });
+    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said);
     document.addEventListener("flowpkg", ev => load(/** @type {CustomEvent} */ (ev).detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
@@ -244,8 +246,19 @@
   }
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
    * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
-   * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch */
-  function flowGuide(host, none, visible, show, buttons) {
+   * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason */
+  function flowGuide(host, none, visible, show, buttons, said) {
+    // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
+    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || typeof E !== "undefined" && (E.files || []).some((/** @type {any} */ f) => f?._pre);
+    let waits = 0;
+    /** No event tells that a loading ended without a file: the line is read again until then. */
+    function reason() {
+      clearTimeout(waits);
+      if (none.hidden || !visible()) return;
+      const busy = opening(), text = I18N.t(busy ? "load.flow.opening" : "flow.page.none");
+      if (said.textContent !== text) said.textContent = text;
+      if (busy) waits = window.setTimeout(reason, 500);
+    }
     const names = () => {
       const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
       const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
@@ -253,7 +266,7 @@
       const selected = new Map(rows.map(r => [r.name, r.use]));
       const names = new Set();
       for (const f of files) {
-        if (!f || f.gone || !f.file) continue;
+        if (!f || f.gone || f._pre || !f.file) continue;
         const name = String(f.file).split("#")[0];
         if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
       }
@@ -286,6 +299,7 @@
       look();
       const selected = names(), key = selected.join("\n");
       none.hidden = !!selected.length || phase === "run" || phase === "results";
+      reason();
       if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
       if (phase === "run" || phase === "results" || (phase === "failed" && key === asked)) return;
       host.replaceChildren();

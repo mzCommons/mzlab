@@ -361,6 +361,7 @@ I18N.add("en", {
   "dda.win.rowN": "{i}. m/z {prec} · {n} MS² · RT {rt}–{rt1}",
   "dda.win.dia1": "{i}. window m/z {lo}–{hi} · RT {rt}",
   "dda.win.diaN": "{i}. window m/z {lo}–{hi} · {n} MS² · RT {rt}–{rt1}",
+  "dda.dia.all": "DIA file: every MS² fragments all the ions of its cycle, without an isolation window. Click a peak for the MS² of the same cycle.",
   "dda.dia.why": "DIA file: every MS² is an isolation window fragmented in each cycle, not an ion. Click a peak for the window that holds it.",
   "dda.grp.title": "Precursor {i} of {n}",
   "dda.grp.line": "m/z {prec} · {n} MS²",

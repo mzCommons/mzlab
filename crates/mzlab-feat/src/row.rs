@@ -11,6 +11,7 @@ use crate::aligned::{
     no_peak, Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
 };
 use crate::hypo::{SRC_CLEAVAGE, SRC_FAMILY, SRC_IMPORTED, SRC_NETWORK, SRC_RULE, SRC_SUSPECT};
+use crate::ms2isomer::Isomers;
 use crate::ms2own::Ms2Scans;
 use crate::ms2spec::read_peaks;
 use crate::norm::measured;
@@ -265,13 +266,13 @@ fn list(o: &mut Out, v: &[f64]) {
     o.floats(v);
 }
 
-/// The apex of the cell of file `k` and the window of the XIC: the edges of the peak (±0.1 min around the apex when the table has none) plus `PAD_WIDTHS` widths on each side.
+/// The apex of the cell of file `k` and the window of the XIC: the edges of the peak in the times of the file (±0.1 min around the apex when the table has none) plus `PAD_WIDTHS` widths on each side.
 fn window(t: &Aligned, r: usize, k: usize, q: Option<&RowQ>) -> (f64, f64, f64) {
     let c = t.cell(r, k);
     let apex = fin(t.apex_rt[c])
         .filter(|_| !no_peak(t.state[c]))
         .unwrap_or(t.rt[r]);
-    let edges = q.map(|q| (f64::from(q.rt_lo), f64::from(q.rt_hi)));
+    let edges = q.map(|_| t.range_in(r, k));
     let (lo, hi) = match edges {
         Some((lo, hi)) if lo.is_finite() && hi.is_finite() && hi > lo => (lo, hi),
         _ => (apex - 0.1, apex + 0.1),
@@ -377,12 +378,14 @@ fn ms2_of<R: ReadAt>(
     pol: i8,
 ) -> Result<Option<RowMs2>> {
     let home = t.meta.ms2_file[r] as usize;
-    let ion = crate::ms2spec::ion_of(t, r, pol);
+    let isomers = Isomers::of_row(t, r);
     let mut best: Option<(usize, u32, bool, f64)> = None;
     let others =
         (0..t.n_files).filter(|&k| k != home && measured(t, r, k).is_some_and(|a| a > 0.0));
     for k in std::iter::once(home).chain(others) {
+        let ion = crate::ms2spec::ion_of(t, r, k, pol);
         let found = Ms2Scans::of(&idx[k]).of_ion(&idx[k], &ion);
+        let found = isomers.own(&idx[k], r, k, found);
         let Some(g) = found.best(&idx[k]).filter(|_| found.own || k == home) else {
             continue;
         };

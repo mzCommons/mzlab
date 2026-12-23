@@ -100,6 +100,17 @@ pub(super) fn inside(root: &Path, s: &str) -> Result<String, Error> {
     Ok(p.to_string_lossy().into_owned())
 }
 
+/// `path` in the everyday form. On Windows `canonicalize` gives `\\?\C:\...`, where `/` is no separator: a command that adds `/prov.json` to it finds nothing.
+pub(super) fn everyday(path: &str) -> String {
+    match path.strip_prefix(r"\\?\") {
+        Some(p) => match p.strip_prefix(r"UNC\") {
+            Some(share) => format!(r"\\{share}"),
+            None => p.to_string(),
+        },
+        None => path.to_string(),
+    }
+}
+
 /// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
 pub(super) fn names_list(path: &str) -> Result<(), Error> {
     let kind = || Error::new("err.mcp.names.kind").with("path", path);

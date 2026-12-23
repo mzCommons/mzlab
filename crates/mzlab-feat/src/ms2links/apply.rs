@@ -79,7 +79,7 @@ fn one(
             (false, "no such link")
         };
     }
-    let scans = scans_for(f, d, &rows[row], rt_window);
+    let scans = scans_for(f, d, &f.row(rows, row), rt_window);
     if scans.is_empty() {
         return (
             false,

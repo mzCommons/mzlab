@@ -6,4 +6,4 @@ wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 876544
 misura = 833029
-nota = "Thermo reader with the whole-file conversion to mzML (WASM-THERMO-COLD-PARTS): loaded at the first «Download .mzML» of a .raw. Measured 833,029 B local (binaryen as CI), plus 5 %, rounded up to 4 KiB."
+nota = "Thermo reader with the whole-file conversion to mzML (WASM-THERMO-COLD-PARTS): loaded at the first «Download .mzML» of a .raw. Measured 833,029 B local (binaryen as CI), plus 5 %, rounded up to 4 KiB. With `uv-out` and `dad-delay` (UV spectra and their delay in the mzML, #4942) 875,086 B local, under the cap."

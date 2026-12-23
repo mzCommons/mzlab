@@ -7,8 +7,8 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const names = ["blank", "quality", "occurrence", "paired", "coverage", "emerging", "mixtures", "fingerprint", "campaigns", "follow_up", "libraries", "agreement"];
   // the reports with a view of their own, by the file that adds it to U.reportViews; the others show the fields of the engine
-  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js";
-  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js" });
+  const TABLES = "flow-report-tables.js", STUDIES = "flow-report-studies.js", EMERGING = "flow-report-emerging.js";
+  const VIEWS = /** @type {Record<string, string>} */ ({ blank: TABLES, quality: TABLES, coverage: STUDIES, paired: STUDIES, fingerprint: STUDIES, campaigns: STUDIES, agreement: STUDIES, follow_up: "flow-report-follow.js", emerging: EMERGING });
   /** @param {HTMLElement} area @param {Set<string>} selected @param {any} data */
   U.mountReports = (area, selected, data) => {
     area.replaceChildren(node("p", t("optional")));
@@ -90,6 +90,10 @@
         w.onmessage = e => {
           if (worker !== w) return;
           const result = e.data.result;
+          // the tracks the worker proposed travel with the payload: they are saved with the report and shown beside it
+          const emerging = result?.nodes?.find((/** @type {any} */ n) => n.id === "emerging");
+          const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
+          if (e.data.map && kept) kept.proposal = e.data.map;
           if (!result?.nodes || !result.inputs) { finish(because(e.data.failed)); return; }
           const hadFocus = document.activeElement === cancel;
           finish(t("complete"));

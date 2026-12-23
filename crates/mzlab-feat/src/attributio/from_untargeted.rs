@@ -16,6 +16,7 @@ use crate::attributio::readers::ms2::Spectrum;
 use crate::attributio::readers::sirius::SiriusTables;
 use crate::attributio::sources::{PolSources, Sources};
 use crate::attributio::Campaign;
+use crate::ms2isomer::Isomers;
 use crate::ms2own::{Ion, Ms2Scans};
 use crate::ms2spec::read_peaks;
 use crate::sortc::SortC;
@@ -155,6 +156,7 @@ pub fn most_intense_ms2<R: ReadAt>(
     polarity: i8,
     mut open: impl FnMut(usize) -> CoreResult<Index<R>>,
 ) -> CoreResult<Vec<Option<Spectrum>>> {
+    let isomers = Isomers::of(t);
     let mut out: Vec<Option<Spectrum>> = vec![None; t.len()];
     for k in 0..t.n_files {
         let mine: Vec<usize> = (0..t.len())
@@ -180,7 +182,8 @@ pub fn most_intense_ms2<R: ReadAt>(
                     polarity,
                     rt: (rt - w, rt + w),
                 };
-                let g = scans.of_ion(&ix, &ion).of_the_row()?.best(&ix)?;
+                let found = isomers.own(&ix, r, k, scans.of_ion(&ix, &ion));
+                let g = found.of_the_row()?.best(&ix)?;
                 Some((r, g))
             })
             .collect();

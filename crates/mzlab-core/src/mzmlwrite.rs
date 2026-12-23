@@ -381,6 +381,10 @@ use cvparam::unit_cv_str_into;
 mod encoding;
 pub mod opaque;
 mod source_terms;
+/// The terms of the sources whose name says what they are, for the readers of a header (`scantable`).
+pub(crate) fn terms_by_name(names: &[String]) -> impl Iterator<Item = &'static str> {
+    source_terms::by_name(names).into_iter().flatten().map(|(a, _)| *a)
+}
 mod compression;
 pub use compression::compression_options;
 mod matrix;
@@ -437,7 +441,7 @@ pub mod reindex;
 #[cfg(feature = "mobility")]
 mod frame;
 #[cfg(feature = "mobility")]
-pub use frame::Frame;
+pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS};
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused

@@ -376,3 +376,55 @@ fn negative_mode_accepts_unknown_polarity_ms2_scan() {
         assert_eq!(info.coisolated, 0, "pol={pol}");
     }
 }
+
+/// Two isomers 0.15 min apart with peaks that overlap: the apexes of the rows and the edges of their peaks.
+fn isomers() -> Aligned {
+    let mut t = table(&[ION, ION + 0.0002], 1);
+    for (r, (rt, lo, hi)) in [(5.0, 4.8, 5.3), (5.15, 4.9, 5.4)].into_iter().enumerate() {
+        t.rt[r] = rt;
+        t.apex_rt[r] = rt as f32;
+        (t.meta.rt_lo[r], t.meta.rt_hi[r]) = (lo, hi);
+    }
+    t
+}
+
+#[test]
+fn of_two_isomers_each_takes_the_scan_at_its_apex() {
+    let t = isomers();
+    let scan = |rt: f64, frag: f64, y: f32| (rt, ION, around(ION, 0.8), frag, y);
+    // the intense isomer elutes first or last: the other keeps its own weak scan
+    for (a, b) in [(1e6, 1e4), (1e4, 1e6)] {
+        let files = |_: usize| file("a", true, &[scan(5.01, 110.0, a), scan(5.14, 120.0, b)]);
+        for consensus in [false, true] {
+            let (got, ..) = run(&t, &files, consensus);
+            assert_eq!(got, [Some(110.0), Some(120.0)], "consensus {consensus}");
+        }
+        let first = |id: u32| page(&t, &files, id).get("mz").unwrap().arr()[0].f64();
+        assert_eq!((first(1), first(2)), (Some(110.0), Some(120.0)));
+    }
+    // one scan, at the apex of the first: the second has none of its own, and the page still shows it
+    let one = |_: usize| file("a", true, &[scan(5.01, 110.0, 1e6)]);
+    assert_eq!(run(&t, &one, false).0, [Some(110.0), None]);
+    assert_eq!(page(&t, &one, 2).get("own").unwrap().bool(), Some(false));
+    // an isomer that is not in the file takes nothing
+    let mut alone = isomers();
+    alone.area[0] = 0.0;
+    assert_eq!(run(&alone, &one, false).0[1], Some(110.0));
+}
+
+#[test]
+fn two_isomers_of_a_file_that_drifts_keep_their_own_scans() {
+    // the file is 0.6 min late: more than a peak
+    let mut t = isomers();
+    for rt in &mut t.apex_rt {
+        *rt += 0.6;
+    }
+    let scan = |rt: f64, frag: f64, y: f32| (rt, ION, around(ION, 0.8), frag, y);
+    let files = |_: usize| file("a", true, &[scan(5.61, 110.0, 1e6), scan(5.74, 120.0, 1e4)]);
+    for consensus in [false, true] {
+        let (got, ..) = run(&t, &files, consensus);
+        assert_eq!(got, [Some(110.0), Some(120.0)], "consensus {consensus}");
+    }
+    let first = |id: u32| page(&t, &files, id).get("mz").unwrap().arr()[0].f64();
+    assert_eq!((first(1), first(2)), (Some(110.0), Some(120.0)));
+}

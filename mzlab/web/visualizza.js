@@ -20,7 +20,7 @@ const DISP = (() => {
   const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr", "pv", "nz", "ymaxFix", "norm100", "ticbg", "ms2tri"];
   COMMANDS.handler("spec.display", {
     read: p => JSON.stringify(DISPLAY.filter(k => p[k] !== undefined).map(k => [k, p[k]])),
-    apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); if (p.type !== "spec") ctl(p); p.el?.querySelector(".sp-pop")?.dispatchEvent(new Event("restored")); AZIONI.refresh({ view: p.type, p }); },      // an open box of options shows the old values: it closes
+    apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); if (p.type !== "spec") { ctl(p); shareDelay(p); } p.el?.querySelector(".sp-pop")?.dispatchEvent(new Event("restored")); AZIONI.refresh({ view: p.type, p }); },      // an open box of options shows the old values: it closes
   });
 
   // ---- spectrum: what the ▾ button of the spectrum and the decimals field of the bar had (the low-resolution popover is in spettro.js)
@@ -44,7 +44,6 @@ const DISP = (() => {
     set: (p, v) => { p.nrm = v === "auto" ? null : v; redraw(p); } });
   // ---- chromatogram and XIC
   register("chrom", { id: "norm100", label: "disp.norm100", title: "disp.norm100.title", kind: "check", get: p => !!p.norm100, set: (p, v) => { p.norm100 = !!v; redraw(p); } });
-
   register("chrom", { id: "etpk", label: "ctx.chrom.etpk", title: "ctx.chrom.etpk.aria", kind: "check", when: p => !isAnalog(p.kind) && !!window.ETPK, get: p => ETPK.on(p, p._a && p._a.sr ? p._a.sr.length : 1), set: (p, v) => { p.etpk = !!v; redraw(p); } });
   // ---- PDA in series before the mass spectrometer: the engine measures the delay, the user can correct it; «Align DAD and mass» only moves the optical traces on the screen
   const pdel = new Map();
@@ -54,13 +53,13 @@ const DISP = (() => {
     if (!pdel.has(f.k)) { pdel.set(f.k, null); J(`api/delay?k=${f.k}`).then(j => { pdel.set(f.k, j.delay || false); if (window.BANCO) BANCO.renderInfo(); if (p.el) ctl(p); if (p.pdaAlign) draw(p); }).catch(() => pdel.set(f.k, false)); }
     return pdel.get(f.k) || null;
   }
-  const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || isAnalog(p.kind) && shownFor(p).some(f => (analogOf(f, p.kind) || {}).kind === "pda"), pdaHere = p => !!dfile(p) && optical(p);   // the DAD, a UV channel, an MRM panel with a DAD, the TWC on the right axis
-  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; };
+  const optical = p => p.kind === "pda" || ESP.mrm(p) || p.overlay === "twc" || [p.kind, p.overlay].some(v => isAnalog(v) && shownFor(p).some(f => (analogOf(f, v) || {}).kind === "pda")), pdaHere = p => !!dfile(p) && optical(p);   // the DAD, a UV channel, an MRM panel with a DAD, the TWC on the right axis
+  const pdaShift = p => { if (!p.pdaAlign || !optical(p)) return 0; const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; }, pdaPending = p => !!p.pdaAlign && p.pdaDelay == null && pdel.get((dfile(p) || {}).k) === null;      // the engine is still measuring the delay
   register("chrom", { id: "pdadelay", label: "disp.pdaDelay", title: "disp.pdaDelay.title", kind: "number", min: -2, max: 2, step: 0.01, when: pdaHere,
     get: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; },
-    set: (p, v) => { const n = numIt(v); p.pdaDelay = isFinite(n) ? clamp(n, -2, 2) : null; redraw(p); },
+    set: (p, v) => { const n = numIt(v); p.pdaDelay = isFinite(n) ? clamp(n, -2, 2) : null; shareDelay(p); redraw(p); },
     note: p => { const m = measured(p); return m ? t("disp.pdaDelay.found", { delay: m.delay.toFixed(2), n: m.peaks, corr: m.corr.toFixed(2) }) : t("disp.pdaDelay.none"); } });
-  register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: pdaHere, get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; redraw(p); } });
+  register("chrom", { id: "pdaalign", label: "disp.pdaAlign", title: "disp.pdaAlign.title", kind: "check", when: pdaHere, get: p => !!p.pdaAlign, set: (p, v) => { p.pdaAlign = !!v; shareDelay(p); redraw(p); } });
   // ---- gradient over the chromatogram: the delay at the column is typed by the student (the program does not estimate the dwell volume)
   register("chrom", { id: "grad", label: "ctx.chrom.grad", title: "ctx.chrom.grad.aria", kind: "check", when: p => window.GRADIENTE && GRADIENTE.have(p), get: p => p.overlay === "grad", set: (p, v) => { p.overlay = v ? "grad" : null; redraw(p); } });
   register("chrom", { id: "gdelay", label: "disp.gdelay", title: "disp.gdelay.title", kind: "number", min: 0, max: 10, step: 0.1, when: p => p.overlay === "grad", get: p => p.gdelay || 0,
@@ -122,9 +121,23 @@ const DISP = (() => {
     if (window.BARRA) BARRA.setTab("disp");
     if (window.BANCO) BANCO.renderInfo();
   }
-  return { register, panel, open, items, typeOf, pdaShift, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
+  return { register, panel, open, items, typeOf, pdaShift, pdaPending, pdaHere, pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
 })();
 window.DISP = DISP;
+
+// The delay of the detectors belongs to the run, not to a panel: the chromatograms of a view that are linked in time share it, so a UV peak has one time in all of them.
+/** @param {Pannello} p @returns {Pannello[]} */
+const delayMates = p => (p.tl && !p._exp ? tabPanels(p.tab).filter((/** @type {Pannello} */ q) => q !== p && q.tl && isLine(q) && !q._exp) : []);
+/** gives the delay and «Align DAD and mass» of p to the linked panels @param {Pannello} p */
+function shareDelay(p) {
+  delayMates(p).forEach(q => {
+    if (!q.pdaAlign === !p.pdaAlign && (q.pdaDelay ?? null) === (p.pdaDelay ?? null)) return;
+    q.pdaAlign = !!p.pdaAlign; q.pdaDelay = p.pdaDelay ?? null;
+    if (DISP.pdaHere(q)) { ctl(q); drawSoon(q); }
+  });
+}
+/** a new or newly linked panel takes the ones of the view @param {Pannello} p */
+function takeDelay(p) { const q = delayMates(p)[0]; if (q) { p.pdaAlign = !!q.pdaAlign; p.pdaDelay = q.pdaDelay ?? null; } }
 
 /** Use the existing panel controls and return keyboard focus to the spectrum. @param {any} c */
 function openUnitSpectrumOptions(c) {
