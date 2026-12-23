@@ -1,6 +1,6 @@
 //! The fragments of a sodium or potassium adduct that lost the metal. Their share of the peaks is shown, never scored.
 
-use super::{assign, fmt_formula, rdbe_weight, subformula_table, Formula, FragmentHit};
+use super::{assign, fmt_formula, loss_of, rdbe_weight, subformula_table, Formula, FragmentHit};
 
 /// The even-electron fragments a [M+Na]+ or [M+K]+ ion gives when it loses the metal: for each m/z the closest one within `ppm`, as in `explain`.
 /// They are real (in public spectra 6 times more than by chance) but no part of the score: with them every sodium candidate explains more peaks, and
@@ -37,15 +37,11 @@ pub fn without_metal(
     table.cells.retain(|_| k.next() == Some(&true));
     let hit = |(row, ppm): (usize, f64)| {
         let f = table.formula(row);
-        let loss = ion
-            .iter()
-            .map(|(e, v)| (e.clone(), v - f.get(e).copied().unwrap_or(0)))
-            .collect();
         FragmentHit {
             formula: fmt_formula(&f),
             mz_th: table.mass(row),
             ppm,
-            loss: fmt_formula(&loss),
+            loss: fmt_formula(&loss_of(ion, &f)),
         }
     };
     assign(mzs, &table, ppm)

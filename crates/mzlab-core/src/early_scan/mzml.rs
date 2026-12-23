@@ -42,7 +42,7 @@ impl Table {
             .filter(|s| s.level > 0)
             .partition(|s| s.level == 1);
         let (why, dda) = acquisition::of_file(&one, &more);
-        let dia = matches!(why, Some(("DIA", _))) && more.iter().all(|s| s.parent.is_some());
+        let dia = matches!(why, Some(("DIA", _))) && acquisition::tied(&more);
         Some(Table {
             size,
             tied: dda || dia,
