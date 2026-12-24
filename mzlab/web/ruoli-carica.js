@@ -25,7 +25,10 @@ const RUOLI = /** @type {any} */ ((() => {
     // the option of the select says «standard» (the value the rest of the program knows); `t0` = a sample at 0
     const was = roleOf(f), r = v === "standard" ? "std" : v === "t0" ? "sample" : v;
     f.role = r; f.type = BASE[r] || "sample";
+    // a role without a time keeps the one it had: back to «sample», the time is there again
+    if (TIMED.has(was) && !TIMED.has(r)) f.kept = f.time;
     if (v === "t0") f.time = 0;
+    else if (r === "sample" && !TIMED.has(was) && f.time == null && (f.kept ?? -1) >= 0) f.time = f.kept ?? null;
     else if (!TIMED.has(r)) f.time = null;
     else if (r === "dark") f.time = darkTime(f.time ?? null);
     else if (was === "dark" && f.time != null && f.time < 0) f.time = null;

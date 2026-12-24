@@ -47,7 +47,7 @@
     if (raw.startsWith('{"error_key"')) try { const e = JSON.parse(raw); return reason({ key: e.error_key, params: e.params }); } catch { /* not the text of a module */ }
     const key = error?.key || raw;
     if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
-    return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
+    return I18N.t(key, error?.params || params || {}).replace(/ \(\{\w+\}\)/g, "").replace(/\{\w+\}/g, "…");      // the record of a run leaves out values of this computer (a path): no empty «(…)»
   }
   T.guided = { node, chem, button, save, reason };
 
@@ -156,36 +156,10 @@
   /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
   async function run(guide, d, title, body, again, F, choice) {
     guide.phase("run");
-    const wait = node("div"), steps = T.guided.steps.progress(F, choice.plans, choice.request.files.length);
-    wait.className = "flow-wait";
-    wait.append(node("p", I18N.t("flow.page.running")), steps.box);
-    guide.host.append(wait);
-    const bar = node("aside");
-    bar.id = "flow-running";
-    const progress = document.createElement("progress");
-    progress.setAttribute("aria-label", "Flow");
-    const live = node("span", I18N.t("flow.start.starting.flow"));
-    live.setAttribute("aria-live", "polite");
-    const stop = button(I18N.t("flow.start.cancel"), () => {
-      stop.disabled = true;
-      live.textContent = I18N.t("flow.start.stopping.flow");
-      F.batch.cancel();
-    });
-    bar.append(progress, live, stop);
-    document.body.append(bar);
-    stop.focus();
+    const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
     let done = "flow.page.failed.run";
     try {
-      const result = await F.batch.start(choice.request, {
-        /** @param {any} ev */
-        onEvent(ev) {
-          steps.event(ev);
-          if (stop.disabled) return;
-          const plan = choice.plans.find((/** @type {any} */ p) => p.id === ev.group);
-          const step = plan?.plan.steps.find((/** @type {any} */ s) => s.id === ev.passo);
-          live.textContent = [choice.plans.length > 1 ? T.guided.words.group({ group: ev.group }, choice.plans) : "", step ? F.nameOf(step.step.split("@")[0])[0] : ev.passo].filter(Boolean).join(": ");
-        }
-      });
+      const result = await F.batch.start(choice.request, { onEvent: wait.event });
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
       body.before(again);
@@ -194,24 +168,7 @@
       await T.guided.results(body, { ...result, libraries: choice.request.libraries }, F, choice.plans);
       done = "flow.page.done";
     } finally {
-      wait.remove();
-      tell(guide, bar, title, I18N.t(done));
+      wait.end(title, I18N.t(done));
     }
-  }
-
-  /** The end of a run: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
-   * @param {any} guide @param {HTMLElement} bar @param {HTMLElement} title @param {string} text */
-  function tell(guide, bar, title, text) {
-    const inView = guide.visible();
-    if (inView) { bar.remove(); title.focus(); return; }
-    const live = node("span", text);
-    live.setAttribute("role", "status");
-    const show = () => {
-      if (!guide.visible()) return;
-      bar.remove();
-      document.removeEventListener("tpview", show);
-    };
-    document.addEventListener("tpview", show);
-    bar.replaceChildren(live, button(I18N.t("flow.page.show"), () => { guide.show(); show(); title.focus(); }));
   }
 })();

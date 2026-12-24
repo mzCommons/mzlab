@@ -1,6 +1,7 @@
 I18N.add("en", {
   "recent.title": "Recent",
   "recent.group": "{n} files from {parent}",
+  "recent.group.folders": "{n} files from {folders} folders",
   "recent.folder": "Folder {name}",
   "recent.missing": "not found",
   "recent.open": "Open {name}",

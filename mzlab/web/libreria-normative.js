@@ -33,6 +33,17 @@ export async function importedBytes(/** @type {string} */ id) {
   return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
 }
 
+/** The package of lists as a file for a Flow plan, or null when there is none: the browser fetches it from the site once and then keeps it, the app gives the one it has installed. */
+export async function packageFile() {
+  const name = "normative.mzsus";
+  if (!desktop() && !autoOk() && !(await dl.installed(OPT))) return null;      // a development server has no package
+  if (!desktop()) { const { raw, catalog } = await dl.ensure(OPT); return { name, bytes: raw, sha256: catalog.sha256 }; }
+  const cat = await installed(), st = cat && await fetch(`${BASE()}lib/stat?name=${name}`);
+  if (!cat || !st || !st.ok) return null;
+  const r = await fetch(`${BASE()}lib/read?name=${name}&off=0&len=${Number((await st.json()).size)}`);
+  return r.ok ? { name, bytes: new Uint8Array(await r.arrayBuffer()), sha256: cat.sha256 } : null;
+}
+
 /** Imports the CSV `file` as `reader`; the summary comes back the same in both places. */
 async function importFile(/** @type {string} */ reader, /** @type {File} */ file) {
   if (!desktop()) return imp.importFile({ reader, file });

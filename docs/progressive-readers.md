@@ -1,6 +1,6 @@
 # First view while a measurement loads
 
-This is a routing matrix for a fresh import. It describes **possible early data**, not a measured latency or a claim that every instrument variant opens. A cached index can bypass preview entirely. For tested datasets see [reader coverage](reader-coverage.md).
+This table shows which data can reach the screen before the index of a new file is ready. A cached index can bypass preview entirely. For tested datasets see [reader coverage](reader-coverage.md).
 
 ## Which data can reach the first view?
 
@@ -9,12 +9,12 @@ Each code covers the TIC and an individual scan **before the final index is read
 - **H** — Thermo scan head. TIC first, then a scan when available. The browser fast path uses sample zero without centroid conversion. A head miss can fall back to a reader. Desktop reads the head for sample zero and serves scans through the native reader.
 - **T** — mzML scan table. Both platforms can show the TIC, then any MS¹ of it and its MS², read from the byte range the table names. In the browser the worker preparing its own table reads the MS¹ at the apex and its first MS² with the TIC. A supplied table, an older engine or an unsupported scan leaves the TIC alone.
 - **R** — desktop native sample. TIC from the opened reader's scan index. A requested scan can follow through `natscan` if the sample is still available. Opening the reader itself can dominate latency.
-- **N** — browser native index builder. A reader that exposes valid MS¹ totals can supply a TIC and later one survey during the scan pass. Otherwise wait for the index. This is a shared capability, not a successful file test for each row.
+- **N** — browser native index builder. A reader that exposes valid MS¹ totals can supply a TIC and later one survey during the scan pass. Otherwise wait for the index.
 - **–** — no scan preview on this route. Includes methods and unsupported containers.
 
 Ordinary mzML takes **T** on both platforms outside the modular registry. A SCIEX .dam is a method and takes **–**. The table covers the union of build features in `crates/mzlab-lettori/src/lib.rs`. Desktop **R** describes the native sample route only. Any reader that hands over plain mzML instead uses **T**. The codes apply after a format has been recognised and its reader has opened. MGF is a spectral library input (`ident-catalogo.js`), outside the acquisition registry.
 
-Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes `crates/mzlab-core/src`. A fixture exercises the reader or its rejection path. It does not certify early delivery on either platform. For ordinary mzML see `tests/test_mzml_first.py`.
+Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes `crates/mzlab-core/src`. A fixture tests the reader or its rejection path; early delivery is tested separately. For ordinary mzML see `tests/test_mzml_first.py`.
 
 | Reader ID | Family | Web | Desktop | Input and limits | Fixture |
 |---|---|---|---|---|---|
@@ -49,7 +49,7 @@ Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2,
 
 - Random access before completion is possible on H, R and T. On N the preview packet holds one scan. Another MS¹ asked before completion opens a second reader beside the builder (`tic-nativo.js`, op `scans`). Its linked products wait for the finished index. H and T can return a verified linked product before completion. A missing product stays missing.
 - In the mzXML fixture, compare survey times and totals with the generated spectra, then request scans out of order including a repeated time and a different polarity. A second index lookup reads no bytes. Each click reads only its scan. Run `cargo test -p mzlab-lettori --no-default-features --features aperti --test open_mzxml_reads -- --nocapture` for byte counts with and without declared totals.
-- These checks measure reader calls within one open session. They do not measure a warm application restart. Paused browser and desktop delivery for each fixture, cancellation latency, peak worker memory and end-to-end cold and warm timings remain unverified by this matrix.
+- These checks measure reader calls within one open session. Not measured yet: a warm restart of the program, paused delivery for each fixture in the browser and the app, cancellation latency, peak worker memory, and cold and warm times from start to end.
 
 ## Routing evidence
 

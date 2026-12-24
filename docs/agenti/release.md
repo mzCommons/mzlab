@@ -34,6 +34,8 @@
   4) wait for all jobs to be green (about 30 minutes), then **Releases**: you find the **draft** "mzLab v1.0.0" with the files, `SHA256SUMS` and the changelog notes; check them and press **Publish release**: at that moment the tag `v1.0.0` is born on the `main` commit that was at the head at start, and Zenodo (if activated as in `docs/zenodo.md`) archives by itself and creates the DOI
   5) fill in `doi` and `date-released` in `CITATION.cff` as in `docs/zenodo.md`.
 - Software Heritage: the `swh` job of `release.yml` (and `swh.yml` on a release published by hand) asks "Save code now" through `tools/swh_save.py`; a refusal is only a warning. The SWHID: <https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/mzCommons/mzlab> → "Permalinks".
+- **Mac app**: no certificate, but a free ad-hoc signature (`bundle.macOS.signingIdentity` `-` in `tauri.conf.json`), which covers the whole bundle and carries the identifier of the app. Without it `codesign --verify` fails and `spctl` answers «no usable signature». No hardened runtime: only a notarised app needs it, and it asks for an entitlement for each system service.
+  The question at the first start stays: on macOS 15 and 26 a downloaded copy is «not opened, could not verify» with and without this signature (measured on the runners, 23 Dec 2026). `installer_check.py` and `e2e_selfupdate.py` check the signature after an install and after an update.
 - Windows installers are not code-signed (no signing step in `desktop.yml` or `release.yml`; a certificate is the owner's decision).
 - Out of scope of the release workflow: macOS signing, an own domain, `update.rs` pointing to another origin.
 

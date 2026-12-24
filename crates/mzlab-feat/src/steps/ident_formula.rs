@@ -80,7 +80,7 @@ pub(super) fn ms1() -> Step {
         ..attributio_step(
             "formula.ms1",
             "Formula from MS1",
-            "Candidate molecular formulas of each feature from the exact mass and, when the isotope finder finds a pattern, from the isotope pattern. The list is ordered by score and by a confidence that is a share of the list, never an identification: the chosen formula is the chemist's.",
+            "Candidate molecular formulas of each feature from the exact mass and, when the isotope finder finds a pattern, from the isotope pattern. The list is ordered by score and by a confidence that is a share of the list. You choose the formula.",
         )
     }
 }
